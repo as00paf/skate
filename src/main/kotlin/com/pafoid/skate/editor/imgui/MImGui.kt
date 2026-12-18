@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.automation.UiProbe
+import com.pafoid.skate.editor.automation.uiNumber
 import com.pafoid.skate.editor.imgui.components.FieldRange
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.assets.AssetsManager
@@ -129,6 +130,7 @@ object MImGui {
                 set(i, v[0])
                 changed = true
             }
+            if (UiProbe.active) UiProbe.item(AXES[i], value = uiNumber(v[0]), inRow = true)
             report("axis_${AXES[i]}")
         }
         return changed
@@ -136,29 +138,46 @@ object MImGui {
 
     private val AXES = arrayOf("X", "Y", "Z", "W")
 
-    fun drawVec2Control(label: String, values: Vector2f, resetValue: Float = 0f, sens: Float = SENSIBILITY) {
-        row(label) {
+    fun drawVec2Control(
+        label: String,
+        values: Vector2f,
+        resetValue: Float = 0f,
+        sens: Float = SENSIBILITY,
+        key: String? = null,
+    ) {
+        row(label, key = key) {
             axisFields(2, { values[it] }, { i, v -> values.setComponent(i, v) }, { values.setComponent(it, resetValue) }, sens)
         }
     }
 
-    fun drawVec3Control(label: String, values: Vector3f, resetValue: Float = 0f, sens: Float = SENSIBILITY) {
-        row(label) {
+    fun drawVec3Control(
+        label: String,
+        values: Vector3f,
+        resetValue: Float = 0f,
+        sens: Float = SENSIBILITY,
+        key: String? = null,
+    ) {
+        row(label, key = key) {
             axisFields(3, { values[it] }, { i, v -> values.setComponent(i, v) }, { values.setComponent(it, resetValue) }, sens)
         }
     }
 
     private var uniformScaling: Boolean = true
 
+    /**
+     * A Transform vector row; [key] (`translation`) names it for UI scripts and picks its label
+     * `component.Transform.<key>`.
+     */
     fun drawVec3TransformControl(
-        label: String,
+        key: String,
         values: Vector3f,
         resetValue: Float = 0f,
         sens: Float = SENSIBILITY,
-        scale: Boolean = false
+        scale: Boolean = false,
     ) {
+        val label = tr("component.Transform.$key", key)
         val uniform = { uniformScaling && scale }
-        row(label, labelExtra = {
+        row(label, key = key, labelExtra = {
             if (scale) {
                 // A small link toggle that fits the label column; its name is the tooltip.
                 ImGui.sameLine()
@@ -190,9 +209,12 @@ object MImGui {
         return valueArr[0]
     }
 
-    fun checkbox(label: String, value: Boolean, id: String = label): Boolean {
+    fun checkbox(label: String, value: Boolean, id: String = label, key: String? = null): Boolean {
         var clicked = false
-        row(label, id) { clicked = ImGui.checkbox("##value", value) }
+        row(label, id, key = key) {
+            clicked = ImGui.checkbox("##value", value)
+            if (UiProbe.active) UiProbe.rowValue((value != clicked).toString())
+        }
         return clicked
     }
 
@@ -203,9 +225,12 @@ object MImGui {
         return result as T
     }
 
-    fun dragFloat(label: String, value: Float, range: FieldRange = FieldRange.NONE): Float {
+    fun dragFloat(label: String, value: Float, range: FieldRange = FieldRange.NONE, key: String? = null): Float {
         val valArray = floatArrayOf(value)
-        row(label) { dragFloatRanged("##dragFloat", valArray, 0.1f, range) }
+        row(label, key = key) {
+            dragFloatRanged("##dragFloat", valArray, 0.1f, range)
+            if (UiProbe.active) UiProbe.rowValue(uiNumber(valArray[0]))
+        }
         return valArray[0]
     }
 
@@ -219,9 +244,12 @@ object MImGui {
         return ImGui.dragInt(id, values, range.floatSpeed(defaultSpeed), range.clamp(Int.MIN_VALUE), range.clamp(Int.MAX_VALUE))
     }
 
-    fun dragInt(label: String, value: Int, range: FieldRange = FieldRange.NONE): Int {
+    fun dragInt(label: String, value: Int, range: FieldRange = FieldRange.NONE, key: String? = null): Int {
         val valArray = intArrayOf(value)
-        row(label) { dragIntRanged("##dragInt", valArray, 1f, range) }
+        row(label, key = key) {
+            dragIntRanged("##dragInt", valArray, 1f, range)
+            if (UiProbe.active) UiProbe.rowValue(valArray[0].toString())
+        }
         return valArray[0]
     }
 

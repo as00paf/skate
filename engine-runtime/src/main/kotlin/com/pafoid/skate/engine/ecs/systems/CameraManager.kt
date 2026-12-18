@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.CameraFov
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.CameraAction
 import com.pafoid.skate.engine.getAllComponents
@@ -48,22 +49,7 @@ class CameraManager(
 
     private fun calculateProjection() {
         with(camera) {
-            projection.identity()
-
-            if (isOrthographic) {
-                val left = -viewportWidth * zoom / 2f
-                val right = viewportWidth * zoom / 2f
-                val bottom = -viewportHeight * zoom / 2f
-                val top = viewportHeight * zoom / 2f
-                projection.ortho(left, right, bottom, top, nearPlane, farPlane)
-            } else {
-                projection.perspective(
-                    Math.toRadians(fov.toDouble()).toFloat() * zoom,
-                    aspectRatio,
-                    nearPlane,
-                    farPlane
-                )
-            }
+            CameraFov.projection(this, projection)
             Matrix4f(projection).invert(inverseProjection)
         }
     }

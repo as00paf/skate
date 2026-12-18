@@ -77,6 +77,15 @@ object IkPass {
             solved++
         }
 
+        // The body before the limbs, so hands and feet reach from where the spine leans.
+        for (c in rig.chains) {
+            if (c.weight <= 0f) continue
+            val bones = c.bones.map { skeleton.getBoneByName(it)?.index ?: return@map -1 }
+            if (bones.size < 2 || -1 in bones || bones.zipWithNext().any { (a, b) -> parents[b] != a }) continue
+            val maxBend = Math.toRadians(c.maxBendDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
+            if (IkSolvers.solveChain(parents, locals, bones.toIntArray(), toModel(c.target, c.space, worldToModel), c.weight, maxBend, c.falloff, c.iterations)) solved++
+        }
+
         for (c in rig.twoBone) {
             if (c.weight <= 0f) continue
             val root = skeleton.getBoneByName(c.rootBone)?.index ?: continue
@@ -94,14 +103,6 @@ object IkPass {
                 val maxRoll = Math.toRadians(c.maxRollDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
                 IkSolvers.solveFootRoll(parents, locals, end, up, normal, c.weight * c.endNormalWeight, maxRoll)
             }
-        }
-
-        for (c in rig.chains) {
-            if (c.weight <= 0f) continue
-            val bones = c.bones.map { skeleton.getBoneByName(it)?.index ?: return@map -1 }
-            if (bones.size < 2 || -1 in bones || bones.zipWithNext().any { (a, b) -> parents[b] != a }) continue
-            val maxBend = Math.toRadians(c.maxBendDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
-            if (IkSolvers.solveChain(parents, locals, bones.toIntArray(), toModel(c.target, c.space, worldToModel), c.weight, maxBend, c.falloff, c.iterations)) solved++
         }
 
         for (c in rig.lookAt) {

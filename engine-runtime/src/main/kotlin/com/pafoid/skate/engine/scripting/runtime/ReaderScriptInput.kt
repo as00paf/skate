@@ -5,6 +5,8 @@ import com.pafoid.skate.engine.input.ContextHandle
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputReader
+import com.pafoid.skate.engine.input.LocalPlayers
+import com.pafoid.skate.engine.input.MAX_LOCAL_PLAYERS
 import com.pafoid.skate.engine.input.ProjectContext
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 
@@ -12,8 +14,15 @@ import com.pafoid.skate.engine.scripting.api.ScriptInput
  * Exposes the engine [InputReader] to scripts. Contexts are per script: [ScriptRuntime] wraps this shared reader in a
  * [ScriptInputScope] for each script instance, so this unscoped view does not push contexts itself.
  */
-class ReaderScriptInput(private val reader: InputReader) : ScriptInput {
+class ReaderScriptInput(
+    private val reader: InputReader,
+    /** Local players' gamepads; null: [player] views are inert. */
+    private val players: LocalPlayers? = null,
+    /** The local player this view reads, or -1 for the single-player input. */
+    private val playerIndex: Int = -1,
+) : ScriptInput {
     private val lastDown = HashMap<Int, Boolean>()
+    private val views = HashMap<Int, ScriptInput>()
 
     override fun isKeyDown(key: Int): Boolean = reader.isKeyDown(key).also { lastDown[key] = it }
 
@@ -32,8 +41,18 @@ class ReaderScriptInput(private val reader: InputReader) : ScriptInput {
     override fun action(name: String): Float = reader.actionValue(name)
     override fun isActionDown(name: String): Boolean = reader.isActionDown(name)
     override fun wasActionPressed(name: String): Boolean = reader.wasActionPressed(name)
-    override fun pushContext(context: String, priority: Int, blocking: String): Int = -1
-    override fun popContext(handle: Int): Boolean = false
+
+    override fun player(index: Int): ScriptInput {
+        require(index in 0 until MAX_LOCAL_PLAYERS) {
+            "player: index must be 0 to ${MAX_LOCAL_PLAYERS - 1}, was $index"
+        }
+        val players = players ?: return super.player(index)
+        return views.getOrPut(index) { ReaderScriptInput(players.reader(index), players, index) }
+    }
+
+    override val playerCount: Int get() = players?.connected ?: 0
+
+    override val isConnected: Boolean get() = playerIndex < 0 || players?.isConnected(playerIndex) == true
 }
 
 /**
@@ -71,6 +90,19 @@ class ScriptInputScope(
     override fun popContext(handle: Int): Boolean {
         val h = handles.remove(handle) ?: return false
         return stack?.pop(h) ?: false
+    }
+
+    private val playerViews = HashMap<Int, ScriptInput>()
+
+    override fun player(index: Int): ScriptInput = playerViews.getOrPut(index) { ScopedPlayer(base.player(index)) }
+
+    /** A player view whose contexts are this script's, so they are popped with it. */
+    private inner class ScopedPlayer(view: ScriptInput) : ScriptInput by view {
+        override fun pushContext(context: String, priority: Int, blocking: String) =
+            this@ScriptInputScope.pushContext(context, priority, blocking)
+        override fun pushContext(context: String) = this@ScriptInputScope.pushContext(context)
+        override fun popContext(handle: Int) = this@ScriptInputScope.popContext(handle)
+        override fun player(index: Int) = this@ScriptInputScope.player(index)
     }
 
     fun releaseContexts() {

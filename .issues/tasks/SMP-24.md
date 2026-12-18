@@ -1,6 +1,6 @@
 id: SMP-24
 title: Skate template keeps the skate splash (SPLASH_SKATE)
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: TLG-138

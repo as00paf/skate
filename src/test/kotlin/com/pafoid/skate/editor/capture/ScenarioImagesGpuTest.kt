@@ -34,7 +34,8 @@ import kotlin.io.path.createTempDirectory
  * CLI-19 acceptance on the real [GlRenderHost]: a lit cube with a material override, seen from a camera entity. Its
  * scenario's `expect.images` baselines are written once, then the unchanged scene passes three runs in a row at the
  * strict defaults (tolerance 2, maxDiff 0); a change of the cube's base colour fails with a diff image and a compare
- * sheet. Images stay in `build/cli19`.
+ * sheet. A named shot from a free camera looking at the cube (CLI-30) holds against its own baseline the same way.
+ * Images stay in `build/cli19`.
  */
 @GpuTest
 class ScenarioImagesGpuTest {
@@ -65,7 +66,8 @@ class ScenarioImagesGpuTest {
             val projectDir = session.projectFile.parentFile
             File(projectDir, "Scenarios/box.scenario.json").apply {
                 parentFile.mkdirs()
-                val images = """{"at": [0, 3], "camera": "Cam", "width": 320, "height": 180}"""
+                val aimed = """{"frame": 3, "name": "aimed", "view": [3, 2, 3], "lookAt": "Box", "fov": 50}"""
+                val images = """{"at": [0, 3, $aimed], "camera": "Cam", "width": 320, "height": 180}"""
                 writeText("""{"frames": 3, "expect": {"images": $images}}""")
             }
 
@@ -74,16 +76,19 @@ class ScenarioImagesGpuTest {
             val baseline = File(projectDir, "Scenarios/box.baselines/frame-0003.png")
             assertTrue(baseline.isFile)
             baseline.copyTo(File(keep, "baseline.png"), overwrite = true)
+            assertTrue(File(projectDir, "Scenarios/box.baselines/aimed.png").isFile, "the look-at shot's own baseline")
 
             repeat(3) { i ->
                 val again = ok(ScenarioOps.run.invoke(session, buildJsonObject {}))
                 assertFalse(again.hasErrors, "run ${i + 1} of the unchanged scene: ${again.data}")
+                assertEquals("pass", status(again, "images[aimed]"), "the look-at shot matches its baseline")
             }
 
             colour(session, scene.name, 0.9f, 0.2f, 0.2f)
             val changed = ok(ScenarioOps.run.invoke(session, buildJsonObject {}))
             assertTrue(changed.hasErrors, "a base colour change fails")
             val shot = checks(changed).getValue("images[3]")
+            assertEquals("fail", status(changed, "images[aimed]"), "the look-at shot sees the cube")
             assertEquals("fail", shot.getValue("status").jsonPrimitive.content)
             val detail = shot.getValue("detail").jsonPrimitive.content
             val differ = Regex("""(\d+) of (\d+) pixels differ""").find(detail)!!.groupValues
@@ -112,6 +117,9 @@ class ScenarioImagesGpuTest {
         assertTrue(result is OpResult.Ok, "$result")
         return result as OpResult.Ok
     }
+
+    private fun status(result: OpResult.Ok, label: String) =
+        checks(result).getValue(label).getValue("status").jsonPrimitive.content
 
     private fun checks(result: OpResult.Ok): Map<String, JsonObject> =
         result.data.jsonObject.getValue("scenarios").jsonArray.single().jsonObject.getValue("checks").jsonArray

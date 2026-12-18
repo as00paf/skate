@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.viewport
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.AnimatorAction
@@ -44,6 +45,21 @@ class ViewportToolbar(
     private val eventSystem = engine.eventSystem
     private val logger = engine.logger
 
+    /** Whether each on/off button (a tool, a debug view) is on, for UI scripts. */
+    private val toggles: Map<ToolbarButton, (Scene?) -> Boolean> = mapOf(
+        ToolbarButton.SELECT to { _ -> gizmoSystem.usingGizmo == GizmoTool.SELECTION_GIZMO },
+        ToolbarButton.TRANSLATE to { _ -> gizmoSystem.usingGizmo == GizmoTool.TRANSLATE_GIZMO },
+        ToolbarButton.ROTATE to { _ -> gizmoSystem.usingGizmo == GizmoTool.ROTATION_GIZMO },
+        ToolbarButton.SCALE to { _ -> gizmoSystem.usingGizmo == GizmoTool.SCALE_GIZMO },
+        ToolbarButton.MEASURE to { _ -> gizmoSystem.usingGizmo == GizmoTool.MEASURE_GIZMO },
+        ToolbarButton.SNAP to { _ -> gizmoSystem.snapEnabled },
+        ToolbarButton.PHYSICS_DEBUG to { scene -> scene?.getComponent<ScenePhysicsComponent>()?.debugEnabled ?: false },
+        ToolbarButton.IK_DEBUG to { _ -> engine.systemManager.getSystem<AnimationSystem>()?.drawIkDebug ?: false },
+        ToolbarButton.NAVIGATION_DEBUG to { _ -> NavigationOverlay.enabled },
+        ToolbarButton.RECORD_INPUT to { _ -> state.isRecordingInput() },
+        ToolbarButton.FULL_SCREEN to { _ -> state.isFullScreen() },
+    )
+
     fun render(windowPos: ImVec2) {
         val mode = playMode.mode
         val canReset = playMode.canReset
@@ -74,6 +90,13 @@ class ViewportToolbar(
     private fun renderSlot(button: ToolbarButton, enabled: Boolean, mode: PlayMode, scene: Scene?) {
         ImGui.beginDisabled(!enabled)
         renderButton(button, mode, scene)
+        // Scripts press it as `window.game_viewport/toolbar.play_pause`; the value says what it shows (`play`,
+        // `pause`, `on`), for `expect`.
+        if (UiProbe.active) {
+            val on = toggles[button]?.invoke(scene)
+            val value = ViewportToolbarLayout.probeValue(button, mode, gizmoSystem.localSpace, on)
+            UiProbe.item(ViewportToolbarLayout.probeKey(button), value = value)
+        }
         ImGui.endDisabled()
     }
 

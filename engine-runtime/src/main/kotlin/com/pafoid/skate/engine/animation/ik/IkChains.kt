@@ -44,6 +44,14 @@ object IkChains {
         return ResolvedChain.Bones(names)
     }
 
+    /** [IkChainDef.axis] (character space, bind pose) in [bone]'s own space, as the look solver takes it. */
+    fun lookAxisOnBone(def: IkChainDef, skeleton: Skeleton, bone: Int): Vector3f {
+        val axis = Vector3f(def.axis)
+        val bind = Array(skeleton.boneCount) { skeleton.bones[it]?.bindLocalTransform ?: Matrix4f() }
+        val rotation = IkSolvers.globalOf(IkPass.parentsOf(skeleton), bind, bone).getNormalizedRotation(Quaternionf())
+        return rotation.invert().transform(axis)
+    }
+
     /** Root first; a problem when a bone is not under the one before. */
     private fun fillChain(def: IkChainDef, names: List<String>, skeleton: Skeleton): ResolvedChain {
         val parents = IkPass.parentsOf(skeleton)
@@ -148,7 +156,13 @@ class IkSetupBinder {
                 is ResolvedChain.Problem -> problems += r.reason
                 is ResolvedChain.Bones -> bound += when (def.kind) {
                     IkChainKind.LIMB -> Bound(def, limb = rig.addTwoBone(TwoBoneIkConstraint(r.names[0], r.names[1], r.names[2], space = IkSpace.WORLD)))
-                    IkChainKind.LOOK -> Bound(def, look = rig.addLookAt(LookAtConstraint(r.names.last(), space = IkSpace.WORLD, axis = Vector3f(def.axis), maxAngleDegrees = def.maxAngleDegrees)))
+                    IkChainKind.LOOK -> {
+                        val bone = r.names.last()
+                        val axis = IkChains.lookAxisOnBone(def, skeleton, skeleton.getBoneByName(bone)!!.index)
+                        val look = LookAtConstraint(bone, space = IkSpace.WORLD, axis = axis)
+                        look.maxAngleDegrees = def.maxAngleDegrees
+                        Bound(def, look = rig.addLookAt(look))
+                    }
                     IkChainKind.HIPS -> Bound(def, hips = rig.addBoneOffset(BoneOffsetConstraint(r.names.single(), space = IkSpace.WORLD, target = Vector3f(), maxDistance = def.maxReach)))
                     IkChainKind.CHAIN -> Bound(def, chain = rig.addChain(ChainIkConstraint(r.names, space = IkSpace.WORLD, maxBendDegrees = def.maxBendDegrees)))
                 }.also { it.weight = previous[def.name] ?: 0f }
