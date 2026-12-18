@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Destruction] Crate: medium (cracks when it lands)": {
+      "[Destruction] Area/[Destruction] Crate: medium (cracks when it lands)": {
         "at": [
           23.2,
           0.4,
@@ -17,7 +17,7 @@
           0.1
         ]
       },
-      "[Destruction] Crate: strong (holds)": {
+      "[Destruction] Area/[Destruction] Crate: strong (holds)": {
         "at": [
           24.4,
           0.4,
@@ -29,7 +29,7 @@
           0.1
         ]
       },
-      "[Destruction] Glass pane": {
+      "[Destruction] Area/[Destruction] Glass pane": {
         "at": [
           22.8,
           0.7,

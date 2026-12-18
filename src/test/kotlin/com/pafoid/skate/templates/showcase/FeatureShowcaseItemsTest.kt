@@ -91,7 +91,7 @@ class FeatureShowcaseItemsTest {
         assertTrue(from.distance(Vector2f(obj(FeatureShowcase.ITEMS_HAT_PICKUP).pos().x, obj(FeatureShowcase.ITEMS_HAT_PICKUP).pos().z)) > reach,
             "the hat is out of reach at the start")
         // The Floor is under every lane; everything else standing on it must clear the walk.
-        scene.children.filter { go -> go !== player && go.name != "Floor" && go.components.any { it is Collider3D || it is CharacterBody3D } }.forEach { go ->
+        solidsBesides(player).forEach { go ->
             val c = Vector2f(go.pos().x, go.pos().z)
             val s = go.getComponent<Transform>()!!.scale
             val clearance = segmentDistance(c, from, to) - max(s.x, s.z)
@@ -179,7 +179,7 @@ class FeatureShowcaseItemsTest {
         assertTrue(Vector2f(hat.x, hat.z).distance(chest.pos().x, chest.pos().z) > open.radius, "picking the hat up never offers the chest")
         val from = Vector2f(player.pos().x, spot.z)
         val to = Vector2f(spot.x, spot.z)
-        scene.children.filter { go -> go !== player && go.name != "Floor" && go.components.any { it is Collider3D || it is CharacterBody3D } }.forEach { go ->
+        solidsBesides(player).forEach { go ->
             val c = Vector2f(go.pos().x, go.pos().z)
             val s = go.getComponent<Transform>()!!.scale
             assertTrue(segmentDistance(c, from, to) - max(s.x, s.z) > FeatureShowcase.WALKER_RADIUS, "${go.name} blocks the way to the chest")
@@ -225,6 +225,11 @@ class FeatureShowcaseItemsTest {
         transforms.update(0f)
         screen.update(1f / 60f)
         assertFalse(screen.isOpen, "out of reach, the screen closes")
+    }
+
+    /** Every collider or character body standing on the Floor, except [player]. */
+    private fun solidsBesides(player: GameObject) = scene.demoObjects().filter { go ->
+        go !== player && go.name != "Floor" && go.components.any { it is Collider3D || it is CharacterBody3D }
     }
 
     private fun segmentDistance(p: Vector2f, a: Vector2f, b: Vector2f): Float {

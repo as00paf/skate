@@ -9,6 +9,7 @@ tools: ['read', 'search', 'execute', 'skate/*']
 Read these skills first:
 
 - `.claude/skills/skate-ship/SKILL.md`
+- `.claude/skills/skate-online/SKILL.md`
 - `.claude/skills/skate-project/SKILL.md`
 - `.claude/skills/skate-testing/SKILL.md`
 

@@ -13,7 +13,7 @@
       "height": 270,
       "tolerance": 3,
       "maxDiff": 0.002,
-      "camera": "[Surfaces] Camera"
+      "camera": "[Surfaces] Area/[Surfaces] Camera"
     }
   }
 }

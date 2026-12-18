@@ -42,7 +42,7 @@ class FeatureShowcaseDestructionTest {
     private val scene by lazy { FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine)) }
     private val area = FeatureShowcase.AREAS.single { it.key == "destruction" }
 
-    private fun obj(name: String): GameObject = scene.children.singleOrNull { it.name == name } ?: error("'$name' missing")
+    private fun obj(name: String): GameObject = scene.demoObjects().singleOrNull { it.name == name } ?: error("'$name' missing")
     private fun GameObject.destructible() = getComponent<DestructibleComponent>() ?: error("$name is not destructible")
 
     private val props get() = FeatureShowcase.DESTRUCTION_CRATE_STRENGTHS.map { it.first } +
