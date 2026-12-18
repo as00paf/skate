@@ -20,13 +20,17 @@ SKIPPED_DIRS = {"build", ".gradle", ".git", "node_modules", "graphify-out"}
 
 
 def modules(repo):
-    """The module directories of settings.gradle, the root ("") first."""
+    """The module directories of settings.gradle, the root ("") first, and its included builds' (TLG-140:
+    includeBuild('services/online'), whose tests the online job runs)."""
     found = [""]
     with open(os.path.join(repo, "settings.gradle"), encoding="utf-8") as f:
         for line in f:
             if line.lstrip().startswith("//"):
                 continue
-            for args in re.findall(r"include\s*\(?([^)\n]*)", line):
+            for path in re.findall(r"includeBuild\s*\(?\s*['\"]([\w./-]+)['\"]", line):
+                if path not in found:
+                    found.append(path)
+            for args in re.findall(r"include(?!Build)\s*\(?([^)\n]*)", line):
                 for path in re.findall(r"['\"]:([\w:-]+)['\"]", args):
                     module = path.replace(":", "/")
                     if module not in found:

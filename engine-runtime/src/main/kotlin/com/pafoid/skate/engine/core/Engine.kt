@@ -114,6 +114,7 @@ import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UiActions
+import com.pafoid.skate.engine.ui.UiDisplay
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiMapSystem
@@ -197,6 +198,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     /** Set by the editor: UI is being edited, so modal canvases only react while the scene runs. */
     @Volatile
     var uiAuthoring = false
+
+    /** Safe area and DPI scale of the display; the host writes them, the UI layout reads them each frame. */
+    val uiDisplay = UiDisplay()
     val screens: MutableList<Screen> = CopyOnWriteArrayList()
     lateinit var renderer: Renderer
 
@@ -304,7 +308,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     internal fun scriptServices(inputSystem: InputSystem, physicsSystem: PhysicsSystem, navigationSystem: NavigationSystem): ScriptServices {
         val teleport: (GameObject) -> Unit = physicsSystem::teleport
         val physics = SceneScriptPhysics(physicsSystem.queries, ScriptFacadeEnv(teleport)) { physicsSystem.gravity }
-        return scriptServices(ReaderScriptInput(inputSystem.reader), physics, teleport, inputSystem, SceneScriptNavigation(navigationSystem::navigationAt))
+        val input = ReaderScriptInput(inputSystem.reader, inputSystem.players)
+        val navigation = SceneScriptNavigation(navigationSystem::navigationAt)
+        return scriptServices(input, physics, teleport, inputSystem, navigation)
     }
 
     internal fun scriptServices(
@@ -351,6 +357,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             contexts = inputSystem.contexts,
             actionMap = inputSystem.actionMap,
             projectContext = inputSystem.projectActions::context,
+            playerReader = inputSystem.players::readerOrNull,
         )
         val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
         val combatSystem = EngineWiring.combat(eventSystem, physicsSystem)
@@ -531,7 +538,12 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             ),
             // Map markers are placed before layout.
             UiMapSystem(),
-            UiLayoutSystem(screen = { framebuffer?.let { UiScreenSize(it.width, it.height) } ?: HEADLESS_SCREEN }),
+            UiLayoutSystem(
+                screen = {
+                    framebuffer?.let { UiScreenSize(it.width, it.height, uiDisplay.safeArea) } ?: HEADLESS_SCREEN
+                },
+                dpiScale = { uiDisplay.dpiScale },
+            ),
             UiInputSystem(
                 ReaderUiInputSource(inputSystem.reader)
             ).also {

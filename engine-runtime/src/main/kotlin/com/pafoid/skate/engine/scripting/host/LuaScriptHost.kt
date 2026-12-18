@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
@@ -326,7 +327,13 @@ internal object LuaContextWrapper {
         fn("restart") { bool(scene.restart()) }
     }
 
-    private fun inputTable(input: ScriptInput): LuaTable = LuaTable().apply {
+    private fun inputTable(input: ScriptInput): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "playerCount" -> LuaValue.valueOf(input.playerCount)
+            "isConnected" -> bool(input.isConnected)
+            else -> super.get(key)
+        }
+    }.apply {
         fn("isKeyDown") { a -> bool(input.isKeyDown(a.checkint(1))) }
         fn("isKeyPressed") { a -> bool(input.isKeyPressed(a.checkint(1))) }
         fn("isKeyReleased") { a -> bool(input.isKeyReleased(a.checkint(1))) }
@@ -343,6 +350,7 @@ internal object LuaContextWrapper {
             LuaValue.valueOf(handle)
         }
         fn("popContext") { a -> bool(input.popContext(a.checkint(1))) }
+        fn("player") { a -> inputTable(input.player(a.checkint(1))) }
     }
 
     private fun eventsTable(events: ScriptEvents): LuaTable = LuaTable().apply {
@@ -393,21 +401,21 @@ internal object LuaContextWrapper {
         fn("setName") { a -> e.name = a.checkjstring(1); LuaValue.NIL }
         fn("hasComponent") { a -> bool(e.component(a.checkjstring(1)) != null) }
         fn("data") { a -> e.data(a.checkjstring(1))?.let { dataTable(it) } ?: LuaValue.NIL }
-        fn("getComponent") { a ->
-            val name = a.checkjstring(1)
-            val comp = e.component(name)
-            when (comp) {
-                is ScriptRigidBody -> rigidBody(comp)
-                is ScriptVehicle -> vehicle(comp)
-                is ScriptScatterItem -> scatterItem(comp)
-                is ScriptNavAgent -> navAgent(comp)
-                is ScriptAi -> ai(comp)
-                is ScriptHealth -> health(comp)
-                is ScriptAnimator -> animator(comp)
-                is ScriptUiText -> uiText(comp)
-                else -> LuaValue.NIL
-            }
-        }
+        fn("getComponent") { a -> componentTable(e.component(a.checkjstring(1))) }
+    }
+
+    /** The Lua table of a component facade; nil for an unknown or missing one. */
+    private fun componentTable(comp: Any?): LuaValue = when (comp) {
+        is ScriptRigidBody -> rigidBody(comp)
+        is ScriptVehicle -> vehicle(comp)
+        is ScriptScatterItem -> scatterItem(comp)
+        is ScriptNavAgent -> navAgent(comp)
+        is ScriptAi -> ai(comp)
+        is ScriptHealth -> health(comp)
+        is ScriptAnimator -> animator(comp)
+        is ScriptUiText -> uiText(comp)
+        is ScriptUiElement -> uiElement(comp)
+        else -> LuaValue.NIL
     }
 
     /** `key`, `args` (a 1-based list of strings), `color` ({x, y, z, w}) and `visible` read and write the UI text. */
@@ -429,6 +437,28 @@ internal object LuaContextWrapper {
                     value.get("z").checkdouble().toFloat(), value.get("w").optdouble(1.0).toFloat(),
                 )
                 "visible" -> t.visible = value.checkboolean()
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    /** `visible` and `interactable` read and write the element, `focused` reads, `focus()` asks for the focus. */
+    private fun uiElement(u: ScriptUiElement): LuaTable = object : LuaTable() {
+        init {
+            fn("focus") { u.focus(); LuaValue.NONE }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "visible" -> bool(u.visible)
+            "interactable" -> bool(u.interactable)
+            "focused" -> bool(u.focused)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "visible" -> u.visible = value.checkboolean()
+                "interactable" -> u.interactable = value.checkboolean()
                 else -> super.set(key, value)
             }
         }

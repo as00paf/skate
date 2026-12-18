@@ -96,7 +96,8 @@ never raw keys. A JSONL file, or the same events inline as a JSON array (`projec
 {"frame": 90, "action": "Pause", "tap": true}
 ```
 
-Each event has `action`, `frame` and one of `value`, `press` or `tap`. A malformed line fails with its line number.
+Each event has `action`, `frame` and one of `value`, `press` or `tap`. A malformed line fails with its line number. An optional `"player": n` (0-3)
+drives local player n's gamepad input instead of the single-player input, so two-player (one pad each) games test headless.
 
 ## Scenario files: `skate test`
 

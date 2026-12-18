@@ -1,6 +1,9 @@
 package com.pafoid.skate.engine.net
 
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.getComponent
+import org.joml.Vector3f
 import java.nio.BufferUnderflowException
 
 /**
@@ -10,6 +13,10 @@ import java.nio.BufferUnderflowException
  *
  * With a [prediction] step, the object owned by this client is not interpolated: it is predicted from local
  * input and reconciled with each snapshot ([ClientPredictor]).
+ *
+ * Objects this client owns with [NetAuthority.OWNER] are simulated here: they are not interpolated, and
+ * [sendOwnerStates] uploads their pose. Scene objects the host adopted are found with [adopter] by guid. Spawns
+ * wait while [spawnGate] is false (the scene they belong to is not loaded yet) until [flushPendingSpawns].
  */
 class ReplicationClient(
     private val transport: Transport,
@@ -36,6 +43,42 @@ class ReplicationClient(
     private val clock = ClientClock(config)
     private val unackedInputs = ArrayDeque<InputCommand>()
     private var inputSeq = 0
+    private val owned = sortedSetOf<Int>()
+    private val corrections = HashMap<Int, Int>()
+    private val pendingSpawns = LinkedHashMap<Int, PendingSpawn>()
+    private var ownerSteps = 0
+
+    private class PendingSpawn(
+        var owner: Int,
+        val authority: NetAuthority,
+        val adopted: Boolean,
+        val key: String,
+        var initial: IntArray,
+    ) {
+        var correction = 0
+    }
+
+    /** Finds this client's copy of an adopted scene object by guid; null when it has none. */
+    var adopter: (guid: String) -> GameObject? = { null }
+
+    /** False while spawns must wait (their scene is still loading): they are kept for [flushPendingSpawns]. */
+    var spawnGate: () -> Boolean = { true }
+
+    /** Reads the velocities of an object this client simulates, for [sendOwnerStates]; zeros by default. */
+    var velocitySource: (go: GameObject, linear: Vector3f, angular: Vector3f) -> Unit = { _, _, _ -> }
+
+    /**
+     * Sets the velocities of an object this client starts simulating or must snap back (an ownership transfer or a
+     * host correction), right after its pose was applied.
+     */
+    var velocitySink: (go: GameObject, linear: Vector3f, angular: Vector3f) -> Unit = { _, _, _ -> }
+
+    /** Network ids of the owner-authority objects this client simulates, ascending. */
+    val ownedNetIds: Set<Int> get() = owned
+
+    /** Corrections the host sent for this client's uploads so far. */
+    var correctionsReceived = 0
+        private set
 
     val predictor: ClientPredictor? = prediction?.let { ClientPredictor(schema, it, 1f / config.tickRate, maxPending = config.maxPendingInputs) }
 
@@ -60,12 +103,24 @@ class ReplicationClient(
     /** Handles server events of [type] ([ReplicationServer.sendEvent]); one handler per type, the last wins. */
     fun onEvent(type: Int, handler: (NetReader) -> Unit) { eventHandlers[type] = handler }
 
+    /** Sends a game event to the server, reliably and in order; false when not connected. */
+    fun sendEvent(type: Int, payload: ByteArray): Boolean {
+        val c = connection?.takeIf { state == State.CONNECTED } ?: return false
+        c.send(Channel.RELIABLE_ORDERED, NetEventCodec.encode(type, payload))
+        return true
+    }
+
+    /** The server's tick as this client estimates it: the newest snapshot, plus local time and half the round trip. */
+    val estimatedServerTick: Double
+        get() = if (clock.latestSnapshotTick == 0) 0.0 else clock.estimatedServerTick + rttMs / 2000.0 * serverTickRate
+
     /**
      * Stops replicating [netId] without calling the despawner and returns its object, now the caller's (a broken prop
      * the local destruction system removes itself). Later snapshots and its despawn message are ignored.
      */
     fun release(netId: Int): GameObject? {
         tombstones += netId
+        forget(netId)
         interpolator.remove(netId)
         if (netId == predictedNetId) { predictor?.detach(); predictedNetId = 0 }
         return objects.remove(netId)
@@ -87,6 +142,7 @@ class ReplicationClient(
 
     fun disconnect() {
         predictor?.detach(); predictedNetId = 0
+        clearOwnership()
         connection?.close()
         transport.close()
         state = State.DISCONNECTED
@@ -110,12 +166,61 @@ class ReplicationClient(
         return cmd.seq
     }
 
+    /**
+     * Uploads the pose and velocities of the objects this client owns with owner authority, at the snapshot rate:
+     * call once per fixed step. Returns how many objects it sent (0 on steps between uploads).
+     */
+    fun sendOwnerStates(): Int {
+        val due = ownerSteps++ % config.snapshotIntervalTicks == 0
+        val c = connection?.takeIf { state == State.CONNECTED && due && owned.isNotEmpty() } ?: return 0
+        val states = owned.mapNotNull { id ->
+            val go = objects[id] ?: return@mapNotNull null
+            val linear = Vector3f()
+            val angular = Vector3f()
+            velocitySource(go, linear, angular)
+            OwnerState(id, corrections[id] ?: 0, schema.capture(go), linear, angular)
+        }
+        val perMessage = (MAX_MESSAGE_PAYLOAD - 8) / OwnerCodec.maxSize(schema.fieldCount)
+        for (chunk in states.chunked(perMessage.coerceIn(1, OwnerCodec.MAX_STATES_PER_MESSAGE))) {
+            val w = NetWriter(64 * chunk.size)
+            w.writeByte(MessageType.OWNER_STATE)
+            OwnerCodec.writeStates(w, chunk)
+            c.send(Channel.UNRELIABLE_SEQUENCED, w.toByteArray())
+        }
+        return states.size
+    }
+
+    /**
+     * Spawns what waited for [spawnGate], in arrival order. An adopted object whose guid is not found yet stays
+     * pending (its scene may load later); a spawner that gives null drops the spawn.
+     */
+    fun flushPendingSpawns() {
+        if (pendingSpawns.isEmpty() || !spawnGate()) return
+        for (netId in pendingSpawns.keys.toList()) {
+            val p = pendingSpawns.getValue(netId)
+            val go = if (p.adopted) adopter(p.key) else spawner(netId, p.owner, p.key)
+            if (go != null || !p.adopted) pendingSpawns.remove(netId)
+            if (go != null) placePending(netId, go, p)
+        }
+    }
+
+    private fun placePending(netId: Int, go: GameObject, p: PendingSpawn) {
+        place(netId, go, p.owner, p.authority, p.initial)
+        if (p.correction != 0 && netId in owned) corrections[netId] = p.correction
+    }
+
+    /** Network ids of the objects this client replicates, ascending. */
+    val netIds: List<Int> get() = objects.keys.sorted()
+
     /** Advances the interpolation clock and writes interpolated state into the replicated objects. */
     fun update(dt: Float) {
         clock.advance(dt)
         if (clock.latestSnapshotTick == 0) return
         val renderTick = clock.renderTick
-        for ((id, go) in objects) if (id != predictedNetId) interpolator.sample(id, renderTick)?.let { schema.apply(go, it) }
+        for ((id, go) in objects) {
+            if (id == predictedNetId || id in owned) continue
+            interpolator.sample(id, renderTick)?.let { schema.apply(go, it) }
+        }
         predictor?.render(dt)
     }
 
@@ -136,6 +241,7 @@ class ReplicationClient(
         if (failureReason == null) failureReason = reason
         this.connection = null
         predictor?.detach(); predictedNetId = 0
+        clearOwnership()
         objects.values.forEach(despawner)
         objects.clear()
     }
@@ -159,6 +265,8 @@ class ReplicationClient(
                 MessageType.SPAWN -> onSpawn(r)
                 MessageType.DESPAWN -> onDespawn(r.readVarInt())
                 MessageType.SNAPSHOT -> onSnapshotPart(r, connection)
+                MessageType.OWNER_CHANGE -> onOwnerChange(r)
+                MessageType.OWNER_CORRECTION -> onCorrection(r)
                 MessageType.EVENT -> if (state == State.CONNECTED) {
                     val type = r.readVarInt()
                     eventHandlers[type]?.invoke(r)
@@ -172,27 +280,109 @@ class ReplicationClient(
     private fun onSpawn(r: NetReader) {
         val netId = r.readVarInt()
         val owner = r.readVarInt()
-        val prefab = r.readString()
+        val flags = r.readByte()
+        val key = r.readString()
         val initial = IntArray(schema.fieldCount) { r.readZigZag() }
-        if (netId in tombstones || netId in objects) return
-        val go = spawner(netId, owner, prefab) ?: return
-        objects[netId] = go
-        schema.apply(go, initial)
-        val p = predictor
-        if (p != null && owner == clientId && predictedNetId == 0) {
-            predictedNetId = netId
-            p.attach(go, initial)
+        if (netId in tombstones || netId in objects || netId in pendingSpawns) return
+        val authority = if (flags and SpawnFlags.OWNER_AUTHORITY != 0) NetAuthority.OWNER else NetAuthority.SERVER
+        val adopted = flags and SpawnFlags.ADOPTED != 0
+        if (!spawnGate()) {
+            pendingSpawns[netId] = PendingSpawn(owner, authority, adopted, key, initial)
             return
         }
+        val go = if (adopted) adopter(key) else spawner(netId, owner, key)
+        if (go == null) {
+            if (adopted) pendingSpawns[netId] = PendingSpawn(owner, authority, true, key, initial)
+            return
+        }
+        place(netId, go, owner, authority, initial)
+    }
+
+    private fun place(netId: Int, go: GameObject, owner: Int, authority: NetAuthority, initial: IntArray) {
+        val ident = go.getComponent<NetworkIdentity>() ?: NetworkIdentity().also { go.addComponent(it) }
+        ident.netId = netId
+        ident.ownerClientId = owner
+        ident.authority = authority
+        objects[netId] = go
+        schema.apply(go, initial)
+        val mine = owner == clientId
+        if (mine && authority == NetAuthority.OWNER) {
+            owned += netId // simulated here from the spawn pose
+            interpolator.remove(netId)
+            return
+        }
+        if (mine && attachPredicted(netId, go, initial)) return
         // Snapshots that arrived before the spawn message already filled history; keep the newest as base sample.
         interpolator.add(netId, maxOf(clock.latestSnapshotTick, 1), initial)
     }
 
     private fun onDespawn(netId: Int) {
         tombstones += netId
+        forget(netId)
         interpolator.remove(netId)
         if (netId == predictedNetId) { predictor?.detach(); predictedNetId = 0 }
         objects.remove(netId)?.let(despawner)
+    }
+
+    /** The first server-authority object this client owns is predicted when it has a prediction step. */
+    private fun attachPredicted(netId: Int, go: GameObject, initial: IntArray): Boolean {
+        val p = predictor?.takeIf { predictedNetId == 0 } ?: return false
+        predictedNetId = netId
+        p.attach(go, initial)
+        return true
+    }
+
+    /** The host moved [NetworkIdentity.ownerClientId]: start or stop simulating the object here. */
+    private fun onOwnerChange(r: NetReader) {
+        val netId = r.readVarInt()
+        val owner = r.readVarInt()
+        val correction = r.readVarInt()
+        val body = readBody(r)
+        pendingSpawns[netId]?.let { it.owner = owner; it.initial = body.state; it.correction = correction }
+        val go = objects[netId] ?: return
+        val ident = go.getComponent<NetworkIdentity>()
+        ident?.ownerClientId = owner
+        if (ident?.authority != NetAuthority.OWNER) return
+        if (owner == clientId) {
+            owned += netId
+            corrections[netId] = correction
+            interpolator.remove(netId)
+            schema.apply(go, body.state)
+            velocitySink(go, body.linear, body.angular)
+        } else if (owned.remove(netId)) {
+            corrections.remove(netId)
+            interpolator.add(netId, maxOf(clock.latestSnapshotTick, 1), body.state)
+        }
+    }
+
+    /** The host refused an upload: snap back to its last accepted pose and velocities. */
+    private fun onCorrection(r: NetReader) {
+        val netId = r.readVarInt()
+        val correction = r.readVarInt()
+        val body = readBody(r)
+        if (netId !in owned) return
+        val go = objects[netId] ?: return
+        corrections[netId] = correction
+        correctionsReceived++
+        schema.apply(go, body.state)
+        velocitySink(go, body.linear, body.angular)
+    }
+
+    private fun readBody(r: NetReader): OwnerState {
+        val state = IntArray(schema.fieldCount) { r.readZigZag() }
+        return OwnerState(0, 0, state, OwnerCodec.readVector(r), OwnerCodec.readVector(r))
+    }
+
+    private fun forget(netId: Int) {
+        owned.remove(netId)
+        corrections.remove(netId)
+        pendingSpawns.remove(netId)
+    }
+
+    private fun clearOwnership() {
+        owned.clear()
+        corrections.clear()
+        pendingSpawns.clear()
     }
 
     private fun onSnapshotPart(r: NetReader, connection: Connection) {
@@ -221,7 +411,11 @@ class ReplicationClient(
         history.addLast(tick to full)
         while (history.size > HISTORY) history.removeFirst()
         for ((id, s) in full) {
-            if (id == predictedNetId) predictor?.reconcile(p.ackedInput, s) else interpolator.add(id, tick, s)
+            when (id) {
+                predictedNetId -> predictor?.reconcile(p.ackedInput, s)
+                in owned -> Unit // simulated here; the host's copy only echoes the uploads
+                else -> interpolator.add(id, tick, s)
+            }
         }
         while (unackedInputs.isNotEmpty() && unackedInputs.first().seq <= p.ackedInput) unackedInputs.removeFirst()
         clock.onSnapshot(tick)
