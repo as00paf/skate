@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.project
 
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.SolverIterations
@@ -66,6 +67,8 @@ data class Project(
     var network: NetConfig = NetConfig(),
     var steam: SteamSettings = SteamSettings(),
     var android: AndroidSettings = AndroidSettings(),
+    /** The online service and leaderboards; a blank service URL keeps every board local. */
+    var online: OnlineSettings = OnlineSettings(),
     /** A scene overrides single fields with its `PostProcessComponent`; the editor copies edits back here. */
     var postProcess: PostProcessProfile = PostProcessProfile(),
 ) {
