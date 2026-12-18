@@ -442,11 +442,44 @@ as `Showcase fps`, `Showcase device` (thermal status, charging, debuggable, hint
 
 The fps check counts only a comparable run (AND-27, `FpsPreconditions`). Before it launches the player the test waits
 up to 3 min for thermal status 0 (a throttled Pixel 8 Pro halves the showcase's fps). During the 15 s record it
-samples the thermal status and battery saver every second, and the resumed activity (`dumpsys activity activities`)
-at both ends. A run that reached thermal status 1 or more, ran with battery saver on or had another app in front logs
-`Showcase fps run invalid: <reasons>` and skips the 30 fps assertion. The rest of the test (pause, stop, context
-loss) still runs. A comparable run logs `Showcase fps run valid`. Charging does not make a run invalid but changes the
-results, so both lines record it.
+samples the thermal status, battery saver and charging every second, and the resumed activity (`dumpsys activity
+activities`) at both ends. A run that reached thermal status 1 or more, ran with battery saver on, charged (AND-30: a
+USB-charging Pixel 8 Pro measured 22.4 fps where an unplugged one held 34) or had another app in front logs
+`Showcase fps not valid: <reasons>` and skips the 30 fps assertion. The rest of the test (pause, stop, context loss)
+still runs. A comparable run logs `Showcase fps valid`. Charging does not stop by itself, so the wait before the
+launch ends at once on it, as on battery saver. Measure a phone on wireless adb (`--serial <ip>:<port>`), where it
+does not charge; the emulator always reports AC charging, so its fps is never valid (it is not 3.2 hardware anyway).
+
+### Device scenario runs (AND-30)
+
+`DeviceScenarioTest` plays a scenario file (docs/scenarios.md) on the device: the test APK's FeatureShowcase pack in
+real time for the scenario's `seconds`, its input timeline (`t` in seconds, inline or a `.jsonl` next to the file)
+on the input system from the first frame, then the windowed expectations `fpsLow1`, `noErrors` and `pass` against the
+engine's log. Headless keys (`frames`, `dt`, `track`, `expect.positions`, `expect.images`) are listed as skipped, so a
+project's own windowed scenarios run unchanged; a `frames` scenario is refused. The phone's state is sampled as for the
+showcase record. The report is logcat lines tagged `[device-scenario]`:
+
+```
+[device-scenario] Showcase on the device (scenarios/showcase.scenario.json): PASS
+[device-scenario] device: charging yes, thermal status max 0, battery saver off, in front com.pafoid.skate.player, GL ES 3.0, 17 samples
+[device-scenario] fps: 0.2 avg, 0.1 low1 over 13.5 s (3 frames); fps not valid: charging (unplug it: wireless adb); GL ES 3.0 (not 3.2 hardware)
+[device-scenario] check fpsLow1 >= 15.0: skipped (fps not valid)
+[device-scenario] check noErrors: pass
+```
+
+A busy phone (charging, throttled, battery saver, another app in front) or a device without GL ES 3.2 has "fps not
+valid" and its `fpsLow1` check is skipped, not passed or failed; any other failed check fails the test. The fps counts
+from the first frame, so the first frames' shader and terrain warm-up are in the 1% low. A `scene` other than the
+pack's default scene fails (the player opens the default scene).
+
+```
+tools/herdr/build.sh android device --tests com.pafoid.skate.android.DeviceScenarioTest   # the bundled scenario
+```
+
+Instrumentation arguments: `scenario`, a path on the device (default: the test APK's
+`scenarios/showcase.scenario.json`), and `pack`, a pack among the test APK's assets (default `showcase.bin`). Passing
+a file from the host (`build.sh android device --scenario <file>`: push it, set the argument, lift the
+`[device-scenario]` lines into the job result) is the builder's part (TLG).
 
 Emulator `Medium_Phone_API_37.0` (GL ES 3.0 translator, Intel Arc host), 2400x1080, 2026-12-14:
 
