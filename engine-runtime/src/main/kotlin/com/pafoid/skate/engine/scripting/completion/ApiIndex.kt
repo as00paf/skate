@@ -12,16 +12,20 @@ import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
+import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptGame
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptHooks
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptMaterial
+import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
+import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
@@ -79,7 +83,8 @@ private val API: List<KClass<*>> = listOf(
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
     ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptAudioSource::class,
-    ScriptCollision::class, ScriptContact::class,
+    ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,
+    ScriptFollowCamera::class, ScriptMountRider::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -164,10 +169,15 @@ internal object Docs {
         "ScriptEntity.id" to "Unique id of the entity.",
         "ScriptEntity.name" to "Entity name (editable).",
         "ScriptEntity.transform" to "The entity's transform.",
-        "ScriptEntity.getComponent" to "Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it.",
+        "ScriptEntity.getComponent" to
+            "Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it.",
         "ScriptEntity.hasComponent" to "True when the entity has the given component.",
-        "ScriptEntity.component" to "Looks a component facade up by name (e.g. \"RigidBody\"); null when absent.",
-        "ScriptEntity.data" to "Fields of a script component (e.g. data(\"Coin\")[\"value\"]), live and typed; null when the entity lacks it.",
+        "ScriptEntity.component" to
+            "Looks a component facade up by name (e.g. \"RigidBody\", \"Ragdoll\", \"ParticleEmitter\", " +
+            "\"FollowCamera\", \"MountRider\"); null when absent.",
+        "ScriptEntity.data" to
+            "Fields of a script component (e.g. data(\"Coin\")[\"value\"]), live and typed; null when the entity " +
+            "lacks it.",
         "ScriptEntity.active" to "False disables the entity: systems skip it (its scripts stop, and start again " +
             "when active) and it and its children are not drawn.",
         "ScriptEntity.visible" to "False hides the entity and its children; it keeps running.",
@@ -352,6 +362,48 @@ internal object Docs {
         "ScriptUiClick.entity" to "The clicked button's entity (event ui.clicked).",
         "ScriptUiFocusChange.from" to "Widget that lost focus, or null (event ui.focus_changed).",
         "ScriptUiFocusChange.to" to "Widget that has focus now, or null.",
+        "ScriptRagdoll.state" to
+            "ANIMATED (animation drives the bones), RAGDOLL (limp) or POWERED (limp, motors pull toward the " +
+            "animation pose).",
+        "ScriptRagdoll.limp" to "True in RAGDOLL and POWERED.",
+        "ScriptRagdoll.bonesBuilt" to "True once the physics system built the bones (first physics step of Play).",
+        "ScriptRagdoll.goLimp" to
+            "Goes limp (RAGDOLL): the bones fall with their current motion; false when already limp.",
+        "ScriptRagdoll.power" to
+            "Goes limp with motors (POWERED) reaching for the animation pose; false when already powered.",
+        "ScriptRagdoll.recover" to
+            "Back to ANIMATED at the entity's own position (teleport its body first); false when already " +
+            "animated.",
+        "ScriptParticleEmitter.isPlaying" to "True while the emitter emits; live particles may outlast it.",
+        "ScriptParticleEmitter.particleCount" to "Particles alive now.",
+        "ScriptParticleEmitter.emissionRate" to
+            "Particles per second while playing; negative, NaN or infinite values are ignored.",
+        "ScriptParticleEmitter.play" to
+            "Starts emitting from the beginning (its burst, then its rate), clearing live particles.",
+        "ScriptParticleEmitter.stop" to "Stops emitting; live particles finish their lives.",
+        "ScriptParticleEmitter.clear" to "Removes every live particle at once.",
+        "ScriptParticleEmitter.burst" to
+            "Spawns count particles at once on the next particle update, without (re)starting emission; false " +
+            "under 1.",
+        "ScriptFollowCamera.target" to
+            "Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target.",
+        "ScriptFollowCamera.distance" to
+            "Orbit distance from the target (m); negative, NaN or infinite values are ignored.",
+        "ScriptFollowCamera.trauma" to "Shake left to play, 0 to 1; decays over time.",
+        "ScriptFollowCamera.shake" to
+            "Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a " +
+            "non-positive amount.",
+        "ScriptMountRider.mounted" to
+            "True while riding; mount() and dismount() show here after the next gameplay update.",
+        "ScriptMountRider.carried" to "True while the mount is recalled and carried in hand.",
+        "ScriptMountRider.mountObject" to
+            "The mount (board, sled) in the scene, or null when the scene has none by that name.",
+        "ScriptMountRider.distance" to "Distance to the mount (m) as of the last gameplay update; NaN without a mount.",
+        "ScriptMountRider.mount" to
+            "Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding " +
+            "or no mount.",
+        "ScriptMountRider.dismount" to
+            "Gets off at the next gameplay update, leaving the mount where it is; false when not riding.",
         "ScriptLog.info" to "Logs an informational message.",
         "ScriptLog.warn" to "Logs a warning.",
         "ScriptLog.error" to "Logs an error.",

@@ -137,6 +137,9 @@ object JoinMessages {
 
     const val HOST_LEFT = "The host left the game."
 
+    /** A Steam lobby was joined but its host did not answer over Steam's network. */
+    const val PLATFORM_HOST_UNREACHABLE = "Could not reach the host over Steam."
+
     fun protocolMismatch(host: Int, local: Int): String =
         "The host runs another version of the game (protocol $host, this game $local)."
 }

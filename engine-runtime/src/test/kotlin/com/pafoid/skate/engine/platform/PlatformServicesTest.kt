@@ -59,6 +59,17 @@ class PlatformServicesTest {
         assertNull(svc.lobbies.current)
         assertNull(svc.peerNetwork)
         assertFalse(svc.lobbies.setData("k", "v")); assertNull(svc.lobbies.getData("k"))
+        assertFalse(svc.lobbies.openInviteDialog())
+    }
+
+    @Test
+    fun PlatformLaunch_ReadsTheLobbyOfASteamInviteLaunch() {
+        val args = listOf("-x", "+connect_lobby", "109775241000000001")
+        assertEquals(109_775_241_000_000_001L, PlatformLaunch.connectLobby(args))
+        assertNull(PlatformLaunch.connectLobby(emptyList()))
+        assertNull(PlatformLaunch.connectLobby(listOf("+connect_lobby")))
+        assertNull(PlatformLaunch.connectLobby(listOf("+connect_lobby", "abc")))
+        assertNull(PlatformLaunch.connectLobby(listOf("+connect_lobby", "0")))
     }
 
     @Test

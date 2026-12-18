@@ -61,7 +61,7 @@ Window and executable icon; an image outside the project is copied into Assets/T
 
 ### `project.setNetConfig` (edit)
 
-Multiplayer settings: tick rate, snapshots, interpolation, players
+Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

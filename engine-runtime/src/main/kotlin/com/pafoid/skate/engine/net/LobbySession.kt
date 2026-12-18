@@ -35,7 +35,7 @@ class LobbySession(
 
     /** True when lobbies and peer networking come from the platform (Steam) and [config] does not force direct UDP. */
     val usesPlatform: Boolean
-        get() = config.transport == NetTransportMode.AUTO && platform.isPlatformAvailable && platform.peerNetwork != null
+        get() = usesPlatformLobbies(platform, config)
 
     private var attempt = 0
 
@@ -43,6 +43,7 @@ class LobbySession(
         maxPlayers: Int = config.maxPlayers,
         visibility: LobbyVisibility = config.lobbyVisibility,
         directPort: Int = config.port,
+        data: Map<String, String> = emptyMap(),
     ) {
         check(state !is State.Creating && state !is State.Joining) { "Lobby operation already in progress" }
         val peers = platform.peerNetwork
@@ -52,11 +53,13 @@ class LobbySession(
         }
         state = State.Creating
         val token = ++attempt
-        platform.lobbies.create(maxPlayers, visibility) { lobby ->
+        val all = data + mapOf(
+            LOBBY_KEY_HOST to peers.localPeerId.toString(),
+            LOBBY_KEY_PROTOCOL to protocolVersion.toString(),
+        )
+        platform.lobbies.create(maxPlayers, visibility, all) { lobby ->
             if (token != attempt) { if (lobby != null) platform.lobbies.leave(); return@create }
             state = if (lobby == null) State.Failed("lobby create failed") else {
-                platform.lobbies.setData(LOBBY_KEY_HOST, peers.localPeerId.toString())
-                platform.lobbies.setData(LOBBY_KEY_PROTOCOL, protocolVersion.toString())
                 State.Ready(Role.HOST, peerTransport(peers), peers.localPeerId.toString(), 0, lobby)
             }
         }
@@ -110,6 +113,10 @@ class LobbySession(
         state = State.Idle
     }
 }
+
+/** True when [platform] gives lobbies and peer networking and [config] does not force direct UDP. */
+fun usesPlatformLobbies(platform: PlatformServices, config: NetConfig): Boolean =
+    config.transport == NetTransportMode.AUTO && platform.isPlatformAvailable && platform.peerNetwork != null
 
 const val LOBBY_KEY_HOST = "skate_host_peer"
 const val LOBBY_KEY_PROTOCOL = "skate_protocol"

@@ -86,6 +86,9 @@ import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.render.post.PostProcessComponent
+import com.pafoid.skate.engine.ui.ContainerScreenComponent
+import com.pafoid.skate.engine.ui.InventoryScreenComponent
+import com.pafoid.skate.engine.ui.PauseMenuComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -212,6 +215,9 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(UIListComponent::class)
             subclass(UIMapComponent::class)
             subclass(UIMapMarkerComponent::class)
+            subclass(PauseMenuComponent::class)
+            subclass(InventoryScreenComponent::class)
+            subclass(ContainerScreenComponent::class)
 
             subclass(PlayerController::class)
             subclass(InputStateComponent::class)

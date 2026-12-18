@@ -18,6 +18,8 @@ internal class SessionClient(
     private val config: NetConfig,
     private val name: String,
     private val candidates: List<HostEndpoint>,
+    /** The failure when no candidate answers. */
+    private val unreachable: String,
     private val transport: (HostEndpoint) -> Transport,
 ) {
     sealed interface Outcome {
@@ -35,10 +37,11 @@ internal class SessionClient(
     fun start() = next()
 
     fun step(nowMs: Long): Outcome {
-        val c = client ?: return Outcome.Failed(JoinMessages.unreachableHost(candidates.first().port))
+        val c = client ?: return Outcome.Failed(unreachable)
         val wasSynced = parts.link.synced
         c.poll(nowMs)
         parts.step(nowMs)
+        parts.inputs.sample()
         return when {
             c.state == State.REJECTED && !wasSynced && c.failureReason == TIMEOUT -> next()
             c.state == State.REJECTED && !wasSynced -> Outcome.Failed(c.failureReason ?: "refused")
@@ -51,6 +54,7 @@ internal class SessionClient(
 
     fun frame(dt: Float) {
         client?.update(dt)
+        parts.inputs.frame()
     }
 
     fun stop() {
@@ -61,7 +65,7 @@ internal class SessionClient(
     private fun next(): Outcome {
         stop()
         val e = candidates.getOrNull(++index)
-            ?: return Outcome.Failed(JoinMessages.unreachableHost(candidates.first().port))
+            ?: return Outcome.Failed(unreachable)
         val c = parts.sync.newClient(transport(e), config)
         wire(c)
         client = c

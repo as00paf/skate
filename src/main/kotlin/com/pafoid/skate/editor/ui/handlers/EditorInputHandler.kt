@@ -141,6 +141,7 @@ class EditorInputHandler(
         if (pressed(EditorShortcuts.SAVE_SCENE_AS)) eventSystem.publish(SceneAction.SaveAsRequested(scene))
         if (pressed(EditorShortcuts.NEW_SCENE)) eventSystem.publish(SceneAction.CreateRequested)
         if (pressed(EditorShortcuts.CREATE_EMPTY)) eventSystem.publish(ViewportAction.CreateEmpty(scene))
+        if (pressed(EditorShortcuts.FRAME_ALL)) eventSystem.publish(ViewportAction.FrameAll)
     }
 
     private fun handleSelectionShortcuts(scene: Scene) {

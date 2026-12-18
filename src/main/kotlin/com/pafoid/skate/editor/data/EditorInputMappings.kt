@@ -9,6 +9,8 @@ data class EditorInputMappings(
     var playToggle: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F5),
     var cameraReset: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_HOME),
     var focusSelected: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F),
+    /** With Shift. */
+    var frameAll: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F),
 
     var moveForward: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_W),
     var moveBackward: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_S),

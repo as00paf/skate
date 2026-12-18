@@ -13,21 +13,22 @@ class FpsPreconditionsTest {
     fun coolPhoneWithoutPowerSaveAndOurAppInFront_hasNoProblem() {
         assertEquals(emptyList<String>(), preconditions.problems(ready))
         assertEquals(emptyList<String>(), preconditions.problems(ready.copy(foreground = null)))
-        assertEquals(
-            "charging changes results but is only recorded",
-            emptyList<String>(),
-            preconditions.problems(ready.copy(charging = true)),
-        )
+    }
+
+    @Test
+    fun aChargingPhone_isBusy() {
+        assertEquals(listOf(FpsPreconditions.CHARGING), preconditions.problems(ready.copy(charging = true)))
     }
 
     @Test
     fun eachPrecondition_isReportedWithItsReason() {
-        val hot = DeviceConditions(thermalStatus = 1, powerSave = true, charging = false, foreground = OTHER)
+        val hot = DeviceConditions(thermalStatus = 1, powerSave = true, charging = true, foreground = OTHER)
         val problems = preconditions.problems(hot)
-        assertEquals(3, problems.size)
+        assertEquals(4, problems.size)
         assertTrue(problems[0], problems[0].startsWith("thermal status 1"))
         assertEquals("battery saver on", problems[1])
-        assertEquals("$OTHER in front instead of $OWN", problems[2])
+        assertEquals(FpsPreconditions.CHARGING, problems[2])
+        assertEquals("$OTHER in front instead of $OWN", problems[3])
     }
 
     @Test
@@ -57,6 +58,14 @@ class FpsPreconditionsTest {
     }
 
     @Test
+    fun awaitReady_doesNotWaitOnCharging() {
+        val clock = Clock()
+        val problems = clock.awaitReady(60_000) { ready.copy(charging = true) }
+        assertEquals(listOf(FpsPreconditions.CHARGING), problems)
+        assertEquals(0L, clock.time)
+    }
+
+    @Test
     fun aRunWhereEverySampleIsReady_isValid() {
         val run = preconditions.run()
         repeat(3) { run.sample(ready.copy(foreground = if (it == 1) null else OWN)) }
@@ -70,8 +79,18 @@ class FpsPreconditionsTest {
         val run = preconditions.run()
         listOf(0, 1, 2, 1).forEach { run.sample(ready.copy(thermalStatus = it, charging = it == 2)) }
         assertFalse(run.valid)
-        assertEquals(listOf("thermal status reached 2 (throttled; 0 needed)"), run.invalidReasons)
+        val expected = listOf("thermal status reached 2 (throttled; 0 needed)", FpsPreconditions.CHARGING)
+        assertEquals(expected, run.invalidReasons)
         assertTrue("charging during the run is recorded", run.charging)
+        assertEquals(2, run.maxThermalStatus)
+    }
+
+    @Test
+    fun aRunWhileCharging_isInvalid_evenWhenEverythingElseIsReady() {
+        val run = preconditions.run()
+        repeat(3) { run.sample(ready.copy(charging = it == 1)) }
+        assertFalse(run.valid)
+        assertEquals(listOf(FpsPreconditions.CHARGING), run.invalidReasons)
     }
 
     @Test
@@ -79,7 +98,9 @@ class FpsPreconditionsTest {
         val run = preconditions.run()
         run.sample(ready)
         run.sample(ready.copy(foreground = OTHER))
+        run.sample(ready.copy(foreground = null))
         assertEquals(listOf("$OTHER in front instead of $OWN"), run.invalidReasons)
+        assertEquals("the last package read", OTHER, run.foreground)
     }
 
     @Test

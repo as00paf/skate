@@ -35,7 +35,7 @@ class PauseMenuSaveLoadTest {
     private val actions = PauseMenuActions()
     private val pause = PauseMenuSystem(setFrozen = { manager.paused = it }, actions = actions)
     private val input = UiInputSystem { frame }.also { it.onPause = pause::open }
-    private val scene = Scene("Level")
+    private val scene = playingLevel()
     private val score = Score()
     private val saves by lazy { GameSaves(SaveGameStore(dir)).also { it.register(score) } }
 
@@ -55,8 +55,8 @@ class PauseMenuSaveLoadTest {
     private fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
     private fun click(name: String) {
-        val r = PauseMenu.find(pause.menu, name)!!.getComponent<UIElementComponent>()!!.rect
-        val s = pause.menu.getComponent<UICanvasComponent>()!!.scale
+        val r = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIElementComponent>()!!.rect
+        val s = pause.menu!!.getComponent<UICanvasComponent>()!!.scale
         val x = (r.x + r.w / 2f) * s
         val y = (r.y + r.h / 2f) * s
         step(UiInputFrame(x, y))
@@ -64,9 +64,9 @@ class PauseMenuSaveLoadTest {
         step(UiInputFrame(x, y, pointerReleased = true))
     }
 
-    private fun label(name: String) = PauseMenu.find(pause.menu, name)!!.getComponent<UIButtonComponent>()!!.labelKey
-    private fun element(name: String) = PauseMenu.find(pause.menu, name)!!.getComponent<UIElementComponent>()!!
-    private fun focused() = UiTree.elements(pause.menu).firstOrNull { it.go.uId == input.focusedId }?.go?.name
+    private fun label(name: String) = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIButtonComponent>()!!.labelKey
+    private fun element(name: String) = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIElementComponent>()!!
+    private fun focused() = UiTree.elements(pause.menu!!).firstOrNull { it.go.uId == input.focusedId }?.go?.name
 
     @Test
     fun saveFromTheMenu_ThenLoadItBack_WithTheMouse() {

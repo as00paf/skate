@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -22,18 +21,18 @@ class PauseMenuOptionsTest {
     }
 
     private fun menu(options: GameOptions = GameOptions().also { it.register(mode) }) =
-        PauseMenuSystem(setFrozen = {}, options = options, settings = { store }).also { it.init(Scene("Level")) }
+        PauseMenuSystem(setFrozen = {}, options = options, settings = { store }).also { it.init(playingLevel()) }
 
     private fun row(system: PauseMenuSystem) =
-        PauseMenu.find(system.menu, PauseMenu.OPTION_PREFIX + mode.id)!!.getComponent<UIButtonComponent>()!!
+        PauseMenu.find(system.menu!!, PauseMenu.OPTION_PREFIX + mode.id)!!.getComponent<UIButtonComponent>()!!
 
     @Test
     fun optionRow_SitsAfterLanguage_AndThePanelGrowsByOneRow() {
         val system = menu()
 
-        val names = PauseMenu.definition(system.menu).map { it.name }
+        val names = PauseMenu.definition(system.menu!!).map { it.name }
         assertEquals(names.indexOf(PauseMenu.LANGUAGE) + 1, names.indexOf(PauseMenu.OPTION_PREFIX + mode.id))
-        val panel = PauseMenu.find(system.menu, PauseMenu.PANEL)!!.getComponent<UIElementComponent>()!!
+        val panel = PauseMenu.find(system.menu!!, PauseMenu.PANEL)!!.getComponent<UIElementComponent>()!!
         assertEquals(PauseMenu.PANEL_HEIGHT + PauseMenu.OPTION_ROW_HEIGHT, panel.height)
         assertEquals("mode.a", row(system).labelKey)
     }
@@ -57,15 +56,15 @@ class PauseMenuOptionsTest {
         assertEquals("mode.c", row(system).labelKey)
 
         store.update { it.copy(options = mapOf(mode.id to "gone")) }
-        system.init(Scene("Restarted"))
+        system.init(playingLevel())
         assertEquals("a", applied.last())
     }
 
     @Test
     fun withoutOptions_TheMenuIsUnchanged_AndOptionsMatchAcrossHosts() {
-        assertEquals(PauseMenu.definition(PauseMenu.create()), PauseMenu.definition(menu(GameOptions()).menu))
+        assertEquals(PauseMenu.definition(PauseMenu.create()), PauseMenu.definition(menu(GameOptions()).menu!!))
         // Editor Play and the exported game install the same options, so their menus stay identical.
-        assertEquals(PauseMenu.definition(menu().menu), PauseMenu.definition(menu().menu))
+        assertEquals(PauseMenu.definition(menu().menu!!), PauseMenu.definition(menu().menu!!))
     }
 
     @Test
@@ -91,7 +90,7 @@ class PauseMenuOptionsTest {
         // Exported game order: the scene loads (and applies options) before game.settings.json is attached.
         var attached: GameSettingsStore? = null
         val system = PauseMenuSystem(setFrozen = {}, options = GameOptions().also { it.register(mode) }, settings = { attached })
-        system.init(Scene("Level"))
+        system.init(playingLevel())
         assertEquals("a", applied.last())
 
         store.update { it.copy(options = mapOf(mode.id to "c")) }

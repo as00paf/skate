@@ -65,14 +65,24 @@ interface RichPresence {
 
 enum class LobbyVisibility { PRIVATE, FRIENDS_ONLY, PUBLIC }
 
-/** [maxMembers] is 0 if unknown. */
-data class LobbyInfo(val id: Long, val memberCount: Int, val maxMembers: Int)
+/** [maxMembers] is 0 if unknown. [data] is the lobby's data when [Lobbies.list] returned it, empty otherwise. */
+data class LobbyInfo(
+    val id: Long,
+    val memberCount: Int,
+    val maxMembers: Int,
+    val data: Map<String, String> = emptyMap(),
+)
 
 interface Lobbies {
     val current: LobbyInfo?
 
-    /** [onResult] receives the new lobby, or null on failure. */
-    fun create(maxMembers: Int, visibility: LobbyVisibility, onResult: (LobbyInfo?) -> Unit)
+    /** [onResult] receives the new lobby, or null on failure. [data] is set on the lobby before [onResult] runs. */
+    fun create(
+        maxMembers: Int,
+        visibility: LobbyVisibility,
+        data: Map<String, String> = emptyMap(),
+        onResult: (LobbyInfo?) -> Unit,
+    )
 
     /** [onResult] receives the joined lobby, or null on failure. */
     fun join(lobbyId: Long, onResult: (LobbyInfo?) -> Unit)
@@ -81,6 +91,24 @@ interface Lobbies {
     fun setData(key: String, value: String): Boolean
     fun getData(key: String): String?
 
-    /** Finds public lobbies. */
-    fun list(onResult: (List<LobbyInfo>) -> Unit)
+    /** Finds this game's lobbies worldwide whose data equals every entry of [filters], with their data. */
+    fun list(filters: Map<String, String> = emptyMap(), onResult: (List<LobbyInfo>) -> Unit)
+
+    /** Opens the platform's invite-friends dialog for the current lobby; false without a lobby or a dialog. */
+    fun openInviteDialog(): Boolean
+
+    /**
+     * Called (from [PlatformServices.update]) with a lobby id when the local user accepts an invite or joins a friend
+     * through the platform's UI while the game runs. Null for none.
+     */
+    var onJoinRequest: ((lobbyId: Long) -> Unit)?
+}
+
+/** Launch arguments the platform passes to the game. */
+object PlatformLaunch {
+    /** The lobby of `+connect_lobby <id>`, which Steam adds when an invite starts the game; null without one. */
+    fun connectLobby(args: List<String>): Long? {
+        val i = args.indexOf("+connect_lobby")
+        return if (i < 0) null else args.getOrNull(i + 1)?.toLongOrNull()?.takeIf { it != 0L }
+    }
 }

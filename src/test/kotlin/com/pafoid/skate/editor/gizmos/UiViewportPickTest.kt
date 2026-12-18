@@ -153,13 +153,22 @@ class UiViewportPickTest {
         }
     }
 
+    /**
+     * Drawn and pickable: no hidden canvas or element on the way up, at any depth (the scene's hidden pause menu
+     * keeps its Resume button under PauseMenu/Panel).
+     */
+    private fun shown(go: GameObject) = generateSequence(go) { it.parent }.none {
+        val hiddenCanvas = it.getComponent<UICanvasComponent>()?.visible == false
+        hiddenCanvas || it.getComponent<UIElementComponent>()?.visible == false
+    }
+
     @Test
     fun FeatureShowcase_EveryButton_IsPicked_AndTheMiddleOfTheViewIsLeftTo3D() {
         val scene = showcase()
         layout(scene, 1f)
         val canvases = UiViewportPick.canvases(scene)
         val buttons = canvases.flatMap { c -> generateSequence(listOf(c)) { l -> l.flatMap { it.children }.ifEmpty { null } }.flatten() }
-            .filter { it.getComponent<UIButtonComponent>() != null && it.parent?.getComponent<UICanvasComponent>()?.visible != false }
+            .filter { it.getComponent<UIButtonComponent>() != null && shown(it) }
         assertTrue(buttons.size > 5, buttons.map { it.name }.toString())
         buttons.forEach { b ->
             val (x, y) = centreOnImage(b, 1f)
