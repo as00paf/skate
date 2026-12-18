@@ -383,6 +383,30 @@ clock, score bounds, ranking and ties, code TTL. `PostgresStore` SQL is kept por
 transaction, no `ON CONFLICT`) and tested against embedded H2 in PostgreSQL mode. A smoke check against the deployed
 service (`/healthz`, one submit, one top) is a human step in `docs/testing/NET-22.md`.
 
+### 5.9 Built in 22e (NET-23)
+
+`services/online/` (Ktor 3.0.1 on Netty, kotlinx.serialization, HikariCP and the PostgreSQL driver, logback):
+`api` (routes, DTOs, `HttpError`), `store` (`Store`, `MemoryStore`, `PostgresStore`, `Migrations`, `JdbcSettings`),
+`limits` (`RateLimiter`, `LimitsConfig`, `ViolationTracker`, `NameRules`, `ClientIpPolicy`), `codes`
+(`JoinCodeRegistry`), `OnlineService`, `ServiceSettings`, `Main`. Dockerfile (`gradle:8.14-jdk17` runs `installDist`,
+`eclipse-temurin:17-jre` runs `bin/online` as a non-root user, `-Xmx320m` in the start script), `render.yaml`,
+`docs/online-service.md`, `docs/testing/NET-23.md`. Changes from the sections above:
+
+- **Free plans** in `render.yaml` for the trial (human, 2026-12-17); the doc says how to leave them. The database
+  has `ipAllowList: []` (private network only).
+- **Extra routes**: `PUT /v1/admin/games/{g}` (a game with join codes and no board) and `GET /v1/ip` (the address
+  the service sees, to check Render's `X-Forwarded-For` at the first deploy, §5.5's ⚠). The client address header and
+  the proxy hop count are settings (`CLIENT_IP_HEADER`, `TRUSTED_PROXY_HOPS`), so a wrong guess is fixed in the
+  dashboard without a deploy.
+- **IP bans are stored** (`ip_bans` table): an in-memory ban would end at the free tier's next sleep. The rate
+  limiter's IPs are still never stored. Name-change and invalid-score counts stay in memory (§5.5).
+- **Times are epoch milliseconds** (`BIGINT`) and `token_hash` is hex text, to keep the SQL portable to H2.
+- **One live code per install and game**: registering again replaces the install's previous code.
+- Code heartbeats and unpublish have their own per-IP limit (30 a minute); admin requests 60 a minute per IP.
+- Postgres in a container: not possible on the herd's build host (no Docker), so `PostgresStore` runs the shared
+  `StoreContract` on H2 in PostgreSQL mode, as §5.8 planned. `DeploymentFilesTest` checks the Dockerfile against the
+  `installDist` output (the test task runs it first) and that `render.yaml` holds no secret.
+
 ## 6. Leaderboards in scripts (`ctx.leaderboards`)
 
 ### 6.1 API
