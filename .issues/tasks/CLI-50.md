@@ -1,8 +1,8 @@
 id: CLI-50
 title: Subcommand --help prints that command's usage (skate online sync-boards --help)
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-18

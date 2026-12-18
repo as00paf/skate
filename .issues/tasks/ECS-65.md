@@ -1,6 +1,6 @@
 id: ECS-65
 title: Systems with top-level-only queries handle nested objects (triage and split)
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 
