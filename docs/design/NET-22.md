@@ -441,6 +441,34 @@ data class LeaderboardSubmit(val ok: Boolean, val online: Boolean, val rank: Int
 it, and CLI/MCP get `project.setOnlineSettings` through the same settings code (rule 15). Boards move here, not into
 `SteamSettings`.
 
+### 6.2.1 Built in 22f (NET-24)
+
+`engine/net/online`: `OnlineSettings` (`serviceUrl`, `gameId`, `leaderboards[]` of `OnlineBoard`, `issues()`) and
+the `OnlineConfig` holder (settings and the player's data folder), `HttpOnlineHttp` (`HttpURLConnection`, a
+`WakePolicy`: 5 s connect, 20 s read, connection failures and 502-504 retried for up to 75 s with 1-15 s pauses),
+`OnlineServiceClient` (install, rename, boards, submit, top, around; `OnlineResult` with `OnlineFailure` kinds),
+`OnlineIdentity`/`OnlineIdentityStore` (`online-identity.json`: install id, token, name, pending rename, queued
+scores), `LocalLeaderboards` (`online-local-boards.json`, 100 best per board), `OnlineLeaderboards`
+(`GameLeaderboards`), `Online` (the instance across runs) and `OnlineBoardSync` (the admin upserts behind
+`skate online sync-boards`). `PlatformRuntime.start` starts `Online` and `PlatformSystem` pumps its callbacks.
+Changes from §6.1:
+
+- **Scores are `Long`** in the engine API, as on the service (`timeMs` boards). The script facades (22h) may expose
+  `Int`.
+- **The local board is its own file**, not save data: a leaderboard is not a save slot and must not change when the
+  player loads another slot. Both files live in the game's folder for the OS user (`%APPDATA%\<game>`).
+- **A call waits at most 8 s** for the service, then the local board answers (`online = false`) and the service is
+  retried in the background (30 s, doubling up to 5 min) until the queue is sent. After a failure, calls answer
+  locally at once until the next retry, so an offline game never waits.
+- **The queue keeps the best pending score per board** (the service keeps only the best), up to 50 boards.
+- `aroundMe` on the local board pages around the latest score (every local entry is the player's).
+- A `401` (the service's database was reset) registers the install again and resends; `403`, `404` and `422` drop
+  the queued score with a log line. Scores out of the declared bounds are refused before any request.
+- Not yet wired: `Project.online` and setting `OnlineConfig` when a project opens (ECS), the editor panel (EDT),
+  `project.setOnlineSettings` and `skate online sync-boards` (CLI), `ctx.leaderboards` (SCR, 22h). The tests use an
+  in-process fake of the routes and the golden fixtures; the engine's tests cannot load the service's Ktor app
+  without a test dependency on the included build (TLG).
+
 ### 6.3 Steam leaderboards: dropped as a script backend (recommended, Q5)
 
 One board per game across Steam, DRM-free and Android builds needs one backend. Steam boards would split the
@@ -501,6 +529,39 @@ Unchanged from the first draft: `host(visibility = "code")` creates an **invisib
 `LobbyType.Invisible` and `addRequestLobbyListStringFilter` (checked in the jar). **⚠ UNVERIFIED**: that invisible
 lobbies are found by string filters. A spike against a real Steam app opens slice 22b. The fallback is a public lobby
 with a `skate_hidden` tag that `findGames` filters out.
+
+**Spike result (NET-29, 2026-12-17): not run.** The agent host has no Steam client (no Steam process, no install), so
+`SteamAPI.init()` cannot succeed there, and a real check needs two Steam accounts. Evidence on paper: Steamworks'
+`ELobbyType` documents `k_ELobbyTypeInvisible` as "returned by search, but not visible to other friends", so the
+invisible lobby is likely to work. The jar check stands: steamworks4j 1.9 has `LobbyType.Invisible`,
+`addRequestLobbyListStringFilter`, `addRequestLobbyListDistanceFilter`, `getLobbyDataCount`/`getLobbyDataByIndex` and
+`activateGameOverlayInviteDialog`. **The fallback is what ships**: a code game is a **public** lobby, and `findGames`
+lists only lobbies whose `skate_visibility` is `public`. The one cost: Steam friends of the host see the game and can
+join it from their friends list without the code. Switching to invisible lobbies once a human verifies them: add a
+`LobbyVisibility` entry for code games, map it to `LobbyType.Invisible` in `SteamPlatformServices`, and use it in
+`lobbyVisibility` (`SessionCore.kt`). The verification steps are in `docs/testing/NET-29.md`.
+
+#### Built in 22b (NET-29)
+
+- `Lobbies` (`engine/platform`): `create(..., data)` sets the lobby data before the result, `list(filters)` matches
+  every data entry with Steam's string filters across all regions (`Worldwide`: Steam's default searches only nearby
+  regions, and a code must be found wherever its host is) and returns each lobby's data, `openInviteDialog()`,
+  `onJoinRequest` (Steam's `GameLobbyJoinRequested`: an accepted invite or "Join game" on a friend while the game
+  runs). `PlatformLaunch.connectLobby(args)` reads Steam's `+connect_lobby <id>` from a launch started by an invite.
+- Lobby data written by the host (`session/SessionLobbies.kt`): `skate_visibility` (`public`, `friends`, `code`),
+  `skate_host_name`, `skate_tag_<key>` per `tags` entry, `skate_code` for code games, plus `LobbySession`'s
+  `skate_host_peer` and `skate_protocol`.
+- `NetSession`: `host(visibility = "code")` on platform lobbies draws a 6-character code from `JoinCode.ALPHABET`
+  (one in about 10^9, no uniqueness check) and raises `net.code`. `join(code)` lists lobbies with that `skate_code`,
+  refuses another protocol (`JoinMessages.protocolMismatch`), then joins the lobby and its host over the peer network;
+  a host that does not answer fails with "Could not reach the host over Steam." Without platform lobbies, `join` still
+  uses the service. The lobby calls are in `NetSession.games` (`NetGames`; the 22h facade maps `ctx.net.findGames`,
+  `joinGame` and `invite` to them): `find(tags)` filters on `skate_visibility=public`, the local protocol and the
+  tags, and answers an empty list without platform lobbies. `join(info)` and `joinLobby(id)` join a listed or invited
+  lobby. `invite()` opens Steam's invite dialog while online. An accepted invite raises `net.inviteAccepted {id, joined}`:
+  offline it joins at once (`joined` true); in a game it only reports, and the game may `leave()` then `joinLobby(id)`.
+- Not wired yet: a launch from an invite (`+connect_lobby`) needs the game's start-up to call
+  `NetSession.games.joinLobby(PlatformLaunch.connectLobby(args))`. That code does not exist until the script facades (22h).
 
 ### 7.5 NET-20
 

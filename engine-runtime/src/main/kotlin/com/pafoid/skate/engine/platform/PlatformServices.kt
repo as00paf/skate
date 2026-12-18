@@ -46,16 +46,77 @@ interface Stats {
     fun store(): Boolean
 }
 
-data class LeaderboardEntry(val rank: Int, val userId: Long, val score: Int)
+/**
+ * One downloaded leaderboard row. [name] is the player's platform name (empty when unknown), [details] the ints
+ * uploaded with the score, [isMe] true for the local user.
+ */
+data class LeaderboardEntry(
+    val rank: Int,
+    val userId: Long,
+    val score: Int,
+    val name: String = "",
+    val details: List<Int> = emptyList(),
+    val isMe: Boolean = false,
+)
 
 enum class LeaderboardOrder { ASCENDING, DESCENDING }
 
+/** How the platform shows scores; only used when the board is created on first use. */
+enum class LeaderboardDisplay { NUMERIC, TIME_MILLISECONDS }
+
+/** Which rows [Leaderboards.fetch] downloads: global ranks, or ranks relative to the local user's. */
+enum class LeaderboardRange { GLOBAL, AROUND_USER }
+
+/** A board by [name], created on first use with [order] and [display] (both are ignored once it exists). */
+data class LeaderboardSpec(
+    val name: String,
+    val order: LeaderboardOrder = LeaderboardOrder.DESCENDING,
+    val display: LeaderboardDisplay = LeaderboardDisplay.NUMERIC,
+)
+
+/**
+ * What an upload did: [ok] false when the platform refused it or could not be reached; [changed] true when the board
+ * kept the score (the player's new best); [rank] the player's global rank afterwards, 0 when unknown.
+ */
+data class LeaderboardUpload(val ok: Boolean, val changed: Boolean = false, val rank: Int = 0)
+
+/** The platform's own leaderboards (Steam). The platform keeps each player's best score. */
 interface Leaderboards {
+    /** Uploads [score] with up to 64 [details] ints; keeps the player's best. */
+    fun upload(
+        board: LeaderboardSpec,
+        score: Int,
+        details: List<Int> = emptyList(),
+        onDone: (LeaderboardUpload) -> Unit = {},
+    )
+
+    /**
+     * The [rows]: global ranks (1-based) for [LeaderboardRange.GLOBAL], offsets from the local user's row (`-4..4`)
+     * for [LeaderboardRange.AROUND_USER], which is empty when the user has no score. [onResult] receives null when
+     * the board could not be found or reached.
+     */
+    fun fetch(
+        board: LeaderboardSpec,
+        range: LeaderboardRange,
+        rows: IntRange,
+        onResult: (List<LeaderboardEntry>?) -> Unit,
+    )
+
     /** [onDone] receives true if the score was submitted. */
-    fun submitScore(board: String, score: Int, order: LeaderboardOrder = LeaderboardOrder.DESCENDING, onDone: (Boolean) -> Unit = {})
+    fun submitScore(
+        board: String,
+        score: Int,
+        order: LeaderboardOrder = LeaderboardOrder.DESCENDING,
+        onDone: (Boolean) -> Unit = {},
+    ) = upload(LeaderboardSpec(board, order), score) { onDone(it.ok) }
 
     /** Delivers up to [count] best entries (rank order); an empty list on failure. */
-    fun fetchTop(board: String, count: Int, order: LeaderboardOrder = LeaderboardOrder.DESCENDING, onResult: (List<LeaderboardEntry>) -> Unit)
+    fun fetchTop(
+        board: String,
+        count: Int,
+        order: LeaderboardOrder = LeaderboardOrder.DESCENDING,
+        onResult: (List<LeaderboardEntry>) -> Unit,
+    ) = fetch(LeaderboardSpec(board, order), LeaderboardRange.GLOBAL, 1..count) { onResult(it.orEmpty()) }
 }
 
 interface RichPresence {
@@ -65,14 +126,24 @@ interface RichPresence {
 
 enum class LobbyVisibility { PRIVATE, FRIENDS_ONLY, PUBLIC }
 
-/** [maxMembers] is 0 if unknown. */
-data class LobbyInfo(val id: Long, val memberCount: Int, val maxMembers: Int)
+/** [maxMembers] is 0 if unknown. [data] is the lobby's data when [Lobbies.list] returned it, empty otherwise. */
+data class LobbyInfo(
+    val id: Long,
+    val memberCount: Int,
+    val maxMembers: Int,
+    val data: Map<String, String> = emptyMap(),
+)
 
 interface Lobbies {
     val current: LobbyInfo?
 
-    /** [onResult] receives the new lobby, or null on failure. */
-    fun create(maxMembers: Int, visibility: LobbyVisibility, onResult: (LobbyInfo?) -> Unit)
+    /** [onResult] receives the new lobby, or null on failure. [data] is set on the lobby before [onResult] runs. */
+    fun create(
+        maxMembers: Int,
+        visibility: LobbyVisibility,
+        data: Map<String, String> = emptyMap(),
+        onResult: (LobbyInfo?) -> Unit,
+    )
 
     /** [onResult] receives the joined lobby, or null on failure. */
     fun join(lobbyId: Long, onResult: (LobbyInfo?) -> Unit)
@@ -81,6 +152,24 @@ interface Lobbies {
     fun setData(key: String, value: String): Boolean
     fun getData(key: String): String?
 
-    /** Finds public lobbies. */
-    fun list(onResult: (List<LobbyInfo>) -> Unit)
+    /** Finds this game's lobbies worldwide whose data equals every entry of [filters], with their data. */
+    fun list(filters: Map<String, String> = emptyMap(), onResult: (List<LobbyInfo>) -> Unit)
+
+    /** Opens the platform's invite-friends dialog for the current lobby; false without a lobby or a dialog. */
+    fun openInviteDialog(): Boolean
+
+    /**
+     * Called (from [PlatformServices.update]) with a lobby id when the local user accepts an invite or joins a friend
+     * through the platform's UI while the game runs. Null for none.
+     */
+    var onJoinRequest: ((lobbyId: Long) -> Unit)?
+}
+
+/** Launch arguments the platform passes to the game. */
+object PlatformLaunch {
+    /** The lobby of `+connect_lobby <id>`, which Steam adds when an invite starts the game; null without one. */
+    fun connectLobby(args: List<String>): Long? {
+        val i = args.indexOf("+connect_lobby")
+        return if (i < 0) null else args.getOrNull(i + 1)?.toLongOrNull()?.takeIf { it != 0L }
+    }
 }

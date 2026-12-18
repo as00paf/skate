@@ -1,11 +1,17 @@
 package com.pafoid.skate.engine.platform
 
 import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.net.online.LeaderboardSubmit
+import com.pafoid.skate.engine.net.online.Online
+import com.pafoid.skate.engine.net.online.OnlineBoard
+import com.pafoid.skate.engine.net.online.OnlineConfig
+import com.pafoid.skate.engine.net.online.OnlineSettings
 import org.junit.jupiter.api.AfterEach
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -23,13 +29,40 @@ class PlatformRuntimeTest {
         override fun shutdown() { shutdowns += this }
     }
 
-    private fun runtime(steam: (SteamSettings) -> Boolean = { it.startsSteam }) =
-        PlatformRuntime({ systems += it }, { systems -= it }, onWarning = { warnings += it }) { settings -> created += settings; services(steam(settings)) }
+    private fun runtime(online: Boolean = false, steam: (SteamSettings) -> Boolean = { it.startsSteam }) =
+        PlatformRuntime({ systems += it }, { systems -= it }, onWarning = { warnings += it },
+            startOnline = online) { settings ->
+            created += settings
+            services(steam(settings))
+        }
 
     @AfterEach
     fun reset() {
         PlatformSettings.steam = SteamSettings()
         Platform.services = NoOpPlatformServices()
+        OnlineConfig.settings = OnlineSettings()
+        Online.shutdown()
+    }
+
+    @Test
+    fun Start_StartsTheOnlineServicesFromTheProject_ShutdownEndsThem() {
+        OnlineConfig.settings = OnlineSettings(leaderboards = listOf(OnlineBoard("points")))
+        val runtime = runtime(online = true)
+        runtime.start()
+        val first = Online.leaderboards
+        runtime.stop()
+        runtime.start()
+        assertSame(first, Online.leaderboards, "kept between runs")
+        var answer: LeaderboardSubmit? = null
+        first.submit("points", 3) { answer = it }
+        val deadline = java.lang.System.currentTimeMillis() + 5_000
+        while (answer == null && java.lang.System.currentTimeMillis() < deadline) {
+            systems.filterIsInstance<PlatformSystem>().single().update(0f)
+            Thread.sleep(5)
+        }
+        assertEquals(LeaderboardSubmit(true, false, 1, true), answer, "the platform pump delivers online callbacks")
+        runtime.shutdown()
+        assertNotSame(first, Online.leaderboards)
     }
 
     @Test

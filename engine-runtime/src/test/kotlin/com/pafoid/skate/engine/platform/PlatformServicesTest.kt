@@ -49,6 +49,25 @@ class PlatformServicesTest {
     }
 
     @Test
+    fun Platform_NoOpUploadReportsBestRankAndRowsAroundTheUser() {
+        val uploads = ArrayList<LeaderboardUpload>()
+        svc.leaderboards.upload(LeaderboardSpec("u"), 30, listOf(1)) { uploads += it }
+        svc.leaderboards.upload(LeaderboardSpec("u"), 10) { uploads += it }
+        svc.leaderboards.upload(LeaderboardSpec("u"), 50) { uploads += it }
+        var around: List<LeaderboardEntry>? = null
+        svc.leaderboards.fetch(LeaderboardSpec("u"), LeaderboardRange.AROUND_USER, -1..1) { around = it }
+        var none: List<LeaderboardEntry>? = null
+        svc.leaderboards.fetch(LeaderboardSpec("empty"), LeaderboardRange.AROUND_USER, -1..1) { none = it }
+        svc.update()
+        assertEquals(listOf(LeaderboardUpload(true, true, 1), LeaderboardUpload(true, false, 2),
+            LeaderboardUpload(true, true, 1)), uploads)
+        assertEquals(listOf(50, 30), around!!.map { it.score })
+        assertEquals(listOf(1), around!![1].details)
+        assertTrue(around!!.all { it.isMe })
+        assertEquals(emptyList(), none)
+    }
+
+    @Test
     fun Platform_NoOpLobbiesFailGracefully() {
         var created: LobbyInfo? = LobbyInfo(1, 1, 1); var joined: LobbyInfo? = LobbyInfo(1, 1, 1); var listed: List<LobbyInfo>? = null
         svc.lobbies.create(4, LobbyVisibility.PUBLIC) { created = it }
@@ -59,6 +78,17 @@ class PlatformServicesTest {
         assertNull(svc.lobbies.current)
         assertNull(svc.peerNetwork)
         assertFalse(svc.lobbies.setData("k", "v")); assertNull(svc.lobbies.getData("k"))
+        assertFalse(svc.lobbies.openInviteDialog())
+    }
+
+    @Test
+    fun PlatformLaunch_ReadsTheLobbyOfASteamInviteLaunch() {
+        val args = listOf("-x", "+connect_lobby", "109775241000000001")
+        assertEquals(109_775_241_000_000_001L, PlatformLaunch.connectLobby(args))
+        assertNull(PlatformLaunch.connectLobby(emptyList()))
+        assertNull(PlatformLaunch.connectLobby(listOf("+connect_lobby")))
+        assertNull(PlatformLaunch.connectLobby(listOf("+connect_lobby", "abc")))
+        assertNull(PlatformLaunch.connectLobby(listOf("+connect_lobby", "0")))
     }
 
     @Test
