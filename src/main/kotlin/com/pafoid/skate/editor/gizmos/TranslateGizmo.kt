@@ -24,7 +24,7 @@ class TranslateGizmo(
     private val arrowLength = 1.0f
     private val hitThreshold = 0.1f
 
-    /** 0..2 axis handles, 3..5 plane handles (plane k-3 is perpendicular to that axis). */
+    /** 0..2 axis handles, 3..5 plane handles (plane k-3 is perpendicular to that axis), 6 the centre (view plane). */
     private var hot = -1
     private var active = -1
     private var dragAxisDir = Vector3f()
@@ -49,7 +49,8 @@ class TranslateGizmo(
         val ray = inputProvider.screenToRay(camera)
 
         if (active < 0) {
-            displayAxes = GizmoMath.facingViewer(baseAxes(transforms.first()), viewDirection(camera, cameraPosition, pivot))
+            viewDir = viewDirection(camera, cameraPosition, pivot)
+            displayAxes = GizmoMath.facingViewer(baseAxes(transforms.first()), viewDir)
             hot = pick(ray, pivot, displayAxes, size, length)
             if (hot >= 0 && inputProvider.isLeftMouseButtonDown(true)) beginDrag(hot, displayAxes, pivot, ray, targets)
         }
@@ -64,8 +65,11 @@ class TranslateGizmo(
             val planeHot = i + 3 == active || i + 3 == hot
             drawPlaneHandle(pivot, axes, i, size, if (planeHot) highlight else axisColors[i], planeHot)
         }
+        val centreColor = if (active == CENTRE || hot == CENTRE) highlight else Vector3f(1f, 1f, 1f)
+        drawCentre(debugRenderer, pivot, size, centreColor)
     }
 
+    private var viewDir = Vector3f(0f, 0f, -1f)
     private var displayAxes = GizmoMath.axes(Vector3f(), false)
 
     private fun baseAxes(t: Transform): Array<Vector3f> =
@@ -79,6 +83,7 @@ class TranslateGizmo(
 
     private fun pick(ray: Ray, pivot: Vector3f, axes: Array<Vector3f>, size: Float, length: Float): Int {
         val plane = GizmoMath.pickPlane(ray.origin, ray.direction, pivot, axes, size)
+        if (GizmoMath.pickCentre(ray.origin, ray.direction, pivot, CENTRE_RADIUS * size)) return CENTRE
         val axis = GizmoMath.pickAxis(ray.origin, ray.direction, pivot, axes, length, hitThreshold * size)
         return if (axis >= 0) axis else if (plane >= 0) plane + 3 else -1
     }
@@ -89,14 +94,24 @@ class TranslateGizmo(
             dragAxisDir = Vector3f(axes[handle])
             dragStartParam = GizmoMath.closestAxisParam(ray.origin, ray.direction, pivot, dragAxisDir) ?: return
         } else {
-            val i = handle - 3
-            dragPlaneNormal = Vector3f(axes[i])
-            dragPlaneAxes = Pair(Vector3f(axes[(i + 1) % 3]), Vector3f(axes[(i + 2) % 3]))
+            setDragPlane(handle, axes)
             dragStartHit = GizmoMath.rayPlaneHit(ray.origin, ray.direction, pivot, dragPlaneNormal) ?: return
         }
         active = handle
         inUse = true
         beginSnapshot(targets)
+    }
+
+    private fun setDragPlane(handle: Int, axes: Array<Vector3f>) {
+        if (handle == CENTRE) {
+            dragPlaneNormal = Vector3f(viewDir).negate()
+            val u = Vector3f(dragPlaneNormal).cross(if (abs(viewDir.y) > 0.9f) UNIT_X else WORLD_UP).normalize()
+            dragPlaneAxes = Pair(u, Vector3f(dragPlaneNormal).cross(u).normalize())
+        } else {
+            val i = handle - 3
+            dragPlaneNormal = Vector3f(axes[i])
+            dragPlaneAxes = Pair(Vector3f(axes[(i + 1) % 3]), Vector3f(axes[(i + 2) % 3]))
+        }
     }
 
     private fun drag(ray: Ray) {
@@ -132,11 +147,11 @@ class TranslateGizmo(
         val hi = GizmoMath.PLANE_MAX
         val c = arrayOf(p(lo, lo), p(hi, lo), p(hi, hi), p(lo, hi))
         val fill = if (filled) color else Vector3f(color).mul(0.55f)
-        debugRenderer.addTriangle3D(c[0], c[1], c[2], fill)
-        debugRenderer.addTriangle3D(c[0], c[2], c[3], fill)
-        debugRenderer.addTriangle3D(c[0], c[2], c[1], fill)
-        debugRenderer.addTriangle3D(c[0], c[3], c[2], fill)
-        for (k in 0..3) debugRenderer.addLine3D(c[k], c[(k + 1) % 4], color)
+        debugRenderer.addOverlayTriangle3D(c[0], c[1], c[2], fill)
+        debugRenderer.addOverlayTriangle3D(c[0], c[2], c[3], fill)
+        debugRenderer.addOverlayTriangle3D(c[0], c[2], c[1], fill)
+        debugRenderer.addOverlayTriangle3D(c[0], c[3], c[2], fill)
+        for (k in 0..3) debugRenderer.addOverlayLine3D(c[k], c[(k + 1) % 4], color)
     }
 
     private fun drawArrow(origin: Vector3f, direction: Vector3f, color: Vector3f, length: Float, size: Float) {
@@ -144,7 +159,7 @@ class TranslateGizmo(
         val coneLength = CONE_LENGTH * size
         val radius = CONE_RADIUS * size
         val base = Vector3f(tip).sub(Vector3f(direction).mul(coneLength))
-        debugRenderer.addLine3D(origin, base, color)
+        debugRenderer.addOverlayLine3D(origin, base, color)
 
         val helper = if (abs(direction.y) > 0.9f) UNIT_X else WORLD_UP
         val u = Vector3f(direction).cross(helper).normalize().mul(radius)
@@ -155,16 +170,27 @@ class TranslateGizmo(
         }
         for (k in ring.indices) {
             val next = ring[(k + 1) % ring.size]
-            debugRenderer.addTriangle3D(tip, ring[k], next, color)
-            debugRenderer.addTriangle3D(base, next, ring[k], color)
-            debugRenderer.addTriangle3D(tip, next, ring[k], color)
-            debugRenderer.addTriangle3D(base, ring[k], next, color)
+            debugRenderer.addOverlayTriangle3D(tip, ring[k], next, color)
+            debugRenderer.addOverlayTriangle3D(base, next, ring[k], color)
+            debugRenderer.addOverlayTriangle3D(tip, next, ring[k], color)
+            debugRenderer.addOverlayTriangle3D(base, ring[k], next, color)
         }
     }
 
-    private companion object {
+    internal companion object {
+        const val CENTRE = 6
+        const val CENTRE_RADIUS = 0.07f
         const val CONE_LENGTH = 0.2f
         const val CONE_RADIUS = 0.06f
         const val CONE_SEGMENTS = 10
+    }
+}
+
+private fun drawCentre(renderer: DebugRenderer, origin: Vector3f, size: Float, color: Vector3f) {
+    val h = TranslateGizmo.CENTRE_RADIUS * size
+    for (axis in 0..2) {
+        val a = Vector3f().setComponent(axis, h)
+        val b = Vector3f().setComponent(axis, -h)
+        renderer.addOverlayLine3D(Vector3f(origin).add(a), Vector3f(origin).add(b), color)
     }
 }
