@@ -1,6 +1,6 @@
 id: CB-4
 title: CrashBang! online leaderboard (per mountain, top times)
-status: doing
+status: done
 priority: P2
 assignee: skate-gamedev
 deps: SCR-46, CB-2

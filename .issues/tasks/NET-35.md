@@ -1,6 +1,6 @@
 id: NET-35
 title: render.yaml and docs: client IP from CF-Connecting-IP (checked on the live service)
-status: doing
+status: done
 priority: P1
 assignee: skate-online
 deps: 
