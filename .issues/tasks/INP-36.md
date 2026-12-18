@@ -1,6 +1,6 @@
 id: INP-36
 title: INP-34 review fixes: AI kit golden copy and isConnected default
-status: doing
+status: done
 priority: P1
 assignee: skate-input
 deps: SCR-48
