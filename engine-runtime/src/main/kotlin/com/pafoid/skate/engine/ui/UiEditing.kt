@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.getComponent
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -193,7 +194,7 @@ object UiEditing {
 }
 
 enum class UiKind {
-    CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER,
+    CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, TEXT_INPUT, MAP, MAP_MARKER,
     PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN,
 }
 
@@ -201,6 +202,7 @@ enum class UiKind {
 object UiFactory {
     const val DEFAULT_TEXT_KEY = "ui.default.text"
     const val DEFAULT_BUTTON_KEY = "ui.default.button"
+    const val DEFAULT_TEXT_INPUT_KEY = "ui.default.text_input"
 
     /** A canvas the editor creates: [UiScreenMatch.EXPAND], so a reference-sized panel fits any screen ratio. */
     fun canvas(): UICanvasComponent = UICanvasComponent().apply { screenMatch = UiScreenMatch.EXPAND }
@@ -217,6 +219,9 @@ object UiFactory {
         UiKind.PROGRESS_BAR -> element("Progress Bar", 400f, 30f).apply { addComponent(UIProgressBarComponent(value = 0.5f)) }
         UiKind.LIST -> element("List", 400f, 240f).apply {
             addComponent(UIListComponent(items = listOf(UiListItem(DEFAULT_TEXT_KEY), UiListItem(DEFAULT_TEXT_KEY))))
+        }
+        UiKind.TEXT_INPUT -> element("Text Input", 400f, 64f).apply {
+            addComponent(UITextInputComponent(placeholderKey = DEFAULT_TEXT_INPUT_KEY))
         }
         // A minimap that works at once: it follows the player and shows them with a "You" marker.
         UiKind.MAP -> element("Map", 300f, 300f).apply {
@@ -243,9 +248,22 @@ object UiFactory {
 
     fun isMap(go: GameObject) = go.getComponent<UIMapComponent>() != null
 
+    /** The marker component [create] puts on the root of each game screen that has one. */
+    private val screenMarkers: Map<UiKind, Class<out Component>> = mapOf(
+        UiKind.PAUSE_MENU to PauseMenuComponent::class.java,
+        UiKind.INVENTORY_SCREEN to InventoryScreenComponent::class.java,
+        UiKind.CONTAINER_SCREEN to ContainerScreenComponent::class.java,
+    )
+
+    /** The screens [kindOf] can tell apart: those with a marker component on their root. */
+    val MARKED_SCREENS: Set<UiKind> = screenMarkers.keys
+
+    /** The game screen [go] is the root of, by its marker component, or null when it is not one. */
+    fun kindOf(go: GameObject): UiKind? =
+        screenMarkers.entries.firstOrNull { (_, marker) -> go.components.any { marker.isInstance(it) } }?.key
+
     /** The root of a pause menu, inventory or container screen: a canvas of its own, never a default parent. */
-    fun isScreen(go: GameObject) = go.getComponent<PauseMenuComponent>() != null ||
-        go.getComponent<InventoryScreenComponent>() != null || go.getComponent<ContainerScreenComponent>() != null
+    fun isScreen(go: GameObject) = kindOf(go) != null
 
     fun isUi(go: GameObject) = go.getComponent<UICanvasComponent>() != null || go.getComponent<UIElementComponent>() != null
 

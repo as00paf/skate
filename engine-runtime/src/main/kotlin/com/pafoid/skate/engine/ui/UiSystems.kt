@@ -60,7 +60,8 @@ class UiLayoutSystem(
 }
 
 private fun GameObject.isWidget() =
-    getComponent<UIButtonComponent>() != null || getComponent<UISliderComponent>() != null || getComponent<UIListComponent>() != null
+    getComponent<UIButtonComponent>() != null || getComponent<UISliderComponent>() != null ||
+        getComponent<UIListComponent>() != null || getComponent<UITextInputComponent>() != null
 
 /** Hit-testing, hover/press, focus and gamepad/keyboard navigation for the active canvases. */
 class UiInputSystem(private val source: UiInputSource) : System(priority = ExecutionPriority.LATE) {
@@ -102,6 +103,12 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
     /** Widgets shown last frame, so an [UIElementComponent.initialFocus] widget that just appeared takes the focus. */
     private var shownIds: Set<Int> = emptySet()
     private var sliderId: Int? = null
+
+    /** The text input whose on-screen keyboard is open, so it closes when that field loses the focus or hides. */
+    private var keyboardField: UITextInputComponent? = null
+
+    /** The text input the last click landed on: a second click on it opens its on-screen keyboard. */
+    private var clickedTextId: Int? = null
     private var lastPointer: Pair<Float, Float>? = null
 
     /**
@@ -129,12 +136,16 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
     fun reset(canvasObjects: List<GameObject>) {
         consumedInput = false
         shownIds = emptySet()
-        if (pressedId == null && sliderId == null && lastPointer == null && focusedId == null) return
+        source.idle()
+        if (listOf(pressedId, sliderId, lastPointer, focusedId, keyboardField).all { it == null }) return
         for (n in canvasObjects.flatMap { UiTree.elements(it) }) {
             n.element.focused = false
             n.go.getComponent<UIButtonComponent>()?.let { it.hovered = false; it.pressed = false }
             n.go.getComponent<UISliderComponent>()?.dragging = false
+            n.go.getComponent<UITextInputComponent>()?.let { it.keyboard = null; it.typing = false }
         }
+        closeKeyboard()
+        clickedTextId = null
         pressedId = null
         sliderId = null
         lastPointer = null
@@ -162,18 +173,31 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
 
         if (moved || f.pointerPressed) pointerActive = true
         if (f.navigate.isNotEmpty() || f.next || f.previous || f.confirm) pointerActive = false
-        if (hit != null && moved) focusedId = hit.go.uId
+        // An open on-screen keyboard keeps the focus on its field: hovering other widgets does not take it.
+        if (hit != null && moved && keyboardField == null) focusedId = hit.go.uId
         applyFocusRequests(widgets)
+        val keyboardNode = keyboardField?.let { open ->
+            focusedId?.let { byId[it] }?.takeIf { it.go.getComponent<UITextInputComponent>() === open }
+        }
+        if (keyboardNode == null) closeKeyboard()
         if (focusedId == null && modal) focusedId = UiFocusNavigator.navigate(null, focusables(widgets), UiDirection.DOWN)
 
-        handlePointer(hit, byId, f)
-        handleNavigation(widgets, byId, f)
+        if (keyboardNode != null) {
+            consumedInput = true
+            handleKeyboard(keyboardNode, f)
+        } else {
+            handlePointer(hit, byId, f)
+            handleTyping(byId, f)
+            handleNavigation(widgets, byId, f)
 
-        if (f.pause || f.cancel) {
-            val onCancel = active.lastOrNull { it.getComponent<UICanvasComponent>()?.onCancel != null }
-                ?.getComponent<UICanvasComponent>()?.onCancel
-            if (onCancel != null) onCancel() else if (f.pause) onPause?.invoke()
+            if (f.pause || f.cancel) {
+                val onCancel = active.lastOrNull { it.getComponent<UICanvasComponent>()?.onCancel != null }
+                    ?.getComponent<UICanvasComponent>()?.onCancel
+                if (onCancel != null) onCancel() else if (f.pause) onPause?.invoke()
+            }
         }
+        for (n in nodes) n.go.getComponent<UITextInputComponent>()?.typing = n.go.uId == focusedId && n.go.uId in byId
+        if (focusedId?.let { byId[it] }?.go?.getComponent<UITextInputComponent>() != null) consumedInput = true
 
         if (!pointerActive) focusedId?.let { id -> byId[id]?.element?.focused = true }
         publishFocus(byId)
@@ -227,6 +251,10 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
     private fun handlePointer(hit: UiNodeRef?, byId: Map<Int, UiNodeRef>, f: UiInputFrame) {
         if (f.pointerPressed && hit != null) {
             focusedId = hit.go.uId
+            hit.go.getComponent<UITextInputComponent>()?.let { field ->
+                if (clickedTextId == hit.go.uId) openKeyboard(field)
+                clickedTextId = hit.go.uId
+            }
             hit.go.getComponent<UIButtonComponent>()?.let { it.pressed = true; pressedId = hit.go.uId }
             hit.go.getComponent<UISliderComponent>()?.let { it.dragging = true; sliderId = hit.go.uId }
             hit.go.getComponent<UIListComponent>()?.let { list ->
@@ -272,11 +300,88 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
         }
         if (f.next) focusedId = UiFocusNavigator.cycle(focusedId, candidates, true)
         if (f.previous) focusedId = UiFocusNavigator.cycle(focusedId, candidates, false)
-        if (f.confirm) focusedId?.let { id ->
-            val go = byId[id]?.go ?: return@let
-            click(go)
-            go.getComponent<UIListComponent>()?.let { it.onActivated?.invoke(it.selectedIndex) }
+        if (f.confirm) {
+            focusedId?.let { byId[it]?.go }?.let { activate(it, f.gamepad) }
         }
+        if (focusedId != clickedTextId) clickedTextId = null
+    }
+
+    /** Confirm on the focused widget. On a text input, gamepad confirm opens the on-screen keyboard; Enter submits. */
+    private fun activate(go: GameObject, gamepad: Boolean) {
+        click(go)
+        go.getComponent<UIListComponent>()?.let { it.onActivated?.invoke(it.selectedIndex) }
+        val field = go.getComponent<UITextInputComponent>() ?: return
+        if (gamepad) openKeyboard(field) else submit(go, field)
+    }
+
+    /** Typed text and Backspace go to the focused text input. */
+    private fun handleTyping(byId: Map<Int, UiNodeRef>, f: UiInputFrame) {
+        val field = focusedId?.let { byId[it] }?.go?.getComponent<UITextInputComponent>() ?: return
+        type(field, f)
+    }
+
+    private fun type(field: UITextInputComponent, f: UiInputFrame) {
+        if (f.typed.isEmpty() && !f.erase) return
+        var text = UiTextEditing.type(field.text, f.typed, field.maxLength)
+        if (f.erase) text = UiTextEditing.erase(text)
+        field.setTextFromUser(text)
+    }
+
+    private fun openKeyboard(field: UITextInputComponent) {
+        if (keyboardField !== field) closeKeyboard()
+        if (field.keyboard == null) field.keyboard = UiKeyboardState()
+        keyboardField = field
+    }
+
+    private fun closeKeyboard() {
+        keyboardField?.keyboard = null
+        keyboardField = null
+    }
+
+    private fun submit(go: GameObject, field: UITextInputComponent) {
+        field.onSubmitted?.invoke(field.text)
+        events?.publish(UiTextSubmitted(go, field.text))
+    }
+
+    /**
+     * While the on-screen keyboard is open it takes the frame's input: directions move its cursor, confirm presses
+     * the key, a click presses the key under the pointer (a click away from it and its field closes it), cancel
+     * closes it, pause (Start) closes it and submits. Typed text and Backspace still reach the field.
+     */
+    private fun handleKeyboard(node: UiNodeRef, f: UiInputFrame) {
+        val field = node.go.getComponent<UITextInputComponent>() ?: return
+        val state = field.keyboard ?: return
+        val pointer = if (f.pointerPressed) keyboardClick(node, field, state, f) else UiKeyResult.NONE
+        for (d in UiDirection.values()) if (d in f.navigate) UiOnScreenKeyboard.move(state, d)
+        // Enter on a physical keyboard submits; gamepad confirm presses the key under the cursor.
+        val confirmed = f.confirm && (!f.gamepad || pressSelected(field, state) == UiKeyResult.CLOSED)
+        type(field, f)
+        val done = pointer == UiKeyResult.CLOSED || confirmed || f.pause
+        if (done || f.cancel || pointer == UiKeyResult.DISMISSED) closeKeyboard()
+        if (done) submit(node.go, field)
+    }
+
+    /** A click on a key presses it; a click away from the keyboard and its field dismisses the keyboard. */
+    private fun pressSelected(field: UITextInputComponent, state: UiKeyboardState) =
+        UiOnScreenKeyboard.press(field, state, UiOnScreenKeyboard.keyAt(state))
+
+    private fun keyboardClick(
+        node: UiNodeRef,
+        field: UITextInputComponent,
+        state: UiKeyboardState,
+        f: UiInputFrame,
+    ): UiKeyResult {
+        val panel = UiOnScreenKeyboard.panelRect(node.canvas.rootRect)
+        val cx = f.pointerX / node.canvas.scale
+        val cy = f.pointerY / node.canvas.scale
+        val key = UiOnScreenKeyboard.hit(panel, cx, cy)
+        if (key != null) {
+            state.row = key.first
+            state.index = key.second
+            return pressSelected(field, state)
+        }
+        val away = !panel.contains(cx, cy) && !node.element.rect.contains(cx, cy)
+        return if (away) UiKeyResult.DISMISSED else UiKeyResult.NONE
     }
 
     /** Sliders consume left/right and lists consume up/down while there is room to move; returns true if consumed. */

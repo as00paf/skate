@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.attribution.LedgerEntry
+import com.pafoid.skate.engine.assets.defaults.EngineRoot
 import com.pafoid.skate.engine.assets.pack.EmbeddedPack
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.core.LoggerService
@@ -172,10 +173,13 @@ data class ExportResult(
     val success: Boolean get() = failure == null
 }
 
-/** [gameJarSearch] locates the jar `gradlew gameJar` produced. */
+/**
+ * [gameJarSearch] locates the jar `gradlew gameJar` produced. [gameStringsDir] defaults to the engine's own tables
+ * ([EngineRoot]), not the working directory: the installed `skate` runs in the project's folder.
+ */
 class ProjectExporter(
     private val logger: LoggerService,
-    gameStringsDir: File = File(Assets.Strings.GAME_STRINGS),
+    gameStringsDir: File = File(EngineRoot.dir, Assets.Strings.GAME_STRINGS),
     private val launcherBuilder: LauncherBuilder = JPackageLauncher(logger),
     private val gameJarSearch: (jarName: String) -> GameJarSearch = { GameJarLocator().locate(it) },
 ) {
