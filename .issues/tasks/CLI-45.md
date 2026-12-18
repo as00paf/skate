@@ -1,8 +1,8 @@
 id: CLI-45
 title: scene.run --clients runs the game module on every peer (SCR-52 wiring)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: SCR-52
 note: 
 created: 2026-12-18

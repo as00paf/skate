@@ -1,6 +1,6 @@
 id: CLI-36
 title: scene.array and scene.dropToSurface operations
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: EDT-214
