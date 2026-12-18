@@ -450,7 +450,7 @@ interface ScriptLocalPlayers {
     val playerCount: Int get() = 0
 
     /** For a [player] view, true while that player's gamepad is connected; the single-player input always is. */
-    val isConnected: Boolean get() = false
+    val isConnected: Boolean get() = true
 }
 
 private object InertPlayerInput : ScriptInput {
@@ -459,6 +459,7 @@ private object InertPlayerInput : ScriptInput {
     override fun isKeyReleased(key: Int) = false
     override fun isMouseButtonDown(button: Int) = false
     override fun action(name: String) = 0f
+    override val isConnected: Boolean get() = false
 }
 
 interface ScriptPhysics {
