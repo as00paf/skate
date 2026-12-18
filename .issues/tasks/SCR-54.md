@@ -1,6 +1,6 @@
 id: SCR-54
 title: Document onCreate order; events emitted in onCreate reach scripts created later in the same frame
-status: doing
+status: done
 priority: P3
 assignee: skate-scripting
 deps: 
