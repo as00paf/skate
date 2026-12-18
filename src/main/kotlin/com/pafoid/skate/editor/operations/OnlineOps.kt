@@ -25,7 +25,8 @@ object OnlineOps {
     ): Operation<Unit> = object : Operation<Unit>(
         "online.syncBoards",
         "Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the " +
-            "game id if needed and upserts every board; needs $ADMIN_TOKEN_ENV in the environment",
+            "game id if needed and upserts every board (a project with no boards, join codes only, just creates the " +
+            "game); needs $ADMIN_TOKEN_ENV in the environment",
         OpKind.FILE,
     ) {
         override fun parse(args: OpArgs) = Unit
@@ -39,7 +40,6 @@ object OnlineOps {
             }
             val issues = settings.issues()
             if (issues.isNotEmpty()) throw OpFailure("The Online settings are not usable: ${issues.joinToString()}")
-            if (settings.leaderboards.isEmpty()) throw OpFailure("The project declares no leaderboards")
             val token = env(ADMIN_TOKEN_ENV)?.trim().orEmpty()
             if (token.isEmpty()) {
                 throw OpFailure("$ADMIN_TOKEN_ENV is not set: the service admin sets it in their own shell")
@@ -53,7 +53,11 @@ object OnlineOps {
                     ""
                 }
                 val synced = report.synced
-                val done = if (synced.isEmpty()) "no board synced" else "synced before it: ${synced.joinToString()}"
+                val done = when {
+                    settings.leaderboards.isEmpty() -> "the game was not created"
+                    synced.isEmpty() -> "no board synced"
+                    else -> "synced before it: ${synced.joinToString()}"
+                }
                 throw OpFailure("Board sync failed: ${failure.kind} ${failure.reason}$hint; $done")
             }
             return OpResult.Ok(buildJsonObject {

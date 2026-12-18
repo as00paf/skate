@@ -126,6 +126,25 @@ class OnlineOpsTest {
     }
 
     @Test
+    fun SyncBoards_WithNoBoards_CreatesTheGameOnly() {
+        call(ProjectSettingsOps.setOnlineSettings,
+            """{"settings":{"serviceUrl":"https://online.example.com","gameId":"joincodes"}}""")
+        val sent = ArrayList<OnlineRequest>()
+        val op = OnlineOps.syncBoardsOperation(env = { "secret" }) {
+            OnlineHttp { sent += it; OnlineResponse(200, "{}") }
+        }
+        val result = op.invoke(session, Json.parseToJsonElement("{}").jsonObject)
+        assertTrue(result is OpResult.Ok, "$result")
+        assertEquals(emptyList<String>(), (result as OpResult.Ok).data.jsonObject.getValue("synced").jsonArray.toList())
+        assertEquals(listOf("PUT /admin/games/joincodes"), sent.map { "${it.method} ${it.path}" })
+        assertEquals("secret", sent.single().bearer)
+
+        val refused = OnlineOps.syncBoardsOperation(env = { "bad" }) { OnlineHttp { OnlineResponse(403, "") } }
+        val forbidden = failure(refused.invoke(session, Json.parseToJsonElement("{}").jsonObject))
+        assertTrue("FORBIDDEN" in forbidden && "the game was not created" in forbidden, forbidden)
+    }
+
+    @Test
     fun SyncBoards_ExplainsAMissingTokenOrServiceAndAFailedCall() {
         val noEnv = OnlineOps.syncBoardsOperation(env = { null }) { error("no request without a service") }
         assertTrue("serviceUrl" in failure(noEnv.invoke(session, Json.parseToJsonElement("{}").jsonObject)))
