@@ -62,7 +62,6 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
-import com.pafoid.skate.engine.ecs.components.FovAxis
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
@@ -80,6 +79,7 @@ import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
+import com.pafoid.skate.engine.ecs.components.FovAxis
 import com.pafoid.skate.engine.ecs.components.FractureSource
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
@@ -972,14 +972,17 @@ object FeatureShowcase {
     const val RATIOS_HUD_CANVAS = "[Ratios] HUD canvas"
     const val RATIOS_PANEL_CANVAS = "[Ratios] Panel canvas"
     const val RATIOS_PANEL = "RatiosPanel"
+
     /** Top left, top right, bottom left, bottom right; each label's string is `showcase.ratios.<suffix>`. */
     val RATIOS_CORNERS = listOf("RatiosCornerTL", "RatiosCornerTR", "RatiosCornerBL", "RatiosCornerBR")
     const val RATIOS_MAX_ASPECT = 21f / 9f
     const val RATIOS_CORNER_WIDTH = 300f
     const val RATIOS_CORNER_HEIGHT = 56f
+
     /** The panel is about the reference height wide: a BLEND canvas would push it past the edges of a phone. */
     const val RATIOS_PANEL_WIDTH = 1400f
     const val RATIOS_PANEL_HEIGHT = 260f
+
     /** Half extents of the 16:9 board; area-local centre [RATIOS_BOARD_AT], camera at [RATIOS_CAMERA_AT] facing -Z. */
     val RATIOS_BOARD_HALF = Vector3f(1.6f, 0.9f, 0.03f)
     val RATIOS_BOARD_AT = Vector3f(0f, 1.2f, -1.2f)
@@ -1096,6 +1099,7 @@ object FeatureShowcase {
     const val MINIMAP = "[UI] Minimap"
     const val MAP_BUTTON = "MapButton"
     const val MAP_CANVAS = "[UI] Map"
+
     /** The showcase's always-on overlay: header, legend, toolbar, widget panel, minimap, HUD labels. */
     const val OVERLAY_CANVAS = "[UI] Canvas"
     const val MAP_CLOSE = "MapClose"

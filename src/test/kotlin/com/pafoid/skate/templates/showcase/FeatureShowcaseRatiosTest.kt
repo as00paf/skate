@@ -51,7 +51,8 @@ class FeatureShowcaseRatiosTest {
         }
         val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = "P/Assets/" }
         val serializer = Serializer()
-        val text = serializer.encodeFile(FileKind.SCENE, FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs))
+        val built = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)
+        val text = serializer.encodeFile(FileKind.SCENE, built)
         serializer.decodeFile<Scene>(FileKind.SCENE, text)
     }
 
@@ -74,13 +75,16 @@ class FeatureShowcaseRatiosTest {
         canvasGo.getAllChildren().single { it.name == name }.getComponent<UIElementComponent>()!!.rect
 
     private fun inside(inner: UiRectF, outer: UiRectF, eps: Float = 0.01f) =
-        inner.x >= outer.x - eps && inner.y >= outer.y - eps && inner.right <= outer.right + eps && inner.bottom <= outer.bottom + eps
+        inner.x >= outer.x - eps && inner.y >= outer.y - eps &&
+            inner.right <= outer.right + eps && inner.bottom <= outer.bottom + eps
 
     /** The screen minus its safe area, in the canvas's units. */
     private fun safeRect(canvas: UICanvasComponent, size: UiScreenSize): UiRectF {
         val s = canvas.scale
         val safe = size.safe
-        return UiRectF(safe.left / s, safe.top / s, (size.width - safe.left - safe.right) / s, (size.height - safe.top - safe.bottom) / s)
+        val w = size.width - safe.left - safe.right
+        val h = size.height - safe.top - safe.bottom
+        return UiRectF(safe.left / s, safe.top / s, w / s, h / s)
     }
 
     @Test
@@ -102,11 +106,13 @@ class FeatureShowcaseRatiosTest {
             val canvas = layout(hudGo, size)
             val root = canvas.rootRect
             assertTrue(inside(root, safeRect(canvas, size)), "$label: root $root leaves the safe area")
-            assertTrue(root.w / root.h <= FeatureShowcase.RATIOS_MAX_ASPECT + 1e-3f, "$label: root $root is wider than 21:9")
+            val maxAspect = FeatureShowcase.RATIOS_MAX_ASPECT
+            assertTrue(root.w / root.h <= maxAspect + 1e-3f, "$label: root $root is wider than 21:9")
             val corners = FeatureShowcase.RATIOS_CORNERS.map { element(hudGo, it) }
             corners.forEach { c -> assertTrue(inside(c, root), "$label: corner $c leaves the root rect $root") }
             // Each sits in its own corner of the root.
-            val (tl, tr, bl, br) = corners
+            val (tl, tr, bl) = corners
+            val br = corners[3]
             assertEquals(root.x, tl.x, 0.01f, label)
             assertEquals(root.y, tl.y, 0.01f, label)
             assertEquals(root.right, tr.right, 0.01f, label)
@@ -130,7 +136,10 @@ class FeatureShowcaseRatiosTest {
             assertTrue(inside(root, safeRect(canvas, size)), "$label: root $root leaves the safe area")
             val panel = element(panelGo, FeatureShowcase.RATIOS_PANEL)
             assertTrue(inside(panel, root), "$label: panel $panel leaves the root rect $root")
-            panelGo.getAllChildren().filter { it.name.startsWith("RatiosPanel") && it.name != FeatureShowcase.RATIOS_PANEL }.forEach {
+            val lines = panelGo.getAllChildren()
+                .filter { it.name.startsWith("RatiosPanel") && it.name != FeatureShowcase.RATIOS_PANEL }
+            assertEquals(4, lines.size)
+            lines.forEach {
                 val line = it.getComponent<UIElementComponent>()!!.rect
                 assertTrue(inside(line, panel), "$label: ${it.name} $line leaves the panel $panel")
             }
@@ -141,9 +150,13 @@ class FeatureShowcaseRatiosTest {
     private fun ndc(width: Int, height: Int, point: Vector3f, axis: FovAxis = FovAxis.FIT): Vector3f {
         val camGo = obj(FeatureShowcase.RATIOS_CAMERA)
         val manager = CameraManager(EventSystem())
-        manager.camera = camGo.getComponent<CameraComponent>()!!.copy(fovAxis = axis).apply { viewportWidth = width; viewportHeight = height }
+        manager.camera = camGo.getComponent<CameraComponent>()!!.copy(fovAxis = axis).apply {
+            viewportWidth = width
+            viewportHeight = height
+        }
         val t = camGo.getComponent<Transform>()!!
-        manager.transform = Transform(Vector3f(t.translation), rotation = Vector3f(t.rotation)).also { it.worldMatrix.translation(it.translation) }
+        manager.transform = Transform(Vector3f(t.translation), rotation = Vector3f(t.rotation))
+            .also { it.worldMatrix.translation(it.translation) }
         manager.update(0f)
         val clip = Vector4f(point, 1f).mul(manager.camera.view).mul(manager.camera.projection)
         assertTrue(clip.w > 0f, "$point is behind the camera")
@@ -154,14 +167,15 @@ class FeatureShowcaseRatiosTest {
         val board = obj(FeatureShowcase.RATIOS_BOARD).getComponent<Transform>()!!
         val c = board.translation
         val h = FeatureShowcase.RATIOS_BOARD_HALF
-        return listOf(-1f to 1f, 1f to 1f, -1f to -1f, 1f to -1f).map { (sx, sy) -> Vector3f(c.x + sx * h.x, c.y + sy * h.y, c.z + h.z) }
+        return listOf(-1f to 1f, 1f to 1f, -1f to -1f, 1f to -1f)
+            .map { (sx, sy) -> Vector3f(c.x + sx * h.x, c.y + sy * h.y, c.z + h.z) }
     }
 
     @Test
     fun RatiosCamera_FitKeepsTheWholeBoardFramed_OnAPhoneAndOn32By9() {
         for ((label, size) in listOf("16:9" to (1920 to 1080), "9:19.5" to (1080 to 2340), "32:9" to (3840 to 1080))) {
             val points = boardCorners().map { ndc(size.first, size.second, it) }
-            points.forEach { p -> assertTrue(abs(p.x) < 1f && abs(p.y) < 1f, "$label: board corner at $p is off screen") }
+            points.forEach { p -> assertTrue(abs(p.x) < 1f && abs(p.y) < 1f, "$label: board corner $p is off screen") }
             // Framed, not lost in the distance: at least half the screen along one axis.
             val spanX = points.maxOf { it.x } - points.minOf { it.x }
             val spanY = points.maxOf { it.y } - points.minOf { it.y }
@@ -173,7 +187,8 @@ class FeatureShowcaseRatiosTest {
 
     @Test
     fun RatiosScript_ToolbarButtonShowsThenHidesBothCanvases() {
-        val source = FeatureShowcase::class.java.getResourceAsStream("/templates/showcase/${FeatureShowcase.RATIOS_SCRIPT}")!!
+        val source = FeatureShowcase::class.java
+            .getResourceAsStream("/templates/showcase/${FeatureShowcase.RATIOS_SCRIPT}")!!
             .bufferedReader().use { it.readText() }
         val errors = mutableListOf<ScriptError>()
         val station = obj(FeatureShowcase.RATIOS_STATION)
