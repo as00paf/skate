@@ -31,7 +31,7 @@ class SteamPlatformServices private constructor() : PlatformServices {
 
     private val boardHandles = HashMap<String, SteamLeaderboardHandle>()
     private val boardsFinding = HashMap<String, MutableList<(SteamLeaderboardHandle?) -> Unit>>()
-    private val uploads = HashMap<String, ArrayDeque<(Boolean) -> Unit>>()
+    private val uploads = HashMap<String, ArrayDeque<(LeaderboardUpload) -> Unit>>()
     private val downloads = HashMap<String, ArrayDeque<(SteamLeaderboardEntriesHandle, Int) -> Unit>>()
 
     private var pendingCreate: ((LobbyInfo?) -> Unit)? = null
@@ -59,7 +59,8 @@ class SteamPlatformServices private constructor() : PlatformServices {
         }
         override fun onLeaderboardScoreUploaded(success: Boolean, leaderboard: SteamLeaderboardHandle, score: Int, scoreChanged: Boolean, globalRankNew: Int, globalRankPrevious: Int) {
             val key = userStats.getLeaderboardName(leaderboard) ?: return
-            uploads[key]?.removeFirstOrNull()?.invoke(success)
+            val result = LeaderboardUpload(success, success && scoreChanged, if (success) globalRankNew else 0)
+            uploads[key]?.removeFirstOrNull()?.invoke(result)
         }
         override fun onNumberOfCurrentPlayersReceived(success: Boolean, players: Int) {}
         override fun onGlobalStatsReceived(gameId: Long, result: SteamResult) {}
@@ -174,39 +175,71 @@ class SteamPlatformServices private constructor() : PlatformServices {
     }
 
     override val leaderboards: Leaderboards = object : Leaderboards {
-        private fun withBoard(board: String, order: LeaderboardOrder, use: (SteamLeaderboardHandle?) -> Unit) {
-            boardHandles[board]?.let { return use(it) }
-            val waiting = boardsFinding.getOrPut(board) { mutableListOf() }
+        private fun withBoard(board: LeaderboardSpec, use: (SteamLeaderboardHandle?) -> Unit) {
+            boardHandles[board.name]?.let { return use(it) }
+            val waiting = boardsFinding.getOrPut(board.name) { mutableListOf() }
             waiting += use
             if (waiting.size == 1) {
-                val sort = if (order == LeaderboardOrder.ASCENDING) SteamUserStats.LeaderboardSortMethod.Ascending else SteamUserStats.LeaderboardSortMethod.Descending
-                userStats.findOrCreateLeaderboard(board, sort, SteamUserStats.LeaderboardDisplayType.Numeric)
-            }
-        }
-
-        override fun submitScore(board: String, score: Int, order: LeaderboardOrder, onDone: (Boolean) -> Unit) {
-            withBoard(board, order) { handle ->
-                if (handle == null) return@withBoard onDone(false)
-                uploads.getOrPut(board) { ArrayDeque() }.addLast(onDone)
-                userStats.uploadLeaderboardScore(handle, SteamUserStats.LeaderboardUploadScoreMethod.KeepBest, score, IntArray(0))
-            }
-        }
-
-        override fun fetchTop(board: String, count: Int, order: LeaderboardOrder, onResult: (List<LeaderboardEntry>) -> Unit) {
-            withBoard(board, order) { handle ->
-                if (handle == null) return@withBoard onResult(emptyList())
-                downloads.getOrPut(board) { ArrayDeque() }.addLast { entries, n ->
-                    val list = ArrayList<LeaderboardEntry>(n)
-                    for (i in 0 until n) {
-                        val e = SteamLeaderboardEntry()
-                        if (userStats.getDownloadedLeaderboardEntry(entries, i, e, IntArray(0))) {
-                            list += LeaderboardEntry(e.globalRank, SteamNativeHandle.getNativeHandle(e.steamIDUser), e.score)
-                        }
-                    }
-                    onResult(list)
+                val sort = when (board.order) {
+                    LeaderboardOrder.ASCENDING -> SteamUserStats.LeaderboardSortMethod.Ascending
+                    LeaderboardOrder.DESCENDING -> SteamUserStats.LeaderboardSortMethod.Descending
                 }
-                userStats.downloadLeaderboardEntries(handle, SteamUserStats.LeaderboardDataRequest.Global, 1, count)
+                val shown = when (board.display) {
+                    LeaderboardDisplay.TIME_MILLISECONDS -> SteamUserStats.LeaderboardDisplayType.TimeMilliSeconds
+                    LeaderboardDisplay.NUMERIC -> SteamUserStats.LeaderboardDisplayType.Numeric
+                }
+                userStats.findOrCreateLeaderboard(board.name, sort, shown)
             }
+        }
+
+        override fun upload(
+            board: LeaderboardSpec,
+            score: Int,
+            details: List<Int>,
+            onDone: (LeaderboardUpload) -> Unit,
+        ) {
+            withBoard(board) { handle ->
+                if (handle == null) return@withBoard onDone(LeaderboardUpload(false))
+                uploads.getOrPut(board.name) { ArrayDeque() }.addLast(onDone)
+                val sent = details.take(MAX_DETAILS).toIntArray()
+                val keepBest = SteamUserStats.LeaderboardUploadScoreMethod.KeepBest
+                userStats.uploadLeaderboardScore(handle, keepBest, score, sent)
+            }
+        }
+
+        override fun fetch(
+            board: LeaderboardSpec,
+            range: LeaderboardRange,
+            rows: IntRange,
+            onResult: (List<LeaderboardEntry>?) -> Unit,
+        ) {
+            withBoard(board) { handle ->
+                if (handle == null) return@withBoard onResult(null)
+                downloads.getOrPut(board.name) { ArrayDeque() }.addLast { entries, n -> onResult(entries(entries, n)) }
+                val request = when (range) {
+                    LeaderboardRange.GLOBAL -> SteamUserStats.LeaderboardDataRequest.Global
+                    LeaderboardRange.AROUND_USER -> SteamUserStats.LeaderboardDataRequest.GlobalAroundUser
+                }
+                userStats.downloadLeaderboardEntries(handle, request, rows.first, rows.last)
+            }
+        }
+
+        private fun entries(handle: SteamLeaderboardEntriesHandle, n: Int): List<LeaderboardEntry> {
+            val me = SteamNativeHandle.getNativeHandle(user.steamID)
+            val list = ArrayList<LeaderboardEntry>(n)
+            for (i in 0 until n) {
+                val e = SteamLeaderboardEntry()
+                val details = IntArray(MAX_DETAILS)
+                if (userStats.getDownloadedLeaderboardEntry(handle, i, e, details)) {
+                    val id = SteamNativeHandle.getNativeHandle(e.steamIDUser)
+                    // Names of players who are not friends may be unknown until Steam sends them; ask for later.
+                    if (id != me) friends.requestUserInformation(e.steamIDUser, true)
+                    val name = friends.getFriendPersonaName(e.steamIDUser).orEmpty()
+                    val sent = details.take(e.numDetails.coerceIn(0, MAX_DETAILS))
+                    list += LeaderboardEntry(e.globalRank, id, e.score, name, sent, id == me)
+                }
+            }
+            return list
         }
     }
 
@@ -284,6 +317,9 @@ class SteamPlatformServices private constructor() : PlatformServices {
 
     companion object {
         private const val MAX_KEY = "skate_max_members"
+
+        /** Steam keeps at most 64 detail ints per score (k_cLeaderboardDetailsMax). */
+        private const val MAX_DETAILS = 64
 
         /** Returns null if Steam is not running/initializable; throws only for unexpected linkage problems (handled by the factory). */
         fun tryCreate(): SteamPlatformServices? {

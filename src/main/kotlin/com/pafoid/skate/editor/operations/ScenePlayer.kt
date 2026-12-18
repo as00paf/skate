@@ -75,7 +75,7 @@ class ScenePlayer(val dt: Float, val timeline: InputTimeline? = null) {
  * AI, scripts) and the scene. `scene.run` plays on a [HeadlessPlayEngine], `scene.capture` on the render host's
  * engine, which also draws; both step the same way, so a capture shows the frame `scene.run` simulated.
  */
-class EnginePlayWorld(private val engine: Engine, loaded: Scene) : PlayWorld {
+class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
     override val input: InputSystem? = engine.systemManager.getSystem<InputSystem>()
 
     /**
@@ -222,11 +222,61 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
     /** What [play] did: [copy] stays loaded (stopped) until the next run, so its end state can be read. */
     class Played(val run: ScenePlayer.Run, val copy: Scene, val scriptErrors: List<ScriptError>)
 
+    /** Plays [snapshot] for [frames] frames with [player]; as the other [play]. */
+    fun play(
+        sceneName: String,
+        snapshot: ScenePlaySnapshot,
+        player: ScenePlayer,
+        frames: Int,
+        module: ProjectModuleHost? = null,
+    ): Played = play(sceneName, snapshot, module) { player.play(it, frames) }
+
     /**
-     * Plays [snapshot] for [frames] frames with [player]; script errors are collected, not thrown. [module]'s `install`
-     * (systems, options, handlers) runs on this engine for the run, as Play does, and is released after it.
+     * Plays [snapshot] with [play] (a [ScenePlayer.play] on the world it is given); script errors are collected, not
+     * thrown. [module]'s `install` (systems, options, handlers) runs on this engine for the run, as Play does, and is
+     * released after it.
      */
-    fun play(sceneName: String, snapshot: ScenePlaySnapshot, player: ScenePlayer, frames: Int, module: ProjectModuleHost? = null): Played {
+    fun play(
+        sceneName: String,
+        snapshot: ScenePlaySnapshot,
+        module: ProjectModuleHost? = null,
+        play: (PlayWorld) -> ScenePlayer.Run,
+    ): Played =
+        prepare(sceneName, snapshot, module).use { prepared ->
+            val run = play(prepared.world)
+            Played(run, prepared.world.copy, prepared.scriptErrors)
+        }
+
+    /**
+     * A loaded copy ready to play: [world] is settled and its scripts compiled; [module] (when given) is installed.
+     * [close] releases the module, stops collecting script errors and copies what the engine logged to `logTo`, each
+     * line prefixed with [logPrefix] (`[Client 1] ` in a net run). Several engines can hold one each at once.
+     */
+    inner class Prepared internal constructor(
+        val world: EnginePlayWorld,
+        private val errors: MutableList<ScriptError>,
+        private val module: ProjectModuleHost?,
+        private val logged: LoggerService.LogEntry?,
+        private val logPrefix: String,
+    ) : AutoCloseable {
+        val scriptErrors: List<ScriptError> get() = errors.toList()
+
+        override fun close() {
+            try {
+                module?.stopPlay()
+            } finally {
+                release(logged, logPrefix)
+            }
+        }
+    }
+
+    /** Loads [snapshot] as [prepare]'s copy; [close][Prepared.close] it after the run. */
+    fun prepare(
+        sceneName: String,
+        snapshot: ScenePlaySnapshot,
+        module: ProjectModuleHost? = null,
+        logPrefix: String = "",
+    ): Prepared {
         val errors = ArrayList<ScriptError>().also { scriptErrors = it }
         val logged = engine.logger.logs.lastOrNull()
         try {
@@ -234,22 +284,22 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
             world.settle()
             world.waitForScripts()
             module?.startPlay(engine)
-            val run = try {
-                player.play(world, frames)
-            } finally {
-                module?.stopPlay()
-            }
-            return Played(run, world.copy, errors.toList())
-        } finally {
-            scriptErrors = null
-            logTo?.let { copyLogsSince(logged, it) }
+            return Prepared(world, errors, module, logged, logPrefix)
+        } catch (e: Exception) {
+            release(logged, logPrefix)
+            throw e
         }
     }
 
-    private fun copyLogsSince(before: LoggerService.LogEntry?, to: LoggerService) {
+    private fun release(logged: LoggerService.LogEntry?, logPrefix: String) {
+        scriptErrors = null
+        logTo?.let { copyLogsSince(logged, it, logPrefix) }
+    }
+
+    private fun copyLogsSince(before: LoggerService.LogEntry?, to: LoggerService, prefix: String) {
         val entries = engine.logger.logs.toList()
         val start = before?.let { b -> entries.indexOfFirst { it === b } + 1 } ?: 0
-        entries.drop(start).forEach { to.log(it.message, it.level, it.source, throwable = it.throwable) }
+        entries.drop(start).forEach { to.log(prefix + it.message, it.level, it.source, throwable = it.throwable) }
     }
 
     override fun close() {

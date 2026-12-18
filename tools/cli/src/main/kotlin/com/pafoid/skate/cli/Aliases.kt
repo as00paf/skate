@@ -1,6 +1,7 @@
 package com.pafoid.skate.cli
 
 import com.pafoid.skate.editor.operations.ExportOps
+import com.pafoid.skate.editor.operations.OnlineOps
 import com.pafoid.skate.editor.operations.ProjectAiFilesOps
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.QueryOps
@@ -19,7 +20,8 @@ data class OperationCall(val op: String, val project: String?, val args: JsonObj
 
 /**
  * The operation each of the original commands runs: `create`, `sample`, `validate`, `pack`, `export` and `run` stay as
- * aliases (and `ai update` is one), so the CLI holds no project loading or export code of its own.
+ * aliases (so are `ai update` and `online sync-boards`), so the CLI holds no project loading or export code of its
+ * own.
  */
 fun CliCommand.operationCall(): OperationCall? = when (this) {
     is CliCommand.Create -> OperationCall(ProjectLifecycleOps.create.id, null, createArgs(name, File(directory), settings))
@@ -41,6 +43,9 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
         put("dt", dt)
         input?.let { put("input", it) }
         track?.let { put("track", it) }
+        clients?.let { put("clients", it) }
+        latencyMs?.let { put("latencyMs", it) }
+        loss?.let { put("loss", it) }
     })
     is CliCommand.Test -> OperationCall(ScenarioOps.run.id, project, buildJsonObject {
         if (scenarios.isNotEmpty()) put("scenarios", scenarios.joinToString(","))
@@ -48,6 +53,7 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
         if (updateBaselines) put("updateBaselines", true)
     })
     is CliCommand.AiUpdate -> OperationCall(ProjectAiFilesOps.update.id, project, buildJsonObject { if (force) put("force", true) })
+    is CliCommand.OnlineSyncBoards -> OperationCall(OnlineOps.syncBoards.id, project, JsonObject(emptyMap()))
     CliCommand.Help, CliCommand.Version, is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null
 }
 

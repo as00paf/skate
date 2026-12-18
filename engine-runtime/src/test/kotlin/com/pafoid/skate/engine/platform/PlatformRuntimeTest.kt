@@ -6,6 +6,11 @@ import com.pafoid.skate.engine.net.online.Online
 import com.pafoid.skate.engine.net.online.OnlineBoard
 import com.pafoid.skate.engine.net.online.OnlineConfig
 import com.pafoid.skate.engine.net.online.OnlineSettings
+import com.pafoid.skate.engine.net.session.NetSession
+import com.pafoid.skate.engine.net.session.NetSessionFrameSystem
+import com.pafoid.skate.engine.net.session.NetSessionSystem
+import com.pafoid.skate.engine.net.session.NetStatus
+import com.pafoid.skate.engine.net.session.NetWorld
 import org.junit.jupiter.api.AfterEach
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,8 +45,35 @@ class PlatformRuntimeTest {
     fun reset() {
         PlatformSettings.steam = SteamSettings()
         Platform.services = NoOpPlatformServices()
+        Platform.session = null
         OnlineConfig.settings = OnlineSettings()
         Online.shutdown()
+    }
+
+    @Test
+    fun Start_WithANetSession_StepsANewOneEachRun_StopLeavesIt() {
+        val made = ArrayList<Pair<NetSession, PlatformServices>>()
+        val runtime = PlatformRuntime({ systems += it }, { systems -= it }, net = { services ->
+            NetSession(services, NetWorld(loadScene = { true })).also { made += it to services }
+        }) { services(false) }
+
+        val services = runtime.start()
+        val (session, over) = made.single()
+        assertSame(services, over, "over the run's own services")
+        assertSame(session, Platform.session)
+        assertSame(session, systems.filterIsInstance<NetSessionSystem>().single().session)
+        assertSame(session, systems.filterIsInstance<NetSessionFrameSystem>().single().session)
+
+        runtime.stop()
+        assertEquals(null, Platform.session)
+        assertTrue(systems.none { it is NetSessionSystem || it is NetSessionFrameSystem })
+        assertEquals(NetStatus.OFFLINE, session.status)
+
+        runtime.start()
+        assertEquals(2, made.size, "a new session per run")
+        assertSame(made.last().first, Platform.session)
+        runtime.shutdown()
+        assertEquals(null, Platform.session)
     }
 
     @Test

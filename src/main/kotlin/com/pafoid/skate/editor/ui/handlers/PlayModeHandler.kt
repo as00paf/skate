@@ -41,6 +41,7 @@ class PlayModeHandler(
         removeSystem = { engine.systemManager.removeSystem(it) },
         onFallback = { engine.logger.logGame("Play runs without Steam: $it", LoggerService.LogLevel.INFO) },
         onWarning = { engine.logger.logGame(it, LoggerService.LogLevel.WARN) },
+        net = engine::newNetSession,
     )
 
     val controller = PlayModeController(EngineHost(), platform)

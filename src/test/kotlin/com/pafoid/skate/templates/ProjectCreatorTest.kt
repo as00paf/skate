@@ -61,6 +61,8 @@ class ProjectCreatorTest {
         val saved = File(projectDir, "Game.skateproject").readText()
         assertFalse(saved.contains(projectDir.absolutePath.replace("\\", "\\\\")), "saved project-relative")
         assertTrue(File(projectDir, "Assets/strings.properties").readText().startsWith("project.name=Game"))
+        assertTrue(read.fullscreen, "a new project exports fullscreen")
+        assertTrue(Regex("\"fullscreen\"\\s*:\\s*true").containsMatchIn(saved), "written to the .skateproject")
     }
 
     @Test

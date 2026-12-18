@@ -32,14 +32,14 @@ class ExportedGameSettingsTest {
     }
 
     @Test
-    fun Fullscreen_DefaultsToFalse() {
+    fun Fullscreen_DefaultsToTrue() {
         val project = Project(
             name = "Test Project",
             projectPath = "test",
             defaultScene = "scene",
             scenesPath = emptyList(),
         )
-        assertFalse(project.fullscreen)
+        assertTrue(project.fullscreen)
     }
 
     @Test

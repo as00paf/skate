@@ -131,9 +131,14 @@ internal class JoltRigidBodyHandle(
             if (!body.isStatic) bodies.setAngularVelocity(id, value.x, value.y, value.z)
         }
 
-    /** Jolt sizes the swept cast itself, so the threshold and radius are not used. */
+    /**
+     * Jolt sizes the swept cast itself, so the values only switch CCD: a motion threshold of 0 (or less) turns it off
+     * (Discrete), as `setCcdMotionThreshold(0)` does in Bullet; anything above turns it on (LinearCast).
+     */
     override fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float) {
-        if (!body.isStatic) bodies.setMotionQuality(id, EMotionQuality.LinearCast)
+        if (body.isStatic) return
+        val quality = if (motionThreshold > 0f) EMotionQuality.LinearCast else EMotionQuality.Discrete
+        bodies.setMotionQuality(id, quality)
     }
 
     override fun setDamping(linear: Float, angular: Float) {

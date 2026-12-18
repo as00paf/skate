@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.input.NoInputBackend
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectContext
+import com.pafoid.skate.engine.project.Project
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
@@ -77,6 +78,15 @@ class GameAutomationTest {
         assertFalse(base.fullscreen(project = true))
         assertFalse(base.copy(width = null, hidden = true).fullscreen(project = true))
         assertFalse(base.copy(width = null).fullscreen(project = false))
+    }
+
+    @Test
+    fun Fullscreen_NewProjectIsFullscreenButAPlayWithAWidthStaysWindowed() {
+        val project = Project(name = "Game", projectPath = "g", defaultScene = "s", scenesPath = listOf())
+        assertTrue(project.fullscreen, "a new project exports fullscreen")
+        val play = GameAutomationConfig(1.0, null, false, 1280, null, null, File("a"), File("b"))
+        assertFalse(play.fullscreen(project.fullscreen), "--width plays windowed")
+        assertTrue(play.copy(width = null).fullscreen(project.fullscreen), "without a size it stays fullscreen")
     }
 
     @Test

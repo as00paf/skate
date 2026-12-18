@@ -35,12 +35,13 @@ Commands:
                                             Bundle <name>.aab for Google Play instead, signed with the
                                             project's upload key (password in SKATE_APK_STORE_PASSWORD)
   run <project> [--scene <name>] [--frames <n>] [--dt <seconds>] [--input <timeline.jsonl>]
-         [--track <path,...>]
+         [--track <path,...>] [--clients <n> [--latency <ms>] [--loss <0..1>]]
                                             Play a copy of a scene headless as the game does (physics,
                                             systems, scripts) and print engine stats (scene.run); fails when
                                             the game's Code/ or a script does not compile or throws;
                                             --input presses project input actions by frame; --track
-                                            prints entities' end positions
+                                            prints entities' end positions; --clients runs a host and n
+                                            clients over an in-process network and prints PASS/FAIL lines
   test <project> [<scenario>...] [--windowed] [--update-baselines]
                                             Run scenario files and check their expectations (scenario.run,
                                             docs/scenarios.md); default every Scenarios/*.scenario.json;
@@ -59,12 +60,15 @@ Commands:
   ai update <project> [--force]             Update the project's AI files (AGENTS.md, skills, agents) to
                                             this engine's kit; files you changed are kept, with the new
                                             version beside them as <file>.new, unless --force
+  online sync-boards <project>              Send the project's leaderboards (Online settings) to the Skate
+                                            online service (online.syncBoards); needs the service admin's
+                                            SKATE_ONLINE_ADMIN_TOKEN in the environment
   version, --version                        Print the engine version and exit
   help, --help, -h                          Show this help
 
-<project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test
-and ai update are aliases of the operations project.create, project.validate, project.pack, project.export,
-scene.run, scenario.run and project.updateAiFiles; they print the operation's JSON result (validate prints its errors and
+<project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test,
+ai update and online sync-boards are aliases of the operations project.create, project.validate, project.pack,
+project.export, scene.run, scenario.run, project.updateAiFiles and online.syncBoards; they print the operation's JSON result (validate prints its errors and
 warnings). See docs/cli.md.
 ```
 
@@ -741,6 +745,12 @@ Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the c
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | no | Object with the Navigation component; default every enabled Navigation of the scene |
 
+### online
+
+#### `online.syncBoards` (file)
+
+Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board (a project with no boards, join codes only, just creates the game); needs SKATE_ONLINE_ADMIN_TOKEN in the environment
+
 ### operations
 
 #### `operations.search` (query)
@@ -817,6 +827,18 @@ Writes an instance's overrides into its prefab file; the other instances follow
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Path of the prefab instance, Parent/Child |
 | `--keys` | json | no | Override keys as listed by the instance's PrefabInstance overrides (["\|Transform#0\|translation"] or {"keys": [...]}); omit for all |
+
+#### `prefab.create` (file)
+
+Writes an entity and its children as a project prefab (.prefab under Assets/) that ctx.scene.spawn, terrain scatter and prefab instances use; the entity itself is not changed
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Path of the entity to save, Parent/Child |
+| `--path` | path | yes | Target .prefab file in the project's Assets folder (Assets/Prefabs/Crate.prefab); a relative path is in the project folder. The result's 'path' is what ctx.scene.spawn takes |
+| `--id` | string | no | Prefab id, unique in the project (default: the file's name) |
+| `--overwrite` | bool | no | Replace an existing file (default false) |
 
 #### `prefab.revertOverrides` (edit)
 
@@ -963,6 +985,15 @@ Scene the game starts with
 |--------|------|----------|-------------|
 | `--scene` | path | yes | Scene file path, as listed in the project |
 
+#### `project.setDisplay` (edit)
+
+Whether the exported game opens fullscreen (else windowed) and waits for vsync
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--fullscreen` | bool | no | true: fullscreen, false: windowed (default: the current one) |
+| `--vsync` | bool | no | true: wait for vsync (default: the current one) |
+
 #### `project.setDisplayAspect` (edit)
 
 How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars
@@ -1039,13 +1070,21 @@ Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits
 |--------|------|----------|-------------|
 | `--config` | json | yes | The whole network block, as in the .skateproject file |
 
+#### `project.setOnlineSettings` (edit)
+
+Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--settings` | json | yes | The whole online block, as in the .skateproject file: serviceUrl, gameId, leaderboards[] ({id, order: ascending\|descending, minScore, maxScore, display: number\|timeMs}), leaderboardBackend: service\|steam |
+
 #### `project.setPauseMenuEntryShown` (edit)
 
 Shows or hides a built-in pause menu row (game.settings.json)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--entry` | string | yes | Restart\|SaveLoad\|Language\|Volume |
+| `--entry` | string | yes | Restart\|SaveLoad\|Language\|Display\|Volume |
 | `--shown` | bool | yes | false hides the row |
 
 #### `project.setPhysicsBackend` (edit)
@@ -1260,7 +1299,7 @@ Renames an open scene, its file and its entry in the project's scene list
 
 #### `scene.run` (query)
 
-Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's. With 'clients' it runs a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1268,7 +1307,10 @@ Plays a copy of a scene headless for some frames as the game does (physics, game
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
-| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed); a path may name an entity of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only when no scene current during the run held it |
+| `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The input timeline and the game module (Code/) run on the host only |
+| `--latencyMs` | int | no | With 'clients': one-way delay of every datagram in milliseconds (default 0) |
+| `--loss` | float | no | With 'clients': share of datagrams dropped, 0..1 (default 0; seeded, so a run repeats) |
 
 #### `scene.save` (file)
 

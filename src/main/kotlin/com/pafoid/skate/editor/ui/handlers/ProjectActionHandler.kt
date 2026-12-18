@@ -150,13 +150,11 @@ class ProjectActionHandler(
         eventSystem.subscribe<ProjectEvent.SetTextureQualityRequested> { edit(ops.setTextureQuality, it.quality) }
         eventSystem.subscribe<ProjectEvent.SetShadowQualityRequested> { edit(ops.setShadowQuality, it.quality) }
         eventSystem.subscribe<ProjectEvent.SetLodRequested> { edit(ops.setLod, ProjectSettingsOps.Lod(it.errorScale, it.bias)) }
-        eventSystem.subscribe<ProjectEvent.SetFullscreenRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            project.fullscreen = event.enabled
+        eventSystem.subscribe<ProjectEvent.SetFullscreenRequested> {
+            edit(ops.setDisplay, ProjectSettingsOps.DisplayMode(fullscreen = it.enabled, vsync = null))
         }
-        eventSystem.subscribe<ProjectEvent.SetVsyncRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            project.vsync = event.enabled
+        eventSystem.subscribe<ProjectEvent.SetVsyncRequested> {
+            edit(ops.setDisplay, ProjectSettingsOps.DisplayMode(fullscreen = null, vsync = it.enabled))
         }
         val files = ProjectFileOps
         eventSystem.subscribe<CreateFileRequested> { event ->

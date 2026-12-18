@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
+import com.pafoid.skate.engine.platform.Platform
+import com.pafoid.skate.engine.platform.PlatformLaunch
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.PlatformServices
 import com.pafoid.skate.engine.project.Project
@@ -8,6 +10,7 @@ import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.settings.GraphicsSettings
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
+import com.pafoid.skate.engine.ui.FullscreenOption
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.GameSettingsStore
 
@@ -28,8 +31,31 @@ object GameStartup {
         options.register(option)
     }
 
-    /** The engine shuts them down when the window closes. */
-    fun startPlatform(project: Project, runtime: PlatformRuntime): PlatformServices = runtime.start(project.steam)
+    /**
+     * Registers the pause menu's Display row ([FullscreenOption]) driving [switch]; not when the automation forces a
+     * window (a size or a hidden window), where fullscreen cannot apply. True when it registered the row. The window
+     * already starts in the saved state, so nothing is applied here.
+     */
+    fun installFullscreen(
+        options: GameOptions,
+        project: Project,
+        switch: GameFullscreen,
+        automation: GameAutomationConfig?,
+    ): Boolean {
+        if (automation?.forcesWindow == true) return false
+        options.register(FullscreenOption.option(project.fullscreen, { switch.enabled }, switch::set))
+        return true
+    }
+
+    /**
+     * The engine shuts them down when the window closes. A launch from a Steam invite (`+connect_lobby <id>` in
+     * [args]) joins that lobby once the session started.
+     */
+    fun startPlatform(project: Project, runtime: PlatformRuntime, args: List<String> = emptyList()): PlatformServices {
+        val services = runtime.start(project.steam)
+        PlatformLaunch.connectLobby(args)?.let { lobby -> Platform.session?.games?.joinLobby(lobby) }
+        return services
+    }
 
     /** An empty project value clears the override, so the graphics quality's tier value applies. */
     fun applyLod(project: Project?) {

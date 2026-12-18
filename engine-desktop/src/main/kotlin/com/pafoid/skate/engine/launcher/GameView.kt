@@ -1,7 +1,11 @@
 package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.engine.input.ViewRect
+import com.pafoid.skate.engine.render.rhi.ClearValues
+import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.IntRect
+import com.pafoid.skate.engine.render.rhi.RhiCommandList
+import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import kotlin.math.roundToInt
 
 /**
@@ -32,6 +36,22 @@ object GameView {
             val h = (width / aspect).roundToInt().coerceIn(1, height)
             IntRect(0, (height - h) / 2, width, h)
         }
+    }
+
+    /**
+     * The FIXED-aspect present ([view] smaller than [window]): the back buffer is cleared to [bars] over the whole
+     * [window], then [frame] is blitted into [view] (linear).
+     */
+    fun presentLetterboxed(
+        commands: RhiCommandList,
+        frame: RhiRenderTarget,
+        window: IntRect,
+        view: IntRect,
+        bars: ClearValues,
+    ) {
+        commands.beginPass(null, clear = bars, viewport = window)
+        commands.endPass()
+        commands.blit(frame, null, dstRect = view, filter = Filter.LINEAR)
     }
 
     /**

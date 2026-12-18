@@ -91,13 +91,13 @@ internal class MountRiderFacade(
     override val distance: Float get() = rider.mountDistance
 
     override fun mount(): Boolean {
-        if (rider.mounted || findMount() == null) return false
+        if (!rider.enabled || rider.mounted || findMount() == null) return false
         rider.requested = MountRequest.MOUNT
         return true
     }
 
     override fun dismount(): Boolean {
-        if (!rider.mounted) return false
+        if (!rider.enabled || !rider.mounted) return false
         rider.requested = MountRequest.DISMOUNT
         return true
     }

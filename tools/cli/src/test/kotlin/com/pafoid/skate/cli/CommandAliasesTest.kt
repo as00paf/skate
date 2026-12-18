@@ -42,6 +42,11 @@ class CommandAliasesTest {
         assertEquals("project.validate", CliCommand.Validate("p").operationCall()!!.op)
         assertEquals("project.pack", CliCommand.Pack("p").operationCall()!!.op)
         assertEquals("scene.run", CliCommand.Run("p", null, 1, 0.1f).operationCall()!!.op)
+        val online = CliCommand.Run("p", null, 1, 0.1f, clients = 2, latencyMs = 30, loss = 0.25f)
+            .operationCall()!!.args
+        val values = listOf("clients", "latencyMs", "loss").map { online[it]!!.jsonPrimitive.content }
+        assertEquals(listOf("2", "30", "0.25"), values)
+        assertNull(CliCommand.Run("p", null, 1, 0.1f).operationCall()!!.args["clients"], "offline by default")
         val export = CliCommand.Export("p", "out").operationCall()!!
         assertEquals("project.export", export.op)
         assertEquals(ExportTarget.PACK_ONLY.name, export.args["target"]!!.jsonPrimitive.content, "pack only by default, as before")
