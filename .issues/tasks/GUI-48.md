@@ -1,6 +1,6 @@
 id: GUI-48
 title: Pause Menu Display row: Fullscreen on/off
-status: doing
+status: done
 priority: P1
 assignee: skate-gameui
 deps: GUI-47
