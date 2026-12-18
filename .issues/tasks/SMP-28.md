@@ -1,6 +1,6 @@
 id: SMP-28
 title: Kit physics: runner friction on non-terrain ground is the collider's body friction
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
