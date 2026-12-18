@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.input.ButtonStates
 import com.pafoid.skate.engine.input.GamepadRegistry
 import com.pafoid.skate.engine.input.InputBackend
+import com.pafoid.skate.engine.input.PlayerSlots
 
 private const val AXIS_COUNT = 6
 
@@ -16,6 +17,13 @@ class GamepadListener(private val logger: LoggerService, private val backend: In
     private val mapped = BooleanArray(slots)
     private val mappedAxes = Array(slots) { FloatArray(AXIS_COUNT) }
     private val mappedButtons = BooleanArray(GamepadConstants.BUTTON_COUNT)
+
+    /** Local players' pads, seated as pads connect (pads already connected at start in joystick-id order). */
+    val players = PlayerSlots()
+
+    init {
+        registry.addListener { e -> if (e.connected) players.connect(e.jid, e.name) else players.disconnect(e.jid) }
+    }
 
     fun init() {
         if (initialized) return

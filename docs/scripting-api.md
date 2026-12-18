@@ -13,7 +13,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.scene.restart()` | Restarts the running scene exactly as the pause menu's Restart does, once this frame is done: an exported game restores the current scene as it was when it became current (and replays the same random values), editor Play restarts from the pre-play state. Several calls in one frame restart once. False when the game cannot restart (SCR-24) |
 | `ctx.scene.load(name)` | Switches to the scene named `name` (its file name, `Level1` for `Assets/Scenes/Level1.scene`) once this frame is done; every host, Lua included. An exported game opens only its start scene, so it loads the scene from the pack and closes the current one: a level loaded again starts fresh. Editor Play switches between the open scenes. False when no such scene exists (SCR-39) |
 | `getComponent("Health")` (`current`, `max`, `dead`) | Health of an entity with a `HealthComponent`, read only: combat (hits, damage) changes it, scripts read it. `dead` turns true once `current` reaches 0. Kotlin: `getComponent<ScriptHealth>()` (SCR-24) |
-| `ctx.input` (`isKeyDown`, `isKeyPressed`, `isKeyReleased`, `isMouseButtonDown`, `action`, `isActionDown`, `wasActionPressed`, `pushContext`, `popContext`) | Input; key codes are GLFW codes, e.g. Space = 32. `pushContext(id, priority, blocking)` puts an input context on the stack (`blocking`: `"none"`, `"consume"` or `"all"`) and returns a handle for `popContext`. `pushContext(id)` alone uses the priority and blocking the project sets for that context (Project Settings > Input); a context the project does not define gets `0, "consume"` (SCR-10). The runtime pops a script's contexts when it is destroyed, hot reloaded or fails (INP-10). |
+| `ctx.input` (`isKeyDown`, `isKeyPressed`, `isKeyReleased`, `isMouseButtonDown`, `action`, `isActionDown`, `wasActionPressed`, `pushContext`, `popContext`, `player`, `playerCount`, `isConnected`) | Input; key codes are GLFW codes, e.g. Space = 32. `pushContext(id, priority, blocking)` puts an input context on the stack (`blocking`: `"none"`, `"consume"` or `"all"`) and returns a handle for `popContext`. `pushContext(id)` alone uses the priority and blocking the project sets for that context (Project Settings > Input); a context the project does not define gets `0, "consume"` (SCR-10). The runtime pops a script's contexts when it is destroyed, hot reloaded or fails (INP-10). Local multiplayer is one gamepad per player: `ctx.input.player(n)` (0-based, 0 = first gamepad) reads the same actions from that player's pad only (its key and mouse reads are always false; the keyboard stays with `ctx.input`), `isConnected` is false while their pad is unplugged (their input is then neutral) and `playerCount` counts the players with a pad (INP-34). |
 | `ctx.physics` (`gravity`, `raycast`, `raycastHit(from, to)`, `overlapBox(center, halfExtents, yawDegrees)`) | Physics queries; `raycast` returns the hit distance, `raycastHit` the hit itself (`entity`, null on terrain; `point`, `normal`, `distance`) or null (SCR-14); `overlapBox` returns the entities touching the box, nearest first (SCR-12) |
 | `ctx.events` (`on`, `emit`) | Custom string-keyed events |
 | `ctx.time` (`deltaTime`, `fixedDeltaTime`, `elapsed`) | Timing |
@@ -388,10 +388,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `action` | `fun action(name: String): Float` | Value of a named input action in [-1, 1]; 0 when unknown. |
 | `isActionDown` | `fun isActionDown(name: String): Boolean` | True while the named action is held. |
+| `isConnected` | `val isConnected: Boolean` | On a player(n) view: true while that player's gamepad is connected. ctx.input itself always is. |
 | `isKeyDown` | `fun isKeyDown(key: Int): Boolean` | True while the key (GLFW key code) is held. |
 | `isKeyPressed` | `fun isKeyPressed(key: Int): Boolean` | True on the frame the key was pressed. |
 | `isKeyReleased` | `fun isKeyReleased(key: Int): Boolean` | True on the frame the key was released. |
 | `isMouseButtonDown` | `fun isMouseButtonDown(button: Int): Boolean` | True while the mouse button is held. |
+| `player` | `fun player(index: Int): ScriptInput` | Local player n's input, 0-based (0 = first gamepad): same reads, from that player's gamepad only; keys and mouse always false. |
+| `playerCount` | `val playerCount: Int` | Local players whose gamepad is connected. |
 | `popContext` | `fun popContext(handle: Int): Boolean` | Pops a context pushed by this script; false when already popped. |
 | `pushContext` | `fun pushContext(context: String, priority: Int, blocking: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
 | `pushContext` | `fun pushContext(context: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
@@ -555,6 +558,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `entity` | `val entity: ScriptEntity` | The clicked button's entity (event ui.clicked). |
+
+## `ScriptUiElement`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `focus` | `fun focus(): Unit` | Gives this button, slider or list the focus at the next UI update that shows it. |
+| `focused` | `val focused: Boolean` | True while this button, slider or list has the keyboard/gamepad focus. |
+| `interactable` | `var interactable: Boolean` | When false, the element and its children ignore clicks and focus. |
+| `visible` | `var visible: Boolean` | Whether the element and its children are shown; on a canvas, the whole canvas. |
 
 ## `ScriptUiFocusChange`
 

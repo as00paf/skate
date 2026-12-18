@@ -107,12 +107,13 @@ Agents never run Gradle themselves, and never `--stop`:
 ```bash
 tools/herdr/build.sh test --tests "com.pafoid.skate.engine.gameplay.skate.*"   # test in the module(s) holding them (TLG-112)
 tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test (engine-runtime, engine-desktop, root too)
+tools/herdr/build.sh test|lint --module services:online               # the online service's included build, :online:* (TLG-140)
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"   # testGpu likewise, one GPU job at a time
 tools/herdr/build.sh gpu [--allow-wide]                                # whole testGpu: integrator, or render with --allow-wide (TLG-127)
 tools/herdr/build.sh gpu --affected master [--list]                    # the GPU classes the changes since master reach, plus a smoke set (TLG-128)
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
 tools/herdr/build.sh guards [--changed]                                # every architecture guard, rerun; --changed skips docs-only branches (TLG-133)
-tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android (TLG-95, TLG-111)
+tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android, and :online (TLG-95, TLG-111, TLG-140)
 tools/herdr/build.sh lint --local | --fix [--module M] [--base B]     # detekt CLI on your changed files, no queue (TLG-129, TLG-108)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
