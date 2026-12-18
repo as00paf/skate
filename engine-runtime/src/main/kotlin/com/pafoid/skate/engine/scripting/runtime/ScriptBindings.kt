@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.scripting.runtime
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AudioComponent
@@ -79,6 +80,8 @@ class ScriptServices(
     val game: ScriptGameControls = ScriptGameControls(),
     /** `ctx.saves.data`, shared by every script; the engine registers it with the game's saves. */
     val saveData: ScriptSaveData = ScriptSaveData(),
+    /** What `ctx.scene.spawn` creates; without an engine only primitives spawn. */
+    val spawner: ScriptSpawner = NoScriptSpawner,
 ) {
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
 }
@@ -316,14 +319,43 @@ class ScriptEntityImpl(val gameObject: GameObject, private val env: ScriptFacade
         return gameObject.components.firstOrNull { it is ScriptDataComponent && it.typeId == typeId }
             ?.let { (it as ScriptDataComponent).values }
     }
+
+    override var active: Boolean
+        get() = gameObject.isEnabled
+        set(value) { gameObject.isEnabled = value }
+
+    override var visible: Boolean
+        get() = gameObject.isVisible
+        set(value) { gameObject.isVisible = value }
+
+    override val parent: ScriptEntity?
+        get() = gameObject.parent?.takeIf { it !is Scene }?.let { ScriptEntityImpl(it, env) }
+
+    override fun setParent(parent: ScriptEntity?, keepWorldPosition: Boolean): Boolean {
+        val target = when (parent) {
+            null -> ScriptHierarchy.sceneOf(gameObject)
+            else -> (parent as? ScriptEntityImpl)?.gameObject
+        }
+        return target != null && ScriptHierarchy.reparent(gameObject, target, keepWorldPosition)
+    }
+
+    override fun equals(other: Any?): Boolean = other is ScriptEntityImpl && other.gameObject === gameObject
+
+    override fun hashCode(): Int = System.identityHashCode(gameObject)
 }
 
-/** [destroyer] queues an entity of the running scene for removal; false when it cannot be removed. */
+/**
+ * [destroyer] queues an entity of the running scene for removal; false when it cannot be removed. [warn] reports why a
+ * spawn failed, in the calling script's console line.
+ */
+@Suppress("LongParameterList") // One defaulted provider per engine service the scene API reaches.
 class ScriptSceneImpl(
     private val root: () -> GameObject,
     private val switcher: ScriptSceneSwitcher = NoOpScriptSceneSwitcher,
     private val destroyer: (GameObject) -> Boolean = { false },
     private val env: ScriptFacadeEnv = NoFacadeEnv,
+    private val spawner: ScriptSpawner = NoScriptSpawner,
+    private val warn: (String) -> Unit = {},
 ) : ScriptScene {
     override val name: String get() = switcher.currentName
 
@@ -340,7 +372,68 @@ class ScriptSceneImpl(
 
     override fun findAll(name: String): List<ScriptEntity> =
         all().filter { it.name == name }.map { ScriptEntityImpl(it, env) }
+
+    override fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity? =
+        spawned("spawn '$prefab'", position, parent) {
+            runCatching { spawner.prefab(prefab) }.mapCatching { it ?: throw SpawnRefused(NO_SUCH_PREFAB) }
+        }
+
+    override fun spawnPrimitive(
+        shape: String, position: Vector3f?, parent: ScriptEntity?, body: String,
+    ): ScriptEntity? =
+        spawned("spawn primitive '$shape' with body '$body'", position, parent) {
+            ScriptPrimitives.build(shape, body)?.let { go ->
+                runCatching { spawner.resolve(go) }
+                    .onFailure { warn("Primitive '$shape' could not load its mesh: ${reason(it)}") }
+                Result.success(go)
+            } ?: refused(
+                "shapes are ${ScriptPrimitives.shapes.joinToString()}, " +
+                    "bodies ${ScriptPrimitives.bodies.joinToString()}",
+            )
+        }
+
+    /**
+     * Adds what [build] makes under [parent] (the scene when null) at the world [position]; null (warned) when
+     * refused.
+     */
+    private fun spawned(
+        what: String, position: Vector3f?, parent: ScriptEntity?, build: () -> Result<GameObject>,
+    ): ScriptEntity? {
+        val under = parentObject(parent)
+        val result = when {
+            position?.isFinite() == false -> refused("the position $position is not finite")
+            under == null -> refused("its parent is not in the running scene")
+            else -> build()
+        }
+        val go = result.getOrElse {
+            warn("Cannot $what: ${reason(it)}")
+            return null
+        }
+        val target = checkNotNull(under)
+        position?.let { ScriptHierarchy.placeAt(go, it, target) }
+        target.addChild(go)
+        return ScriptEntityImpl(go, env)
+    }
+
+    /** [parent]'s object (the scene root for null); null when it is not in the running scene. */
+    private fun parentObject(parent: ScriptEntity?): GameObject? {
+        val scene = root()
+        val go = if (parent == null) scene else (parent as? ScriptEntityImpl)?.gameObject
+        val inScene = go != null && !go.isDead && generateSequence(go.parent) { it.parent }.any { it === scene }
+        return go?.takeIf { it === scene || inScene }
+    }
+
+    private companion object {
+        const val NO_SUCH_PREFAB =
+            "no such prefab (a project prefab's asset path, or an engine prefab id such as 'crate')"
+    }
 }
+
+private class SpawnRefused(why: String) : IllegalStateException(why)
+
+private fun refused(why: String): Result<GameObject> = Result.failure(SpawnRefused(why))
+
+private fun reason(t: Throwable) = t.message ?: t.javaClass.simpleName
 
 /** Per-runtime string-keyed event bus; handlers are tracked per owner so they can be dropped on destroy. */
 class ScriptEventBus {

@@ -35,6 +35,8 @@ class RetargetTest {
         assertEquals(HumanoidBone.LEFT_FOOT, HumanoidBone.fromName("Bip01 L Foot"))
         assertEquals(HumanoidBone.CHEST, HumanoidBone.fromName("Spine1"))
         assertEquals(HumanoidBone.SPINE, HumanoidBone.fromName("spine_01"))
+        assertEquals(HumanoidBone.NECK, HumanoidBone.fromName("neck_01"))
+        assertNull(HumanoidBone.fromName("neck_02"), "UE5 upper neck: the first neck bone is the slot")
     }
 
     @Test

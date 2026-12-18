@@ -1,8 +1,8 @@
 id: SCR-46
 title: NET-22h part 1: ctx.leaderboards facade (Kotlin, Lua, TS)
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-scripting
 deps: NET-24
 note: 
 created: 2026-12-17

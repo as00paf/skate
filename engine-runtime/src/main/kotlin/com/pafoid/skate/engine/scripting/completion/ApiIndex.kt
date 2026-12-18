@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
+import com.pafoid.skate.engine.scripting.api.ScriptCollision
+import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
@@ -77,6 +79,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
     ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptAudioSource::class,
+    ScriptCollision::class, ScriptContact::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -165,6 +168,12 @@ internal object Docs {
         "ScriptEntity.hasComponent" to "True when the entity has the given component.",
         "ScriptEntity.component" to "Looks a component facade up by name (e.g. \"RigidBody\"); null when absent.",
         "ScriptEntity.data" to "Fields of a script component (e.g. data(\"Coin\")[\"value\"]), live and typed; null when the entity lacks it.",
+        "ScriptEntity.active" to "False disables the entity: systems skip it (its scripts stop, and start again " +
+            "when active) and it and its children are not drawn.",
+        "ScriptEntity.visible" to "False hides the entity and its children; it keeps running.",
+        "ScriptEntity.parent" to "The entity this one hangs under; null at the top of the scene.",
+        "ScriptEntity.setParent" to "Moves the entity under parent (null: the top of the scene), keeping its world " +
+            "position unless keepWorldPosition is false; false for a cycle or an entity outside the scene.",
         "ScriptHooks.component" to "Registers a data-only component type (script:Name) whose fields and types come from the defaults map.",
         "ScriptHooks.system" to "Registers a system run each frame (update, fixedUpdate or lateUpdate) with the entities having every required component.",
         "ScriptHooks.actionPreset" to "Registers input actions under a preset id; actions the project already defines keep their bindings.",
@@ -192,6 +201,10 @@ internal object Docs {
         "ScriptScene.load" to "Switches to the open scene with that name once this frame is done; false when no open scene has it.",
         "ScriptScene.destroy" to "Removes the entity and its children at the end of this frame's script update; false when not in the scene.",
         "ScriptScene.restart" to "Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable.",
+        "ScriptScene.spawn" to "Creates a prefab (project asset path, or engine id such as \"crate\") at a world " +
+            "position, under an optional parent; null (warned) when it cannot.",
+        "ScriptScene.spawnPrimitive" to "Creates a cube, sphere, cylinder or plane with a collider and a static, " +
+            "dynamic or no body; null (warned) for an unknown shape.",
         "ScriptHealth.current" to "Current health (read only).",
         "ScriptHealth.max" to "Maximum health (read only).",
         "ScriptHealth.dead" to "True once current health reached 0.",
@@ -232,6 +245,13 @@ internal object Docs {
         "ScriptRaycastHit.point" to "World-space hit position.",
         "ScriptRaycastHit.normal" to "World-space surface normal at the hit.",
         "ScriptRaycastHit.distance" to "Distance from the ray start to the hit.",
+        "ScriptCollision.self" to "The entity this report is for (event physics.collision, onCollisionEnter).",
+        "ScriptCollision.other" to "The entity it hit.",
+        "ScriptCollision.point" to "World-space contact point.",
+        "ScriptCollision.normal" to "World-space contact normal, pointing away from other.",
+        "ScriptCollision.impulse" to "Strength of the hit: closing speed times reduced mass; 0 for a resting touch.",
+        "ScriptContact.self" to "The entity this report is for; for trigger events, the trigger.",
+        "ScriptContact.other" to "The other entity.",
         "ScriptPhysics.overlapBox" to "Entities touching a box (center, halfExtents, yaw degrees), nearest first.",
         "ScriptScatterItem.ruleId" to "Id of the scatter rule that placed the item.",
         "ScriptScatterItem.isRecording" to "True while the terrain remembers what happens to the item (Play, exported game).",

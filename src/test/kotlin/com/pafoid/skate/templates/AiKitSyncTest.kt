@@ -1,7 +1,12 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.operations.EditorOperations
+import com.pafoid.skate.engine.procedural.NoiseSettings
 import com.pafoid.skate.engine.scripting.completion.apiIndexFromReflection
+import com.pafoid.skate.engine.terrain.TerrainStamp
+import com.pafoid.skate.engine.terrain.TerrainStep
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -80,6 +85,38 @@ class AiKitSyncTest {
                 assertTrue(lines <= 60, "${agent.name}: body has $lines lines (max 60)")
             }
         }
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    @Test
+    fun AiKit_ComponentsReference_ListsEveryTerrainRecipeStepTypeAndStampField_WithADescription() {
+        val scenes = skill("skate-scenes") ?: fail("no skill skate-scenes")
+        val text = rendered.getValue("${scenes.folder}/references/components.md")
+            .substringAfter("### `TerrainComponent`").substringBefore("\n### ")
+        fun rows(section: String) =
+            text.substringAfter(section).lines().drop(1)
+                .takeWhile { !it.startsWith("#") }.filter { it.startsWith("| `") }
+        fun names(rows: List<String>) = rows.map { it.substringAfter("| `").substringBefore('`') }
+        fun names(d: SerialDescriptor) = (0 until d.elementsCount).map { d.getElementName(it) }
+
+        val steps = TerrainStep.serializer().descriptor.getElementDescriptor(1)
+        val stepTypes = (0 until steps.elementsCount).map { steps.getElementDescriptor(it) }
+        val expectedTypes = setOf("noise", "domainWarp", "falloff", "terrace", "curve", "clamp")
+        assertEquals(expectedTypes, stepTypes.map { it.serialName }.toSet())
+        stepTypes.forEach { step ->
+            val heading = "##### `\"type\": \"${step.serialName}\"`"
+            assertTrue(heading in text, "no recipe step section $heading")
+            assertEquals(names(step), names(rows(heading)), "fields of step ${step.serialName}")
+        }
+        val stampRows = rows("#### Stamps (`stamps[]`)")
+        assertEquals(names(TerrainStamp.serializer().descriptor), names(stampRows))
+        stampRows.forEach {
+            val description = it.trimEnd().removeSuffix("|").substringAfterLast('|')
+            assertTrue(description.isNotBlank(), "stamp field without a description: $it")
+        }
+        assertTrue("| `footprint` | StampFootprint | `\"RECT\"` |" in text, "stamp enum default")
+        assertTrue("`CIRCLE`" in text, "stamp enum values")
+        assertEquals(names(NoiseSettings.serializer().descriptor), names(rows("#### Noise settings")))
     }
 
     @Test

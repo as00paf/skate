@@ -168,6 +168,105 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"TerrainComponent"` |  |
 
+`layers[].surface` values: `"concrete"`, `"asphalt"`, `"wood"`, `"metal"`, `"grass"`, `"dirt"`, `"gravel"`, `"sand"`, `"snow"`, `"ice"`, `"mud"`, `"rock"`, `"water"`, `"park_concrete"`, `"coping"`, `"plywood"`, `"brick"`, `"tile"`, `"carpet"`, or the id of a project `.sksurface`. Empty (`""`) uses the layer's default by index: sand, grass, rock, snow, then grass for the rest. Unknown ids read as concrete.
+
+#### Recipe steps (`recipe.steps[]`)
+
+Set the whole recipe with
+`component.set --component TerrainComponent --fields '{"recipe": {"steps": [...]}}'`.
+Steps run in order for every point, in units of `heightScaleMetres`; each step is an object whose
+`type` is one of the types below. Omitted fields take the default shown.
+
+##### `"type": "clamp"` (Clamp): Keeps the height between `min` and `max`.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `min` | Float | `0` | Lowest height kept, in units of the height scale. |
+| `max` | Float | `1` | Highest height kept, in units of the height scale. |
+
+##### `"type": "curve"` (Curve): Remaps the height through the `points` curve (input `x` to output `y`, linear between points).
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `points` | List<CurvePoint> | `[{"x":0.0,"y":0.0},{"x":1.0,"y":1.0}]` | Input height (left) mapped to output height (right). Points stay sorted by input; heights between points are interpolated. |
+
+##### `"type": "domainWarp"` (Domain Warp): Pushes the sample position of the steps after it along two noise fields, so shapes bend naturally.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `name` | String | `"warp"` | Names this step's random stream: two steps with different names get different noise. Renaming changes the shape. |
+| `settings` | NoiseSettings |  | Shape of the noise: type, size of the features, detail. See Noise settings. |
+| `strength` | Float | `20` | How far, in metres, the following steps' sample positions are pushed. Bends straight features into natural shapes. |
+
+##### `"type": "falloff"` (Falloff): Pulls the height down to `floor` between `inner` and `outer` (fractions of the half size from the centre): islands and basins.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `shape` | FalloffShape | `"ISLAND"` | Island pulls the edges down in a circle, Square along the sides, None does nothing. Values: `NONE`, `ISLAND`, `SQUARE`. |
+| `inner` | Float | `0.55` | Where the falloff starts, as a fraction of the half size from the centre. |
+| `outer` | Float | `0.95` | Where the ground reaches the floor height, as a fraction of the half size from the centre. |
+| `floor` | Float | `-0.1` | Height at the edges, in units of the height scale. Below 0 makes sea floor. |
+
+##### `"type": "noise"` (Noise): Adds `offset` plus noise times `amplitude` to the height.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `name` | String | `"noise"` | Names this step's random stream: two steps with different names get different noise. Renaming changes the shape. |
+| `settings` | NoiseSettings |  | Shape of the noise: type, size of the features, detail. See Noise settings. |
+| `amplitude` | Float | `1` | Noise added to the height, in units of the height scale (1 = Height Scale metres). |
+| `offset` | Float | `0` | Constant added with the noise, in units of the height scale. |
+
+##### `"type": "terrace"` (Terrace): Rounds heights between 0 and 1 into `steps` flat levels.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `steps` | Int | `6` | Number of terraces between height 0 and 1. |
+| `sharpness` | Float | `0.6` | 0 keeps the slopes, 1 makes vertical steps between terraces. |
+
+#### Noise settings (`settings` of `noise` and `domainWarp` steps)
+
+Noise output ranges from -1 to 1 before `amplitude` and `bias`.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `kind` | NoiseKind | `"OPEN_SIMPLEX2"` | Base noise. OpenSimplex2 gives smooth hills, Cellular gives cells and cracks, Value is blocky. Values: `OPEN_SIMPLEX2`, `OPEN_SIMPLEX2S`, `CELLULAR`, `PERLIN`, `VALUE_CUBIC`, `VALUE`. |
+| `frequency` | Float | `0.01` | Features per metre: 0.01 makes features about 100 m across. Smaller is wider. |
+| `fractal` | FractalKind | `"FBM"` | How octaves combine. FBM adds detail, Ridged makes sharp crests, Ping Pong makes bands. None uses one octave. Values: `NONE`, `FBM`, `RIDGED`, `PING_PONG`. |
+| `octaves` | Int | `3` | Layers of finer detail, 1 to 12. Each one costs time. |
+| `lacunarity` | Float | `2` | Frequency multiplier from one octave to the next. |
+| `gain` | Float | `0.5` | Strength multiplier from one octave to the next: lower is smoother. |
+| `weightedStrength` | Float | `0` | Makes finer octaves weaker where the ground is low: smooth valleys, rough peaks. |
+| `pingPongStrength` | Float | `2` | How many bands the Ping Pong fractal folds the noise into. |
+| `cellularDistance` | CellularDistance | `"EUCLIDEAN_SQ"` | How the distance to cell centres is measured; changes the cells' shape. Values: `EUCLIDEAN`, `EUCLIDEAN_SQ`, `MANHATTAN`, `HYBRID`. |
+| `cellularReturn` | CellularReturn | `"DISTANCE"` | What each point returns: its cell's random value or distances to the nearest centres. Values: `CELL_VALUE`, `DISTANCE`, `DISTANCE2`, `DISTANCE2_ADD`, `DISTANCE2_SUB`, `DISTANCE2_MUL`, `DISTANCE2_DIV`. |
+| `cellularJitter` | Float | `1` | 0 places cells on a grid, 1 scatters them randomly. |
+| `warp` | WarpKind | `"NONE"` | Bends the sample positions with another noise before sampling, for twisty, less regular shapes. Values: `NONE`, `OPEN_SIMPLEX2`, `OPEN_SIMPLEX2_REDUCED`, `BASIC_GRID`. |
+| `warpAmplitude` | Float | `30` | How far, in metres, positions are bent. |
+| `warpFrequency` | Float | `0.005` | Size of the bends: smaller is wider. |
+| `amplitude` | Float | `1` | Multiplies the noise, which ranges from -1 to 1. |
+| `bias` | Float | `0` | Added to the noise after scaling. |
+
+#### Stamps (`stamps[]`)
+
+Set the whole list with `terrain.setStamps --stamps '{"stamps": [...]}'`. Stamps apply after the
+recipe, in terrain-local metres, in ascending `priority`, then list order. Omitted fields take the
+default shown.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `footprint` | StampFootprint | `"RECT"` | Shape of the flattened area: rectangle, circle, or a prefab's bounds. Values: `RECT`, `CIRCLE`, `PREFAB`. |
+| `x` | Float | `0` | Centre X, relative to the terrain object. |
+| `y` | Float | `0` | Target height, relative to the terrain object. |
+| `z` | Float | `0` | Centre Z, relative to the terrain object. |
+| `yaw` | Float | `0` | Rotation of the footprint around the vertical axis, in degrees. |
+| `width` | Float | `10` | Size along the stamp's own X axis. |
+| `depth` | Float | `10` | Size along the stamp's own Z axis. |
+| `radius` | Float | `5` | Radius of a circular footprint. |
+| `prefabGuid` | String | `""` | Prefab this footprint follows. Set Width and Depth to its size. |
+| `mode` | StampMode | `"FLATTEN"` | Flatten sets the height; Raise to only lifts lower ground; Lower to only cuts higher ground. Values: `FLATTEN`, `RAISE_TO`, `LOWER_TO`. |
+| `falloff` | Float | `4` | Width of the smooth blend back to the surrounding ground. |
+| `priority` | Int | `0` | Higher priority wins where stamps overlap; on a tie, the later stamp in the list wins. |
+
 ### `WaterComponent` (Water)
 
 | Field | Type | Default | Description |
@@ -272,11 +371,14 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `isOrthographic` | Boolean | `false` | Uses an orthographic projection with no perspective: objects keep their size at any distance. |
-| `fov` | Float | `45` | Vertical field of view in degrees. Higher values show more of the scene with more distortion. |
+| `fov` | Float | `45` | Vertical field of view in degrees at the reference aspect. Higher values show more of the scene with more distortion. |
 | `nearPlane` | Float | `0.1` | Closest distance the camera renders, in metres. Too small a value causes depth artifacts. |
 | `farPlane` | Float | `1000` | Farthest distance the camera renders, in metres. Objects beyond it are clipped. |
 | `zoom` | Float | `1` | Multiplies the field of view (or orthographic size). Below 1 zooms in, above 1 zooms out. |
 | `isDefault` | Boolean | `false` | Makes this the camera used when the scene runs. Otherwise the first camera found is used. |
+| `fovAxis` | FovAxis | `FIT` | Which axis keeps the field of view (or orthographic size) when the screen's aspect differs from the reference aspect. Fit keeps the whole reference view on any screen. |
+| `referenceAspect` | Float | `1.7777778` | Width / height the field of view and orthographic size are set for (1.778 = 16:9). |
+| `orthoSize` | Float | `540` | Orthographic: half the visible height in metres at the reference aspect, before zoom. The same on every resolution. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"CameraComponent"` |  |
 

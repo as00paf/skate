@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.events.Collision
+import com.pafoid.skate.engine.events.CollisionEnded
 import com.pafoid.skate.engine.events.CollisionMeshUnavailable
 import com.pafoid.skate.engine.events.PhysicsBackendFellBack
 import com.pafoid.skate.engine.events.PoweredRagdollFellBack
@@ -161,6 +162,11 @@ class PhysicsSystem(
             override fun onCollisionStarted(a: GameObject, b: GameObject, point: Vector3f, normal: Vector3f, impulse: Float) {
                 eventSystem?.publish(Collision(a, b, point, normal, impulse))
                 eventSystem?.publish(Collision(b, a, point, Vector3f(normal).negate(), impulse))
+            }
+
+            override fun onCollisionEnded(a: GameObject, b: GameObject) {
+                eventSystem?.publish(CollisionEnded(a, b))
+                eventSystem?.publish(CollisionEnded(b, a))
             }
 
             override fun onTriggerEnter(trigger: GameObject, other: GameObject) {

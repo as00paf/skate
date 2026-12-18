@@ -128,6 +128,16 @@ position and **no collider**. Keep the chassis root unscaled: its children would
 - A script drives it every frame through `getComponent(ScriptVehicle::class)`: `throttle` (-1 to 1), `steering`,
   `brake`, `handBrake`; it reads `speed` and each wheel's state. `skate sample racing` is a finished car game.
 
+Wheels on a terrain take its surface's friction and rolling resistance (the splat layer under the wheel, snow
+cover, water; the `SurfaceTypes` values), so a car slips on ice and drags in mud. Bullet (the default backend)
+follows the surface; Jolt's native car uses the terrain's fixed friction 0.6.
+
+A sled or skis: set `"runner": true` on each wheel, with `radius` 0.1, `suspensionMinLength` 0.05 and
+`suspensionMaxLength` 0.2. Runners never spin and ignore `throttle`, `brake` and `handBrake`: they slide with the
+ground's friction along their length (snow 0.12, ice 0.03) and grip sideways with `lateralFriction` times the
+ground's friction (raise that curve for edged skis). Push and steer a sled from a script with forces on its rigid
+body. On Jolt, a vehicle with a runner uses the raycast solver instead of the native car.
+
 ## Player character
 
 A walking player is an entity with a `CharacterBody3D`, not a Rigid Body: a capsule that stays upright, walks

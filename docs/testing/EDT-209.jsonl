@@ -1,0 +1,21 @@
+// EDT-209 acceptance: select an entity in the hierarchy, edit a Transform field, press Play, edit a field in Play, Stop.
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.hierarchy/Sun"}
+{"op":"expect","path":"window.hierarchy/Sun","text":"selected"}
+{"op":"expect","path":"window.properties/lbl.name","text":"Sun"}
+{"op":"expect","path":"window.properties/Transform","text":"closed"}
+{"op":"click","path":"window.properties/Transform"}
+{"op":"expect","path":"window.properties/Transform","text":"open"}
+{"op":"type","path":"window.properties/Transform/translation/Y","text":"12.5"}
+{"op":"expect","path":"window.properties/Transform/translation/Y","text":"12.500"}
+{"op":"expect","path":"window.game_viewport/toolbar.play_pause","text":"play"}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"expect","path":"window.game_viewport/toolbar.play_pause","text":"pause"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/Sun"}
+{"op":"expect","path":"window.properties/Transform","text":"open"}
+{"op":"type","path":"window.properties/Transform/translation/X","text":"3"}
+{"op":"expect","path":"window.properties/Transform/translation/X","text":"3.000"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/toolbar.stop"}
+{"op":"expect","path":"window.game_viewport/toolbar.play_pause","text":"play"}
