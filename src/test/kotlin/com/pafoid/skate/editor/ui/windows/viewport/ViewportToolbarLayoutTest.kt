@@ -46,7 +46,7 @@ class ViewportToolbarLayoutTest {
         PlayMode.entries.forEach { mode ->
             listOf(
                 ToolbarButton.PLAY_PAUSE, ToolbarButton.RECORD_INPUT, ToolbarButton.PHYSICS_DEBUG,
-                ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT,
+                ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.GAME_UI, ToolbarButton.SCREENSHOT,
                 ToolbarButton.FULL_SCREEN, ToolbarButton.HELP,
             ).forEach {
                 assertTrue(ViewportToolbarLayout.isEnabled(it, mode, canReset = false), "$it in $mode")
@@ -79,7 +79,7 @@ class ViewportToolbarLayoutTest {
             listOf(
                 ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE, ToolbarButton.MEASURE,
                 ToolbarButton.PLAY_PAUSE, ToolbarButton.STOP, ToolbarButton.RECORD_INPUT,
-                ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN,
+                ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.GAME_UI, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN,
                 ToolbarButton.GIZMO_SPACE, ToolbarButton.SNAP,
                 ToolbarButton.HELP,
             ),
