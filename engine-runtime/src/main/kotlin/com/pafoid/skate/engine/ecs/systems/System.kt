@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.ALL_LAYERS_MASK
 import com.pafoid.skate.engine.ecs.ComponentQuery
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ecs.random.RandomStream
@@ -73,8 +74,10 @@ abstract class System(
         topLevelOnly: Boolean = false,
         includeDisabled: Boolean = false,
         layerMask: Int = ALL_LAYERS_MASK,
+        nesting: Nesting = Nesting.ALL,
     ): ComponentQuery =
-        ComponentQuery({ scene }, required.toList(), topLevelOnly, includeDisabled, layerMask).also { queries.add(it) }
+        ComponentQuery({ scene }, required.toList(), topLevelOnly, includeDisabled, layerMask, nesting)
+            .also { queries.add(it) }
 
     /** Live entities its queries match: 0 for a system with nothing to act on in the loaded scene. */
     internal fun matchedEntities(): Int = queries.sumOf { it.entities.size }
