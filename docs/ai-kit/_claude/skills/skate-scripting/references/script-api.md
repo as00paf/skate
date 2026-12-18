@@ -130,6 +130,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn. |
+| `children` | `val children: List<ScriptEntity>` | The entities directly under this one, in hierarchy order; empty without children. |
 | `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody", "Ragdoll", "ParticleEmitter", "FollowCamera", "MountRider"); null when absent. |
 | `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
 | `getComponent` | `fun <T : Any> getComponent(type: KClass<T>): T?` | Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it. |
@@ -368,9 +369,11 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `angularVelocity` | `var angularVelocity: Vector3f` | Angular velocity in rad/s. |
+| `gravityScale` | `var gravityScale: Float` | Multiplies the world gravity on this body (0 floats, negative rises); live, in Play too. |
 | `linearVelocity` | `var linearVelocity: Vector3f` | Linear velocity in m/s. |
 | `mass` | `var mass: Float` | Mass in kilograms. |
 | `teleport` | `fun teleport(position: Vector3f, rotation: Vector3f?): Boolean` | Moves the body to a position (and Euler rotation in degrees), stopped; false for NaN or infinite input. |
+| `useCCD` | `var useCCD: Boolean` | Continuous collision: a fast, small body sweeps its path instead of passing through thin walls; always false on a character body. |
 
 ## `ScriptSaves`
 

@@ -415,13 +415,16 @@ internal object LuaContextWrapper {
 
     /**
      * An entity's Lua table; keeps the entity so `scene.destroy` can take the table back. Lua sees a plain table whose
-     * `active`, `visible` (read and write) and `parent` (read) are live.
+     * `active`, `visible` (read and write), `parent` and `children` (read, a 1-based list) are live.
      */
     private class EntityTable(val entity: ScriptEntity) : LuaTable() {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "active" -> LuaBoolean.valueOf(entity.active)
             "visible" -> LuaBoolean.valueOf(entity.visible)
             "parent" -> entity.parent?.let { LuaContextWrapper.entity(it) } ?: LuaValue.NIL
+            "children" -> LuaTable().apply {
+                entity.children.forEachIndexed { i, child -> set(i + 1, LuaContextWrapper.entity(child)) }
+            }
             else -> super.get(key)
         }
 
@@ -685,6 +688,8 @@ internal object LuaContextWrapper {
             "mass" -> num(b.mass.toDouble())
             "linearVelocity" -> vectorProxy(b.linearVelocity) { b.linearVelocity = it }
             "angularVelocity" -> vectorProxy(b.angularVelocity) { b.angularVelocity = it }
+            "gravityScale" -> num(b.gravityScale.toDouble())
+            "useCCD" -> LuaBoolean.valueOf(b.useCCD)
             else -> super.get(key)
         }
 
@@ -693,6 +698,8 @@ internal object LuaContextWrapper {
                 "mass" -> b.mass = value.checkdouble().toFloat()
                 "linearVelocity" -> b.linearVelocity = toVector(value)
                 "angularVelocity" -> b.angularVelocity = toVector(value)
+                "gravityScale" -> b.gravityScale = value.checkdouble().toFloat()
+                "useCCD" -> b.useCCD = value.checkboolean()
                 else -> super.set(key, value)
             }
         }

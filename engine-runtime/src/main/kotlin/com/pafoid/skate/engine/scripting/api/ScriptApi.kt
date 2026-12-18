@@ -137,6 +137,9 @@ interface ScriptEntity {
     /** The entity this one hangs under; null at the top of the scene. */
     val parent: ScriptEntity? get() = null
 
+    /** The entities directly under this one, in hierarchy order; a new snapshot each read, empty without children. */
+    val children: List<ScriptEntity> get() = emptyList()
+
     /**
      * Moves this entity under [parent] (null: the top of the scene) at once, keeping where it is in the world unless
      * [keepWorldPosition] is false (then its position, rotation and scale become relative to [parent]). False, and
@@ -151,6 +154,19 @@ interface ScriptRigidBody {
     var mass: Float
     var linearVelocity: Vector3f
     var angularVelocity: Vector3f
+
+    /** Multiplies the world gravity on this body: 0 floats, 0.5 falls at half speed, negative rises. Live in Play. */
+    var gravityScale: Float
+        get() = 1f
+        set(value) = Unit
+
+    /**
+     * Continuous collision detection: a fast, small body (a bullet, a snowball) sweeps its path instead of tunnelling
+     * through thin walls. Applies at once to a dynamic body; always false on a character body.
+     */
+    var useCCD: Boolean
+        get() = false
+        set(value) = Unit
 
     /**
      * Moves the body to [position] (and [rotation], Euler degrees, when given), stops it and restarts its

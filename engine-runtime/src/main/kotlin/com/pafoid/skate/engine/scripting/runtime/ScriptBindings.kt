@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.ProjectContext
 import com.pafoid.skate.engine.net.online.GameLeaderboards
 import com.pafoid.skate.engine.net.online.Online
+import com.pafoid.skate.engine.physics3d.BodyDescription
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.scripting.api.NoScriptGame
 import com.pafoid.skate.engine.scripting.api.NoScriptLeaderboards
@@ -148,9 +149,9 @@ object ScriptFacades {
 
     init {
         registerWithEnv(ScriptRigidBody::class) { go, env ->
-            go.getComponent<RigidBody3D>()?.let { body -> RigidBodyFacade(body, { body.mass }, { body.mass = it }, go, env) }
+            go.getComponent<RigidBody3D>()?.let { body -> RigidBodyFacade(body, go, env) }
                 // A walking character's body moves and teleports like a rigid body.
-                ?: go.getComponent<CharacterBody3D>()?.let { body -> RigidBodyFacade(body, { body.mass }, { body.mass = it }, go, env) }
+                ?: go.getComponent<CharacterBody3D>()?.let { body -> RigidBodyFacade(body, go, env) }
         }
         registerName("RigidBody", ScriptRigidBody::class)
 
@@ -231,16 +232,49 @@ object ScriptFacades {
     fun <T : Any> create(type: KClass<T>, go: GameObject, env: ScriptFacadeEnv = NoFacadeEnv): T? = factories[type]?.invoke(go, env) as T?
 }
 
+/** [body] is a [RigidBody3D] or a [CharacterBody3D]. */
 private class RigidBodyFacade(
     private val body: IPhysicsBody3D,
-    private val getMass: () -> Float,
-    private val setMass: (Float) -> Unit,
     private val go: GameObject,
     private val env: ScriptFacadeEnv,
 ) : ScriptRigidBody {
     override var mass: Float
-        get() = getMass()
-        set(value) = setMass(value)
+        get() = when (body) {
+            is RigidBody3D -> body.mass
+            is CharacterBody3D -> body.mass
+            else -> 0f
+        }
+        set(value) {
+            when (body) {
+                is RigidBody3D -> body.mass = value
+                is CharacterBody3D -> body.mass = value
+            }
+        }
+    override var gravityScale: Float
+        get() = when (body) {
+            is RigidBody3D -> body.gravityScale
+            is CharacterBody3D -> body.gravityScale
+            else -> 1f
+        }
+        set(value) {
+            if (!value.isFinite()) return
+            when (body) {
+                is RigidBody3D -> body.gravityScale = value
+                is CharacterBody3D -> body.gravityScale = value
+            }
+        }
+
+    /** A live body gets the change at once; one not built yet reads [RigidBody3D.useCCD] when it is. */
+    override var useCCD: Boolean
+        get() = (body as? RigidBody3D)?.useCCD ?: false
+        set(value) {
+            val rb = body as? RigidBody3D ?: return
+            if (rb.useCCD == value) return
+            rb.useCCD = value
+            val raw = rb.rawBody ?: return
+            val radius = if (value) BodyDescription.of(go)?.ccdRadius else null
+            if (radius != null) raw.setContinuousCollision(radius, radius) else raw.setContinuousCollision(0f, 0f)
+        }
     override var linearVelocity: Vector3f
         get() = Vector3f(body.linearVelocity)
         set(value) { body.linearVelocity = Vector3f(value) }
@@ -362,6 +396,9 @@ class ScriptEntityImpl(val gameObject: GameObject, private val env: ScriptFacade
 
     override val parent: ScriptEntity?
         get() = gameObject.parent?.takeIf { it !is Scene }?.let { ScriptEntityImpl(it, env) }
+
+    override val children: List<ScriptEntity>
+        get() = gameObject.children.map { ScriptEntityImpl(it, env) }
 
     override fun setParent(parent: ScriptEntity?, keepWorldPosition: Boolean): Boolean {
         val target = when (parent) {

@@ -8,7 +8,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | Member | Meaning |
 |---|---|
 | `ctx.entity` (`id`, `name`, `transform.position/rotation/scale`, `getComponent`, `hasComponent`) | The entity the script is attached to |
-| `getComponent("RigidBody")` (`mass`, `linearVelocity`, `angularVelocity`, `teleport(position, rotation?)`) | Rigid body. In Play the physics step owns the transform, so move a body with `teleport`: it moves it (rotation in Euler degrees, optional), stops it and restarts its interpolation; false and no move for NaN or infinite input (SCR-16). TypeScript takes `{ x, y, z }` objects for vectors |
+| `getComponent("RigidBody")` (`mass`, `linearVelocity`, `angularVelocity`, `gravityScale`, `useCCD`, `teleport(position, rotation?)`) | Rigid body. In Play the physics step owns the transform, so move a body with `teleport`: it moves it (rotation in Euler degrees, optional), stops it and restarts its interpolation; false and no move for NaN or infinite input (SCR-16). `gravityScale` multiplies the world gravity on the body (0 floats, negative rises; NaN is ignored) and `useCCD = true` makes a fast, small body (a snowball) sweep its path instead of passing through thin walls; both apply at once, on a body spawned this frame too (SCR-51). A character body reads `useCCD` false and ignores writes. TypeScript takes `{ x, y, z }` objects for vectors |
 | `ctx.scene.find(name)` / `findAll(name)` / `destroy(entity)` | Look up other entities; `destroy` removes an entity and its children once every script has run this frame (their scripts get `onDestroy` next frame) and returns false for the scene root or an entity no longer in the scene (SCR-14). In a project-script system the entities go once the system's step has run (SCR-38) |
 | `ctx.scene.restart()` | Restarts the running scene exactly as the pause menu's Restart does, once this frame is done: an exported game restores the current scene as it was when it became current (and replays the same random values), editor Play restarts from the pre-play state. Several calls in one frame restart once. False when the game cannot restart (SCR-24) |
 | `ctx.scene.load(name)` | Switches to the scene named `name` (its file name, `Level1` for `Assets/Scenes/Level1.scene`) once this frame is done; every host, Lua included. An exported game opens only its start scene, so it loads the scene from the pack and closes the current one: a level loaded again starts fresh. Editor Play switches between the open scenes. False when no such scene exists (SCR-39) |
@@ -83,7 +83,9 @@ warn in the console for an unknown prefab or shape, a NaN position or a parent o
 when it is active), and it and its children are not drawn; children keep their own flag. `entity.visible = false`
 only hides it. `entity.parent` is the entity it hangs under (null at the top); `entity.setParent(other)` moves it
 under `other` (null: the top of the scene) and keeps its world position unless the second argument is false. It
-returns false, and nothing moves, for a cycle or an entity outside the running scene.
+returns false, and nothing moves, for a cycle or an entity outside the running scene. `entity.children` lists the
+entities directly under it, in hierarchy order (a 1-based table in Lua, an array in TypeScript): find a part of a
+spawned prefab by name with `children.firstOrNull { it.name == "Wheel" }` instead of a scene-wide `find` (SCR-51).
 
 ```kotlin
 onUpdate { ctx, _ ->
@@ -533,6 +535,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn. |
+| `children` | `val children: List<ScriptEntity>` | The entities directly under this one, in hierarchy order; empty without children. |
 | `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody", "Ragdoll", "ParticleEmitter", "FollowCamera", "MountRider"); null when absent. |
 | `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
 | `getComponent` | `fun <T : Any> getComponent(type: KClass<T>): T?` | Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it. |
@@ -771,9 +774,11 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `angularVelocity` | `var angularVelocity: Vector3f` | Angular velocity in rad/s. |
+| `gravityScale` | `var gravityScale: Float` | Multiplies the world gravity on this body (0 floats, negative rises); live, in Play too. |
 | `linearVelocity` | `var linearVelocity: Vector3f` | Linear velocity in m/s. |
 | `mass` | `var mass: Float` | Mass in kilograms. |
 | `teleport` | `fun teleport(position: Vector3f, rotation: Vector3f?): Boolean` | Moves the body to a position (and Euler rotation in degrees), stopped; false for NaN or infinite input. |
+| `useCCD` | `var useCCD: Boolean` | Continuous collision: a fast, small body sweeps its path instead of passing through thin walls; always false on a character body. |
 
 ## `ScriptSaves`
 

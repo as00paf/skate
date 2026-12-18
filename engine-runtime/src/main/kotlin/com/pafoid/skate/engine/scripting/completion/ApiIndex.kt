@@ -188,6 +188,7 @@ internal object Docs {
             "when active) and it and its children are not drawn.",
         "ScriptEntity.visible" to "False hides the entity and its children; it keeps running.",
         "ScriptEntity.parent" to "The entity this one hangs under; null at the top of the scene.",
+        "ScriptEntity.children" to "The entities directly under this one, in hierarchy order; empty without children.",
         "ScriptEntity.setParent" to "Moves the entity under parent (null: the top of the scene), keeping its world " +
             "position unless keepWorldPosition is false; false for a cycle or an entity outside the scene.",
         "ScriptHooks.component" to "Registers a data-only component type (script:Name) whose fields and types come from the defaults map.",
@@ -210,6 +211,10 @@ internal object Docs {
         "ScriptRigidBody.mass" to "Mass in kilograms.",
         "ScriptRigidBody.linearVelocity" to "Linear velocity in m/s.",
         "ScriptRigidBody.angularVelocity" to "Angular velocity in rad/s.",
+        "ScriptRigidBody.gravityScale" to "Multiplies the world gravity on this body (0 floats, negative rises); " +
+            "live, in Play too.",
+        "ScriptRigidBody.useCCD" to "Continuous collision: a fast, small body sweeps its path instead of passing " +
+            "through thin walls; always false on a character body.",
         "ScriptRigidBody.teleport" to "Moves the body to a position (and Euler rotation in degrees), stopped; false for NaN or infinite input.",
         "ScriptScene.find" to "First entity with the given name, or null.",
         "ScriptScene.findAll" to "All entities with the given name.",

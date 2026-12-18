@@ -17,6 +17,10 @@ globalThis.__skateHandler = function (name) {
             set linearVelocity(v) { b.setLinearVelocity(v); },
             get angularVelocity() { return b.getAngularVelocity(); },
             set angularVelocity(v) { b.setAngularVelocity(v); },
+            get gravityScale() { return b.getGravityScale(); },
+            set gravityScale(v) { b.setGravityScale(v); },
+            get useCCD() { return b.getUseCCD(); },
+            set useCCD(v) { b.setUseCCD(!!v); },
             teleport: (position, rotation) => b.teleport(position, rotation === undefined ? null : rotation),
         };
     }
@@ -238,6 +242,7 @@ globalThis.__skateHandler = function (name) {
             get visible() { return e.getVisible(); },
             set visible(v) { e.setVisible(!!v); },
             get parent() { const p = e.getParent(); return p ? entity(p) : null; },
+            get children() { return Array.from(e.getChildren()).map(entity); },
             // setParent(parent | null, keepWorldPosition = true)
             setParent(parent, keepWorldPosition) {
                 if (parent !== null && parent !== undefined && !parent[host]) return false;
