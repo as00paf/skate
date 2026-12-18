@@ -1,6 +1,6 @@
 id: INP-38
 title: Alt+Enter and F11 toggle fullscreen in exported games, saved in GameSettings
-status: doing
+status: done
 priority: P1
 assignee: skate-tooling
 deps: ECS-63
