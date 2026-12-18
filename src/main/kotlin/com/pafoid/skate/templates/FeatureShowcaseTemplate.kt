@@ -69,6 +69,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/Scripts/${FeatureShowcase.HUD_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.CONTACTS_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.COOP_SCRIPT}",
+        "Assets/Scripts/${FeatureShowcase.RATIOS_SCRIPT}",
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",
         "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,

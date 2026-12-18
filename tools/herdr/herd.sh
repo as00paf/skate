@@ -4,7 +4,7 @@
 #   tools/herdr/herd.sh [options] [domain ...]
 #
 # Domains: render assets ecs physics animation audio input gameplay gameui
-#          scripting online editor tooling cli samples qa vulkan android integrator   (default: all)
+#          scripting online editor tooling cli samples qa vulkan android integrator ux-reviewer   (default: all)
 #          gamedev: the CrashBang! game agent (TLG-88), only when named. It runs in the game's own checkout
 #          (SKATE_GAMEDEV_DIR, default ../crashbang beside the repo; never a worktree) with the skate CLI of an
 #          engine install on its PATH (SKATE_GAMEDEV_DIST, a WSL path; default the main checkout's
@@ -30,7 +30,7 @@
 # (same kind; in worktrees if the running domain agents are), else as tools/herdr/herd.conf says.
 set -euo pipefail
 
-ALL_DOMAINS=(render assets ecs physics animation audio input gameplay gameui scripting online editor tooling cli samples qa vulkan android integrator)
+ALL_DOMAINS=(render assets ecs physics animation audio input gameplay gameui scripting online editor tooling cli samples qa vulkan android integrator ux-reviewer)
 kind=""
 worktrees=""
 lead=1

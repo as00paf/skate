@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d.jolt
 
+import com.github.stephengold.joltjni.enumerate.EMotionQuality
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.EventSystem
@@ -252,6 +253,19 @@ class JoltPhysics3DTest {
         val spin = handle.angularVelocity
         assertEquals(0f, spin.x, 1e-3f)
         assertTrue(spin.y > 1f, "rotation about Y stays free, was ${spin.y}")
+    }
+
+    @Test
+    fun JoltBodies_ContinuousCollision_OnThenOff_IsDiscreteAgain() {
+        val w = world()
+        val handle = w.body(Vector3f(), BoxCollider3D()).rb().rawBody as JoltRigidBodyHandle
+        assertEquals(EMotionQuality.Discrete, handle.body.motionProperties.motionQuality)
+
+        handle.setContinuousCollision(0.5f, 0.5f)
+        assertEquals(EMotionQuality.LinearCast, handle.body.motionProperties.motionQuality)
+
+        handle.setContinuousCollision(0f, 0f)
+        assertEquals(EMotionQuality.Discrete, handle.body.motionProperties.motionQuality)
     }
 
     @Test

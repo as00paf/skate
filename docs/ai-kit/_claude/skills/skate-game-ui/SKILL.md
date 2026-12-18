@@ -1,6 +1,6 @@
 ---
 name: skate-game-ui
-description: "Runtime game UI: canvas, layout, widgets, focus and gamepad navigation, fonts, HUD, menus, the Pause Menu a scene adds and localization. Use for HUD, menus, strings and other in-game UI. Not for editor windows, which a game cannot change, or game rules (skate-scripting)."
+description: "Runtime game UI: canvas, layout, widgets, focus and gamepad navigation, fonts, HUD, menus, the built-in pause menu and localization. Use for HUD, menus, strings and other in-game UI. Not for editor windows, which a game cannot change, or game rules (skate-scripting)."
 ---
 
 # Skate Game UI
@@ -15,8 +15,8 @@ It draws on top of the game camera's view, in the exported game and in editor Pl
   `SLIDER`, `PROGRESS_BAR`, `LIST`, `TEXT_INPUT`, `MAP`, `MAP_MARKER`. Without `--parent` it goes under the scene's
   first canvas (one is created when there is none); `--parent Canvas/Panel` nests it. The game screens `PAUSE_MENU`,
   `INVENTORY_SCREEN` and `CONTAINER_SCREEN` go at the scene's top level (see below).
-- New elements are named after their kind (`Canvas/Text`, `Canvas/Button`); the op prints that path. Rename each one
-  right after creating it (`entity.rename`), because scripts find UI by name and two `Text` siblings are ambiguous.
+- New elements are named after their kind (`Canvas/Text`, `Canvas/Button`). Rename each one right after creating
+  it (`entity.rename`), because scripts find UI by name and two `Text` siblings are ambiguous.
 - `entity.setUiRect` places it; `component.set` sets widget fields (`UITextComponent` `key`, colours, font size).
 - `skate op scene.entities . --scene <scene>` lists the tree with paths, to check what you built.
 
@@ -81,7 +81,7 @@ Buttons talk to scripts: a click, a tap, or `ui.confirm` on the focused button s
 button's entity; the arrows move the focus between buttons. Build the menu from `BUTTON` elements, name each one, set
 its `UIButtonComponent` `labelKey` to a string key, and react by name. Tick `UIElementComponent` `initialFocus` on the
 menu's first button: it takes the focus each time the menu shows, so `ui.confirm` alone works. `ctx.game` changes what
-the stock Pause Menu changes: `masterVolume` (0 to 1, clamped), `setLanguage("fr")` (the text switches at once and
+the built-in pause menu changes: `masterVolume` (0 to 1, clamped), `setLanguage("fr")` (the text switches at once and
 the choice is kept for the next run; false for a bad code) and `quit()` (the exported game closes, editor Play stops).
 
 ```kotlin
@@ -130,23 +130,23 @@ onUpdate { ctx, dt ->
 `saves.remove(key)` for the data. Put the button labels and `VolumeText` (`options.volume=Volume  %s`) in
 `strings.properties` and `strings_fr.properties` like any other text.
 
-## Pause menu, inventory and container screens
+## The built-in pause menu, inventory and container screens
 
-There is no built-in pause menu: the engine adds no screen, and a scene pauses only when it holds one. Add it with
-Create > UI > Pause Menu or `entity.createUi --kind PAUSE_MENU`: the stock menu (Resume, Restart, Save/Load, Language,
-Frame rate, Quit, Volume) opens on `ui.pause` (Escape, Start) and Android back. Every level that pauses needs its own.
-Its text ships in English and French (`pause.*`, `frameRate.*`, `display.*`; your `strings.properties` key wins). Hide
-rows with `project.setPauseMenuEntryShown --entry SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`,
-`Display`, `Volume`) and option rows with `project.setPauseMenuOptionShown --option engine.frameRate --shown false`.
-The exported game adds a Display row (Fullscreen / Windowed, the `"engine.fullscreen"` choice of F11 and Alt+Enter;
-not in editor Play). Restyle it freely: a button added to its `Panel` gets `ui.clicked` once the menu closes.
+The engine adds no screen to a game: a scene has a pause menu only when it holds one. `entity.createUi --kind
+PAUSE_MENU` puts the stock menu (Resume, Restart, Save/Load, Language, Display, Frame rate, Quit, Volume) in the scene;
+it opens on `ui.pause` (Escape, Start) and Android back. Each level that pauses needs its own. Display (Fullscreen /
+Windowed, exported games only) saves the same `"engine.fullscreen"` choice as F11 and Alt+Enter. Its text ships with
+the engine in English and French (`pause.*`, `display.*`, `frameRate.*`; the same key in `strings.properties` wins).
+Hide rows with `project.setPauseMenuEntryShown --entry SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`,
+`Display`, `Volume`), the Frame rate option (the player's FPS cap) with `"engine.frameRate"` in `game.settings.json`
+`hiddenOptions`. Restyle it freely; a button added to its `Panel` gets `ui.clicked` on close (scripts pause with it).
 
 `INVENTORY_SCREEN` (the `inventory` action, B or gamepad d-pad down, opens the controlled character's
 `InventoryComponent`) and `CONTAINER_SCREEN` (opens when the player uses an `open` interactable with an inventory) work
 the same way: a game without an inventory leaves them out.
 
-Each request to pause (Escape, Start, Android back, app in the background) also sends `game.pause_requested`
-(`source`: `key`, `back` or `background`) to `ctx.events.on`, menu or not, so a game's own pause screen can open.
+Each pause request (Escape, Start, Android back, the app going to the background) also sends `game.pause_requested`
+(`source`: `key`, `back` or `background`) to `ctx.events.on`, pause menu or not, so a custom pause screen can open.
 
 ## Other widgets
 

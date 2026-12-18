@@ -19,6 +19,8 @@
     <ID>CyclomaticComplexMethod:VkOrientation.kt$VkOrientation$fun depthCopyRegion( srcRect: IntRect?, srcWidth: Int, srcHeight: Int, dstRect: IntRect?, dstWidth: Int, dstHeight: Int, out: IntArray = IntArray(6), ): IntArray</ID>
     <ID>EmptyFunctionBlock:GlPipeline.kt$GlPipeline${}</ID>
     <ID>EmptyFunctionBlock:GlVertexInput.kt$GlVertexLayout${}</ID>
+    <ID>EmptyFunctionBlock:ProjectModuleHostScriptsTest.kt$ProjectModuleHostScriptsTest.CountingKotlinHost.&lt;no name provided&gt;.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:ScriptModuleCompileTest.kt$ScriptModuleCompileTest.&lt;no name provided&gt;.&lt;no name provided&gt;.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:SteamPeerNetwork.kt$SteamPeerNetwork.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:SteamPlatformServices.kt$SteamPlatformServices.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:VkCommands.kt$VkCommandList${ }</ID>
@@ -134,6 +136,16 @@
     <ID>MaxLineLength:ApkTools.kt$ApkSigning.Companion$/** `$ANDROID_USER_HOME/debug.keystore`, else `~/.android/debug.keystore`, as the Android Gradle plugin makes it. */</ID>
     <ID>MaxLineLength:ApkTools.kt$ApkSigning.Companion$fun</ID>
     <ID>MaxLineLength:ApkTools.kt$ApkTools$if (process.exitValue() != 0) throw IOException("$tool failed (exit ${process.exitValue()}): ${log.readText().trim()}")</ID>
+    <ID>MaxLineLength:AssimpLoaderGltfTexturesTest.kt$AssimpLoaderGltfTexturesTest$val decoded = try { worker.submit&lt;AssimpDecodedModel&gt; { loader.decodeModel(gltf.absolutePath) }.get() } finally { worker.shutdown() }</ID>
+    <ID>MaxLineLength:AssimpLoaderGltfTexturesTest.kt$AssimpLoaderGltfTexturesTest$val gltf = GltfFixture.write(File(dir, "model"), "rock", "textures/rock%20diff.png", textureFile = "textures/rock diff.png")</ID>
+    <ID>MaxLineLength:AssimpLoaderNamesTest.kt$AssimpLoaderNamesTest$assertNames(loader().loadModel(NativeMemory.alloc(bytes.size).put(bytes).flip(), gltf.absolutePath))</ID>
+    <ID>MaxLineLength:AudioDestructionSoundsTest.kt$AudioDestructionSoundsTest$GameObject("Prop").addComponent(Transform()).addComponent(DestructibleComponent(surface = surface)).also { scene.addChild(it) }</ID>
+    <ID>MaxLineLength:AudioDestructionSoundsTest.kt$AudioDestructionSoundsTest$private</ID>
+    <ID>MaxLineLength:AudioSurfaceSoundsTest.kt$AudioSurfaceSoundsTest$events.publish(SurfaceContact(board, Vector3f(x, 0f, -4f), rollSpeed = speed, slideSpeed = slide, grounded = grounded))</ID>
+    <ID>MaxLineLength:AudioSwimSoundsTest.kt$AudioSwimSoundsTest$private</ID>
+    <ID>MaxLineLength:AudioSwimSoundsTest.kt$AudioSwimSoundsTest$strokeClips = listOf(stroke)</ID>
+    <ID>MaxLineLength:AudioWaterSoundsTest.kt$AudioWaterSoundsTest$private</ID>
+    <ID>MaxLineLength:AudioWaterSoundsTest.kt$AudioWaterSoundsTest$rawBody = object : IRigidBodyHandle by mockk(relaxed = true) { override var linearVelocity = Vector3f(velocity) }</ID>
     <ID>MaxLineLength:AwtFontSource.kt$AwtFontSource$val font = if (file != null) file.inputStream().use { Font.createFont(Font.TRUETYPE_FONT, it) } else Font(Font.SANS_SERIF, Font.BOLD, 1)</ID>
     <ID>MaxLineLength:AwtFontSource.kt$AwtFontSource.AwtFontFace$override fun advance(codePoint: Int): Float</ID>
     <ID>MaxLineLength:BinaryManifest.kt$BinaryManifest$val renames = id == ATTR_AUTHORITIES || id == ATTR_PERMISSION || (id == ATTR_NAME &amp;&amp; tag in PERMISSION_ELEMENTS)</ID>
@@ -169,6 +181,8 @@
     <ID>MaxLineLength:CompleteScriptCli.kt$/** Developer tool: `gradlew completeScript --args=&lt;file&gt;@&lt;line&gt;:&lt;col&gt;` prints completions at a 1-based caret position. */</ID>
     <ID>MaxLineLength:CompleteScriptCli.kt$items.forEach { println("%-8s %-18s %s%s".format(it.kind, it.label, it.signature ?: "", it.documentation?.let { d -&gt; " -- $d" } ?: "")) }</ID>
     <ID>MaxLineLength:CompleteScriptCli.kt$val hosts = ScriptHostRegistry().apply { register(KotlinScriptHost()); register(TypeScriptHost()); register(LuaScriptHost()) }</ID>
+    <ID>MaxLineLength:CookedFontFormatTest.kt$CookedFontFormatTest$val baked = File(dir, "a.ttf.sdffont").apply { writeBytes(CookedFontFormat.encode(SdfFont.generate(null, settings))) }</ID>
+    <ID>MaxLineLength:CookedModelEquivalenceTest.kt$CookedModelEquivalenceTest$e.material.metallicRoughnessTexture to a.material.metallicRoughnessTexture</ID>
     <ID>MaxLineLength:DescriptorCompatibilityTest.kt$DescriptorCompatibilityTest$assertFalse(ok(TextureType.TEXTURE_2D, isDepth = true, compares = true, sampler(ImageDim.D2_ARRAY, shadow = true)))</ID>
     <ID>MaxLineLength:DescriptorCompatibilityTest.kt$DescriptorCompatibilityTest$assertFalse(ok(TextureType.TEXTURE_2D_ARRAY, isDepth = false, compares = false, sampler(ImageDim.D2_ARRAY, shadow = true)))</ID>
     <ID>MaxLineLength:DescriptorCompatibilityTest.kt$DescriptorCompatibilityTest$assertTrue(ok(TextureType.TEXTURE_2D_ARRAY, isDepth = true, compares = true, sampler(ImageDim.D2_ARRAY, shadow = true)))</ID>
@@ -177,6 +191,56 @@
     <ID>MaxLineLength:DesktopAudioDecoder.kt$DesktopAudioDecoder$"mp3" -&gt; Mp3Decoder(path).use { DecodedAudio(bytes(ShortBuffer.wrap(it.readAll())), it.channels, 16, it.sampleRate) }</ID>
     <ID>MaxLineLength:DesktopAudioDecoder.kt$DesktopAudioDecoder$for (b in 0 until bytesPerSample) sample = sample or ((bytes[offset + b].toInt() and 0xFF) shl (b * 8))</ID>
     <ID>MaxLineLength:DesktopAudioDecoder.kt$DesktopAudioDecoder$throw IOException("SoundBuffer: Unsupported WAV format after conversion: ${format.channels} channels, ${format.sampleSizeInBits} bits")</ID>
+    <ID>MaxLineLength:DestructionAudioTest.kt$DestructionAudioTest$assertEquals(DestructionSounds.placeholderClips("glass", DestructionSoundKind.CRACK), config.clips("ice", DestructionSoundKind.CRACK))</ID>
+    <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$.</ID>
+    <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$for</ID>
+    <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$if (ShaderFeature.PICKING.name !in features) assertTrue("uFogMode" in params, "$features: fog (mode 4 under water) is compiled in")</ID>
+    <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$private fun shaderc(): Boolean</ID>
+    <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$val binding = checkNotNull(converted.samplers["uTrailField"]) { "uTrailField has no binding: ${converted.samplers}" }</ID>
+    <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$val mask = merged.single { it.binding == checkNotNull(converted.samplers["uOceanMask"]) { "$features: no uOceanMask binding" } }</ID>
+    <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$val outputs = Regex("""layout\(location = (\d+)\) out """).findAll(converted.fragment).map { it.groupValues[1].toInt() }.toList()</ID>
+    <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$val params = (vertex.descriptors + fragment.descriptors).firstOrNull { it.binding == GlslToVulkan.PARAMS_BINDING }</ID>
+    <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$val params = merged.single { it.binding == GlslToVulkan.PARAMS_BINDING }.descriptor.members.associateBy { it.name }</ID>
+    <ID>MaxLineLength:EscapePauseKeyPathTest.kt$EscapePauseKeyPathTest$assertEquals(emptyList&lt;String&gt;(), offenders, "engine code runs in the exported game, which has no ImGui context")</ID>
+    <ID>MaxLineLength:EscapePauseKeyPathTest.kt$EscapePauseKeyPathTest$private val pause = PauseMenuSystem(setFrozen = { manager.paused = it }, actions = PauseMenuActions(quit = { quits++ }))</ID>
+    <ID>MaxLineLength:ExportedCookedModelTest.kt$ExportedCookedModelTest$AssetPaths().apply { pack = AssetsResolver(Serializer(), mockk(relaxed = true)).also { it.initialize(e.atlas, e.bin, e.header) } }</ID>
+    <ID>MaxLineLength:ExportedCookedModelTest.kt$ExportedCookedModelTest$assertEquals(GltfFixture.TEXTURE_SIZE, table.mesh.single().material.baseColorTexture?.width, "texture beside the model")</ID>
+    <ID>MaxLineLength:ExportedCookedModelTest.kt$ExportedCookedModelTest$assertEquals(GltfFixture.TEXTURE_SIZE, table.mesh.single().material.baseColorTexture?.width, "texture read from the pack")</ID>
+    <ID>MaxLineLength:ExportedCookedModelTest.kt$ExportedCookedModelTest$assertTrue(packer.pack(Project(name = "Game", projectPath = file.absolutePath, defaultScene = "", scenesPath = emptyList()), onlyReferenced = false))</ID>
+    <ID>MaxLineLength:ExportedCookedModelTest.kt$ExportedCookedModelTest$val codec = LoaderAssetCodec(TextureLoader(), mockk&lt;AssimpLoader&gt;(), mockk&lt;AnimationLoader&gt;(), ModelBuilder(TextureLoader(), VAOLoader()))</ID>
+    <ID>MaxLineLength:ExportedCookedModelTest.kt$ExportedCookedModelTest$val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), File(builds, "manifest.json").readText())</ID>
+    <ID>MaxLineLength:ExportedCookedModelTest.kt$ExportedCookedModelTest$val table = codec.buildModel(codec.decodeModel(paths.localPath("Assets/Models/table/table.gltf")), "Assets/Models/table/table.gltf")</ID>
+    <ID>MaxLineLength:ExportedCookedModelTest.kt$ExportedCookedModelTest$val tree = codec.buildModel(codec.decodeModel(paths.localPath("Assets/Models/tree.glb")), "Assets/Models/tree.glb")</ID>
+    <ID>MaxLineLength:ExportedCookedTexturesAndFontsTest.kt$ExportedCookedTexturesAndFontsTest$assertFalse(export(cookTextures = false).entries.any { it.endsWith(".ktx2") }, "texture cooking can be turned off")</ID>
+    <ID>MaxLineLength:ExportedCookedTexturesAndFontsTest.kt$ExportedCookedTexturesAndFontsTest$listOf("$texture.ktx2", "$texture.etc2.ktx2", "$font.sdffont", CookedFontFormat.DEFAULT_PATH).forEach { assertTrue(it in packed, "$it missing from $packed") }</ID>
+    <ID>MaxLineLength:ExportedCookedTexturesAndFontsTest.kt$ExportedCookedTexturesAndFontsTest$private fun resolver(e: Exported)</ID>
+    <ID>MaxLineLength:ExportedCookedTexturesAndFontsTest.kt$ExportedCookedTexturesAndFontsTest$val assets = AssetsManager(Serializer(AssetPaths().apply { pack = resolver(exported) }), mockk&lt;LoggerService&gt;(relaxed = true))</ID>
+    <ID>MaxLineLength:ExportedCookedTexturesAndFontsTest.kt$ExportedCookedTexturesAndFontsTest$val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), File(builds, "manifest.json").readText())</ID>
+    <ID>MaxLineLength:ExportedGltfModelTest.kt$ExportedGltfModelTest$assertTrue(File(local.parentFile, "textures/table_diff_1k.png").isFile, "subfolder texture extracted next to the model")</ID>
+    <ID>MaxLineLength:ExportedGltfModelTest.kt$ExportedGltfModelTest$assertTrue(ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), File(dir, "no-strings")).export(saveProject(), ExportOptions(target = ExportTarget.PACK_ONLY)).success)</ID>
+    <ID>MaxLineLength:ExportedGltfModelTest.kt$ExportedGltfModelTest$return Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
+    <ID>MaxLineLength:ExportedGltfModelTest.kt$ExportedGltfModelTest$sceneFile.writeText(Serializer(AssetPaths().apply { projectRoot = project.absoluteFile }).encodeFile(FileKind.SCENE, scene))</ID>
+    <ID>MaxLineLength:ExportedGltfModelTest.kt$ExportedGltfModelTest$val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), File(builds, "manifest.json").readText())</ID>
+    <ID>MaxLineLength:ExportedGltfModelTest.kt$ExportedGltfModelTest$val scene = Scene("Main").apply { addChild(GameObject("Table").addComponent(RenderComponent(`3dModel`(gltf.absolutePath)))) }</ID>
+    <ID>MaxLineLength:FakeDecoders.kt$FakeImageDecoder$class</ID>
+    <ID>MaxLineLength:FakeDecoders.kt$FakeImageDecoder$override fun decode(encoded: ByteBuffer, flip: Boolean, channels: Int)</ID>
+    <ID>MaxLineLength:FoliageAssetsTest.kt$FoliageAssetsTest$assertTrue(AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings")).pack(project, outputDir = out))</ID>
+    <ID>MaxLineLength:FoliageAssetsTest.kt$FoliageAssetsTest$assertTrue(FoliageType.DEFAULT_GRASS_ID in Serializer(editor).encodeFile(FileKind.SCENE, scene), "a default patch names the grass")</ID>
+    <ID>MaxLineLength:FoliageAssetsTest.kt$FoliageAssetsTest$val file = File(assets, "Data/Foliage/oak.${FoliageType.EXTENSION}").apply { parentFile.mkdirs(); writeText(type.toJson()) }</ID>
+    <ID>MaxLineLength:FoliageAssetsTest.kt$FoliageAssetsTest$val grass = File(assets, "Data/Foliage/grass.${FoliageType.EXTENSION}").apply { writeText(FoliageType().toJson()) }</ID>
+    <ID>MaxLineLength:FoliageAssetsTest.kt$FoliageAssetsTest$val model = File(assets, "Models/Trees/oak.obj").apply { parentFile.mkdirs(); writeText("v 0 0 0\nv 1 0 0\nv 0 3 0\nf 1 2 3\n") }</ID>
+    <ID>MaxLineLength:FoliageAssetsTest.kt$FoliageAssetsTest$val patch = GameObject("Trees").addComponent(FoliageComponent(layers = mutableListOf(FoliageLayer(guid), FoliageLayer(EngineDefaults.Foliage.BUSH))))</ID>
+    <ID>MaxLineLength:FoliageAssetsTest.kt$FoliageAssetsTest$val project = Project(name = "Game", projectPath = projectFile.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
+    <ID>MaxLineLength:FoliageAssetsTest.kt$FoliageAssetsTest$val sceneFile = File(ProjectLayout.scenesDir(projectDir), "Main.scene").apply { writeText(Serializer(editor).encodeFile(FileKind.SCENE, scene)) }</ID>
+    <ID>MaxLineLength:FoliageSystemTest.kt$FoliageMaskSidecarTest$assertTrue(full.filter { it &gt; 0.6f }.toSet() == masked.filter { it &gt; 0.6f }.toSet(), "the other half keeps the same plants")</ID>
+    <ID>MaxLineLength:FoliageSystemTest.kt$FoliageMaskSidecarTest$assertTrue(masked.none { it &lt; -0.6f }, "nothing on the painted-out half: ${masked.filter { it &lt; -0.6f }.take(5)}")</ID>
+    <ID>MaxLineLength:FoliageSystemTest.kt$FoliageMaskSidecarTest$val file = java.io.File(project, com.pafoid.skate.engine.assets.foliage.FoliageMasks.maskPath("Scenes/meadow.scene", go.guid, 0))</ID>
+    <ID>MaxLineLength:FoliageSystemTest.kt$FoliageMaskSidecarTest$val foliage = FoliageSystem(assetPaths = { paths }).also { it.init(scene); it.scenePath = "Scenes/meadow.scene" }</ID>
+    <ID>MaxLineLength:FoliageSystemTest.kt$FoliageMaskSidecarTest$val game = com.pafoid.skate.engine.render.vegetation.FoliageCacheStore.sidecar(com.pafoid.skate.engine.assets.project.AssetPaths(), "Scenes/other.scene")</ID>
+    <ID>MaxLineLength:FoliageSystemTest.kt$FoliageMaskSidecarTest$val patch = FoliageComponent(areaSizeX = 16f, areaSizeZ = 16f, layers = mutableListOf(FoliageLayer(densityPer100m2 = 100f, minSpacing = 1f)))</ID>
+    <ID>MaxLineLength:FoliageSystemTest.kt$FoliageSystemTest$assertTrue(patch.runtime.cells.flatMap { c -&gt; (0 until c.layers[0].count).map { c.layers[0].x(it) } }.all { it &gt;= 10f - 32f })</ID>
+    <ID>MaxLineLength:FoliageSystemTest.kt$FoliageSystemTest$assertTrue(placed.all { c -&gt; c.layers[0].count &gt; 0 &amp;&amp; (0 until c.layers[0].count).all { c.layers[0].y(it) == 1f } })</ID>
+    <ID>MaxLineLength:FoliageSystemTest.kt$FoliageSystemTest$val component = FoliageComponent(areaSizeX = size, areaSizeZ = size, layers = mutableListOf(FoliageLayer(densityPer100m2 = 50f, minSpacing = 2f)))</ID>
     <ID>MaxLineLength:FrameRingTest.kt$FrameRingTest$assertTrue(tracker.submitted - tracker.completed &lt;= 2, "frame $it: ${tracker.submitted} submitted, ${tracker.completed} done")</ID>
     <ID>MaxLineLength:GameAutomation.kt$GameAutomation$logger.logGame("The input timeline names actions this game does not define: ${unknownActions.joinToString()}", LoggerService.LogLevel.WARN)</ID>
     <ID>MaxLineLength:GameAutomation.kt$GameAutomation$written.retainAll(Collections.newSetFromMap&lt;LoggerService.LogEntry&gt;(IdentityHashMap()).apply { addAll(entries) })</ID>
@@ -267,6 +331,12 @@
     <ID>MaxLineLength:GlfwInputBackend.kt$GlfwInputBackend$glfwSetMouseButtonCallback(w) { _, button, action, mods -&gt; this.mouse?.mouseButtonCallback(w, button, action, mods) }</ID>
     <ID>MaxLineLength:GlfwInputBackend.kt$GlfwInputBackend$override fun joystickAxes(jid: Int): FloatArray?</ID>
     <ID>MaxLineLength:GlfwInputBackend.kt$internal</ID>
+    <ID>MaxLineLength:InputSystemTest.kt$InputSystemTest$ActionDefinition(id, InputContext.GAMEPLAY, "Test", defaults = listOf(ActionBinding.Key(Keys.SPACE)), publishEvents = true)</ID>
+    <ID>MaxLineLength:InputSystemTest.kt$InputSystemTest$assertEquals(listOf(ActionEvent("test.fire", ActionPhase.STARTED, 1f), ActionEvent("test.fire", ActionPhase.CANCELED, 0f)), events)</ID>
+    <ID>MaxLineLength:InputSystemTest.kt$InputSystemTest$inputSystem.actionMap.define(ActionDefinition("test.quiet", InputContext.GAMEPLAY, "Test", defaults = listOf(ActionBinding.Key(Keys.SPACE))))</ID>
+    <ID>MaxLineLength:InputSystemTest.kt$InputSystemTest$inputSystem.mappings = InputMappings(rumbleProfiles = listOf(RumbleProfile("hit", strong = 0.9f, weak = 0.1f, duration = 0.5f)))</ID>
+    <ID>MaxLineLength:InputSystemTest.kt$InputSystemTest$val system = InputSystem(inputProvider = InputProvider(mockk(relaxed = true), backend), eventSystem = EventSystem())</ID>
+    <ID>MaxLineLength:InputSystemTest.kt$InputSystemTest$val system = InputSystem(inputProvider = mockk(relaxed = true), eventSystem = events, readText = { reads.add(it); null })</ID>
     <ID>MaxLineLength:JPackageLauncherTest.kt$JPackageLauncherTest$JPackageLauncher(mockk&lt;LoggerService&gt;(relaxed = true), { tools }, runner) { listOf(File(dir, "searched/jpackage.exe")) }</ID>
     <ID>MaxLineLength:JPackageLauncherTest.kt$JPackageLauncherTest$assertEquals("unsigned", File(out, "runtime/bin/only-in-runtime.dll").readText(), "files the JDK lacks are kept")</ID>
     <ID>MaxLineLength:JPackageLauncherTest.kt$JPackageLauncherTest$assertEquals(pack.canonicalFile, GameBin.resolve(GameBin.candidates(override = value, codeSource = null))?.canonicalFile)</ID>
@@ -275,6 +345,16 @@
     <ID>MaxLineLength:JPackageLauncherTest.kt$JPackageLauncherTest$val cmd = JPackageLauncher.command(jpackage, "Game", "1.0.0", File("in"), File("out"), File("icon.ico"), BuildMode.RELEASE)</ID>
     <ID>MaxLineLength:JPackageLauncherTest.kt$JPackageLauncherTest$val locator = JdkToolsLocator(running.path, { mapOf("JAVA_HOME" to env.path, "PATH" to path)[it] }, windows = true)</ID>
     <ID>MaxLineLength:JPackageLauncherTest.kt$JPackageLauncherTest$val</ID>
+    <ID>MaxLineLength:JointRemapExportTest.kt$JointRemapExportTest$/** In an exported game the jacket is remapped from the pack's cooked `.skmodel` files, with no Assimp, as in the editor. */</ID>
+    <ID>MaxLineLength:JointRemapExportTest.kt$JointRemapExportTest$// Packed under a folder the repository does not have: a relative "Assets/Models/james.glb" would find the source file</ID>
+    <ID>MaxLineLength:JointRemapExportTest.kt$JointRemapExportTest$assertTrue(logged.none { it.startsWith("Could not cook") }, logged.filter { it.startsWith("Could not cook") }.toString())</ID>
+    <ID>MaxLineLength:JointRemapExportTest.kt$JointRemapExportTest$assertTrue(packer.pack(Project(name = "Game", projectPath = file.absolutePath, defaultScene = "", scenesPath = emptyList()), onlyReferenced = false))</ID>
+    <ID>MaxLineLength:JointRemapExportTest.kt$JointRemapExportTest$editor.indices.forEach { assertTrue(editor[it].contentEquals(game[it]), "part $it joints differ from the editor's") }</ID>
+    <ID>MaxLineLength:JointRemapExportTest.kt$JointRemapExportTest$every { loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) }</ID>
+    <ID>MaxLineLength:JointRemapExportTest.kt$JointRemapExportTest$return AssetPaths().apply { pack = AssetsResolver(Serializer(), mockk(relaxed = true)).also { it.initialize(atlas, bin, header) } }</ID>
+    <ID>MaxLineLength:JointRemapExportTest.kt$JointRemapExportTest$val codec = LoaderAssetCodec(TextureLoader(), mockk&lt;AssimpLoader&gt;(), mockk&lt;AnimationLoader&gt;(), ModelBuilder(TextureLoader(), VAOLoader()))</ID>
+    <ID>MaxLineLength:JointRemapExportTest.kt$JointRemapExportTest$val fromData = joints(JointRemap.remap(CookedModels.model(cooked, "Assets/Packed/jacket.glb"), james.skeleton!!))</ID>
+    <ID>MaxLineLength:LoadersUseTheSeamsTest.kt$LoadersUseTheSeamsTest$val e = assertThrows&lt;IllegalStateException&gt; { TextureLoader({ images }) { device }.decodeFromMemory(ByteBuffer.allocateDirect(1)) }</ID>
     <ID>MaxLineLength:LwjglAudioDevice.kt$LwjglAudioDevice$override fun setOrientation(forward: FloatArray, up: FloatArray)</ID>
     <ID>MaxLineLength:LwjglStateOps.kt$LwjglStateOps$glBlendFuncSeparate(GlFormats.blend(srcRgb), GlFormats.blend(dstRgb), GlFormats.blend(srcAlpha), GlFormats.blend(dstAlpha))</ID>
     <ID>MaxLineLength:NativeMemoryTest.kt$NativeMemoryTest$assertEquals(listOf(5, 3, 7, 9), listOf(floats.capacity(), ints.capacity(), shorts.capacity(), bytes.capacity()))</ID>
@@ -284,6 +364,13 @@
     <ID>MaxLineLength:OpenGlDevice.kt$OpenGlDevice$require(out.remaining() &gt;= rect.width * rect.height * format.bytesPerPixel) { "Readback of $rect as $format overflows the buffer" }</ID>
     <ID>MaxLineLength:OpenGlDevice.kt$OpenGlDevice.Companion$val anisotropic = capabilities.GL_EXT_texture_filter_anisotropic || capabilities.GL_ARB_texture_filter_anisotropic</ID>
     <ID>MaxLineLength:OpenGlDeviceBlocksTest.kt$OpenGlDeviceBlocksTest$.</ID>
+    <ID>MaxLineLength:PackedImportSettingsTest.kt$PackedImportSettingsTest$assertTrue(AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings")).pack(project, onlyReferenced = false, outputDir = out))</ID>
+    <ID>MaxLineLength:PackedImportSettingsTest.kt$PackedImportSettingsTest$if (settings != null) AssetMeta.write(file, settings.applyTo(AssetMeta(guid = AssetId.generate(), importer = "sound", settings = extra)))</ID>
+    <ID>MaxLineLength:PackedImportSettingsTest.kt$PackedImportSettingsTest$sceneFile.writeText(Serializer(AssetPaths().apply { projectRoot = projectDir }).encodeFile(FileKind.SCENE, Scene("Main")))</ID>
+    <ID>MaxLineLength:PackedImportSettingsTest.kt$PackedImportSettingsTest$val file = File(ProjectLayout.assetsDir(projectDir), "Sounds/$name").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1, 2, 3)) }</ID>
+    <ID>MaxLineLength:PackedImportSettingsTest.kt$PackedImportSettingsTest$val file = sound("music.mp3", looped, extra = mapOf("engine.source" to "Sounds/Music/x.mp3", "engine.sha256" to "abc"))</ID>
+    <ID>MaxLineLength:PackedImportSettingsTest.kt$PackedImportSettingsTest$val png = File(ProjectLayout.assetsDir(projectDir), "Textures/plain.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }</ID>
+    <ID>MaxLineLength:PackedImportSettingsTest.kt$PackedImportSettingsTest$val project = Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
     <ID>MaxLineLength:ParamsBlock.kt$ParamsBlock$for (c in 0 until 4) for (r in 0 until 4) data.putFloat(base + c * m.matrixStride + r * 4, values[k * 16 + c * 4 + r])</ID>
     <ID>MaxLineLength:ParamsBlock.kt$ParamsBlock$if (scalar == SpirvReflection.Scalar.FLOAT) data.putFloat(offset, value.toFloat()) else data.putInt(offset, value)</ID>
     <ID>MaxLineLength:ParamsBlock.kt$ParamsBlock$val index = name.substring(bracket + 1, name.indexOf(']', bracket)).trim().toIntOrNull() ?: return@getOrPut null</ID>
@@ -292,6 +379,17 @@
     <ID>MaxLineLength:ParamsBlockTest.kt$ParamsBlockTest$assertArrayEquals(byteArrayOf(1, 2, 3, -1, 4, 5, 6, -1), VkTranslate.widenToFour(byteArrayOf(1, 2, 3, 4, 5, 6), 1, byteArrayOf(-1)))</ID>
     <ID>MaxLineLength:ParamsBlockTest.kt$ParamsBlockTest$assertEquals(listOf(1, 2, 3, 4), (0 until 4).map { block.data.getInt(80 + it * 16) }, "extra values are dropped")</ID>
     <ID>MaxLineLength:PlatformServicesProviderTest.kt$PlatformServicesProviderTest$assertIs&lt;SteamPlatformServicesProvider&gt;(PlatformServicesProviders.find(PlatformServicesProviderTest::class.java.classLoader))</ID>
+    <ID>MaxLineLength:ProjectCodeCompilerTest.kt$ProjectCodeCompilerTest$assertTrue(entries.none { "lwjgl" in it.name || "bullet" in it.name || "imgui" in it.name }, "no backends: $entries")</ID>
+    <ID>MaxLineLength:ProjectCodeCompilerTest.kt$ProjectCodeCompilerTest$assertTrue(errors.any { it.path == "Code/rules/MyGame.kt" &amp;&amp; it.line == 4 &amp;&amp; "editor" in it.message }, "errors: $errors")</ID>
+    <ID>MaxLineLength:ProjectCodeCompilerTest.kt$ProjectCodeCompilerTest$assertTrue(result is CodeCompileResult.Failure &amp;&amp; "serialization" in result.errors.single().message, "result: $result")</ID>
+    <ID>MaxLineLength:ProjectCodeCompilerTest.kt$ProjectCodeCompilerTest$write("Code/rules/MyGame.kt", ENTRY_SOURCE.replace("import game.Spinner", "import com.pafoid.skate.editor.operations.Operation").replace("fun sample() = Spinner(45f)", "val op: Operation&lt;*&gt;? = null"))</ID>
+    <ID>MaxLineLength:ProjectCodeCompilerTest.kt$ProjectCodeCompilerTest$write("Code/rules/MyGame.kt", ENTRY_SOURCE.replace("import game.Spinner\n", "").replace("fun sample() = Spinner(45f)", "val count: Int = \"many\""))</ID>
+    <ID>MaxLineLength:ProjectModuleHostScriptsTest.kt$ProjectModuleHostScriptsTest$private fun moduleSystemRuns(engine: Engine)</ID>
+    <ID>MaxLineLength:ProjectModuleHostScriptsTest.kt$ProjectModuleHostScriptsTest$private fun scriptSystems(engine: Engine)</ID>
+    <ID>MaxLineLength:ProjectModuleHostScriptsTest.kt$ProjectModuleHostScriptsTest$private val host by lazy { ProjectModuleHost(project, Serializer(), { errors += it }, ledger = ledger, scriptHosts = hosts) }</ID>
+    <ID>MaxLineLength:ProjectModuleHostTest.kt$ProjectModuleHostTest$go.components += MissingComponent("game.Spinner", JsonObject(mapOf("degreesPerSecond" to JsonPrimitive(degrees))))</ID>
+    <ID>MaxLineLength:ProjectModuleHostTest.kt$ProjectModuleHostTest$private fun Component.prop(name: String): Any?</ID>
+    <ID>MaxLineLength:ProjectModuleHostTest.kt$ProjectModuleHostTest$private fun spinnerSystem(engine: Engine): System</ID>
     <ID>MaxLineLength:ProjectScriptsTest.kt$ProjectScriptsTest$addChild(GameObject("coin").apply { components += Transform(); components += ScriptDataComponent.create("Saved")!! })</ID>
     <ID>MaxLineLength:ProjectScriptsTest.kt$ProjectScriptsTest$assertEquals(listOf(ActionBinding.Key(32)), ActionPresets.applyTo(ActionMap()).definition("$prefix.jump")?.defaults)</ID>
     <ID>MaxLineLength:ProjectScriptsTest.kt$ProjectScriptsTest$assertTrue(scripts.status().single().registrations.containsAll(listOf("component:script:${prefix}Coin", "system:script:$prefix.spin")))</ID>
@@ -333,6 +431,14 @@
     <ID>MaxLineLength:RunCaptureTest.kt$RunCaptureTest$Written</ID>
     <ID>MaxLineLength:RunCaptureTest.kt$RunCaptureTest$assertEquals(0.0, RunCapture.parse(mapOf(RunCapture.ENV_DIR to "d", RunCapture.ENV_FPS to "500"), bad::add)!!.fps)</ID>
     <ID>MaxLineLength:RunCaptureTest.kt$RunCaptureTest$mapOf(RunCapture.ENV_DIR to "C:\\job", RunCapture.ENV_SHOTS to " 5, 2.5,abc,,-1,5 ", RunCapture.ENV_FPS to "10")</ID>
+    <ID>MaxLineLength:SceneAssetPrefetchTest.kt$SceneAssetPrefetchTest$.</ID>
+    <ID>MaxLineLength:SceneAssetPrefetchTest.kt$SceneAssetPrefetchTest$assertEquals(setOf("Assets/Textures/sky_hdri.png", "Assets/Textures/james.png", "Assets/Textures/metal.png", "Assets/Textures/ui.png"), refs.textures)</ID>
+    <ID>MaxLineLength:SceneAssetPrefetchTest.kt$SceneAssetPrefetchTest$assertSame(assets.getBundledTexture(Assets.Classpath.DEFAULT_TEXTURE), texture, "the failure falls back to the default texture")</ID>
+    <ID>MaxLineLength:SceneAssetPrefetchTest.kt$SceneAssetPrefetchTest$listOf</ID>
+    <ID>MaxLineLength:SceneAssetPrefetchTest.kt$SceneAssetPrefetchTest$onWorker { assets.prefetch(SceneAssetRefs(textures = setOf("Assets/a.png"), models = setOf("Assets/m.obj"))) { d, t -&gt; progress = d to t } }</ID>
+    <ID>MaxLineLength:SceneAssetPrefetchTest.kt$SceneAssetPrefetchTest$private fun manager(codec: AssetCodec)</ID>
+    <ID>MaxLineLength:SceneAssetPrefetchTest.kt$SceneAssetPrefetchTest$val sprite = GameObject("Logo").addComponent(SpriteRenderer(sprite = Sprite(texture = Texture(filePath = "Assets/Textures/ui.png"))))</ID>
+    <ID>MaxLineLength:SceneAssetPrefetchTest.kt$SceneAssetPrefetchTest$writeText(MaterialAsset.from(Material(baseColorTexture = Texture(filePath = "Assets/Textures/metal.png"))).toJson())</ID>
     <ID>MaxLineLength:ScreenshotUtils.kt$ScreenshotUtils$onResult(if (written) Result.success(file) else Result.failure(IllegalStateException("Could not write $filePath")))</ID>
     <ID>MaxLineLength:ScreenshotUtils.kt$ScreenshotUtils$val written = runCatching { stbi_write_png(filePath, width, height, 4, flippedPixels, width * 4) }.getOrDefault(false)</ID>
     <ID>MaxLineLength:ScriptAiFacadesTest.kt$ScriptAiFacadesTest$GameObject(name).addComponent(Transform()).addComponent(AiComponent()).addComponent(NavAgentComponent()).also { scene.addChild(it) }</ID>
@@ -360,6 +466,9 @@
     <ID>MaxLineLength:ScriptHealthRestartTest.kt$ScriptHealthRestartTest$val game = Game("Assets/Scripts/Director.lua", "function onCreate(ctx) ctx.log.info('restart ' .. tostring(ctx.scene.restart())) end", restart = null)</ID>
     <ID>MaxLineLength:ScriptHostDiscoveryTest.kt$ScriptHostDiscoveryTest$assertEquals(emptyList(), offenders, "get script hosts from ScriptHostRegistry.registerDiscovered (TLG-61 §1.2)")</ID>
     <ID>MaxLineLength:ScriptHostDiscoveryTest.kt$ScriptHostDiscoveryTest$assertNotSame(first.hostFor("a.ts"), second.hostFor("a.ts"), "closeAll on one registry must not close another's")</ID>
+    <ID>MaxLineLength:ScriptModuleCompileTest.kt$ScriptModuleCompileTest$private val scripts by lazy { KotlinScriptHost(cacheDir = { scriptCache }, sharedCacheDir = null, module = { module }) }</ID>
+    <ID>MaxLineLength:ScriptModuleCompileTest.kt$ScriptModuleCompileTest$val next = loadModule(SPINNER.replace("var degreesPerSecond: Float = 90f", "var degreesPerSecond: Float = 90f, var label: String = \"x\""))</ID>
+    <ID>MaxLineLength:ScriptModuleCompileTest.kt$ScriptModuleCompileTest$val runtime = ScriptRuntime(ScriptHostRegistry().apply { register(host) }, sceneRoot = { Scene() }, readSource = { "src" })</ID>
     <ID>MaxLineLength:ScriptProjectContextsTest.kt$ScriptProjectContextsTest$assertEquals(-1, ScriptInputScope(NoOpScriptInput, null, "script:test", ::projectContext).pushContext("vehicle"))</ID>
     <ID>MaxLineLength:ScriptProjectContextsTest.kt$ScriptProjectContextsTest$private fun hostServices(stack: InputContextStack)</ID>
     <ID>MaxLineLength:ScriptProjectContextsTest.kt$ScriptProjectContextsTest$private fun scripted(path: String)</ID>
@@ -374,6 +483,16 @@
     <ID>MaxLineLength:ScriptScatterItemTest.kt$ScriptScatterItemTest$val preview = island.crate(2).apply { getComponent&lt;ScatterItem&gt;()!!.bind(island.key(2), "BreakableCrate.prefab", -8f, -4f, null, null) { 0f } }</ID>
     <ID>MaxLineLength:ScriptTeleportTest.kt$ScriptTeleportTest$val body = assertNotNull(ScriptEntityImpl(marble, ScriptFacadeEnv { teleported += it }).getComponent&lt;ScriptRigidBody&gt;())</ID>
     <ID>MaxLineLength:ScriptUiTextTest.kt$ScriptUiTextTest$scene.addChild(GameObject("Score").apply { addComponent(Transform()); addComponent(UIElementComponent()); addComponent(text) })</ID>
+    <ID>MaxLineLength:SdfFontCookedTest.kt$SdfFontCookedTest$assertFalse(runCatching { SdfFont.load(null, paths = AssetPaths()) }.isSuccess, "no pack: the default font is generated")</ID>
+    <ID>MaxLineLength:SdfFontCookedTest.kt$SdfFontCookedTest$val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), File(builds, "manifest.json").readText())</ID>
+    <ID>MaxLineLength:SdfFontPlatformTest.kt$SdfFontPlatformTest$val data = SdfFont.generate(null, FontImportSettings(basePx = 20, spread = 2, atlasWidth = 128, charset = FontCharset.ASCII))</ID>
+    <ID>MaxLineLength:SdfFontPlatformTest.kt$SdfFontPlatformTest$val legacy = Legacy.layout(Font(Font.SANS_SERIF, Font.BOLD, 1), s.charset.chars, s.basePx, s.spread, s.atlasWidth)</ID>
+    <ID>MaxLineLength:SdfFontPlatformTest.kt$SdfFontPlatformTest$val offenders = files.filter { f -&gt; f.readLines().any { it.trimStart().startsWith("import java.awt") } }.map { it.name }</ID>
+    <ID>MaxLineLength:SdfFontPlatformTest.kt$SdfFontPlatformTest.BlockFace$for</ID>
+    <ID>MaxLineLength:SdfFontPlatformTest.kt$SdfFontPlatformTest.Legacy$for (yy in 0 until glyph.h) System.arraycopy(coverage, (glyph.y + yy) * atlasWidth + glyph.x, cell, yy * glyph.w, glyph.w)</ID>
+    <ID>MaxLineLength:SdfFontPlatformTest.kt$SdfFontPlatformTest.Legacy$for (yy in 0 until glyph.h) System.arraycopy(field, yy * glyph.w, distances, (glyph.y + yy) * atlasWidth + glyph.x, glyph.w)</ID>
+    <ID>MaxLineLength:SdfFontPlatformTest.kt$SdfFontPlatformTest.Legacy$g.drawString(String(Character.toChars(code)), (glyph.x + spread).toFloat(), (glyph.y + spread + layout.ascent).toFloat())</ID>
+    <ID>MaxLineLength:SdfFontPlatformTest.kt$SdfFontPlatformTest.Legacy$return SdfFontData(atlasWidth, atlasHeight, distances, glyphs, layout.lineHeight.toFloat(), layout.ascent.toFloat(), spread)</ID>
     <ID>MaxLineLength:SdfFontTest.kt$SdfFontTest$val data = SdfGenerator.generate(AwtFontSource().open(null, 32), intArrayOf('I'.code, ' '.code, 'é'.code), spread = 4, atlasWidth = 256)</ID>
     <ID>MaxLineLength:SdfFontTest.kt$SdfFontTest$val values = (0 until i.h).flatMap { y -&gt; (0 until i.w).map { x -&gt; data.distances[(i.y + y) * data.width + i.x + x].toInt() and 0xFF } }</ID>
     <ID>MaxLineLength:ShaderValidationTest.kt$ShaderValidationTest$// Include-only files (e.g. fog.glsl) have no `#type` sections; they are compiled through the shaders using them.</ID>
@@ -393,6 +512,10 @@
     <ID>MaxLineLength:SteamPlatformServices.kt$SteamPlatformServices.&lt;no name provided&gt;$userStats.uploadLeaderboardScore(handle, SteamUserStats.LeaderboardUploadScoreMethod.KeepBest, score, IntArray(0))</ID>
     <ID>MaxLineLength:SteamPlatformServices.kt$SteamPlatformServices.&lt;no name provided&gt;$val sort = if (order == LeaderboardOrder.ASCENDING) SteamUserStats.LeaderboardSortMethod.Ascending else SteamUserStats.LeaderboardSortMethod.Descending</ID>
     <ID>MaxLineLength:SteamPlatformServices.kt$SteamPlatformServices.Companion$/** Returns null if Steam is not running/initializable; throws only for unexpected linkage problems (handled by the factory). */</ID>
+    <ID>MaxLineLength:SurfaceAudioTest.kt$SurfaceAudioTest$assertEquals(SurfaceSounds.placeholderClips(SurfaceTypes.SAND, SurfaceSoundKind.LAND), config.clips(SurfaceTypes.SAND, SurfaceSoundKind.LAND))</ID>
+    <ID>MaxLineLength:SurfaceAudioTest.kt$SurfaceAudioTest$assertEquals(WaterAudio.DEFAULT_SPLASHES, SurfaceSounds.placeholderClips(SurfaceTypes.WATER, SurfaceSoundKind.FOOTSTEP))</ID>
+    <ID>MaxLineLength:SurfaceAudioTest.kt$SurfaceAudioTest$assertEquals(WaterAudio.DEFAULT_SPLASHES, SurfaceSounds.placeholderClips(SurfaceTypes.WATER, SurfaceSoundKind.LAND))</ID>
+    <ID>MaxLineLength:SurfaceAudioTest.kt$SurfaceAudioTest$val config = SurfaceAudioConfig(clips = mapOf("surface.sand.footstep" to listOf("a.wav", "b.wav"), "surface.ice.roll" to emptyList()))</ID>
     <ID>MaxLineLength:SwapchainPolicyTest.kt$SwapchainPolicyTest$SwapchainPolicy.presentMode(intArrayOf(VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_FIFO_RELAXED_KHR), vsync = false)</ID>
     <ID>MaxLineLength:SwapchainPolicyTest.kt$SwapchainPolicyTest$SwapchainPolicy.presentMode(intArrayOf(VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR), vsync = false)</ID>
     <ID>MaxLineLength:SwapchainPolicyTest.kt$SwapchainPolicyTest$assertArrayEquals(intArrayOf(1024, 768), SwapchainPolicy.extent(any, intArrayOf(1, 1), intArrayOf(4096, 4096), intArrayOf(1024, 768)))</ID>
@@ -404,6 +527,27 @@
     <ID>MaxLineLength:TextureCookCacheExportTest.kt$TextureCookCacheExportTest$private val cache = CookCache&lt;Map&lt;TextureCooker.Format, ByteArray&gt;&gt;(Long.MAX_VALUE) { m -&gt; m.values.sumOf { it.size.toLong() } }</ID>
     <ID>MaxLineLength:TextureCookCacheExportTest.kt$TextureCookCacheExportTest$textures.forEach { t -&gt; TextureCooker.Format.entries.forEach { assertTrue(TextureCooker.cookedPath(t, it) in second, "$t $it") } }</ID>
     <ID>MaxLineLength:TextureCookCacheExportTest.kt$TextureCookCacheExportTest$val game = Project(name = "Game", projectPath = File(project, "Game.skateproject").absolutePath, defaultScene = "", scenesPath = emptyList())</ID>
+    <ID>MaxLineLength:TextureCookerTest.kt$TextureCookerTest$assertEquals(32 to 16, loader.decodeFromFile(cooked.path).let { it.width to it.height }, "a .ktx2 path decodes too")</ID>
+    <ID>MaxLineLength:TextureCookerTest.kt$TextureCookerTest$for (i in 0 until 32 * 16 * 4) error += abs((source.pixels.get(i).toInt() and 0xFF) - (fallback.pixels.get(i).toInt() and 0xFF))</ID>
+    <ID>MaxLineLength:TextureCookerTest.kt$TextureCookerTest$for (y in 0 until h) for (x in 0 until w) image.setRGB(x, y, (255 shl 24) or ((x * 8) shl 16) or ((y * 16) shl 8) or 64)</ID>
+    <ID>MaxLineLength:TextureCookerTest.kt$TextureCookerTest$private fun texel(pixels: ByteBuffer, w: Int, x: Int, y: Int)</ID>
+    <ID>MaxLineLength:TextureCookerTest.kt$TextureCookerTest$val cooked = File(TextureCooker.cookedPath(file.path)).apply { writeBytes(TextureCooker.cook(file, TextureImportSettings(srgb = true))!!) }</ID>
+    <ID>MaxLineLength:TextureCookerTest.kt$TextureCookerTest$val decoded = TextureCooker.decode(TextureCooker.cook(rgba, 8, 8, TextureImportSettings(), TextureCooker.Format.ETC2))</ID>
+    <ID>MaxLineLength:TextureFormatsGpuTest.kt$TextureFormatsGpuTest$compressed &amp;&amp; lastLevel &amp;&amp; (internal == GL_COMPRESSED_RGBA_S3TC_DXT5_EXT || internal == GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT)</ID>
+    <ID>MaxLineLength:TextureFormatsGpuTest.kt$TextureFormatsGpuTest$if (format.isCompressed &amp;&amp; !(result.compressed &amp;&amp; result.nativeCompressed)) failures += "$backend $format is not stored block compressed"</ID>
+    <ID>MaxLineLength:TextureFormatsGpuTest.kt$TextureFormatsGpuTest$is VkRhiTexture -&gt; texture.format == VK10.VK_FORMAT_BC3_UNORM_BLOCK || texture.format == VK10.VK_FORMAT_BC3_SRGB_BLOCK</ID>
+    <ID>MaxLineLength:TextureFormatsGpuTest.kt$TextureFormatsGpuTest$private fun maxDiff(a: ByteArray, b: ByteArray)</ID>
+    <ID>MaxLineLength:TextureFormatsGpuTest.kt$TextureFormatsGpuTest$private val formats = listOf(PixelFormat.RGBA8, PixelFormat.SRGBA8, PixelFormat.COMPRESSED_RGBA, PixelFormat.COMPRESSED_SRGBA)</ID>
+    <ID>MaxLineLength:TextureFormatsGpuTest.kt$TextureFormatsGpuTest$return Result(ByteArray(N * N * 4).also { pixels.get(it) }, texture.isBlockCompressed, nativeCompressed(texture))</ID>
+    <ID>MaxLineLength:TextureFormatsGpuTest.kt$TextureFormatsGpuTest$val lastLevel = glGetTexLevelParameteri(GL_TEXTURE_2D, TextureDesc.fullMipChain(N, N) - 1, GL_TEXTURE_COMPRESSED) == 1</ID>
+    <ID>MaxLineLength:TextureFormatsGpuTest.kt$TextureFormatsGpuTest$val</ID>
+    <ID>MaxLineLength:TextureImportSettingsTest.kt$TextureImportSettingsTest$TextureImportSettings.MIPMAPS to ""</ID>
+    <ID>MaxLineLength:TextureImportSettingsTest.kt$TextureImportSettingsTest$assertEquals(SamplerDesc(minFilter = Filter.LINEAR_MIPMAP_LINEAR, magFilter = Filter.LINEAR, wrap = Wrap.REPEAT), defaults.sampler())</ID>
+    <ID>MaxLineLength:TextureImportSettingsTest.kt$TextureImportSettingsTest$assertEquals(base.cookingSettings(), base.copy(filter = TextureFilter.POINT, wrap = TextureWrap.CLAMP, compression = TextureCompression.COMPRESSED).cookingSettings())</ID>
+    <ID>MaxLineLength:TextureImportSettingsTest.kt$TextureImportSettingsTest$fun min(filter: TextureFilter, mips: Boolean)</ID>
+    <ID>MaxLineLength:TextureImportSettingsTest.kt$TextureImportSettingsTest$private val pixelArt = TextureImportSettings(srgb = true, filter = TextureFilter.POINT, mipmaps = false, wrap = TextureWrap.CLAMP, compression = TextureCompression.COMPRESSED)</ID>
+    <ID>MaxLineLength:TextureImportSettingsTest.kt$TextureImportSettingsTest$val meta = AssetMeta(guid = AssetId.generate(), importer = "texture", settings = mapOf("engine.source" to "Textures/a.png"))</ID>
+    <ID>MaxLineLength:TextureLoaderBlocksTest.kt$TextureLoaderBlocksTest$val rgba = ByteArray(16 * 8 * 4) { i -&gt; if (i % 4 == 3) (if (alpha &amp;&amp; i &lt; 64) 0 else -1) else if ((i / 4) % 2 == 0) -1 else 0 }</ID>
     <ID>MaxLineLength:TypeScriptHost.kt$ScriptAiTargetSpotted::class</ID>
     <ID>MaxLineLength:TypeScriptHost.kt$ScriptContext::class</ID>
     <ID>MaxLineLength:TypeScriptHost.kt$ScriptNavigation::class</ID>
@@ -529,9 +673,20 @@
     <ID>MaxLineLength:VulkanDevice.kt$VulkanDevice$vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, null, null, barrier)</ID>
     <ID>MaxLineLength:VulkanDeviceBlocksTest.kt$VulkanDeviceBlocksTest$every { caps } returns RhiCaps("Vulkan", "desktop", "Vulkan 1.3", 16384, 2048, 16f, false, blockCompression = true)</ID>
     <ID>MaxLineLength:VulkanDeviceBlocksTest.kt$VulkanDeviceBlocksTest$private fun desc(blocks: BlockFormat?)</ID>
+    <ID>MaxLineLength:VulkanResourcesGpuTest.kt$VulkanResourcesGpuTest$assertArrayEquals(byteArrayOf((face * 40).toByte(), 7, 9, -1), cube.read(0, face), "cube face $face, widened to RGBA")</ID>
+    <ID>MaxLineLength:VulkanResourcesGpuTest.kt$VulkanResourcesGpuTest$depthSampler = SamplerDesc(Filter.LINEAR, Filter.LINEAR, Wrap.CLAMP_TO_EDGE, compare = CompareFunc.LESS_EQUAL)</ID>
+    <ID>MaxLineLength:VulkanResourcesGpuTest.kt$VulkanResourcesGpuTest$for (layer in 0 until 3) assertEquals(layer * 50, array.read(0, layer)[0].toInt() and 0xFF, "array layer $layer")</ID>
+    <ID>MaxLineLength:VulkanResourcesGpuTest.kt$VulkanResourcesGpuTest$fun bound(): Pair&lt;Long, Long&gt;</ID>
+    <ID>MaxLineLength:VulkanResourcesGpuTest.kt$VulkanResourcesGpuTest$private fun bytes(vararg values: Int)</ID>
+    <ID>MaxLineLength:VulkanResourcesGpuTest.kt$VulkanResourcesGpuTest$val array = tex(device.createTexture(TextureDesc(TextureType.TEXTURE_2D_ARRAY, PixelFormat.RGBA8, 2, 2, layers = 3)))</ID>
+    <ID>MaxLineLength:VulkanResourcesGpuTest.kt$VulkanResourcesGpuTest$val data = rgba(size, size) { x, _ -&gt; if (x &lt; size / 2) intArrayOf(255, 0, 0, 255) else intArrayOf(0, 0, 255, 255) }</ID>
+    <ID>MaxLineLength:VulkanResourcesGpuTest.kt$VulkanResourcesGpuTest$val layout = device.createVertexLayout(VertexLayouts.mesh(listOf(0 to com.pafoid.skate.engine.render.rhi.AttributeType.VEC3)))</ID>
+    <ID>MaxLineLength:VulkanResourcesGpuTest.kt$VulkanResourcesGpuTest$val picking = device.createRenderTarget(RenderTargetDesc(8, 8, colors = listOf(PixelFormat.RGB32F))) as VkRhiRenderTarget</ID>
+    <ID>MaxLineLength:VulkanResourcesGpuTest.kt$VulkanResourcesGpuTest$val</ID>
     <ID>MaxLineLength:WebpDecoder.kt$WebpDecoder$b[0] == 'R'.code.toByte()</ID>
     <ID>MaxLineLength:WebpDecoder.kt$WebpDecoder$b[8] == 'W'.code.toByte()</ID>
     <ID>MaxLineLength:Window.kt$Window$capture.onFrame(device, GLFW.glfwGetTime() - shownAt, fbWidth[0], fbHeight[0], glfwWindowShouldClose(glfwWindow))</ID>
+    <ID>MultiLineIfElse:AudioWaterSoundsTest.kt$AudioWaterSoundsTest$go.addComponent(RigidBody3D(1f).apply { rawBody = object : IRigidBodyHandle by mockk(relaxed = true) { override var linearVelocity = Vector3f(velocity) } })</ID>
     <ID>MultiLineIfElse:GlCommandList.kt$GlCommandList$GlState.cache.disableScissor()</ID>
     <ID>MultiLineIfElse:GlCommandList.kt$GlCommandList$GlState.cache.setScissor(rect.x, rect.y, rect.width, rect.height)</ID>
     <ID>MultiLineIfElse:GlCommandList.kt$GlCommandList$glBindBufferBase(GL_UNIFORM_BUFFER, binding, id)</ID>
@@ -552,6 +707,7 @@
     <ID>MultiLineIfElse:RunCapture.kt$RunCapture.Companion$seconds.toBigDecimal().stripTrailingZeros().toPlainString()</ID>
     <ID>MultiLineIfElse:RunCapture.kt$RunCapture.Companion$seconds.toLong().toString()</ID>
     <ID>MultiLineIfElse:SteamPlatformServices.kt$SteamPlatformServices.&lt;no name provided&gt;$cb(null)</ID>
+    <ID>MultiLineIfElse:TextureFormatsGpuTest.kt$TextureFormatsGpuTest$v.toByte()</ID>
     <ID>MultiLineIfElse:VkCommands.kt$VkCommandList$frames.swapchain!!.transition(cmd, image, frames.backbufferLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)</ID>
     <ID>MultiLineIfElse:VkCommands.kt$VkCommandList$rects[0].offset().set(0, 0)</ID>
     <ID>MultiLineIfElse:VkCommands.kt$VkCommandList$to.transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, to.sampledLayout, 0, 1)</ID>

@@ -85,6 +85,7 @@ import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
+import com.pafoid.skate.engine.net.online.OnlineJoinCodes
 import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.net.session.NetWorld
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
@@ -378,7 +379,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     /**
      * A run's online session (`ctx.net`) over [platform]: the host's scene loads go through the scripts' scene loading,
      * replicated prefabs spawn like `ctx.scene.spawn` into the current scene, and the local player's input is the
-     * input system's. Pass it to `PlatformRuntime(net = ...)`, which steps it while the run lasts.
+     * input system's. Join codes go through the project's online service when its Online settings configure one
+     * ([OnlineJoinCodes]), so `visibility = "code"` works without Steam. Pass it to `PlatformRuntime(net = ...)`, which
+     * steps it while the run lasts.
      */
     fun newNetSession(platform: PlatformServices): NetSession {
         val warn: (String) -> Unit = { logger.log(it, LogLevel.WARN) }
@@ -389,6 +392,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 entities = ScriptNetEntities(scriptSpawner, { sceneManager.currentScene }, warn),
                 input = { systemManager.getSystem<InputSystem>()?.reader },
             ),
+            joinCodes = OnlineJoinCodes.create(),
             log = { logger.logGame("Online: $it", LogLevel.WARN) },
         )
     }

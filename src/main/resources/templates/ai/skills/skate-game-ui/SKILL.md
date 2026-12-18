@@ -132,21 +132,22 @@ onUpdate { ctx, dt ->
 
 ## Pause menu, inventory and container screens
 
-There is no built-in pause menu: the engine adds no screen, and a scene pauses only when it holds one. Add it with
-Create > UI > Pause Menu or `entity.createUi --kind PAUSE_MENU`: the stock menu (Resume, Restart, Save/Load, Language,
-Frame rate, Quit, Volume) opens on `ui.pause` (Escape, Start) and Android back. Every level that pauses needs its own.
-Its text ships in English and French (`pause.*`, `frameRate.*`, `display.*`; your `strings.properties` key wins). Hide
-rows with `project.setPauseMenuEntryShown --entry SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`,
-`Display`, `Volume`) and option rows with `project.setPauseMenuOptionShown --option engine.frameRate --shown false`.
-The exported game adds a Display row (Fullscreen / Windowed, the `"engine.fullscreen"` choice of F11 and Alt+Enter;
-not in editor Play). Restyle it freely: a button added to its `Panel` gets `ui.clicked` once the menu closes.
+The engine adds no screen to a game: a scene has a pause menu only when it holds one. Create > UI > Pause Menu or
+`entity.createUi --kind PAUSE_MENU` puts the stock menu (Resume, Restart, Save/Load, Language, Display, Frame rate,
+Quit, Volume) in the scene; it opens on `ui.pause` (Escape, Start) and Android back. Each level that pauses needs its
+own. Display (Fullscreen / Windowed, exported games only) saves the same `"engine.fullscreen"` choice as F11 and
+Alt+Enter. Its text ships with the engine in English and French (`pause.*`, `display.*`, `frameRate.*`; the same key in
+`strings.properties` wins). Hide rows with `project.setPauseMenuEntryShown --entry SaveLoad --shown false` (`Restart`,
+`SaveLoad`, `Language`, `Display`, `Volume`) and option rows such as Frame rate (the player's FPS cap) with
+`project.setPauseMenuOptionShown --option engine.frameRate --shown false`. Restyle it freely; a button added to its
+`Panel` gets `ui.clicked` on close (scripts pause with it).
 
 `INVENTORY_SCREEN` (the `inventory` action, B or gamepad d-pad down, opens the controlled character's
 `InventoryComponent`) and `CONTAINER_SCREEN` (opens when the player uses an `open` interactable with an inventory) work
 the same way: a game without an inventory leaves them out.
 
-Each request to pause (Escape, Start, Android back, app in the background) also sends `game.pause_requested`
-(`source`: `key`, `back` or `background`) to `ctx.events.on`, menu or not, so a game's own pause screen can open.
+Each pause request (Escape, Start, Android back, the app going to the background) also sends `game.pause_requested`
+(`source`: `key`, `back` or `background`) to `ctx.events.on`, pause menu or not, so a custom pause screen can open.
 
 ## Other widgets
 

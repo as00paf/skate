@@ -832,6 +832,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-94** `P2` AssetRegistry.scan skips the project's Scenarios/ folder
   - Do: (CLI-31) scan walk and isScannedFile skip the project root's Scenarios/ like Builds/, so scenario files and baselines get no .meta and stay out of exports.
   - Done when: a test scans a project with Scenarios/ and finds no .meta there and no scenario files in the pack.
+- [x] **AST-95** `P2` Export writes .meta files beside non-asset files (docs/*.md, game.settings.json)
+  - Do: (CB-3) project.export leaves .meta beside docs/*.md and game.settings.json in the project (Scenarios/ is fixed by AST-94): scan only asset folders/types.
+  - Done when: a test exports a project with docs/ and game.settings.json and git status shows no new .meta.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1052,6 +1055,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NET-24 NEEDS ECS) var online: OnlineSettings = OnlineSettings() on Project; ProjectRuntime.apply sets OnlineConfig.settings = project.online and OnlineConfig.dataDirectory = defaultSaveDirectory(project.name).parentFile; reset() clears both. NET-24 is on agents/online: merge it.
   - Done when: a test round-trips Project.online and checks apply/reset set OnlineConfig.
   - Deps: NET-24
+- [x] **ECS-63** `P1` New projects start fullscreen (Project.fullscreen defaults to true)
+  - Do: (human, 2026-12-18: exported game not fullscreen at launch) Project.fullscreen defaults to true, so new projects and templates export fullscreen; editor Play and automation runs with a window size stay windowed (GameAutomation.fullscreen already does this); check an exported game can leave fullscreen (Alt+Enter or F11, or the pause menu Display option) and report NEEDS for the owner if not.
+  - Done when: a new project's .skateproject has fullscreen true; a test shows play automation with --width stays windowed; DONE line says how a player leaves fullscreen.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1342,6 +1348,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: review on agents/scripting (do not merge it): PhysicsContactListener.onCollisionEnded, the CollisionEnded event, CollisionEndedParityTest; fix on agents/physics if needed.
   - Done when: review in the status line; any fix with a test.
   - Deps: SCR-45
+- [x] **PHY-77** `P3` Jolt: setContinuousCollision(0, 0) switches a live body back to Discrete
+  - Do: (SCR-51) JoltRigidBodyHandle.setContinuousCollision(0f, 0f) sets EMotionQuality.Discrete instead of always LinearCast, so scripts can turn CCD off on a live Jolt body.
+  - Done when: a Jolt test turns CCD on then off and reads Discrete.
+  - Deps: SCR-51
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1819,6 +1829,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (SCR-48) on agents/input: run AiKitSyncTest and commit the regenerated docs/ai-kit files; ScriptLocalPlayers.isConnected defaults to true, InertPlayerInput overrides it to false, with a test.
   - Done when: AiKitSyncTest passes on agents/input and the isConnected test passes.
   - Deps: SCR-48
+- [x] **INP-37** `P2` Scenarios accept ui.pause (and the other engine ui.* actions)
+  - Do: (CB-3) scenario input files reject ui.pause ('unknown input actions: ui.pause') and project.play lists it under unknownActions, though the game opens the menu; the scenario action check must know the engine's built-in ui.* actions.
+  - Done when: a scenario pressing ui.pause opens and closes a pause menu, test green.
+- [x] **INP-38** `P1` Alt+Enter and F11 toggle fullscreen in exported games, saved in GameSettings
+  - Do: (human report 2026-12-18, ECS-63) an exported fullscreen game has no way back to windowed except quitting: Alt+Enter and F11 call WindowController.setFullscreen in the game launcher, the choice is saved in GameSettings and restored at next launch (project default when unset); not in editor Play. If the launcher is outside your paths, keep the binding + test in yours and report NEEDS with the hunk.
+  - Done when: a test toggles fullscreen with each key and reads the saved setting back; docs/testing names the keys.
+  - Assigned to skate-tooling (owner of engine/launcher/**) by the lead 2026-12-18.
+  - Deps: ECS-63
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -2334,6 +2352,27 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-44** `P1` Engine stops injecting PauseMenu, InventoryScreen and ContainerScreen into every game
   - Do: human, 2026-12-17: Engine.kt registers PauseMenuSystem, InventoryScreenSystem and ContainerScreenSystem for every game, so every scene gains those entities in Play (a racing game gets an inventory). They belong to the games. Design note first: how a game opts in (prefabs/components it adds, templates that ship them, e.g. Skate and Feature Showcase), what GameMain's pause hook does when a game has no pause menu, the CLI/kit side; Engine.kt wiring under rule 1 or a NEEDS ECS.
   - Done when: the design is approved; a scene without those components gets no such entities in Play; templates and samples that used them still show them.
+- [x] **GUI-42** `P3` Game UI text-input widget
+  - Do: (CB-1 G7, ../crashbang docs/design.md e36a862 §4.3) no text input in game UI (entity.createUi kinds CANVAS..MAP_MARKER). Add a TEXT_INPUT kind with keyboard and gamepad (on-screen letters) entry.
+  - Done when: entity.createUi TEXT_INPUT exists, a script reads its value, gamepad entry works, with tests; kit skate-game-ui updated.
+- [x] **GUI-45** `P3` UiFactory.kindOf(go) replaces TemplateScreens' own marker map
+  - Do: (SMP-27 nit) add UiFactory.kindOf(go): UiKind? and use it in TemplateScreens so the marker list lives in one place.
+  - Done when: a test covers kindOf for each screen kind; TemplateScreens has no marker map.
+- [x] **GUI-46** `P2` Button labels take args and can be changed by scripts; UI text args accept string keys
+  - Do: (CB-3) button labels support args like UI text and are settable from scripts (ScriptUiElement), and text args can be string keys resolved through the locale.
+  - Done when: tests change a button label from a script and show a localized arg in en and fr.
+- [x] **GUI-47** `P2` Pause Menu kind: strings shipped with the UI kit, no stray Frame rate row
+  - Do: (CB-3) create_ui --kind PAUSE_MENU rows use pause.* / frameRate.* keys a project lacks (shows !!pause.title!!): create the keys in the project's string tables when the menu is created (EN, FR), or document them; drop the Frame rate row or document it; check a game button in the pause panel gets ui.clicked while paused (SCR-49 lets scripts receive events while paused; confirm with a test). entity.createUi --dry-run printing null: NEEDS CLI if it is in the op.
+  - Done when: a new project's created Pause Menu shows real text in en and fr; a test clicks a game button in the open pause menu and its script handler runs before Resume.
+  - Deps: GUI-44
+- [x] **GUI-48** `P1` Pause Menu Display row: Fullscreen on/off
+  - Do: (CB-5) a fullscreen game gives the player no way back to windowed: add a Display/Fullscreen entry to the PAUSE_MENU kind (project.setPauseMenuEntryShown --entry gains Display; the op half is NEEDS CLI if it is outside your paths), strings EN/FR. Coordinate with ECS-63's key toggle finding.
+  - Done when: a test toggles fullscreen from the pause menu entry; the entry can be hidden.
+  - Deps: GUI-47
+- [x] **GUI-49** `P1` AI kit template skate-game-ui SKILL.md carries GUI-48's Display row text
+  - Do: GUI-48 updated docs/ai-kit/_claude/skills/skate-game-ui/SKILL.md but not its source src/main/resources/templates/ai/skills/skate-game-ui/SKILL.md; add the Display row text (Fullscreen / Windowed, the Display entry) to the template so the golden copy matches.
+  - Done when: AiKitSyncTest.AiKit_GoldenCopyIsUpToDate green on agents/gameui.
+  - Deps: GUI-48
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -2507,6 +2546,37 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-44** `P2` Script facades: ragdoll go-limp, particle play/burst, follow camera target/shake, mount/dismount
   - Do: (CB-1 G4, ../crashbang docs/design.md e36a862 §4.3) no script control for RagdollComponent, ParticleEmitter, FollowCameraComponent or MountRiderComponent. Add ctx members (owners review: PHY ragdoll, REN particles, GPL camera/mount); NEEDS lines for owner-side hooks.
   - Done when: a script makes a ragdoll go limp and recover, bursts a particle emitter, retargets and shakes the follow camera, mounts and dismounts a rider, with tests; script-api.md regenerated.
+- [x] **SCR-46** `P1` NET-22h part 1: ctx.leaderboards facade (Kotlin, Lua, TS)
+  - Do: leaderboard half of slice 22h of docs/design/NET-22.md §9 (approved 2026-12-17).
+  - Done when: scripts submit and read top/around-me in each language with tests over a fake client; script-api.md regenerated.
+  - Deps: NET-24
+- [x] **SCR-47** `P2` NET-22h part 2: ctx.net facade and replicated component fields
+  - Do: net half of slice 22h of docs/design/NET-22.md §9 (approved 2026-12-17).
+  - Done when: a script hosts, joins, shares state and reads per-player input in each language over the harness; script-api.md regenerated.
+  - Also (NET-29): map ctx.net.findGames/joinGame/invite to NetSession.games.find/join/invite, document the net.inviteAccepted {id, joined} event, and at game start call session.games.joinLobby(id) when PlatformLaunch.connectLobby(args) returns an id (invite launches).
+  - Deps: NET-25, NET-27, NET-28
+- [x] **SCR-49** `P2` ctx.game.paused (get/set) and the pauseRequested event for scripts
+  - Do: GUI-44 Q3 (human approved 2026-12-17): ctx.game.paused get/set over Engine.setPaused, and pauseRequested (key/back/background) via ctx.hooks.on, in Kotlin, Lua and TypeScript; script-api.md regenerated.
+  - Done when: a script test pauses and resumes the game on pauseRequested in each language.
+  - Deps: GUI-44
+- [x] **SCR-50** `P2` GPL-100 and REN-123 fixes on SCR-44 (mount hook, particle burst)
+  - Do: (1) MountSystem leaves the request to the skate controller only when SkateIntentSystem will run readIntent (skate enabled, PlayerController enabled, input, ground, body); otherwise an AI or cutscene skater's mount() returns true, does nothing and fires later: test through the systems. (2) mount()/dismount() return false when !rider.enabled. (3) set rider.mounted only after the board is found. (4,5) document the same-frame player press and the request lost while swimming.
+  - Done when: the new systems test passes and the docs mention both cases.
+  - Also (REN-123, particle burst): (1) ParticleRuntime.reset() sets random = Random.Default, with a test that two Play runs give the same burst (fixed seed and seed 0); (2) ParticleSystem.update resets when runtime.pendingBurst > 0 too; rewrite Particles_AStoppedEmittersBurstIsDropped_WhenPlayEnds through the system with the scene stopped; optionally isFinished requires pendingBurst == 0.
+  - Deps: GPL-100
+- [x] **SCR-51** `P2` ScriptRigidBody gravityScale and useCCD; ScriptEntity.children
+  - Do: (CB-3) scripts can set gravityScale and useCCD on a spawned body, and list an entity's children, in Kotlin, Lua and TS; regenerate script-api.md.
+  - Done when: script tests set both fields on a spawned body and list children in each language.
+- [x] **SCR-52** `P2` ProjectModuleHost plays on several engines at once (client engines of scene.run --clients)
+  - Do: (CLI-34) startPlay replaces the single playEngine; let the host keep one play per engine so the game module's systems and hooks also run on the client engines of scene.run --clients.
+  - Done when: a scene.run --clients 2 test shows a game-module hook firing on host and both clients.
+  - Deps: CLI-34
+- [x] **SCR-53** `P2` Scripts set button labels (ScriptUiButton labelKey/labelArgs) in Kotlin, Lua, TypeScript
+  - Do: (GUI-46, on agents/gameui until merged) interface ScriptUiButton { var labelKey: String; var labelArgs: List<String> } in ScriptApi.kt; UiButtonFacade(b: UIButtonComponent) like UiTextFacade in ScriptBindings.kt, setters call b.setLabel(key, b.labelArgs) / b.setLabel(b.labelKey, args); getComponent(ScriptUiButton::class), 'UiButton' in LuaScriptHost and TypeScriptHost; ApiIndex entries; script-api.md regenerated.
+  - Done when: a script test in each language sets a button's labelArgs = listOf('@items.sword') and the label renders the localized arg.
+  - Also (CLI-41): docs/scripting-api.md line 90 spawns 'Prefabs/Snowball.prefab'; prefab paths resolve from the project folder, so check it should read 'Assets/Prefabs/Snowball.prefab' and fix it.
+  - Also (NET-33): drop docs/testing/SCR-47.md line 80 ('the engine's session does not use the online service for codes yet'): NET-33 wired OnlineJoinCodes into Engine.newNetSession.
+  - Deps: GUI-46
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -2619,6 +2689,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice 22b of docs/design/NET-22.md §9 (approved 2026-12-17).
   - Done when: spike result recorded; codes work on Steam builds or the fallback is implemented.
   - Deps: NET-25, NET-26
+- [x] **NET-30** `P3` Steam leaderboards as an optional ctx.leaderboards backend
+  - Do: (human 2026-12-17: keep Steam boards as an option if possible, lower priority) a project setting selects Steam leaderboards instead of the service; its Steam players have a separate board.
+  - Done when: the setting switches backends with tests over a fake Steam service.
+  - Deps: NET-24
+- [x] **NET-31** `P3` docs/online-service.md: give the skate online sync-boards command
+  - Do: (CLI-33) 'Declaring games and boards' says sync-boards 'will' exist and points to curl; document skate online sync-boards (admin token from SKATE_ONLINE_ADMIN_TOKEN).
+  - Done when: the doc shows the command and no curl workaround.
+  - Deps: CLI-33
+- [x] **NET-32** `P2` docs/online-service.md: sync-boards with no boards creates the game (CLI-42)
+  - Do: in the sync-boards section, drop 'when it declares no board' from the failure list and add: 'A project that declares no boards (join codes only) still runs online.syncBoards / skate online sync-boards: with no boards to send, it only creates the game id on the service (PUT /v1/admin/games/<id>), so no admin curl is needed. The result's synced list is empty.'
+  - Done when: the doc names the board-less case and no longer lists it as a failure.
+  - Deps: CLI-42
+- [x] **NET-33** `P2` JoinCodeService factory over Online for Engine.newNetSession (join codes without Steam)
+  - Do: (SCR-47) a JoinCodeService factory built from the project's Online settings (install token, HTTP client, coroutine scope) that Engine.newNetSession uses, so hosting with visibility='code' works without Steam lobbies (NET-22 join-code path).
+  - Done when: a test hosts with visibility code over the fake service and a second session joins by code.
+  - Deps: SCR-47
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -3387,6 +3473,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: EDT-195.md 195b: viewport toggle, other elements of the selected element's canvas drawn dimmed; docs line on starting hidden messages with visible = false.
   - Done when: tests cover the three modes; a capture shows the HUD hidden in edit mode.
   - Deps: EDT-209
+- [x] **EDT-208** `P2` GUI-38e: viewport aspect preview dropdown and safe-area simulation
+  - Do: docs/design/GUI-38.md §4: viewport toolbar aspect presets (Free, 16:9, 16:10, 21:9, 32:9, 4:3, 9:16, 9:19.5) + 'Simulate safe area'; framebuffer = largest centred rect with bars; UiViewportPick, UiRectGizmo and Play input use the image rect; persisted in editor layout; project FIXED aspect is the default; CLI/MCP viewport.setAspectPreview (rule 15).
+  - Done when: image-rect layout math test and op test pass; headless captures render at 9:19.5 and 32:9.
+  - Deps: TLG-141
+- [x] **EDT-212** `P2` EDT-195c: Play mode is obvious (viewport frame, panel header tint)
+  - Do: EDT-195.md 195c minus the Runtime group (human, 2026-12-17: engine-made screens are a bug, fixed by GUI-44): coloured viewport frame and hierarchy/inspector header tint with 'Playing: changes are lost on Stop' while playing.
+  - Done when: a Play capture shows the frame and tint; strings in en and fr.
+  - Deps: EDT-209
+- [x] **EDT-214** `P2` EDT-195e: placement tools (repeat offset, Array, Drop to surface, Align along path)
+  - Do: EDT-195.md 195e; each a single Command; expose through the shared operation code.
+  - Done when: tests cover each tool and undo; a capture shows an array of gates dropped on a slope.
+  - Deps: EDT-209
+- [x] **EDT-230** `P1` Project Settings lists the pause-menu Display entry
+  - Do: (GUI-48, agents/gameui) in PauseMenuOptionsPanel.ENTRY_LABEL_KEYS add PauseMenu.DISPLAY -> 'settings.project.game.pause_entries.display' between Language and Volume; editor strings EN 'Display (fullscreen / windowed)', FR 'Affichage (plein écran / fenêtré)'. Merge agents/gameui first (git merge <its head>) or the enum is missing.
+  - Done when: SetPauseMenuEntryShownCommandTest.panel_ListsEveryHideableEntry green with GUI-48 merged.
+  - Deps: GUI-48
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -3950,6 +4052,31 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-147** `P1` skate-gamedev's SKATE_DIST points at dist/qa instead of the master dist (dist/skate)
   - Do: (CB-3) the gamedev pane got SKATE_DIST=.../dist/qa (head 73a9f82b2), not dist/skate, which the lead rebuilds from master (herd.sh ~296-330 picks basename of the repo the herd was started from). Always use the main checkout's dist; warn when the dist's head is behind master.
   - Done when: herd-setup.test.sh covers starting the herd from a worktree and still exporting the main checkout's dist.
+- [x] **TLG-125** `P2` TLG-106 A13: shrink the ratchet allow list to the editor-bound engine tests
+  - Do: slice A13 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): allow list holds only the ~57 engine tests that need editor or templates.
+  - Done when: ratchet guard green with the shrunk list.
+  - Deps: TLG-116, TLG-117, TLG-118, TLG-119, TLG-120, TLG-121, TLG-122, TLG-123, TLG-124
+- [x] **TLG-142** `P2` skate-ux-reviewer agent (read-only) with the nielsen-usability-heuristics skill
+  - Do: EDT-195.md §5 (human approved 2026-12-17): agent file (read-only on code, writes docs/audit/ux/<window>.md, reports candidate EDT tasks to the lead), herd.sh entry. The skill install (dembrandt/dembrandt-skills@nielsen-usability-heuristics) waits until the lead has read its full content; send NEEDS LEAD with its path.
+  - Done when: herd.sh starts the agent; a dry run reviews one window from run-lane screenshots.
+  - Lead read skills/nielsen-usability-heuristics/SKILL.md (226 lines, MIT, markdown only, no scripts) at dembrandt/dembrandt-skills@28a409aedbcc02eb0aed4931d4bee0004fd3560d on 2026-12-18: approved. Install exactly that commit's file (not dist/, which differs), no NEEDS LEAD needed.
+  - Deps: EDT-209
+- [x] **TLG-144** `P2` Full android device runs run alone (like full) or get a longer limit
+  - Do: (AND-35) a full device run (no --tests) took over 2400 s under host load today (earlier 447–1075 s) and frame-wait tests failed; schedule full device runs alone in the builder like full, or raise their limit; log the last test running when the limit hits so a hang can be told from slowness.
+  - Done when: builder.test.sh covers the scheduling/limit; a full device run on a busy host completes.
+  - Also (AND-30): build.sh android device --scenario <file> pushes the file (and any .jsonl it names) to /data/local/tmp/skate-scenario/, runs --tests com.pafoid.skate.android.DeviceScenarioTest with -Pandroid.testInstrumentationRunnerArguments.scenario=<device path>, and copies logcat lines with [device-scenario] into the job result.
+- [x] **TLG-146** `P3` GameMain.presentFrame moves to a callable function for LetterboxPresentGpuTest
+  - Do: (REN-122) move presentFrame(window, view, bars) out of GameMain into a function the GPU test can call (e.g. on GameView), and switch LetterboxPresentGpuTest from its copy to the real code.
+  - Done when: LetterboxPresentGpuTest calls the production present and passes.
+  - Deps: REN-122
+- [x] **TLG-148** `P2` TLG-106 A14: move the 117 root engine tests that don't need the editor, shrink the allow list to 57
+  - Do: per the A13 finding in docs/design/TLG-106.md (fb022bcfb): move the 117 editor-independent root engine tests into engine-runtime/engine-desktop with tools/herdr/skate-move.py (TLG-115 template c2a609063: detekt baseline entries and root-engine-tests.txt lines move with them), in commits of at most 50 files, then shrink the allow list to the 57 editor-bound tests.
+  - Done when: the allow list holds only editor-bound tests, the ratchet is green and test totals are unchanged.
+  - Deps: TLG-125
+- [x] **TLG-149** `P1` GameMain registers the Fullscreen game option (pause-menu Display row)
+  - Do: (GUI-48) in GameMain register FullscreenOption.option(project.fullscreen, { fullscreenSwitch.enabled }, fullscreenSwitch::set) into the engine's GameOptions; add GameFullscreen.set(enabled) (apply and save); skip it when automation forces a window. Merge agents/gameui (GUI-48, FullscreenOption.kt) into your branch first.
+  - Done when: a launcher test shows the Display option present in an exported-game run, absent with automation --width, and toggling it saves engine.fullscreen.
+  - Deps: INP-38
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -4445,6 +4572,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GUI-38.md slice d: AndroidPlatformHost.safeArea reaches UiScreenSize.safe (from GUI-38).
   - Done when: a host unit test shows the insets reach the UI screen source.
   - Deps: GUI-38
+- [x] **AND-36** `P2` Android honours the project's FIXED aspect (letterbox bars)
+  - Do: (REN-121) EngineGame passes project.display to GameLoop and overrides Target.present(window, view): bar-colour clear, then blit into the view, as desktop GameMain does (TLG-141 on agents/tooling).
+  - Done when: an Android test shows the letterbox rect and bar clear for a FIXED 16:9 project.
+  - Also (TLG-144): docs/android.md 'Device scenario runs (AND-30)': replace the 'is the builder's part (TLG)' sentence with the usage line for build.sh android device --scenario <file>.
+  - Deps: TLG-141
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
@@ -4576,6 +4708,25 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: op test sets both.
   - Also (NET-28): netActions in project.setNetConfig.
   - Deps: NET-27
+- [x] **CLI-33** `P1` Operations for NET-22f: project.setOnlineSettings, skate online sync-boards
+  - Do: slice 22f CLI part of docs/design/NET-22.md §9 (approved 2026-12-17) (rule 15 parity, generated MCP tools).
+  - Done when: both work from CLI and MCP with tests; CliMcpParityGuardTest green.
+  - Also (NET-30): project.setOnlineSettings takes leaderboardBackend ('service' / 'steam').
+  - Deps: NET-24, ECS-62
+- [x] **CLI-34** `P2` NET-22i: NetTestHarness behind scene.run --clients N
+  - Do: slice 22i of docs/design/NET-22.md §9 (approved 2026-12-17).
+  - Done when: scene.run --clients 2 runs host + 2 clients headless with PASS lines; tests.
+  - Deps: NET-25, NET-27
+- [x] **CLI-41** `P2` CB-3 gaps: prefab creation op, scenario tracks for later-loaded scenes
+  - Do: (CB-3) (1) an operation that creates a project prefab (scene.saveAs --path Assets/Prefabs/X.prefab writes X.prefab.scene, so ctx.scene.spawn('Prefabs/...') is unusable); (2) a scenario track for an entity of a scene loaded during the run fails at once (Scenarios/title-start with track:[Player]): resolve tracks when the scene loads.
+  - Done when: op test creates a prefab that ctx.scene.spawn loads; a scenario tracks an entity in a scene loaded mid-run.
+- [x] **CLI-42** `P3` online.syncBoards creates the game when the project declares no boards
+  - Do: (NET-31) a project with a service URL and game id but no boards (join codes only) makes online.syncBoards create the game on the service (PUT /v1/admin/games/<id>) instead of failing, so that case needs no admin curl; docs/online-service.md updated.
+  - Done when: an op test against a fake service creates a board-less game; doc names the case.
+  - Deps: CLI-33
+- [x] **CLI-44** `P1` project.setDisplay operation (fullscreen, vsync) and kit docs for shipping fullscreen
+  - Do: (CB-5) no operation sets the project's fullscreen or vsync (editor-only via ProjectEvents.SetFullscreenRequested); add project.setDisplay --fullscreen/--vsync through the shared operation code (CLI/MCP parity), and name it in the kit skills skate-project/skate-ship and docs/cli.md.
+  - Done when: op test toggles fullscreen and vsync and round-trips the .skateproject; skate ops --grep fullscreen finds it; AiKitSyncTest green.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -4673,6 +4824,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-28** `P3` Kit physics: runner friction on non-terrain ground is the collider's body friction
   - Do: (CB-3) the skate-physics kit skill says that on non-terrain ground runner friction comes from the collider's body friction (0.15 stops a sled on a 4° slope).
   - Done when: kit golden copy updated.
+- [x] **SMP-25** `P2` GUI-38f: Feature Showcase 'Screen ratios' station
+  - Do: docs/design/GUI-38.md §5: corner HUD on a useSafeArea canvas with maxAspect 21/9, centred panel on an EXPAND canvas, FIT camera framing a marked board; sign tells the tester to cycle the viewport presets; docs/testing/GUI-38.md.
+  - Done when: a headless showcase load test asserts the station's corners stay inside the root rect at 9:19.5 and 32:9.
+  - Deps: GUI-38, ECS-60, TLG-141, EDT-208
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
