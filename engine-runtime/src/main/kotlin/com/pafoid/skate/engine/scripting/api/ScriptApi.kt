@@ -10,6 +10,18 @@ interface Script {
     fun onFixedUpdate(ctx: ScriptContext, dt: Float) {}
     fun onDestroy(ctx: ScriptContext) {}
 
+    /** The script's entity started touching another body ([ScriptPhysicsEvents.COLLISION]). */
+    fun onCollisionEnter(ctx: ScriptContext, collision: ScriptCollision) {}
+
+    /** The script's entity stopped touching [other] ([ScriptPhysicsEvents.COLLISION_ENDED]). */
+    fun onCollisionExit(ctx: ScriptContext, other: ScriptEntity) {}
+
+    /** The script's entity entered the trigger [other], or [other] entered the script's trigger. */
+    fun onTriggerEnter(ctx: ScriptContext, other: ScriptEntity) {}
+
+    /** The script's entity left the trigger [other], or [other] left the script's trigger. */
+    fun onTriggerExit(ctx: ScriptContext, other: ScriptEntity) {}
+
     /** Project scripts only (`Code/`): registers components, systems, presets and options when the project loads. */
     fun onRegister(hooks: ScriptHooks) {}
 }
@@ -105,6 +117,29 @@ interface ScriptEntity {
      * change the component and must keep each field's type. Null when the entity has no such component.
      */
     fun data(type: String): MutableMap<String, Any?>? = null
+
+    /**
+     * False disables the entity: systems skip it (its own scripts get `onDestroy`, and `onCreate` again once it is
+     * active) and neither it nor its children are drawn. Children keep their own flag.
+     */
+    var active: Boolean
+        get() = true
+        set(value) = Unit
+
+    /** False hides the entity and its children; it keeps running (scripts, physics). */
+    var visible: Boolean
+        get() = true
+        set(value) = Unit
+
+    /** The entity this one hangs under; null at the top of the scene. */
+    val parent: ScriptEntity? get() = null
+
+    /**
+     * Moves this entity under [parent] (null: the top of the scene) at once, keeping where it is in the world unless
+     * [keepWorldPosition] is false (then its position, rotation and scale become relative to [parent]). False, and
+     * nothing moves, when [parent] is this entity or one of its children, or either is not in the running scene.
+     */
+    fun setParent(parent: ScriptEntity?, keepWorldPosition: Boolean = true): Boolean = false
 }
 
 inline fun <reified T : Any> ScriptEntity.getComponent(): T? = getComponent(T::class)
@@ -199,6 +234,24 @@ interface ScriptScene {
      * restarting is unavailable.
      */
     fun restart(): Boolean = false
+
+    /**
+     * Creates [prefab] in the running scene at once and returns it: a project prefab by asset path
+     * (`Prefabs/Snowball.prefab`) or an engine prefab by id (`crate`, `barrel`, `bench`, `point_light`...). It is placed
+     * at the world [position] (the prefab's own when null), under [parent] (the top of the scene when null); its
+     * scripts start on the next frame. Null, with a warning in the console, when the prefab cannot be created, the
+     * position is NaN or infinite, or [parent] is not in the running scene.
+     */
+    fun spawn(prefab: String, position: Vector3f? = null, parent: ScriptEntity? = null): ScriptEntity? = null
+
+    /**
+     * Creates a primitive as the editor's Create menu does: [shape] `cube` (1 m), `sphere` (1 m across), `cylinder`
+     * (1 m across, 2 m tall) or `plane` (10 m × 10 m), with a mesh, a fitting collider and a [body] `static` (default),
+     * `dynamic` or `none`. Placed like [spawn]; null, with a warning, for an unknown shape or body.
+     */
+    fun spawnPrimitive(
+        shape: String, position: Vector3f? = null, parent: ScriptEntity? = null, body: String = "static",
+    ): ScriptEntity? = null
 }
 
 /**
@@ -329,7 +382,25 @@ interface ScriptUiText {
     var visible: Boolean
 }
 
-interface ScriptInput {
+/**
+ * Facade of any UI element or canvas (name "UiElement"): a panel, a button, a text. Hiding a panel hides and
+ * disables everything below it; a hidden widget loses the focus.
+ */
+interface ScriptUiElement {
+    /** Whether the element and its children are shown; on a canvas, the whole canvas. */
+    var visible: Boolean
+
+    /** When false, the element and its children ignore clicks and focus, and buttons use their disabled color. */
+    var interactable: Boolean
+
+    /** True while this button, slider or list has the keyboard/gamepad focus. */
+    val focused: Boolean
+
+    /** Gives this button, slider or list the keyboard/gamepad focus at the next UI update where it is shown. */
+    fun focus()
+}
+
+interface ScriptInput : ScriptLocalPlayers {
     fun isKeyDown(key: Int): Boolean
     fun isKeyPressed(key: Int): Boolean
     fun isKeyReleased(key: Int): Boolean
@@ -363,6 +434,32 @@ interface ScriptInput {
 
     /** Pops a context pushed by this script; false when the handle is unknown or already popped. */
     fun popContext(handle: Int): Boolean = false
+}
+
+/** Local multiplayer, one gamepad per player; members of [ScriptInput] (`ctx.input.player(1)`). */
+interface ScriptLocalPlayers {
+    /**
+     * Local player [index]'s input (0-based: player 0 = first gamepad, player 1 = second): the same action reads, from
+     * that player's gamepad only. The keyboard and mouse belong to no player, so its key and mouse reads are always
+     * false. Contexts it pushes are this script's, on the shared stack. Throws for an index outside 0..3; inert (never
+     * connected, everything 0) where local players are unsupported.
+     */
+    fun player(index: Int): ScriptInput = InertPlayerInput
+
+    /** Local players whose gamepad is connected. */
+    val playerCount: Int get() = 0
+
+    /** For a [player] view, true while that player's gamepad is connected; the single-player input always is. */
+    val isConnected: Boolean get() = true
+}
+
+private object InertPlayerInput : ScriptInput {
+    override fun isKeyDown(key: Int) = false
+    override fun isKeyPressed(key: Int) = false
+    override fun isKeyReleased(key: Int) = false
+    override fun isMouseButtonDown(button: Int) = false
+    override fun action(name: String) = 0f
+    override val isConnected: Boolean get() = false
 }
 
 interface ScriptPhysics {
@@ -586,19 +683,29 @@ interface ScriptLog {
  * ```
  * onCreate { ctx -> ctx.log.info("hello") }
  * onUpdate { ctx, dt -> ctx.entity.transform.position.x += dt }
+ * onCollisionEnter { ctx, hit -> ctx.log.info("hit ${'$'}{hit.other.name} with ${'$'}{hit.impulse}") }
  * ```
  */
+@Suppress("TooManyFunctions") // A registration function and an override per lifecycle callback of Script.
 abstract class SkateScript : Script {
     private var create: ((ScriptContext) -> Unit)? = null
     private var update: ((ScriptContext, Float) -> Unit)? = null
     private var fixedUpdate: ((ScriptContext, Float) -> Unit)? = null
     private var destroy: ((ScriptContext) -> Unit)? = null
+    private var collisionEnter: ((ScriptContext, ScriptCollision) -> Unit)? = null
+    private var collisionExit: ((ScriptContext, ScriptEntity) -> Unit)? = null
+    private var triggerEnter: ((ScriptContext, ScriptEntity) -> Unit)? = null
+    private var triggerExit: ((ScriptContext, ScriptEntity) -> Unit)? = null
     private var register: ((ScriptHooks) -> Unit)? = null
 
     fun onCreate(block: (ScriptContext) -> Unit) { create = block }
     fun onUpdate(block: (ScriptContext, Float) -> Unit) { update = block }
     fun onFixedUpdate(block: (ScriptContext, Float) -> Unit) { fixedUpdate = block }
     fun onDestroy(block: (ScriptContext) -> Unit) { destroy = block }
+    fun onCollisionEnter(block: (ScriptContext, ScriptCollision) -> Unit) { collisionEnter = block }
+    fun onCollisionExit(block: (ScriptContext, ScriptEntity) -> Unit) { collisionExit = block }
+    fun onTriggerEnter(block: (ScriptContext, ScriptEntity) -> Unit) { triggerEnter = block }
+    fun onTriggerExit(block: (ScriptContext, ScriptEntity) -> Unit) { triggerExit = block }
 
     /** Project scripts (the `.kts` files in `Code/`): registers hooks when the project loads. */
     fun onRegister(block: (ScriptHooks) -> Unit) { register = block }
@@ -607,5 +714,11 @@ abstract class SkateScript : Script {
     override fun onUpdate(ctx: ScriptContext, dt: Float) { update?.invoke(ctx, dt) }
     override fun onFixedUpdate(ctx: ScriptContext, dt: Float) { fixedUpdate?.invoke(ctx, dt) }
     override fun onDestroy(ctx: ScriptContext) { destroy?.invoke(ctx) }
+    override fun onCollisionEnter(ctx: ScriptContext, collision: ScriptCollision) {
+        collisionEnter?.invoke(ctx, collision)
+    }
+    override fun onCollisionExit(ctx: ScriptContext, other: ScriptEntity) { collisionExit?.invoke(ctx, other) }
+    override fun onTriggerEnter(ctx: ScriptContext, other: ScriptEntity) { triggerEnter?.invoke(ctx, other) }
+    override fun onTriggerExit(ctx: ScriptContext, other: ScriptEntity) { triggerExit?.invoke(ctx, other) }
     override fun onRegister(hooks: ScriptHooks) { register?.invoke(hooks) }
 }

@@ -77,6 +77,26 @@ class InputOperationsTest {
         }
     }
 
+    @Test
+    fun EditProjectActions_DryRunWritesNothing_SoTheRealRunStillChangesIt() {
+        // a dry run wrote the actions asset, so the real batch printed {"changed":false}.
+        val project = showcase()
+        val set = FeatureShowcase.inputActions().withAction(ProjectAction(DASH, name = "Dash"))
+        val batch = File(dir, "actions.jsonl").apply {
+            val actions = set.toJson().lines().joinToString(" ")
+            writeText("""{"op": "input.editProjectActions", "args": {"actions": $actions}}""" + "\n")
+        }
+        assertEquals(0, runner.batch(project, batch, dryRun = true), err.joinToString())
+        reopened(project) { input ->
+            assertEquals(null, input.projectActions.current.action(DASH), "the dry run left the asset as it was")
+        }
+
+        out.clear()
+        assertEquals(0, runner.batch(project, batch, dryRun = false), err.joinToString())
+        assertEquals("""{"changed":true}""", out.first())
+        reopened(project) { input -> assertNotNull(input.projectActions.current.action(DASH)) }
+    }
+
     private companion object {
         const val F9 = 298
         const val DASH = "tools.dash"

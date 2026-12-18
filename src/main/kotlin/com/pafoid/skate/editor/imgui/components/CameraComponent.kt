@@ -22,4 +22,9 @@ fun CameraComponent.imgui(engine: Engine) {
         isDefault = !isDefault
     }
 
+    // The aspect fields (fovAxis, referenceAspect, orthoSize) and anything added later: the shared rows.
+    reflectedImgui(engine, skip = DRAWN_ABOVE)
+
 }
+
+private val DRAWN_ABOVE = setOf("fov", "nearPlane", "farPlane", "zoom", "isOrthographic", "isDefault")

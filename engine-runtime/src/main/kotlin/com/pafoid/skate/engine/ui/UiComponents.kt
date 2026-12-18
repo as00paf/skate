@@ -28,9 +28,28 @@ class UICanvasComponent(
     /** A modal canvas takes all navigation input and traps focus. */
     var modal: Boolean = false,
 ) : Component() {
+    /** How a screen of another ratio than the reference is fitted. Canvases the editor creates use EXPAND. */
+    var screenMatch: UiScreenMatch = UiScreenMatch.BLEND
+
+    /** Keeps the root inside the display's safe area (clear of notches and system bars). */
+    var useSafeArea: Boolean = true
+
+    /** Narrowest root ratio (width / height); a taller screen centres a shorter root. 0 = no bound. */
+    @Range(min = 0.0)
+    var minAspect: Float = 0f
+
+    /** Widest root ratio (width / height), e.g. 2.33 keeps a HUD inside 21:9 on a 32:9 screen. 0 = no bound. */
+    @Range(min = 0.0)
+    var maxAspect: Float = 0f
+
     @Transient @JvmTransient var scale: Float = 1f
+
+    /** The whole screen in canvas units. */
     @Transient @JvmTransient var width: Float = 0f
     @Transient @JvmTransient var height: Float = 0f
+
+    /** Where the root is laid out, in canvas units: the screen minus the safe area, bounded by the aspect limits. */
+    @Transient @JvmTransient var rootRect: UiRectF = UiRectF(0f, 0f, 0f, 0f)
     /** Invoked when the cancel action fires while this canvas is the top input target. */
     @Transient @JvmTransient var onCancel: (() -> Unit)? = null
 }
@@ -50,11 +69,23 @@ class UIElementComponent(
     var opacity: Float = 1f,
     var zOrder: Int = 0,
 ) : Component() {
+    /**
+     * A button, slider or list that takes the keyboard/gamepad focus each time it shows: when the scene starts, or
+     * when its panel or canvas is shown. So a menu opens focused and `ui.confirm` alone activates it.
+     */
+    var initialFocus: Boolean = false
+
     /** Resolved rect in canvas units; written by the layout system. */
     @Transient @JvmTransient var rect: UiRectF = UiRectF(0f, 0f, 0f, 0f)
 
     /** Set by the input system. */
     @Transient @JvmTransient var focused: Boolean = false
+
+    /** Set by [requestFocus]; the input system gives this widget the focus the next frame it shows, then clears it. */
+    @Transient @JvmTransient var focusRequested: Boolean = false
+
+    /** Gives this button, slider or list the keyboard/gamepad focus at the next UI update where it is shown. */
+    fun requestFocus() { focusRequested = true }
 
     fun anchors(minX: Float, minY: Float, maxX: Float, maxY: Float) = apply {
         anchorMinX = minX; anchorMinY = minY; anchorMaxX = maxX; anchorMaxY = maxY

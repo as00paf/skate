@@ -1,8 +1,8 @@
 id: SCR-44
 title: Script facades: ragdoll go-limp, particle play/burst, follow camera target/shake, mount/dismount
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: 
 note: 
 created: 2026-12-17

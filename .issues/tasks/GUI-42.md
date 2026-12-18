@@ -1,8 +1,8 @@
 id: GUI-42
 title: Game UI text-input widget
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-gameui
 deps: 
 note: 
 created: 2026-12-17

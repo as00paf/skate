@@ -90,7 +90,7 @@ class GizmoSystem(
     private fun iconSizeAt(position: org.joml.Vector3f): Float {
         val cam = editorCamera.camera
         val depth = EditorVisuals.viewDepth(editorCamera.transform.translation, viewBasis.forward, position, cam.nearPlane)
-        return GizmoMath.gizmoSize(cam.isOrthographic, depth, cam.fov, cam.zoom, cam.viewportHeight, ICON_SCREEN_FRACTION)
+        return GizmoMath.gizmoSize(cam, depth, ICON_SCREEN_FRACTION)
     }
 
     val measureGizmo by lazy { MeasureTool(engine, undoRedoManager, debugRenderer, settingsManager) }

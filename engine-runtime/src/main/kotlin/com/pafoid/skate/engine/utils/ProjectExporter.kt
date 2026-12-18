@@ -148,6 +148,9 @@ enum class ExportWarning(val key: String) {
     /** Args: the icon file; the exe keeps the default icon. */
     EXE_ICON_UNREADABLE("lbl.export.warning.exe_icon_unreadable"),
 
+    /** On every built exe until exports are signed: Smart App Control blocks unsigned exes. No args. */
+    EXE_UNSIGNED("lbl.export.warning.exe_unsigned"),
+
     /** Args: the template APK, which has no named launcher icons; the APK keeps the template's icon. */
     ANDROID_ICON_NOT_APPLIED("lbl.export.warning.android_icon_not_applied"),
 }
@@ -236,6 +239,7 @@ class ProjectExporter(
                     is LauncherResult.Failed -> return fail(ExportFailure.LAUNCHER_FAILED, ExportDetail.LAUNCHER_FAILED, listOf(built.log))
                 }
             }
+            if (launcherFile?.extension == "exe") notices += notice(ExportWarning.EXE_UNSIGNED)
             if (embed) removeLoosePack(outputDir, packDir, debug)
             if (launcherFile?.name != UNIX_LAUNCHER) removeStaleSingleJar(project, outputDir, launcherFile)
             val manifest = assetsPacker.lastManifest
@@ -333,8 +337,8 @@ class ProjectExporter(
         if (debug) File(packDir, AssetsPacker.REPORT_FILE).takeIf { it.isFile }?.copyTo(File(outputDir, AssetsPacker.REPORT_FILE), overwrite = true)
     }
 
-    private fun notice(warning: ExportWarning, arg: String) = ExportNotice(warning, listOf(arg)).also {
-        logger.logEngine("Export warning $warning: $arg", LogLevel.WARN)
+    private fun notice(warning: ExportWarning, vararg args: String) = ExportNotice(warning, args.toList()).also {
+        logger.logEngine("Export warning $warning: ${args.joinToString()}", LogLevel.WARN)
     }
 
     fun estimate(project: Project, options: ExportOptions = ExportOptions()): PackEstimate =

@@ -47,7 +47,7 @@ class DebugPass(
         bindTarget()
         // Pixel size drives the grid's grazing-angle depth pull
         val camera = cameraManager.camera
-        val pixelAngle = GroundDepthPull.pixelAngle(Math.toRadians(camera.fov.toDouble()).toFloat() * camera.zoom, targetHeight())
+        val pixelAngle = GroundDepthPull.pixelAngle(camera.verticalFovRadians, targetHeight())
         debugRenderer.pixelAngle = pixelAngle
         scene.getComponent<GridLines>()?.let { renderGrid(scene, it, pixelAngle) }
         debugRenderer.draw()

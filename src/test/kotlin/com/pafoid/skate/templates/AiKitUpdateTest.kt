@@ -80,6 +80,23 @@ class AiKitUpdateTest {
     }
 
     @Test
+    fun Update_WithTheSameEngineVersion_RewritesAnUntouchedFileWhoseContentChanged() {
+        // an engine rebuilt at the same version added script API types; the kit must follow its content.
+        AiKit.write(dir, "Demo", EmptyTemplate.ID)
+        val api = ".claude/skills/skate-scripting/references/script-api.md"
+        val stale = file(api).readText().replace("ScriptUiText", "ScriptOld")
+        file(api).writeText(stale)
+        val hashes = AiKitUpdater.readManifest(dir)!!.files.toMutableMap().apply { put(api, AiKit.sha256(stale)) }
+        oldManifest(BuildConfig.ENGINE_VERSION, EmptyTemplate.ID, hashes)
+
+        val report = AiKitUpdater.update(dir, "Demo")
+        assertEquals(listOf(api), report.written)
+        assertEquals(BuildConfig.ENGINE_VERSION, report.previousEngineVersion)
+        val text = file(api).readText()
+        assertTrue(listOf("ScriptUiText", "ScriptAudioSource", "ScriptMaterial").all { it in text })
+    }
+
+    @Test
     fun Update_WithForce_OverwritesChangedFiles() {
         AiKit.write(dir, "Demo", EmptyTemplate.ID)
         file("AGENTS.md").writeText("mine")
