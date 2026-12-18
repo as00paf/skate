@@ -105,9 +105,7 @@ private fun runGame(automation: GameAutomation?) {
     val fullscreenSwitch = GameFullscreen(settings, fullscreen, window.windowController::setFullscreen)
     engine.start(window.glfwWindow, window.device)
 
-    if (project.physicsFPS > 0) {
-        engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
-    }
+    if (project.physicsFPS > 0) engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
     GameStartup.installFrameRate(engine.gameOptions, frameLimiter, project, settings)
     GameStartup.installFullscreen(engine.gameOptions, project, fullscreenSwitch, automation?.config)
 
