@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[City] OSM City": {
+      "[City] Area/[City] OSM City": {
         "at": [
           138,
           0.02,
@@ -13,7 +13,7 @@
         ],
         "within": 0.05
       },
-      "[City] Outskirts": {
+      "[City] Area/[City] Outskirts": {
         "at": [
           138,
           -0.5,

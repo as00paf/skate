@@ -17,7 +17,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Online] Racer 1 (host)": {
+      "[Online] Area/[Online] Racer 1 (host)": {
         "min": [
           11.4,
           0.2,
@@ -29,7 +29,7 @@
           -20.1
         ]
       },
-      "[Online] Racer 2 (player 2 or pacer)": {
+      "[Online] Area/[Online] Racer 2 (player 2 or pacer)": {
         "min": [
           8.8,
           0.2,

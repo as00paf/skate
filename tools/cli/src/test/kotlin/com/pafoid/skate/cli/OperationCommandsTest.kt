@@ -93,7 +93,7 @@ class OperationCommandsTest {
                 """
                 # read the project
                 {"op": "project.info"}
-                {"op": "entity.get", "args": {"scene": "FeatureShowcase", "path": "[Physics] Box_0"}}
+                {"op": "entity.get", "args": {"scene": "FeatureShowcase", "path": "[Physics] Area/[Physics] Box_0"}}
 
                 {"op": "scene.entities", "args": {"scene": "Nope"}}
                 {"op": "scene.list"}

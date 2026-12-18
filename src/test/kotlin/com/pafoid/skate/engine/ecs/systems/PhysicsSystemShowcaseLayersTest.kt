@@ -34,7 +34,7 @@ class PhysicsSystemShowcaseLayersTest {
     private fun floorAndBall(): Scene {
         val showcase = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" })
         val floor = showcase.children.single { it.name == "Floor" }
-        val ball = showcase.children.single { it.name == BALL }
+        val ball = showcase.findFirstByName(BALL)!!
         ball.getComponent<RigidBody3D>()!!.collisionLayer = 0b10
         return Scene("Layers").apply {
             addComponent(ScenePhysicsComponent())

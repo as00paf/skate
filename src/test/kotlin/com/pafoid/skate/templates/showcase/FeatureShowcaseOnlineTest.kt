@@ -287,7 +287,7 @@ class FeatureShowcaseOnlineTest {
     @Test
     fun OnlinePanel_IsHiddenAtStart_AndStaysWhole_OnAPhone4By3And32By9() {
         val scene = loadScene()
-        val canvasGo = scene.children.single { it.name == FeatureShowcase.ONLINE_CANVAS }
+        val canvasGo = scene.demoObjects().single { it.name == FeatureShowcase.ONLINE_CANVAS }
         assertTrue(!canvasGo.getComponent<UICanvasComponent>()!!.visible, "hidden until the legend's Online button")
         val screens = listOf(
             UiScreenSize(1080, 2340, UiInsets(top = 44)), UiScreenSize(1440, 1080),

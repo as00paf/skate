@@ -204,10 +204,10 @@ open class FeatureShowcaseSmokeTest {
     /** `AudioSystem` splashes on `WaterEntered`. */
     private val watersEntered = mutableListOf<Pair<String, String>>()
 
-    private fun obj(name: String): GameObject = scene.children.singleOrNull { it.name == name }
-        ?: error("'$name' missing from the showcase: ${scene.children.map { it.name }}")
+    private fun obj(name: String): GameObject = scene.demoObjects().singleOrNull { it.name == name }
+        ?: error("'$name' missing from the showcase: ${scene.demoObjects().map { it.name }}")
 
-    private fun area(label: String) = scene.children.filter { it.name.startsWith("[$label] ") && it.name != "[$label] Area" }
+    private fun area(label: String) = scene.demoObjects().filter { it.name.startsWith("[$label] ") && it.name != "[$label] Pad" }
 
     // Demo objects are top-level, so local is world.
     private fun Transform.pos() = Vector3f(translation)
@@ -256,7 +256,7 @@ open class FeatureShowcaseSmokeTest {
         sceneManager.switchScene(scene)
         pinDestructionSeeds()
 
-        scene.children.forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
+        scene.demoObjects().forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
         // The editor reads models' CPU meshes from the open project; a loaded scene's absolute model paths resolve
         // through it.
         ModelCpuMeshes.source = CpuMeshSource.forRegistry(AssetRegistry(File(dir, "Smoke")))
@@ -272,7 +272,7 @@ open class FeatureShowcaseSmokeTest {
      * once. Fixed, name-based GUIDs make every break, and its piece count, the same on every run and machine.
      */
     private fun pinDestructionSeeds() {
-        scene.children.filter { it.getComponent<DestructibleComponent>() != null }.forEach { go ->
+        scene.demoObjects().filter { it.getComponent<DestructibleComponent>() != null }.forEach { go ->
             go.guid = java.util.UUID.nameUUIDFromBytes("showcase-smoke:${go.name}".toByteArray()).toString()
         }
     }
@@ -294,7 +294,7 @@ open class FeatureShowcaseSmokeTest {
     }
 
     private fun sample(frame: Int) {
-        scene.children.forEach { go ->
+        scene.demoObjects().forEach { go ->
             val t = go.getComponent<Transform>() ?: return@forEach
             if (go.getComponent<RigidBody3D>() != null) {
                 heights.getOrPut(go.name) { mutableListOf() }.add(t.pos().y)
@@ -527,7 +527,7 @@ open class FeatureShowcaseSmokeTest {
         repeat(30) { frame() }
 
         assertEquals(DestructionMode.REMOVE, fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_BARREL }.mode)
-        assertTrue(scene.children.none { it.name == FeatureShowcase.DESTRUCTION_BARREL }, "the barrel is gone")
+        assertTrue(scene.demoObjects().none { it.name == FeatureShowcase.DESTRUCTION_BARREL }, "the barrel is gone")
         val hits = damaged.drop(damagedBefore)
         val onStrong = hits.filter { it.target === strong }
         assertTrue(onStrong.isNotEmpty() && onStrong.all { it.type == "explosion" }, "the blast dents the strong crate: $hits")
@@ -555,8 +555,8 @@ open class FeatureShowcaseSmokeTest {
         }
         val statue = fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_STATUE }
         assertTrue(statue.pieces >= 4, "the statue is cut into at least 4 pieces: ${statue.pieces} (seed ${statue.seed})")
-        assertTrue(scene.children.any { it.name.startsWith(FeatureShowcase.DESTRUCTION_STATUE) && it.name.endsWith("(remains)") },
-            "the statue's base stays: ${scene.children.map { it.name }.filter { it.startsWith("[Destruction]") }}")
+        assertTrue(scene.demoObjects().any { it.name.startsWith(FeatureShowcase.DESTRUCTION_STATUE) && it.name.endsWith("(remains)") },
+            "the statue's base stays: ${scene.demoObjects().map { it.name }.filter { it.startsWith("[Destruction]") }}")
     }
 
     @Test
@@ -768,7 +768,7 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(label.getComponent<UIElementComponent>()!!.visible)
     }
 
-    private fun overlay() = scene.children.single {
+    private fun overlay() = scene.demoObjects().single {
         it.name == FeatureShowcase.OVERLAY_CANVAS && it.getComponent<UICanvasComponent>() != null &&
             !UiFactory.isScreen(it)
     }

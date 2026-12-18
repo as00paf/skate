@@ -68,6 +68,7 @@ import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.Collider3D
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
@@ -97,6 +98,7 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentMode
@@ -115,12 +117,14 @@ import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ShoreMask
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
+import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.VehicleAntiRollBar
@@ -202,6 +206,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.reflect.KClass
 
 /**
  * New features add an area here (GameEngine.md rule 8); see docs/samples.md for what to check in each. Objects are
@@ -1234,6 +1239,39 @@ object FeatureShowcase {
 
     fun focusButtonName(key: String) = "Focus_$key"
 
+    /** The group every object of [area] sits under (SMP-31): an empty at the origin. */
+    fun areaName(area: Area) = "[${area.label}] Area"
+
+    /** [area]'s floor pad, the first child of its [areaName] group. */
+    fun padName(area: Area) = "[${area.label}] Pad"
+
+    /**
+     * The engine drives these at the scene root only, so their objects stay out of the area groups: the systems that
+     * query them `topLevelOnly` (animated characters, input, character motion, ragdolls, vehicles, skaters, mount
+     * riders, IK, trails) and AudioSystem, which walks the root for emitters, reverb zones, water ambience and the
+     * listener. Mount targets stay too (MountSystem looks for them at the root). SMP-31 reported the gap to the lead.
+     */
+    val ROOT_ONLY_COMPONENTS: List<KClass<out Component>> = listOf(
+        Animator::class, InputStateComponent::class, MotionIntent::class, RagdollComponent::class,
+        VehicleComponent::class, PlayerController::class, FootIkComponent::class, IkSetup::class,
+        SkateStateComponent::class, MountRiderComponent::class, CharacterAnimationComponent::class,
+        TrailWriterComponent::class, AudioComponent::class, ReverbZone::class, WaterComponent::class,
+        AudioListener::class,
+    )
+
+    /** Prefixes of objects that belong to an area without its label: they stand on that area's pad. */
+    private val AREA_OF_PREFIX =
+        mapOf("Combat" to "Items", "Gameplay" to "Animation", "Camera" to "Animation", "Input" to "Audio")
+
+    /** The [Area.label] whose group holds a top-level object named [name], or null when it stays at the root. */
+    fun areaLabelOf(name: String): String? {
+        val end = name.indexOf(']')
+        if (!name.startsWith("[") || end < 1) return null
+        val prefix = name.substring(1, end)
+        val label = AREA_OF_PREFIX[prefix] ?: prefix
+        return label.takeIf { AREAS.any { it.label == label } }
+    }
+
     /**
      * The showcase spawns path references only ([PrefabsGenerator.referencesOnly]): it loads no asset, so it can run on
      * a worker; the scene loads its models, textures and clips when it opens. [prefabs]' `projectAssetsDir` needs its
@@ -1263,8 +1301,9 @@ object FeatureShowcase {
                 .addComponent(AudioListener())) // explicit listener: the audio follows this camera
             add(staticBox("Floor", Vector3f(FLOOR_CENTER), Vector3f(FLOOR_HALF), Vector4f(0.5f, 0.5f, 0.5f, 1f)))
             AREAS.forEach { area ->
-                add(mesh("[${area.label}] Area", EngineDefaults.Models.CUBE, Vector3f(area.center).add(0f, 0.01f, 0f),
-                    Vector3f(area.size.x, 0.01f, area.size.z), Material(baseColor = area.color), castShadow = false))
+                val pad = mesh(padName(area), EngineDefaults.Models.CUBE, Vector3f(area.center).add(0f, 0.01f, 0f),
+                    Vector3f(area.size.x, 0.01f, area.size.z), Material(baseColor = area.color), castShadow = false)
+                add(GameObject(areaName(area)).addComponent(Transform())).addChild(pad)
             }
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
@@ -1294,8 +1333,33 @@ object FeatureShowcase {
             add(GameObject(HUD_CONTROLLER).addComponent(ScriptComponent(assets + "Scripts/" + HUD_SCRIPT)))
             // Esc pauses, B opens the items area player's inventory, F at the chest its container screen.
             TemplateScreens.addTo(scene, SCREENS, prefix = "[UI] ")
+            groupByArea()
             return scene
         }
+
+        /**
+         * Moves each top-level `[Label] ...` object under its `[Label] Area` group (SMP-31), so Collapse All folds the
+         * hierarchy to one row per area. The groups sit at the origin with no rotation or scale, so a moved object's
+         * position stays its world position. [stayAtRoot] objects keep their place.
+         */
+        private fun groupByArea() {
+            val groups = AREAS.associate { it.label to scene.children.single { go -> go.name == areaName(it) } }
+            val mountTargets = mutableSetOf<String>()
+            fun collectMounts(go: GameObject) {
+                go.getComponent<MountRiderComponent>()?.mountTargetName
+                    ?.takeIf { it.isNotBlank() }?.let(mountTargets::add)
+                go.children.forEach(::collectMounts)
+            }
+            scene.children.forEach(::collectMounts)
+            scene.children.toList().forEach { go ->
+                if (go in groups.values || stayAtRoot(go, mountTargets)) return@forEach
+                val label = areaLabelOf(go.name) ?: return@forEach
+                groups[label]?.addChild(go)
+            }
+        }
+
+        private fun stayAtRoot(go: GameObject, mountTargets: Set<String>) =
+            go.name in mountTargets || go.components.any { c -> ROOT_ONLY_COMPONENTS.any { it.isInstance(c) } }
 
         private fun add(go: GameObject): GameObject = go.also { scene.addChild(it) }
 

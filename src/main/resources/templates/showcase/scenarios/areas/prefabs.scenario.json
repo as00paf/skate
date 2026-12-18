@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Prefabs] Instance": {
+      "[Prefabs] Area/[Prefabs] Instance": {
         "at": [
           -0.6,
           0.5,

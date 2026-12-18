@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Terrain] Ball": {
+      "[Terrain] Area/[Terrain] Ball": {
         "min": [
           2,
           0.8,
@@ -17,7 +17,7 @@
           -21
         ]
       },
-      "[Terrain] Hills": {
+      "[Terrain] Area/[Terrain] Hills": {
         "at": [
           6,
           0.03,
