@@ -1,6 +1,6 @@
 id: CLI-39
 title: project.setNetConfig gains maxOwnerSpeed and maxOwnerJump
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: NET-27
