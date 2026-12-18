@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiEvents
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 
 /** Reads the controller on every call: the Animator builds (and rebuilds) it after the script may have got the facade. */
 internal class AnimatorFacade(private val animator: Animator) : ScriptAnimator {
@@ -49,6 +50,8 @@ private class AnimationEventPayload(override val entity: ScriptEntity, override 
 
 private class UiClickPayload(override val entity: ScriptEntity) : ScriptUiClick
 
+private class UiTextSubmitPayload(override val entity: ScriptEntity, override val text: String) : ScriptUiTextSubmit
+
 private class UiFocusChangePayload(override val from: ScriptEntity?, override val to: ScriptEntity?) : ScriptUiFocusChange
 
 internal fun animationEventOf(event: AnimationEvent, env: ScriptFacadeEnv): Pair<String, Any> =
@@ -56,6 +59,9 @@ internal fun animationEventOf(event: AnimationEvent, env: ScriptFacadeEnv): Pair
 
 internal fun uiClickOf(button: GameObject, env: ScriptFacadeEnv): Pair<String, Any> =
     ScriptUiEvents.CLICKED to UiClickPayload(ScriptEntityImpl(button, env))
+
+internal fun uiTextSubmitOf(input: GameObject, text: String, env: ScriptFacadeEnv): Pair<String, Any> =
+    ScriptUiEvents.TEXT_SUBMITTED to UiTextSubmitPayload(ScriptEntityImpl(input, env), text)
 
 internal fun uiFocusChangeOf(from: GameObject?, to: GameObject?, env: ScriptFacadeEnv): Pair<String, Any> =
     ScriptUiEvents.FOCUS_CHANGED to UiFocusChangePayload(from?.let { ScriptEntityImpl(it, env) }, to?.let { ScriptEntityImpl(it, env) })

@@ -47,11 +47,36 @@ class UiInputFrame(
     val next: Boolean = false,
     val previous: Boolean = false,
     val scrollY: Float = 0f,
-)
+) {
+    /** Text typed this frame (Unicode, as the keyboard layout and IME produce it), for the focused text input. */
+    var typed: String = ""
+        private set
+
+    /** Backspace pressed or auto-repeated this frame: erases the focused text input's last character. */
+    var erase: Boolean = false
+        private set
+
+    /** True while the gamepad drives input: confirm on a text input then opens the on-screen keyboard. */
+    var gamepad: Boolean = false
+        private set
+
+    /** Sets the text-input part of this frame; returns the frame. */
+    fun withText(typed: String = this.typed, erase: Boolean = this.erase, gamepad: Boolean = this.gamepad) = apply {
+        this.typed = typed
+        this.erase = erase
+        this.gamepad = gamepad
+    }
+}
 
 fun interface UiInputSource {
     fun frame(dt: Float): UiInputFrame
+
+    /** Called on frames the UI does not read (the scene stopped), so typed text does not pile up meanwhile. */
+    fun idle() {}
 }
+
+/** GLFW key code of Backspace. */
+const val UI_KEY_BACKSPACE = 259
 
 /** Pointer sample in UI render-target pixels (top-left origin), and the left button. */
 data class UiPointer(val x: Float, val y: Float, val down: Boolean)
@@ -129,9 +154,14 @@ object UiActions {
 /**
  * [UiInputSource] over an [InputReader] using the `ui_*` actions of [UiActions].
  * [pointer] returns the pointer already in UI render-target pixels; by default the reader's mouse, unmapped.
+ * [typed] returns (and consumes) the text typed since the last call; [erase] is true when Backspace fired this
+ * frame (press or auto-repeat); [gamepad] is true while the gamepad is the active input scheme.
  */
 class ReaderUiInputSource(
     private val reader: InputReader,
+    private val typed: () -> String = { "" },
+    private val erase: () -> Boolean = { reader.wasKeyPressed(UI_KEY_BACKSPACE) },
+    private val gamepad: () -> Boolean = { false },
     private val pointer: () -> UiPointer = { UiPointer(reader.mouseX(), reader.mouseY(), reader.isMouseButtonDown(0)) },
 ) : UiInputSource {
     private val repeaters = UiDirection.values().associateWith { UiNavRepeater() }
@@ -159,9 +189,13 @@ class ReaderUiInputSource(
             next = reader.wasActionPressed(UiActions.NEXT),
             previous = reader.wasActionPressed(UiActions.PREVIOUS),
             scrollY = reader.scrollY(),
-        )
+        ).withText(typed(), erase(), gamepad())
         wasDown = down
         return frame
+    }
+
+    override fun idle() {
+        typed()
     }
 
     private fun actionOf(d: UiDirection) = when (d) {
