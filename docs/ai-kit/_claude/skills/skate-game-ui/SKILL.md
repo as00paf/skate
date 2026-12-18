@@ -13,7 +13,8 @@ top of the game camera's view, in the exported game and in editor Play. There is
 
 - `entity.createUi --kind <KIND>` creates a ready-made element: `CANVAS`, `PANEL`, `TEXT`, `IMAGE`, `BUTTON`,
   `SLIDER`, `PROGRESS_BAR`, `LIST`, `MAP`, `MAP_MARKER`. Without `--parent` it goes under the scene's first canvas
-  (a canvas is created when there is none). Pass `--parent Canvas/Panel` to nest.
+  (a canvas is created when there is none). Pass `--parent Canvas/Panel` to nest. The game screens
+  `PAUSE_MENU`, `INVENTORY_SCREEN` and `CONTAINER_SCREEN` go at the scene's top level (see below).
 - New elements are named after their kind (`Canvas/Text`, `Canvas/Button`). Rename each one right after creating
   it (`entity.rename`), because scripts find UI by name and two `Text` siblings are ambiguous.
 - `entity.setUiRect` places it; `component.set` sets widget fields (`UITextComponent` `key`, colours, font size).
@@ -140,12 +141,23 @@ onUpdate { ctx, dt ->
 and `saves.remove(key)` for the data. Put the button labels and `VolumeText` (`options.volume=Volume  %s`)
 in `strings.properties` and `strings_fr.properties` like any other text.
 
-## The built-in pause menu
+## The built-in pause menu, inventory and container screens
 
-Every game has a pause menu (Resume, Restart, Save/Load, Language, Volume, Quit), opened by the `ui.pause` action
-(Escape, gamepad Start) and translated by the engine. Hide rows the game does not want with
+The engine adds no screen to a game: a scene has a pause menu only when it holds one. `entity.createUi --kind
+PAUSE_MENU` puts the stock menu (Resume, Restart, Save/Load, Language, Volume, Quit) in the scene; it opens on the
+`ui.pause` action (Escape, gamepad Start) and on Android back, and the engine translates it. Every level that should
+pause needs its own. Hide rows the game does not want with
 `project.setPauseMenuEntryShown --entry SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`, `Volume`; Resume
-and Quit always show). Do not build a second pause menu unless the game needs a different one.
+and Quit always show). The menu is ordinary UI in the scene: restyle it, or delete a row it should never show. Do not
+build a second pause menu unless the game needs a different one.
+
+`INVENTORY_SCREEN` (the `inventory` action, B or gamepad d-pad down, opens the controlled character's
+`InventoryComponent`) and `CONTAINER_SCREEN` (opens when the player uses an `open` interactable with an inventory)
+work the same way: a game without an inventory leaves them out.
+
+Each request to pause (Escape, Start, Android back, the app going to the background) also sends the event
+`game.pause_requested` (`source`: `key`, `back` or `background`) to `ctx.events.on`, with or without a pause menu, so
+a game with its own pause screen can open it.
 
 ## Other widgets
 

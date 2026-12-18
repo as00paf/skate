@@ -107,13 +107,13 @@ import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.post.PostProcessResolver
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.ui.MapTransform
-import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIListComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UiFactory
 import com.pafoid.skate.engine.ui.UiInputFrame
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
@@ -744,7 +744,7 @@ open class FeatureShowcaseSmokeTest {
     }
 
     private fun overlay() = scene.children.single {
-        it.getComponent<UICanvasComponent>() != null && it.name != PauseMenu.NAME && it.name != FeatureShowcase.MAP_CANVAS
+        it.getComponent<UICanvasComponent>() != null && !UiFactory.isScreen(it) && it.name != FeatureShowcase.MAP_CANVAS
     }
 
     private fun GameObject.rect() = getComponent<UIElementComponent>()!!.rect
