@@ -380,6 +380,15 @@ Shows or hides a built-in pause menu row (game.settings.json)
 | `--entry` | string | yes | Restart\|SaveLoad\|Language\|Display\|Volume |
 | `--shown` | bool | yes | false hides the row |
 
+### `project.setPauseMenuOptionShown` (edit)
+
+Shows or hides a game option row of the pause menu (game.settings.json hiddenOptions)
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--option` | string | yes | Option id: engine.frameRate, engine.fullscreen or one the game registers |
+| `--shown` | bool | yes | false hides the row |
+
 ### `project.setPhysicsBackend` (edit)
 
 Physics engine of the project

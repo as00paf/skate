@@ -201,6 +201,8 @@ class SceneHierarchyWindow(
     private fun toolbar(scene: Scene) {
         ImGui.pushItemWidth(ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(Icons.PLUS, Icons.CROSSHAIRS, Icons.LINK))
         ImGui.inputTextWithHint("##Search", "${Icons.SEARCH} ${stringManager.getString("lbl.hierarchy.search")}", searchQuery)
+        // UI scripts filter a long tree to reach a row below the fold: `window.hierarchy/lbl.hierarchy.search`.
+        UiProbe.item("lbl.hierarchy.search", stringManager.getString("lbl.hierarchy.search"), value = searchQuery.get())
         ImGui.popItemWidth()
 
         ImGui.sameLine()

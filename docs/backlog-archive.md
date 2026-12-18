@@ -1058,6 +1058,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-63** `P1` New projects start fullscreen (Project.fullscreen defaults to true)
   - Do: (human, 2026-12-18: exported game not fullscreen at launch) Project.fullscreen defaults to true, so new projects and templates export fullscreen; editor Play and automation runs with a window size stay windowed (GameAutomation.fullscreen already does this); check an exported game can leave fullscreen (Alt+Enter or F11, or the pause menu Display option) and report NEEDS for the owner if not.
   - Done when: a new project's .skateproject has fullscreen true; a test shows play automation with --width stays windowed; DONE line says how a player leaves fullscreen.
+- [x] **ECS-64** `P1` Leaving fullscreen gives a framed window at the project size, centred
+  - Do: (CB-5) WindowController.setFullscreen(false) in an exported game leaves the window borderless (popup style) at monitor size and moves it to 100,100, half off screen; it must restore a decorated window at the project's resolution (or the last windowed size), centred on the current monitor. Fullscreen->windowed->fullscreen round trip. Repro in docs/testing or the CB-5 report: export ../crashbang, pause > Display or F11, Win32 GetWindowRect 0,0-1920,1200 -> 100,100-2020,1300 style 970A0000.
+  - Done when: a GPU/window test toggles fullscreen off and reads a decorated window of the project size inside the monitor's work area; on again gives monitor size.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -2373,6 +2376,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: GUI-48 updated docs/ai-kit/_claude/skills/skate-game-ui/SKILL.md but not its source src/main/resources/templates/ai/skills/skate-game-ui/SKILL.md; add the Display row text (Fullscreen / Windowed, the Display entry) to the template so the golden copy matches.
   - Done when: AiKitSyncTest.AiKit_GoldenCopyIsUpToDate green on agents/gameui.
   - Deps: GUI-48
+- [x] **GUI-50** `P2` Pause Menu panel fits its rows; game string keys override engine ones without a warning
+  - Do: (CB-5) (1) the stock PAUSE_MENU panel is a fixed 760 px but runtime rows (Display, Frame rate) push Volume below it: size the panel to its rows (layout) or reserve room; (2) a game's own pause.* / frameRate.* keys in strings.properties warn 'defined in several tables' on every run although the kit says the game's key wins: a game table overriding an engine table is not a duplicate warning.
+  - Done when: a test with every row shown keeps all rows inside the panel; a test with a game override logs no duplicate warning.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -2577,6 +2583,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Also (CLI-41): docs/scripting-api.md line 90 spawns 'Prefabs/Snowball.prefab'; prefab paths resolve from the project folder, so check it should read 'Assets/Prefabs/Snowball.prefab' and fix it.
   - Also (NET-33): drop docs/testing/SCR-47.md line 80 ('the engine's session does not use the online service for codes yet'): NET-33 wired OnlineJoinCodes into Engine.newNetSession.
   - Deps: GUI-46
+- [x] **SCR-54** `P3` Document onCreate order; events emitted in onCreate reach scripts created later in the same frame
+  - Do: (CB-3) an event emitted in one script's onCreate is missed by scripts created after it. Either queue events until every script of the scene has run onCreate, or document the order and the first-frame workaround in docs/scripting-api.md.
+  - Done when: a test with two scripts shows the later one receives an event sent in the first one's onCreate (or the doc states the rule).
+- [x] **SCR-55** `P2` ctx.leaderboards works in headless runs (scene.run, skate test) and has a documented test double
+  - Do: (CB-4) in scene.run / skate test, ctx.leaderboards never sends a request nor runs its callback, even against a local fake service URL (game shows 'Leaderboard: loading...'); make the online client run in headless play, and document how scenarios test leaderboards without the live service (a test-only service URL or a built-in fake), in docs/scripting-api.md and the kit.
+  - Done when: a headless scene.run test against a fake service gets the top list in the script callback; the doc names the test approach.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -2705,6 +2717,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (SCR-47) a JoinCodeService factory built from the project's Online settings (install token, HTTP client, coroutine scope) that Engine.newNetSession uses, so hosting with visibility='code' works without Steam lobbies (NET-22 join-code path).
   - Done when: a test hosts with visibility code over the fake service and a second session joins by code.
   - Deps: SCR-47
+- [x] **NET-34** `P3` NET-22.md Limits: game module runs on every peer of scene.run --clients (CLI-45)
+  - Do: docs/design/NET-22.md line ~637 'Limits': the game module (Code/) no longer runs on the host only after CLI-45 (agents/cli); only the input timeline and project scripts are host-only.
+  - Done when: the note matches CLI-45.
+  - Dispatch after round 60b-52 merges (the Limits bullet came with CLI-34).
+  - Deps: CLI-45
+- [x] **NET-35** `P1` render.yaml and docs: client IP from CF-Connecting-IP (checked on the live service)
+  - Do: (human + lead, 2026-12-18, live https://skate-online.onrender.com) X-Forwarded-For with TRUSTED_PROXY_HOPS 1 or 2 gave internal 10.x addresses, True-Client-IP gave ::1 (not sent), CLIENT_IP_HEADER=CF-Connecting-IP with TRUSTED_PROXY_HOPS=1 gives the real public IP; a client-set CF-Connecting-IP is refused by Cloudflare (error 1000) and a forged X-Forwarded-For is ignored. Put CLIENT_IP_HEADER=CF-Connecting-IP (and TRUSTED_PROXY_HOPS=1) in render.yaml envVars as plain values; rewrite docs/online-service.md 'Client address' as verified, drop the trial-and-error list; make CF-Connecting-IP the service default only if it stays safe outside Render (otherwise keep X-Forwarded-For as code default).
+  - Done when: render.yaml carries the setting, doc states the verified behaviour, service tests green.
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -3489,6 +3509,31 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (GUI-48, agents/gameui) in PauseMenuOptionsPanel.ENTRY_LABEL_KEYS add PauseMenu.DISPLAY -> 'settings.project.game.pause_entries.display' between Language and Volume; editor strings EN 'Display (fullscreen / windowed)', FR 'Affichage (plein écran / fenêtré)'. Merge agents/gameui first (git merge <its head>) or the enum is missing.
   - Done when: SetPauseMenuEntryShownCommandTest.panel_ListsEveryHideableEntry green with GUI-48 merged.
   - Deps: GUI-48
+- [x] **EDT-207** `P2` Project Settings: Online settings panel (service URL, boards)
+  - Do: NET-22 §10 EDT need: OnlineSettings in Project Settings, strings EN/FR, through project.setOnlineSettings.
+  - Done when: the panel edits the settings and round-trips through the operation; tests.
+  - Also (NET-30): OnlineSettings.leaderboardBackend ('service' / 'steam').
+  - Blocked 2026-12-18: project.setOnlineSettings arrives with CLI-33 (98ffd514e, agents/cli); dispatch after the next round merges it.
+  - Deps: CLI-33
+- [x] **EDT-215** `P2` EDT-195f: live tuning: Keep/Discard list of Play-mode changes on Stop
+  - Do: EDT-195.md 195f (human chose the list, 2026-12-17): changed-field markers in Play; on Stop a panel with Keep/Discard per row and Keep all; Keep applies one Command to the edit scene.
+  - Done when: tests cover tracking, keep, discard and undo; an EDT-205 script changes a field in Play and keeps it.
+  - Deps: EDT-209
+- [x] **EDT-216** `P2` EDT-195g: vehicle setup for non-experts (presets, fit wheels, front arrow)
+  - Do: EDT-195.md 195g using the PHY vehicle presets; raw wheel fields under Advanced.
+  - Done when: tests cover preset apply and fit-to-chassis; a capture shows the front arrow.
+  - Deps: EDT-209, PHY-75
+- [x] **EDT-217** `P2` EDT-195h: guided setup cards for IkSetup, Ragdoll and Animator
+  - Do: EDT-195.md 195h: shared empty-state card helper (presets, 'What is this?', docs link), raw fields under Advanced.
+  - Done when: tests cover the helper; captures show the three cards.
+  - Also (ANI-66): component.IkChainDef.axis.tooltip en/fr → 'LOOK: where the face points in the bind pose, in the character's space (+Z forward).'
+  - Deps: EDT-209, ANI-66
+- [x] **EDT-231** `P2` Inspector: vector fields on one row at the default width
+  - Do: (UX audit, agents/ux-reviewer until merged) docs/audit/ux/inspector.md candidate 1: Translation/Rotation/Scale X Y Z on one row at ~330 px (labels compact, no wrap under the label column).
+  - Done when: a run-lane shot of the default layout shows each vector on one row; EN and FR.
+- [x] **EDT-243** `P2` Undo history survives Play, Stop and Reset
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) scene-view.md candidate 3 (S3): keep the edit-mode command stack across Play, restore it on Stop/Reset; drop 'Clears the undo history' from both tooltips (EN, FR). Check EDT-215 (Keep/Discard) interplay.
+  - Done when: a test edits, plays, stops and undoes the edit; tooltips no longer warn.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4077,6 +4122,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (GUI-48) in GameMain register FullscreenOption.option(project.fullscreen, { fullscreenSwitch.enabled }, fullscreenSwitch::set) into the engine's GameOptions; add GameFullscreen.set(enabled) (apply and save); skip it when automation forces a window. Merge agents/gameui (GUI-48, FullscreenOption.kt) into your branch first.
   - Done when: a launcher test shows the Display option present in an exported-game run, absent with automation --width, and toggling it saves engine.fullscreen.
   - Deps: INP-38
+- [x] **TLG-150** `P1` skate in WSL fails: dist has Windows natives only (liblwjgl.so not found)
+  - Do: (human 2026-12-18) running the dist's bin/skate from WSL starts Linux Java, which fails with UnsatisfiedLinkError liblwjgl.so because the dist ships only natives-windows jars. Make the WSL wrapper (bin/skate, add-to-path.sh) delegate to the Windows launcher (skate.bat via cmd.exe or the bundled Windows java.exe with path translation), or ship Linux natives; and report NEEDS CLI if commands with no window (online sync-boards, ops) load LWJGL at startup.
+  - Done when: from WSL, skate --version and skate online sync-boards --help run with the dist; a tools/herdr test covers the wrapper.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -4727,6 +4775,34 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-44** `P1` project.setDisplay operation (fullscreen, vsync) and kit docs for shipping fullscreen
   - Do: (CB-5) no operation sets the project's fullscreen or vsync (editor-only via ProjectEvents.SetFullscreenRequested); add project.setDisplay --fullscreen/--vsync through the shared operation code (CLI/MCP parity), and name it in the kit skills skate-project/skate-ship and docs/cli.md.
   - Done when: op test toggles fullscreen and vsync and round-trips the .skateproject; skate ops --grep fullscreen finds it; AiKitSyncTest green.
+- [x] **CLI-20** `P3` Editor automation operations (editor.select, inspector.set, menu, play, shot)
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 CLI-c) ops backed by EditorSession commands so undo/redo/save behave as for a user, headless and windowed.
+  - Done when: a JSONL script creates a cube from the menu, moves it in the inspector, enters Play and saves a shot; the same script runs headless (minus shots).
+  - Deps: EDT-205
+- [x] **CLI-36** `P2` scene.array and scene.dropToSurface operations
+  - Do: rule 15 parity for EDT-195e through the same command code.
+  - Done when: op tests cover both, with undo/dry-run.
+  - From EDT-214 (agents/editor): ops scene.array (ArrayCommand + ArrayStep), scene.dropToSurface (DropToSurfaceCommand.plan), scene.alignAlongPath (AlignAlongPathCommand.plan); offset/rotation params on entity.duplicate so ViewportActionHandler's Ctrl+D repeat calls the op; remove the pending/migrating entries in CliMcpParityGuardTest. Merge agents/editor first.
+  - Deps: EDT-214
+- [x] **CLI-40** `P3` Scenario.DIR uses AssetRegistry.SCENARIOS_DIR
+  - Do: (AST-94) point Scenario.DIR (editor/operations/Scenario.kt:100) at AssetRegistry.SCENARIOS_DIR so the folder name lives in one place.
+  - Done when: Scenario.DIR references the constant; scenario op tests pass.
+  - Deps: AST-94
+- [x] **CLI-43** `P2` Kit skill skate-game-ui: no built-in pause menu; template .gitignore ignores .skate/play
+  - Do: (CB-3) the AI kit skill skate-game-ui still says every game has a built-in pause menu (false since GUI-44): say the game adds its own (Create > UI > Pause Menu / create_ui --kind PAUSE_MENU); new-project .gitignore ignores .skate/ build output written by project.play (.skate/play/build).
+  - Done when: AiKitSyncTest green with the new text; a new project's git status is clean after project.play.
+  - Also (GUI-47): entity.createUi --dry-run prints null; add an op to hide a pause-menu game option (hiddenOptions, e.g. engine.frameRate), today only Project Settings can. Note: GUI-47 (agents/gameui) already rewrote the skate-game-ui kit skill's pause-menu text: merge it first and only fix what remains.
+- [x] **CLI-45** `P2` scene.run --clients runs the game module on every peer (SCR-52 wiring)
+  - Do: (SCR-52, agents/scripting) in HeadlessPlayEngine.prepare / NetSceneRun call module.startPlay(hostEngine) for the host and module.joinPlay(clientEngine) per client; on close module.stopPlay(engine) per peer; drop 'the game module runs on the host only' from the --clients docs. Merge agents/scripting first.
+  - Done when: a scene.run --clients 2 test shows a game-module hook firing on host and both clients.
+  - Deps: SCR-52
+- [x] **CLI-46** `P2` scene.run --clients gives each engine its own ctx.net session
+  - Do: (SMP-20) in NetSceneRun each peer engine's scripts read the global Platform.session, so every peer sees offline and online script logic can't be tested headless; give each engine its own NetSession for ctx.net (host and each client).
+  - Done when: a scene.run --clients 2 test shows ctx.net.isHost true on the host and false on both clients, and a shared field set by the host reaches the clients' scripts.
+- [x] **CLI-47** `P2` Headless scene.run starts the online client (SCR-55 wiring)
+  - Do: apply the HeadlessPlayEngine hunk in docs/design/SCR-55.md 'Headless wiring' (agents/scripting): Online.start with project settings but serviceUrl only from SKATE_ONLINE_URL (never the live service), directory savesDir/Online, ScriptingSystem.waitForOnline = true, Online.shutdown() on close; once per NetSceneRun, not per engine. Merge agents/scripting first.
+  - Done when: a CLI test shows a leaderboard top list reaching the script callback through scene.run against a fake service.
+  - Deps: SCR-55
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -4828,6 +4904,19 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GUI-38.md §5: corner HUD on a useSafeArea canvas with maxAspect 21/9, centred panel on an EXPAND canvas, FIT camera framing a marked board; sign tells the tester to cycle the viewport presets; docs/testing/GUI-38.md.
   - Done when: a headless showcase load test asserts the station's corners stay inside the root rect at 9:19.5 and 32:9.
   - Deps: GUI-38, ECS-60, TLG-141, EDT-208
+- [x] **SMP-20** `P2` NET-22j: AI kit skate-online skill, Feature Showcase Online demo, docs/testing/NET-22.md
+  - Do: slice 22j of docs/design/NET-22.md §9 (approved 2026-12-17).
+  - Done when: kit skill and showcase demo in place; AiKitSyncTest green; demo scenario passes.
+  - Kit skate-online skill links docs/online-join-codes.md for port forwarding (NET-26).
+  - Also (CB-4): the kit skate-online skill should cover setup, sync-boards (human runs it with his token) and testing leaderboards without the live service (see SCR-55).
+  - Deps: SCR-46, SCR-47, CLI-34
+- [x] **SMP-29** `P3` TemplateScreens uses UiFactory.kindOf / MARKED_SCREENS (drop its marker map)
+  - Do: (GUI-45, on agents/gameui until merged) in TemplateScreens.kt delete the markers map and the PauseMenuComponent, InventoryScreenComponent, ContainerScreenComponent and KClass imports; addTo uses UiFactory.MARKED_SCREENS; holds(node, kind) = node.children.any { UiFactory.kindOf(it) == kind || holds(it, kind) }. Dispatch after GUI-45 is on master.
+  - Done when: TemplateScreens has no marker map; TemplateScreensTest passes unchanged.
+  - Deps: GUI-45
+- [x] **SMP-31** `P3` Feature Showcase demo objects parented under their area
+  - Do: (UX audit, agents/ux-reviewer until merged) hierarchy.md candidate 3: parent each demo object under its [Area] Area object instead of name prefixes.
+  - Done when: Collapse All folds the showcase hierarchy to ~30 rows and the showcase scenarios still track their objects.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
@@ -4841,3 +4930,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: the slice runs from the editor and as an exported build; a headless run test passes in the game repo.
   - Lead 2026-12-17: design approved (crashbang 8c6d90c). Slice has no local leaderboard (owner: wait for online, CB-4); results show time and medal.
   - Deps: CB-1
+- [x] **CB-4** `P2` CrashBang! online leaderboard (per mountain, top times)
+  - Do: (human 2026-12-17: the leaderboard waits for online leaderboards, not a local one) once NET-22 provides an online leaderboard API, add per-mountain top-10 leaderboards with player names to Title and results.
+  - Done when: two machines post times and both see the same top 10.
+  - Service live 2026-12-18: https://skate-online.onrender.com (human). After round 60b-52 merges (project.setOnlineSettings, CLI-33): set CrashBang's Online settings serviceUrl to it and declare its boards; the human then runs skate online sync-boards with his own token. /v1/ip showed a private 10.x address: proxy hops setting pending (human testing TRUSTED_PROXY_HOPS=2).
+  - 2026-12-18: human ran sync-boards; live service lists the 5 boards (bluebird, crashbang, frostbite, greyrock, yellowpine .time). Remaining: the human's two-machine check (../crashbang/docs/testing/CB-4.md).
+  - Deps: SCR-46, CB-2
+- [x] **CB-5** `P1` CrashBang! starts fullscreen
+  - Do: (human, 2026-12-18) turn on Fullscreen in Project Settings (or project.set op), re-export, check the exported game launches fullscreen.
+  - Done when: CrashBang.skateproject has fullscreen true; exported build launches fullscreen; local commit.
+  - Deps: CLI-44

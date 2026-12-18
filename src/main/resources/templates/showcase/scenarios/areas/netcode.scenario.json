@@ -12,7 +12,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Netcode] Server": {
+      "[Netcode] Area/[Netcode] Server": {
         "min": [
           5,
           0.6,
@@ -24,7 +24,7 @@
           18
         ]
       },
-      "[Netcode] Predicted": {
+      "[Netcode] Area/[Netcode] Predicted": {
         "min": [
           5,
           0.6,
@@ -36,7 +36,7 @@
           18
         ]
       },
-      "[Netcode] Interpolated": {
+      "[Netcode] Area/[Netcode] Interpolated": {
         "min": [
           5,
           0.6,

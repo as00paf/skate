@@ -73,6 +73,13 @@ object PauseMenu {
     const val OPTION_ROW_HEIGHT = 96f
     const val SPACING = 16f
 
+    /** The height [panel]'s vertical layout needs for its rows: paddings, row heights and the spacing between them. */
+    fun contentHeight(panel: GameObject): Float {
+        val g = panel.getComponent<UIElementComponent>()?.layout ?: return 0f
+        val heights = panel.children.mapNotNull { it.getComponent<UIElementComponent>()?.height }
+        return g.paddingTop + g.paddingBottom + heights.sum() + g.spacing * (heights.size - 1).coerceAtLeast(0)
+    }
+
     /** The hideable entry [row] belongs to: the volume label goes with the slider. */
     fun entryOf(row: String): String = if (row == VOLUME_LABEL) VOLUME else row
 
@@ -343,7 +350,8 @@ class PauseMenuSystem(
             if (row.name == PauseMenu.LANGUAGE) optionRows()
         }
         if (authored.base.none { it.name == PauseMenu.LANGUAGE }) optionRows()
-        panel.getComponent<UIElementComponent>()?.height = height
+        // Never shorter than its rows: a panel saved shorter than its authored rows would push the last ones out.
+        panel.getComponent<UIElementComponent>()?.let { it.height = maxOf(height, PauseMenu.contentHeight(panel)) }
         applyOptions()
     }
 

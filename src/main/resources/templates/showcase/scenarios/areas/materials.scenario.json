@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Materials] Mirror": {
+      "[Materials] Area/[Materials] Mirror": {
         "at": [
           3,
           0.95,
@@ -13,7 +13,7 @@
         ],
         "within": 0.02
       },
-      "[Materials] Emissive": {
+      "[Materials] Area/[Materials] Emissive": {
         "at": [
           5,
           0.7,
@@ -21,7 +21,7 @@
         ],
         "within": 0.02
       },
-      "[Materials] Asset": {
+      "[Materials] Area/[Materials] Asset": {
         "at": [
           13,
           0.8,

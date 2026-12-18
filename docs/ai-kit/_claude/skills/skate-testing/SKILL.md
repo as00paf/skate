@@ -149,6 +149,8 @@ Rules:
   `skate op project.setRandomSeed . --seed 12345` (skate-project) before comparing two runs.
 - Keep `--dt` the same between runs you compare; physics results change with the step.
 - A test that passes only sometimes is a failing test: run it several times before you call it fixed.
+- `ctx.leaderboards` never calls the live service in a run: a fresh local board answers, or a fake you run (`/v1`
+  routes of `docs/online-service.md`) set in `SKATE_ONLINE_URL`. A callback runs the frame after its call.
 
 ## A smoke run of every scene
 

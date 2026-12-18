@@ -31,7 +31,7 @@ class EngineLoopbackCameraTest {
         Scene(FeatureShowcase.SCENE_NAME),
         engine.prefabsGenerator.apply { projectAssetsDir = "P" + File.separator + "Assets" + File.separator },
     )
-    private val session = scene.children.single { it.name == "[Netcode] Session" }
+    private val session = scene.findFirstByName("[Netcode] Session")!!
     private val demo = session.getComponent<LoopbackPredictionComponent>()!!
     private val camera: GameObject = scene.getAllComponents<CameraComponent>().first { it.isDefault }.gameObject!!
     private val netcode = FeatureShowcase.AREAS.single { it.key == "netcode" }.center

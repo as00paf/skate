@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UiKind
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import org.joml.Vector3f
@@ -164,23 +165,58 @@ object EntityOps {
             val scene = args.scene.resolve(session)
             val parent = args.parent ?: args.parentPath?.let { session.entity(scene, it) }
             session.execute(CreateUiCommand(args.kind, scene, parent))
-            return OpResult.Ok()
+            // The command selects what it created: the result names it, the path `--entity` and `--parent` take.
+            return OpResult.Ok(scene.selectedGameObject?.let { JsonPrimitive(session.pathOf(it)) } ?: JsonNull)
         }
     }
 
     // Copying, deleting, moving
 
-    val duplicate = object : Operation<Targets>(
-        "entity.duplicate", "Duplicates an object next to the original", OpKind.EDIT, listOf(sceneParam, entityParam),
+    /** The move and turn (Euler degrees, added) from an original to its copy, in their parent's space. */
+    data class Step(val offset: Vector3f, val rotation: Vector3f = Vector3f())
+
+    /**
+     * Copies of [targets], each moved by [step], or by its own entry in [stepOf] (the editor's Ctrl+D repeat: a moved
+     * copy duplicated again goes the same step further).
+     */
+    data class Duplicate(
+        val targets: Targets,
+        val step: Step = DEFAULT_STEP,
+        val stepOf: Map<GameObject, Step> = emptyMap(),
     ) {
-        override fun parse(args: OpArgs) = args.target()
-        override fun run(session: EditorSession, args: Targets): OpResult {
-            val scene = args.scene.resolve(session)
-            val targets = args.resolve(session, scene)
+        companion object {
+            val DEFAULT_STEP: Step get() = Step(DuplicateGameObjectCommand.DEFAULT_OFFSET)
+        }
+    }
+
+    val duplicate = object : Operation<Duplicate>(
+        "entity.duplicate", "Duplicates an object next to the original", OpKind.EDIT,
+        listOf(
+            sceneParam, entityParam,
+            OpParam(
+                "offset", OpParamType.STRING, required = false,
+                doc = "x,y,z: the copy's move from the original, in its parent's space; default 1,0,0",
+            ),
+            OpParam(
+                "rotation", OpParamType.STRING, required = false,
+                doc = "x,y,z: Euler degrees added to the copy's rotation; default 0,0,0",
+            ),
+        ),
+    ) {
+        override fun parse(args: OpArgs): Duplicate {
+            val offset = args.json("offset")?.let { vector(it, "offset") } ?: DuplicateGameObjectCommand.DEFAULT_OFFSET
+            val rotation = args.json("rotation")?.let { vector(it, "rotation") } ?: Vector3f()
+            return Duplicate(args.target(), Step(offset, rotation))
+        }
+
+        override fun run(session: EditorSession, args: Duplicate): OpResult {
+            val scene = args.targets.scene.resolve(session)
+            val targets = args.targets.resolve(session, scene)
             val manager = session.engine.gameObjectManager
             val copiesOf = { cmds: List<Command> -> cmds.mapNotNull { (it as? DuplicateGameObjectCommand)?.gameObject } }
             val command = executeEach(session, "command.CompositeCommand.duplicate", "Duplicate", targets, scene, selectAfter = copiesOf) {
-                DuplicateGameObjectCommand(it, scene, manager)
+                val step = args.stepOf[it] ?: args.step
+                DuplicateGameObjectCommand(it, scene, manager, Vector3f(step.offset), Vector3f(step.rotation))
             }
             val copies = copiesOf((command as? CompositeCommand)?.commands ?: listOfNotNull(command))
             return OpResult.Ok(JsonArray(copies.map { JsonPrimitive(it.name) }))
@@ -375,7 +411,7 @@ object EntityOps {
     )
 
     /** `"x,y,z"` (CLI flags) or `[x, y, z]` (JSON). */
-    private fun vector(json: JsonElement, name: String): Vector3f {
+    internal fun vector(json: JsonElement, name: String): Vector3f {
         val values = when (json) {
             is JsonArray -> json.map { (it as? JsonPrimitive)?.doubleOrNull?.toFloat() }
             is JsonPrimitive -> json.content.split(',').map { it.trim().toFloatOrNull() }

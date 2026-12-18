@@ -594,6 +594,18 @@ for ((launcher, module) in launchers) {
         }
     }
 }
+// Under WSL the Unix launchers run their .bat through cmd.exe: lib/ holds Windows natives only
+val wslDelegate = layout.projectDirectory.file("src/launcher/wsl-delegate.sh")
+tasks.withType<CreateStartScripts>().configureEach {
+    inputs.file(wslDelegate)
+    val preamble = wslDelegate.asFile
+    doLast {
+        val script = File(outputDir, applicationName!!)
+        val text = script.readText()
+        val firstLine = text.indexOf('\n') + 1
+        script.writeText(text.substring(0, firstLine) + preamble.readText().replace("\r\n", "\n") + text.substring(firstLine))
+    }
+}
 distributions.named("main") {
     contents {
         // The launchers' lib/ repeats the editor's jars

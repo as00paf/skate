@@ -159,6 +159,8 @@ class SettingsOpsTest {
         assertTrue(failed(ProjectSettingsOps.setMsaaSamples, """{"samples":3}""").contains("samples"))
         assertTrue(failed(ProjectSettingsOps.setCollisionLayers, """{"table":{"names":5}}""").contains("not valid"))
         assertTrue(failed(ProjectSettingsOps.setPauseMenuEntryShown, """{"entry":"Resume","shown":false}""").contains("entry"))
+        val blank = failed(ProjectSettingsOps.setPauseMenuOptionShown, """{"option":" ","shown":false}""")
+        assertTrue(blank.contains("option"), blank)
     }
 
     @Test
@@ -230,6 +232,14 @@ class SettingsOpsTest {
         assertTrue(PauseMenu.RESTART in saved().hiddenEntries)
         session.undo()
         assertFalse(PauseMenu.RESTART in saved().hiddenEntries)
+
+        // CLI-43: a game option row (hiddenOptions), until now only Project Settings could hide it.
+        val hide = """{"option":"engine.frameRate","shown":false}"""
+        assertTrue(ok(ProjectSettingsOps.setPauseMenuOptionShown, hide))
+        assertEquals(setOf("engine.frameRate"), saved().hiddenOptions)
+        assertFalse(ok(ProjectSettingsOps.setPauseMenuOptionShown, hide), "already hidden")
+        session.undo()
+        assertEquals(emptySet<String>(), saved().hiddenOptions)
 
         val other = if (session.engine.gameLocale.strings.locale == "fr") "en" else "fr"
         assertTrue(ok(ProjectSettingsOps.setGameLanguage, """{"locale":"$other"}"""))

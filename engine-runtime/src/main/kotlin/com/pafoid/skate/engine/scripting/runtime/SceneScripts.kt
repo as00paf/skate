@@ -38,6 +38,13 @@ class SceneScripts(
         system.init(scene)
     }
 
+    /** [ScriptingSystem.waitForOnline]: `scene.run` waits for the answers of `ctx.leaderboards` calls each frame. */
+    var waitForOnline: Boolean
+        get() = system.waitForOnline
+        set(value) {
+            system.waitForOnline = value
+        }
+
     /** One frame of every script; scripts only run while [scene] is running (`Scene.start`). */
     fun update(dt: Float) = system.update(dt)
 

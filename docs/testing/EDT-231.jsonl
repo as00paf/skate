@@ -1,0 +1,14 @@
+// EDT-231: the Transform of [Lights] Sphere open at the default layout, in English (shot ~16 s), then in French
+// (shots 24-36 s), then English again. Run: --project build/ux/FeatureShowcase --seconds 50 --shot 16 --shot 24 --shot 30 --shot 36
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/[Lights] Sphere"}
+{"op":"click","path":"window.properties/Transform"}
+{"op":"expect","path":"window.properties/Transform","text":"open"}
+{"op":"wait","seconds":6}
+{"op":"click","path":"menu/menu.settings"}
+{"op":"click","path":"menu/menu.settings/menu.settings.language"}
+{"op":"click","path":"menu/menu.settings/menu.settings.language/language_fr"}
+{"op":"wait","seconds":20}
+{"op":"click","path":"menu/menu.settings"}
+{"op":"click","path":"menu/menu.settings/menu.settings.language"}
+{"op":"click","path":"menu/menu.settings/menu.settings.language/language_en"}

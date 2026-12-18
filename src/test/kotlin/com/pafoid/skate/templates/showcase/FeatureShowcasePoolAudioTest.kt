@@ -93,7 +93,7 @@ class FeatureShowcasePoolAudioTest {
         return serializer.decodeFile<Scene>(FileKind.SCENE, file.readText())
     }
 
-    private fun Scene.named(name: String): GameObject = children.single { it.name == name }
+    private fun Scene.named(name: String): GameObject = demoObjects().single { it.name == name }
 
     private fun system(scene: Scene) =
         AudioSystem(AudioEngine(logger, al.backend), logger, assetsManager, cameraManager, AssetPaths()::localPath, events).also {
@@ -103,7 +103,7 @@ class FeatureShowcasePoolAudioTest {
 
     private fun frame(system: AudioSystem, scene: Scene) {
         scene.children.firstOrNull { it.getComponent<AudioListener>() != null }?.getComponent<Transform>()?.translation?.set(camera.translation)
-        scene.children.forEach { go -> go.getComponent<Transform>()?.let { transforms.updateTransform(it) } }
+        scene.demoObjects().forEach { go -> go.getComponent<Transform>()?.let { transforms.updateTransform(it) } }
         transforms.updateTransform(camera)
         system.update(1f / 60f)
     }
