@@ -1,8 +1,8 @@
 id: NET-36
 title: docs/online-service.md: don't export SKATE_ONLINE_URL for the live service
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-online
 deps: CLI-47
 note: 
 created: 2026-12-18
