@@ -1084,7 +1084,7 @@ Shows or hides a built-in pause menu row (game.settings.json)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--entry` | string | yes | Restart\|SaveLoad\|Language\|Volume |
+| `--entry` | string | yes | Restart\|SaveLoad\|Language\|Display\|Volume |
 | `--shown` | bool | yes | false hides the row |
 
 #### `project.setPhysicsBackend` (edit)
