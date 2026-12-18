@@ -18,6 +18,8 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
+import com.pafoid.skate.engine.ui.UiFactory
+import com.pafoid.skate.engine.ui.UiKind
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -57,6 +59,7 @@ class ControlledCharacterTest {
 
     @Test
     fun TheEquipScreen_OpensOnTheControlledCharacter() {
+        scene.addChild(UiFactory.create(UiKind.INVENTORY_SCREEN))
         val screen = InventoryScreenSystem(events, items).also { it.init(scene) }
         screen.open()
         assertSame(driven, screen.owner, "not the first character with an inventory")

@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.MountRecalled
 import com.pafoid.skate.engine.gameplay.MotionMath
@@ -39,7 +40,8 @@ class MountSystem(
             val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled } ?: return@forEach
             val character = go.getComponent<RigidBody3D>() ?: return@forEach
             val intent = go.getComponent<MotionIntent>()
-            val request = intent?.mount ?: MountRequest.NONE
+            val request = intent?.mount?.takeIf { it != MountRequest.NONE }
+                ?: scriptedRequest(go, rider)
             intent?.mount = MountRequest.NONE
             val mountObject = findMountObject(scene, rider.mountTargetName, go) ?: return@forEach
             val mount = mountObject.getComponent<RigidBody3D>() ?: return@forEach
@@ -55,6 +57,19 @@ class MountSystem(
             if (rider.mounted) rider.carried = false
             syncMount(go, rider, mount, character)
         }
+    }
+
+    /**
+     * A rider without a skate controller (which takes [MountRiderComponent.requested] itself) gets on or off here:
+     * MOUNT snaps it onto the mount below, DISMOUNT just lets go.
+     */
+    private fun scriptedRequest(go: GameObject, rider: MountRiderComponent): MountRequest {
+        val skater = go.getComponent<SkateStateComponent>()?.enabled == true
+        if (rider.requested == MountRequest.NONE || skater) return MountRequest.NONE
+        val request = rider.requested
+        rider.requested = MountRequest.NONE
+        rider.mounted = request == MountRequest.MOUNT
+        return request
     }
 
     private fun recall(go: GameObject, rider: MountRiderComponent, mountObject: GameObject, mount: RigidBody3D) {

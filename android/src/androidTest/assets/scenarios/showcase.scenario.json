@@ -1,0 +1,7 @@
+{
+  "name": "Showcase on the device",
+  "seconds": 15,
+  "expect": {
+    "fpsLow1": 15
+  }
+}

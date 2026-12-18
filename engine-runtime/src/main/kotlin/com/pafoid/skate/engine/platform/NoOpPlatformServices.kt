@@ -54,12 +54,23 @@ class NoOpPlatformServices(override val localUserName: String = System.getProper
 
     override val lobbies = object : Lobbies {
         override val current: LobbyInfo? = null
-        override fun create(maxMembers: Int, visibility: LobbyVisibility, onResult: (LobbyInfo?) -> Unit) { deferred += { onResult(null) } }
+        override fun create(
+            maxMembers: Int,
+            visibility: LobbyVisibility,
+            data: Map<String, String>,
+            onResult: (LobbyInfo?) -> Unit,
+        ) {
+            deferred += { onResult(null) }
+        }
         override fun join(lobbyId: Long, onResult: (LobbyInfo?) -> Unit) { deferred += { onResult(null) } }
         override fun leave() {}
         override fun setData(key: String, value: String) = false
         override fun getData(key: String): String? = null
-        override fun list(onResult: (List<LobbyInfo>) -> Unit) { deferred += { onResult(emptyList()) } }
+        override fun list(filters: Map<String, String>, onResult: (List<LobbyInfo>) -> Unit) {
+            deferred += { onResult(emptyList()) }
+        }
+        override fun openInviteDialog() = false
+        override var onJoinRequest: ((lobbyId: Long) -> Unit)? = null
     }
 
     /** No platform peers: multiplayer falls back to direct UDP (see `LobbySession`). */

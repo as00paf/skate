@@ -1,10 +1,10 @@
 id: CB-3
 title: CrashBang! full game: mountains, doubles, multiplayer modes, customization, tutorial
-status: doing
+status: todo
 priority: P2
-assignee: skate-gamedev
+assignee: 
 deps: CB-2
-note: 
+note: Milestone 1 done 2026-12-17 (crashbang 0979b79: workarounds replaced, Greyrock Gulch, local doubles, Garage looks). Next: pause menu (GUI-44), online modes and leaderboard (SCR-46/47), tutorial.
 created: 2026-12-14
 updated: 2026-12-17
 ---

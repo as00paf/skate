@@ -1,8 +1,8 @@
 id: NET-30
 title: Steam leaderboards as an optional ctx.leaderboards backend
-status: todo
+status: done
 priority: P3
-assignee: 
+assignee: skate-online
 deps: NET-24
 note: 
 created: 2026-12-17

@@ -1,6 +1,6 @@
 # GUI-44: The engine stops injecting PauseMenu, InventoryScreen and ContainerScreen into every game
 
-Status: **awaiting design approval**. Done when: the design is approved; a scene without those components gets no such
+Status: **approved** by the lead with the human's answers (2026-12-17); see *Decisions*. Done when: the design is approved; a scene without those components gets no such
 entities in Play; templates and samples that used them still show them.
 
 Human, 2026-12-17: "That's a bug in the engine. Those should be in the games. I think that probably comes from a
@@ -72,8 +72,10 @@ create entities in the scene.
 
 - `pauseMenuOpen` keeps its API. Without a menu the getter is false and the setter does nothing, so Escape, gamepad
   Start, Android back and going to the background do not freeze the game.
-- So that a game without the stock menu can still pause, the engine publishes a **`pauseRequested`** engine event
-  (payload: `"key"`, `"back"` or `"background"`) every time, menu or not. Scripts get it through `ctx.hooks.on`.
+- So that a game without the stock menu can still pause, the engine publishes **`PauseRequested`** (script event
+  `game.pause_requested`, payload `{source}`: `key`, `back` or `background`) for each request to pause, menu or not
+  (`Engine.requestPause`; `GameLoop.Target.pauseRequested` for back and background). Scripts get it through
+  `ctx.events.on`.
   Scripts also need a way to freeze the game for their own pause screen: `ctx.game.paused` (get/set, the same
   `Engine.setPaused` the menu uses). That is scripting API → `NEEDS SCR` (question 3).
 
@@ -86,7 +88,7 @@ create entities in the scene.
 - Racing, FPS arena, Parkour, Big Island, Marble Run, Tetris, Empty: pause menu only.
 - AI kit: `skate-game-ui` skill, `components.md`, `operations.md` and the ui-designer agent say how to add the three
   screens (`create_ui --kind PAUSE_MENU`) and that a scene without them has none.
-- Existing projects on disk: see question 2.
+- Existing projects on disk: no upgrade (decision 2). CrashBang! adds its own pause menu (CB-3).
 
 ### 7. Tests (unit only)
 
@@ -103,12 +105,19 @@ create entities in the scene.
 | Slice | Content | Domains |
 |---|---|---|
 | **44a** | §1–§5 (markers, `UiKind`/`UiFactory`, systems bind, Engine/GameMain/EngineGame wiring, `pauseRequested` event) + unit tests updated to put the screens in their scenes | GUI (+ ECS registration files, rule 1) |
-| **44b** | §6 templates, Feature Showcase, AI kit docs, existing-project upgrade (question 2), `docs/testing/GUI-44.md` | GUI + SMP files (rule 1) |
-| (follow-up) | `ctx.game.paused` for scripts (question 3) | SCR |
+| **44b** | §6 templates, Feature Showcase, AI kit docs, `docs/testing/GUI-44.md` | GUI + SMP files (rule 1) |
+| SCR-49 | `ctx.game.paused` for scripts (decision 3) | SCR |
 
 44a alone would leave new projects without a pause menu, so 44a and 44b go to integration in the same round.
 
-## Questions for the human
+## Decisions (human, via the lead, 2026-12-17)
+
+1. The screens live **in the scene**: *Create > UI*, saved and editable. A bare marker gets the stock tree at Play.
+2. **No upgrade** of older projects: dropped entirely. The templates ship their own pause menus (44b); CrashBang! adds
+   its own (CB-3).
+3. **Yes**: the pause request event lands in 44a; `ctx.game.paused` is SCR-49.
+
+## Questions for the human (answered above)
 
 1. **Where does the screen's tree live?**
    - **(Recommended) In the scene**, created once from *Create > UI > Pause Menu* (or `create_ui`), saved with the

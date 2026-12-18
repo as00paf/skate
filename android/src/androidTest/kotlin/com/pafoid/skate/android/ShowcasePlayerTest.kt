@@ -82,7 +82,8 @@ class ShowcasePlayerTest {
             record.await("the game module's system to update (${record.probeUpdates} so far)") { record.probeUpdates >= 3 }
         }
         // 30 fps is the target on GL ES 3.2 hardware; the emulator's GL ES 3.0 translator records only. A run the phone
-        // made not comparable (throttled, battery saver, another app in front) records its rate and why, not a failure.
+        // made not comparable (throttled, battery saver, charging, another app in front) records its rate and why, not
+        // a failure.
         val rate = probe.measure()
         if (rate.gles32 && rate.valid) {
             assertTrue("the showcase holds $MIN_FPS fps (%.1f)".format(rate.fps), rate.fps >= MIN_FPS)

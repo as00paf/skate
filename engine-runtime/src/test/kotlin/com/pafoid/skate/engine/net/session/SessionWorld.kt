@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
+import com.pafoid.skate.engine.platform.PlatformServices
 import org.joml.Vector3f
 
 /** Sessions over one [InMemoryNetwork] stepped together on a fake 60 Hz clock; no sockets. */
@@ -19,7 +20,12 @@ internal class SessionWorld(val config: NetConfig = NetConfig()) {
     val net = InMemoryNetwork()
     val sessions = ArrayList<Peer>()
 
-    inner class Peer(name: String, joinCodes: JoinCodeService?) {
+    /** [platform] defaults to no platform: direct UDP over [net]. */
+    inner class Peer(
+        name: String,
+        joinCodes: JoinCodeService?,
+        val platform: PlatformServices = NoOpPlatformServices(name),
+    ) {
         val events = ArrayList<Pair<String, Map<String, Any?>>>()
         val loaded = ArrayList<String>()
         val logs = ArrayList<String>()
@@ -27,7 +33,7 @@ internal class SessionWorld(val config: NetConfig = NetConfig()) {
         var input: InputReader? = null
         val world = FakeWorld()
         val session = NetSession(
-            NoOpPlatformServices(name),
+            platform,
             NetWorld(::load, world.entities, world.bodies) { input },
             config = { config },
             joinCodes = joinCodes,
@@ -48,9 +54,17 @@ internal class SessionWorld(val config: NetConfig = NetConfig()) {
 
     fun peer(name: String, joinCodes: JoinCodeService? = null) = Peer(name, joinCodes).also { sessions += it }
 
+    /** A peer whose platform has lobbies and peer networking (a fake Steam). */
+    fun platformPeer(name: String, platform: PlatformServices, joinCodes: JoinCodeService? = null) =
+        Peer(name, joinCodes, platform).also { sessions += it }
+
     fun step(n: Int = 1) = repeat(n) {
         net.nowMs += STEP_MS
-        sessions.forEach { it.session.fixedStep(net.nowMs); it.session.frame(STEP_MS / 1000f) }
+        sessions.forEach {
+            it.platform.update()
+            it.session.fixedStep(net.nowMs)
+            it.session.frame(STEP_MS / 1000f)
+        }
     }
 
     fun stepUntil(maxSteps: Int = 600, done: () -> Boolean) {
