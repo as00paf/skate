@@ -1,10 +1,17 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.editor.operations.CaptureViewSpec
 import com.pafoid.skate.editor.operations.Expectation
 import com.pafoid.skate.editor.operations.Scenario
 import com.pafoid.skate.editor.operations.ScenarioFiles
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -79,6 +86,37 @@ class TemplateScenariosTest {
         val shots = all.drop(firstShot)
         assertTrue(firstShot > 0 && shots.all { it.first.startsWith("Scenarios/shots/") }, "shots sort last: $all")
         shots.forEach { (path, scenario) -> assertTrue(scenario.frames!! < WEAK_CRATE_LANDS, path) }
+    }
+
+    /**
+     * SMP-31: showcase objects sit under their `[Area] Area` group, so a position or shot camera is an `Area/Object`
+     * path from the scene root. Objects the generated scene does not hold (the OSM city, built by the template) are
+     * left to the scenario runs.
+     */
+    @Test
+    fun `every showcase scenario path names an object where the generated scene holds it`() {
+        val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns blankAssets() }
+        val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" }
+        val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)
+        fun find(path: String) = path.split('/').fold<String, GameObject?>(scene) { node, name ->
+            node?.children?.firstOrNull { it.name == name }
+        }
+        fun pathOf(name: String): String? {
+            fun walk(go: GameObject, prefix: String): String? =
+                go.children.firstNotNullOfOrNull { c ->
+                    "$prefix${c.name}".takeIf { c.name == name } ?: walk(c, "$prefix${c.name}/")
+                }
+            return walk(scene, "")
+        }
+        val paths = written(FeatureShowcaseTemplate.SCENARIOS).flatMap { (file, scenario) ->
+            scenario.expect.filterIsInstance<Expectation.Position>().map { file to it.entity } +
+                scenario.expect.filterIsInstance<Expectation.Images>().flatMap { it.shots }
+                    .mapNotNull { (it.view as? CaptureViewSpec.Camera)?.path }.map { file to it }
+        }
+        assertTrue(paths.size > 50, "positions found: ${paths.size}")
+        val wrong = paths.filter { (_, path) -> find(path) == null && pathOf(path.substringAfterLast('/')) != null }
+            .map { (file, path) -> "$file: $path is at ${pathOf(path.substringAfterLast('/'))}" }
+        assertEquals(emptyList<String>(), wrong)
     }
 
     /** [folder]'s scenarios written into a new project folder, read back by project-relative path. */

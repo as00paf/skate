@@ -52,7 +52,7 @@ class FeatureShowcaseCratePickerTest {
         assertTrue(File(ctx.assetsDir, FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE).isFile)
         assertTrue("Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}" in FeatureShowcaseTemplate.ownFiles)
 
-        val hills = scene.children.single { it.name == FeatureShowcase.TERRAIN }
+        val hills = scene.demoObjects().single { it.name == FeatureShowcase.TERRAIN }
         // Built in one go, not streamed, headless; the entity system works the same.
         val terrain = hills.getComponent<TerrainComponent>()!!.apply { streaming = TerrainStreaming.OFF }
         terrain.runtime.ensureBuilt(terrain.key(42L), parallel = false)
@@ -69,7 +69,7 @@ class FeatureShowcaseCratePickerTest {
 
         // detach() keeps the world position: the terrain's world matrix applied, as streaming left it.
         val terrainWorldY = hills.getComponent<Transform>()!!.worldMatrix.m31()
-        val picker = scene.children.single { it.name == FeatureShowcase.CRATE_PICKER }
+        val picker = scene.demoObjects().single { it.name == FeatureShowcase.CRATE_PICKER }
         val component = picker.getComponent<ScriptComponent>()!!
         assertTrue(File(component.path).isFile, component.path)
         val errors = mutableListOf<ScriptError>()

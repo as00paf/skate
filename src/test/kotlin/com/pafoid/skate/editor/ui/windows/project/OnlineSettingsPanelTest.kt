@@ -14,7 +14,7 @@ import com.pafoid.skate.engine.net.online.OnlineBoard
 import com.pafoid.skate.engine.net.online.OnlineConfig
 import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.net.online.OnlineSettingsIssue
-import com.pafoid.skate.templates.FeatureShowcaseTemplate
+import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
 import org.junit.jupiter.api.AfterAll
@@ -33,7 +33,7 @@ class OnlineSettingsPanelTest {
     private val dir = createTempDirectory("skate-online-panel").toFile()
     private val configBefore = OnlineConfig.settings
     private val session: EditorSession by lazy {
-        val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
+        val settings = NewProjectSettings(template = EmptyTemplate.ID, copyEngineDefaults = false)
         val prefabs = PrefabsGenerator(Engine(), loadAssets = false)
         val project = ProjectCreator(Serializer()).create("OnlinePanel", dir, settings, prefabs).getOrThrow()
         headlessEditorSession(File(project.projectPath).parentFile)

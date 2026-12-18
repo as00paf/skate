@@ -56,6 +56,33 @@ object CoinGame : GameModule {
 }
 """
 
+/** A module whose install and first system update log on the engine they run on (CLI-45). */
+private fun loggingGame(pkg: String = PKG) = """package $pkg
+
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.modules.EngineHooks
+import com.pafoid.skate.engine.modules.GameHooks
+import com.pafoid.skate.engine.modules.GameModule
+import com.pafoid.skate.engine.modules.component
+
+class CoinSystem(private val engine: Engine) : System() {
+    private var ran = false
+    override fun update(dt: Float) {
+        if (!ran) engine.logger.log("PASS module system ran")
+        ran = true
+    }
+}
+
+object CoinGame : GameModule {
+    override fun register(hooks: GameHooks) = hooks.component { Coin() }
+    override fun install(engine: Engine, hooks: EngineHooks) {
+        engine.logger.log("PASS module installed")
+        hooks.system(CoinSystem(engine))
+    }
+}
+"""
+
 /** `code.build`, `code.status`, the module loaded at project open and `scene.run` failing on module and project-script errors. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
@@ -187,8 +214,33 @@ class CodeOpsTest {
         File(projectDir, "Code/broken.lua").delete()
     }
 
+    /** CLI-45: `scene.run --clients 2` installs the game module on the host and both clients, and releases it after. */
     @Test
     @Order(6)
+    fun SceneRunClients_InstallsTheModuleOnEveryPeer_AndReleasesIt() {
+        write("Code/Game.kt", loggingGame())
+        assertFalse(build().hasErrors)
+        val before = session.engine.logger.logs.size
+        try {
+            val result = QueryOps.sceneRun.invoke(session, buildJsonObject { put("frames", 5); put("clients", 2) })
+            assertTrue(result is OpResult.Ok, "$result")
+            val logs = session.engine.logger.logs.drop(before).map { it.message }
+            listOf("[Host] ", "[Client 1] ", "[Client 2] ").forEach { peer ->
+                listOf("PASS module installed", "PASS module system ran").forEach { line ->
+                    assertEquals(1, logs.count { it == peer + line }, "$peer$line once: $logs")
+                }
+            }
+            val module = session.moduleHost!!
+            assertFalse(module.isPlaying, "every peer released the module")
+            assertTrue(module.playEngines.isEmpty())
+        } finally {
+            write("Code/Game.kt", game(explode = false))
+            assertFalse(build().hasErrors)
+        }
+    }
+
+    @Test
+    @Order(7)
     fun ASessionOpenedOnTheProject_LoadsTheModuleAtOpen_AndClosingReleasesIt() {
         // The module's types register process-wide: the project is open in one session at a time.
         session.close()

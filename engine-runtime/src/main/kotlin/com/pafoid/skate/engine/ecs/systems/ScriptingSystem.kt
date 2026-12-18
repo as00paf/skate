@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptModule
 import com.pafoid.skate.engine.scripting.runtime.GameplayEventBindings
 import com.pafoid.skate.engine.scripting.runtime.NetFieldSync
 import com.pafoid.skate.engine.scripting.runtime.NetScriptEvents
+import com.pafoid.skate.engine.scripting.runtime.OnlineAnswers
 import com.pafoid.skate.engine.scripting.runtime.PhysicsEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
@@ -118,6 +119,19 @@ class ScriptingSystem(
         }
     }
 
+    /** `ctx.leaderboards`' engine client; [onlinePump] runs its answers. */
+    private val leaderboards = services.leaderboards
+
+    /**
+     * Headless runs (`scene.run`, `skate test`): before the scripts update, wait (at most [onlineWaitMillis]) until
+     * the engine has answered every `ctx.leaderboards` call of the scripts, so each answer reaches its script the
+     * frame after the call however fast the frames run. Off in Play and the game, where the answer comes when it comes.
+     */
+    var waitForOnline: Boolean = false
+
+    /** How long [waitForOnline] waits for the answers of one frame before giving up on them. */
+    var onlineWaitMillis: Long = OnlineAnswers.WAIT_MS
+
     private val runtime = ScriptRuntime(
         hosts = this.hosts,
         services = ScriptServices(
@@ -138,6 +152,14 @@ class ScriptingSystem(
         compileExecutor = compileExecutor,
         readSource = { path -> readBytes(path)?.toString(Charsets.UTF_8) },
     )
+
+    private val onlinePump = OnlineAnswers(runtime.pendingOnline, leaderboards) { message, error ->
+        if (error == null) {
+            logger?.log(message, LoggerService.LogLevel.WARN, source = "engine")
+        } else {
+            logger?.logError(message, error)
+        }
+    }
 
     /**
      * The project's game module (`ProjectModuleHost.scriptModule`), set after every module load. A change recompiles
@@ -231,6 +253,7 @@ class ScriptingSystem(
 
         // Source scripts only run in play mode; leaving play mode destroys them.
         if (scene.isRunning) {
+            onlinePump.run(waitForOnline, onlineWaitMillis)
             netEvents.listen()
             fieldSync.step()
             val components = mutableListOf<ScriptComponent>()

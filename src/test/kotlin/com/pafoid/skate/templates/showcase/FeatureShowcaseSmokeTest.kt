@@ -56,6 +56,8 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
+import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
@@ -92,6 +94,7 @@ import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
+import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysics3D
@@ -201,10 +204,10 @@ open class FeatureShowcaseSmokeTest {
     /** `AudioSystem` splashes on `WaterEntered`. */
     private val watersEntered = mutableListOf<Pair<String, String>>()
 
-    private fun obj(name: String): GameObject = scene.children.singleOrNull { it.name == name }
-        ?: error("'$name' missing from the showcase: ${scene.children.map { it.name }}")
+    private fun obj(name: String): GameObject = scene.demoObjects().singleOrNull { it.name == name }
+        ?: error("'$name' missing from the showcase: ${scene.demoObjects().map { it.name }}")
 
-    private fun area(label: String) = scene.children.filter { it.name.startsWith("[$label] ") && it.name != "[$label] Area" }
+    private fun area(label: String) = scene.demoObjects().filter { it.name.startsWith("[$label] ") && it.name != "[$label] Pad" }
 
     // Demo objects are top-level, so local is world.
     private fun Transform.pos() = Vector3f(translation)
@@ -253,7 +256,7 @@ open class FeatureShowcaseSmokeTest {
         sceneManager.switchScene(scene)
         pinDestructionSeeds()
 
-        scene.children.forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
+        scene.demoObjects().forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
         // The editor reads models' CPU meshes from the open project; a loaded scene's absolute model paths resolve
         // through it.
         ModelCpuMeshes.source = CpuMeshSource.forRegistry(AssetRegistry(File(dir, "Smoke")))
@@ -269,7 +272,7 @@ open class FeatureShowcaseSmokeTest {
      * once. Fixed, name-based GUIDs make every break, and its piece count, the same on every run and machine.
      */
     private fun pinDestructionSeeds() {
-        scene.children.filter { it.getComponent<DestructibleComponent>() != null }.forEach { go ->
+        scene.demoObjects().filter { it.getComponent<DestructibleComponent>() != null }.forEach { go ->
             go.guid = java.util.UUID.nameUUIDFromBytes("showcase-smoke:${go.name}".toByteArray()).toString()
         }
     }
@@ -291,7 +294,7 @@ open class FeatureShowcaseSmokeTest {
     }
 
     private fun sample(frame: Int) {
-        scene.children.forEach { go ->
+        scene.demoObjects().forEach { go ->
             val t = go.getComponent<Transform>() ?: return@forEach
             if (go.getComponent<RigidBody3D>() != null) {
                 heights.getOrPut(go.name) { mutableListOf() }.add(t.pos().y)
@@ -460,6 +463,28 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(FeatureShowcase.COOP_SCRIPT, File(script.path).name, script.path)
     }
 
+    /**
+     * The saved scene keeps both racers replicated with their Racer fields; with no Start press they wait on the start
+     * line and the panel stays hidden. The race runs in `areas/online` and FeatureShowcaseOnlineTest.
+     */
+    @Test
+    @Order(4)
+    fun Showcase_Online_RacersWaitOnTheStartLine_UntilARaceStarts() {
+        FeatureShowcase.ONLINE_RACERS.forEach { name ->
+            val racer = obj(name)
+            assertNotNull(racer.getComponent<NetworkIdentity>(), "$name replicates")
+            val data = racer.getComponent<ScriptDataComponent>()!!
+            assertEquals(FeatureShowcase.ONLINE_RACER_TYPE, ScriptDataTypes.nameOf(data.typeId), name)
+            assertEquals(0.0, (data.values["finishMs"] as Number).toDouble(), name)
+            assertEquals(start.getValue(name), racer.getComponent<Transform>()!!.pos(), "$name moved without a race")
+        }
+        obj(FeatureShowcase.ONLINE_SIGN)
+        val panel = obj(FeatureShowcase.ONLINE_CANVAS).getComponent<UICanvasComponent>()!!
+        assertTrue(!panel.visible, "the panel opened by itself")
+        val script = obj(FeatureShowcase.ONLINE_STATION).getComponent<ScriptComponent>()!!
+        assertEquals(FeatureShowcase.ONLINE_SCRIPT, File(script.path).name, script.path)
+    }
+
     @Test
     @Order(5)
     fun Showcase_Animation_CharacterClipTimeAdvancesInPlay() {
@@ -502,7 +527,7 @@ open class FeatureShowcaseSmokeTest {
         repeat(30) { frame() }
 
         assertEquals(DestructionMode.REMOVE, fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_BARREL }.mode)
-        assertTrue(scene.children.none { it.name == FeatureShowcase.DESTRUCTION_BARREL }, "the barrel is gone")
+        assertTrue(scene.demoObjects().none { it.name == FeatureShowcase.DESTRUCTION_BARREL }, "the barrel is gone")
         val hits = damaged.drop(damagedBefore)
         val onStrong = hits.filter { it.target === strong }
         assertTrue(onStrong.isNotEmpty() && onStrong.all { it.type == "explosion" }, "the blast dents the strong crate: $hits")
@@ -530,8 +555,8 @@ open class FeatureShowcaseSmokeTest {
         }
         val statue = fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_STATUE }
         assertTrue(statue.pieces >= 4, "the statue is cut into at least 4 pieces: ${statue.pieces} (seed ${statue.seed})")
-        assertTrue(scene.children.any { it.name.startsWith(FeatureShowcase.DESTRUCTION_STATUE) && it.name.endsWith("(remains)") },
-            "the statue's base stays: ${scene.children.map { it.name }.filter { it.startsWith("[Destruction]") }}")
+        assertTrue(scene.demoObjects().any { it.name.startsWith(FeatureShowcase.DESTRUCTION_STATUE) && it.name.endsWith("(remains)") },
+            "the statue's base stays: ${scene.demoObjects().map { it.name }.filter { it.startsWith("[Destruction]") }}")
     }
 
     @Test
@@ -743,7 +768,7 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(label.getComponent<UIElementComponent>()!!.visible)
     }
 
-    private fun overlay() = scene.children.single {
+    private fun overlay() = scene.demoObjects().single {
         it.name == FeatureShowcase.OVERLAY_CANVAS && it.getComponent<UICanvasComponent>() != null &&
             !UiFactory.isScreen(it)
     }

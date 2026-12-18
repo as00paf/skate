@@ -11,7 +11,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptLeaderboards
 /**
  * [ScriptLeaderboards] over the engine's [GameLeaderboards] ([source], read at each call). Each callback runs through
  * [deliver], which drops it once the script is gone and reports an exception it throws as the script's error. A call
- * the engine throws on (it should not) is logged through [warn] and answered as refused.
+ * the engine throws on (it should not) is logged through [warn] and answered as refused. Each call is counted in
+ * [calls] until the engine answers it.
  */
 // An engine call must never reach the script as an exception, whatever it throws.
 @Suppress("TooGenericExceptionCaught")
@@ -19,27 +20,33 @@ class GameScriptLeaderboards(
     private val source: () -> GameLeaderboards,
     private val deliver: (() -> Unit) -> Unit,
     private val warn: (String) -> Unit,
+    private val calls: PendingOnlineCalls = PendingOnlineCalls(),
 ) : ScriptLeaderboards {
     override val isOnline: Boolean get() = guarded(false) { source().isOnline }
 
     override val name: String get() = guarded("") { source().name }
 
-    override fun setName(name: String, onDone: (Boolean) -> Unit) = call({ onDone(false) }) {
-        source().setName(name) { ok -> deliver { onDone(ok) } }
+    override fun setName(name: String, onDone: (Boolean) -> Unit) = call({ onDone(false) }) { answered ->
+        source().setName(name) { ok -> answered(); deliver { onDone(ok) } }
     }
 
     override fun submit(board: String, score: Int, details: List<Int>, onDone: (ScriptLeaderboardSubmit) -> Unit) =
-        call({ onDone(REFUSED) }) {
+        call({ onDone(REFUSED) }) { answered ->
             source().submit(board, score.toLong(), details.toList()) { r ->
+                answered()
                 deliver { onDone(ScriptLeaderboardSubmit(r.ok, r.online, r.rank, r.improved)) }
             }
         }
 
     override fun top(board: String, count: Int, onResult: (ScriptLeaderboardResult) -> Unit) =
-        call({ onResult(EMPTY) }) { source().top(board, count) { page -> deliver { onResult(result(page)) } } }
+        call({ onResult(EMPTY) }) { answered ->
+            source().top(board, count) { page -> answered(); deliver { onResult(result(page)) } }
+        }
 
     override fun aroundMe(board: String, range: Int, onResult: (ScriptLeaderboardResult) -> Unit) =
-        call({ onResult(EMPTY) }) { source().aroundMe(board, range) { page -> deliver { onResult(result(page)) } } }
+        call({ onResult(EMPTY) }) { answered ->
+            source().aroundMe(board, range) { page -> answered(); deliver { onResult(result(page)) } }
+        }
 
     private inline fun <T> guarded(fallback: T, block: () -> T): T = try {
         block()
@@ -48,11 +55,16 @@ class GameScriptLeaderboards(
         fallback
     }
 
-    /** [block], or [refused] delivered like an answer when the engine throws. */
-    private inline fun call(noinline refused: () -> Unit, block: () -> Unit) {
+    /**
+     * [block] with the function that marks the call answered, or [refused] delivered like an answer when the engine
+     * throws.
+     */
+    private inline fun call(noinline refused: () -> Unit, block: (answered: () -> Unit) -> Unit) {
+        val answered = calls.begin()
         try {
-            block()
+            block(answered)
         } catch (e: Exception) {
+            answered()
             warn("Leaderboards: ${e.message ?: e.javaClass.simpleName}")
             deliver(refused)
         }

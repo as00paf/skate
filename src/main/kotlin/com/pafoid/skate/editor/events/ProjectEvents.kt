@@ -62,6 +62,10 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     /** Shows or hides a built-in pause menu row ([com.pafoid.skate.engine.ui.PauseMenu.HIDEABLE_ENTRIES]). */
     data class SetPauseMenuEntryShownRequested(val entry: String, val shown: Boolean) :
         ProjectEvent("project.action.set_pause_menu_entry_shown")
+
+    /** Shows or hides a game option row of the pause menu ([com.pafoid.skate.engine.ui.GameSettings.hiddenOptions]). */
+    data class SetPauseMenuOptionShownRequested(val option: String, val shown: Boolean) :
+        ProjectEvent("project.action.set_pause_menu_option_shown")
     data class SetGraphicsQualityRequested(val quality: GraphicsQuality) : ProjectEvent("project.action.set_graphics_quality")
     data class SetMsaaSamplesRequested(val samples: Int) : ProjectEvent("project.action.set_msaa_samples")
     data class SetTextureQualityRequested(val quality: TextureQuality) : ProjectEvent("project.action.set_texture_quality")

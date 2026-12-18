@@ -86,7 +86,7 @@ class FeatureShowcaseAiTest {
     @Test
     fun `the AI area has its pad, a Navigation over a wall and a pen, two enemies and a follower`() {
         val scene = saved
-        assertNotNull(scene.findFirstByName("[AI] Area"), "the pad")
+        assertNotNull(scene.findFirstByName("[AI] Pad"), "the pad")
         FeatureShowcase.AREAS.filter { it !== area }.forEach { other ->
             val apart = abs(other.center.x - area.center.x) >= other.size.x + area.size.x ||
                 abs(other.center.z - area.center.z) >= other.size.z + area.size.z
@@ -146,7 +146,8 @@ class FeatureShowcaseAiTest {
         val walker = obj(loaded, FeatureShowcase.WALKER)
         walker.getComponent<Transform>()!!.translation.set(local(WALKER_SPOT.x, 0.05f, WALKER_SPOT.z))
         val play = Scene("ai-play").apply { addComponent(ScenePhysicsComponent()) }
-        (listOf(obj(loaded, "Floor"), walker) + loaded.children.filter { it.name.startsWith("[AI] ") }.toList()).forEach { play.addChild(it) }
+        val ai = loaded.demoObjects().filter { it.name.startsWith("[AI] ") }
+        (listOf(obj(loaded, "Floor"), walker) + ai).forEach { play.addChild(it) }
 
         val events = EventSystem()
         val physicsWorld = PhysicsBackends.create(PhysicsBackend.BULLET).also { world = it }

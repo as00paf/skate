@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Nature] CrateLight": {
+      "[Nature] Area/[Nature] CrateLight": {
         "min": [
           -16.6,
           1.55,
@@ -17,7 +17,7 @@
           -27.5
         ]
       },
-      "[Nature] CrateMedium": {
+      "[Nature] Area/[Nature] CrateMedium": {
         "min": [
           -14.6,
           1.35,
@@ -29,7 +29,7 @@
           -27.5
         ]
       },
-      "[Nature] CrateHeavy": {
+      "[Nature] Area/[Nature] CrateHeavy": {
         "min": [
           -12.6,
           1.0,
@@ -41,7 +41,7 @@
           -27.5
         ]
       },
-      "[Nature] Ball": {
+      "[Nature] Area/[Nature] Ball": {
         "min": [
           -15.6,
           1.4,
@@ -53,7 +53,7 @@
           -24.7
         ]
       },
-      "[Nature] Log": {
+      "[Nature] Area/[Nature] Log": {
         "min": [
           -12.6,
           1.1,

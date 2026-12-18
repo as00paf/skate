@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.core
 
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.util.IllegalFormatException
@@ -95,9 +96,17 @@ class StringManager(
         logger.log("Failed to load strings table $table from $label (locale $targetLocale)", LogLevel.ERROR, source = logSource, throwable = e)
     }.also { result ->
         result.duplicates.forEach { (key, tables) ->
+            if (isGameOverride(tables)) return@forEach
             logger.log("String key $key is defined in several tables: $tables", LogLevel.WARN, source = logSource)
         }
     }
+
+    /**
+     * An exported game packs its own `strings.properties` with the engine's tables in one source: a game key there
+     * overriding one engine table is the documented way to change engine text, not a duplicate.
+     */
+    private fun isGameOverride(tables: List<String>): Boolean =
+        ProjectLayout.STRINGS_FILE in tables && tables.count { it != ProjectLayout.STRINGS_FILE } <= 1
 
     fun hasString(key: String): Boolean = current.get().table.containsKey(key)
 
