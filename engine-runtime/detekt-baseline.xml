@@ -319,6 +319,7 @@
     <ID>EmptyFunctionBlock:JoltCharacterTest.kt$JoltCharacterTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:JoltLifecycleProbe.kt$JoltLifecycleProbe.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:JoltPhysics3DTest.kt$JoltPhysics3DTest.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:MockGamepad.kt$MockGamepad${ }</ID>
     <ID>EmptyFunctionBlock:NoOpPlatformServices.kt$NoOpPlatformServices.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:Shader.kt$Shader${}</ID>
     <ID>EmptyFunctionBlock:SimplePhysics3D.kt$SimpleBody${}</ID>
@@ -1044,6 +1045,7 @@
     <ID>MaxLineLength:AssetRegistryTest.kt$AssetRegistryTest$private fun file(path: String, text: String = "x")</ID>
     <ID>MaxLineLength:AssetRegistryTest.kt$AssetRegistryTest$val canonical = File(real.canonicalFile, "Assets/Store/a.png").also { it.parentFile.mkdirs(); it.writeText("x") }</ID>
     <ID>MaxLineLength:Assets.kt$Assets.Themes$/** Source folder for dev runs and tests; the jar has them under `/editor/themes`, read through `EditorResources`. */</ID>
+    <ID>MaxLineLength:AssetsAudioDeviceTest.kt$AssetsAudioDeviceTest$listOf("AssetsPacker.kt", "AssetsResolver.kt", "ProjectExporter.kt").map { MainSources.file("engine/utils/$it") }</ID>
     <ID>MaxLineLength:AssetsManager.kt$AssetsManager$*</ID>
     <ID>MaxLineLength:AssetsManager.kt$AssetsManager$/** A broken engine shader override falls back to the engine's version; a missing or broken project shader throws. */</ID>
     <ID>MaxLineLength:AssetsManager.kt$AssetsManager$?:</ID>
@@ -1070,10 +1072,16 @@
     <ID>MaxLineLength:AssetsManager.kt$AssetsManager$val missing = MaterialShaders.missingSchemaUniforms(schema, MaterialShaders.declaredUniforms(desc.vertexSource, desc.fragmentSource))</ID>
     <ID>MaxLineLength:AssetsManager.kt$AssetsManager$val modelJobs = if (referenceOnly) emptyMap() else keyed(refs.models).filterKeys { models[it] == null &amp;&amp; !prefetchedModels.containsKey(it) }</ID>
     <ID>MaxLineLength:AssetsManager.kt$AssetsManager$val textureJobs = if (referenceOnly) emptyMap() else keyed(refs.textures).filterKeys { textures[it] == null &amp;&amp; !prefetchedTextures.containsKey(it) }</ID>
+    <ID>MaxLineLength:AssetsManagerProjectShadersTest.kt$AssetsManagerProjectShadersTest$File(ProjectLayout.assetsDir(project), "Shaders/plain.glsl").apply { parentFile.mkdirs(); writeText(bloom(1, "1.0")) }</ID>
+    <ID>MaxLineLength:AssetsManagerProjectShadersTest.kt$AssetsManagerProjectShadersTest$assertTrue(assets.shaderUsesEngineFallback(EngineDefaults.Shaders.POST_BLOOM) || errors.any { it.contains("keeping the previous version") }, errors.toString())</ID>
+    <ID>MaxLineLength:AssetsManagerProjectShadersTest.kt$AssetsManagerProjectShadersTest$assertTrue(shader.fragment().contains("ENGINE_V1"), "kept or fell back to the engine program, never another shader")</ID>
+    <ID>MaxLineLength:AssetsManagerProjectShadersTest.kt$AssetsManagerProjectShadersTest$val mine = File(ProjectLayout.assetsDir(project), "Shaders/mine.glsl").apply { parentFile.mkdirs(); writeText("broken") }</ID>
     <ID>MaxLineLength:AssetsManagerReferenceOnlyTest.kt$AssetsManagerReferenceOnlyTest$FloatArray(0)</ID>
     <ID>MaxLineLength:AssetsManagerReferenceOnlyTest.kt$AssetsManagerReferenceOnlyTest$cooked.writeBytes(CookedModelFormat.encode(CookedModel(ModelData(listOf(part), skeleton, 2, emptyMap()), emptyList())))</ID>
     <ID>MaxLineLength:AssetsManagerReferenceOnlyTest.kt$AssetsManagerReferenceOnlyTest$listOf(texture, model, sound, clip, "Assets/Textures/packed.png", "Assets/Models/packed.glb", "Assets/Animations/packed.fbx")</ID>
     <ID>MaxLineLength:AssetsManagerReferenceOnlyTest.kt$AssetsManagerReferenceOnlyTest$val skeleton = BoneData(0, "Hips", Matrix4f(), Matrix4f(), listOf(BoneData(1, "Spine", Matrix4f(), Matrix4f(), emptyList())))</ID>
+    <ID>MaxLineLength:AssetsOffLwjglSystemTest.kt$AssetsOffLwjglSystemTest$listOf("AssetsPacker.kt", "AssetsResolver.kt", "ProjectExporter.kt").map { MainSources.file("engine/utils/$it") }</ID>
+    <ID>MaxLineLength:AssetsOffLwjglSystemTest.kt$AssetsOffLwjglSystemTest$val</ID>
     <ID>MaxLineLength:AssetsPacker.kt$AssetsPacker$*</ID>
     <ID>MaxLineLength:AssetsPacker.kt$AssetsPacker$.</ID>
     <ID>MaxLineLength:AssetsPacker.kt$AssetsPacker$/** A blank or unreadable icon falls back to the engine's; so does an unreadable splash. [Project.splashSeconds] 0 means none. */</ID>
@@ -1556,6 +1564,8 @@
     <ID>MaxLineLength:CookedModelFormatTest.kt$CookedModelFormatTest$rootOffsets = AnimationSampler(floatArrayOf(0f, 1f), floatArrayOf(0f, 0f, 0f, 0f, 0f, 1f), InterpolationType.LINEAR, 3)</ID>
     <ID>MaxLineLength:CookedModelFormatTest.kt$CookedModelFormatTest$texCoords1 = floatArrayOf()</ID>
     <ID>MaxLineLength:CookedModels.kt$CookedModels$fun model(cooked: CookedModel, path: String): ModelData</ID>
+    <ID>MaxLineLength:CookedRuntimeOffAssimpTest.kt$CookedRuntimeOffAssimpTest$val banned = listOf("import org.lwjgl.assimp", "import java.awt", "import javax.imageio", "import org.lwjgl.stb")</ID>
+    <ID>MaxLineLength:CookedRuntimeOffAssimpTest.kt$CookedRuntimeOffAssimpTest$val</ID>
     <ID>MaxLineLength:CpuMesh.kt$CpuMesh$/** Every edge, with vertices welded by position, is shared by exactly two triangles: only then can it be cut and capped. */</ID>
     <ID>MaxLineLength:CpuMesh.kt$CpuMesh$require(positions.size % 3 == 0 &amp;&amp; normals.size == positions.size &amp;&amp; uvs.size == vertexCount * 2) { "vertex arrays disagree" }</ID>
     <ID>MaxLineLength:CpuMesh.kt$CpuMesh.Companion$private fun edge(p: Int, q: Int): Long</ID>
@@ -2362,6 +2372,8 @@
     <ID>MaxLineLength:GltfBaseColorTest.kt$GltfBaseColorTest$val main = load(EngineDefaultResolver().resolve(QUATERNIUS)!!.path).mesh.map { it.material }.first { it.name == "M_Main" }</ID>
     <ID>MaxLineLength:GltfBaseColorTest.kt$GltfBaseColorTest$val obj = File(dir, "red.obj").apply { writeText("mtllib red.mtl\nusemtl Red\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n") }</ID>
     <ID>MaxLineLength:GltfBaseColorTest.kt$GltfBaseColorTest$val quaternius = load(EngineDefaultResolver().resolve(QUATERNIUS)!!.path).mesh.map { it.material }.first { it.name == "M_Main" }</ID>
+    <ID>MaxLineLength:GltfFixture.kt$GltfFixture$fun</ID>
+    <ID>MaxLineLength:GltfFixture.kt$GltfFixture$val</ID>
     <ID>MaxLineLength:GltfReferences.kt$GltfReferences$".." -&gt; if (segments.isEmpty() || segments.last() == "..") return null else segments.removeAt(segments.size - 1)</ID>
     <ID>MaxLineLength:GltfReferences.kt$GltfReferences$(root[key] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.get("uri")?.jsonPrimitive?.contentOrNull }</ID>
     <ID>MaxLineLength:GltfReferences.kt$GltfReferences$/** A `.gltf` names buffers and images by URI relative to itself, so loading, packing and extraction resolve them against the model's folder. */</ID>
@@ -3375,6 +3387,9 @@
     <ID>MaxLineLength:PoseSolverTest.kt$PoseSolverTest$val moving = PoseSolver.solve(seq, "walk", SolveOptions(smoothing = Smoothing.NONE, rootMotion = true, footLock = false))</ID>
     <ID>MaxLineLength:PoseSolverTest.kt$PoseSolverTest$val seq = SyntheticPose.sequence(30f, listOf(SyntheticPose.landmarks(emptyMap()), SyntheticPose.landmarks(crouch)))</ID>
     <ID>MaxLineLength:PoseSolverTest.kt$PoseSolverTest$val track = PoseSolver.solve(seq, "j", options).clip.track("RightForeArm", com.pafoid.skate.engine.assets.data.models.animations.AnimationPath.ROTATION)!!</ID>
+    <ID>MaxLineLength:PostProcessComponentSerializationTest.kt$PostProcessComponentSerializationTest$addComponent(PostProcessComponent(setOf(PostProcessParam.SSAO_ENABLED, PostProcessParam.BLOOM_INTENSITY), values))</ID>
+    <ID>MaxLineLength:PostProcessComponentSerializationTest.kt$PostProcessComponentSerializationTest$val registered = Regex("""subclass\(([\w.]+)::class\)""").findAll(registry).map { it.groupValues[1].substringAfterLast('.') }.toSet()</ID>
+    <ID>MaxLineLength:PostProcessComponentSerializationTest.kt$PostProcessComponentSerializationTest$val values = PostProcessProfile(ssaoEnabled = true, ssaoRadius = 3.25f, bloomIntensity = 0.4f, fxaaStrength = 0.1f)</ID>
     <ID>MaxLineLength:PostProcessPass.kt$PostProcessPass$PostProcessResolver.authoredBoolean(config.projectDefaults, overridesOf(lastScene), PostProcessParam.toggleOf(effect))</ID>
     <ID>MaxLineLength:PostProcessPass.kt$PostProcessPass$PostProcessResolver.setAuthored(config, overridesOf(lastScene), PostProcessParam.toggleOf(STAGES[index]), enabled)</ID>
     <ID>MaxLineLength:PostProcessPass.kt$PostProcessPass$override val description: String = "Applies the post-processing effect stack (bloom, tonemapping, gamma, FXAA, SSAO)"</ID>
@@ -3490,6 +3505,9 @@
     <ID>MaxLineLength:PrefracturedImportTest.kt$PrefracturedImportTest$val parts = listOf(box("Statue_base_ANCHOR", Vector3f(0f), Vector3f(1f)), box("Statue_head", Vector3f(0f, 1f, 0f), Vector3f(1f, 2f, 1f)))</ID>
     <ID>MaxLineLength:PresentedViewport.kt$PresentedViewport$fun of(frameBuffer: FrameBuffer, useFbo: Boolean): IntRect?</ID>
     <ID>MaxLineLength:PreviewSkinning.kt$PreviewSkinning$fun</ID>
+    <ID>MaxLineLength:ProceduralSeedsTest.kt$ProceduralSeedsTest$assertEquals(ProceduralSeeds.seed(3L, "terrain/a/scatter/rocks/-2,5"), ProceduralSeeds.chunkSeed(3L, "terrain/a/scatter/rocks", -2, 5))</ID>
+    <ID>MaxLineLength:ProceduralSeedsTest.kt$ProceduralSeedsTest$assertNotEquals(ProceduralSeeds.noiseSeed(1L, "terrain/a", offset = 1), ProceduralSeeds.noiseSeed(1L, "terrain/a", offset = 2))</ID>
+    <ID>MaxLineLength:ProceduralSeedsTest.kt$ProceduralSeedsTest$val seeds = buildSet { for (x in -16..16) for (z in -16..16) add(ProceduralSeeds.chunkSeed(3L, "terrain/a/scatter/rocks", x, z)) }</ID>
     <ID>MaxLineLength:Project.kt$Project.Companion$fun</ID>
     <ID>MaxLineLength:ProjectActionSet.kt$ProjectActionIssue$"${if (isContext) "Input context" else "Input action"} '$id' skipped: ${problem.name.lowercase().replace('_', ' ')}"</ID>
     <ID>MaxLineLength:ProjectActionSet.kt$ProjectActionSet$val problem = idProblem(a.id, codeIds, seenActions) ?: if (a.context !in known) ProjectActionProblem.UNKNOWN_CONTEXT else null</ID>
@@ -3819,6 +3837,11 @@
     <ID>MaxLineLength:RootMotion.kt$RootTrack$return out.set(Matrix4f(root.parentModel).mul(out).translateLocal(offset).let { root.parentInverse.mul(it, it) })</ID>
     <ID>MaxLineLength:RootMotion.kt$RootTrack.Companion$return RootTrack(path(AnimationPath.TRANSLATION), path(AnimationPath.ROTATION), path(AnimationPath.SCALE), clip.duration, offsets)</ID>
     <ID>MaxLineLength:RootMotionBake.kt$RootMotionBake$/** Null when the clip has no offsets or the skeleton lacks the bone. The bone's local is `bindLocal · T(channel)`. */</ID>
+    <ID>MaxLineLength:RootMotionTest.kt$RootMotionTest$assertEquals(1.5f, extract(walk(), 0.5f, 1.25f).translation.z, 1e-4f, "0.5 m to the end, then 0.5 m into the next cycle")</ID>
+    <ID>MaxLineLength:RootMotionTest.kt$RootMotionTest$assertEquals(2f, extract(sideways, 0f, 1f, on.copy(yaw = false)).translation.x, 1e-4f, "without yaw: model axes")</ID>
+    <ID>MaxLineLength:RootMotionTest.kt$RootMotionTest$private</ID>
+    <ID>MaxLineLength:RootMotionTest.kt$RootMotionTest.Companion$AnimationSampler(floatArrayOf(0f, 1f), floatArrayOf(a.x, a.y, a.z, a.w, b.x, b.y, b.z, b.w), InterpolationType.LINEAR, 4)</ID>
+    <ID>MaxLineLength:RootMotionTest.kt$RootMotionTest.Companion$fun</ID>
     <ID>MaxLineLength:Rumble.kt$RumbleManager$fun</ID>
     <ID>MaxLineLength:RumbleProfileTest.kt$RumbleProfileTest$assertEquals(listOf(hit.copy(id = "hit.big"), land), list.withProfile(hit.copy(id = "hit.big"), replacing = "hit"))</ID>
     <ID>MaxLineLength:RumbleProfileTest.kt$RumbleProfileTest$assertTrue(engineJson.decodeFromString&lt;InputMappings&gt;("{}").rumbleProfiles.isEmpty(), "projects saved before INP-17")</ID>
@@ -4091,6 +4114,11 @@
     <ID>MaxLineLength:ShaderLoader.kt$ShaderLoader$return compileSource(ShaderSource(filePath, file.readText(), ShaderOrigin.PROJECT, file.path), emptySet(), sources).shader</ID>
     <ID>MaxLineLength:ShaderLoader.kt$ShaderLoader$val fragment = ShaderPreprocessor.process(stages.getValue(FRAGMENT).text, defines, source.id, stages.getValue(FRAGMENT).firstLine, resolve)</ID>
     <ID>MaxLineLength:ShaderLoader.kt$ShaderLoader$val vertex = ShaderPreprocessor.process(stages.getValue(VERTEX).text, defines, source.id, stages.getValue(VERTEX).firstLine, resolve)</ID>
+    <ID>MaxLineLength:ShaderLoaderResolutionTest.kt$ShaderLoaderResolutionTest$File(dir, "fog.glsl").writeText("// @skate-contract 1\nuniform vec3 uFogColor;\nvec3 fogTint() { return uFogColor; }")</ID>
+    <ID>MaxLineLength:ShaderLoaderResolutionTest.kt$ShaderLoaderResolutionTest$File(projectShaders, "mine.glsl").writeText(post.replace("out vec4 color;", "uniform float uGain = 2.0;\nout vec4 color;"))</ID>
+    <ID>MaxLineLength:ShaderLoaderResolutionTest.kt$ShaderLoaderResolutionTest$override("fog.glsl", "// @skate-contract 1\nuniform vec3 uFogColor;\nvec3 fogTint() { return uFogColor * 0.5; }")</ID>
+    <ID>MaxLineLength:ShaderLoaderResolutionTest.kt$ShaderLoaderResolutionTest$sources = ShaderSourceResolver(engineDefaults = { defaults }, projectFile = { File(project, it) }, onError = { logged += it })</ID>
+    <ID>MaxLineLength:ShaderLoaderRhiTest.kt$ShaderLoaderRhiTest$logger.log("Fragment compilation failed for 'engine:Shaders/post_gamma.glsl': 0:12 syntax error", LoggerService.LogLevel.ERROR)</ID>
     <ID>MaxLineLength:ShaderPreprocessor.kt$ShaderFeature$enum</ID>
     <ID>MaxLineLength:ShaderPreprocessor.kt$ShaderPreprocessor$if (body.id in stack) throw ShaderPreprocessException("Circular include: ${(stack + body.id).joinToString(" -&gt; ")}")</ID>
     <ID>MaxLineLength:ShaderPreprocessor.kt$ShaderPreprocessor$process(source, defines, origin, firstLine = 1) { name, _ -&gt; resolve(name)?.let { ResolvedSource(name, it) } }.text</ID>
@@ -5376,6 +5404,8 @@
     <ID>MultiLineIfElse:GlesVertexInput.kt$GlesVertexInput$api.vertexAttribPointer(p.location, p.components, p.glType, false, p.stride, p.offset)</ID>
     <ID>MultiLineIfElse:GlslToGles.kt$GlslToGles$line</ID>
     <ID>MultiLineIfElse:GlslToGles.kt$GlslToGles$m.groupValues[1] + m.groupValues[2] + m.groupValues[3] + limit + m.groupValues[5]</ID>
+    <ID>MultiLineIfElse:GltfFixture.kt$GltfFixture$"$name.bin".also { File(dir, it).writeBytes(bytes) }</ID>
+    <ID>MultiLineIfElse:GltfFixture.kt$GltfFixture$"data:application/octet-stream;base64," + Base64.getEncoder().encodeToString(bytes)</ID>
     <ID>MultiLineIfElse:IblMath.kt$IblMath$(0.5f * log2(sampleSolidAngle / texelSolidAngle) + 1f).roundToInt().coerceIn(0, source.size - 1)</ID>
     <ID>MultiLineIfElse:IblMath.kt$IblMath$0</ID>
     <ID>MultiLineIfElse:IkChains.kt$IkChains$def.boneNames</ID>
@@ -5676,6 +5706,7 @@
     <ID>NoTrailingSpaces:SkinningLogicTest.kt$SkinningLogicTest$ </ID>
     <ID>NoTrailingSpaces:FrictionPropagationTest.kt$FrictionPropagationTest$ </ID>
     <ID>NoTrailingSpaces:StringManagerTest.kt$StringManagerTest$ </ID>
+    <ID>NoTrailingSpaces:TransformTest.kt$TransformTest$ </ID>
     <ID>NoTrailingSpaces:UnitsTest.kt$UnitsTest$ </ID>
     <ID>ReturnCount:ActionMap.kt$ActionMap$fun rebind( id: String, index: Int?, binding: ActionBinding, resolution: ConflictResolution = ConflictResolution.REJECT ): RebindResult</ID>
     <ID>ReturnCount:ActionPlaceholders.kt$ActionPlaceholders$fun expand(text: String): String</ID>
@@ -6767,6 +6798,7 @@
     <ID>WildcardImport:ExportedGameSettingsTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:CursorModeTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:ExportedReferencesTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
+    <ID>WildcardImport:FbxClassifierTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:GameJarLocatorTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:GraphicsBackendTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:MaterialSystemTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
