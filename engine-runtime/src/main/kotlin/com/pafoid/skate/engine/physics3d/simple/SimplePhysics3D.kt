@@ -49,7 +49,7 @@ class SimplePhysics3D : IPhysics3D {
     private val bodies = ArrayList<SimpleBody>()
     private val touching = HashSet<Pair<SimpleBody, SimpleBody>>()
 
-    /** True while [step] reports contacts: a listener that removes a body then must not edit [touching] mid-iteration. */
+    /** True during [step]: a body a listener removes then must not edit [touching] while it is iterated. */
     private var stepping = false
     private val removedInStep = ArrayList<SimpleBody>()
     private val grid = StaticGrid()

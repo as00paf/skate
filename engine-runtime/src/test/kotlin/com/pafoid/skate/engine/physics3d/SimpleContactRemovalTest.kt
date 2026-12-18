@@ -22,7 +22,9 @@ class SimpleContactRemovalTest {
 
     init {
         physics.contactListener = object : PhysicsContactListener {
-            override fun onCollisionStarted(a: GameObject, b: GameObject, point: Vector3f, normal: Vector3f, impulse: Float) = Unit
+            override fun onCollisionStarted(
+                a: GameObject, b: GameObject, point: Vector3f, normal: Vector3f, impulse: Float,
+            ) = Unit
             override fun onTriggerEnter(trigger: GameObject, other: GameObject) = onEnter(other)
             override fun onTriggerExit(trigger: GameObject, other: GameObject) {
                 exits += other.name
