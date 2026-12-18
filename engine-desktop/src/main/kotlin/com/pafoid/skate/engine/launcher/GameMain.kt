@@ -33,6 +33,7 @@ import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.GameSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.PauseSource
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.utils.ProjectExporter
@@ -161,6 +162,8 @@ private fun gameLoopTarget(host: PlatformHost, automation: GameAutomation?) = ob
     override fun frameDone() {
         frameLimiter.endFrame()
     }
+
+    override fun pauseRequested(source: PauseSource) = engine.requestPause(source)
 
     override var pauseMenuOpen: Boolean
         get() = engine.systemManager.getSystem<PauseMenuSystem>()?.isOpen == true

@@ -26,6 +26,9 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
+import com.pafoid.skate.engine.ui.ContainerScreenComponent
+import com.pafoid.skate.engine.ui.InventoryScreenComponent
+import com.pafoid.skate.engine.ui.PauseMenuComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -162,6 +165,9 @@ abstract class Component {
                 is UIProgressBarComponent -> ComponentType.UI_PROGRESS_BAR
                 is UISliderComponent -> ComponentType.UI_SLIDER
                 is UITextComponent -> ComponentType.UI_TEXT
+                is PauseMenuComponent -> ComponentType.PAUSE_MENU
+                is InventoryScreenComponent -> ComponentType.INVENTORY_SCREEN
+                is ContainerScreenComponent -> ComponentType.CONTAINER_SCREEN
                 else -> null
             }
         }

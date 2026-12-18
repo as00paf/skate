@@ -106,7 +106,8 @@ object ContainerScreen {
 }
 
 /**
- * Runs the [ContainerScreen] while the scene plays, in editor Play and in the exported game alike. It opens on
+ * Runs the scene's [ContainerScreen] (the object with a [ContainerScreenComponent]) while the scene plays, in editor
+ * Play and in the exported game alike; a scene without one has no container screen. It opens on
  * [ContainerOpened] (published by `InteractionSystem` when the player uses an `open` interactable with an inventory),
  * one frame later so the press that opened it is not also a UI confirm on the first slot.
  *
@@ -128,8 +129,10 @@ class ContainerScreenSystem(
     override val phase = SystemPhase.LATE_UPDATE
     override val runsBefore get() = listOf(UiLayoutSystem::class)
 
-    val screen: GameObject = ContainerScreen.create()
-    private val canvas = screen.getComponent<UICanvasComponent>()!!
+    private val binding = UiScreenBinding(query(ContainerScreenComponent::class), ContainerScreen::create)
+
+    /** The scene's screen while bound; null when the scene has none. */
+    val screen: GameObject? get() = binding.root
     private var modalInput: ContextHandle? = null
 
     /** Who opened the screen, and the container it shows; null while closed. */
@@ -138,14 +141,12 @@ class ContainerScreenSystem(
     var container: GameObject? = null
         private set
 
-    val isOpen: Boolean get() = canvas.visible
+    val isOpen: Boolean get() = binding.canvas?.visible == true
 
     private var pending: ContainerOpened? = null
     private var ready: ContainerOpened? = null
 
     init {
-        canvas.onCancel = { close() }
-        InventoryScreen.find(screen, ContainerScreen.CLOSE)!!.getComponent<UIButtonComponent>()!!.onClick = { close() }
         events.subscribe<ContainerOpened> { pending = it }
         events.subscribe<InventoryRefused> {
             val r = it.request
@@ -160,15 +161,31 @@ class ContainerScreenSystem(
         }
     }
 
+    private fun find(name: String) = screen?.let { ContainerScreen.find(it, name) }
+
+    private fun follow() {
+        val next = binding.next(scene.isRunning)
+        if (next === binding.root) return
+        close()
+        binding.bind(next)
+        if (next == null) return
+        next.getComponent<UICanvasComponent>()?.apply {
+            visible = false
+            onCancel = { close() }
+        }
+        find(ContainerScreen.CLOSE)?.getComponent<UIButtonComponent>()?.onClick = { close() }
+    }
+
     private fun involved(go: GameObject) = go === opener || go === container
 
     fun open(who: GameObject, container: GameObject) {
         if (!scene.isRunning || who.getComponent<InventoryComponent>() == null || container.getComponent<InventoryComponent>() == null) return
         if (isOpen) close()
+        follow()
+        val canvas = binding.canvas ?: return
         opener = who
         this.container = container
         status("")
-        attach()
         sync()
         canvas.visible = true
         if (modalInput == null) {
@@ -181,7 +198,7 @@ class ContainerScreenSystem(
         modalInput = null
         opener = null
         container = null
-        canvas.visible = false
+        binding.canvas?.visible = false
     }
 
     /** A click on [side]'s slot [index], as from the mouse or gamepad confirm: moves its stack to the other side. */
@@ -197,7 +214,7 @@ class ContainerScreenSystem(
     }
 
     private fun status(key: String) {
-        ContainerScreen.find(screen, ContainerScreen.STATUS)?.getComponent<UITextComponent>()?.key = key
+        find(ContainerScreen.STATUS)?.getComponent<UITextComponent>()?.key = key
     }
 
     /** True while [who] is within [box]'s interaction radius (always, when it has no [InteractableComponent]). */
@@ -214,7 +231,7 @@ class ContainerScreenSystem(
         var height = 0f
         sides.forEach { (side, go) ->
             val inventory = go.getComponent<InventoryComponent>()?.inventory ?: return@forEach
-            val grid = ContainerScreen.find(screen, ContainerScreen.gridName(side))!!
+            val grid = find(ContainerScreen.gridName(side)) ?: return@forEach
             val names = inventory.slots.indices.map { side.prefix + it }
             if (grid.children.map { it.name } != names) {
                 grid.children.toList().forEach(grid::removeChild)
@@ -225,20 +242,20 @@ class ContainerScreenSystem(
                 }
             }
             val gridHeight = ContainerScreen.gridHeight(inventory.capacity)
-            grid.getComponent<UIElementComponent>()!!.height = gridHeight
+            grid.getComponent<UIElementComponent>()?.height = gridHeight
             height = maxOf(height, gridHeight)
             inventory.slots.forEachIndexed { i, stack ->
                 InventoryScreen.find(grid, side.prefix + i)?.let { InventoryScreen.showStack(it, stack, items, "", held = false) }
             }
         }
-        ContainerScreen.find(screen, "Sides")!!.getComponent<UIElementComponent>()!!.height = 52f + height
-        ContainerScreen.find(screen, ContainerScreen.PANEL)!!.getComponent<UIElementComponent>()!!.height = ContainerScreen.PANEL_BASE_HEIGHT + height
+        find("Sides")?.getComponent<UIElementComponent>()?.height = 52f + height
+        find(ContainerScreen.PANEL)?.getComponent<UIElementComponent>()?.height = ContainerScreen.PANEL_BASE_HEIGHT + height
         showDetails(sides)
     }
 
     /** Name and count of the hovered or focused slot's item. */
     private fun showDetails(sides: Map<ContainerSide, GameObject>) {
-        val pointed = ContainerSide.entries.flatMap { ContainerScreen.find(screen, ContainerScreen.gridName(it))!!.children }
+        val pointed = ContainerSide.entries.flatMap { find(ContainerScreen.gridName(it))?.children.orEmpty() }
             .firstOrNull { it.getComponent<UIButtonComponent>()?.hovered == true || it.getComponent<UIElementComponent>()?.focused == true }
         val side = pointed?.let { p -> ContainerSide.entries.firstOrNull { p.name.startsWith(it.prefix) } }
         val stack = side?.let { s ->
@@ -246,7 +263,7 @@ class ContainerScreenSystem(
             sides[s]?.getComponent<InventoryComponent>()?.inventory?.slots?.getOrNull(index)
         }
         val def = stack?.let { items[it.itemId] }
-        ContainerScreen.find(screen, ContainerScreen.DETAILS)?.getComponent<UITextComponent>()?.apply {
+        find(ContainerScreen.DETAILS)?.getComponent<UITextComponent>()?.apply {
             key = when {
                 stack == null -> ""
                 stack.count > 1 -> "inventory.details.stack"
@@ -257,11 +274,12 @@ class ContainerScreenSystem(
     }
 
     override fun init(scene: Scene) {
-        super.init(scene)
         close()
+        binding.bind(null)
+        super.init(scene)
         pending = null
         ready = null
-        if (screen.parent != null && screen.parent !== scene) screen.parent?.removeChild(screen)
+        follow()
     }
 
     override fun update(dt: Float) {
@@ -269,10 +287,10 @@ class ContainerScreenSystem(
             pending = null
             ready = null
             close()
-            if (screen.parent === scene) scene.removeChild(screen)
+            follow()
             return
         }
-        attach()
+        follow()
         // Opened by last frame's event: the press that published it must not confirm on the new focus.
         ready?.let { open(it.opener, it.container) }
         ready = pending
@@ -283,13 +301,9 @@ class ContainerScreenSystem(
         if (who == null || box == null || who.isDead || box.isDead || !inRange(who, box)) close() else sync()
     }
 
-    private fun attach() {
-        if (screen.parent !== scene) scene.addChild(screen)
-    }
-
     override fun destroy() {
         close()
-        screen.parent?.removeChild(screen)
+        binding.bind(null)
         super.destroy()
     }
 

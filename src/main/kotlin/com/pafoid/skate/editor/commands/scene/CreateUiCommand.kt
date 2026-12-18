@@ -25,7 +25,7 @@ class CreateUiCommand(
         if (attached.isEmpty()) {
             val obj = new(kind)
             attach(when (kind) {
-                UiKind.CANVAS -> scene
+                in UiFactory.SCREENS -> scene
                 UiKind.MAP_MARKER -> resolveMap()
                 else -> resolveParent()
             }, obj)

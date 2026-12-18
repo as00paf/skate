@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.launcher
 import com.pafoid.skate.engine.platform.host.FakePlatformHost
 import com.pafoid.skate.engine.platform.host.FakePlatformHost.Event
 import com.pafoid.skate.engine.platform.host.SurfaceSize
+import com.pafoid.skate.engine.ui.PauseSource
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -14,6 +15,8 @@ class GameLoopTest {
         var framebuffer = 1280 to 720
         override var pauseMenuOpen = false
             set(value) { field = value; calls += "pauseMenu $value" }
+
+        override fun pauseRequested(source: PauseSource) { calls += "request $source" }
 
         override fun setPointerArea(width: Int, height: Int) { calls += "pointer ${width}x$height" }
         override fun framebufferSize() = framebuffer
@@ -70,6 +73,15 @@ class GameLoopTest {
     fun Back_TogglesThePauseMenu() {
         run(Event.Frame(0.016), Event.Back, Event.Frame(0.016), Event.Back)
         assertEquals(listOf("pauseMenu true", "pauseMenu false"), target.calls.filter { it.startsWith("pauseMenu") })
+    }
+
+    @Test
+    fun BackAndBackground_TellTheGameBeforeOpeningTheMenu_NotWhenClosingIt() {
+        run(Event.Frame(0.016), Event.Back, Event.Back, Event.Pause)
+        assertEquals(
+            listOf("request BACK", "pauseMenu true", "pauseMenu false", "request BACKGROUND", "pauseMenu true"),
+            target.calls.filter { it.startsWith("pauseMenu") || it.startsWith("request") },
+        )
     }
 
     @Test

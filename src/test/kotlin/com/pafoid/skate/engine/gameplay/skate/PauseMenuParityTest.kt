@@ -27,8 +27,10 @@ import com.pafoid.skate.engine.ui.PauseMenuEntry
 import com.pafoid.skate.engine.ui.PauseMenuEntry.Kind
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UiFactory
 import com.pafoid.skate.engine.ui.UiInputFrame
 import com.pafoid.skate.engine.ui.UiInputSystem
+import com.pafoid.skate.engine.ui.UiKind
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.ui.definition
@@ -66,7 +68,7 @@ class PauseMenuParityTest {
         val hostActions = mutableListOf<String>()
         val pause = engine.createPauseMenu(defer = { it() })
         private var frame = UiInputFrame()
-        val scene = Scene("Level")
+        val scene = Scene("Level").apply { addChild(UiFactory.create(UiKind.PAUSE_MENU)) }
 
         init {
             // As Engine.uiSystems: saved options apply when the settings store attaches.
@@ -90,8 +92,8 @@ class PauseMenuParityTest {
         fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
         fun click(name: String) {
-            val r = PauseMenu.find(pause.menu, name)!!.getComponent<UIElementComponent>()!!.rect
-            val s = pause.menu.getComponent<UICanvasComponent>()!!.scale
+            val r = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIElementComponent>()!!.rect
+            val s = pause.menu!!.getComponent<UICanvasComponent>()!!.scale
             val x = (r.x + r.w / 2f) * s
             val y = (r.y + r.h / 2f) * s
             step(UiInputFrame(x, y))
@@ -100,15 +102,15 @@ class PauseMenuParityTest {
         }
 
         /** Canvas units, so hosts with different pixel sizes compare equal. */
-        fun layout() = PauseMenu.definition(pause.menu).map { e ->
-            val r = PauseMenu.find(pause.menu, e.name)!!.getComponent<UIElementComponent>()!!.rect
+        fun layout() = PauseMenu.definition(pause.menu!!).map { e ->
+            val r = PauseMenu.find(pause.menu!!, e.name)!!.getComponent<UIElementComponent>()!!.rect
             e.name to listOf(r.x, r.y, r.w, r.h)
         }
 
-        fun snapshot() = PauseMenu.snapshot(pause.menu, engine.gameStrings)
+        fun snapshot() = PauseMenu.snapshot(pause.menu!!, engine.gameStrings)
 
         /** A host-only HUD would differ here. */
-        fun sceneObjects() = scene.children.filter { it !== pause.menu }.map { it.name }
+        fun sceneObjects() = scene.children.filter { it !== pause.menu!! }.map { it.name }
 
         fun state() = "open=${pause.isOpen} paused=${engine.paused} locale=${engine.gameStrings.locale}"
 
@@ -175,8 +177,8 @@ class PauseMenuParityTest {
             PauseMenuEntry("VolumeLabel", Kind.TEXT, "pause.volume", 48f),
             PauseMenuEntry(PauseMenu.VOLUME, Kind.SLIDER, "", 40f),
         )
-        assertEquals(expected, PauseMenu.definition(editor.pause.menu))
-        assertEquals(PauseMenu.definition(editor.pause.menu), PauseMenu.definition(game.pause.menu))
+        assertEquals(expected, PauseMenu.definition(editor.pause.menu!!))
+        assertEquals(PauseMenu.definition(editor.pause.menu!!), PauseMenu.definition(game.pause.menu!!))
     }
 
     @Test
@@ -184,7 +186,7 @@ class PauseMenuParityTest {
         val p = project(GameSettings(options = mapOf(SkateControls.OPTION_ID to "buttons")))
         for (host in listOf(editorPlay(p, skater = false).tracked(), exportedGame(p, skater = false).tracked())) {
             host.esc()
-            val names = PauseMenu.definition(host.pause.menu).map { it.name }
+            val names = PauseMenu.definition(host.pause.menu!!).map { it.name }
             assertTrue(PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID in names, "engine options stay: $names")
             val skateRows = listOf(SkateControls.OPTION_ID, SkateControls.DEVICE_OPTION_ID)
                 .map { PauseMenu.OPTION_PREFIX + it }

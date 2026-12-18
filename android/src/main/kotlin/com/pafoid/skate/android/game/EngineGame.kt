@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.render.rhi.gles.GlesDevice
 import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.PauseSource
 
 /**
  * The exported game: the engine runtime on the host's GL ES context, playing the pack's default scene, as the
@@ -179,6 +180,8 @@ class EngineGame(
 
         // The swap paces frames (EGL swap interval 1)
         override fun frameDone() = Unit
+
+        override fun pauseRequested(source: PauseSource) = engine.requestPause(source)
 
         override var pauseMenuOpen: Boolean
             get() = engine.systemManager.getSystem<PauseMenuSystem>()?.isOpen == true

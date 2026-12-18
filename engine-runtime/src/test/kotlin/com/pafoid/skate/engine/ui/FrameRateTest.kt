@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -54,10 +53,10 @@ class FrameRateTest {
         val limiter = FrameLimiter()
         val option = FrameRateOption.option(limiter, projectFps = 90)
         val menu = PauseMenuSystem(setFrozen = {}, options = GameOptions().also { it.register(option) }, settings = { store })
-        menu.init(Scene("Level"))
+        menu.init(playingLevel())
         assertEquals(90, limiter.targetFps, "project cap by default")
 
-        val row = PauseMenu.find(menu.menu, PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID)!!.getComponent<UIButtonComponent>()!!
+        val row = PauseMenu.find(menu.menu!!, PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID)!!.getComponent<UIButtonComponent>()!!
         row.onClick!!()
 
         assertEquals(30, limiter.targetFps)

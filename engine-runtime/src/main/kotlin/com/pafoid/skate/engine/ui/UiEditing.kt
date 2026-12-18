@@ -192,7 +192,7 @@ object UiEditing {
     }
 }
 
-enum class UiKind { CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER }
+enum class UiKind { CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER, PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN }
 
 /** Creates ready-to-use UI GameObjects for the editor's Create menus. Text defaults are placeholder keys. */
 object UiFactory {
@@ -228,7 +228,13 @@ object UiFactory {
             addComponent(UIImageComponent(tint = org.joml.Vector4f(0.9f, 0.25f, 0.2f, 1f)))
             addComponent(UIMapMarkerComponent())
         }
+        UiKind.PAUSE_MENU -> PauseMenu.create().addComponent(PauseMenuComponent())
+        UiKind.INVENTORY_SCREEN -> InventoryScreen.create().addComponent(InventoryScreenComponent())
+        UiKind.CONTAINER_SCREEN -> ContainerScreen.create().addComponent(ContainerScreenComponent())
     }
+
+    /** The game screens: each is a canvas of its own at the scene's top level. */
+    val SCREENS = setOf(UiKind.CANVAS, UiKind.PAUSE_MENU, UiKind.INVENTORY_SCREEN, UiKind.CONTAINER_SCREEN)
 
     const val YOU_MARKER = "You"
 
