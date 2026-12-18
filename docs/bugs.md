@@ -163,6 +163,10 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Fix (QA-72): `tools:cli` and `tools:mcp` compile without incremental compilation, under new cache keys (`build.gradle.kts`).
 - Still open: the root project and the engine modules keep incremental compilation (their full compiles are long). The same miss there would show as a `NoSuchMethodError` the builder's clean retry cannot clear, because `clean` restores the stale entry from the cache. Recovery: the retry should rerun the compile tasks without loading from the cache (NEEDS TLG, QA-72).
 
+### BUG-042 — `ProcessGamePlayerTest` acknowledged-game case fails under full-suite load (P3, owner: CLI) — OPEN (QA-72)
+- Found by QA-72's `build.sh full` (job `20261217-201243-qa-20cb`): `NoAcknowledgement_StopsAtTheShorterTime_AnAcknowledgedGameGetsTheFullTimeout` failed with a bare `expected: <true> but was: <false>`, so `assertTrue(acked.timedOut)` or `assertTrue(ack.isFile)` (no message). The class passed alone right after (6/6, `--rerun`).
+- Likely cause (hypothesis): under load, the child game does not write its acknowledgement file before the player's no-acknowledgement deadline, so it is stopped early. Check the wall times the other assertions print, and give both assertions messages.
+
 Known GPU-tier setup (not a bug): `VulkanPresentGpuTest` needs the Khronos validation layer by default and says so; without the SDK, run with `SKATE_VK_VALIDATION=0` (docs/testing/VK-01.md). With that, the render GPU tier on Vulkan has no known failures (QA-25, 37 tests).
 
 ## Suspected (from source markers, to verify at runtime)
