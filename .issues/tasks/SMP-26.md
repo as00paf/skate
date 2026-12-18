@@ -1,6 +1,6 @@
 id: SMP-26
 title: Kit game-ui line: messages that start hidden set visible = false
-status: todo
+status: done
 priority: P3
 assignee: 
 deps: 
