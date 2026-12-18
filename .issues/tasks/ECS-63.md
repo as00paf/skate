@@ -1,8 +1,8 @@
 id: ECS-63
 title: New projects start fullscreen (Project.fullscreen defaults to true)
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-ecs
 deps: 
 note: 
 created: 2026-12-18

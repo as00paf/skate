@@ -1,8 +1,8 @@
 id: CB-5
 title: CrashBang! starts fullscreen
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-gamedev
 deps: 
 note: 
 created: 2026-12-18
