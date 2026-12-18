@@ -1,6 +1,6 @@
 id: SCR-49
 title: ctx.game.paused (get/set) and the pauseRequested event for scripts
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: GUI-44
