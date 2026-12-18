@@ -30,6 +30,18 @@ Cuts a closed model into pieces: writes <model>_fractured.obj and its .skfractur
 
 ## physics
 
+### `physics.applyVehiclePreset` (edit)
+
+Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials and anti-roll bars, and the body's mass, as one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--preset` | string | yes | CAR\|KART\|SLED |
+| `--mass` | float | no | Rigid Body mass in kg (default: the preset's) |
+| `--keepMass` | bool | no | Leave the Rigid Body mass as it is |
+
 ### `physics.editJoint` (edit)
 
 A joint's type, connected body, anchors, axes and limits, as one undo step
@@ -40,3 +52,13 @@ A joint's type, connected body, anchors, axes and limits, as one undo step
 | `--entity` | entity | yes | Entity path, Parent/Child |
 | `--joint` | string | no | The joint's component name, when the entity has several (default: the first) |
 | `--fields` | json | yes | Field values to change, as entity.get shows them; other fields keep their value |
+
+### `physics.fitWheels` (edit)
+
+Lays out a vehicle's wheels on its chassis collider: axles of two (front first), at the chassis bottom, inset one wheel width from its sides; radii and every other wheel setting are kept. One undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--wheelbaseFraction` | float | no | Front to rear axle distance over the chassis length, 0 to 1 (default 0.65) |

@@ -188,7 +188,9 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
+| `physics_applyVehiclePreset` | edit | Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials and anti-roll bars, and the body's mass, as one undo step | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`preset`* (string): CAR\|KART\|SLED<br>`mass` (number): Rigid Body mass in kg (default: the preset's)<br>`keepMass` (boolean): Leave the Rigid Body mass as it is |
 | `physics_editJoint` | edit | A joint's type, connected body, anchors, axes and limits, as one undo step | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`joint` (string): The joint's component name, when the entity has several (default: the first)<br>`fields`* (object): Field values to change, as entity.get shows them; other fields keep their value |
+| `physics_fitWheels` | edit | Lays out a vehicle's wheels on its chassis collider: axles of two (front first), at the chassis bottom, inset one wheel width from its sides; radii and every other wheel setting are kept. One undo step | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`wheelbaseFraction` (number): Front to rear axle distance over the chassis length, 0 to 1 (default 0.65) |
 
 ### postprocess
 
@@ -229,7 +231,7 @@ completes later.
 | `project_setLanguages` | edit | Languages the exported game offers (supportedLanguages) and the one it starts in | `languages`* (string): Comma-separated locale codes, e.g. en,fr<br>`startup` (string): Start language, one of 'languages'; default: the current one when still offered, else the first |
 | `project_setLod` | edit | Terrain and water LOD overrides; a missing value follows the graphics quality | `errorScale` (number): LOD error scale<br>`bias` (integer): LOD bias |
 | `project_setMsaaSamples` | edit | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) | `samples`* (integer): Sample count |
-| `project_setNetConfig` | edit | Multiplayer settings: tick rate, snapshots, interpolation, players | `config`* (object): The whole network block, as in the .skateproject file |
+| `project_setNetConfig` | edit | Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions | `config`* (object): The whole network block, as in the .skateproject file |
 | `project_setPauseMenuEntryShown` | edit | Shows or hides a built-in pause menu row (game.settings.json) | `entry`* (string): Restart\|SaveLoad\|Language\|Volume<br>`shown`* (boolean): false hides the row |
 | `project_setPhysicsBackend` | edit | Physics engine of the project | `backend`* (string): BULLET\|SIMPLE\|JOLT |
 | `project_setPhysicsRate` | edit | Fixed physics steps per second | `stepsPerSecond`* (integer): One of 30, 50, 60, 90, 120, 144, 240 |

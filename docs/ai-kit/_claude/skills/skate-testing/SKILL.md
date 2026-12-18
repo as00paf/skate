@@ -93,25 +93,26 @@ never raw keys. A JSONL file, or the same events inline as a JSON array (`projec
 {"frame": 0,  "action": "Steer", "value": -0.5}
 {"frame": 60, "action": "Jump",  "press": true}
 {"frame": 64, "action": "Jump",  "press": false}
-{"frame": 90, "action": "Pause", "tap": true}
+{"frame": 90, "action": "Pause", "tap": true, "player": 1}
 ```
 
-Each event has `action`, `frame` and one of `value`, `press` or `tap`. A malformed line fails with its line number. An optional `"player": n` (0-3)
-drives local player n's gamepad input instead of the single-player input, so two-player (one pad each) games test headless.
+Each event has `action`, `frame` and one of `value`, `press` or `tap`; a malformed line fails with its line number.
+An optional `"player"` (0-3) drives that local player's gamepad, so two-player (one pad each) games test headless.
 
 ## Scenario files: `skate test`
 
 Keep a check as `Scenarios/<name>.scenario.json` (scene, frames or seconds, input, expect: positions, pass, noErrors,
-images; see `scenario.run` in the references). `skate test .` runs all, exits 1 naming each failure `<file>:<line>: <why>`.
-`expect.images` holds shots against baselines (diff and compare sheet on failure); after an intended visual change,
-`skate test . --update-baselines`, look at the new baselines, commit them. A camera per area: an `at` entry
-`{"frame": 120, "name": "ramp", "view": [4, 3, 4], "lookAt": "Ramp"}` (or `camera`, `yaw`/`pitch`, `fov`) checks `ramp.png`.
+images; see `scenario.run`). `skate test .` runs all, exits 1 naming each failure `<file>:<line>: <why>`. Images match
+baselines (diff and compare sheet on failure); after an intended change: `--update-baselines`, look, commit. Per area,
+an `at` `{"frame": 120, "name": "ramp", "view": [4, 3, 4], "lookAt": "Ramp"}` (or `camera`, `fov`) checks `ramp.png`.
 
 ## Prove the check can fail
 
 A check that cannot fail proves nothing. Once per new kind of check, and whenever one passes suspiciously easily:
-(1) break the thing it checks on purpose (wrong value, deleted entity, a script that throws); (2) run the check and see
-it fail, with the error you expect; (3) undo the break and see it pass again.
+
+1. Break the thing it checks on purpose (wrong value, deleted entity, a script that throws).
+2. Run the check and see it fail, with the error you expect.
+3. Undo the break and see it pass again.
 
 ## Game tests: scripts that log PASS or FAIL
 
