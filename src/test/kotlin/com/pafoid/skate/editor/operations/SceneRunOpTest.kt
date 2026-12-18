@@ -5,10 +5,12 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.templates.EmptyTemplate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
@@ -180,6 +182,51 @@ class SceneRunOpTest {
         assertTrue(run(buildJsonObject { put("frames", 0) }) is OpResult.Failed)
         assertTrue(run(buildJsonObject { put("dt", -1) }) is OpResult.Failed)
         assertTrue(run(JsonObject(mapOf("scene" to JsonPrimitive("Nope")))) is OpResult.Failed)
+        assertTrue(run(buildJsonObject { put("clients", NetTestHarness.MAX_CLIENTS + 1) }) is OpResult.Failed)
+        assertTrue(run(buildJsonObject { put("clients", 1); put("loss", 2) }) is OpResult.Failed)
+        assertTrue(run(buildJsonObject { put("latencyMs", 50) }) is OpResult.Failed, "latency needs clients")
+    }
+
+    /** Online: a host and two clients of the scene, each on its own headless engine, in lockstep. */
+    @Test
+    fun SceneRun_Clients_RunsAHostAndTwoClients_WithPassLines_AndEveryPeersScriptLog() = withScript(
+        "Online", "function onCreate(ctx) ctx.log.info('PASS online script started') end",
+    ) {
+        val scene = session.scenes.single()
+        val gate = GameObject("Gate").addComponent(Transform()).addComponent(NetworkIdentity(prefabId = "gate"))
+        scene.addChild(gate)
+        try {
+            val result = run(buildJsonObject { put("frames", 60); put("clients", 2); put("latencyMs", 20) })
+            assertTrue(result is OpResult.Ok, "$result")
+            val net = (result as OpResult.Ok).data.jsonObject["net"]!!.jsonObject
+            val checks = net["checks"]!!.jsonArray.map { it.jsonPrimitive.content }
+            assertTrue(net["passed"]!!.jsonPrimitive.boolean, "$checks")
+            assertEquals(4, checks.size, "$checks")
+            assertTrue(checks.all { it.startsWith("PASS") }, "$checks")
+            val peers = net["peers"]!!.jsonArray.map { it.jsonObject }
+            assertEquals(listOf("Host", "Client 1", "Client 2"), peers.map { it["name"]!!.jsonPrimitive.content })
+            val statuses = peers.map { it["status"]!!.jsonPrimitive.content }
+            assertEquals(listOf("hosting", "connected", "connected"), statuses)
+            assertTrue(peers.all { it["players"]!!.jsonPrimitive.int == 3 }, "$peers")
+            val logs = session.engine.logger.logs.map { it.message }
+            listOf("[Host] ", "[Client 1] ", "[Client 2] ").forEach { prefix ->
+                val ran = logs.any { it.startsWith(prefix) && it.endsWith("PASS online script started") }
+                assertTrue(ran, "$prefix ran the scene's scripts: $logs")
+            }
+            assertFalse(scene.isRunning, "only the copies ran")
+        } finally {
+            scene.removeChild(gate)
+        }
+    }
+
+    @Test
+    fun SceneRun_Clients_FailsWithTheChecks_WhenNoClientConnects() {
+        if (!session.projects.hasProject()) create()
+        val result = run(buildJsonObject { put("frames", 10); put("clients", 1); put("loss", 1) })
+        assertTrue(result is OpResult.Failed, "$result")
+        val message = (result as OpResult.Failed).message
+        assertTrue("FAIL Client 1 joining" in message, message)
+        assertTrue("FAIL scene 'MainScene' not loaded on Client 1" in message, message)
     }
 
     @Test

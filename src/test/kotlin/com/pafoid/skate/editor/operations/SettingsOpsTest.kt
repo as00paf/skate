@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.snapshot
+import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -91,6 +92,33 @@ class SettingsOpsTest {
         assertTrue(session.undo())
         assertEquals(before, project.display)
         assertEquals(undoCount, session.undoRedo.getUndoCount())
+    }
+
+    @Test
+    fun Display_TogglesFullscreenAndVsync_RoundTripsTheProjectFile_UndoRestores() {
+        val before = project.fullscreen to project.vsync
+        val undoCount = session.undoRedo.getUndoCount()
+        val op = ProjectSettingsOps.setDisplay
+
+        assertTrue(ok(op, """{"fullscreen":${!before.first}}"""))
+        assertEquals(!before.first to before.second, project.fullscreen to project.vsync, "vsync kept")
+        assertTrue(ok(op, """{"vsync":"${!before.second}"}"""), "a CLI string value parses too")
+        assertEquals(!before.first to !before.second, project.fullscreen to project.vsync, "fullscreen kept")
+        assertFalse(ok(op, """{"fullscreen":${!before.first},"vsync":${!before.second}}"""), "already set")
+
+        assertTrue(call(SaveOps.saveProject, "{}") is OpResult.Ok)
+        val saved = ProjectFileReader.read(session.engine.serializer, projectFile)
+        assertEquals(!before.first to !before.second, saved.fullscreen to saved.vsync, "the .skateproject keeps both")
+
+        assertTrue(failed(op, "{}").contains("'fullscreen', 'vsync'"))
+        assertTrue(op in OperationSearch.search("fullscreen"), "skate ops --grep fullscreen finds it")
+        assertTrue(failed(op, """{"vsync":"maybe"}""").contains("true or false"))
+
+        assertTrue(session.undo())
+        assertTrue(session.undo())
+        assertEquals(before, project.fullscreen to project.vsync)
+        assertEquals(undoCount, session.undoRedo.getUndoCount())
+        assertTrue(call(SaveOps.saveProject, "{}") is OpResult.Ok)
     }
 
     @Test

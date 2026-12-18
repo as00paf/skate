@@ -113,9 +113,10 @@ object AiKitManifest {
         AiSkill("skate-audio", areas = listOf("audio"), ops = listOf("asset.setSoundImport"), components = listOf(ComponentCategory.AUDIO)),
         AiSkill(
             "skate-ship",
+            areas = listOf("online"),
             ops = listOf(
                 "project.export", "project.pack", "project.installAndroid", "project.setAndroidSettings", "project.setIcon",
-                "project.setSplash", "project.setSteamSettings", "project.setNetConfig",
+                "project.setSplash", "project.setSteamSettings", "project.setNetConfig", "project.setOnlineSettings",
             ),
             components = listOf(ComponentCategory.NETWORK),
         ),
