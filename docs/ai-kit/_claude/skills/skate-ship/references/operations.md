@@ -10,7 +10,7 @@ Run one with `skate op <id> <project> --<option> <value>`, or call the MCP tool 
 
 ### `online.syncBoards` (file)
 
-Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board; needs SKATE_ONLINE_ADMIN_TOKEN in the environment
+Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board (a project with no boards, join codes only, just creates the game); needs SKATE_ONLINE_ADMIN_TOKEN in the environment
 
 ## project
 

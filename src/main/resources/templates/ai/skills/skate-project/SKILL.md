@@ -30,6 +30,8 @@ change the project itself: settings, assets, text and input.
   (`button` or `axis`) and default bindings. Scripts read actions by id; players rebind them. Change the set with
   `input.editProjectActions`, which takes the **whole** set, so read the file first and send it back changed.
 - **Random seed**: `project.setRandomSeed` fixes the seed of every random stream scripts use, so a run repeats.
+- **Display**: `project.setDisplay --fullscreen true --vsync true` decides whether the exported game opens
+  fullscreen or windowed and waits for vsync; `project.setDisplayAspect` how it fills the screen (skate-ship).
 
 ## New game
 

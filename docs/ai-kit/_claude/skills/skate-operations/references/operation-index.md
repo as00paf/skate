@@ -70,7 +70,7 @@
 | `material.saveFile` | edit | skate-scenes | Writes a .skmat file and reloads every open object linked to it |
 | `material.setModel` | edit | skate-scenes | Changes the model an entity's RenderComponent draws |
 | `navigation.bake` | async | skate-scenes | Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the component's own .nav) and sets navData |
-| `online.syncBoards` | file | skate-ship | Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board; needs SKATE_ONLINE_ADMIN_TOKEN in the environment |
+| `online.syncBoards` | file | skate-ship | Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board (a project with no boards, join codes only, just creates the game); needs SKATE_ONLINE_ADMIN_TOKEN in the environment |
 | `operations.search` | query | skate-operations | Finds operations whose id, description or options contain every word of the query |
 | `physics.applyVehiclePreset` | edit | skate-physics | Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials and anti-roll bars, and the body's mass, as one undo step |
 | `physics.editJoint` | edit | skate-physics | A joint's type, connected body, anchors, axes and limits, as one undo step |
@@ -93,6 +93,7 @@
 | `project.setAndroidSettings` | edit | skate-project, skate-ship | Android export: package id, keystore and key alias (passwords are never saved) |
 | `project.setCollisionLayers` | edit | skate-project | Collision layer names and which layers collide |
 | `project.setDefaultScene` | edit | skate-project | Scene the game starts with |
+| `project.setDisplay` | edit | skate-project | Whether the exported game opens fullscreen (else windowed) and waits for vsync |
 | `project.setDisplayAspect` | edit | skate-project | How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars |
 | `project.setGameLanguage` | edit | skate-project | Language the game's UI starts in (game.settings.json) |
 | `project.setGraphicsBackend` | edit | skate-project | Rendering backend of the exported game |
