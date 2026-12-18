@@ -1,6 +1,6 @@
 id: SMP-31
 title: Feature Showcase demo objects parented under their area
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
