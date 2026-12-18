@@ -1,6 +1,6 @@
 id: AST-94
 title: AssetRegistry.scan skips the project's Scenarios/ folder
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: 
