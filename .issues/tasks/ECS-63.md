@@ -1,6 +1,6 @@
 id: ECS-63
 title: New projects start fullscreen (Project.fullscreen defaults to true)
-status: doing
+status: done
 priority: P1
 assignee: skate-ecs
 deps: 
