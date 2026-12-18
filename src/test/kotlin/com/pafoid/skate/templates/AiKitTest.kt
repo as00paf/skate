@@ -2,12 +2,14 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OpKind
+import com.pafoid.skate.editor.operations.PlayOps
 import com.pafoid.skate.editor.ui.windows.scene.ComponentCategory
 import com.pafoid.skate.engine.BuildConfig
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.eclipse.jgit.api.Git
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.Test
@@ -59,9 +61,23 @@ class AiKitTest {
         File(dir, ".gitignore").writeText("Builds/\n*.log")
         AiKit.addGitIgnoreEntries(File(dir, ".gitignore"))
         AiKit.addGitIgnoreEntries(File(dir, ".gitignore"))
-        assertEquals("Builds/\n*.log\nCaptures/\n", File(dir, ".gitignore").readText())
+        assertEquals("Builds/\n*.log\nCaptures/\n.skate/\n", File(dir, ".gitignore").readText())
         AiKit.addGitIgnoreEntries(File(dir, "new/.gitignore").apply { parentFile.mkdirs() })
-        assertEquals("Builds/\nCaptures/\n", File(dir, "new/.gitignore").readText())
+        assertEquals("Builds/\nCaptures/\n.skate/\n", File(dir, "new/.gitignore").readText())
+    }
+
+    @Test
+    fun AiKit_GitIgnore_KeepsANewProjectCleanAfterPlay() {
+        // CLI-43 (CB-3): project.play exports to .skate/play/build and logs to Captures/play; git status ignores both.
+        AiKit.write(dir, "Demo", TetrisTemplate.ID)
+        Git.init().setDirectory(dir).call().use { git ->
+            git.add().addFilepattern(".").call()
+            git.commit().setMessage("new project").setAuthor("t", "t@t").setCommitter("t", "t@t").setSign(false).call()
+            File(dir, "${PlayOps.PLAY_BUILD_DIR}/game.bin").apply { parentFile.mkdirs() }.writeText("pack")
+            File(dir, "Captures/play/Main/log.txt").apply { parentFile.mkdirs() }.writeText("log")
+            val status = git.status().call()
+            assertTrue(status.isClean, "untracked: ${status.untracked}")
+        }
     }
 
     @Test

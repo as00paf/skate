@@ -63,6 +63,11 @@ class EditorSession(
         node.children.firstOrNull { it.name == name } ?: throw OpFailure("Entity '$path' not found in scene '${scene.name}'")
     }
 
+    /** [go]'s `Parent/Child` path from its scene, as [entity] and `--entity` take it. */
+    fun pathOf(go: GameObject): String =
+        generateSequence(go) { it.parent }.takeWhile { it !is Scene }.map { it.name }.toList().asReversed()
+            .joinToString("/")
+
     /** Runs [command] on the history; a command that reports failure becomes an [OpFailure]. */
     fun execute(command: Command) {
         if (savesOnlyChanges) trackOpened()

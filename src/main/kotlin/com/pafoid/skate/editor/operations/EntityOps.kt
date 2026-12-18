@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UiKind
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import org.joml.Vector3f
@@ -164,7 +165,8 @@ object EntityOps {
             val scene = args.scene.resolve(session)
             val parent = args.parent ?: args.parentPath?.let { session.entity(scene, it) }
             session.execute(CreateUiCommand(args.kind, scene, parent))
-            return OpResult.Ok()
+            // The command selects what it created: the result names it, the path `--entity` and `--parent` take.
+            return OpResult.Ok(scene.selectedGameObject?.let { JsonPrimitive(session.pathOf(it)) } ?: JsonNull)
         }
     }
 

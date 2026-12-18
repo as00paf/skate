@@ -104,7 +104,8 @@
 | `project.setMsaaSamples` | edit | skate-project | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) |
 | `project.setNetConfig` | edit | skate-project, skate-ship | Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions |
 | `project.setOnlineSettings` | edit | skate-project, skate-ship | Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable |
-| `project.setPauseMenuEntryShown` | edit | skate-project | Shows or hides a built-in pause menu row (game.settings.json) |
+| `project.setPauseMenuEntryShown` | edit | skate-project, skate-game-ui | Shows or hides a built-in pause menu row (game.settings.json) |
+| `project.setPauseMenuOptionShown` | edit | skate-project, skate-game-ui | Shows or hides a game option row of the pause menu (game.settings.json hiddenOptions) |
 | `project.setPhysicsBackend` | edit | skate-project | Physics engine of the project |
 | `project.setPhysicsRate` | edit | skate-project | Fixed physics steps per second |
 | `project.setRandomSeed` | edit | skate-project | Seed of the project's random streams (procedural content, gameplay) |
