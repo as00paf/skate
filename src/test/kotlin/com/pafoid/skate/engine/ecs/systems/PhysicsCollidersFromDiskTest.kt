@@ -74,8 +74,8 @@ class PhysicsCollidersFromDiskTest {
         rig.writeDefaultScenes()
         val scene = open(rig.read(FeatureShowcase.SCENE_NAME))
 
-        val meshBank = scene.children.single { it.name == "[Physics] Triangle mesh bank" }
-        val hullBank = scene.children.single { it.name == "[Physics] Compound hull bank" }
+        val meshBank = scene.findFirstByName("[Physics] Triangle mesh bank")!!
+        val hullBank = scene.findFirstByName("[Physics] Compound hull bank")!!
         assertNotNull(meshBank.getComponent<MeshCollider3D>())
         assertEquals(1, hullBank.components.count { it is CompoundHullCollider3D })
         assertEveryBodyRegistered(scene)

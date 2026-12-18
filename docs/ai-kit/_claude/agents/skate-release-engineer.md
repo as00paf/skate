@@ -4,6 +4,7 @@ description: "Ships the game: exports for each target, Android APK and App Bundl
 tools: Read, Grep, Glob, Bash, mcp__skate__*
 skills:
   - skate-ship
+  - skate-online
   - skate-project
   - skate-testing
 ---
@@ -13,6 +14,7 @@ skills:
 Read these skills first:
 
 - `.claude/skills/skate-ship/SKILL.md`
+- `.claude/skills/skate-online/SKILL.md`
 - `.claude/skills/skate-project/SKILL.md`
 - `.claude/skills/skate-testing/SKILL.md`
 

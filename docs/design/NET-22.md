@@ -634,8 +634,10 @@ through the same resolver. A relay, if wanted, would also go to NET-20 or a new 
   prefab spawns until 22h.
 - `scene.run` gains `clients`, `latencyMs`, `loss` and a `net` result (`passed`, `checks`, `peers`); a `FAIL` fails the
   run. CLI `skate run --clients N [--latency ms] [--loss 0..1]`; MCP `scene_run` gets the same parameters.
-- Limits: the input timeline and the game module (`Code/`) run on the host only (`ProjectModuleHost` plays on one
-  engine at a time); scripts cannot tell host from client until `ctx.net` (22h). Testing: `docs/testing/CLI-34.md`.
+- Limits: the input timeline and the project scripts run on the host only. Since CLI-45 the game module (`Code/`)
+  installs on every peer: the host starts the Play (`ProjectModuleHost.startPlay`), each client joins it (`joinPlay`),
+  and each peer releases it with `stopPlay(engine)`. Scripts cannot tell host from client until `ctx.net` (22h).
+  Testing: `docs/testing/CLI-34.md`, `docs/testing/CLI-45.md`.
 
 ## 9. Slices
 

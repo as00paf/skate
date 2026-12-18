@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Particles] Fire": {
+      "[Particles] Area/[Particles] Fire": {
         "at": [
           18.5,
           0.1,
@@ -13,7 +13,7 @@
         ],
         "within": 0.02
       },
-      "[Particles] Fountain": {
+      "[Particles] Area/[Particles] Fountain": {
         "at": [
           26,
           0.1,

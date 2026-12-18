@@ -19,6 +19,7 @@ import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
@@ -141,9 +142,11 @@ class SceneEntityOpsTest {
         ok(EntityOps.createLight, """{"scene":"$main","type":"point","name":"OpsLight"}""")
         assertNotNull(entity("OpsLight").getComponent<PointLightComponent>())
 
-        ok(EntityOps.createUi, """{"scene":"$main","kind":"button"}""")
+        // The result names the created object by the path --entity takes (CLI-43: it printed null).
+        val path = (ok(EntityOps.createUi, """{"scene":"$main","kind":"button"}""").data as JsonPrimitive).content
         val button = session.scene(main).selectedGameObject!!
-        val path = generateSequence(button) { it.parent?.takeIf { p -> p !== session.scene(main) } }.toList().reversed().joinToString("/") { it.name }
+        assertSame(button, entity(path))
+        assertTrue(path.contains('/'), path)
 
         ok(EntityOps.setUiRect, """{"scene":"$main","entity":"$path","width":321,"x":7}""")
         val element = button.getComponent<UIElementComponent>()!!

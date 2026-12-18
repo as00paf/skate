@@ -66,7 +66,8 @@ class SkateMcpServerTest {
             val (e2, entities) = call(11, "scene_entities", """{"scene":"FeatureShowcase"}""")
             assertTrue(!e2 && entities.contains("Box_0") && entities.contains("RigidBody3D"), entities)
 
-            val (e3, entity) = call(12, "entity_get", """{"scene":"FeatureShowcase","path":"[Physics] Box_0"}""")
+            val boxArgs = """{"scene":"FeatureShowcase","path":"[Physics] Area/[Physics] Box_0"}"""
+            val (e3, entity) = call(12, "entity_get", boxArgs)
             assertTrue(!e3 && entity.contains("Box_0"), entity)
             assertTrue(call(13, "entity_get", """{"scene":"FeatureShowcase","path":"Nope"}""").first)
             assertTrue(call(14, "logs_list", """{"limit":"x"}""").first, "a bad argument is a tool error")

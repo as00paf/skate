@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Physics] Ball": {
+      "[Physics] Area/[Physics] Ball": {
         "min": [
           -21,
           0.2,
@@ -17,7 +17,7 @@
           3
         ]
       },
-      "[Physics] Box_4": {
+      "[Physics] Area/[Physics] Box_4": {
         "min": [
           -23.7,
           4.3,
@@ -29,7 +29,7 @@
           2.2
         ]
       },
-      "[Physics] Solver tower_9": {
+      "[Physics] Area/[Physics] Solver tower_9": {
         "min": [
           -27,
           8.9,
@@ -41,7 +41,7 @@
           -1
         ]
       },
-      "[Physics] Crate": {
+      "[Physics] Area/[Physics] Crate": {
         "at": [
           -20,
           0.4,
@@ -49,7 +49,7 @@
         ],
         "within": 0.05
       },
-      "[Physics] Ball on hull bank": {
+      "[Physics] Area/[Physics] Ball on hull bank": {
         "min": [
           null,
           0.1,
@@ -61,7 +61,7 @@
           null
         ]
       },
-      "[Physics] Ball on mesh bank": {
+      "[Physics] Area/[Physics] Ball on mesh bank": {
         "min": [
           null,
           0.1,
@@ -73,7 +73,7 @@
           null
         ]
       },
-      "[Physics] Ball over imported bank": {
+      "[Physics] Area/[Physics] Ball over imported bank": {
         "min": [
           -23,
           0.1,

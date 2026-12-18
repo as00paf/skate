@@ -1,0 +1,18 @@
+// EDT-207 acceptance: Project Settings > Online; a URL alone stays a draft, the game id saves it, add a leaderboard, OK saves the project.
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.settings/project_settings"}
+{"op":"click","path":"window.project_settings/settings.project.online"}
+{"op":"type","path":"window.project_settings/settings.project.online.service_url","text":"https://online.example.com","enter":false}
+{"op":"click","path":"window.project_settings/settings.project.online"}
+{"op":"wait","seconds":8}
+{"op":"type","path":"window.project_settings/settings.project.online.game_id","text":"showcase","enter":false}
+{"op":"click","path":"window.project_settings/settings.project.online"}
+{"op":"click","path":"window.project_settings/settings.project.online.board.add"}
+{"op":"click","path":"window.project_settings/settings.project.online.backend"}
+{"op":"click","path":"popup/Steam"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.project_settings/btn.ok"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"menu/menu.settings/project_settings"}
+{"op":"click","path":"window.project_settings/settings.project.online"}
+{"op":"wait","seconds":4}

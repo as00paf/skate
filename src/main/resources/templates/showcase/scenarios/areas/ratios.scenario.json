@@ -22,7 +22,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Ratios] Board": {
+      "[Ratios] Area/[Ratios] Board": {
         "at": [
           22,
           1.2,
@@ -30,7 +30,7 @@
         ],
         "within": 0.02
       },
-      "[Ratios] Camera (FIT)": {
+      "[Ratios] Area/[Ratios] Camera (FIT)": {
         "at": [
           22,
           1.2,

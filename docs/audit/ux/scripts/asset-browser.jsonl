@@ -1,0 +1,8 @@
+// EDT-223 Asset Browser: the default layout (Models tab, docked under the viewport), then maximized to see the whole
+// Models tab. Tabs, the search field, the refresh button and the tiles are not reported to UiProbe, so the script
+// cannot switch tabs, search or open a tile's menu. Run: --seconds 40, shots 12..36 s.
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.asset_browser/btn.window.maximize"}
+{"op":"wait","seconds":10}
+{"op":"click","path":"window.asset_browser/btn.window.restore"}
+{"op":"wait","seconds":6}

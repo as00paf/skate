@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.imgui.ImGuiLayer
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.components.PlayChangeMarkers
 import com.pafoid.skate.editor.navigation.NavBakes
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.NavigationOps
@@ -106,7 +107,16 @@ class Editor(
             val shown = root?.let { file.relativeToOrNull(it)?.invariantSeparatorsPath } ?: file.path
             EditorToast.show(engine.stringManager.getString("toast.play.input_recorded", shown))
         },
-    ).also { it.init() }
+    ).also {
+        it.init()
+        // Rows are named by field, or by their translated `component.<Type>.<field>` label in dedicated inspectors.
+        PlayChangeMarkers.source = { component, row ->
+            val type = component.javaClass.simpleName
+            it.playChanges.markedNames(component).any { name ->
+                name == row || engine.stringManager.getString("component.$type.$name") == row
+            }
+        }
+    }
 
     init {
         engine.systemManager.addSystem(

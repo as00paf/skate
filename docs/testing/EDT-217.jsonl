@@ -1,0 +1,21 @@
+// EDT-217 acceptance: the guided setup cards of Animator, IK Setup and Ragdoll on one character, one at a time.
+{"op":"wait","seconds":3}
+{"op":"type","path":"window.hierarchy/lbl.hierarchy.search","text":"Ragdoll"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.hierarchy/[Physics] Ragdoll"}
+{"op":"expect","path":"window.hierarchy/[Physics] Ragdoll","text":"selected"}
+{"op":"click","path":"window.properties/Animator"}
+{"op":"expect","path":"window.properties/Animator","text":"open"}
+{"op":"wait","seconds":5}
+{"op":"click","path":"window.properties/Animator"}
+{"op":"click","path":"window.properties/IkSetup"}
+{"op":"expect","path":"window.properties/IkSetup","text":"open"}
+{"op":"wait","seconds":5}
+{"op":"click","path":"window.properties/IkSetup/ik.setup.card.starter.feet"}
+{"op":"wait","seconds":5}
+{"op":"click","path":"window.properties/IkSetup"}
+{"op":"click","path":"window.properties/RagdollComponent"}
+{"op":"expect","path":"window.properties/RagdollComponent","text":"open"}
+{"op":"wait","seconds":5}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","seconds":3}

@@ -4,11 +4,13 @@ import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.components.VehicleWheels
+import com.pafoid.skate.editor.operations.PhysicsOps
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
@@ -18,11 +20,13 @@ import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.sin
 
 /**
  * Vehicle wheel gizmo: in edit mode, draws each wheel of the selected object's [VehicleComponent] (its suspension at
- * rest and the wheel circle) and gives each wheel a handle at its mount offset.
+ * rest and the wheel circle) and gives each wheel a handle at its mount offset. An arrow from the middle of the wheels
+ * out past the front axle shows the vehicle's front (local +Z); [frontLabel] is where the viewport writes "Front".
  */
 class WheelGizmo(
     private val inputProvider: InputProvider,
@@ -45,7 +49,12 @@ class WheelGizmo(
 
     private var hot = -1
 
+    /** World point of the "Front" label while the arrow is drawn, else null; read by the viewport overlay. */
+    var frontLabel: Vector3f? = null
+        internal set
+
     fun update(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f): Boolean {
+        frontLabel = null
         if (!visible || scene.isRunning) {
             drag?.let { finish(scene, it) }
             hot = -1
@@ -156,6 +165,8 @@ class WheelGizmo(
             circle(hub, axle, forward, wheel.radius, WIRE)
             cube(mount, handleSize(mount, camera, cameraPosition), if (i == active) HIGHLIGHT else HANDLE_COLOR)
         }
+        val chassis = vehicle.gameObject?.let(PhysicsOps::colliderBounds)
+        frontLabel = debugRenderer.drawFrontArrow(frontArrow(vehicle.wheels, chassis), pose)
     }
 
     private fun circle(hub: Vector3f, axle: Vector3f, forward: Vector3f, radius: Float, color: Vector3f) {
@@ -178,7 +189,56 @@ class WheelGizmo(
         }
     }
 
+    /** The front arrow in chassis space, along +Z; [thickness] is the shaft's width in metres. */
+    internal data class FrontArrow(
+        val tail: Vector3f,
+        val tip: Vector3f,
+        val headLeft: Vector3f,
+        val headRight: Vector3f,
+        val label: Vector3f,
+        val thickness: Float,
+    )
+
     companion object {
+        /**
+         * The arrow for [wheels] on [chassis] (the collider's bounds, when it has one): it lies on the chassis roof, so
+         * the body does not hide it, from the middle out past the front-most of the chassis and the wheels by half
+         * their length (at least [MIN_REACH]). With no collider it runs at the wheel mounts' height from the middle of
+         * the wheels; with no wheels either, from the chassis origin.
+         */
+        internal fun frontArrow(wheels: List<WheelConfig>, chassis: PhysicsOps.ChassisBounds? = null): FrontArrow {
+            val lo = Vector3f(Float.MAX_VALUE)
+            val hi = Vector3f(-Float.MAX_VALUE)
+            wheels.forEach { lo.min(it.offset); hi.max(it.offset) }
+            chassis?.let { lo.min(it.min); hi.max(it.max) }
+            if (wheels.isEmpty() && chassis == null) {
+                lo.zero()
+                hi.zero()
+            }
+            val x = (lo.x + hi.x) * 0.5f
+            val y = chassis?.let { it.max.y + ROOF_LIFT } ?: hi.y
+            val reach = max(MIN_REACH, (hi.z - lo.z) * 0.5f)
+            val tipZ = hi.z + reach
+            val head = reach * HEAD_FRACTION
+            return FrontArrow(
+                tail = Vector3f(x, y, (lo.z + hi.z) * 0.5f),
+                tip = Vector3f(x, y, tipZ),
+                headLeft = Vector3f(x - head * 0.5f, y, tipZ - head),
+                headRight = Vector3f(x + head * 0.5f, y, tipZ - head),
+                label = Vector3f(x, y, tipZ + head * 0.5f),
+                thickness = reach * THICKNESS_FRACTION,
+            )
+        }
+
+        /** Shortest distance the arrow reaches past the front wheels, in metres. */
+        const val MIN_REACH = 0.5f
+        private const val HEAD_FRACTION = 0.35f
+
+        /** Height of the arrow above the chassis roof, in metres. */
+        private const val ROOF_LIFT = 0.05f
+        private const val THICKNESS_FRACTION = 0.06f
+        val FRONT_COLOR = Vector3f(1f, 0.55f, 0.1f)
+
         /** Handle cube size as a fraction of the viewport height. */
         const val HANDLE_SCREEN_FRACTION = 0.015f
 
@@ -196,4 +256,18 @@ class WheelGizmo(
             listOf(2, 3, 7, 6), listOf(0, 2, 6, 4), listOf(1, 5, 7, 3),
         )
     }
+}
+
+/** Draws [arrow] in [pose]'s chassis frame and returns the world point of its label. */
+private fun DebugRenderer.drawFrontArrow(arrow: WheelGizmo.FrontArrow, pose: WheelGizmo.Pose): Vector3f {
+    val tail = pose.toWorld(arrow.tail)
+    val tip = pose.toWorld(arrow.tip)
+    val left = pose.toWorld(arrow.headLeft)
+    val right = pose.toWorld(arrow.headRight)
+    val neck = Vector3f(left).add(right).mul(0.5f)
+    addThickLineQuad3D(tail, neck, WheelGizmo.FRONT_COLOR, arrow.thickness)
+    // Both windings: the head reads from above and from below the chassis
+    addTriangle3D(left, tip, right, WheelGizmo.FRONT_COLOR)
+    addTriangle3D(right, tip, left, WheelGizmo.FRONT_COLOR)
+    return pose.toWorld(arrow.label)
 }

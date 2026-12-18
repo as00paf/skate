@@ -79,9 +79,9 @@ class FeatureShowcaseImportedModelTest {
     @Test
     fun physicsArea_HasThePadAndABallAboveIt() {
         val scene = scene()
-        val names = scene.children.map { it.name }
+        val names = scene.demoObjects().map { it.name }
         assertTrue(FeatureShowcase.IMPORTED_MODEL_PAD in names)
-        val ball = scene.children.first { it.name == FeatureShowcase.IMPORTED_MODEL_BALL }
+        val ball = scene.demoObjects().first { it.name == FeatureShowcase.IMPORTED_MODEL_BALL }
         assertNotNull(ball.getComponent<RigidBody3D>())
         assertTrue(FeatureShowcase.importedModelFile(assets).let { it.isFile && it.name == "ShowcaseImportedBank.obj" && it.parentFile.name == "Models" })
     }
@@ -92,8 +92,9 @@ class FeatureShowcaseImportedModelTest {
         val world = BulletPhysics3D(mockk<DebugRenderer>(relaxed = true))
         try {
             val scene = scene()
-            val pad = scene.children.first { it.name == FeatureShowcase.IMPORTED_MODEL_PAD }.getComponent<Transform>()!!.translation
-            val ball = scene.children.first { it.name == FeatureShowcase.IMPORTED_MODEL_BALL }
+            val pad = scene.demoObjects().first { it.name == FeatureShowcase.IMPORTED_MODEL_PAD }
+                .getComponent<Transform>()!!.translation
+            val ball = scene.demoObjects().first { it.name == FeatureShowcase.IMPORTED_MODEL_BALL }
             world.add(GameObject("Floor").addComponent(Transform(Vector3f(pad.x, -0.5f, pad.z)))
                 .addComponent(RigidBody3D(0f, BodyType.Static)).addComponent(BoxCollider3D(Vector3f(5f, 0.5f, 5f))))
             world.add(placedBank(Vector3f(pad.x, 0f, pad.z)))
