@@ -98,7 +98,7 @@
 | `project.setLanguages` | edit | skate-project | Languages the exported game offers (supportedLanguages) and the one it starts in |
 | `project.setLod` | edit | skate-project | Terrain and water LOD overrides; a missing value follows the graphics quality |
 | `project.setMsaaSamples` | edit | skate-project | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) |
-| `project.setNetConfig` | edit | skate-project, skate-ship | Multiplayer settings: tick rate, snapshots, interpolation, players |
+| `project.setNetConfig` | edit | skate-project, skate-ship | Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions |
 | `project.setPauseMenuEntryShown` | edit | skate-project | Shows or hides a built-in pause menu row (game.settings.json) |
 | `project.setPhysicsBackend` | edit | skate-project | Physics engine of the project |
 | `project.setPhysicsRate` | edit | skate-project | Fixed physics steps per second |

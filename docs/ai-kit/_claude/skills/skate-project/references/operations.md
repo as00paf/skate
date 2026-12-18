@@ -338,7 +338,7 @@ Anti-aliasing samples (0 = window default, 1, 2, 4, 8)
 
 ### `project.setNetConfig` (edit)
 
-Multiplayer settings: tick rate, snapshots, interpolation, players
+Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

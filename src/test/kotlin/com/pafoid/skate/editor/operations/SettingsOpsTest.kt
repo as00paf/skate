@@ -11,6 +11,8 @@ import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.DeadZoneSettings
 import com.pafoid.skate.engine.input.UiNavigationActions
+import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.ui.GameSettingsStore
@@ -124,6 +126,25 @@ class SettingsOpsTest {
         assertEquals("Rails", project.collisionLayers.nameOf(7))
         session.undo()
         assertNull(project.collisionLayers.nameOf(7))
+    }
+
+    @Test
+    fun NetConfig_SetsOwnerLimitsAndNetActions_UndoRestores_BadLimitsFail() {
+        val before = project.network
+        val config = before.copy(maxOwnerSpeed = 42.5f, maxOwnerJump = 3f, netActions = listOf("Jump", "Brake"))
+        val args = JsonObject(mapOf("config" to Json.encodeToJsonElement(NetConfig.serializer(), config)))
+        assertTrue(ProjectSettingsOps.setNetConfig.invoke(session, args).changed)
+        assertEquals(42.5f, project.network.maxOwnerSpeed)
+        assertEquals(3f, project.network.maxOwnerJump)
+        assertEquals(listOf("Jump", "Brake"), project.network.netActions)
+        assertEquals(project.network, NetSettings.config, "sessions started afterwards use it")
+
+        session.undo()
+        assertEquals(before, project.network)
+        val badSpeed = failed(ProjectSettingsOps.setNetConfig, """{"config":{"maxOwnerSpeed":0}}""")
+        assertTrue(badSpeed.contains("maxOwnerSpeed"), badSpeed)
+        val badJump = failed(ProjectSettingsOps.setNetConfig, """{"config":{"maxOwnerJump":-1}}""")
+        assertTrue(badJump.contains("maxOwnerJump"), badJump)
     }
 
     @Test

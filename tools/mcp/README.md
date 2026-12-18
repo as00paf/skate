@@ -230,7 +230,7 @@ completes later.
 | `project_setLanguages` | edit | Languages the exported game offers (supportedLanguages) and the one it starts in | `languages`* (string): Comma-separated locale codes, e.g. en,fr<br>`startup` (string): Start language, one of 'languages'; default: the current one when still offered, else the first |
 | `project_setLod` | edit | Terrain and water LOD overrides; a missing value follows the graphics quality | `errorScale` (number): LOD error scale<br>`bias` (integer): LOD bias |
 | `project_setMsaaSamples` | edit | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) | `samples`* (integer): Sample count |
-| `project_setNetConfig` | edit | Multiplayer settings: tick rate, snapshots, interpolation, players | `config`* (object): The whole network block, as in the .skateproject file |
+| `project_setNetConfig` | edit | Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions | `config`* (object): The whole network block, as in the .skateproject file |
 | `project_setPauseMenuEntryShown` | edit | Shows or hides a built-in pause menu row (game.settings.json) | `entry`* (string): Restart\|SaveLoad\|Language\|Volume<br>`shown`* (boolean): false hides the row |
 | `project_setPhysicsBackend` | edit | Physics engine of the project | `backend`* (string): BULLET\|SIMPLE\|JOLT |
 | `project_setPhysicsRate` | edit | Fixed physics steps per second | `stepsPerSecond`* (integer): One of 30, 50, 60, 90, 120, 144, 240 |
