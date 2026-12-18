@@ -1,8 +1,8 @@
 id: CLI-44
 title: project.setDisplay operation (fullscreen, vsync) and kit docs for shipping fullscreen
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-18
