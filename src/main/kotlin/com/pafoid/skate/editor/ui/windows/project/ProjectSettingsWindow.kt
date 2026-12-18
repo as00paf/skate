@@ -69,6 +69,8 @@ class ProjectSettingsWindow(
 
     private val steamPanel = SteamSettingsPanel(stringManager, eventSystem) { projectManager.currentProject?.let { it.steam to it.network } }
 
+    private val onlinePanel = OnlineSettingsPanel(stringManager, eventSystem) { projectManager.currentProject }
+
     private val androidPanel = AndroidSettingsPanel(stringManager, eventSystem, engine.logger) { projectManager.currentProject }
 
     override val icon: String = Icons.CUBE
@@ -87,6 +89,7 @@ class ProjectSettingsWindow(
             SettingsCategory("random", "settings.project.random", listOf("random", "seed", "rng", "deterministic", "procedural")) { renderRandom() },
             SettingsCategory("network", "settings.project.network", listOf("network", "multiplayer", "netcode", "tick", "snapshot", "interpolation", "players", "lag", "prediction", "réseau", "joueurs")) { networkPanel.render() },
             SettingsCategory("steam", "settings.project.steam", listOf("steam", "steamworks", "app", "appid", "achievement", "achievements", "succès", "platform", "plateforme")) { steamPanel.render() },
+            SettingsCategory("online", "settings.project.online", ONLINE_SEARCH_TERMS) { onlinePanel.render() },
             SettingsCategory("android", "settings.project.android", listOf("android", "apk", "package", "keystore", "signing", "alias", "mobile", "phone", "téléphone", "signature")) { androidPanel.render() },
             SettingsCategory("input", "settings.project.input", listOf("input", "gamepad", "dead", "zone", "deadzone", "stick", "trigger", "threshold")) { renderInput() },
         )
@@ -483,3 +486,8 @@ class ProjectSettingsWindow(
     private fun truncatePath(path: String) = if (path.length > 40) "\u2026${path.takeLast(37)}" else path
 
 }
+
+private val ONLINE_SEARCH_TERMS = listOf(
+    "online", "service", "server", "url", "leaderboard", "leaderboards", "board", "boards", "score", "scores",
+    "classement", "serveur", "en ligne",
+)

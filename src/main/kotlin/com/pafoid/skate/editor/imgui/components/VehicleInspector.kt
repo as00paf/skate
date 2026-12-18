@@ -48,10 +48,17 @@ internal object VehicleWheels {
 /** Wheels being dragged: edits stay here while a drag is held and are committed as one command on release. */
 private val working = WeakHashMap<VehicleComponent, List<WheelConfig>>()
 
-private val vehicleFieldNames: Set<String> by lazy { FieldKind.savedFields(VehicleComponent::class.java).map { it.name }.toSet() }
+/**
+ * Every field the generic inspector could draw for the vehicle, saved or not: [reflectedOnly] skips all but the ones it
+ * names, so the runtime inputs (throttle, steering, gear) never show as unlabelled rows.
+ */
+internal val vehicleFieldNames: Set<String> by lazy {
+    VehicleComponent::class.java.declaredFields.map { it.name }.toSet()
+}
 
 /**
- * VehicleComponent inspector, in sections:
+ * VehicleComponent inspector: the presets and "Fit wheels to chassis" ([VehicleSetup]), the steering limits, then the
+ * raw fields under a folded Advanced section:
  *
  * - steering and body limits, through the generic inspector (with their ranges);
  * - Engine: torque, RPM range, inertia and damping, and the torque curve;
@@ -59,7 +66,8 @@ private val vehicleFieldNames: Set<String> by lazy { FieldKind.savedFields(Vehic
  * - Differentials: the limited-slip ratio between them, then each differential's wheels, ratio, split and torque share;
  *   with none set, a hint names the ones derived from the driven wheels;
  * - Anti-roll bars: each bar's wheels and stiffness;
- * - Wheels: offset, radius, steers and driven, then Suspension, Brakes and Tyre groups with the friction curves.
+ * - Wheels: offset, radius, steers, driven and runner, then Suspension, Brakes and Tyre groups with the friction
+ *   curves.
  *
  * Engine, differential and anti-roll bar edits are written straight into the component and become undo steps through
  * [InspectorEditTracker] (the vehicle is one of its structured components). Wheel edits replace wheels and are
@@ -69,12 +77,16 @@ private val vehicleFieldNames: Set<String> by lazy { FieldKind.savedFields(Vehic
 fun VehicleComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(System.identityHashCode(this))
+    VehicleSetup.imgui(this, strings, engine.eventSystem)
     reflectedOnly(engine, "maxSteerAngle", "maxPitchRollAngle")
-    engineSection(strings)
-    reflectedOnly(engine, "transmission")
-    differentialsSection(engine, strings)
-    antiRollBarsSection(strings)
-    wheelsSection(engine, strings)
+    // Raw fields: all there and undoable, folded so a first vehicle starts from the presets above
+    SetupCard.advanced(strings, "vehicle", "vehicle.setup.advanced") {
+        engineSection(strings)
+        reflectedOnly(engine, "transmission")
+        differentialsSection(engine, strings)
+        antiRollBarsSection(strings)
+        wheelsSection(engine, strings)
+    }
     ImGui.popID()
 }
 
@@ -258,6 +270,11 @@ private fun VehicleComponent.wheelsSection(engine: Engine, strings: StringManage
             }
             inspectorRow(strings, "driven", key("wheel.driven")) {
                 if (ImGui.checkbox("##driven", wheel.driven)) commitWheels(VehicleWheels.replaced(shown, i, wheel.copy(driven = !wheel.driven)))
+            }
+            inspectorRow(strings, "runner", "vehicle.wheel.runner") {
+                if (ImGui.checkbox("##runner", wheel.runner)) {
+                    commitWheels(VehicleWheels.replaced(shown, i, wheel.copy(runner = !wheel.runner)))
+                }
             }
             for ((group, names) in listOf("suspension" to VehicleEdits.SUSPENSION, "brakes" to VehicleEdits.BRAKES, "tyre" to VehicleEdits.TYRE)) {
                 if (!section(strings, key("wheel.group.$group"), group, open = false)) continue

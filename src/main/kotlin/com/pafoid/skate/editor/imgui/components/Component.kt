@@ -65,7 +65,7 @@ import org.joml.Vector4f
 import java.lang.reflect.Modifier
 
 fun Component.imgui(engine: Engine) {
-    InspectorEditTracker.shared.track(this) { dispatchInspector(engine) }
+    PlayChangeMarkers.within(this) { InspectorEditTracker.shared.track(this) { dispatchInspector(engine) } }
 }
 
 private fun Component.dispatchInspector(engine: Engine) {
