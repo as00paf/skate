@@ -1,8 +1,8 @@
 id: CLI-42
 title: online.syncBoards creates the game when the project declares no boards
-status: todo
+status: done
 priority: P3
-assignee: 
+assignee: skate-cli
 deps: CLI-33
 note: 
 created: 2026-12-18

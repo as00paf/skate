@@ -1,6 +1,6 @@
 id: GUI-45
 title: UiFactory.kindOf(go) replaces TemplateScreens' own marker map
-status: doing
+status: done
 priority: P3
 assignee: skate-gameui
 deps: 
