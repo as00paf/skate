@@ -91,11 +91,18 @@ object AiKitReferences {
         fields.forEach { f ->
             val first = value(f.get(a))
             val default = if (first == value(f.get(b))) first else "-"
-            val doc = strings["component.$name.${f.name}.tooltip"] ?: strings["component.$name.${f.name}"] ?: ""
+            val doc = strings["component.$name.${f.name}.tooltip"] ?: strings["component.$name.${f.name}"]
+                ?: uiTooltip(entry.type, f.name) ?: ""
             appendLine()
             append("| `${f.name}` | ${typeName(f)} | ${default.let { if (it.isEmpty()) "" else "`$it`" }} | ${OperationDocs.cell(doc)} |")
         }
     }
+
+    /** The game UI inspector shares one tooltip per field name: `ui.inspector.<field>.tooltip`. */
+    private fun uiTooltip(type: Class<*>, field: String): String? =
+        strings["ui.inspector.$field.tooltip"]?.takeIf { type.name.startsWith(UI_PACKAGE) }
+
+    private const val UI_PACKAGE = "com.pafoid.skate.engine.ui."
 
     private val PACKAGE = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z0-9])")
     private val PRIMITIVES = mapOf(

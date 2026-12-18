@@ -47,13 +47,16 @@ object UiRequirements {
     /**
      * Adds whatever [go] needs after [added] was attached: a centered rect sized for the widget, and a canvas on
      * [go] itself when no ancestor has one. Fresh text/button components get placeholder keys so they are
-     * visible. Returns the components it added, so callers can undo them.
+     * visible, and a fresh canvas gets [UiScreenMatch.EXPAND]. Returns the components it added, so callers can
+     * undo them.
      */
     fun ensure(go: GameObject, added: Component? = null): List<Component> {
         val out = ArrayList<Component>()
         when (added) {
             is UIButtonComponent -> if (added.labelKey.isEmpty()) added.labelKey = UiFactory.DEFAULT_BUTTON_KEY
             is UITextComponent -> if (added.key.isEmpty()) added.key = UiFactory.DEFAULT_TEXT_KEY
+            // A canvas the editor adds fits any screen ratio; scenes saved before keep BLEND.
+            is UICanvasComponent -> added.screenMatch = UiScreenMatch.EXPAND
             else -> Unit
         }
         if (hasWidget(go) && go.getComponent<UIElementComponent>() == null) {
@@ -64,7 +67,7 @@ object UiRequirements {
         }
         val isUi = go.getComponent<UIElementComponent>() != null
         if (isUi && UiEditing.canvasOf(go) == null) {
-            val c = UICanvasComponent()
+            val c = UiFactory.canvas()
             go.addComponent(c)
             out.add(c)
         }
