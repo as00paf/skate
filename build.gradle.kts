@@ -340,6 +340,22 @@ allprojects {
     tasks.withType<Test>().configureEach { outputs.cacheIf("test results are not shared between worktrees") { false } }
 }
 
+// tools:cli and tools:mcp compile without Kotlin's incremental compilation. Its state (the shrunk classpath snapshot
+// and lookups) once lost the tests' references to the engine's scripting classes, so a changed ScriptServices
+// constructor recompiled none of its callers (NoSuchMethodError), and the build cache then served that stale output to
+// every worktree, even after a clean. The tools are small and see the engine's whole API, so a full compile costs little
+// and cannot inherit such state. The Kotlin plugin's own configuration sets `incremental` after ours, so it is turned off
+// when the task starts. `incremental` is not a cache input: the property gives the tasks new cache keys, so the entries
+// an incremental compile stored are never restored.
+project(":tools").subprojects {
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        inputs.property("skate.kotlinIncremental", false)
+        doFirst("Compile without incremental state") {
+            (this as org.jetbrains.kotlin.gradle.tasks.KotlinCompile).incremental = false
+        }
+    }
+}
+
 // Lint: detekt with ktlint's rules (detekt-formatting) on every JVM module's main and test sources; `detekt` is part of
 // `check`. Findings older than the linters are in each module's detekt-baseline.xml, so only new ones fail;
 // `detektBaseline` rewrites the baselines. Rules and the reasons for the ones turned off: config/detekt/detekt.yml.
