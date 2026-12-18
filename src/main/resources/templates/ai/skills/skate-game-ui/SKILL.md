@@ -63,9 +63,10 @@ onUpdate { ctx, dt ->
 }
 ```
 
-Any element or canvas is a `ScriptUiElement` (`getComponent("UiElement")` in Lua and TypeScript): `visible`
-shows or hides it with everything below it (a hidden panel's buttons cannot be clicked or focused),
-`interactable` greys it out, `focused` tells whether it has the focus and `focus()` gives it the focus.
+Any element or canvas is a `ScriptUiElement` (`getComponent("UiElement")` in Lua and TypeScript): `visible` shows or
+hides it with everything below it (a hidden panel's buttons cannot be clicked or focused), `interactable` greys it
+out, `focused` tells whether it has the focus and `focus()` gives it the focus. A message shown later (a win text)
+starts hidden: set `visible` to false in the scene and to true from the script, so it does not cover the edit view.
 
 ```kotlin
 fun ui(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiElement::class)
