@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.editor.project.KeystorePasswords
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.platform.SteamSettings
@@ -53,6 +54,8 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
         ProjectEvent("project.action.set_collision_layers")
     data class SetNetConfigRequested(val config: NetConfig) : ProjectEvent("project.action.set_net_config")
     data class SetSteamSettingsRequested(val settings: SteamSettings) : ProjectEvent("project.action.set_steam_settings")
+    data class SetOnlineSettingsRequested(val settings: OnlineSettings) :
+        ProjectEvent("project.action.set_online_settings")
     data class SetAndroidSettingsRequested(val settings: AndroidSettings) : ProjectEvent("project.action.set_android_settings")
     data class SetGameLanguageRequested(val locale: String) : ProjectEvent("project.action.set_game_language")
 
