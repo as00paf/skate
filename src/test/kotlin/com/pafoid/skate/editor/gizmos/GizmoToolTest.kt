@@ -1,6 +1,11 @@
 package com.pafoid.skate.editor.gizmos
 
+import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.editor.data.EditorInputMappings
+import com.pafoid.skate.editor.data.EditorInputState
+import com.pafoid.skate.editor.systems.GizmoSystem
+import com.pafoid.skate.editor.systems.UndoRedoManager
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW
@@ -22,5 +27,20 @@ class GizmoToolTest {
     @Test
     fun SeveralKeys_TranslateWinsInToolbarOrder() {
         assertEquals(GizmoTool.TRANSLATE_GIZMO, GizmoTool.pressed(mappings, false) { true })
+    }
+
+    @Test
+    fun GizmoSystem_OpensOnTranslateAndKeepsTheToolOnRepeatClick() {
+        val gizmos = GizmoSystem(
+            mockk<Engine>(relaxed = true),
+            mockk(relaxed = true),
+            UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true)),
+            EditorCamera(mockk(relaxed = true), EditorInputState()),
+            EditorInputState(),
+        )
+        assertEquals(GizmoTool.TRANSLATE_GIZMO, gizmos.usingGizmo)
+        gizmos.toggleGizmo(GizmoTool.SELECTION_GIZMO)
+        gizmos.toggleGizmo(GizmoTool.SELECTION_GIZMO)
+        assertEquals(GizmoTool.SELECTION_GIZMO, gizmos.usingGizmo)
     }
 }
