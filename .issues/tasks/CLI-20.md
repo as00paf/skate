@@ -1,6 +1,6 @@
 id: CLI-20
 title: Editor automation operations (editor.select, inspector.set, menu, play, shot)
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: EDT-205

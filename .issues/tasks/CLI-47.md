@@ -1,8 +1,8 @@
 id: CLI-47
 title: Headless scene.run starts the online client (SCR-55 wiring)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: SCR-55
 note: 
 created: 2026-12-18
