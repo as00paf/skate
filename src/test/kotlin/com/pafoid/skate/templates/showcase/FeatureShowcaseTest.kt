@@ -502,7 +502,7 @@ class FeatureShowcaseTest {
         assertEquals(flat(1f, 0f, -20f, 216f, 520f, 36f), rect(FeatureShowcase.INPUT_LABEL))
         assertEquals(flat(1f, 0f, -20f, 260f, 320f, 64f), rect(FeatureShowcase.REROLL_BUTTON))
         assertEquals(flat(1f, 0f, -20f, 336f, 520f, 36f), rect(FeatureShowcase.COOP_LABEL))
-        assertEquals(flat(1f, 0f, -360f, 260f, 320f, 64f), rect(FeatureShowcase.RATIOS_BUTTON))
+        assertEquals(flat(1f, 0f, -350f, 260f, 200f, 64f), rect(FeatureShowcase.RATIOS_BUTTON))
         assertEquals(flat(1f, 1f, -40f, -240f, 440f, 44f), rect("FormattedText"))
         assertEquals(flat(1f, 1f, -110f, -144f, 300f, 76f), rect("Button"))
         assertEquals(flat(1f, 1f, -60f, -94f, 400f, 30f), rect("Progress"))

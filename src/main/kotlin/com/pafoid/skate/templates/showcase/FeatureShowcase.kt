@@ -2278,10 +2278,10 @@ object FeatureShowcase {
                 // COOP_SCRIPT fills in the connected gamepads.
                 addChild(uiNode(COOP_LABEL, 1f, 0f, -20f, 336f, 520f, 36f)
                     .addComponent(UITextComponent("showcase.coop", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
-                // Left of Reroll island, so the toolbar ends above the widget panel on short screens too.
-                // RATIOS_SCRIPT shows and hides the Screen ratios canvases.
-                addChild(uiNode(RATIOS_BUTTON, 1f, 0f, -360f, 260f, 320f, 64f)
-                    .addComponent(UIButtonComponent("showcase.ratios.toggle", fontSize = 26f)))
+                // Left of Reroll island: below the coop label it would meet the widget panel on a 3440x1440 screen,
+                // and it stays narrow to clear the how-to-play panel. RATIOS_SCRIPT shows and hides the canvases.
+                addChild(uiNode(RATIOS_BUTTON, 1f, 0f, -350f, 260f, 200f, 64f)
+                    .addComponent(UIButtonComponent("showcase.ratios.toggle", fontSize = 22f)))
             })
 
             // Placed from the panel's bottom-right corner: each offset is the item's BOTTOM edge, so the rows stack
