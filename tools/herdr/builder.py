@@ -166,10 +166,13 @@ DEFAULT_AVD = "Medium_Phone_API_37.0"
 DEVICE_TAG = "[android-device]"
 TEST_TASKS = ("test", "testGpu")  # the Gradle test tasks a job can run in each project
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
-           "tools:mcp": ":tools:mcp", "guards": ":guards"}
+           "tools:mcp": ":tools:mcp", "guards": ":guards", "services:online": ":online"}
+# TLG-140: the online service (NET-22 §5) is an included build (settings.gradle includeBuild), not a project: its
+# tasks are :online:<task>. It runs only with --module services:online, and an unqualified lint adds its detekt.
+ONLINE_BUILD = "services/online/build.gradle.kts"
 # TLG-112 (TLG-106 phase A): the projects whose tests `build.sh test` and `gpu` run, with their test sources. The root
 # project always runs; another runs when its test sources exist, and a --tests pattern goes to the projects whose test
-# sources hold a class it matches. tools:cli and tools:mcp run only with --module.
+# sources hold a class it matches. tools:cli, tools:mcp and services:online run only with --module.
 TEST_PROJECTS = (("", "src/test"), (":engine-runtime", "engine-runtime/src/test"),
                  (":engine-desktop", "engine-desktop/src/test"), (":guards", "guards/src/test"))
 # A file whose top-level class carries the gpu tag (@GpuTest at column 0) holds only testGpu's tests
@@ -349,7 +352,7 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     if verb in ("test", "gpu"):
         task = "test" if verb == "test" else "testGpu"
         lane = "unit" if verb == "test" else "gpu"
-        if verb == "gpu" and (module.startswith("tools:") or module == "guards"):
+        if verb == "gpu" and (module.startswith(("tools:", "services:")) or module == "guards"):
             raise ValueError(f"{module} has no GPU tests (testGpu: root, engine-runtime, engine-desktop)")
         if module or root_only:
             tasks = [f"{prefix}:{task}"]
@@ -369,6 +372,9 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         # Unqualified, Gradle runs the task in every project that has it; --module narrows it to one.
         task = "detektBaseline" if baseline else "detekt"
         lane, tasks = "unit", [f"{prefix}:{task}" if module or root_only else task]
+        if not module and not root_only and (worktree / ONLINE_BUILD).is_file():
+            # An unqualified task does not reach an included build: name the service's
+            tasks.append(f"{MODULES['services:online']}:{task}")
     elif verb == "full":
         if module or tests:
             raise ValueError("full runs the whole suite (test testGpu); it takes no module or filters")
@@ -964,6 +970,10 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
         # An unqualified task (lint's detekt, full's test) runs in every project, so its clean does too.
         prefixes = sorted({t.rsplit(":", 1)[0] + ":" if ":" in t else "" for t in tasks})
         tasks = [f"{p}clean" for p in prefixes] + tasks
+    if attempt_flags.get("rerun_tasks"):
+        # TLG-143: clean alone restores stale classes that came from the build cache; --rerun-tasks loads nothing from
+        # it and stores the fresh outputs over the stale entry (QA-72 'Recovery')
+        args.append("--rerun-tasks")
     args += tasks
     if req["lane"] == "run":
         pack = (req.get("run") or {}).get("bin")
@@ -1143,9 +1153,11 @@ def junit_results(worktree: str, since: float) -> tuple[dict, list[dict]]:
     totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
     failed: list[dict] = []
     root = Path(worktree)
-    # Every project's: root, the top-level modules (engine-runtime, engine-desktop, android, ...) and tools/*
+    # Every project's: root, the top-level modules (engine-runtime, engine-desktop, android, ...), tools/* and the
+    # included builds under services/ (TLG-140)
     files = list(root.glob("build/test-results/*/*.xml")) + list(root.glob("*/build/test-results/*/*.xml"))
     files += list(root.glob("tools/*/build/test-results/*/*.xml"))
+    files += list(root.glob("services/*/build/test-results/*/*.xml"))
     files += list(root.glob("android/build/outputs/androidTest-results/connected/**/*.xml"))
     for f in sorted(files):
         try:
@@ -1509,6 +1521,7 @@ class Server:
             r.flags["in_process"] = True
         elif infra == "stale_classes":
             r.flags["clean_first"] = True
+            r.flags["rerun_tasks"] = True
         elif infra == "locked_results":
             kill_windows_gradle(r.job["worktree"])
         if infra in ("daemon_unreachable", "smart_app_control"):  # give the reputation check time to answer
@@ -2898,7 +2911,8 @@ def finish_gradle(proc: subprocess.Popen, code: int) -> int:
 USAGE = """usage: tools/herdr/build.sh <verb> [options]
   test    [--module M] [--tests PATTERN]... [--rerun]   unit tests: test in root and each module holding tests
       (engine-runtime, engine-desktop, guards), each pattern sent to the modules whose test sources match it;
-      --module M: that module only (root, engine-runtime, engine-desktop, guards, tools:cli, tools:mcp)
+      --module M: that module only (root, engine-runtime, engine-desktop, guards, tools:cli, tools:mcp,
+      services:online: the online service's included build, TLG-140)
   gpu     [--module M] [--tests PATTERN]... [--rerun]   GPU tests (testGpu, routed the same way, one job at a time)
       --tests is required (TLG-127): the @GpuTest classes covering your change. The whole testGpu (no filter, or
       only com.pafoid.skate.*) is skate-integrator's, and skate-render's with --allow-wide
@@ -2909,9 +2923,9 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
   lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
-      project but :android, or in one with --module (root: the root project alone; android: :android on the android
-      lane); fails on a finding its detekt-baseline.xml does not hold. --baseline runs
-      detektBaseline instead: it rewrites the baselines (a QA decision, never to make your change pass)
+      project but :android (services/online's included build too), or in one with --module (root: the root project
+      alone; android: :android on the android lane); fails on a finding its detekt-baseline.xml does not hold.
+      --baseline runs detektBaseline instead: it rewrites the baselines (a QA decision, never to make your change pass)
   lint    --local [--module M] [--base B] [--all] [FILE]...   (TLG-129) detekt CLI in your shell, outside the queue,
       on the Kotlin files changed since the merge base with B (default master; commits, working tree, untracked), or
       on FILEs, or with --all on every source file of the module(s): the same config, baselines and rules as lint,
