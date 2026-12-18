@@ -1,6 +1,6 @@
 id: GUI-50
 title: Pause Menu panel fits its rows; game string keys override engine ones without a warning
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 
