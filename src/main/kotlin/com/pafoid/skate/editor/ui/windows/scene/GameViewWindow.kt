@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.windows.scene
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.gizmos.GizmoTool
 import com.pafoid.skate.editor.gizmos.UiRectGizmo
+import com.pafoid.skate.editor.gizmos.WheelGizmo
 import com.pafoid.skate.editor.imgui.EditorScenesTabBar
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -19,6 +20,7 @@ import com.pafoid.skate.editor.ui.windows.viewport.ViewportOverlays
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportToolbar
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportToolbarState
+import com.pafoid.skate.editor.ui.windows.viewport.WorldLabel
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.input.ViewRect
 import imgui.ImGui
@@ -133,9 +135,12 @@ class GameViewWindow(
         }
 
         uiRectGizmo.render(sceneManager.currentScene)
-        viewportOverlays.render(
-            floatArrayOf(viewportRenderer.imageScreenPosX, viewportRenderer.imageScreenPosY, viewportRenderer.imageSizeX, viewportRenderer.imageSizeY),
-        )
+        val image = viewportRenderer.run { floatArrayOf(imageScreenPosX, imageScreenPosY, imageSizeX, imageSizeY) }
+        viewportOverlays.render(image)
+        editor.gizmoSystem.wheelGizmo.frontLabel?.let { at ->
+            val text = stringManager.getString("vehicle.gizmo.front")
+            WorldLabel.draw(text, at, editor.editorCamera.camera, image, WheelGizmo.FRONT_COLOR)
+        }
 
         if (editor.settingsManager.editorSettings.showGamepadOverlay) {
             gamepadOverlay.imgui(

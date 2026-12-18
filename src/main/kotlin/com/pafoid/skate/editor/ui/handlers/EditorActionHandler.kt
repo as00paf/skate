@@ -44,6 +44,7 @@ class EditorActionHandler(
     val postProcessActionHandler = PostProcessActionHandler(engine.eventSystem, session)
     val scriptEditorActionHandler = ScriptEditorActionHandler(engine.eventSystem, session)
     val jointActionHandler = JointActionHandler(engine.eventSystem, session)
+    val vehicleActionHandler = VehicleActionHandler(engine.eventSystem, session)
     val animatorActionHandler = AnimatorActionHandler(engine.eventSystem, session, engine.systemManager)
     val audioActionHandler = AudioActionHandler(engine.eventSystem, session)
     val materialActionHandler = MaterialActionHandler(
