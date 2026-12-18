@@ -138,6 +138,9 @@ class ProjectActionHandler(
         eventSystem.subscribe<ProjectEvent.SetPauseMenuEntryShownRequested> {
             edit(ops.setPauseMenuEntryShown, ProjectSettingsOps.PauseEntry(it.entry, it.shown))
         }
+        eventSystem.subscribe<ProjectEvent.SetPauseMenuOptionShownRequested> {
+            edit(ops.setPauseMenuOptionShown, ProjectSettingsOps.PauseOption(it.option, it.shown))
+        }
         eventSystem.subscribe<ProjectEvent.SetGameLanguageRequested> { edit(ops.setGameLanguage, it.locale) }
         // The project's physics rate drives the engine's fixed step while it is open.
         eventSystem.subscribe<ProjectEvent.Opened> { applyPhysicsRate(it.project.physicsFPS) }

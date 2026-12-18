@@ -389,6 +389,29 @@ Enables or disables a component
 | `--component` | component | yes | Component type (BoxCollider3D) or the component's name |
 | `--enabled` | bool | yes | true or false |
 
+### editor
+
+#### `editor.inspector.set` (edit)
+
+Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step. Values as entity.get shows them; Transform takes translation, rotation (Euler degrees) and scale as x,y,z
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name; default the open (current) scene |
+| `--component` | component | yes | Component type (Transform, BoxCollider3D) or the component's name |
+| `--fields` | json | yes | {"field": value, ...} |
+
+#### `editor.select` (query)
+
+Selects objects in a scene, as a click in the Hierarchy does; the last one is the primary (the inspector's). No entity with mode replace clears the selection. Returns the selection
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name; default the open (current) scene |
+| `--entity` | entity | no | Object path, Parent/Child |
+| `--entities` | json | no | Several object paths, ["A", "B/C"] |
+| `--mode` | string | no | replace (default), add or remove |
+
 ### entity
 
 #### `entity.create` (edit)
@@ -451,6 +474,8 @@ Duplicates an object next to the original
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Object path, Parent/Child |
+| `--offset` | string | no | x,y,z: the copy's move from the original, in its parent's space; default 1,0,0 |
+| `--rotation` | string | no | x,y,z: Euler degrees added to the copy's rotation; default 0,0,0 |
 
 #### `entity.get` (query)
 
@@ -1087,6 +1112,15 @@ Shows or hides a built-in pause menu row (game.settings.json)
 | `--entry` | string | yes | Restart\|SaveLoad\|Language\|Display\|Volume |
 | `--shown` | bool | yes | false hides the row |
 
+#### `project.setPauseMenuOptionShown` (edit)
+
+Shows or hides a game option row of the pause menu (game.settings.json hiddenOptions)
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--option` | string | yes | Option id: engine.frameRate, engine.fullscreen or one the game registers |
+| `--shown` | bool | yes | false hides the row |
+
 #### `project.setPhysicsBackend` (edit)
 
 Physics engine of the project
@@ -1209,6 +1243,30 @@ Adds an instance of a generated OpenStreetMap city prefab to a scene
 | `--scene` | string | yes | Scene name |
 | `--prefab` | path | yes | The city's .prefab file, relative to the project |
 
+#### `scene.alignAlongPath` (edit)
+
+Spreads the objects, in the given order, at equal distances along the polyline through the points (first object on the first point, last on the last); one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
+| `--points` | string | yes | World points in path order, at least 2: x,y,z;x,y,z;... (or a JSON array of [x,y,z]) |
+| `--faceAlong` | bool | no | Turn each object about Y so its local +Z points along the path; default false |
+
+#### `scene.array` (edit)
+
+Array: count copies of each object (children and components included), each one step further than the last, under the original's parent; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
+| `--count` | int | yes | Copies of each object, 1..1000 |
+| `--offset` | string | no | x,y,z: the move between two copies, in the parent's space; default 1,0,0 |
+| `--rotation` | string | no | x,y,z: Euler degrees added at each copy; default 0,0,0 |
+| `--scale` | string | no | x,y,z: scale factor applied at each copy; default 1,1,1 |
+
 #### `scene.capture` (file, needs display)
 
 Renders still frames of a scene copy as the game draws them (game camera, game UI, no editor overlays) and writes PNGs; the MCP tool returns the image (the contact sheet when there are several shots). Logged errors fail the call. The scene is not changed
@@ -1248,6 +1306,15 @@ Deletes an open scene, its file and its entry in the project's scene list (not t
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
+
+#### `scene.dropToSurface` (edit)
+
+Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable or box collider under it, keeping its rotation; one undo step. 'missed' lists objects with nothing under them
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
 
 #### `scene.entities` (query)
 
@@ -1299,7 +1366,7 @@ Renames an open scene, its file and its entry in the project's scene list
 
 #### `scene.run` (query)
 
-Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's. With 'clients' it runs a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's. ctx.leaderboards answer from a local board in that folder, or from the test service SKATE_ONLINE_URL names; never the project's own service. With 'clients' it runs a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1308,7 +1375,7 @@ Plays a copy of a scene headless for some frames as the game does (physics, game
 | `--dt` | float | no | Seconds per frame (default 1/60) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
 | `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed); a path may name an entity of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only when no scene current during the run held it |
-| `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The input timeline and the game module (Code/) run on the host only |
+| `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The game module (Code/) installs on every peer; the input timeline and the project scripts run on the host. Each peer's scripts get their own session as ctx.net (isHost true only on the host) |
 | `--latencyMs` | int | no | With 'clients': one-way delay of every datagram in milliseconds (default 0) |
 | `--loss` | float | no | With 'clients': share of datagrams dropped, 0..1 (default 0; seeded, so a run repeats) |
 

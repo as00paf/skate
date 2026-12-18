@@ -99,6 +99,21 @@ class SetPauseMenuEntryShownCommand(store: GameSettingsStore, private val entry:
     override val isNoOp: Boolean get() = entry !in PauseMenu.HIDEABLE_ENTRIES || before == after
 }
 
+/**
+ * Shows or hides one game option row of the pause menu (a [com.pafoid.skate.engine.ui.GameOption] id such as
+ * `engine.frameRate`) by editing the project's `game.settings.json`
+ * ([com.pafoid.skate.engine.ui.GameSettings.hiddenOptions]); editor Play and the export read it.
+ */
+class SetPauseMenuOptionShownCommand(store: GameSettingsStore, private val optionId: String, shown: Boolean) :
+    SetValueCommand<Set<String>>(
+        store.settings.hiddenOptions,
+        store.settings.withOptionShown(optionId, shown).hiddenOptions,
+        { optionId },
+        { hidden -> store.update { it.copy(hiddenOptions = hidden) } },
+    ) {
+    override val isNoOp: Boolean get() = optionId.isBlank() || before == after
+}
+
 object PhysicsRates {
     val CHOICES = listOf(30, 50, 60, 90, 120, 144, 240)
 

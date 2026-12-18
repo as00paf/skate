@@ -12,6 +12,7 @@ import com.pafoid.skate.editor.commands.project.SetGraphicsBackendCommand
 import com.pafoid.skate.editor.commands.project.SetNetConfigCommand
 import com.pafoid.skate.editor.commands.project.SetOnlineSettingsCommand
 import com.pafoid.skate.editor.commands.project.SetPauseMenuEntryShownCommand
+import com.pafoid.skate.editor.commands.project.SetPauseMenuOptionShownCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsRateCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsSolverIterationsCommand
 import com.pafoid.skate.editor.commands.project.SetProjectDisplayModeCommand
@@ -45,6 +46,8 @@ import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.settings.ShadowQuality
 import com.pafoid.skate.engine.settings.TextureQuality
+import com.pafoid.skate.engine.ui.FrameRateOption
+import com.pafoid.skate.engine.ui.FullscreenOption
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
@@ -408,6 +411,33 @@ object ProjectSettingsOps {
             session.edit(SetPauseMenuEntryShownCommand(session.gameSettings(), args.entry, args.shown).takeUnless { it.isNoOp })
     }
 
+    data class PauseOption(val option: String, val shown: Boolean)
+
+    val setPauseMenuOptionShown = object : Operation<PauseOption>(
+        "project.setPauseMenuOptionShown",
+        "Shows or hides a game option row of the pause menu (game.settings.json hiddenOptions)",
+        OpKind.EDIT,
+        listOf(
+            required(
+                "option", OpParamType.STRING,
+                "Option id: ${FrameRateOption.OPTION_ID}, ${FullscreenOption.OPTION_ID} or one the game registers",
+            ),
+            required("shown", OpParamType.BOOL, "false hides the row"),
+        ),
+    ) {
+        override fun parse(args: OpArgs): PauseOption {
+            val option = args.string("option").trim()
+            if (option.isEmpty()) {
+                throw OpFailure("'option' must name a game option id, e.g. ${FrameRateOption.OPTION_ID}")
+            }
+            return PauseOption(option, args.bool("shown", true))
+        }
+        override fun run(session: EditorSession, args: PauseOption): OpResult {
+            val command = SetPauseMenuOptionShownCommand(session.gameSettings(), args.option, args.shown)
+            return session.edit(command.takeUnless { it.isNoOp })
+        }
+    }
+
     val setGameLanguage = object : Operation<String>(
         "project.setGameLanguage", "Language the game's UI starts in (game.settings.json)", OpKind.EDIT,
         listOf(required("locale", OpParamType.STRING, "Locale code, e.g. en or fr")),
@@ -501,7 +531,7 @@ object ProjectSettingsOps {
         setGraphicsBackend, setIcon, setSplash, setTargetFps, setPhysicsBackend, setRandomSeed, setDefaultScene,
         addScene,
         setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setOnlineSettings,
-        setAndroidSettings, setDisplayAspect, setDisplay, setPauseMenuEntryShown,
+        setAndroidSettings, setDisplayAspect, setDisplay, setPauseMenuEntryShown, setPauseMenuOptionShown,
         setGameLanguage, setLanguages, setGraphicsQuality, setMsaaSamples, setTextureQuality, setShadowQuality, setLod,
     )
 }

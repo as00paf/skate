@@ -108,7 +108,14 @@ object AiKitManifest {
             extraReferences = listOf(AiReference("operation-index.md", "Operation index", "{{opIndex}}")),
         ),
         AiSkill("skate-physics", areas = listOf("physics", "fracture"), components = listOf(ComponentCategory.PHYSICS)),
-        AiSkill("skate-game-ui", ops = listOf("entity.createUi", "entity.setUiRect"), components = listOf(ComponentCategory.UI)),
+        AiSkill(
+            "skate-game-ui",
+            ops = listOf(
+                "entity.createUi", "entity.setUiRect",
+                "project.setPauseMenuEntryShown", "project.setPauseMenuOptionShown",
+            ),
+            components = listOf(ComponentCategory.UI),
+        ),
         AiSkill("skate-animation", areas = listOf("animation"), components = listOf(ComponentCategory.ANIMATION)),
         AiSkill("skate-audio", areas = listOf("audio"), ops = listOf("asset.setSoundImport"), components = listOf(ComponentCategory.AUDIO)),
         AiSkill(

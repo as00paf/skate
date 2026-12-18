@@ -1,11 +1,8 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.commandForEach
 import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
 import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.commands.render.DrawDistance
-import com.pafoid.skate.editor.commands.scene.DuplicateGameObjectCommand
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.ViewportAction.AddComponent
@@ -287,26 +284,14 @@ class ViewportActionHandler(
     private fun handleDuplicate(gameObject: GameObject) {
         val scene = sceneManager.currentScene ?: return
         val targets = SelectionLogic.targets(scene, gameObject)
+        // A moved copy duplicated again: the next copy goes the same step further.
         val steps = duplicateRepeat.stepsFor(targets)
-        if (steps == null) {
-            EntityOps.duplicate.runInEditor(session, EntityOps.Targets.of(scene, targets))
-        } else {
-            // A moved copy duplicated again: the next copy goes the same step further.
-            repeatDuplicate(scene, targets, steps)
-        }
+            ?.let { found -> targets.zip(found) { go, s -> go to EntityOps.Step(s.offset, s.rotation) }.toMap() }
+            .orEmpty()
+        val args = EntityOps.Duplicate(EntityOps.Targets.of(scene, targets), stepOf = steps)
+        EntityOps.duplicate.runInEditor(session, args)
         duplicateRepeat.record(targets, scene.selectedGameObjects)
         logger.logEditor("Duplicated ${targets.joinToString { it.name }}")
-    }
-
-    private fun repeatDuplicate(scene: Scene, targets: List<GameObject>, steps: List<DuplicateRepeat.Step>) {
-        val stepOf = targets.zip(steps).toMap()
-        val copiesOf = { cmds: List<Command> -> cmds.mapNotNull { (it as? DuplicateGameObjectCommand)?.gameObject } }
-        val key = "command.CompositeCommand.duplicate"
-        val command = commandForEach(key, "Duplicate", targets, scene, copiesOf) { go ->
-            val step = stepOf.getValue(go)
-            DuplicateGameObjectCommand(go, scene, gameObjectManager, step.offset, step.rotation)
-        } ?: return
-        undoRedoManager.executeCommand(command)
     }
 
     private fun handleDelete(gameObjects: List<GameObject>, scene: Scene) {
