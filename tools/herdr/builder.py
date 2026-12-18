@@ -12,7 +12,8 @@ Stdlib only. Environment:
   SKATE_BUILDER_KILL      command run with the worktree path to kill its Windows Gradle processes (default: PowerShell
                           when the default Gradle command is used, nothing otherwise)
   SKATE_BUILDER_POLL      server loop period in seconds (default 1)
-  SKATE_BUILDER_TIMEOUT_<LANE>  wall-clock limit per lane in seconds (UNIT 1800, GPU 1800, FULL 7200)
+  SKATE_BUILDER_TIMEOUT_<LANE>  wall-clock limit per lane in seconds (UNIT 1800, GPU 1800, FULL 7200, DEVICE 2400)
+  SKATE_BUILDER_TIMEOUT_DEVICE_FULL  limit of a full device run, no --tests (default 4800; it runs alone, TLG-144)
   SKATE_BUILDER_RETRY_DELAY     seconds before retrying an unreachable daemon or a Smart App Control block (default 30)
   SKATE_BUILDER_REQUESTER override the requester derived from the worktree (tests)
   SKATE_BUILDER_VK_LAYER  1/0: whether the Khronos validation layer is installed on the build host (default: asks the
@@ -45,7 +46,9 @@ Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|
 ANDROID_HOME. `device` runs through `builder.py device-run`, which picks the target: --serial (ANDROID_SERIAL, e.g. a phone), else
 an emulator, booting the AVD headless when none is up (the builder owns that process; it stays up
 for the next device job). It reports the device's GL ES version, runs the connected tests and keeps logcat and a
-screenshot in the job directory. adb always comes from the SDK (never from PATH). Environment:
+screenshot in the job directory. A full device run (no --tests) runs alone like full (TLG-144); a device job that hits its
+limit names the test running then. --scenario <file> pushes the file (and the .jsonl it names) to the device, runs
+DeviceScenarioTest on it and lifts its [device-scenario] logcat lines into the result (AND-30). adb always comes from the SDK (never from PATH). Environment:
   SKATE_BUILDER_ANDROID_SDK      Windows path of the SDK (default %LOCALAPPDATA%/Android/Sdk)
   SKATE_BUILDER_ADB              adb command, split on spaces (default <SDK>/platform-tools/adb.exe); tests use a fake
   SKATE_BUILDER_EMULATOR         command that starts the emulator detached, given the AVD name (default: PowerShell
@@ -127,7 +130,8 @@ PROTOCOL = 1
 # Keys inside "run" count too, as "run.<key>", except the ones every run-lane builder reads (RUN_BASE_KEYS, TLG-89).
 REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun", "env",
                             "profile", "priority", "run", "run.project", "run.scene", "run.play", "run.script",
-                            "run.input", "run.editor_input", "dist", "task_tests", "scenario"})
+                            "run.input", "run.editor_input", "dist", "task_tests", "scenario",
+                            "device_scenario"})
 RUN_BASE_KEYS = frozenset({"target", "bin", "seconds", "shots", "video"})
 SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags"})
 LANES = ("unit", "gpu", "full", "android", "apk", "device", "run", "scenario")
@@ -144,6 +148,14 @@ ANDROID_VERBS = {
 }
 LANE_TIMEOUTS = {"unit": 1800, "gpu": 1800, "full": 7200, "android": 1800, "apk": 1800, "device": 2400, "run": 1800,
                  "scenario": 900}
+# TLG-144: a full device run (every connected test, no --tests) took over 2400 s on a busy host (AND-35): it runs alone,
+# like full, and gets its own limit (SKATE_BUILDER_TIMEOUT_DEVICE_FULL).
+DEVICE_FULL_TIMEOUT = 4800
+# TLG-144 (AND-30): build.sh android device --scenario <file> pushes the file (and the .jsonl it names) here and runs
+# DeviceScenarioTest on it; the test's report is the logcat lines holding DEVICE_SCENARIO_TAG.
+DEVICE_SCENARIO_DIR = "/data/local/tmp/skate-scenario"
+DEVICE_SCENARIO_TEST = "com.pafoid.skate.android.DeviceScenarioTest"
+DEVICE_SCENARIO_TAG = "[device-scenario]"
 # Lanes that use the host GPU or the screen: one of them at a time (AND-1, TLG-89).
 GPU_LANES = {"gpu", "device", "run"}
 # build.sh run <target> (TLG-89): the Gradle task that opens its window.
@@ -288,7 +300,7 @@ def requester_for(worktree: Path) -> str:
 def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] | None = None,
                   rerun: bool = False, rhi: str = "", ci: bool = False, profile: bool = False,
                   android: str = "", serial: str = "", run: dict | None = None, baseline: bool = False,
-                  scenario: dict | None = None) -> dict:
+                  scenario: dict | None = None, device_scenario: str = "") -> dict:
     """Maps a client verb to an allowlisted Gradle request. Raises ValueError for anything else."""
     if baseline and verb != "lint":
         raise ValueError("--baseline applies to lint only")
@@ -303,8 +315,11 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         if module or root_only or tests or rerun or rhi or ci or profile or serial or run or baseline:
             raise ValueError("scenario takes a project, scenario files, --windowed and --update-baselines")
         return scenario_request(worktree, scenario or {})
+    if device_scenario and not (verb == "android" and android == "device"):
+        raise ValueError("--scenario applies to android device only (build.sh scenario runs a project's scenarios)")
     if verb == "android":
-        return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile), serial)
+        return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile), serial,
+                               device_scenario)
     if verb == "run":
         if module or tests or rerun or rhi or ci or profile or serial:
             raise ValueError("run takes only a target and --bin, --seconds, --shot, --video, --project, --scene, --play, "
@@ -743,7 +758,7 @@ def format_affected(sel: dict) -> list[str]:
 
 
 def android_request(worktree: Path, sub: str, module: str, tests: list[str], rerun: bool, test_env: bool,
-                    serial: str = "") -> dict:
+                    serial: str = "", scenario: str = "") -> dict:
     """`build.sh android <sub>` (AND-1): the :android module's tasks on the android, apk or device lane."""
     if sub not in ANDROID_VERBS:
         raise ValueError(f"unknown android command '{sub}' (allowed: {', '.join(ANDROID_VERBS)})")
@@ -760,12 +775,25 @@ def android_request(worktree: Path, sub: str, module: str, tests: list[str], rer
             raise ValueError(f"bad --tests pattern '{t}'" + (" (device: a class or class#method)" if sub == "device" else ""))
     if serial and (sub != "device" or not re.fullmatch(r"[A-Za-z0-9._:-]+", serial)):
         raise ValueError("--serial takes one adb serial and applies to android device only")
+    spec = {}
+    if scenario:
+        # TLG-144 (AND-30): the file goes to the device and DeviceScenarioTest plays it
+        if tests:
+            raise ValueError(f"--scenario runs {DEVICE_SCENARIO_TEST} alone; it takes no --tests")
+        path = Path(scenario)
+        if not path.is_absolute():
+            path = Path.cwd() / scenario if (Path.cwd() / scenario).is_file() else worktree / scenario
+        spec = device_scenario_spec(path.resolve())
+        tests = [DEVICE_SCENARIO_TEST]
     lane, tasks = ANDROID_VERBS[sub]
     who = requester_for(worktree)
-    return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": lane, "tasks": list(tasks),
-            "tests": tests, "rerun": rerun and sub == "test", "env": {"ANDROID_SERIAL": serial} if serial else {},
-            "profile": False,
-            "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+    req = {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": lane, "tasks": list(tasks),
+           "tests": tests, "rerun": rerun and sub == "test", "env": {"ANDROID_SERIAL": serial} if serial else {},
+           "profile": False,
+           "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+    if spec:
+        req["device_scenario"] = spec
+    return req
 
 
 def run_request(worktree: Path, spec: dict) -> dict:
@@ -981,6 +1009,10 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
     if req["lane"] == "device":
         if req["tests"]:
             args.append("-Pandroid.testInstrumentationRunnerArguments.class=" + ",".join(req["tests"]))
+        spec = req.get("device_scenario")
+        if spec:
+            args.append("-Pandroid.testInstrumentationRunnerArguments.scenario="
+                        f"{DEVICE_SCENARIO_DIR}/{Path(spec['file']).name}")
         return args  # connected tests never count as up to date: no --rerun
     if req.get("task_tests"):
         # TLG-112: Gradle applies --tests and --rerun to the task right before them, so each test task gets its own
@@ -1097,6 +1129,25 @@ def gpu_bound(job: dict) -> bool:
     if job.get("lane") == "scenario":
         return bool((job.get("scenario") or {}).get("gpu"))
     return job.get("lane") in GPU_LANES
+
+
+def full_device_run(job: dict) -> bool:
+    """A device job that runs every connected test: no --tests and no --scenario (TLG-144)."""
+    return job.get("lane") == "device" and not job.get("tests") and not job.get("device_scenario")
+
+
+def runs_alone(job: dict) -> bool:
+    """Jobs that run with nothing beside them, and that nothing overtakes in the queue: the full suite and a full device
+    run (TLG-144: under host load a full device run outlived its limit and its frame-wait tests failed)."""
+    return job.get("lane") == "full" or full_device_run(job)
+
+
+def job_limit(job: dict) -> float:
+    """Wall-clock limit of a job: SKATE_BUILDER_TIMEOUT_<LANE>, or SKATE_BUILDER_TIMEOUT_DEVICE_FULL for a full device
+    run (TLG-144)."""
+    if full_device_run(job):
+        return env_float("SKATE_BUILDER_TIMEOUT_DEVICE_FULL", DEVICE_FULL_TIMEOUT)
+    return env_float(f"SKATE_BUILDER_TIMEOUT_{job['lane'].upper()}", LANE_TIMEOUTS[job["lane"]])
 
 
 def build_relevant(path: str) -> bool:
@@ -1367,9 +1418,9 @@ class Server:
 
     def can_start(self, job: dict) -> bool:
         running = list(self.running.values())
-        if any(r.job["lane"] == "full" for r in running):
+        if any(runs_alone(r.job) for r in running):
             return False
-        if job["lane"] == "full":
+        if runs_alone(job):
             return not running
         # TLG-131: scenario jobs run no Gradle: they have their own slots and leave the Gradle slots alone
         scenario = job["lane"] == "scenario"
@@ -1406,8 +1457,8 @@ class Server:
                 continue
             if self.can_start(job):
                 self.start(job, now)
-            elif job["lane"] == "full":
-                break  # nothing overtakes a waiting full suite, or it would starve
+            elif runs_alone(job):
+                break  # nothing overtakes a waiting full suite or full device run, or it would starve
 
     def start(self, job: dict, now: float) -> None:
         src = self.root / "queue" / f"{job['id']}.json"
@@ -1455,7 +1506,9 @@ class Server:
             cmd = [sys.executable, str(Path(__file__).resolve()), "scenario-run", str(self.job_dir(job["id"])),
                    json.dumps(job["scenario"])]
         elif job["lane"] == "device":
-            cmd = [sys.executable, str(Path(__file__).resolve()), "device-run", str(self.job_dir(job["id"])), "--", *cmd]
+            spec = ["--scenario", json.dumps(job["device_scenario"])] if job.get("device_scenario") else []
+            cmd = [sys.executable, str(Path(__file__).resolve()), "device-run", str(self.job_dir(job["id"])), *spec,
+                   "--", *cmd]
         elif job["lane"] == "run":
             cmd = [sys.executable, str(Path(__file__).resolve()), "run-session", str(self.job_dir(job["id"])),
                    json.dumps(job["run"]), "--", *cmd]
@@ -1483,12 +1536,15 @@ class Server:
             if now >= r.not_before and ready:
                 self.launch(r, now)
             return
-        limit = env_float(f"SKATE_BUILDER_TIMEOUT_{r.job['lane'].upper()}", LANE_TIMEOUTS[r.job["lane"]])
+        limit = job_limit(r.job)
         code = r.proc.poll()
         if code is None:
             if now - r.started > limit:
+                # TLG-144: the test the device was running tells a hang from slowness; read before the kill
+                running_test = device_running_test(self.job_dir(r.id), r.job) if r.job["lane"] == "device" else ""
                 self.kill(r)
-                self.complete(r, "timed_out", note=f"no result after {int(limit)} s; the builder stopped the run")
+                self.complete(r, "timed_out", note=f"no result after {int(limit)} s; the builder stopped the run"
+                              + (f"; {running_test}" if running_test else ""))
             return
         r.proc = None
         if code == 0:
@@ -1848,6 +1904,8 @@ def format_result(res: dict) -> str:
     dev = res.get("device")
     if dev:
         lines.append("android device: " + (dev.get("error") or describe_device(dev)))
+    if "device_scenario" in res:
+        lines += res["device_scenario"] or [f"{DEVICE_SCENARIO_TAG} no report in logcat (see the logcat file)"]
     for apk in res.get("apks", []):
         lines.append(f"apk: {apk}")
     for name in ("logcat", "screenshot"):
@@ -1926,6 +1984,9 @@ def android_outputs(job: dict, job_dir: Path, since: float | None) -> dict:
     dev = read_json(job_dir / "device.json")
     if dev:
         out["device"] = dev
+    report = job_dir / "device-scenario.txt"
+    if job.get("device_scenario") and report.is_file():
+        out["device_scenario"] = report.read_text(encoding="utf-8", errors="replace").splitlines()
     for name, file in (("logcat", "logcat.txt"), ("screenshot", "screenshot.png")):
         if (job_dir / file).is_file():
             out[name] = str(job_dir / file)
@@ -2148,9 +2209,85 @@ def probe_device(adb: Adb, serial: str) -> dict:
     return dev
 
 
-def device_run(job_dir: Path, gradle: list[str], say=None) -> int:
-    """Device lane step (AND-1): a target (choose_target), its GL ES report, the connected tests, then logcat and a
-    screenshot."""
+TEST_RUNNER_LINE = re.compile(r"TestRunner\s*:\s*(started|finished): (\S+)\(([^()]+)\)")
+
+
+def running_test(logcat: str) -> tuple[str, int]:
+    """(Class#method the instrumentation started last and did not finish, or "", tests finished) from TestRunner's
+    logcat lines (TLG-144)."""
+    started, finished = "", 0
+    for m in TEST_RUNNER_LINE.finditer(logcat):
+        name = f"{m.group(3)}#{m.group(2)}"
+        if m.group(1) == "started":
+            started = name
+        else:
+            finished += 1
+            if name == started:
+                started = ""
+    return started, finished
+
+
+def device_running_test(job_dir: Path, job: dict) -> str:
+    """What the device was doing when a device job hit its limit (TLG-144): the test running and the tests finished, from
+    the device's logcat; "" when the device or adb cannot tell. A test that stays the running one across limits hangs;
+    a run that finished many tests is slow."""
+    serial = (read_json(job_dir / "device.json") or {}).get("serial")
+    if not serial:
+        return ""
+    sdk = (job.get("env") or {}).get("ANDROID_HOME") or android_sdk()
+    try:
+        text = Adb(adb_cmd(sdk)).text("logcat", "-d", "-s", "TestRunner:I", serial=serial, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    test, finished = running_test(text)
+    if test:
+        return f"test running at the limit: {test} ({finished} tests finished before it)"
+    return f"no test running at the limit ({finished} tests finished)" if finished else ""
+
+
+def device_scenario_spec(path: Path) -> dict:
+    """The --scenario file and the input timeline file it names (`"input": "<name>.jsonl"`, read next to it) for
+    build.sh android device --scenario (TLG-144, AND-30). Raises ValueError when one is missing."""
+    if not path.is_file():
+        raise ValueError(f"no scenario file {path}")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as e:
+        raise ValueError(f"{path.name} is not a JSON scenario file: {e}") from e
+    spec = {"file": str(path), "input": ""}
+    named = data.get("input") if isinstance(data, dict) else None
+    if isinstance(named, str):
+        if "/" in named or "\\" in named:
+            raise ValueError(f"{path.name}: 'input' names a file next to the scenario, not a path ('{named}')")
+        sibling = path.parent / named
+        if not sibling.is_file():
+            raise ValueError(f"{path.name}: no input timeline {named} next to it")
+        spec["input"] = str(sibling)
+    return spec
+
+
+def push_scenario(adb: Adb, serial: str, spec: dict) -> str:
+    """Pushes the scenario (and its input timeline) to DEVICE_SCENARIO_DIR, emptied first; "" or the error."""
+    adb.run("shell", "rm", "-rf", DEVICE_SCENARIO_DIR, serial=serial)
+    adb.run("shell", "mkdir", "-p", DEVICE_SCENARIO_DIR, serial=serial)
+    for f in (spec.get("file"), spec.get("input")):
+        if not f:
+            continue
+        r = adb.run("push", windows_path(f), f"{DEVICE_SCENARIO_DIR}/{Path(f).name}", serial=serial, timeout=120)
+        if r.returncode != 0:
+            return f"adb push {Path(f).name} failed: " + (r.stderr or r.stdout).decode("utf-8", "replace").strip()[:300]
+    return ""
+
+
+def scenario_lines(logcat: str) -> list[str]:
+    """DeviceScenarioTest's report: each logcat line holding [device-scenario], from the tag on (AND-30)."""
+    return [ln[ln.index(DEVICE_SCENARIO_TAG):].rstrip() for ln in logcat.replace("\r", "").splitlines()
+            if DEVICE_SCENARIO_TAG in ln]
+
+
+def device_run(job_dir: Path, gradle: list[str], say=None, scenario: dict | None = None) -> int:
+    """Device lane step (AND-1): a target (choose_target), its GL ES report, the --scenario file pushed (TLG-144), the
+    connected tests, then logcat, the scenario report and a screenshot."""
     say = say or (lambda m: print(f"{DEVICE_TAG} {m}", flush=True))
     sdk = os.environ.get("ANDROID_HOME") or android_sdk()
     avd = os.environ.get("SKATE_BUILDER_AVD", DEFAULT_AVD)
@@ -2171,12 +2308,27 @@ def device_run(job_dir: Path, gradle: list[str], say=None) -> int:
     write_json(job_dir / "device.json", dev)
     say(describe_device(dev))
     adb.run("logcat", "-c", serial=serial)
+    if scenario:
+        try:
+            error = push_scenario(adb, serial, scenario)
+        except (OSError, subprocess.SubprocessError) as e:
+            error = f"adb push failed: {e}"
+        if error:
+            say(error)
+            return EXIT_FAILED
+        say(f"scenario {Path(scenario['file']).name} pushed to {DEVICE_SCENARIO_DIR}")
     env = dict(os.environ, ANDROID_SERIAL=serial)
     env["WSLENV"] = ":".join([e for e in env.get("WSLENV", "").split(":") if e and e.split("/")[0] != "ANDROID_SERIAL"]
                              + ["ANDROID_SERIAL"])
     code = subprocess.run(gradle, env=env, stdin=subprocess.DEVNULL).returncode
     try:
-        (job_dir / "logcat.txt").write_bytes(adb.run("logcat", "-d", serial=serial, timeout=120).stdout)
+        logcat = adb.run("logcat", "-d", serial=serial, timeout=120).stdout
+        (job_dir / "logcat.txt").write_bytes(logcat)
+        if scenario:
+            lines = scenario_lines(logcat.decode("utf-8", "replace"))
+            (job_dir / "device-scenario.txt").write_text("".join(ln + "\n" for ln in lines), encoding="utf-8")
+            for ln in lines:
+                print(ln, flush=True)
         png = adb.run("exec-out", "screencap", "-p", serial=serial, timeout=60).stdout
         if png.startswith(b"\x89PNG"):
             (job_dir / "screenshot.png").write_bytes(png)
@@ -2938,11 +3090,13 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       base with master (commits, working tree, untracked) and skips the run, exit 0, when all of them are Markdown
       under docs/ or .issues/ files; any other change runs every guard
   full                                                                   test testGpu, runs alone
-  android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):
+  android compile|test|assemble|template|device|clean [--tests P]... [--scenario F]  the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
       template = unsigned release APK copied to build/libs/skate-player.apk, the Android export template;
       device = runs on the emulator (booted if needed), or on --serial S (ANDROID_SERIAL, e.g. a phone); reports its GL ES version, runs the connected tests (--tests a.Class or
-      a.Class#method), keeps logcat and a screenshot; one at a time, never beside gpu
+      a.Class#method), keeps logcat and a screenshot; one at a time, never beside gpu; with no --tests it runs alone
+      (like full, limit 4800 s); --scenario FILE pushes FILE (and the .jsonl it names) and runs DeviceScenarioTest
+      on it, the [device-scenario] lines in the result
   run editor|game [--bin GAME.BIN] [--seconds N] [--shot T]... [--video]   a real window session (TLG-89):
       builds and opens the editor (:run) or an exported game (:runGame, --bin required), keeps PNG screenshots at
       T s (default: one at the end) and with --video an MJPEG video in the job directory, then closes the window;
@@ -2990,13 +3144,16 @@ def client(argv: list[str], out=print) -> int:
     lint_local, lint_fix, lint_all, lint_base = False, False, False, ""
     run: dict = {}
     scenario: dict = {}
+    device_scenario = ""
     i = 0
     while i < len(rest):
         a = rest[i]
         if a in ("--module", "--tests", "--wait-max", "--rhi", "--serial", "--bin", "--seconds", "--shot", "--project",
-                 "--scene", "--script", "--input", "--affected", "--base") and i + 1 < len(rest):
+                 "--scene", "--script", "--input", "--affected", "--base", "--scenario") and i + 1 < len(rest):
             v = rest[i + 1]
-            if a == "--affected":
+            if a == "--scenario":
+                device_scenario = v
+            elif a == "--affected":
                 affected = v
             elif a == "--base":
                 lint_base = v
@@ -3158,7 +3315,7 @@ def client(argv: list[str], out=print) -> int:
             return EXIT_OK
     try:
         req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial,
-                            run, baseline, scenario)
+                            run, baseline, scenario, device_scenario)
     except ValueError as e:
         out(f"refused: {e}. Agents never run raw Gradle tasks: open the editor or a game with build.sh run "
             "editor|game.")
@@ -3278,7 +3435,9 @@ def main(argv: list[str]) -> int:
             return EXIT_USAGE
         return request_restart(spool())
     if argv and argv[0] == "device-run":
-        # Internal: the device lane's job command, `device-run <job dir> -- <gradle command...>`.
+        # Internal: the device lane's job command, `device-run <job dir> [--scenario <spec json>] -- <gradle command>`.
+        if len(argv) >= 5 and argv[2] == "--scenario" and argv[4] == "--":
+            return device_run(Path(argv[1]), argv[5:], scenario=json.loads(argv[3]))
         if len(argv) < 4 or argv[2] != "--":
             print("usage: builder.py device-run <job dir> -- <gradle command>", file=sys.stderr)
             return EXIT_USAGE
