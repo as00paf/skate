@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.ui.UiKind
 import java.io.File
 
 /**
@@ -45,6 +46,9 @@ interface ProjectTemplate {
 
     /** What the new project's pause menu shows. */
     val pauseMenu: TemplatePauseMenu get() = TemplatePauseMenu.GENERIC
+
+    /** The stock game screens ([TemplateScreens]) each of its scenes ships with; the engine adds none by itself. */
+    val screens: Set<UiKind> get() = setOf(UiKind.PAUSE_MENU)
 
     fun configure(project: Project) {}
 

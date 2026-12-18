@@ -25,7 +25,7 @@ class CreateUiCommand(
         if (attached.isEmpty()) {
             val obj = new(kind)
             attach(when (kind) {
-                UiKind.CANVAS -> scene
+                in UiFactory.SCREENS -> scene
                 UiKind.MAP_MARKER -> resolveMap()
                 else -> resolveParent()
             }, obj)
@@ -46,7 +46,7 @@ class CreateUiCommand(
 
     private fun resolveParent(): GameObject {
         preferredParent?.takeIf { UiFactory.isUi(it) }?.let { return it }
-        find(scene) { it.getComponent<UICanvasComponent>() != null }?.let { return it }
+        find(scene) { it.getComponent<UICanvasComponent>() != null && !UiFactory.isScreen(it) }?.let { return it }
         return new(UiKind.CANVAS).also { attach(scene, it) }
     }
 

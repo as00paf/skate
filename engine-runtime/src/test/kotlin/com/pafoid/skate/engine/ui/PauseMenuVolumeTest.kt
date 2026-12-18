@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.FakeAudioBackend
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.getComponent
@@ -39,8 +38,8 @@ class PauseMenuVolumeTest {
             setVolume = { audio.masterVolume = it },
             settings = { store },
         )
-        val scene = Scene("Level").also { it.isRunning = true }
-        val slider get() = PauseMenu.find(menu.menu, PauseMenu.VOLUME)!!.getComponent<UISliderComponent>()!!
+        val scene = playingLevel()
+        val slider get() = PauseMenu.find(menu.menu!!, PauseMenu.VOLUME)!!.getComponent<UISliderComponent>()!!
 
         init {
             menu.init(scene)
@@ -84,7 +83,7 @@ class PauseMenuVolumeTest {
         val run = Run()
         run.audio.masterVolume = 0.8f
         run.menu.open()
-        run.menu.init(Scene("Restarted").also { it.isRunning = true })
+        run.menu.init(playingLevel())
 
         assertNull(GameSettingsStore(gameSettingsFileIn(dir), logger).settings.masterVolume)
         assertEquals(0.8f, run.audio.masterVolume, 1e-6f)

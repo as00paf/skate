@@ -8,8 +8,8 @@ import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.RenderHost
 import com.pafoid.skate.editor.operations.RunSaves
 import com.pafoid.skate.editor.operations.ScenePlayer
+import com.pafoid.skate.editor.operations.loadGameStrings
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.engine.assets.Assets.Strings.GAME_STRINGS
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogEntry
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -97,8 +97,8 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             engine = Engine()
             console?.let { engine.logger.consoleSink = it }
             engine.start(window.glfwWindow, window.device)
-            // The game UI's text, as the editor's viewport loads it
-            engine.gameStrings.addStrings(GAME_STRINGS)
+            // The game UI's text, as the editor's viewport loads it, from the engine root (not the working directory)
+            loadGameStrings(engine)
             val projects = ProjectManager(engine)
             if (!projects.openProjectFile(projectFile)) throw OpFailure(projects.lastError ?: "Could not open ${projectFile.path} to render it")
             // A capture's scripts save in a folder of their own, not in the player's.

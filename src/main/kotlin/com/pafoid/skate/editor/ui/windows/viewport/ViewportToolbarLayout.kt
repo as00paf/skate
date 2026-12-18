@@ -9,7 +9,11 @@ enum class ToolbarButton {
     /** Records Play's input actions to `Captures/input/`; from edit mode it starts Play too. */
     RECORD_INPUT,
     RESET, PHYSICS_DEBUG, IK_DEBUG,
-    NAVIGATION_DEBUG, SCREENSHOT, FULL_SCREEN,
+    NAVIGATION_DEBUG,
+
+    /** Cycles the edit view's game UI: all canvases, the selected element's canvas only, hidden. */
+    GAME_UI,
+    SCREENSHOT, FULL_SCREEN,
     /** The viewport's `?` (the viewport has no title bar, so its help sits at the end of the toolbar). */
     HELP,
 }
@@ -18,7 +22,10 @@ object ViewportToolbarLayout {
     val GROUPS: List<List<ToolbarButton>> = listOf(
         listOf(ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE, ToolbarButton.MEASURE),
         listOf(ToolbarButton.PLAY_PAUSE, ToolbarButton.STOP, ToolbarButton.RECORD_INPUT),
-        listOf(ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN),
+        listOf(
+            ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG,
+            ToolbarButton.GAME_UI, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN,
+        ),
         // World/Local and Snap sit at the end, just before the `?`.
         listOf(ToolbarButton.GIZMO_SPACE, ToolbarButton.SNAP),
         listOf(ToolbarButton.HELP),

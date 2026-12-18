@@ -112,6 +112,8 @@ import com.pafoid.skate.engine.ui.InventoryScreen
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.PauseRequested
+import com.pafoid.skate.engine.ui.PauseSource
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UiActions
@@ -191,6 +193,13 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
     val pauseActions = PauseMenuActions().apply {
         useSaves { gameSaves }
+    }
+
+    /** Scripts hear [PauseRequested] even when the scene has no pause menu; then the scene's menu opens, if any. */
+    fun requestPause(source: PauseSource) {
+        if (!runtimePlaying) return
+        eventSystem.publish(PauseRequested(source))
+        systemManager.getSystem<PauseMenuSystem>()?.open()
     }
 
     /** Work queued during the frame's system update, run once the frame is done (see [PauseMenuSystem]). */
@@ -515,11 +524,11 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
     private fun uiSystems(inputSystem: InputSystem): List<System> {
         val framebuffer = if (headless) null else renderer.frameBuffer
-        (inputSystem.reader as? ActionInputReader)?.let {
-            UiActions.bindDefaults(it.actions)
-            InventoryScreen.bindDefaults(it.actions)
-            CameraCycle.bindDefaults(it.actions)
-            TakeControl.bindDefaults(it.actions)
+        val actionMap = (inputSystem.reader as? ActionInputReader)?.actions
+        actionMap?.let {
+            UiActions.bindDefaults(it)
+            CameraCycle.bindDefaults(it)
+            TakeControl.bindDefaults(it)
         }
         val pauseMenu = createPauseMenu()
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
@@ -532,7 +541,10 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 setFrozen = ::setPaused,
                 inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
                 nameOf = { gameStrings.getString(it) },
-            ),
+            ).also { screen ->
+                // Only a game with an inventory screen gets its open action.
+                screen.defineAction = { actionMap?.let(InventoryScreen::bindDefaults) }
+            },
             ContainerScreenSystem(
                 eventSystem, items,
                 inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
@@ -558,7 +570,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             ).also {
                 it.events = eventSystem
                 it.authoring = { uiAuthoring && !runtimePlaying }
-                it.onPause = pauseMenu::open
+                it.onPause = { requestPause(PauseSource.KEY) }
             },
         ) + if (headless) emptyList() else uiRenderSystems(inputSystem)
     }

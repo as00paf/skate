@@ -262,7 +262,9 @@ object ProjectSettingsOps {
     }
 
     val setNetConfig = object : Operation<NetConfig>(
-        "project.setNetConfig", "Multiplayer settings: tick rate, snapshots, interpolation, players", OpKind.EDIT,
+        "project.setNetConfig",
+        "Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions",
+        OpKind.EDIT,
         listOf(required("config", OpParamType.JSON, "The whole network block, as in the .skateproject file")),
     ) {
         override fun parse(args: OpArgs) = args.decode("config", NetConfig.serializer())

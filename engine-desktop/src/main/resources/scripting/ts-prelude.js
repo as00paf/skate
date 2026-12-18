@@ -126,6 +126,56 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // Ragdoll: state 'ANIMATED' | 'RAGDOLL' | 'POWERED'; goLimp(), power(), recover() return false when already there.
+    function ragdoll(r) {
+        return {
+            get state() { return r.getState(); },
+            get limp() { return r.getLimp(); },
+            get bonesBuilt() { return r.getBonesBuilt(); },
+            goLimp: () => r.goLimp(),
+            power: () => r.power(),
+            recover: () => r.recover(),
+        };
+    }
+
+    // Particle emitter: burst(count) spawns at once without (re)starting emission.
+    function particleEmitter(p) {
+        return {
+            get isPlaying() { return p.isPlaying(); },
+            get particleCount() { return p.getParticleCount(); },
+            get emissionRate() { return p.getEmissionRate(); },
+            set emissionRate(v) { p.setEmissionRate(Number(v)); },
+            play: () => { p.play(); },
+            stop: () => { p.stop(); },
+            clear: () => { p.clear(); },
+            burst: (count) => p.burst(Math.trunc(Number(count)) | 0),
+        };
+    }
+
+    // Follow camera: target (an entity or null), distance, trauma; shake(amount 0..1).
+    function followCamera(c) {
+        return {
+            get target() { const t = c.getTarget(); return t ? entity(t) : null; },
+            set target(v) { c.setTarget(v && v[host] ? v[host] : null); },
+            get distance() { return c.getDistance(); },
+            set distance(v) { c.setDistance(Number(v)); },
+            get trauma() { return c.getTrauma(); },
+            shake: (amount) => c.shake(Number(amount)),
+        };
+    }
+
+    // Mount rider: mount() / dismount() apply at the next gameplay update.
+    function mountRider(m) {
+        return {
+            get mounted() { return m.getMounted(); },
+            get carried() { return m.getCarried(); },
+            get mountObject() { const o = m.getMountObject(); return o ? entity(o) : null; },
+            get distance() { return m.getDistance(); },
+            mount: () => m.mount(),
+            dismount: () => m.dismount(),
+        };
+    }
+
     function collision(c) {
         return { self: entity(c.getSelf()), other: entity(c.getOther()), point: c.getPoint(), normal: c.getNormal(), impulse: c.getImpulse() };
     }
@@ -206,6 +256,10 @@ globalThis.__skateHandler = function (name) {
                     case 'Animator': return animator(comp);
                     case 'UiText': return uiText(comp);
                     case 'UiElement': return uiElement(comp);
+                    case 'Ragdoll': return ragdoll(comp);
+                    case 'ParticleEmitter': return particleEmitter(comp);
+                    case 'FollowCamera': return followCamera(comp);
+                    case 'MountRider': return mountRider(comp);
                     default: return comp;
                 }
             },

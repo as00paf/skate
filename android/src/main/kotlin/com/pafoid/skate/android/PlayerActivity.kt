@@ -18,8 +18,8 @@ import com.pafoid.skate.android.game.EngineGame
 import com.pafoid.skate.android.host.AdpfFrameHint
 import com.pafoid.skate.android.host.AndroidEgl
 import com.pafoid.skate.android.host.AndroidPlatformHost
-import com.pafoid.skate.android.host.SafeArea
 import com.pafoid.skate.android.input.AndroidInputRouter
+import com.pafoid.skate.engine.ui.UiInsets
 
 /**
  * The player: a full-screen surface and the game's frame thread. The activity only reports to [host]: its surface,
@@ -41,13 +41,14 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
         super.onCreate(savedInstanceState)
         host = AndroidPlatformHost(AndroidEgl(), hint = AdpfFrameHint(getSystemService(PerformanceHintManager::class.java)))
         host.onClosed = { runOnUiThread { if (!isFinishing) finish() } }
+        host.dpiScale = resources.displayMetrics.density
         val view = SurfaceView(this)
         view.holder.addCallback(this)
         view.setOnTouchListener { _, event -> input.onTouch(event) }
         input.start(getSystemService(InputManager::class.java))
         view.setOnApplyWindowInsetsListener { v, insets ->
             val safe = insets.getInsets(WindowInsets.Type.displayCutout() or WindowInsets.Type.systemBars())
-            host.safeArea = SafeArea(safe.left, safe.top, safe.right, safe.bottom)
+            host.safeArea = UiInsets(safe.left, safe.top, safe.right, safe.bottom)
             v.onApplyWindowInsets(insets)
         }
         setContentView(view)

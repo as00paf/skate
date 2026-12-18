@@ -5,10 +5,12 @@ import com.pafoid.skate.engine.platform.host.HostApp
 import com.pafoid.skate.engine.platform.host.PlatformHost
 import com.pafoid.skate.engine.project.DisplaySettings
 import com.pafoid.skate.engine.render.rhi.IntRect
+import com.pafoid.skate.engine.ui.PauseSource
 
 /**
- * The back button toggles the pause menu, as Escape does; going to the background opens it. With a FIXED [display]
- * aspect the framebuffer, the pointer rect and the present rect are the letterbox rect ([GameView.letterbox]).
+ * The back button toggles the pause menu, as Escape does; going to the background opens it. Each request to pause also
+ * reaches [Target.pauseRequested], so a game without the stock menu hears it. With a FIXED [display] aspect the
+ * framebuffer, the pointer rect and the present rect are the letterbox rect ([GameView.letterbox]).
  */
 class GameLoop(
     private val host: PlatformHost,
@@ -41,6 +43,8 @@ class GameLoop(
 
         var pauseMenuOpen: Boolean
 
+        fun pauseRequested(source: PauseSource) {}
+
         /** The graphics device is still alive. */
         fun shutdown()
     }
@@ -61,10 +65,13 @@ class GameLoop(
     }
 
     override fun backPressed() {
-        target.pauseMenuOpen = !target.pauseMenuOpen
+        val open = !target.pauseMenuOpen
+        if (open) target.pauseRequested(PauseSource.BACK)
+        target.pauseMenuOpen = open
     }
 
     override fun paused() {
+        if (!target.pauseMenuOpen) target.pauseRequested(PauseSource.BACKGROUND)
         target.pauseMenuOpen = true
     }
 

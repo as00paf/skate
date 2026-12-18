@@ -14,6 +14,8 @@ data class EditorCameraState(
     val orthographic: Boolean,
     val zoom: Float,
     val fov: Float,
+    /** Null in files written before Frame All could push it out. */
+    val farPlane: Float? = null,
 ) {
     fun applyTo(camera: CameraComponent, transform: Transform) {
         transform.translation.set(position[0], position[1], position[2])
@@ -21,6 +23,7 @@ data class EditorCameraState(
         camera.isOrthographic = orthographic
         camera.zoom = zoom
         camera.fov = fov
+        farPlane?.let { camera.farPlane = it }
     }
 }
 
@@ -44,17 +47,20 @@ class EditorCameraMemory(
         return states[scene]
     }
 
-    fun switchTo(scene: String) {
+    /** Stores the current scene's camera, then restores [scene]'s, or runs [otherwise] when it has none saved. */
+    fun switchTo(scene: String, otherwise: () -> Unit = {}) {
         ensureLoaded()
         if (scene == currentScene) return
         storeCurrent()
         currentScene = scene
-        restore(scene)
+        restore(scene, otherwise)
         save()
     }
 
-    fun restore(scene: String) {
-        stateOf(scene)?.applyTo(camera(), transform())
+    /** Restores [scene]'s camera, or runs [otherwise] when the scene has none saved. */
+    fun restore(scene: String, otherwise: () -> Unit = {}) {
+        val state = stateOf(scene)
+        if (state != null) state.applyTo(camera(), transform()) else otherwise()
     }
 
     fun onClosing(scene: String) {
@@ -117,5 +123,5 @@ class EditorCameraMemory(
 private fun editorCameraStateOf(camera: CameraComponent, transform: Transform) = EditorCameraState(
     listOf(transform.translation.x, transform.translation.y, transform.translation.z),
     listOf(transform.rotation.x, transform.rotation.y, transform.rotation.z),
-    camera.isOrthographic, camera.zoom, camera.fov,
+    camera.isOrthographic, camera.zoom, camera.fov, camera.farPlane,
 )

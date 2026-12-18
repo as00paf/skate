@@ -107,7 +107,9 @@ class SkateCharacter(
 
     /** `SkateIntentSystem`'s work; the mount toggle is applied by [advance]. */
     fun readIntent(input: CharacterInput, dt: Float) {
-        val request = MountMath.toggle(mounted, input.mountPressed, input.mountDistance, rider.range)
+        val scripted = rider.requested.also { rider.requested = MountRequest.NONE }
+        val request = scripted.takeIf { it != MountRequest.NONE }
+            ?: MountMath.toggle(mounted, input.mountPressed, input.mountDistance, rider.range)
         val riding = when (request) {
             MountRequest.MOUNT -> true
             MountRequest.DISMOUNT -> false
