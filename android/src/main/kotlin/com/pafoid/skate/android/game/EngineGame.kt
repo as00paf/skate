@@ -57,6 +57,8 @@ class EngineGame(
 
     private fun play(host: AndroidPlatformHost, files: PlayerFiles, pack: PackSource) {
         val engine = Engine()
+        // The UI keeps clear of the cutout and system bars, and scales physical-size canvases by the density
+        host.display = engine.uiDisplay
         // Not a lambda over this game: a static that keeps the engine's logger must not reach onFrame
         engine.logger.consoleSink = ::logToLogcat
         val session = Session(engine)
