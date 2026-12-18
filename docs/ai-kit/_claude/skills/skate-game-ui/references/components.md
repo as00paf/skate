@@ -105,7 +105,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `selectedIndex` | Int | `0` | Zero-based index of the currently selected row. |
 | `scroll` | Float | `0` | Current vertical scroll offset of the list in canvas units. |
 | `selectionColor` | Vector4f | `(0.9, 0.6, 0.1, 0.6)` | Color of the highlight behind the selected row. |
-| `textColor` | Vector4f | `(1, 1, 1, 1)` | Color of the text drawn in each list row, selected or not. |
+| `textColor` | Vector4f | `(1, 1, 1, 1)` | Color of the text drawn in each list row, or of the text typed into a text input. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UIListComponent"` |  |
 
@@ -175,3 +175,16 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `fontPath` | String | `null` | Font file for this text, for example the bundled Victor Mono; leave empty for the default UI font. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UITextComponent"` |  |
+
+### `UITextInputComponent` (UI Text Input)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `text` | String | `""` | What the player typed into the text input (not a localization key); set it to give a default value. |
+| `placeholderKey` | String | `""` | Localization key of the hint shown while the text input is empty. |
+| `maxLength` | Int | `24` | Most characters the player can type into the text input. |
+| `fontSize` | Float | `32` | Line height of the text in canvas units. |
+| `fieldColor` | Vector4f | `(0.08, 0.08, 0.1, 0.9)` | Background color of the text input. |
+| `textColor` | Vector4f | `(1, 1, 1, 1)` | Color of the text drawn in each list row, or of the text typed into a text input. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"UITextInputComponent"` |  |

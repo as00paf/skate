@@ -39,6 +39,7 @@ import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UITextInputComponent
 import kotlinx.serialization.Polymorphic
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -165,6 +166,7 @@ abstract class Component {
                 is UIProgressBarComponent -> ComponentType.UI_PROGRESS_BAR
                 is UISliderComponent -> ComponentType.UI_SLIDER
                 is UITextComponent -> ComponentType.UI_TEXT
+                is UITextInputComponent -> ComponentType.UI_TEXT_INPUT
                 is PauseMenuComponent -> ComponentType.PAUSE_MENU
                 is InventoryScreenComponent -> ComponentType.INVENTORY_SCREEN
                 is ContainerScreenComponent -> ComponentType.CONTAINER_SCREEN

@@ -33,6 +33,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
+import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
+import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
@@ -217,7 +219,9 @@ private fun buildHostAccess(): HostAccess {
         ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
         ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
         ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
-        ScriptUiFocusChange::class, ScriptUiText::class, ScriptUiElement::class, Vector4f::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
+        ScriptUiFocusChange::class, ScriptUiText::class, ScriptUiElement::class,
+        ScriptUiTextInput::class, ScriptUiTextSubmit::class, Vector4f::class, ScriptHooks::class,
+        ScriptSystemContext::class, ScriptAction::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }

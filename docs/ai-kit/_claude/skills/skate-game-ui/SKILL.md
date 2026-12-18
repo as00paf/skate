@@ -6,13 +6,13 @@ description: "Runtime game UI: canvas, layout, widgets, focus and gamepad naviga
 # Skate Game UI
 
 Game UI is entities in the scene: a **canvas** entity (`UICanvasComponent`) with UI elements below it in the
-hierarchy (`UIElementComponent` plus one widget: text, image, button, slider, progress bar, list, map). It draws on
-top of the game camera's view, in the exported game and in editor Play. There is no separate UI file format.
+hierarchy (`UIElementComponent` plus one widget: text, image, button, slider, progress bar, list, text input, map).
+It draws on top of the game camera's view, in the exported game and in editor Play. There is no separate UI file format.
 
 ## Building UI
 
 - `entity.createUi --kind <KIND>` creates a ready-made element: `CANVAS`, `PANEL`, `TEXT`, `IMAGE`, `BUTTON`,
-  `SLIDER`, `PROGRESS_BAR`, `LIST`, `MAP`, `MAP_MARKER`. Without `--parent` it goes under the scene's first canvas
+  `SLIDER`, `PROGRESS_BAR`, `LIST`, `TEXT_INPUT`, `MAP`, `MAP_MARKER`. Without `--parent` it goes under the scene's first canvas
   (a canvas is created when there is none). Pass `--parent Canvas/Panel` to nest. The game screens
   `PAUSE_MENU`, `INVENTORY_SCREEN` and `CONTAINER_SCREEN` go at the scene's top level (see below).
 - New elements are named after their kind (`Canvas/Text`, `Canvas/Button`). Rename each one right after creating
@@ -122,6 +122,14 @@ onUpdate { ctx, dt ->
 (`import org.joml.Vector3f` at the top.) Lua and TypeScript use `saves.get(key)`, `saves.set(key, value)`
 and `saves.remove(key)` for the data. Put the button labels and `VolumeText` (`options.volume=Volume  %s`)
 in `strings.properties` and `strings_fr.properties` like any other text.
+
+## Text input
+
+`TEXT_INPUT` is a one-line field (`UITextInputComponent`: `text`, `placeholderKey`, `maxLength`). With the focus it
+takes typed text and Backspace; Enter submits. Gamepad A (or a second click) opens an on-screen keyboard: d-pad
+moves, A presses a key, B closes it, Start or Done submits. `text` is the player's text, not a string key. Scripts
+read `getComponent(ScriptUiTextInput::class)?.text` (Lua, TypeScript: `"UiTextInput"`) and hear
+`ui.text_submitted` (`ScriptUiTextSubmit`: `entity`, `text`).
 
 ## The built-in pause menu, inventory and container screens
 

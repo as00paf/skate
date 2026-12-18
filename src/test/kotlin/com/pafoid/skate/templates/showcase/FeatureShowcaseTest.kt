@@ -459,7 +459,10 @@ class FeatureShowcaseTest {
         assertEquals(listOf("LegendTitle") + legendButtons, group(FeatureShowcase.LEGEND_PANEL))
         assertEquals(listOf("Title", "Hint"), group(FeatureShowcase.HEADER))
         assertEquals(listOf(FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL, FeatureShowcase.INPUT_LABEL, FeatureShowcase.REROLL_BUTTON), group(FeatureShowcase.TOOLBAR))
-        assertEquals(listOf("List", "FormattedText", "FontSample", "Button", "Progress", "Slider"), group(FeatureShowcase.WIDGET_PANEL))
+        assertEquals(
+            listOf("TextInput", "List", "FormattedText", "FontSample", "Button", "Progress", "Slider"),
+            group(FeatureShowcase.WIDGET_PANEL),
+        )
         assertEquals(listOf(FeatureShowcase.MINIMAP, FeatureShowcase.MAP_BUTTON), group(FeatureShowcase.MAP_CORNER))
         val labels = listOf(
             FeatureShowcase.PROMPT_LABEL, FeatureShowcase.BREATH_LABEL,
@@ -696,7 +699,7 @@ class FeatureShowcaseTest {
         val canvas = canvasGo.getComponent<UICanvasComponent>()!!
         val panelGo = canvasGo.getAllChildren().single { it.name == FeatureShowcase.WIDGET_PANEL }
         val widgets = panelGo.children
-        assertEquals(6, widgets.size)
+        assertEquals(7, widgets.size)
         fun overlaps(a: UiRectF, b: UiRectF) = a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom
         val groups = setOf(FeatureShowcase.HEADER, FeatureShowcase.TOOLBAR, FeatureShowcase.MAP_CORNER, FeatureShowcase.WIDGET_PANEL, FeatureShowcase.HUD_GROUP)
         val others = canvasGo.getAllChildren().filter { it.name !in groups && it !in widgets }

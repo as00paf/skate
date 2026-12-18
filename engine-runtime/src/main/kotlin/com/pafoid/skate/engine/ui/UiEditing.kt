@@ -193,7 +193,7 @@ object UiEditing {
 }
 
 enum class UiKind {
-    CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER,
+    CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, TEXT_INPUT, MAP, MAP_MARKER,
     PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN,
 }
 
@@ -201,6 +201,7 @@ enum class UiKind {
 object UiFactory {
     const val DEFAULT_TEXT_KEY = "ui.default.text"
     const val DEFAULT_BUTTON_KEY = "ui.default.button"
+    const val DEFAULT_TEXT_INPUT_KEY = "ui.default.text_input"
 
     /** A canvas the editor creates: [UiScreenMatch.EXPAND], so a reference-sized panel fits any screen ratio. */
     fun canvas(): UICanvasComponent = UICanvasComponent().apply { screenMatch = UiScreenMatch.EXPAND }
@@ -217,6 +218,9 @@ object UiFactory {
         UiKind.PROGRESS_BAR -> element("Progress Bar", 400f, 30f).apply { addComponent(UIProgressBarComponent(value = 0.5f)) }
         UiKind.LIST -> element("List", 400f, 240f).apply {
             addComponent(UIListComponent(items = listOf(UiListItem(DEFAULT_TEXT_KEY), UiListItem(DEFAULT_TEXT_KEY))))
+        }
+        UiKind.TEXT_INPUT -> element("Text Input", 400f, 64f).apply {
+            addComponent(UITextInputComponent(placeholderKey = DEFAULT_TEXT_INPUT_KEY))
         }
         // A minimap that works at once: it follows the player and shows them with a "You" marker.
         UiKind.MAP -> element("Map", 300f, 300f).apply {
