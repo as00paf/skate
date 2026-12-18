@@ -1,8 +1,8 @@
 id: AND-35
 title: GUI-38d: Android host forwards safeArea into the engine's UI screen source
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-android
 deps: GUI-38
 note: 
 created: 2026-12-17

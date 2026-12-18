@@ -54,6 +54,10 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(testFixtures(project(":engine-runtime")))
+    // MainSources: the desktop tests that also scan the engine's sources (audio, script host discovery)
+    testImplementation(testFixtures(project(":guards")))
+    // GameModuleExportTest compiles a project's Code/ module as the editor does (the plugin stays out of the game jar)
+    testRuntimeOnly("org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:${libs.versions.kotlin.get()}")
 }
 
 kotlin {
