@@ -71,6 +71,29 @@ Enables or disables a component
 | `--component` | component | yes | Component type (BoxCollider3D) or the component's name |
 | `--enabled` | bool | yes | true or false |
 
+## editor
+
+### `editor.inspector.set` (edit)
+
+Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step. Values as entity.get shows them; Transform takes translation, rotation (Euler degrees) and scale as x,y,z
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name; default the open (current) scene |
+| `--component` | component | yes | Component type (Transform, BoxCollider3D) or the component's name |
+| `--fields` | json | yes | {"field": value, ...} |
+
+### `editor.select` (query)
+
+Selects objects in a scene, as a click in the Hierarchy does; the last one is the primary (the inspector's). No entity with mode replace clears the selection. Returns the selection
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name; default the open (current) scene |
+| `--entity` | entity | no | Object path, Parent/Child |
+| `--entities` | json | no | Several object paths, ["A", "B/C"] |
+| `--mode` | string | no | replace (default), add or remove |
+
 ## entity
 
 ### `entity.create` (edit)
@@ -528,7 +551,7 @@ Renames an open scene, its file and its entry in the project's scene list
 
 ### `scene.run` (query)
 
-Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's. With 'clients' it runs a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's. ctx.leaderboards answer from a local board in that folder, or from the test service SKATE_ONLINE_URL names; never the project's own service. With 'clients' it runs a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -537,7 +560,7 @@ Plays a copy of a scene headless for some frames as the game does (physics, game
 | `--dt` | float | no | Seconds per frame (default 1/60) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
 | `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed); a path may name an entity of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only when no scene current during the run held it |
-| `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The game module (Code/) installs on every peer; the input timeline and the project scripts run on the host |
+| `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The game module (Code/) installs on every peer; the input timeline and the project scripts run on the host. Each peer's scripts get their own session as ctx.net (isHost true only on the host) |
 | `--latencyMs` | int | no | With 'clients': one-way delay of every datagram in milliseconds (default 0) |
 | `--loss` | float | no | With 'clients': share of datagrams dropped, 0..1 (default 0; seeded, so a run repeats) |
 

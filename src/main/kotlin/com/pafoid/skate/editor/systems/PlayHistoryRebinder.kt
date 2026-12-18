@@ -10,6 +10,7 @@ import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.util.Collections
 import java.util.IdentityHashMap
+import kotlin.jvm.internal.Ref
 
 /**
  * Every object and component of the scenes open when Play starts, by scene slot and guid, so that the edit history set
@@ -167,7 +168,7 @@ private fun walksInto(value: Any): Boolean {
     val type = value.javaClass
     val name = type.name
     return value is Command || value is GameObjectRef || value is ComponentRef<*> ||
-        value is kotlin.jvm.internal.Ref.ObjectRef<*> ||
+        value is Ref.ObjectRef<*> ||
         WALKED_PACKAGES.any { name.startsWith(it) } ||
         type.isHidden || type.isSynthetic || (value is Function<*> && name.contains("\$lambda"))
 }

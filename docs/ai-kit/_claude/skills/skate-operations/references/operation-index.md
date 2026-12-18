@@ -36,6 +36,8 @@
 | `component.reset` | edit | skate-scenes | Resets every field of a component to its default |
 | `component.set` | edit | skate-scenes | Sets component fields; each value is decoded as the scene file stores it |
 | `component.setEnabled` | edit | skate-scenes | Enables or disables a component |
+| `editor.inspector.set` | edit | skate-scenes | Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step |
+| `editor.select` | query | skate-scenes | Selects objects in a scene, as a click in the Hierarchy does; the last one is the primary (the inspector's) |
 | `entity.create` | edit | skate-scenes | Creates an empty object (with a Transform) in a scene |
 | `entity.createLight` | edit | skate-scenes | Creates a light object in a scene |
 | `entity.createPrimitive` | edit | skate-scenes | Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default) |
@@ -102,8 +104,8 @@
 | `project.setLanguages` | edit | skate-project | Languages the exported game offers (supportedLanguages) and the one it starts in |
 | `project.setLod` | edit | skate-project | Terrain and water LOD overrides; a missing value follows the graphics quality |
 | `project.setMsaaSamples` | edit | skate-project | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) |
-| `project.setNetConfig` | edit | skate-project, skate-ship, skate-online | Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions |
-| `project.setOnlineSettings` | edit | skate-project, skate-ship, skate-online | Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable |
+| `project.setNetConfig` | edit | skate-project, skate-online | Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions |
+| `project.setOnlineSettings` | edit | skate-project, skate-online | Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable |
 | `project.setPauseMenuEntryShown` | edit | skate-project, skate-game-ui | Shows or hides a built-in pause menu row (game.settings.json) |
 | `project.setPauseMenuOptionShown` | edit | skate-project, skate-game-ui | Shows or hides a game option row of the pause menu (game.settings.json hiddenOptions) |
 | `project.setPhysicsBackend` | edit | skate-project | Physics engine of the project |
