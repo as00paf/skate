@@ -2,24 +2,28 @@ package com.pafoid.skate.engine.core
 
 import org.lwjgl.glfw.GLFW.GLFW_MAXIMIZED
 import org.lwjgl.glfw.GLFW.GLFW_TRUE
-import org.lwjgl.glfw.GLFW.glfwGetMonitorPos
 import org.lwjgl.glfw.GLFW.glfwGetMonitorWorkarea
-import org.lwjgl.glfw.GLFW.glfwGetMonitors
-import org.lwjgl.glfw.GLFW.glfwGetPrimaryMonitor
-import org.lwjgl.glfw.GLFW.glfwGetVideoMode
 import org.lwjgl.glfw.GLFW.glfwGetWindowAttrib
+import org.lwjgl.glfw.GLFW.glfwGetWindowMonitor
 import org.lwjgl.glfw.GLFW.glfwGetWindowPos
 import org.lwjgl.glfw.GLFW.glfwGetWindowSize
 import org.lwjgl.glfw.GLFW.glfwIconifyWindow
 import org.lwjgl.glfw.GLFW.glfwMaximizeWindow
 import org.lwjgl.glfw.GLFW.glfwRestoreWindow
-import org.lwjgl.glfw.GLFW.glfwSetWindowMonitor
 import org.lwjgl.glfw.GLFW.glfwSetWindowPos
 import org.lwjgl.glfw.GLFW.glfwSetWindowShouldClose
 import org.lwjgl.glfw.GLFW.glfwSetWindowSize
 import org.lwjgl.system.MemoryUtil.NULL
 
-class WindowController(val glfwWindow: Long) {
+/**
+ * [windowedWidth] x [windowedHeight] is the client size a window gets when it leaves fullscreen: the project's
+ * resolution at first, then the last size the player gave the framed window.
+ */
+class WindowController(
+    val glfwWindow: Long,
+    windowedWidth: Int = 1920,
+    windowedHeight: Int = 1080,
+) {
 
     var isFixingMaximize = false
     var onToggleMaximize: ((Boolean) -> Unit)? = null
@@ -31,6 +35,11 @@ class WindowController(val glfwWindow: Long) {
 
     var isLogicallyMaximized = false
         private set
+
+    private val fullscreen = WindowFullscreen(this, windowedWidth, windowedHeight)
+
+    val windowedWidth: Int get() = fullscreen.windowedWidth
+    val windowedHeight: Int get() = fullscreen.windowedHeight
 
     fun minimize() {
         glfwIconifyWindow(glfwWindow)
@@ -81,7 +90,7 @@ class WindowController(val glfwWindow: Long) {
     }
 
     fun fixMaximizeBounds() {
-        val monitor = getCurrentMonitor()
+        val monitor = monitorUnder(glfwWindow)
         val mx = IntArray(1)
         val my = IntArray(1)
         val mw = IntArray(1)
@@ -91,38 +100,13 @@ class WindowController(val glfwWindow: Long) {
         glfwSetWindowSize(glfwWindow, mw[0], mh[0])
     }
 
-    private fun getCurrentMonitor(): Long {
-        val wx = IntArray(1)
-        val wy = IntArray(1)
-        val ww = IntArray(1)
-        val wh = IntArray(1)
-        glfwGetWindowPos(glfwWindow, wx, wy)
-        glfwGetWindowSize(glfwWindow, ww, wh)
-        val cx = wx[0] + ww[0] / 2
-        val cy = wy[0] + wh[0] / 2
+    fun isFullscreen(): Boolean = glfwGetWindowMonitor(glfwWindow) != NULL
 
-        val monitors = glfwGetMonitors() ?: return glfwGetPrimaryMonitor()
-        for (i in 0 until monitors.capacity()) {
-            val monitor = monitors[i]
-            val mx = IntArray(1)
-            val my = IntArray(1)
-            glfwGetMonitorPos(monitor, mx, my)
-            val mode = glfwGetVideoMode(monitor) ?: continue
-            if (cx >= mx[0] && cx <= mx[0] + mode.width() && cy >= my[0] && cy <= my[0] + mode.height()) {
-                return monitor
-            }
-        }
-        return glfwGetPrimaryMonitor()
-    }
-
+    /**
+     * On: exclusive fullscreen on the window's current monitor at its video mode. Off: a decorated window at
+     * [windowedWidth] x [windowedHeight], centred in the current monitor's work area and shrunk to fit it.
+     */
     fun setFullscreen(enabled: Boolean) {
-        val monitor = glfwGetPrimaryMonitor()
-        val vidMode = glfwGetVideoMode(monitor) ?: return
-        if (enabled) {
-            glfwSetWindowMonitor(glfwWindow, monitor, 0, 0, vidMode.width(), vidMode.height(), vidMode.refreshRate())
-        } else {
-            glfwSetWindowMonitor(glfwWindow, NULL, 100, 100, vidMode.width(), vidMode.height(), vidMode.refreshRate())
-        }
+        if (enabled) fullscreen.enter() else fullscreen.leave()
     }
 }
-
