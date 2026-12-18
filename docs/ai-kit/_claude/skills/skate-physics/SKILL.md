@@ -122,6 +122,9 @@ position and **no collider**. Keep the chassis root unscaled: its children would
 - `maxPitchRollAngle` (radians; π, the default, is off) holds the car up past about 35° of roll or pitch. If it
   still rolls in corners, raise the wheel mounts toward the chassis (`offset.y` -0.2, as the `racing` template
   does): read `wheels` with `entity.get`, change it, and send the whole list back with `component.set`.
+- Presets: `skate op physics.applyVehiclePreset . --scene MainScene --entity Car --preset KART` (`CAR`, `KART`,
+  `SLED` on runners) sets wheels fitted to the collider, engine, gears and the body mass (`--mass`, `--keepMass`).
+  After resizing the collider, `physics.fitWheels` lays the wheels out again and keeps their settings.
 - A script drives it every frame through `getComponent(ScriptVehicle::class)`: `throttle` (-1 to 1), `steering`,
   `brake`, `handBrake`; it reads `speed` and each wheel's state. `skate sample racing` is a finished car game.
 

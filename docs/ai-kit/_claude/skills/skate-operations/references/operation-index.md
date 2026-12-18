@@ -71,7 +71,9 @@
 | `material.setModel` | edit | skate-scenes | Changes the model an entity's RenderComponent draws |
 | `navigation.bake` | async | skate-scenes | Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the component's own .nav) and sets navData |
 | `operations.search` | query | skate-operations | Finds operations whose id, description or options contain every word of the query |
+| `physics.applyVehiclePreset` | edit | skate-physics | Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials and anti-roll bars, and the body's mass, as one undo step |
 | `physics.editJoint` | edit | skate-physics | A joint's type, connected body, anchors, axes and limits, as one undo step |
+| `physics.fitWheels` | edit | skate-physics | Lays out a vehicle's wheels on its chassis collider: axles of two (front first), at the chassis bottom, inset one wheel width from its sides; radii and every other wheel setting are kept |
 | `postprocess.setDefaults` | edit | skate-scenes | The project's default post-processing profile (the whole profile) |
 | `postprocess.setScene` | edit | skate-scenes | A scene's post-processing overrides of the project defaults; null removes them |
 | `prefab.applyOverrides` | edit | skate-scenes | Writes an instance's overrides into its prefab file; the other instances follow |
