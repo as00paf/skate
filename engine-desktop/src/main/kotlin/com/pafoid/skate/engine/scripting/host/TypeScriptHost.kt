@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptCollision
+import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
@@ -30,6 +32,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
@@ -57,7 +60,8 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Runs TypeScript (`.ts`) and JavaScript (`.js`) scripts on GraalJS. TypeScript is transpiled with the
  * bundled TypeScript compiler (syntax errors only, no type checking). A script declares top-level
- * `onCreate/onUpdate/onFixedUpdate/onDestroy` functions (exported or not) that receive an idiomatic
+ * `onCreate/onUpdate/onFixedUpdate/onDestroy` functions and the contact callbacks `onCollisionEnter(ctx, hit)`,
+ * `onCollisionExit/onTriggerEnter/onTriggerExit(ctx, other)` (exported or not) that receive an idiomatic
  * wrapper of [ScriptContext]; each instance runs in its own isolated JS context that can only reach the script API.
  */
 class TypeScriptHost : ScriptHost {
@@ -134,6 +138,8 @@ class TypeScriptHost : ScriptHost {
         engine.close()
     }
 
+    /** One function per lifecycle callback of [Script], plus the context plumbing they share. */
+    @Suppress("TooManyFunctions")
     private inner class JsScript(
         private val path: String,
         private val context: Context,
@@ -160,6 +166,19 @@ class TypeScriptHost : ScriptHost {
         override fun onCreate(ctx: ScriptContext) = invoke("onCreate", ctx)
         override fun onUpdate(ctx: ScriptContext, dt: Float) = invoke("onUpdate", ctx, dt)
         override fun onFixedUpdate(ctx: ScriptContext, dt: Float) = invoke("onFixedUpdate", ctx, dt)
+        override fun onCollisionEnter(ctx: ScriptContext, collision: ScriptCollision) =
+            invokeWith("onCollisionEnter", ctx, collision)
+        override fun onCollisionExit(ctx: ScriptContext, other: ScriptEntity) =
+            invokeWith("onCollisionExit", ctx, other)
+        override fun onTriggerEnter(ctx: ScriptContext, other: ScriptEntity) = invokeWith("onTriggerEnter", ctx, other)
+        override fun onTriggerExit(ctx: ScriptContext, other: ScriptEntity) = invokeWith("onTriggerExit", ctx, other)
+
+        /** [arg] goes through the prelude's `__skateValue`, so the handler gets the same objects as `ctx.events`. */
+        private fun invokeWith(name: String, ctx: ScriptContext, arg: Any) {
+            val handler = handlers[name] ?: return
+            guard { handler.execute(wrapper(ctx), context.getBindings("js").getMember("__skateValue").execute(arg)) }
+        }
+
         override fun onDestroy(ctx: ScriptContext) {
             try {
                 invoke("onDestroy", ctx)
@@ -199,7 +218,10 @@ class TypeScriptHost : ScriptHost {
     }
 }
 
-private val HANDLER_NAMES = listOf("onCreate", "onUpdate", "onFixedUpdate", "onDestroy", "register")
+private val HANDLER_NAMES = listOf(
+    "onCreate", "onUpdate", "onFixedUpdate", "onDestroy",
+    "onCollisionEnter", "onCollisionExit", "onTriggerEnter", "onTriggerExit", "register",
+)
 
 /** Exactly the script API (plus JOML vectors and Map get/put); nothing else is reachable from JS. */
 private fun buildHostAccess(): HostAccess {
@@ -216,7 +238,8 @@ private fun buildHostAccess(): HostAccess {
         ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
         ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
         ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
-        ScriptUiFocusChange::class, ScriptUiText::class, Vector4f::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
+        ScriptUiFocusChange::class, ScriptUiText::class, ScriptUiElement::class, Vector4f::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
+        ScriptCollision::class, ScriptContact::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }

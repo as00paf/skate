@@ -70,7 +70,8 @@ class FeatureShowcaseExportedScriptsTest {
             assertEquals(
                 setOf(
                     FeatureShowcase.SEED_SCRIPT, FeatureShowcase.INPUT_SCRIPT, FeatureShowcase.VEHICLE_SCRIPT,
-                    FeatureShowcase.PICKER_SCRIPT, FeatureShowcase.HUD_SCRIPT, FeatureShowcase.COOP_SCRIPT,
+                    FeatureShowcase.PICKER_SCRIPT, FeatureShowcase.HUD_SCRIPT, FeatureShowcase.CONTACTS_SCRIPT,
+                    FeatureShowcase.COOP_SCRIPT,
                     Instructions.SCRIPT_FILE,
                 ),
                 components.map { File(it.path).name }.toSet(),

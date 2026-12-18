@@ -18,6 +18,9 @@ interface PhysicsContactListener {
     /** Called once when two non-trigger bodies start touching. */
     fun onCollisionStarted(a: GameObject, b: GameObject, point: Vector3f, normal: Vector3f, impulse: Float)
 
+    /** Called once when two bodies that [onCollisionStarted] stop touching; not when one of them is removed. */
+    fun onCollisionEnded(a: GameObject, b: GameObject) {}
+
     fun onTriggerEnter(trigger: GameObject, other: GameObject)
 
     fun onTriggerExit(trigger: GameObject, other: GameObject)

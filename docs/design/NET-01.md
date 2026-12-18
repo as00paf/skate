@@ -112,3 +112,21 @@ Unit only, no sockets: codec round-trips and golden bytes, delta encode/decode a
   - `ClientPredictor` kept a fixed 128 pending inputs (~2.1 s), but the demo allows 1000 ms one-way latency. That left about 4 inputs of headroom, so loss or queueing overflowed it and replays diverged. The buffer is now `NetConfig.maxPredictionMs` (3 s, 180 inputs).
   - Predict, reconcile and render reuse preallocated state buffers (`ReplicationSchema.capture(go, out)`).
   - `ownedBy` and `processInputs` no longer sort every tick.
+
+## 16. Owner authority (NET-22c, NET-27): amends "the server owns all state"
+
+Approved by the human on 2026-12-17 (NET-22 Q1). The server still owns the **rules** (gates, timers, hits, scores),
+but an object with `NetworkIdentity.authority = OWNER` is simulated by its owning player, because Bullet is not
+deterministic across machines and a vehicle cannot be predicted with §7.
+
+- The owner uploads the object's replicated state and velocities at the snapshot rate (`OWNER_STATE`, sequenced).
+  The host checks each upload (`OwnerChecks`: speed above `NetConfig.maxOwnerSpeed`, 80 m/s, or a move above
+  `maxOwnerJump`, 10 m, plus `maxOwnerSpeed` times the time waited beyond one update interval) and applies it to its
+  kinematic copy, which snapshots then send to everyone else. A refused upload gets an `OWNER_CORRECTION` (reliable)
+  with the last accepted pose and velocities; uploads sent before the owner applied it are ignored, not refused again.
+- `ReplicationServer.setOwner(netId, player)` (`OWNER_CHANGE`, reliable) moves ownership; the new owner simulates
+  from the current pose and velocities. The host takes back the objects of a player who leaves.
+- Each step every peer makes the bodies it has authority over dynamic and the others kinematic proxies that follow
+  their Transform (`NetBodies`). Lag compensation is unchanged: `rewound` rewinds every object not owned by the
+  shooter, owner-authority ones included.
+- Protocol version 4: spawn messages carry a flags byte (owner authority, adopted scene object).

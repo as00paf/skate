@@ -123,4 +123,24 @@ class ViewportToolbarLayoutTest {
             }
         }
     }
+
+    @Test
+    fun ProbeKeys_AreStableAndUnique() {
+        assertEquals("toolbar.play_pause", ViewportToolbarLayout.probeKey(ToolbarButton.PLAY_PAUSE))
+        val keys = ToolbarButton.entries.map(ViewportToolbarLayout::probeKey)
+        assertEquals(keys.size, keys.toSet().size)
+    }
+
+    @Test
+    fun ProbeValue_SaysWhatAButtonShows() {
+        val play = ToolbarButton.PLAY_PAUSE
+        assertEquals("play", ViewportToolbarLayout.probeValue(play, PlayMode.EDIT, false, null))
+        assertEquals("pause", ViewportToolbarLayout.probeValue(play, PlayMode.PLAYING, false, null))
+        assertEquals("resume", ViewportToolbarLayout.probeValue(play, PlayMode.PAUSED, false, null))
+        assertEquals("local", ViewportToolbarLayout.probeValue(ToolbarButton.GIZMO_SPACE, PlayMode.EDIT, true, null))
+        assertEquals("world", ViewportToolbarLayout.probeValue(ToolbarButton.GIZMO_SPACE, PlayMode.EDIT, false, null))
+        assertEquals("on", ViewportToolbarLayout.probeValue(ToolbarButton.SNAP, PlayMode.EDIT, false, true))
+        assertEquals("off", ViewportToolbarLayout.probeValue(ToolbarButton.SNAP, PlayMode.EDIT, false, false))
+        assertEquals(null, ViewportToolbarLayout.probeValue(ToolbarButton.SCREENSHOT, PlayMode.EDIT, false, null))
+    }
 }

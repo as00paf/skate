@@ -67,6 +67,83 @@ function onUpdate(ctx, dt)
 end
 ```
 
+## Spawning, enabling and reparenting (SCR-43)
+
+`ctx.scene.spawn(prefab, position?, parent?)` creates a prefab in the running scene at once and returns its entity:
+a project prefab by asset path (`Prefabs/Snowball.prefab`) or an engine prefab by id (`crate`, `barrel`, `bench`,
+`point_light`, `spawn_point`, any id of the editor's prefab library, case ignored). `position` is a world position
+(the prefab's own when left out); `parent` hangs it under another entity. Its scripts start on the next frame, and a
+dynamic body exists once physics has stepped: set its velocity from the next frame. `spawnPrimitive(shape, position?,
+parent?, body?)` creates a `cube` (1 m), `sphere` (1 m across), `cylinder` (1 m across, 2 m tall) or `plane`
+(10 m × 10 m) with a fitting collider and a `"static"` (default), `"dynamic"` or `"none"` body. Both return null and
+warn in the console for an unknown prefab or shape, a NaN position or a parent outside the scene.
+
+`entity.active = false` disables an entity: systems skip it, its own scripts get `onDestroy` (and `onCreate` again
+when it is active), and it and its children are not drawn; children keep their own flag. `entity.visible = false`
+only hides it. `entity.parent` is the entity it hangs under (null at the top); `entity.setParent(other)` moves it
+under `other` (null: the top of the scene) and keeps its world position unless the second argument is false. It
+returns false, and nothing moves, for a cycle or an entity outside the running scene.
+
+```kotlin
+onUpdate { ctx, _ ->
+    if (!ctx.input.wasActionPressed("fire")) return@onUpdate
+    val ball = ctx.scene.spawn("Prefabs/Snowball.prefab", ctx.entity.transform.position) ?: return@onUpdate
+    val hand = ctx.scene.find("Hand") ?: return@onUpdate
+    ball.setParent(hand) // carried until thrown: ball.setParent(null)
+}
+```
+
+```lua
+function onCreate(ctx)
+  local crate = ctx.scene.spawn("crate", {x = 0, y = 1, z = 4})
+  crate.active = false   -- parked until needed
+  crate.active = true
+  crate.setParent(ctx.entity)
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  const post = ctx.scene.spawnPrimitive("cylinder", { x: 2, y: 0, z: 0 });
+  post.visible = false;
+  post.setParent(ctx.entity, false); // keep its local offset instead
+}
+```
+
+## Collisions and triggers (SCR-45)
+
+An entity's script gets four contact callbacks: `onCollisionEnter(ctx, hit)` when its body starts touching another
+(`hit.other`, `hit.impulse`, `hit.point`, `hit.normal`, which points away from `other`), `onCollisionExit(ctx, other)`
+when they part, and `onTriggerEnter(ctx, other)` / `onTriggerExit(ctx, other)` when it enters or leaves a trigger, or
+when something enters or leaves its own trigger. `impulse` is the closing speed times the reduced mass, the same on
+every physics backend: 0 for a resting touch, larger the harder the hit. Destroying either entity sends no
+`onCollisionExit`.
+
+Any script can also listen to every contact: `ctx.events.on("physics.collision")` (payload `ScriptCollision`, sent
+once for each of the two entities), `"physics.collision_ended"`, `"physics.trigger_entered"` and
+`"physics.trigger_exited"` (payload `ScriptContact`: `self`, the trigger for trigger events, and `other`). Project
+scripts use `hooks.on` with the same names. Callbacks and handlers run before the scripts' next update; one that
+throws disables its script and the console shows the file and line.
+
+```kotlin
+onCollisionEnter { ctx, hit ->
+    if (hit.impulse > 20f) ctx.log.info("Snowball smashed into ${hit.other.name}")
+}
+onTriggerEnter { ctx, other -> if (other.name == "Gate") ctx.log.info("Through the gate") }
+```
+
+```lua
+function onCollisionEnter(ctx, hit)
+  if hit.other.name == "Player" then ctx.scene.destroy(ctx.entity) end
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.events.on("physics.trigger_entered", (c: any) => ctx.log.info(c.other.name + " passed " + c.self.name));
+}
+```
+
 ## Navigation and enemy AI (SCR-20)
 
 These calls drive the GPL-74 navigation and enemy AI. They work the same in Kotlin Script, Lua and TypeScript.
@@ -333,17 +410,38 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `stop` | `fun stop(): Unit` | Stops playback and rewinds to the start. |
 | `volume` | `var volume: Float` | Playback volume, clamped to [0, 1]. |
 
+## `ScriptCollision`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `impulse` | `val impulse: Float` | Strength of the hit: closing speed times reduced mass; 0 for a resting touch. |
+| `normal` | `val normal: Vector3f` | World-space contact normal, pointing away from other. |
+| `other` | `val other: ScriptEntity` | The entity it hit. |
+| `point` | `val point: Vector3f` | World-space contact point. |
+| `self` | `val self: ScriptEntity` | The entity this report is for (event physics.collision, onCollisionEnter). |
+
+## `ScriptContact`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `other` | `val other: ScriptEntity` | The other entity. |
+| `self` | `val self: ScriptEntity` | The entity this report is for; for trigger events, the trigger. |
+
 ## `ScriptEntity`
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn. |
 | `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody"); null when absent. |
 | `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
 | `getComponent` | `fun <T : Any> getComponent(type: KClass<T>): T?` | Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it. |
 | `hasComponent` | `fun hasComponent(type: KClass<*>): Boolean` | True when the entity has the given component. |
 | `id` | `val id: Int` | Unique id of the entity. |
 | `name` | `var name: String` | Entity name (editable). |
+| `parent` | `val parent: ScriptEntity?` | The entity this one hangs under; null at the top of the scene. |
+| `setParent` | `fun setParent(parent: ScriptEntity?, keepWorldPosition: Boolean): Boolean` | Moves the entity under parent (null: the top of the scene), keeping its world position unless keepWorldPosition is false; false for a cycle or an entity outside the scene. |
 | `transform` | `val transform: ScriptTransform` | The entity's transform. |
+| `visible` | `var visible: Boolean` | False hides the entity and its children; it keeps running. |
 
 ## `ScriptEvents`
 
@@ -525,6 +623,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `load` | `fun load(sceneName: String): Boolean` | Switches to the open scene with that name once this frame is done; false when no open scene has it. |
 | `name` | `val name: String` | Name of the running scene. |
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
+| `spawn` | `fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity?` | Creates a prefab (project asset path, or engine id such as "crate") at a world position, under an optional parent; null (warned) when it cannot. |
+| `spawnPrimitive` | `fun spawnPrimitive(shape: String, position: Vector3f?, parent: ScriptEntity?, body: String): ScriptEntity?` | Creates a cube, sphere, cylinder or plane with a collider and a static, dynamic or no body; null (warned) for an unknown shape. |
 
 ## `ScriptSystemContext`
 
@@ -558,6 +658,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `entity` | `val entity: ScriptEntity` | The clicked button's entity (event ui.clicked). |
+
+## `ScriptUiElement`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `focus` | `fun focus(): Unit` | Gives this button, slider or list the focus at the next UI update that shows it. |
+| `focused` | `val focused: Boolean` | True while this button, slider or list has the keyboard/gamepad focus. |
+| `interactable` | `var interactable: Boolean` | When false, the element and its children ignore clicks and focus. |
+| `visible` | `var visible: Boolean` | Whether the element and its children are shown; on a canvas, the whole canvas. |
 
 ## `ScriptUiFocusChange`
 

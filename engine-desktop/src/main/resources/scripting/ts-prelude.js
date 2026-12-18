@@ -87,6 +87,18 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // UI element: visible and interactable read and write, focused reads, focus() asks for the focus.
+    function uiElement(u) {
+        return {
+            get visible() { return u.getVisible(); },
+            set visible(v) { u.setVisible(!!v); },
+            get interactable() { return u.getInteractable(); },
+            set interactable(v) { u.setInteractable(!!v); },
+            get focused() { return u.getFocused(); },
+            focus: () => { u.focus(); },
+        };
+    }
+
     // UI text (SCR-38): key, args (strings), color ({ x, y, z, w }; a field write stores it) and visible.
     function uiText(u) {
         function color() {
@@ -114,7 +126,16 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
-    // Engine event payloads (ScriptAiEvents, ScriptAnimationEvents, ScriptUiEvents) as plain objects, by event name;
+    function collision(c) {
+        return { self: entity(c.getSelf()), other: entity(c.getOther()), point: c.getPoint(), normal: c.getNormal(), impulse: c.getImpulse() };
+    }
+
+    // The argument of a contact callback (onCollisionEnter: a collision, the others: an entity).
+    globalThis.__skateValue = function (v) {
+        return typeof v.getImpulse === 'function' ? collision(v) : entity(v);
+    };
+
+    // Engine event payloads (ScriptAiEvents, ScriptAnimationEvents, ScriptUiEvents, ScriptPhysicsEvents) as plain objects, by event name;
     // anything else (a script's own payload) as is.
     function payloadOf(name, p) {
         if (p === null || p === undefined || typeof p !== 'object') return p;
@@ -131,6 +152,12 @@ globalThis.__skateHandler = function (name) {
                 return has('getEntity') ? { entity: entity(p.getEntity()) } : p;
             case 'ui.focus_changed':
                 return has('getFrom', 'getTo') ? { from: optional(p.getFrom()), to: optional(p.getTo()) } : p;
+            case 'physics.collision':
+                return has('getSelf', 'getOther', 'getPoint', 'getNormal', 'getImpulse') ? collision(p) : p;
+            case 'physics.collision_ended':
+            case 'physics.trigger_entered':
+            case 'physics.trigger_exited':
+                return has('getSelf', 'getOther') ? { self: entity(p.getSelf()), other: entity(p.getOther()) } : p;
             default:
                 return p;
         }
@@ -156,6 +183,16 @@ globalThis.__skateHandler = function (name) {
             get id() { return e.getId(); },
             get name() { return e.getName(); },
             set name(v) { e.setName(v); },
+            get active() { return e.getActive(); },
+            set active(v) { e.setActive(!!v); },
+            get visible() { return e.getVisible(); },
+            set visible(v) { e.setVisible(!!v); },
+            get parent() { const p = e.getParent(); return p ? entity(p) : null; },
+            // setParent(parent | null, keepWorldPosition = true)
+            setParent(parent, keepWorldPosition) {
+                if (parent !== null && parent !== undefined && !parent[host]) return false;
+                return e.setParent(parent ? parent[host] : null, keepWorldPosition === undefined ? true : !!keepWorldPosition);
+            },
             transform: { position: t.getPosition(), rotation: t.getRotation(), scale: t.getScale() },
             getComponent(type) {
                 const comp = e.component(type);
@@ -168,6 +205,7 @@ globalThis.__skateHandler = function (name) {
                     case 'Health': return health(comp);
                     case 'Animator': return animator(comp);
                     case 'UiText': return uiText(comp);
+                    case 'UiElement': return uiElement(comp);
                     default: return comp;
                 }
             },
@@ -191,6 +229,16 @@ globalThis.__skateHandler = function (name) {
             findAll(name) { return Array.from(scene.findAll(name)).map(entity); },
             destroy(target) { return target && target[host] ? scene.destroy(target[host]) : false; },
             restart: () => scene.restart(),
+            // spawn(prefab, position?, parent?) and spawnPrimitive(shape, position?, parent?, body = 'static')
+            spawn(prefab, position, parent) {
+                const e = scene.spawn(String(prefab), position ?? null, parent && parent[host] ? parent[host] : null);
+                return e ? entity(e) : null;
+            },
+            spawnPrimitive(shape, position, parent, body) {
+                const e = scene.spawnPrimitive(String(shape), position ?? null, parent && parent[host] ? parent[host] : null,
+                    body === undefined ? 'static' : String(body));
+                return e ? entity(e) : null;
+            },
         };
     }
     function inputOf(input) {

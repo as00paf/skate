@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.events.Collision
+import com.pafoid.skate.engine.events.CollisionEnded
 import com.pafoid.skate.engine.events.CollisionMeshUnavailable
 import com.pafoid.skate.engine.events.PhysicsBackendFellBack
 import com.pafoid.skate.engine.events.PoweredRagdollFellBack
@@ -163,6 +164,11 @@ class PhysicsSystem(
                 eventSystem?.publish(Collision(b, a, point, Vector3f(normal).negate(), impulse))
             }
 
+            override fun onCollisionEnded(a: GameObject, b: GameObject) {
+                eventSystem?.publish(CollisionEnded(a, b))
+                eventSystem?.publish(CollisionEnded(b, a))
+            }
+
             override fun onTriggerEnter(trigger: GameObject, other: GameObject) {
                 eventSystem?.publish(TriggerEntered(trigger, other))
             }
@@ -302,7 +308,8 @@ class PhysicsSystem(
         vehicles.forEach { go ->
             val vehicle = go.getComponent<VehicleComponent>() ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
-            if (native) {
+            // Jolt's native vehicle has no runners: sleds run on the solver there too
+            if (native && !vehicle.hasRunners()) {
                 if (world.driveVehicle(go, vehicle)) driven += go
             } else {
                 vehicleSolver.step(vehicle, body, fixedDt)
@@ -312,9 +319,8 @@ class PhysicsSystem(
             nativeVehicles.filter { it !in driven }.forEach { world.removeVehicle(it) }
             nativeVehicles.clear()
             nativeVehicles += driven
-        } else {
-            vehicleSolver.endStep()
         }
+        vehicleSolver.endStep()
     }
 
     private fun readNativeVehicles() {

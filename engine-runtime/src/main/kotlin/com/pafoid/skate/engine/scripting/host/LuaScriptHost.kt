@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptCollision
+import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
@@ -24,6 +26,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
@@ -53,7 +56,8 @@ import org.luaj.vm2.lib.jse.JseMathLib
 import java.io.File
 
 /**
- * Lua host on LuaJ. Scripts define global `onCreate/onUpdate/onFixedUpdate/onDestroy(ctx[, dt])` functions.
+ * Lua host on LuaJ. Scripts define global `onCreate/onUpdate/onFixedUpdate/onDestroy(ctx[, dt])` functions, and
+ * `onCollisionEnter(ctx, hit)`, `onCollisionExit/onTriggerEnter/onTriggerExit(ctx, other)`.
  * The Lua environment is sandboxed: no io, os, debug, luajava, require, dofile or loadfile, and no Java
  * objects are ever handed to scripts (only tables and closures), so reflection is unreachable.
  */
@@ -96,6 +100,7 @@ class LuaScriptHost : ScriptHost {
 
     override fun close() = synchronized(cache) { cache.clear() }
 
+    @Suppress("TooManyFunctions") // One override per lifecycle callback of Script.
     private class LuaScript(private val path: String, private val text: String) : Script {
         private val globals = newGlobals()
         private var wrapped: LuaTable? = null
@@ -106,21 +111,29 @@ class LuaScriptHost : ScriptHost {
 
         private fun wrapper(ctx: ScriptContext): LuaTable = wrapped ?: LuaContextWrapper.wrap(ctx).also { wrapped = it }
 
-        private fun invoke(name: String, ctx: ScriptContext, vararg args: Float) {
+        private fun invoke(name: String, ctx: ScriptContext, arg: () -> LuaValue? = { null }) {
             val fn = globals.get(name)
             if (!fn.isfunction()) return
             guard(path) {
-                when (args.size) {
-                    0 -> fn.call(wrapper(ctx))
-                    else -> fn.call(wrapper(ctx), LuaValue.valueOf(args[0].toDouble()))
-                }
+                val value = arg()
+                if (value == null) fn.call(wrapper(ctx)) else fn.call(wrapper(ctx), value)
             }
         }
 
         override fun onCreate(ctx: ScriptContext) = invoke("onCreate", ctx)
-        override fun onUpdate(ctx: ScriptContext, dt: Float) = invoke("onUpdate", ctx, dt)
-        override fun onFixedUpdate(ctx: ScriptContext, dt: Float) = invoke("onFixedUpdate", ctx, dt)
+        override fun onUpdate(ctx: ScriptContext, dt: Float) =
+            invoke("onUpdate", ctx) { LuaValue.valueOf(dt.toDouble()) }
+        override fun onFixedUpdate(ctx: ScriptContext, dt: Float) =
+            invoke("onFixedUpdate", ctx) { LuaValue.valueOf(dt.toDouble()) }
         override fun onDestroy(ctx: ScriptContext) = invoke("onDestroy", ctx)
+        override fun onCollisionEnter(ctx: ScriptContext, collision: ScriptCollision) =
+            invoke("onCollisionEnter", ctx) { LuaContextWrapper.value(collision) }
+        override fun onCollisionExit(ctx: ScriptContext, other: ScriptEntity) =
+            invoke("onCollisionExit", ctx) { LuaContextWrapper.value(other) }
+        override fun onTriggerEnter(ctx: ScriptContext, other: ScriptEntity) =
+            invoke("onTriggerEnter", ctx) { LuaContextWrapper.value(other) }
+        override fun onTriggerExit(ctx: ScriptContext, other: ScriptEntity) =
+            invoke("onTriggerExit", ctx) { LuaContextWrapper.value(other) }
 
         override fun onRegister(hooks: ScriptHooks) {
             val fn = globals.get("register")
@@ -240,6 +253,9 @@ internal object LuaContextWrapper {
      * The `hooks` table of a project script's `register(hooks)`. Callbacks it stores (systems, options, handlers) run
      * later, outside `register`, so each call goes through [guard] to report the script's file and line.
      */
+    /** [v] as scripts see it: script types become tables, maps tables, vectors vector proxies. */
+    fun value(v: Any?): LuaValue = toLua(v)
+
     fun hooks(h: ScriptHooks, guard: (() -> Unit) -> Unit): LuaTable = LuaTable().apply {
         fn("component") { a -> bool(h.component(a.checkjstring(1), fields(a.checktable(2)))) }
         fn("system") { a ->
@@ -324,6 +340,17 @@ internal object LuaContextWrapper {
         fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { scene.destroy(it.entity) } ?: false) }
         fn("load") { a -> bool(scene.load(a.checkjstring(1))) }
         fn("restart") { bool(scene.restart()) }
+        // Position, parent and body may be left out (nil).
+        fn("spawn") { a ->
+            val spawned = scene.spawn(a.checkjstring(1), optVector(a.arg(2)), (a.arg(3) as? EntityTable)?.entity)
+            spawned?.let { entity(it) } ?: LuaValue.NIL
+        }
+        fn("spawnPrimitive") { a ->
+            val parent = (a.arg(3) as? EntityTable)?.entity
+            val body = a.optjstring(4, "static")
+            val spawned = scene.spawnPrimitive(a.checkjstring(1), optVector(a.arg(2)), parent, body)
+            spawned?.let { entity(it) } ?: LuaValue.NIL
+        }
     }
 
     private fun inputTable(input: ScriptInput): LuaTable = object : LuaTable() {
@@ -385,8 +412,26 @@ internal object LuaContextWrapper {
         fn("chance") { a -> bool(r.chance(a.checkdouble(1).toFloat())) }
     }
 
-    /** An entity's Lua table; keeps the entity so `scene.destroy` can take the table back. Lua sees a plain table. */
-    private class EntityTable(val entity: ScriptEntity) : LuaTable()
+    /**
+     * An entity's Lua table; keeps the entity so `scene.destroy` can take the table back. Lua sees a plain table whose
+     * `active`, `visible` (read and write) and `parent` (read) are live.
+     */
+    private class EntityTable(val entity: ScriptEntity) : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "active" -> LuaBoolean.valueOf(entity.active)
+            "visible" -> LuaBoolean.valueOf(entity.visible)
+            "parent" -> entity.parent?.let { LuaContextWrapper.entity(it) } ?: LuaValue.NIL
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "active" -> entity.active = value.checkboolean()
+                "visible" -> entity.visible = value.checkboolean()
+                else -> super.set(key, value)
+            }
+        }
+    }
 
     private fun entity(e: ScriptEntity): LuaTable = EntityTable(e).apply {
         set("id", LuaValue.valueOf(e.id))
@@ -400,21 +445,22 @@ internal object LuaContextWrapper {
         fn("setName") { a -> e.name = a.checkjstring(1); LuaValue.NIL }
         fn("hasComponent") { a -> bool(e.component(a.checkjstring(1)) != null) }
         fn("data") { a -> e.data(a.checkjstring(1))?.let { dataTable(it) } ?: LuaValue.NIL }
-        fn("getComponent") { a ->
-            val name = a.checkjstring(1)
-            val comp = e.component(name)
-            when (comp) {
-                is ScriptRigidBody -> rigidBody(comp)
-                is ScriptVehicle -> vehicle(comp)
-                is ScriptScatterItem -> scatterItem(comp)
-                is ScriptNavAgent -> navAgent(comp)
-                is ScriptAi -> ai(comp)
-                is ScriptHealth -> health(comp)
-                is ScriptAnimator -> animator(comp)
-                is ScriptUiText -> uiText(comp)
-                else -> LuaValue.NIL
-            }
-        }
+        fn("setParent") { a -> bool(setParent(e, a)) }
+        fn("getComponent") { a -> componentTable(e.component(a.checkjstring(1))) }
+    }
+
+    /** The Lua table of a component facade; nil for an unknown or missing one. */
+    private fun componentTable(comp: Any?): LuaValue = when (comp) {
+        is ScriptRigidBody -> rigidBody(comp)
+        is ScriptVehicle -> vehicle(comp)
+        is ScriptScatterItem -> scatterItem(comp)
+        is ScriptNavAgent -> navAgent(comp)
+        is ScriptAi -> ai(comp)
+        is ScriptHealth -> health(comp)
+        is ScriptAnimator -> animator(comp)
+        is ScriptUiText -> uiText(comp)
+        is ScriptUiElement -> uiElement(comp)
+        else -> LuaValue.NIL
     }
 
     /** `key`, `args` (a 1-based list of strings), `color` ({x, y, z, w}) and `visible` read and write the UI text. */
@@ -436,6 +482,28 @@ internal object LuaContextWrapper {
                     value.get("z").checkdouble().toFloat(), value.get("w").optdouble(1.0).toFloat(),
                 )
                 "visible" -> t.visible = value.checkboolean()
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    /** `visible` and `interactable` read and write the element, `focused` reads, `focus()` asks for the focus. */
+    private fun uiElement(u: ScriptUiElement): LuaTable = object : LuaTable() {
+        init {
+            fn("focus") { u.focus(); LuaValue.NONE }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "visible" -> bool(u.visible)
+            "interactable" -> bool(u.interactable)
+            "focused" -> bool(u.focused)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "visible" -> u.visible = value.checkboolean()
+                "interactable" -> u.interactable = value.checkboolean()
                 else -> super.set(key, value)
             }
         }
@@ -669,6 +737,19 @@ internal object LuaContextWrapper {
         }
     }
 
+    /** `entity.setParent(parent | nil, keepWorldPosition = true)`; false for anything but an entity or nil. */
+    private fun setParent(e: ScriptEntity, a: Varargs): Boolean {
+        val target = a.arg(1)
+        val keep = a.optboolean(2, true)
+        return when {
+            target.isnil() -> e.setParent(null, keep)
+            target is EntityTable -> e.setParent(target.entity, keep)
+            else -> false
+        }
+    }
+
+    private fun optVector(v: LuaValue): Vector3f? = if (v.isnil()) null else toVector(v)
+
     private fun toVector(v: LuaValue): Vector3f =
         Vector3f(v.get("x").checkdouble().toFloat(), v.get("y").checkdouble().toFloat(), v.get("z").checkdouble().toFloat())
 
@@ -706,6 +787,17 @@ internal object LuaContextWrapper {
         is ScriptUiFocusChange -> LuaTable().apply {
             set("from", v.from?.let { entity(it) } ?: LuaValue.NIL)
             set("to", v.to?.let { entity(it) } ?: LuaValue.NIL)
+        }
+        is ScriptCollision -> LuaTable().apply {
+            set("self", entity(v.self))
+            set("other", entity(v.other))
+            set("point", vectorProxy(v.point))
+            set("normal", vectorProxy(v.normal))
+            set("impulse", num(v.impulse.toDouble()))
+        }
+        is ScriptContact -> LuaTable().apply {
+            set("self", entity(v.self))
+            set("other", entity(v.other))
         }
         // Engine event payloads (GameplayEventBindings): maps of script types.
         is ScriptEntity -> entity(v)
