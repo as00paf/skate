@@ -44,7 +44,17 @@ sealed interface CliCommand {
         val bundle: Boolean = false,
     ) : CliCommand
     data class Sample(val dir: String, val name: String = CliArguments.DEFAULT_SAMPLE) : CliCommand
-    data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float, val input: String? = null, val track: String? = null) : CliCommand
+    data class Run(
+        val project: String,
+        val scene: String?,
+        val frames: Int,
+        val dt: Float,
+        val input: String? = null,
+        val track: String? = null,
+        val clients: Int? = null,
+        val latencyMs: Int? = null,
+        val loss: Float? = null,
+    ) : CliCommand
 
     /**
      * `skate test`: [scenarios] empty runs every scenario of the project; [windowed] also runs the windowed ones;
@@ -99,12 +109,13 @@ object CliArguments {
                                                     Bundle <name>.aab for Google Play instead, signed with the
                                                     project's upload key (password in SKATE_APK_STORE_PASSWORD)
           run <project> [--scene <name>] [--frames <n>] [--dt <seconds>] [--input <timeline.jsonl>]
-                 [--track <path,...>]
+                 [--track <path,...>] [--clients <n> [--latency <ms>] [--loss <0..1>]]
                                                     Play a copy of a scene headless as the game does (physics,
                                                     systems, scripts) and print engine stats (scene.run); fails when
                                                     the game's Code/ or a script does not compile or throws;
                                                     --input presses project input actions by frame; --track
-                                                    prints entities' end positions
+                                                    prints entities' end positions; --clients runs a host and n
+                                                    clients over an in-process network and prints PASS/FAIL lines
           test <project> [<scenario>...] [--windowed] [--update-baselines]
                                                     Run scenario files and check their expectations (scenario.run,
                                                     docs/scenarios.md); default every Scenarios/*.scenario.json;
@@ -287,14 +298,24 @@ object CliArguments {
             ?: throw CliParseException("$option must be one of ${enumValues<E>().joinToString("|") { it.name.lowercase() }}, not '$value'")
 
     private fun parseRun(rest: List<String>): CliCommand.Run {
-        val parsed = parseArgs("run", rest, setOf("--scene", "--frames", "--dt", "--input", "--track"))
+        val parsed = parseArgs("run", rest, setOf("--scene", "--frames", "--dt", "--input", "--track", "--clients", "--latency", "--loss"))
         val frames = parsed.options["--frames"]?.let {
             it.toIntOrNull()?.takeIf { n -> n > 0 } ?: throw CliParseException("--frames must be a positive integer")
         } ?: DEFAULT_FRAMES
         val dt = parsed.options["--dt"]?.let {
             it.toFloatOrNull()?.takeIf { v -> v > 0f } ?: throw CliParseException("--dt must be a positive number")
         } ?: DEFAULT_DT
-        return CliCommand.Run(parsed.positional(), parsed.options["--scene"], frames, dt, parsed.options["--input"], parsed.options["--track"])
+        val clients = parsed.options["--clients"]?.let {
+            it.toIntOrNull()?.takeIf { n -> n > 0 } ?: throw CliParseException("--clients must be a positive integer")
+        }
+        val latency = parsed.options["--latency"]?.let {
+            it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: throw CliParseException("--latency must be 0 or more milliseconds")
+        }
+        val loss = parsed.options["--loss"]?.let {
+            it.toFloatOrNull()?.takeIf { v -> v in 0f..1f } ?: throw CliParseException("--loss must be a number from 0 to 1")
+        }
+        if (clients == null && (latency != null || loss != null)) throw CliParseException("--latency and --loss need --clients")
+        return CliCommand.Run(parsed.positional(), parsed.options["--scene"], frames, dt, parsed.options["--input"], parsed.options["--track"], clients, latency, loss)
     }
 
     private class Parsed(

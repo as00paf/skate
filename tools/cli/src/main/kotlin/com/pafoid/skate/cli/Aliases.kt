@@ -41,6 +41,9 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
         put("dt", dt)
         input?.let { put("input", it) }
         track?.let { put("track", it) }
+        clients?.let { put("clients", it) }
+        latencyMs?.let { put("latencyMs", it) }
+        loss?.let { put("loss", it) }
     })
     is CliCommand.Test -> OperationCall(ScenarioOps.run.id, project, buildJsonObject {
         if (scenarios.isNotEmpty()) put("scenarios", scenarios.joinToString(","))
