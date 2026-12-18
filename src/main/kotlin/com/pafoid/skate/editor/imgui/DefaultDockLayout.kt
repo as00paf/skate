@@ -15,6 +15,7 @@ object DefaultDockLayout {
         "window.audio_inspector" to Zone.RIGHT,
         // Next to the Properties panel, like the Audio Inspector
         "window.post_process" to Zone.RIGHT,
+        "window.placement" to Zone.RIGHT,
         "window.asset_browser" to Zone.BOTTOM,
         "window.asset_store" to Zone.BOTTOM,
         "window.video_to_animation" to Zone.BOTTOM,

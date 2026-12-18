@@ -48,10 +48,17 @@ class CliMcpParityGuardTest {
     ).associateWith { "version control: git works headless, the commands drive the same git" }
 
     /** Not routed yet: the slice task that adds the operation. */
-    private val pending: Map<String, String> = emptyMap()
+    private val pending: Map<String, String> = mapOf(
+        "ArrayCommand" to "CLI-36",
+        "DropToSurfaceCommand" to "CLI-36",
+        "AlignAlongPathCommand" to "CLI-36",
+    )
 
     /** Routed commands still built outside `editor/operations`, until the editor calls the operation: the task. */
-    private val migrating: Map<String, String> = emptyMap()
+    private val migrating: Map<String, String> = mapOf(
+        // Ctrl+D's repeat step until entity.duplicate takes an offset.
+        "DuplicateGameObjectCommand" to "CLI-36",
+    )
 
     private val forbiddenImports = listOf("imgui.", "org.lwjgl.glfw", "org.lwjgl.opengl", "org.lwjgl.util.tinyfd", "javax.swing", "java.awt")
 

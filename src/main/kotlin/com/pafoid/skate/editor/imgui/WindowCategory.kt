@@ -16,6 +16,7 @@ enum class WindowCategory(val labelKey: String) {
             "window.properties" to SCENE,
             "window.project" to SCENE,
             "window.post_process" to SCENE,
+            "window.placement" to SCENE,
             "window.asset_browser" to ASSETS,
             "window.asset_store" to ASSETS,
             "window.video_to_animation" to ASSETS,

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.viewport
 
+import com.pafoid.skate.editor.settings.ViewportAspect
 import com.pafoid.skate.editor.systems.PlayMode
 
 enum class ToolbarButton {
@@ -13,6 +14,9 @@ enum class ToolbarButton {
 
     /** Cycles the edit view's game UI: all canvases, the selected element's canvas only, hidden. */
     GAME_UI,
+
+    /** The aspect preview dropdown: the ratio the game image is drawn at, and the simulated notch. */
+    ASPECT,
     SCREENSHOT, FULL_SCREEN,
     /** The viewport's `?` (the viewport has no title bar, so its help sits at the end of the toolbar). */
     HELP,
@@ -26,6 +30,7 @@ object ViewportToolbarLayout {
             ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG,
             ToolbarButton.GAME_UI, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN,
         ),
+        listOf(ToolbarButton.ASPECT),
         // World/Local and Snap sit at the end, just before the `?`.
         listOf(ToolbarButton.GIZMO_SPACE, ToolbarButton.SNAP),
         listOf(ToolbarButton.HELP),
@@ -58,6 +63,10 @@ object ViewportToolbarLayout {
         val separators = (groups.size - 1).coerceAtLeast(0)
         return buttons + buttonSpacing * spacings + separatorWidth * separators
     }
+
+    /** `16:9`, `project` (following the project), with `+safe` when the notch is simulated. */
+    fun aspectProbeValue(aspect: ViewportAspect): String =
+        (aspect.preset?.id ?: "project") + if (aspect.simulateSafeArea) "+safe" else ""
 
     fun showsPause(mode: PlayMode): Boolean = mode == PlayMode.PLAYING
 

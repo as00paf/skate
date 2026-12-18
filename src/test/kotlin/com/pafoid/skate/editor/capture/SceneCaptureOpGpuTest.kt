@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.capture
 import com.pafoid.skate.editor.operations.CaptureOps
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
+import com.pafoid.skate.editor.operations.ViewportOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
@@ -71,6 +72,48 @@ class SceneCaptureOpGpuTest {
             assertEquals("sheet.png", square.attachments.single().file.name)
             assertTrue(square.attachments.single().file.isFile)
             assertTrue(session.scenes.single().findFirstByName("CaptureCanvas") != null, "the session's scene is untouched")
+        } finally {
+            session.close()
+            runCatching { dir.deleteRecursively() }
+        }
+    }
+
+    /**
+     * viewport.setAspectPreview on the real host: 9:19.5 with the simulated notch and 32:9 render at the largest rect
+     * of the ratio in 1280 x 720, and the notch pushes the corner-anchored panel down by its 44 px.
+     */
+    @Test
+    fun SceneCapture_AspectPreview_RendersPhoneAndSuperwideRatios() {
+        val dir = createTempDirectory("skate-edt208").toFile()
+        val session = emptyHeadlessEditorSession { _, _ -> }
+        try {
+            val created = ProjectLifecycleOps.create.invoke(session, buildJsonObject {
+                put("name", "Edt208")
+                put("folder", dir.path)
+                put("template", EmptyTemplate.ID)
+                put("copyEngineDefaults", false)
+            })
+            assertTrue(created is OpResult.Ok, "$created")
+            session.scenes.single().addChild(uiPanel())
+
+            fun shoot(aspect: String, safeArea: Boolean, name: String): BufferedImage {
+                ViewportOps.setAspectPreview.invoke(
+                    session, buildJsonObject { put("aspect", aspect); put("safeArea", safeArea) },
+                )
+                val result = CaptureOps.capture.invoke(session, buildJsonObject { put("frames", 1) })
+                assertTrue(result is OpResult.Ok && !result.hasErrors, "$result")
+                val file = (result as OpResult.Ok).attachments.single().file
+                return ImageIO.read(file).also { file.copyTo(File(keep, name), overwrite = true) }
+            }
+
+            val phone = shoot("9:19.5", safeArea = true, "aspect-9x19.5-safe.png")
+            assertEquals(332 to 720, phone.width to phone.height)
+            assertTrue(magentaShare(phone, offsetY = 44) > 0.95, "the panel sits below the simulated notch")
+            assertTrue(magentaShare(phone) < 0.5, "not at its unsafe place")
+
+            val superwide = shoot("32:9", safeArea = true, "aspect-32x9.png")
+            assertEquals(1280 to 360, superwide.width to superwide.height)
+            assertTrue(magentaShare(superwide) > 0.95, "no notch on a non-phone ratio")
         } finally {
             session.close()
             runCatching { dir.deleteRecursively() }
@@ -155,10 +198,11 @@ class SceneCaptureOpGpuTest {
     }
 
     /** Share of the panel's pixels (inset by 2) that are magenta. */
-    private fun magentaShare(image: BufferedImage): Double {
+    private fun magentaShare(image: BufferedImage, offsetY: Int = 0): Double {
         var magenta = 0
         var total = 0
-        for (y in PANEL_Y + 2 until PANEL_Y + PANEL_H - 2) for (x in PANEL_X + 2 until PANEL_X + PANEL_W - 2) {
+        val top = PANEL_Y + offsetY
+        for (y in top + 2 until top + PANEL_H - 2) for (x in PANEL_X + 2 until PANEL_X + PANEL_W - 2) {
             val c = image.getRGB(x, y)
             val r = c shr 16 and 0xFF
             val g = c shr 8 and 0xFF

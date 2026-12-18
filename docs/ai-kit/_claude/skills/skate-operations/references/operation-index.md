@@ -141,4 +141,5 @@
 | `terrain.setStamps` | edit | skate-scenes | A terrain's stamps (the whole list, terrain-local metres) |
 | `terrain.stroke` | edit | skate-scenes | One sculpt or paint stroke along terrain-local points; creates the terrain asset first if needed |
 | `terrain.usePaintedBiomes` | edit | skate-scenes | Switches a terrain to painted biomes, starting from the biomes it shows now |
+| `viewport.setAspectPreview` | file | skate-testing | Previews the game at a screen ratio: the editor viewport draws the largest rect of that ratio with bars, and this session's scene.capture and scene.record images are the largest rect of that ratio in their width x height |
 | `water.editWaves` | edit | skate-scenes | A water body's waves, flow and material |
