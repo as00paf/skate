@@ -10,3 +10,4 @@ updated: 2026-12-17
 ---
 - Do: rule 15 parity for NET-27's NetConfig fields.
 - Done when: op test sets both.
+- Also (NET-28): netActions in project.setNetConfig.

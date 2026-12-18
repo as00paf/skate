@@ -1,6 +1,6 @@
 id: NET-28
 title: NET-22d: networked per-player input (netActions, ctx.net.input on the host)
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: NET-25, INP-34
