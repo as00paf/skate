@@ -133,12 +133,12 @@ onUpdate { ctx, dt ->
 ## The built-in pause menu, inventory and container screens
 
 The engine adds no screen to a game: a scene has a pause menu only when it holds one. `entity.createUi --kind
-PAUSE_MENU` puts the stock menu (Resume, Restart, Save/Load, Language, Volume, Quit) in the scene; it opens on the
-`ui.pause` action (Escape, gamepad Start) and on Android back, and the engine translates it. Every level that should
-pause needs its own. Hide rows the game does not want with `project.setPauseMenuEntryShown --entry SaveLoad --shown
-false` (`Restart`, `SaveLoad`, `Language`, `Volume`; Resume and Quit always show). The menu is ordinary UI in the
-scene: restyle it, or delete a row it should never show. Do not build a second pause menu unless the game needs a
-different one.
+PAUSE_MENU` puts the stock menu (Resume, Restart, Save/Load, Language, Frame rate, Quit, Volume) in the scene; it opens
+on `ui.pause` (Escape, Start) and Android back. Every level that should pause needs its own. Its text ships with the
+engine in English and French (`pause.*`, `frameRate.*`; the same key in `strings.properties` wins). Hide rows with
+`project.setPauseMenuEntryShown --entry SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`, `Volume`), the
+Frame rate option (the player's FPS cap) with `"engine.frameRate"` in `game.settings.json` `hiddenOptions`. Restyle it
+freely; a button added to its `Panel` gets `ui.clicked` once the menu closes (scripts pause with the game).
 
 `INVENTORY_SCREEN` (the `inventory` action, B or gamepad d-pad down, opens the controlled character's
 `InventoryComponent`) and `CONTAINER_SCREEN` (opens when the player uses an `open` interactable with an inventory) work
