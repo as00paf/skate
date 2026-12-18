@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.input.InputTimeline
+import com.pafoid.skate.engine.ui.UiInsets
 import org.joml.Vector3f
 import java.io.File
 
@@ -62,6 +63,8 @@ data class CaptureRequest(
     val sheetShots: List<Int>? = null,
     /** Locale of the game UI text; null keeps the host's current one. */
     val language: String? = null,
+    /** The game UI's safe area in image pixels (a simulated phone notch). */
+    val safeArea: UiInsets = UiInsets.NONE,
 ) {
     init {
         require(shots.isNotEmpty() && shots == shots.distinct().sorted() && shots.first() >= 0) { "shots must be sorted distinct frames >= 0: $shots" }

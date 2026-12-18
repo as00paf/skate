@@ -40,7 +40,12 @@ class GameViewWindow(
 
     private val viewportOverlays = ViewportOverlays(editor.settingsManager, engine.stringManager)
 
-    private val viewportRenderer = ViewportRenderer(engine) { ScreenshotFolder.resolve(projectDir()) }
+    private val viewportRenderer = ViewportRenderer(
+        engine,
+        screenshotDir = { ScreenshotFolder.resolve(projectDir()) },
+        aspectPreview = { editor.editorSession.viewport.viewportAspect },
+        projectAspect = ::projectAspect,
+    )
     private val uiRectGizmo = UiRectGizmo(
         engine, viewportRenderer,
         snap = { editor.gizmoSystem.uiSnap },
@@ -57,6 +62,8 @@ class GameViewWindow(
             isRecordingInput = { editor.playModeHandler.inputRecorder.isRecording },
             gameUiView = { editor.settingsManager.editorSettings.gameUiView },
             setGameUiView = { view -> editor.settingsManager.update { it.copy(gameUiView = view) } },
+            aspect = editor.editorSession.viewport,
+            projectAspect = ::projectAspect,
         ),
     )
 
@@ -170,6 +177,8 @@ class GameViewWindow(
         }
         ImGui.endChild()
     }
+
+    private fun projectAspect(): Float = editor.editorSession.projects.currentProject?.display?.lockedAspect ?: 0f
 
     private fun getLargestSizeForViewport(): ImVec2 {
         ImGui.getContentRegionAvail(tempVec2)
