@@ -1,10 +1,10 @@
 id: CB-5
 title: CrashBang! starts fullscreen
-status: doing
+status: blocked
 priority: P1
 assignee: skate-gamedev
-deps: 
-note: 
+deps: CLI-44
+note: needs a fullscreen operation (CLI-44)
 created: 2026-12-18
 updated: 2026-12-18
 ---
