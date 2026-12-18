@@ -6,15 +6,15 @@ description: "Runtime game UI: canvas, layout, widgets, focus and gamepad naviga
 # Skate Game UI
 
 Game UI is entities in the scene: a **canvas** entity (`UICanvasComponent`) with UI elements below it in the
-hierarchy (`UIElementComponent` plus one widget: text, image, button, slider, progress bar, list, map). It draws on
-top of the game camera's view, in the exported game and in editor Play. There is no separate UI file format.
+hierarchy (`UIElementComponent` plus one widget: text, image, button, slider, progress bar, list, map).
+It draws on top of the game camera's view, in the exported game and in editor Play. There is no separate UI file format.
 
 ## Building UI
 
 - `entity.createUi --kind <KIND>` creates a ready-made element: `CANVAS`, `PANEL`, `TEXT`, `IMAGE`, `BUTTON`,
-  `SLIDER`, `PROGRESS_BAR`, `LIST`, `MAP`, `MAP_MARKER`. Without `--parent` it goes under the scene's first canvas
-  (a canvas is created when there is none). Pass `--parent Canvas/Panel` to nest. The game screens
-  `PAUSE_MENU`, `INVENTORY_SCREEN` and `CONTAINER_SCREEN` go at the scene's top level (see below).
+  `SLIDER`, `PROGRESS_BAR`, `LIST`, `MAP`, `MAP_MARKER`. Without `--parent` it goes under the scene's
+  first canvas (one is created when there is none); `--parent Canvas/Panel` nests it. The game screens `PAUSE_MENU`,
+  `INVENTORY_SCREEN` and `CONTAINER_SCREEN` go at the scene's top level (see below).
 - New elements are named after their kind (`Canvas/Text`, `Canvas/Button`). Rename each one right after creating
   it (`entity.rename`), because scripts find UI by name and two `Text` siblings are ambiguous.
 - `entity.setUiRect` places it; `component.set` sets widget fields (`UITextComponent` `key`, colours, font size).
@@ -54,50 +54,40 @@ top of the game camera's view, in the exported game and in editor Play. There is
 
 ## Making UI react
 
-From a script (skate-scripting), a text element is a `ScriptUiText`: set its `key`, `args`, `color` and `visible`.
+From a script (skate-scripting), a text element is a `ScriptUiText`: set its `key`, `args`, `color` and `visible`. Any
+element or canvas is a `ScriptUiElement` (`getComponent("UiElement")` in Lua and TypeScript): `visible` shows or hides
+it with everything below it (a hidden panel's buttons cannot be clicked or focused), `interactable` greys it out,
+`focused` tells whether it has the focus and `focus()` gives it the focus. A message shown later (a win text) starts
+hidden: set `visible` to false in the scene and to true from the script, so it does not cover the edit view.
 
 ```kotlin
 fun text(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiText::class)
-
-onUpdate { ctx, dt ->
-    text(ctx, "ScoreText")?.args = listOf(ctx.state["score"]?.toString() ?: "0")
-}
-```
-
-Any element or canvas is a `ScriptUiElement` (`getComponent("UiElement")` in Lua and TypeScript): `visible` shows or
-hides it with everything below it (a hidden panel's buttons cannot be clicked or focused), `interactable` greys it
-out, `focused` tells whether it has the focus and `focus()` gives it the focus. A message shown later (a win text)
-starts hidden: set `visible` to false in the scene and to true from the script, so it does not cover the edit view.
-
-```kotlin
 fun ui(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiElement::class)
 fun showOptions(ctx: ScriptContext) {
     ui(ctx, "MainPanel")?.visible = false
     ui(ctx, "OptionsPanel")?.visible = true
     ui(ctx, "VolumeUpButton")?.focus()
 }
+onUpdate { ctx, dt -> text(ctx, "ScoreText")?.args = listOf(ctx.state["score"]?.toString() ?: "0") }
 ```
 
 ## Menus: options and Continue
 
 UI reads only these project actions (rebind them in the project's input actions, never read raw keys):
-`ui.up`/`ui.down`/`ui.left`/`ui.right` (arrows, d-pad, left stick), `ui.confirm` (Enter, A), `ui.cancel`
-(Esc, B), `ui.next`/`ui.prev` (Tab or RB, LB) and `ui.pause` (Esc, Start).
+`ui.up`/`ui.down`/`ui.left`/`ui.right` (arrows, d-pad, left stick), `ui.confirm` (Enter, A), `ui.cancel` (Esc, B),
+`ui.next`/`ui.prev` (Tab or RB, LB) and `ui.pause` (Esc, Start).
 
-Buttons talk to scripts: a click, a tap, or `ui.confirm` on the focused button sends the `ui.clicked` event with
-the button's entity; the arrows move the focus between buttons. Build the menu from `BUTTON` elements, name each
-one, set its `UIButtonComponent` `labelKey` to a string key, and react by name. Tick `UIElementComponent`
-`initialFocus` on the menu's first button: it takes the focus each time the menu shows, so `ui.confirm` alone works.
-`ctx.game` changes what the built-in pause menu changes: `masterVolume` (0 to 1, clamped), `setLanguage("fr")` (the
-text switches at once and the choice is kept for the next run; false for a bad code) and `quit()` (the exported
-game closes, editor Play stops).
+Buttons talk to scripts: a click, a tap, or `ui.confirm` on the focused button sends the `ui.clicked` event with the
+button's entity; the arrows move the focus between buttons. Build the menu from `BUTTON` elements, name each one, set
+its `UIButtonComponent` `labelKey` to a string key, and react by name. Tick `UIElementComponent` `initialFocus` on the
+menu's first button: it takes the focus each time the menu shows, so `ui.confirm` alone works. `ctx.game` changes what
+the built-in pause menu changes: `masterVolume` (0 to 1, clamped), `setLanguage("fr")` (the text switches at once and
+the choice is kept for the next run; false for a bad code) and `quit()` (the exported game closes, editor Play stops).
 
 ```kotlin
 // MainMenu scene: one script on the canvas.
-fun showVolume(ctx: ScriptContext) {
-    text(ctx, "VolumeText")?.args = listOf(Math.round(ctx.game.masterVolume * 100).toString())
-}
-
+fun showVolume(ctx: ScriptContext) =
+    text(ctx, "VolumeText")?.let { it.args = listOf(Math.round(ctx.game.masterVolume * 100).toString()) }
 onCreate { ctx ->
     showVolume(ctx)
     ctx.events.on("ui.clicked") { click ->
@@ -113,18 +103,16 @@ onCreate { ctx ->
 }
 ```
 
-`ctx.saves.data` is the game's own values (numbers, text, booleans, `Vector3f`, lists, maps), shared by every
-script across scenes, written into every slot (`ctx.saves.save` and the pause menu's Save) and put back by
-`ctx.saves.load` and the pause menu's Load. A slot does not remember the scene, so keep the level's name in the
-data. `ctx.saves.exists("slot1")` tells whether there is anything to continue. The level reads the data when it
-starts, and again on `saves.loaded` (sent after every load, the pause menu's too):
+`ctx.saves.data` is the game's own values (numbers, text, booleans, `Vector3f`, lists, maps), shared by every script
+across scenes, written into every slot (`ctx.saves.save` and the pause menu's Save) and put back by `ctx.saves.load` and
+the pause menu's Load. A slot does not remember the scene, so keep the level's name in the data.
+`ctx.saves.exists("slot1")` tells whether there is anything to continue. The level reads the data when it starts, and
+again on `saves.loaded` (sent after every load, the pause menu's too):
 
 ```kotlin
 // Level1: the player's script. `save` is an action in the project's input actions.
-fun restore(ctx: ScriptContext) {
+fun restore(ctx: ScriptContext) =
     (ctx.saves.data["at"] as? Vector3f)?.let { ctx.entity.getComponent<ScriptRigidBody>()?.teleport(it) }
-}
-
 onCreate { ctx ->
     ctx.saves.data["level"] = "Level1"
     restore(ctx)
@@ -138,27 +126,27 @@ onUpdate { ctx, dt ->
 }
 ```
 
-(`import org.joml.Vector3f` at the top.) Lua and TypeScript use `saves.get(key)`, `saves.set(key, value)`
-and `saves.remove(key)` for the data. Put the button labels and `VolumeText` (`options.volume=Volume  %s`)
-in `strings.properties` and `strings_fr.properties` like any other text.
+(`import org.joml.Vector3f` at the top.) Lua and TypeScript use `saves.get(key)`, `saves.set(key, value)` and
+`saves.remove(key)` for the data. Put the button labels and `VolumeText` (`options.volume=Volume  %s`) in
+`strings.properties` and `strings_fr.properties` like any other text.
 
 ## The built-in pause menu, inventory and container screens
 
 The engine adds no screen to a game: a scene has a pause menu only when it holds one. `entity.createUi --kind
 PAUSE_MENU` puts the stock menu (Resume, Restart, Save/Load, Language, Volume, Quit) in the scene; it opens on the
 `ui.pause` action (Escape, gamepad Start) and on Android back, and the engine translates it. Every level that should
-pause needs its own. Hide rows the game does not want with
-`project.setPauseMenuEntryShown --entry SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`, `Volume`; Resume
-and Quit always show). The menu is ordinary UI in the scene: restyle it, or delete a row it should never show. Do not
-build a second pause menu unless the game needs a different one.
+pause needs its own. Hide rows the game does not want with `project.setPauseMenuEntryShown --entry SaveLoad --shown
+false` (`Restart`, `SaveLoad`, `Language`, `Volume`; Resume and Quit always show). The menu is ordinary UI in the
+scene: restyle it, or delete a row it should never show. Do not build a second pause menu unless the game needs a
+different one.
 
 `INVENTORY_SCREEN` (the `inventory` action, B or gamepad d-pad down, opens the controlled character's
-`InventoryComponent`) and `CONTAINER_SCREEN` (opens when the player uses an `open` interactable with an inventory)
-work the same way: a game without an inventory leaves them out.
+`InventoryComponent`) and `CONTAINER_SCREEN` (opens when the player uses an `open` interactable with an inventory) work
+the same way: a game without an inventory leaves them out.
 
 Each request to pause (Escape, Start, Android back, the app going to the background) also sends the event
-`game.pause_requested` (`source`: `key`, `back` or `background`) to `ctx.events.on`, with or without a pause menu, so
-a game with its own pause screen can open it.
+`game.pause_requested` (`source`: `key`, `back` or `background`) to `ctx.events.on`, with or without a pause menu, so a
+game with its own pause screen can open it.
 
 ## Other widgets
 
@@ -171,13 +159,8 @@ a game with its own pause screen can open it.
 
 ## Worked example
 
-A score in the top-right corner and a centred title, in English and French. First add the strings to
-`Assets/strings.properties`:
-
-```properties
-hud.score=Score  %s
-menu.title=My Game
-```
+A score in the top-right corner and a centred title, in English and French. First add the lines
+`hud.score=Score  %s` and `menu.title=My Game` to `Assets/strings.properties`.
 
 Then add the French strings, offer both languages and build the UI in one batch (`skate batch . hud.jsonl`):
 
@@ -198,8 +181,8 @@ Then add the French strings, offer both languages and build the UI in one batch 
 
 - Literal text in `key`: it shows as is and cannot be translated. Always add a string key.
 - A `%d` placeholder: `args` are strings, so use `%s`.
-- Forgetting the canvas: an element outside any canvas is not drawn. `entity.createUi` handles it; moving an element
-  with `entity.reparent` out of the canvas breaks it.
+- Forgetting the canvas: an element outside any canvas is not drawn. `entity.createUi` handles it; `entity.reparent`
+  out of the canvas breaks it.
 - Continue that loads the slot and stays in the menu: a slot holds the data, not the scene. Load the level named
   in the data, and read the data in the level's `onCreate` (its `saves.loaded` handler does not exist yet).
 - A menu with no `initialFocus` button: nothing is focused, so Enter and gamepad A do nothing until an arrow is pressed.
