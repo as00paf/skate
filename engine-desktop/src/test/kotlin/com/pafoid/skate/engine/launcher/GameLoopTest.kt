@@ -1,8 +1,12 @@
 package com.pafoid.skate.engine.launcher
 
+import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.platform.host.FakePlatformHost
 import com.pafoid.skate.engine.platform.host.FakePlatformHost.Event
 import com.pafoid.skate.engine.platform.host.SurfaceSize
+import com.pafoid.skate.engine.project.AspectMode
+import com.pafoid.skate.engine.project.DisplaySettings
+import com.pafoid.skate.engine.render.rhi.IntRect
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -20,6 +24,13 @@ class GameLoopTest {
         override fun resizeFramebuffer(width: Int, height: Int) { framebuffer = width to height; calls += "resize ${width}x$height" }
         override fun update(dt: Float) { calls += "update $dt" }
         override fun present() { calls += "present" }
+        var fixedPresent = false
+        override fun setPointerRect(rect: ViewRect) {
+            if (fixedPresent) calls += "pointerRect $rect" else super.setPointerRect(rect)
+        }
+        override fun present(window: IntRect, view: IntRect) {
+            if (fixedPresent) calls += "present $window -> $view" else super.present(window, view)
+        }
         override fun frameDone() { calls += "done" }
         override fun shutdown() { calls += "shutdown" }
     }
@@ -58,6 +69,21 @@ class GameLoopTest {
         assertTrue("resize 2560x1440" in calls)
         assertEquals(3, calls.count { it == "pointer 1280x720" })
         assertEquals(2560 to 1440, target.framebuffer)
+    }
+
+    @Test
+    fun AFixedAspect_RendersAtTheLetterboxSize_AndMapsPointersAndPresentsIntoIt() {
+        target.fixedPresent = true
+        host.events += listOf(
+            Event.Resize(SurfaceSize(2560, 1080), pointerArea = SurfaceSize(1280, 540)),
+            Event.Frame(0.016),
+        )
+        host.run(GameLoop(host, target, DisplaySettings(AspectMode.FIXED, 16f / 9f)))
+
+        assertEquals(1920 to 1080, target.framebuffer)
+        assertTrue("pointerRect ${ViewRect(160f, 0f, 960f, 540f)}" in target.calls, "${target.calls}")
+        val present = "present ${IntRect(0, 0, 2560, 1080)} -> ${IntRect(320, 0, 1920, 1080)}"
+        assertTrue(present in target.calls, "${target.calls}")
     }
 
     @Test

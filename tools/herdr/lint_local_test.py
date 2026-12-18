@@ -114,6 +114,7 @@ class LintLocalTest(unittest.TestCase):
             "engine-desktop/src/test/kotlin/x/D.kt": "engine-desktop",
             "tools/cli/src/main/kotlin/c/C.kt": "tools:cli", "tools/mcp/src/test/kotlin/m/M.kt": "tools:mcp",
             "android/src/androidTest/kotlin/p/P.kt": "android",
+            "services/online/src/test/kotlin/o/O.kt": "services:online",  # TLG-140
             # not linted by any detekt task: build scripts, resources, Android's shared test folder, build outputs
             "build.gradle.kts": None, "engine-runtime/build.gradle.kts": None, "src/main/resources/a/R.kt": None,
             "android/src/sharedTest/kotlin/p/S.kt": None, "engine-runtime/build/generated/x/G.kt": None,

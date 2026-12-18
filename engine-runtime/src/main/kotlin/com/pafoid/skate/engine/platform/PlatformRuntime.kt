@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.platform
 
 import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.net.online.Online
+import com.pafoid.skate.engine.net.online.PlayerNames
 
 /**
  * Platform services across runs: the exported game from launch to exit, or each editor Play session. Steam services
@@ -13,8 +15,13 @@ class PlatformRuntime(
     private val removeSystem: (System) -> Unit,
     /** Why Steam did not start (off in the project, no app ID, not running); the callers log it. */
     onFallback: (reason: String) -> Unit = {},
-    /** Problems that may keep Steam from starting (a read-only working folder) or settings that need a restart. */
+    /**
+     * Problems that may keep Steam from starting (a read-only working folder) or settings that need a restart, and
+     * online service messages (unreachable service, undeclared boards).
+     */
     private val onWarning: (message: String) -> Unit = {},
+    /** Starts the online services with each run; tests turn it off. */
+    private val startOnline: Boolean = true,
     private val create: (SteamSettings) -> PlatformServices = {
         PlatformServicesFactory.create(it, onFallback = onFallback, onWarning = onWarning)
     },
@@ -44,6 +51,11 @@ class PlatformRuntime(
         system = pump
         addSystem(pump)
         Platform.services = services
+        if (startOnline) {
+            // The Steam persona name is the default display name on Steam builds.
+            val persona = { services.localUserName.takeIf { services.isPlatformAvailable } ?: PlayerNames.random() }
+            Online.start(defaultName = persona, log = onWarning)
+        }
         return services
     }
 
@@ -57,6 +69,7 @@ class PlatformRuntime(
     /** Ends any run and shuts the services down (editor exit); the no-op services are put back. */
     fun shutdown() {
         stop()
+        if (startOnline) Online.shutdown()
         val services = current ?: return
         current = null
         createdWith = null

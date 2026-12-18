@@ -107,12 +107,13 @@ Agents never run Gradle themselves, and never `--stop`:
 ```bash
 tools/herdr/build.sh test --tests "com.pafoid.skate.engine.gameplay.skate.*"   # test in the module(s) holding them (TLG-112)
 tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test (engine-runtime, engine-desktop, root too)
+tools/herdr/build.sh test|lint --module services:online               # the online service's included build, :online:* (TLG-140)
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"   # testGpu likewise, one GPU job at a time
 tools/herdr/build.sh gpu [--allow-wide]                                # whole testGpu: integrator, or render with --allow-wide (TLG-127)
 tools/herdr/build.sh gpu --affected master [--list]                    # the GPU classes the changes since master reach, plus a smoke set (TLG-128)
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
 tools/herdr/build.sh guards [--changed]                                # every architecture guard, rerun; --changed skips docs-only branches (TLG-133)
-tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android (TLG-95, TLG-111)
+tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android, and :online (TLG-95, TLG-111, TLG-140)
 tools/herdr/build.sh lint --local | --fix [--module M] [--base B]     # detekt CLI on your changed files, no queue (TLG-129, TLG-108)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
@@ -322,7 +323,8 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   the settings measured and left off (configuration cache, `org.gradle.parallel`): `docs/testing/TLG-105.md`.
 - Host failures (`stop command received`, compile OOM, broken compiler daemon, locked test results, stale classes,
   unreachable daemon, a Smart App Control native-load block) are retried once with the matching fix (a compile OOM
-  or a broken compiler: in-process Kotlin, away from the shared Kotlin daemon). A Smart App
+  or a broken compiler: in-process Kotlin, away from the shared Kotlin daemon; stale classes: `clean` and
+  `--rerun-tasks`, so the retry neither restores the stale classes from the build cache nor leaves them stored there). A Smart App
   Control block (`An Application Control policy has blocked this file`, docs/bugs.md PHY-42) is checked before stale
   classes, since the blocked library makes later classes throw `NoClassDefFoundError`; it is retried after the retry
   delay, and the result counts the blocked loads (`blocked_native_loads`). The full suite runs with `--continue`, so

@@ -89,6 +89,7 @@
 | `project.setAndroidSettings` | edit | skate-project, skate-ship | Android export: package id, keystore and key alias (passwords are never saved) |
 | `project.setCollisionLayers` | edit | skate-project | Collision layer names and which layers collide |
 | `project.setDefaultScene` | edit | skate-project | Scene the game starts with |
+| `project.setDisplayAspect` | edit | skate-project | How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars |
 | `project.setGameLanguage` | edit | skate-project | Language the game's UI starts in (game.settings.json) |
 | `project.setGraphicsBackend` | edit | skate-project | Rendering backend of the exported game |
 | `project.setGraphicsQuality` | edit | skate-project | Overall graphics quality preset |

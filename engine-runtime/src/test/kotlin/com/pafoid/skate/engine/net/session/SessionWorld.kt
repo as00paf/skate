@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.net.InMemoryNetwork
 import com.pafoid.skate.engine.net.NetAuthority
 import com.pafoid.skate.engine.net.NetBodies
@@ -23,10 +24,11 @@ internal class SessionWorld(val config: NetConfig = NetConfig()) {
         val loaded = ArrayList<String>()
         val logs = ArrayList<String>()
         var loads = true
+        var input: InputReader? = null
         val world = FakeWorld()
         val session = NetSession(
             NoOpPlatformServices(name),
-            NetWorld(::load, world.entities, world.bodies),
+            NetWorld(::load, world.entities, world.bodies) { input },
             config = { config },
             joinCodes = joinCodes,
             transports = NetTransports(direct = { net.createTransport() }),
