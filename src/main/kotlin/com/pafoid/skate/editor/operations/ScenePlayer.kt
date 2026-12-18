@@ -226,7 +226,13 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
      * Plays [snapshot] for [frames] frames with [player]; script errors are collected, not thrown. [module]'s `install`
      * (systems, options, handlers) runs on this engine for the run, as Play does, and is released after it.
      */
-    fun play(sceneName: String, snapshot: ScenePlaySnapshot, player: ScenePlayer, frames: Int, module: ProjectModuleHost? = null): Played =
+    fun play(
+        sceneName: String,
+        snapshot: ScenePlaySnapshot,
+        player: ScenePlayer,
+        frames: Int,
+        module: ProjectModuleHost? = null,
+    ): Played =
         prepare(sceneName, snapshot, module).use { prepared ->
             val run = player.play(prepared.world, frames)
             Played(run, prepared.world.copy, prepared.scriptErrors)
@@ -256,7 +262,12 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
     }
 
     /** Loads [snapshot] as [prepare]'s copy; [close][Prepared.close] it after the run. */
-    fun prepare(sceneName: String, snapshot: ScenePlaySnapshot, module: ProjectModuleHost? = null, logPrefix: String = ""): Prepared {
+    fun prepare(
+        sceneName: String,
+        snapshot: ScenePlaySnapshot,
+        module: ProjectModuleHost? = null,
+        logPrefix: String = "",
+    ): Prepared {
         val errors = ArrayList<ScriptError>().also { scriptErrors = it }
         val logged = engine.logger.logs.lastOrNull()
         try {

@@ -297,26 +297,30 @@ object CliArguments {
         enumValues<E>().firstOrNull { it.name.equals(value, ignoreCase = true) }
             ?: throw CliParseException("$option must be one of ${enumValues<E>().joinToString("|") { it.name.lowercase() }}, not '$value'")
 
+    private val runOptions = setOf(
+        "--scene", "--frames", "--dt", "--input", "--track", "--clients", "--latency", "--loss",
+    )
+
     private fun parseRun(rest: List<String>): CliCommand.Run {
-        val parsed = parseArgs("run", rest, setOf("--scene", "--frames", "--dt", "--input", "--track", "--clients", "--latency", "--loss"))
-        val frames = parsed.options["--frames"]?.let {
-            it.toIntOrNull()?.takeIf { n -> n > 0 } ?: throw CliParseException("--frames must be a positive integer")
-        } ?: DEFAULT_FRAMES
-        val dt = parsed.options["--dt"]?.let {
-            it.toFloatOrNull()?.takeIf { v -> v > 0f } ?: throw CliParseException("--dt must be a positive number")
-        } ?: DEFAULT_DT
-        val clients = parsed.options["--clients"]?.let {
-            it.toIntOrNull()?.takeIf { n -> n > 0 } ?: throw CliParseException("--clients must be a positive integer")
+        val parsed = parseArgs("run", rest, runOptions)
+        val frames = parsed.checked("--frames", "a positive integer") { it.toIntOrNull()?.takeIf { n -> n > 0 } }
+        val dt = parsed.checked("--dt", "a positive number") { it.toFloatOrNull()?.takeIf { v -> v > 0f } }
+        val clients = parsed.checked("--clients", "a positive integer") { it.toIntOrNull()?.takeIf { n -> n > 0 } }
+        val latency = parsed.checked("--latency", "0 or more milliseconds") { it.toIntOrNull()?.takeIf { n -> n >= 0 } }
+        val loss = parsed.checked("--loss", "a number from 0 to 1") { it.toFloatOrNull()?.takeIf { v -> v in 0f..1f } }
+        if (clients == null && (latency != null || loss != null)) {
+            throw CliParseException("--latency and --loss need --clients")
         }
-        val latency = parsed.options["--latency"]?.let {
-            it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: throw CliParseException("--latency must be 0 or more milliseconds")
-        }
-        val loss = parsed.options["--loss"]?.let {
-            it.toFloatOrNull()?.takeIf { v -> v in 0f..1f } ?: throw CliParseException("--loss must be a number from 0 to 1")
-        }
-        if (clients == null && (latency != null || loss != null)) throw CliParseException("--latency and --loss need --clients")
-        return CliCommand.Run(parsed.positional(), parsed.options["--scene"], frames, dt, parsed.options["--input"], parsed.options["--track"], clients, latency, loss)
+        val options = parsed.options
+        return CliCommand.Run(
+            parsed.positional(), options["--scene"], frames ?: DEFAULT_FRAMES, dt ?: DEFAULT_DT,
+            options["--input"], options["--track"], clients, latency, loss,
+        )
     }
+
+    /** [option]'s value as [read] reads it, null when absent; a parse error when [read] refuses it. */
+    private fun <T : Any> Parsed.checked(option: String, what: String, read: (String) -> T?): T? =
+        options[option]?.let { read(it) ?: throw CliParseException("$option must be $what") }
 
     private class Parsed(
         val command: String,

@@ -27,7 +27,10 @@ class NetTestHarness(
     world: (index: Int) -> NetWorld,
 ) {
     init {
-        require(clientCount in 1..maxClients(config)) { "clients must be 1..${maxClients(config)} (the project allows ${config.maxPlayers} players), was $clientCount" }
+        require(clientCount in 1..maxClients(config)) {
+            "clients must be 1..${maxClients(config)} (the project allows ${config.maxPlayers} players), " +
+                "was $clientCount"
+        }
         require(latencyMs >= 0L) { "latency must be 0 or more milliseconds, was $latencyMs" }
         require(loss in 0f..1f) { "loss must be 0..1, was $loss" }
     }
@@ -85,10 +88,9 @@ class NetTestHarness(
      */
     fun connect(sceneName: String): Boolean {
         scene = sceneName
-        if (!host.session.host(mapOf("maxPlayers" to clientCount + 1))) return false
-        if (!host.session.loadScene(sceneName)) return false
-        clients.forEach { it.session.joinAddress("$LOOPBACK:${config.port}") }
-        return true
+        val hosting = host.session.host(mapOf("maxPlayers" to clientCount + 1)) && host.session.loadScene(sceneName)
+        if (hosting) clients.forEach { it.session.joinAddress("$LOOPBACK:${config.port}") }
+        return hosting
     }
 
     /** Moves the shared clock by [dt] seconds; step every peer's world after it. */
@@ -125,7 +127,11 @@ class NetTestHarness(
         }
         val missing = peers.filter { scene == null || scene !in it.loaded }.map { it.name }
         lines += check(missing.isEmpty()) {
-            if (missing.isEmpty()) "scene '$scene' loaded on every peer" else "scene '$scene' not loaded on ${missing.joinToString()}"
+            if (missing.isEmpty()) {
+                "scene '$scene' loaded on every peer"
+            } else {
+                "scene '$scene' not loaded on ${missing.joinToString()}"
+            }
         }
         return lines
     }

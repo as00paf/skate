@@ -31,7 +31,8 @@ class NetTestHarnessTest {
         assertEquals(NetStatus.HOSTING, h.host.session.status)
         h.clients.forEach { assertEquals(NetStatus.CONNECTED, it.session.status, it.name) }
         assertEquals(listOf("Host", "Client 1", "Client 2"), h.peers.map { it.name })
-        assertEquals(listOf("Host", "Client 1", "Client 2"), h.host.session.players.all.map { it.name }, "names reach the host")
+        val names = h.host.session.players.all.map { it.name }
+        assertEquals(listOf("Host", "Client 1", "Client 2"), names, "names reach the host")
         (0..2).forEach { assertEquals(listOf("Race"), loaded[it], "peer $it loaded the host's scene once") }
         assertEquals("PASS scene 'Race' loaded on every peer", checks.last())
     }
@@ -71,7 +72,8 @@ class NetTestHarnessTest {
     fun Refuses_ClientsBeyondTheProjectsPlayers_AndBadNetworks() {
         assertThrows(IllegalArgumentException::class.java) { harness(0) }
         assertThrows(IllegalArgumentException::class.java) { harness(3, NetConfig(maxPlayers = 3)) }
-        assertThrows(IllegalArgumentException::class.java) { harness(NetTestHarness.MAX_CLIENTS + 1, NetConfig(maxPlayers = 64)) }
+        val many = NetTestHarness.MAX_CLIENTS + 1
+        assertThrows(IllegalArgumentException::class.java) { harness(many, NetConfig(maxPlayers = 64)) }
         assertThrows(IllegalArgumentException::class.java) { harness(1, loss = 1.5f) }
         assertThrows(IllegalArgumentException::class.java) { harness(1, latencyMs = -1L) }
         assertEquals(2, NetTestHarness.maxClients(NetConfig(maxPlayers = 3)))

@@ -152,9 +152,7 @@ object QueryOps {
         "Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) " +
             "and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) " +
             "or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the " +
-            "current scene as the game does; saves go to a temporary folder, never the player's. With 'clients' it runs " +
-            "a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL " +
-            "lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene",
+            "current scene as the game does; saves go to a temporary folder, never the player's. " + NetSceneRun.DOC,
         OpKind.QUERY,
         listOf(
             OpParam("scene", OpParamType.STRING, required = false, doc = "Scene name (default: the project's default scene)"),
@@ -162,16 +160,13 @@ object QueryOps {
             OpParam("dt", OpParamType.FLOAT, required = false, doc = "Seconds per frame (default 1/60)"),
             OpParam("input", OpParamType.STRING, required = false, doc = InputTimelines.DOC),
             OpParam("track", OpParamType.STRING, required = false, doc = "Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed)"),
-            OpParam("clients", OpParamType.INT, required = false, doc = "Online test: clients that join a host of the scene (1..${NetTestHarness.MAX_CLIENTS}, within the project's max players); each plays on its own headless engine in lockstep with the host. The input timeline and the game module (Code/) run on the host only"),
-            OpParam("latencyMs", OpParamType.INT, required = false, doc = "With 'clients': one-way delay of every datagram in milliseconds (default 0)"),
-            OpParam("loss", OpParamType.FLOAT, required = false, doc = "With 'clients': share of datagrams dropped, 0..1 (default 0; seeded, so a run repeats)"),
-        ),
+        ) + NetSceneRun.params,
     ) {
         override fun parse(args: OpArgs): Run {
             val frames = args.int("frames", DEFAULT_FRAMES).also { if (it <= 0) throw OpFailure("'frames' must be a positive integer") }
             val dt = args.float("dt", DEFAULT_DT).also { if (it <= 0f) throw OpFailure("'dt' must be a positive number") }
             val track = args.optString("track")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
-            return Run(args.optString("scene"), frames, dt, args.optString("input"), track, parseNet(args))
+            return Run(args.optString("scene"), frames, dt, args.optString("input"), track, NetRunOptions.parse(args))
         }
 
         override fun run(session: EditorSession, args: Run): OpResult {
@@ -190,7 +185,8 @@ object QueryOps {
             val (played, moduleErrors) = session.collectModuleErrors {
                 when (val options = args.net) {
                     null -> session.playEngine().play(source.name, snapshot, player, args.frames, module)
-                    else -> NetSceneRun.play(session, source, snapshot, player, args.frames, module, options).also { net = it }.played
+                    else -> NetSceneRun.play(session, source, module, options) { player.play(it, args.frames) }
+                        .also { net = it }.played
                 }
             }
             // A game's smoke test: a script or module system that does not compile or throws fails the run (non-zero
@@ -199,50 +195,15 @@ object QueryOps {
             if (errors.isNotEmpty()) {
                 throw OpFailure("Script errors in scene '${source.name}':\n" + errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
             }
-            net?.checks?.takeIf { lines -> lines.any { it.startsWith(NetTestHarness.FAIL) } }?.let { lines ->
-                throw OpFailure("Online run of scene '${source.name}' failed (${args.net?.clients} clients, ${args.frames} frames):\n" + lines.joinToString("\n") { "  $it" })
-            }
+            net?.failIfAnyFailed(source.name, args.frames)
             return OpResult.Ok(buildJsonObject {
                 runStats(source, played.run, args.dt)
                 if (timeline != null) putStrings("unknownActions", played.run.unknownActions)
                 if (args.track.isNotEmpty()) putJsonObject("tracked") {
                     args.track.forEach { path -> put(path, endPosition(played.copy, path)) }
                 }
-                net?.let { putNet(it) }
+                net?.let { with(NetSceneRun) { putNet(it) } }
             })
-        }
-    }
-
-    private fun parseNet(args: OpArgs): NetRunOptions? {
-        val clients = args.int("clients", 0)
-        val latency = args.int("latencyMs", 0)
-        val loss = args.float("loss", 0f)
-        if (clients == 0) {
-            if (args.optString("latencyMs") != null || args.optString("loss") != null) throw OpFailure("'latencyMs' and 'loss' need 'clients'")
-            return null
-        }
-        if (clients !in 1..NetTestHarness.MAX_CLIENTS) throw OpFailure("'clients' must be 1..${NetTestHarness.MAX_CLIENTS}")
-        if (latency < 0) throw OpFailure("'latencyMs' must be 0 or more")
-        if (loss !in 0f..1f) throw OpFailure("'loss' must be 0..1")
-        return NetRunOptions(clients, latency.toLong(), loss)
-    }
-
-    /** `net`: the harness's PASS/FAIL lines and each peer (name, status, players, failure, what its session logged). */
-    private fun JsonObjectBuilder.putNet(net: NetSceneRun.Played) {
-        putJsonObject("net") {
-            put("passed", net.checks.none { it.startsWith(NetTestHarness.FAIL) })
-            putStrings("checks", net.checks)
-            putJsonArray("peers") {
-                net.peers.forEach { p ->
-                    add(buildJsonObject {
-                        put("name", p.name)
-                        put("status", p.status)
-                        put("players", p.players)
-                        p.failure?.let { put("failure", it) }
-                        putStrings("log", p.logs)
-                    })
-                }
-            }
         }
     }
 

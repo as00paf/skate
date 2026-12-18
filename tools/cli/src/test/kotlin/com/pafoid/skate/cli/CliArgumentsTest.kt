@@ -71,11 +71,16 @@ class CliArgumentsTest {
     @Test
     fun CliArguments_RunParsesTheOnlineTestOptions() {
         val run = CliArguments.parse(listOf("run", "p", "--clients", "2", "--latency", "40", "--loss", "0.1"))
-        assertEquals(CliCommand.Run("p", null, CliArguments.DEFAULT_FRAMES, CliArguments.DEFAULT_DT, clients = 2, latencyMs = 40, loss = 0.1f), run)
-        assertFailsWith<CliParseException> { CliArguments.parse(listOf("run", "p", "--clients", "0")) }
-        assertFailsWith<CliParseException> { CliArguments.parse(listOf("run", "p", "--clients", "1", "--loss", "2")) }
-        assertFailsWith<CliParseException> { CliArguments.parse(listOf("run", "p", "--clients", "1", "--latency", "-5")) }
-        assertFailsWith<CliParseException> { CliArguments.parse(listOf("run", "p", "--latency", "40")) }
+        val expected = CliCommand.Run(
+            "p", null, CliArguments.DEFAULT_FRAMES, CliArguments.DEFAULT_DT, clients = 2, latencyMs = 40, loss = 0.1f,
+        )
+        assertEquals(expected, run)
+        fun refused(vararg args: String) =
+            assertFailsWith<CliParseException> { CliArguments.parse(listOf("run", "p") + args) }
+        refused("--clients", "0")
+        refused("--clients", "1", "--loss", "2")
+        refused("--clients", "1", "--latency", "-5")
+        assertEquals("--latency and --loss need --clients", refused("--latency", "40").message)
     }
 
     @Test

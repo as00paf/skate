@@ -205,11 +205,13 @@ class SceneRunOpTest {
             assertTrue(checks.all { it.startsWith("PASS") }, "$checks")
             val peers = net["peers"]!!.jsonArray.map { it.jsonObject }
             assertEquals(listOf("Host", "Client 1", "Client 2"), peers.map { it["name"]!!.jsonPrimitive.content })
-            assertEquals(listOf("hosting", "connected", "connected"), peers.map { it["status"]!!.jsonPrimitive.content })
+            val statuses = peers.map { it["status"]!!.jsonPrimitive.content }
+            assertEquals(listOf("hosting", "connected", "connected"), statuses)
             assertTrue(peers.all { it["players"]!!.jsonPrimitive.int == 3 }, "$peers")
             val logs = session.engine.logger.logs.map { it.message }
             listOf("[Host] ", "[Client 1] ", "[Client 2] ").forEach { prefix ->
-                assertTrue(logs.any { it.startsWith(prefix) && it.endsWith("PASS online script started") }, "$prefix ran the scene's scripts: $logs")
+                val ran = logs.any { it.startsWith(prefix) && it.endsWith("PASS online script started") }
+                assertTrue(ran, "$prefix ran the scene's scripts: $logs")
             }
             assertFalse(scene.isRunning, "only the copies ran")
         } finally {
@@ -223,7 +225,8 @@ class SceneRunOpTest {
         val result = run(buildJsonObject { put("frames", 10); put("clients", 1); put("loss", 1) })
         assertTrue(result is OpResult.Failed, "$result")
         val message = (result as OpResult.Failed).message
-        assertTrue("FAIL Client 1 joining" in message && "FAIL scene 'MainScene' not loaded on Client 1" in message, message)
+        assertTrue("FAIL Client 1 joining" in message, message)
+        assertTrue("FAIL scene 'MainScene' not loaded on Client 1" in message, message)
     }
 
     @Test
