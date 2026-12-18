@@ -23,6 +23,7 @@ data class EditorSettings(
     /** The Game Viewport counter's frame time (ms); with [showFpsCounter] off as well, no counter is drawn. */
     var showFrameTime: Boolean = true,
     var gamepadOverlaySize: Float = 0.225f,
+    var gameUiView: GameUiView = GameUiView.ALL,
     var unitSystem: UnitSystem = UnitSystem.METRIC,
     var recentProjects: List<String> = emptyList(),
     var lastOpenedProject: String? = null,

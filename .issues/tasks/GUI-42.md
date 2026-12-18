@@ -1,6 +1,6 @@
 id: GUI-42
 title: Game UI text-input widget
-status: doing
+status: done
 priority: P3
 assignee: skate-gameui
 deps: 

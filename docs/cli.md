@@ -431,7 +431,7 @@ Creates a UI element (and a canvas when the scene has none)
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--kind` | string | yes | CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER |
+| `--kind` | string | yes | CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER, PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN |
 | `--parent` | entity | no | Parent UI object path |
 
 #### `entity.delete` (edit)
@@ -972,6 +972,16 @@ Scene the game starts with
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | path | yes | Scene file path, as listed in the project |
+
+#### `project.setDisplayAspect` (edit)
+
+How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--mode` | string | yes | ADAPTIVE\|FIXED |
+| `--aspect` | string | no | FIXED ratio as 16:9, 21:9, 4:3 or a decimal (default: the current one, 16:9) |
+| `--barColor` | string | no | Colour of the bars as #RRGGBB (default: the current one, #000000) |
 
 #### `project.setGameLanguage` (edit)
 

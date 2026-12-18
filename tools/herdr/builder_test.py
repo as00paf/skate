@@ -1188,6 +1188,9 @@ class BuilderTest(unittest.TestCase):
         res, = self.run_all(self.submit("tooling", plan=["stale", "pass"], module="tools:cli"))
         self.assertEqual("passed", res["status"])
         self.assertEqual([":tools:cli:clean", ":tools:cli:test"], [a for a in self.calls("tooling")[1]["args"] if a.startswith(":")])
+        # TLG-143: the retry loads nothing from the build cache, which would restore the same stale classes
+        self.assertNotIn("--rerun-tasks", self.calls("tooling")[0]["args"])
+        self.assertIn("--rerun-tasks", self.calls("tooling")[1]["args"])
         res, = self.run_all(self.submit("tooling", plan=["stale", "stale"]))
         self.assertEqual(("failed", 1), (res["status"], res["exit"]))
 

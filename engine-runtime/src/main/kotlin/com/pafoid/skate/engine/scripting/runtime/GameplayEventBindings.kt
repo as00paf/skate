@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.events.SwimSurfaced
 import com.pafoid.skate.engine.events.TrickCompleted
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.ui.PauseRequested
 import org.joml.Vector3f
 import kotlin.reflect.KClass
 
@@ -106,6 +107,7 @@ object GameplayEventBindings {
         bind(DamagedEvent::class) { e, env -> mapOf("target" to env.entity(e.target), "applied" to e.applied, "remaining" to e.remaining) },
         bind(DiedEvent::class) { e, env -> mapOf("target" to env.entity(e.target), "killer" to env.entityOrNull(e.killer)) },
         // Interaction
+        bind(PauseRequested::class) { e, _ -> mapOf("source" to e.source.name.lowercase()) },
         bind(ContainerOpened::class) { e, env -> mapOf("opener" to env.entity(e.opener), "container" to env.entity(e.container)) },
         bind(InteractionFocusChanged::class) { e, env ->
             mapOf("interactor" to env.entity(e.interactor), "target" to env.entityOrNull(e.target), "promptKey" to e.promptKey)

@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.gameplay.CameraPreset
+import com.pafoid.skate.engine.gameplay.MountRequest
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -42,6 +43,14 @@ class MountRiderComponent(
     @Transient
     var mounted: Boolean = startMounted
 
+    /**
+     * A mount or dismount asked by gameplay code (a script) for the next update, whatever the [range]: the skate
+     * controller takes it as a press of the mount button, [com.pafoid.skate.engine.ecs.systems.MountSystem] applies it
+     * for other riders. NONE: no request.
+     */
+    @Transient
+    var requested: MountRequest = MountRequest.NONE
+
     /** Distance in meters to the mount this frame (NaN: no mount object in the scene). */
     @Transient
     var mountDistance: Float = Float.NaN
@@ -78,6 +87,7 @@ class MountRiderComponent(
 
     override fun reset() {
         mounted = startMounted
+        requested = MountRequest.NONE
         carried = false
         mountDistance = Float.NaN
         mountSpin = null

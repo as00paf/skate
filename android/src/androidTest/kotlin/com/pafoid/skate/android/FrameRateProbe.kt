@@ -61,7 +61,8 @@ class FrameRateProbe(private val label: String) {
     /**
      * Waits [warmupMs] (terrain streaming and shader warm-up settle), records frames for [measureMs], then samples the
      * frame thread's stack for [PROFILE_MS]. The phone's state is sampled at the measurement's ends (with the app in
-     * front) and every second of it (thermal status, battery saver): a run it makes not comparable reports why.
+     * front) and every second of it (thermal status, battery saver, charging): a run it makes not comparable reports
+     * why.
      */
     fun measure(warmupMs: Long = WARMUP_MS, measureMs: Long = MEASURE_MS): Result {
         check(frameThread != null) { "no frame yet" }
@@ -102,13 +103,12 @@ class FrameRateProbe(private val label: String) {
         if (reasons.isEmpty()) {
             Log.i(
                 PlayerActivity.TAG,
-                "$label fps run valid: thermal 0, battery saver off, app in front " +
-                    "(${run.samples} samples, charging ${run.charging})",
+                "$label fps valid: thermal 0, battery saver off, not charging, app in front (${run.samples} samples)",
             )
         } else {
             Log.w(
                 PlayerActivity.TAG,
-                "$label fps run invalid: ${reasons.joinToString("; ")} (charging ${run.charging})",
+                "$label fps not valid: ${reasons.joinToString("; ")}",
             )
         }
         Log.i(
