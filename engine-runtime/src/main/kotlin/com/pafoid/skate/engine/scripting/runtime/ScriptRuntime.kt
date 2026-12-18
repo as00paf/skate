@@ -94,6 +94,15 @@ class ScriptRuntime(
     /** Contact callbacks ([PhysicsEventBindings]) for the scripts of an entity, sent after [engineEvents]. */
     private val entityCalls = ConcurrentLinkedQueue<EntityCall>()
 
+    /** True while a script's `onCreate` runs: its `ctx.events.emit` calls go to [createEvents]. */
+    private var inOnCreate = false
+
+    /**
+     * Events emitted in `onCreate`, held until no script of the scene still waits for its first `onCreate`
+     * ([flushCreateEvents]), so a script created later in the same frame (or once its compile ends) receives them.
+     */
+    private val createEvents = mutableListOf<() -> Unit>()
+
     val isCompiling: Boolean get() = precompiling.get() > 0 || instances.values.any { it.compiling }
 
     /** Warms the hosts' caches for [paths] on [compileExecutor]; results and errors are discarded. */
@@ -133,6 +142,7 @@ class ScriptRuntime(
         }
 
         applyCompiled()
+        flushCreateEvents()
         announceSlowCompiles()
         sendEngineEvents()
 
@@ -221,6 +231,7 @@ class ScriptRuntime(
         pendingDestroy.clear()
         engineEvents.clear()
         entityCalls.clear()
+        createEvents.clear()
         eventBus.clear()
         accumulator = 0f
         time.elapsed = 0f
@@ -299,9 +310,27 @@ class ScriptRuntime(
                     val seconds = (clock() - instance.compileStarted) / 1e9
                     logSink(LogLevel.INFO, "[${instance.component.path}] Compiled in ${"%.1f".format(Locale.ROOT, seconds)} s, running")
                 }
-                call(instance) { s, ctx -> s.onCreate(ctx) }
+                callOnCreate(instance)
             }
         }
+    }
+
+    private fun callOnCreate(instance: Instance) {
+        inOnCreate = true
+        try {
+            call(instance) { s, ctx -> s.onCreate(ctx) }
+        } finally {
+            inOnCreate = false
+        }
+    }
+
+    /** Sends the [createEvents] once every script of the scene has run its first `onCreate` (or failed). */
+    private fun flushCreateEvents() {
+        if (createEvents.isEmpty()) return
+        if (instances.values.any { it.compiling && it.script == null && !it.failed }) return
+        val held = createEvents.toList()
+        createEvents.clear()
+        held.forEach { it() }
     }
 
     /**
@@ -356,7 +385,7 @@ class ScriptRuntime(
         instance.reloads++
         instance.context = buildContext(instance.component)
         logSink(LogLevel.INFO, "[${instance.component.path}] Reloaded")
-        call(instance) { s, ctx -> s.onCreate(ctx) }
+        callOnCreate(instance)
     }
 
     private fun instantiate(instance: Instance, result: ScriptLoadResult, markFailed: Boolean = true): Script? {
@@ -425,8 +454,10 @@ class ScriptRuntime(
         }
         val events = object : ScriptEvents {
             override fun on(name: String, handler: (Any?) -> Unit) = eventBus.on(owner, name, handler)
-            override fun emit(name: String, payload: Any?) =
-                eventBus.emit(name, payload) { _, t -> fail(owner, errorFrom(path, t)) }
+            override fun emit(name: String, payload: Any?) {
+                val send = { eventBus.emit(name, payload) { _, t -> fail(owner, errorFrom(path, t)) } }
+                if (inOnCreate) createEvents.add(send) else send()
+            }
 
             override fun publishNoise(position: Vector3f, loudness: Float) {
                 if (!position.isFinite() || !loudness.isFinite() || loudness <= 0f) return
