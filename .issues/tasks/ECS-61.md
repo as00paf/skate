@@ -1,6 +1,6 @@
 id: ECS-61
 title: Review GUI-44 component registrations
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: GUI-44
