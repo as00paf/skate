@@ -240,6 +240,10 @@ object UiFactory {
 
     fun isMap(go: GameObject) = go.getComponent<UIMapComponent>() != null
 
+    /** The root of a pause menu, inventory or container screen: a canvas of its own, never a default parent. */
+    fun isScreen(go: GameObject) = go.getComponent<PauseMenuComponent>() != null ||
+        go.getComponent<InventoryScreenComponent>() != null || go.getComponent<ContainerScreenComponent>() != null
+
     fun isUi(go: GameObject) = go.getComponent<UICanvasComponent>() != null || go.getComponent<UIElementComponent>() != null
 
     private fun element(name: String, w: Float, h: Float) = GameObject(name).apply {

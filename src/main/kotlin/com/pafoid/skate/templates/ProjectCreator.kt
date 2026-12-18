@@ -111,7 +111,10 @@ class ProjectCreator(
             prefabs.projectAssetsDir = ctx.assetsDir.absolutePath + File.separator
 
             val scenes = files.inProject {
-                template.buildScenes(ctx, prefabs).also { built -> template.instructions?.let { addInstructions(ctx, built, it) } }
+                template.buildScenes(ctx, prefabs).also { built ->
+                    template.instructions?.let { addInstructions(ctx, built, it) }
+                    built.forEach { TemplateScreens.addTo(it, template.screens) }
+                }
             }
             if (scenes.isEmpty()) throw ProjectCreationException("Template '${template.id}' built no scene")
             val scenesDir = ctx.scenesDir.also { it.mkdirs() }

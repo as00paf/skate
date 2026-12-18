@@ -46,7 +46,7 @@ class CreateUiCommand(
 
     private fun resolveParent(): GameObject {
         preferredParent?.takeIf { UiFactory.isUi(it) }?.let { return it }
-        find(scene) { it.getComponent<UICanvasComponent>() != null }?.let { return it }
+        find(scene) { it.getComponent<UICanvasComponent>() != null && !UiFactory.isScreen(it) }?.let { return it }
         return new(UiKind.CANVAS).also { attach(scene, it) }
     }
 

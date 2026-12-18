@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.ui.UiKind
 import org.joml.Vector3f
 
 /** The skater prefab already carries the full skate kit (tricks, combos, foot IK, inventory, equipment). */
@@ -36,6 +37,9 @@ object SkateGameTemplate : ProjectTemplate {
     override val icon = Icons.USER
     override val sceneNames = listOf(SCENE_NAME)
     override val pauseMenu = TemplatePauseMenu.SKATE
+
+    /** The skater carries an inventory (B opens it). */
+    override val screens = setOf(UiKind.PAUSE_MENU, UiKind.INVENTORY_SCREEN)
 
     override val instructions = TemplateInstructions(
         "Skate the park, land tricks, pick up the hat and glasses",

@@ -40,6 +40,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.STAR
     override val sceneNames = listOf(SCENE_NAME)
+    override val screens = FeatureShowcase.SCREENS
     override val pauseMenu = TemplatePauseMenu.SKATE
 
     /**
