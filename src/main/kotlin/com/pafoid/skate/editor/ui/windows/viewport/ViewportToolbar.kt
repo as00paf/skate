@@ -213,12 +213,6 @@ class ViewportToolbar(
         if (isActive) ImGui.popStyleColor(LIT_COLORS)
     }
 
-    private fun pushLit() {
-        ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
-        ImGui.pushStyleColor(ImGuiCol.ButtonHovered, 0.3f, 0.75f, 0.3f, 1f)
-        ImGui.pushStyleColor(ImGuiCol.ButtonActive, 0.35f, 0.85f, 0.35f, 1f)
-    }
-
     private fun renderMeasurement() {
         val tool = gizmoSystem.measureGizmo
         val text = tool.measurementText ?: return
@@ -299,3 +293,9 @@ class ViewportToolbarState(
 )
 
 private const val LIT_COLORS = 3
+
+private fun pushLit() {
+    ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
+    ImGui.pushStyleColor(ImGuiCol.ButtonHovered, 0.3f, 0.75f, 0.3f, 1f)
+    ImGui.pushStyleColor(ImGuiCol.ButtonActive, 0.35f, 0.85f, 0.35f, 1f)
+}
