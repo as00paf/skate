@@ -110,10 +110,8 @@ images; see `scenario.run` in the references). `skate test .` runs all, exits 1 
 ## Prove the check can fail
 
 A check that cannot fail proves nothing. Once per new kind of check, and whenever one passes suspiciously easily:
-
-1. Break the thing it checks on purpose (wrong value, deleted entity, a script that throws).
-2. Run the check and see it fail, with the error you expect.
-3. Undo the break and see it pass again.
+(1) break the thing it checks on purpose (wrong value, deleted entity, a script that throws); (2) run the check and see
+it fail, with the error you expect; (3) undo the break and see it pass again.
 
 ## Game tests: scripts that log PASS or FAIL
 

@@ -371,11 +371,14 @@ default shown.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `isOrthographic` | Boolean | `false` | Uses an orthographic projection with no perspective: objects keep their size at any distance. |
-| `fov` | Float | `45` | Vertical field of view in degrees. Higher values show more of the scene with more distortion. |
+| `fov` | Float | `45` | Vertical field of view in degrees at the reference aspect. Higher values show more of the scene with more distortion. |
 | `nearPlane` | Float | `0.1` | Closest distance the camera renders, in metres. Too small a value causes depth artifacts. |
 | `farPlane` | Float | `1000` | Farthest distance the camera renders, in metres. Objects beyond it are clipped. |
 | `zoom` | Float | `1` | Multiplies the field of view (or orthographic size). Below 1 zooms in, above 1 zooms out. |
 | `isDefault` | Boolean | `false` | Makes this the camera used when the scene runs. Otherwise the first camera found is used. |
+| `fovAxis` | FovAxis | `FIT` | Which axis keeps the field of view (or orthographic size) when the screen's aspect differs from the reference aspect. Fit keeps the whole reference view on any screen. |
+| `referenceAspect` | Float | `1.7777778` | Width / height the field of view and orthographic size are set for (1.778 = 16:9). |
+| `orthoSize` | Float | `540` | Orthographic: half the visible height in metres at the reference aspect, before zoom. The same on every resolution. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"CameraComponent"` |  |
 

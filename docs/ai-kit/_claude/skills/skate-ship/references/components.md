@@ -32,5 +32,6 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `prefabId` | String | `""` | Key clients use to spawn the matching prefab when this object is replicated. |
+| `authority` | NetAuthority | `SERVER` | Who simulates this object online. Server: the host simulates it and players see it interpolated. Owner: the owning player simulates it with full physics (vehicles, ragdolls) and the host checks each update. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"NetworkIdentity"` |  |
