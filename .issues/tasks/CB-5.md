@@ -4,7 +4,7 @@ status: blocked
 priority: P1
 assignee: skate-gamedev
 deps: CLI-44
-note: needs a fullscreen operation (CLI-44)
+note: CLI-44 done on agents/cli b12c70342; waits for round 60b-52 merge + dist rebuild
 created: 2026-12-18
 updated: 2026-12-18
 ---
