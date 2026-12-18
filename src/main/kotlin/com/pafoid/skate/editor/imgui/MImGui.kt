@@ -3,7 +3,9 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.automation.uiNumber
 import com.pafoid.skate.editor.imgui.components.FieldRange
+import com.pafoid.skate.editor.imgui.components.PlayChangeMarkers
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.theme.ThemeColors
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.StringManager
@@ -35,16 +37,19 @@ object MImGui {
         UiProbe.row(key, label)
         val startX = ImGui.getCursorPosX()
         val layout = InspectorLayout.row(ImGui.getContentRegionAvailX(), ImGui.getFontSize().toFloat())
+        val changedInPlay = PlayChangeMarkers.isMarked(key ?: id)
+        if (changedInPlay) ThemeColors.accent.let { ImGui.pushStyleColor(ImGuiCol.Text, it.x, it.y, it.z, it.w) }
         if (layout.stacked) {
             ImGui.pushTextWrapPos(0f)
             ImGui.textUnformatted(label)
             ImGui.popTextWrapPos()
+            if (changedInPlay) playChangeMarker(label)
             labelExtra()
         } else {
             ImGui.alignTextToFramePadding()
             val shown = InspectorLayout.fit(label, layout.labelWidth - ImGui.getStyle().itemSpacingX) { ImGui.calcTextSize(it).x }
             ImGui.textUnformatted(shown)
-            if (shown != label) Tooltips.always(label)
+            if (changedInPlay) playChangeMarker(label) else if (shown != label) Tooltips.always(label)
             labelExtra()
             ImGui.sameLine(startX + layout.labelWidth)
         }
@@ -54,6 +59,11 @@ object MImGui {
         ImGui.popItemWidth()
         report(id)
         ImGui.popID()
+    }
+
+    private fun playChangeMarker(label: String) {
+        ImGui.popStyleColor()
+        Tooltips.always(label + "\n" + tr("play_changes.marker.tooltip", ""))
     }
 
     /**

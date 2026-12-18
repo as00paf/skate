@@ -2,10 +2,14 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ProjectEvent
+import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.systems.PlayInputRecorder
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.PlayModeController
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.systems.playchanges.PlayChangeTracker
+import com.pafoid.skate.editor.systems.playchanges.PlayChangesReview
+import com.pafoid.skate.editor.ui.windows.play.PlayChangesDialog
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -44,6 +48,11 @@ class PlayModeHandler(
     /** The Play input take (toolbar record button); it ends, and is saved, when Play stops or resets. */
     val inputRecorder = PlayInputRecorder({ engine.systemManager }, { engine.runtimePlaying })
 
+    /** The fields edited while Play runs; on Stop, those that differ from the edit scene go to [playChangesReview]. */
+    val playChanges = PlayChangeTracker()
+
+    val playChangesReview = PlayChangesReview()
+
     /** The launch input timeline (`--input`) waiting for Play, with what to call when it starts. */
     private var pendingTimeline: Pair<InputTimeline, (unknownActions: List<String>) -> Unit>? = null
 
@@ -59,6 +68,7 @@ class PlayModeHandler(
     }
 
     fun init() {
+        undoRedoManager.addAppliedListener { if (controller.mode != PlayMode.EDIT) playChanges.record(it) }
         eventSystem.subscribe<PlayModeAction.Play> { pending.addLast(it) }
         eventSystem.subscribe<PlayModeAction.Pause> { pending.addLast(it) }
         eventSystem.subscribe<PlayModeAction.TogglePause> { pending.addLast(it) }
@@ -71,6 +81,8 @@ class PlayModeHandler(
             pending.clear()
             pendingTimeline = null
             finishInputTake()
+            playChanges.clear()
+            playChangesReview.clear()
             controller.stop()
         }
     }
@@ -100,29 +112,48 @@ class PlayModeHandler(
         }
     }
 
-    private fun run(action: PlayModeAction) = when (action) {
-        PlayModeAction.Play -> controller.play()
-        PlayModeAction.Pause -> controller.pause()
-        PlayModeAction.TogglePause -> controller.togglePause()
-        PlayModeAction.Stop -> {
-            finishInputTake()
-            controller.stop()
+    private fun run(action: PlayModeAction) {
+        when (action) {
+            PlayModeAction.Play -> controller.play()
+            PlayModeAction.Pause -> controller.pause()
+            PlayModeAction.TogglePause -> controller.togglePause()
+            PlayModeAction.Stop -> {
+                finishInputTake()
+                stop()
+            }
+            PlayModeAction.TogglePlay -> {
+                if (controller.mode != PlayMode.EDIT) {
+                    finishInputTake()
+                    stop()
+                } else {
+                    controller.play()
+                }
+            }
+            PlayModeAction.Reset -> if (controller.canReset) {
+                // The take replays from the scene's start: a reset ends it where the scene went back.
+                finishInputTake()
+                controller.reset()
+                // The reset scene has none of the edits made so far.
+                playChanges.begin()
+            }
+            PlayModeAction.ToggleInputRecording -> toggleInputTake()
+            is PlayModeAction.StopThen -> {
+                finishInputTake()
+                stop()
+                action.then()
+            }
         }
-        PlayModeAction.TogglePlay -> {
-            if (controller.mode != PlayMode.EDIT) finishInputTake()
-            controller.togglePlay()
-        }
-        PlayModeAction.Reset -> {
-            // The take replays from the scene's start: a reset ends it where the scene went back.
-            if (controller.canReset) finishInputTake()
-            controller.reset()
-        }
-        PlayModeAction.ToggleInputRecording -> toggleInputTake()
-        is PlayModeAction.StopThen -> {
-            finishInputTake()
-            controller.stop()
-            action.then()
-        }
+    }
+
+    /** Stops Play; fields edited in Play that differ from the restored edit scene wait for Keep or Discard. */
+    private fun stop() {
+        val captured = if (controller.mode == PlayMode.EDIT) emptyList() else playChanges.capture()
+        playChanges.clear()
+        controller.stop()
+        val changes = playChanges.resolve(captured, sceneManager.openScenes)
+        if (changes.isEmpty()) return
+        playChangesReview.show(changes)
+        eventSystem.publish(WindowAction.Show(PLAY_CHANGES_WINDOW))
     }
 
     /**
@@ -169,6 +200,8 @@ class PlayModeHandler(
     fun shutdown() {
         pending.clear()
         finishInputTake()
+        playChanges.clear()
+        playChangesReview.clear()
         controller.stop(restore = false)
         // Steam stays up between Plays; it is shut down once, here.
         platform.shutdown()
@@ -194,6 +227,9 @@ class PlayModeHandler(
                 return null
             }
             val saved = sceneManager.openScenes.map { SavedScene(it, ScenePlaySnapshot.capture(it, engine.serializer)) }
+            // Play starts: the rows left from the last Stop go, and this Play's edits are recorded.
+            playChangesReview.clear()
+            playChanges.begin()
             return PlayModeController.Snapshot { restore(saved, active) }
         }
 
@@ -219,4 +255,8 @@ class PlayModeHandler(
 
     /** One open scene's pre-Play state; [live] follows the scene through each restore. */
     private class SavedScene(var live: Scene, val snapshot: ScenePlaySnapshot)
+
+    companion object {
+        const val PLAY_CHANGES_WINDOW = PlayChangesDialog.NAME
+    }
 }

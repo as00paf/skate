@@ -1,0 +1,27 @@
+// EDT-215 acceptance: tune a script parameter of the showcase car in Play, Stop, keep it, check it stays, undo and redo the keep, save.
+{"op":"wait","seconds":3}
+{"op":"type","path":"window.hierarchy/lbl.hierarchy.search","text":"Vehicle"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.hierarchy/[Vehicle] Car"}
+{"op":"expect","path":"window.hierarchy/[Vehicle] Car","text":"selected"}
+{"op":"click","path":"window.properties/ScriptComponent"}
+{"op":"expect","path":"window.properties/ScriptComponent","text":"open"}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"expect","path":"window.game_viewport/toolbar.play_pause","text":"pause"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/[Vehicle] Car"}
+{"op":"type","path":"window.properties/ScriptComponent/power","text":"1.25"}
+{"op":"type","path":"window.properties/ScriptComponent/lookAhead","text":"3"}
+{"op":"wait","seconds":5}
+{"op":"click","path":"window.game_viewport/toolbar.stop"}
+{"op":"expect","path":"window.game_viewport/toolbar.play_pause","text":"play"}
+{"op":"wait","seconds":5}
+{"op":"click","path":"window.play_changes/[Vehicle] Car/ScriptComponent/power/play_changes.keep"}
+{"op":"click","path":"window.play_changes/[Vehicle] Car/ScriptComponent/lookAhead/play_changes.discard"}
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.edit/redo"}
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.file/save_scene"}
+{"op":"wait","seconds":2}

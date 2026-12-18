@@ -30,6 +30,8 @@ class CliMcpParityGuardTest {
         "CloseAllScenesCommand" to "scene tabs",
         "ReopenAllScenesCommand" to "scene tabs",
         "SwitchSceneCommand" to "scene tabs: operations address scenes by name",
+        "KeepPlayChangesCommand" to
+            "editor Play session: keeps the Properties edits made during the editor's Play; tools use component.set",
         "LoadLastProjectCommand" to "editor start-up: reopens the project remembered in the editor's own settings; tools open by path (project.open)",
     ) + listOf(
         "InitRepositoryCommand",

@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.events.UndoRedoAction
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import kotlinx.coroutines.Job
+import java.util.concurrent.CopyOnWriteArrayList
 
 class UndoRedoManager(
     private val eventSystem: EventSystem,
@@ -21,6 +22,7 @@ class UndoRedoManager(
     private val maxStackSize = 100
     private val historyLock = Any()
     private var historyEpoch = 0L
+    private val appliedListeners = CopyOnWriteArrayList<(Command) -> Unit>()
 
     init {
         eventSystem.subscribe<UndoRedoAction.Undo> { undo() }
@@ -29,6 +31,13 @@ class UndoRedoManager(
         eventSystem.subscribe<UndoRedoAction.RedoTo> { event -> redoTo(event.targetSize) }
         eventSystem.subscribe<UndoRedoAction.ClearHistory> { clear() }
     }
+
+    /** [listener] sees each synchronous command after it executes, undoes or redoes. */
+    fun addAppliedListener(listener: (Command) -> Unit) {
+        appliedListeners += listener
+    }
+
+    private fun applied(command: Command) = appliedListeners.forEach { it(command) }
 
     fun executeCommand(command: Command) {
         CommandClock.tick()
@@ -41,6 +50,7 @@ class UndoRedoManager(
                 synchronized(historyLock) {
                     pushCommandInternal(command)
                 }
+                applied(command)
             }
 
             CommandCategory.EXECUTE_ONLY -> {
@@ -51,6 +61,7 @@ class UndoRedoManager(
                 synchronized(historyLock) {
                     redoStack.clear()
                 }
+                applied(command)
             }
 
             CommandCategory.ASYNC -> executeAsyncCommand(command)
@@ -86,6 +97,7 @@ class UndoRedoManager(
                     return false
                 }
                 redoStack.add(command)
+                applied(command)
                 return true
             }
             return false
@@ -120,6 +132,7 @@ class UndoRedoManager(
                 }
                 redoStack.removeAt(redoStack.size - 1)
                 pushRedoCommandToUndoInternal(redoCommand)
+                applied(redoCommand)
             }
         }
     }
