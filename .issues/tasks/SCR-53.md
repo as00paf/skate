@@ -1,6 +1,6 @@
 id: SCR-53
 title: Scripts set button labels (ScriptUiButton labelKey/labelArgs) in Kotlin, Lua, TypeScript
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: GUI-46
