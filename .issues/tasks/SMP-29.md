@@ -1,6 +1,6 @@
 id: SMP-29
 title: TemplateScreens uses UiFactory.kindOf / MARKED_SCREENS (drop its marker map)
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: GUI-45
