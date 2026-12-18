@@ -132,13 +132,12 @@ onUpdate { ctx, dt ->
 
 ## Pause menu, inventory and container screens
 
-The engine adds no screen to a game: a scene has a pause menu only when it holds one. Create > UI > Pause Menu or
-`entity.createUi --kind PAUSE_MENU` puts the stock menu (Resume, Restart, Save/Load, Language, Display, Frame rate,
-Quit, Volume) in the scene; it opens on `ui.pause` (Escape, Start) and Android back. Each level that pauses needs its
-own. Display (Fullscreen / Windowed, exported games only) saves the same `"engine.fullscreen"` choice as F11 and
-Alt+Enter. Its text ships with the engine in English and French (`pause.*`, `display.*`, `frameRate.*`; the same key in
-`strings.properties` wins). Hide rows with `project.setPauseMenuEntryShown --entry SaveLoad --shown false` (`Restart`,
-`SaveLoad`, `Language`, `Display`, `Volume`) and option rows such as Frame rate (the player's FPS cap) with
+A scene has a pause menu only when it holds one. Create > UI > Pause Menu or `entity.createUi --kind PAUSE_MENU` adds
+the stock menu (Resume, Restart, Save/Load, Language, Display, Frame rate, Quit, Volume); it opens on `ui.pause`
+(Escape, Start) and Android back. Each level that pauses needs its own. Display (Fullscreen / Windowed, exported games
+only) saves the `"engine.fullscreen"` choice of F11 and Alt+Enter. Its text ships in English and French (`pause.*`,
+`display.*`, `frameRate.*`; your `strings.properties` key wins). Hide rows with `project.setPauseMenuEntryShown --entry
+SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`, `Display`, `Volume`) and the Frame rate option with
 `project.setPauseMenuOptionShown --option engine.frameRate --shown false`. Restyle it freely; a button added to its
 `Panel` gets `ui.clicked` on close (scripts pause with it).
 

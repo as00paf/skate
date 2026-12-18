@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.capture.ImageCompare
+import com.pafoid.skate.engine.assets.AssetRegistry
 import org.joml.Vector3f
 import java.io.File
 import java.nio.file.Files
@@ -31,6 +32,11 @@ class ScenarioFilesTest {
 
     private fun parse(text: String, baseDir: File? = null) =
         ScenarioFiles.parse(text, "Scenarios/s.scenario.json", baseDir)
+
+    @Test
+    fun `scenario folder is the one the asset registry and packer skip`() {
+        assertEquals(AssetRegistry.SCENARIOS_DIR, ScenarioFiles.DIR)
+    }
 
     @Test
     fun Parse_KeepsEachExpectationsLine() {
