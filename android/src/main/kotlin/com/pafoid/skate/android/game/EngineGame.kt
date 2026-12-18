@@ -16,11 +16,9 @@ import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.launcher.GameLoop
-import com.pafoid.skate.engine.launcher.GameView
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.project.ProjectRuntime
 import com.pafoid.skate.engine.render.MobileQualityTier
-import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.gles.GlesDevice
@@ -115,7 +113,7 @@ class EngineGame(
         // An exported game's install test waits for this line (ExportedApkTest)
         Log.i(PlayerActivity.TAG, "$PLAYING_LOG '${engine.sceneManager.currentScene?.name}'")
         PlayerSplash.runWithSplash(project, engine.renderer::showSplash) {
-            host.run(GameLoop(host, Target(session, device)))
+            host.run(GameLoop(host, Target(session, device, FramePresenter(project.display)), project.display))
         }
     }
 
@@ -154,13 +152,19 @@ class EngineGame(
         }
     }
 
-    private inner class Target(private val session: Session, private val device: GlesDevice) : GameLoop.Target {
+    private inner class Target(
+        private val session: Session,
+        private val device: GlesDevice,
+        private val presenter: FramePresenter,
+    ) : GameLoop.Target {
         private val engine = session.engine
-        private var presentRect = IntRect(0, 0, 0, 0)
         private var updateNs = 0L
 
         override fun setPointerArea(width: Int, height: Int) =
             engine.inputProvider.mouseListener.setViewRect(ViewRect(0f, 0f, width.toFloat(), height.toFloat()))
+
+        // With a FIXED aspect, touches on the bars fall outside the game's view
+        override fun setPointerRect(rect: ViewRect) = engine.inputProvider.mouseListener.setViewRect(rect)
 
         override fun framebufferSize() = engine.renderer.frameBuffer.let { it.width to it.height }
 
@@ -174,8 +178,12 @@ class EngineGame(
 
         override fun present() {
             val frameBuffer = engine.renderer.frameBuffer
-            presentRect = GameView.presentRect(frameBuffer.width, frameBuffer.height, presentRect)
-            device.commandList().blit(frameBuffer.target, null, dstRect = presentRect, filter = Filter.LINEAR)
+            present(IntRect(0, 0, frameBuffer.width, frameBuffer.height), IntRect(0, 0, 0, 0))
+        }
+
+        override fun present(window: IntRect, view: IntRect) {
+            val frameBuffer = engine.renderer.frameBuffer
+            presenter.present(device.commandList(), frameBuffer.target, window, view)
             onFrame?.invoke(Frame(engine, device, frameBuffer.width, frameBuffer.height, updateNs))
             device.endFrame()
         }
