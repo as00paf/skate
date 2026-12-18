@@ -80,13 +80,12 @@ fun VehicleComponent.imgui(engine: Engine) {
     VehicleSetup.imgui(this, strings, engine.eventSystem)
     reflectedOnly(engine, "maxSteerAngle", "maxPitchRollAngle")
     // Raw fields: all there and undoable, folded so a first vehicle starts from the presets above
-    if (section(strings, "vehicle.setup.advanced", "advanced", open = false)) {
+    SetupCard.advanced(strings, "vehicle", "vehicle.setup.advanced") {
         engineSection(strings)
         reflectedOnly(engine, "transmission")
         differentialsSection(engine, strings)
         antiRollBarsSection(strings)
         wheelsSection(engine, strings)
-        ImGui.treePop()
     }
     ImGui.popID()
 }

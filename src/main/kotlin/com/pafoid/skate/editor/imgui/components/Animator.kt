@@ -37,10 +37,7 @@ fun Animator.imgui(engine: Engine) {
         return
     }
 
-    controllerSection(engine)
-    maskSection(engine, skeletonComponent)
-    lodSection(engine)
-    rootMotionSection(engine, skeletonComponent)
+    if (AnimatorSetup.needsSetup(this)) AnimatorSetup.card(this, engine) else controllerSection(engine)
     ImGui.separator()
 
     ImGui.beginGroup()
@@ -71,6 +68,40 @@ fun Animator.imgui(engine: Engine) {
     }
 
     playbackSection(engine, skeletonComponent)
+    SetupCard.advanced(engine.stringManager, "animator") {
+        maskSection(engine, skeletonComponent)
+        lodSection(engine)
+        rootMotionSection(engine, skeletonComponent)
+    }
+}
+
+/**
+ * The guided entry of the Animator: with no controller and no clip, a card offers the bundled controllers
+ * and "Make my own" (the Animator window); dropping clips on the Animations row below works as before.
+ */
+internal object AnimatorSetup {
+    private const val CARD = "animator.setup.card"
+    const val HELP_TOPIC = "animator"
+
+    /** True for an Animator with nothing to play: no controller, no clip, no running state machine. */
+    fun needsSetup(animator: Animator): Boolean =
+        animator.controllerPath == null && animator.animations.isEmpty() && animator.stateMachine == null
+
+    /** The bundled controllers the card offers, with their button keys: humanoid first (fits any humanoid rig). */
+    val controllers: List<Pair<String, String>> = listOf(
+        "$CARD.humanoid" to AnimatorControllerCatalog.HUMANOID,
+        "$CARD.skater" to AnimatorControllerCatalog.SKATER,
+    )
+
+    const val OWN_KEY = "$CARD.own"
+
+    fun card(animator: Animator, engine: Engine) {
+        val events = engine.eventSystem
+        val choices = controllers.map { (key, path) ->
+            SetupCard.Choice(key) { events.publish(AnimatorAction.SetController(animator, path)) }
+        } + SetupCard.Choice(OWN_KEY) { events.publish(OpenAnimatorController(null, animator)) }
+        SetupCard.draw(engine.stringManager, CARD, HELP_TOPIC, choices)
+    }
 }
 
 private fun Animator.playbackSection(engine: Engine, skeletonComponent: SkeletonComponent?) {

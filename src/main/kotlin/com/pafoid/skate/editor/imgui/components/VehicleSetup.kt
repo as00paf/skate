@@ -44,35 +44,21 @@ internal object VehicleSetup {
     }
 
     private fun card(vehicle: VehicleComponent, strings: StringManager, events: EventSystem) {
-        sectionHeader(strings.getString("vehicle.setup.card.title"))
-        wrappedHint(strings.getString("vehicle.setup.card.hint"))
-        presetButtons(vehicle, strings, events)
-        ImGui.spacing()
+        SetupCard.draw(strings, "vehicle.setup.card", helpTopic = null, choices = presetChoices(vehicle, events))
     }
 
     private fun row(vehicle: VehicleComponent, strings: StringManager, events: EventSystem) {
         ImGui.textUnformatted(summary(strings, vehicle))
         wrappedHint(strings.getString("vehicle.setup.presets"))
-        presetButtons(vehicle, strings, events)
+        SetupCard.choiceRow(strings, presetChoices(vehicle, events))
         if (strings.tipped(MImGui.fitButton(strings.label("vehicle.setup.fit")), "vehicle.setup.fit")) {
             events.publish(VehicleAction.FitWheels(vehicle))
         }
         ImGui.spacing()
     }
 
-    /** One button per preset, side by side while they fit the dock, else wrapped to the next line. */
-    private fun presetButtons(vehicle: VehicleComponent, strings: StringManager, events: EventSystem) {
-        val right = ImGui.getCursorScreenPosX() + ImGui.getContentRegionAvailX()
-        VehiclePreset.entries.forEachIndexed { i, preset ->
-            val label = strings.label(presetKey(preset))
-            if (i > 0) {
-                val width = ImGui.calcTextSize(label.substringBefore("##")).x + ImGui.getStyle().framePaddingX * 2
-                ImGui.sameLine()
-                if (ImGui.getCursorScreenPosX() + width > right) ImGui.newLine()
-            }
-            if (strings.tipped(MImGui.fitButton(label), presetKey(preset))) {
-                events.publish(VehicleAction.ApplyPreset(vehicle, preset))
-            }
-        }
+    /** One button per preset, through the shared card row (side by side while they fit, else wrapped). */
+    private fun presetChoices(vehicle: VehicleComponent, events: EventSystem) = VehiclePreset.entries.map { preset ->
+        SetupCard.Choice(presetKey(preset)) { events.publish(VehicleAction.ApplyPreset(vehicle, preset)) }
     }
 }
