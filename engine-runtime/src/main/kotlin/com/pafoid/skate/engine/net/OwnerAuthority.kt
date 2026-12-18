@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.net
 
 import org.joml.Vector3f
+import kotlin.math.sqrt
 
 /**
  * Who simulates a replicated object. [SERVER]: the host simulates it and everyone else interpolates it (or predicts
@@ -104,7 +105,7 @@ class OwnerChecks(private val config: NetConfig, private val schema: Replication
         val dx = (b[0] - a[0]) / s
         val dy = (b[1] - a[1]) / s
         val dz = (b[2] - a[2]) / s
-        return kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
+        return sqrt(dx * dx + dy * dy + dz * dz)
     }
 }
 
