@@ -1,6 +1,6 @@
 id: SMP-25
 title: GUI-38f: Feature Showcase 'Screen ratios' station
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: GUI-38, ECS-60, TLG-141, EDT-208
