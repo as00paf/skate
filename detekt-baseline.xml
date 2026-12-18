@@ -35,6 +35,8 @@
     <ID>ComplexCondition:ScriptEditorWindow.kt$ScriptEditorWindow.&lt;no name provided&gt;$session != null &amp;&amp; (c == '\n' || c == '\t' || c == '\r')</ID>
     <ID>ComplexCondition:ScriptSyntax.kt$ScriptSyntax$j &lt; line.length &amp;&amp; (line[j].isLetterOrDigit() || line[j] == '.' || line[j] == '_')</ID>
     <ID>ComplexCondition:SelectionOutlineGpuTest.kt$SelectionOutlineGpuTest$x in 0 until W &amp;&amp; y in 0 until H &amp;&amp; dx * dx + dy * dy &lt;= radius * radius &amp;&amp; inside[y * W + x]</ID>
+    <ID>ComplexCondition:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$from.y &lt; 0f || to.y &gt; 0f || kotlin.math.abs(from.x) &gt;= 8f || kotlin.math.abs(from.z) &gt;= 8f</ID>
+    <ID>ComplexCondition:UnderwaterViewTest.kt$UnderwaterViewTest$i == 0 || j == 0 || i == 4 || j == 4</ID>
     <ID>ComplexCondition:VcsSession.kt$VcsSession$!s.loaded || !s.isRepository || s.origin == null || s.busy || s.merging != null</ID>
     <ID>ComplexCondition:VcsSession.kt$VcsSession$refreshRequested &amp;&amp; !state.busy &amp;&amp; state.root != null &amp;&amp; clock() - lastReadAt &gt;= REFRESH_INTERVAL_MS</ID>
     <ID>CyclomaticComplexMethod:ActionBindingsPanel.kt$ActionBindingsPanel$private fun renderRow(row: ActionRow)</ID>
@@ -2061,6 +2063,18 @@
     <ID>MaxLineLength:DeadZonePanel.kt$DeadZonePanel$when (field) { "inner" -&gt; z.inner = value; "outer" -&gt; z.outer = value; "curve" -&gt; z.curve = value; "sensitivity" -&gt; z.sensitivity = value }</ID>
     <ID>MaxLineLength:DeadZoneSaveTest.kt$DeadZoneSaveTest$InputSettingsActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), projects, undo))</ID>
     <ID>MaxLineLength:DeadZoneSaveTest.kt$DeadZoneSaveTest$zones.rightStick.mode = if (zones.rightStick.mode == DeadZoneMode.AXIAL) DeadZoneMode.RADIAL else DeadZoneMode.AXIAL</ID>
+    <ID>MaxLineLength:DebrisSystemTest.kt$DebrisSystemTest$debris.shatter(request(fracture(4, spacing = 0.6f), ref = "b", position = Vector3f(0f, 3f, 0f), breakImpulse = 1f))</ID>
+    <ID>MaxLineLength:DebrisSystemTest.kt$DebrisSystemTest$private</ID>
+    <ID>MaxLineLength:DebrisSystemTest.kt$DebrisSystemTest$private fun model(fracture: FractureData)</ID>
+    <ID>MaxLineLength:DebrisSystemTest.kt$DebrisSystemTest$request(single, position = Vector3f(10f, 0f, 0f), rotation = turned, scale = Vector3f(2f), linear = Vector3f(1f, 0f, 0f), breakImpulse = 3f)</ID>
+    <ID>MaxLineLength:DebrisSystemTest.kt$DebrisSystemTest$return FracturePiece("part$index", index, hull, Vector3f(center), volume = 0.008f, anchored = anchored, persistent = persistent)</ID>
+    <ID>MaxLineLength:DebrisSystemTest.kt$DebrisSystemTest$val hull = listOf(-h, h).flatMap { x -&gt; listOf(-h, h).flatMap { y -&gt; listOf(-h, h).map { z -&gt; Vector3f(center).add(x, y, z) } } }</ID>
+    <ID>MaxLineLength:DebugAxesOnFloorTest.kt$DebugAxesOnFloorTest$assertFalse(Regex("""viewPos\.z\s*(\+=|-=|\*=|=)""").containsMatchIn(vertex), "vertex shader must not change the view z")</ID>
+    <ID>MaxLineLength:DebugAxesOnFloorTest.kt$DebugAxesOnFloorTest$every { cameras.transform } returns Transform(Vector3f(0f, 0.2f, 10f)).also { t -&gt; t.worldMatrix.translation(0f, 0.2f, 10f) }</ID>
+    <ID>MaxLineLength:DebugAxesOnFloorTest.kt$DebugAxesOnFloorTest$every { it.transform } returns Transform(Vector3f(0f, 5f, 20f)).also { t -&gt; t.worldMatrix.translation(0f, 5f, 20f) }</ID>
+    <ID>MaxLineLength:DebugAxesOnFloorTest.kt$DebugAxesOnFloorTest$renderer.addThickLineQuad3D(Vector3f(0f, 0f, -50f), Vector3f(0f, 0f, 50f), Vector3f(0.2f, 0.2f, 1f), 0.04f, ground = true)</ID>
+    <ID>MaxLineLength:DebugPassGroundLinesTest.kt$DebugPassGroundLinesTest$every { it.transform } returns Transform(Vector3f(0f, 5f, 20f)).also { t -&gt; t.worldMatrix.translation(0f, 5f, 20f) }</ID>
+    <ID>MaxLineLength:DebugRendererCapacityTest.kt$DebugRendererCapacityTest$for (i in 0 until n) addLine3D(Vector3f(i.toFloat(), 0f, 0f), Vector3f(i.toFloat(), 1f, 0f), Vector3f(0f, 1f, 0f))</ID>
     <ID>MaxLineLength:DefaultDockLayoutTest.kt$DefaultDockLayoutTest$.</ID>
     <ID>MaxLineLength:DefaultDockLayoutTest.kt$DefaultDockLayoutTest$DefaultDockLayout.ACTIVE_TABS.forEach { assertTrue(DefaultDockLayout.zoneOf(it) != null, "$it has no dock zone") }</ID>
     <ID>MaxLineLength:DefaultScenesFixture.kt$engine: Engine</ID>
@@ -2412,6 +2426,9 @@
     <ID>MaxLineLength:EnvironmentActionHandler.kt$EnvironmentActionHandler$subscribe&lt;EnvironmentAction.SetTimeOfDayRequested&gt; { set(EnvironmentProperty.TIME_OF_DAY, it.dayNightCycle, it.oldTime, it.newTime) }</ID>
     <ID>MaxLineLength:EnvironmentActionHandlerTest.kt$EnvironmentActionHandlerTest$EnvironmentActionHandler(com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undoRedoManager), eventSystem)</ID>
     <ID>MaxLineLength:EnvironmentActionHandlerTest.kt$EnvironmentActionHandlerTest$val handler = EnvironmentActionHandler(com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undoRedoManager), eventSystem)</ID>
+    <ID>MaxLineLength:EnvironmentAmbientTest.kt$EnvironmentAmbientTest$val scene = Scene("S").addComponent(EnvironmentComponent(ambientColor = Vector3f(0.2f, 0.4f, 0.8f), ambientIntensity = 0.6f)) as Scene</ID>
+    <ID>MaxLineLength:EnvironmentBakeTest.kt$EnvironmentBakeTest$assertEquals(256, EnvironmentBake.width(0))</ID>
+    <ID>MaxLineLength:EnvironmentBakeTest.kt$EnvironmentBakeTest$for (i in 0 until w * h) { px[i * 4] = r.toByte(); px[i * 4 + 1] = g.toByte(); px[i * 4 + 2] = b.toByte(); px[i * 4 + 3] = -1 }</ID>
     <ID>MaxLineLength:EnvironmentComponent.kt$"windDirection"</ID>
     <ID>MaxLineLength:EnvironmentComponent.kt$internal</ID>
     <ID>MaxLineLength:EnvironmentComponent.kt$textureRefRow</ID>
@@ -3122,6 +3139,14 @@
     <ID>MaxLineLength:FractureOpsTest.kt$FractureOpsTest$val project = ProjectCreator(Serializer()).create("Ops", dir, settings, PrefabsGenerator(Engine(), loadAssets = false)).getOrThrow()</ID>
     <ID>MaxLineLength:FractureOpsTest.kt$FractureOpsTest$val result = invoke(FractureOps.generate, "model" to "Assets/Models/Crate.obj", "pieces" to 6, "seed" to 5, "keepBase" to true)</ID>
     <ID>MaxLineLength:FractureOpsTest.kt$FractureOpsTest$val v = listOf("0 $y0 0", "1 $y0 0", "1 $y1 0", "0 $y1 0", "0 $y0 1", "1 $y0 1", "1 $y1 1", "0 $y1 1").joinToString("\n") { "v $it" }</ID>
+    <ID>MaxLineLength:FrameRateTest.kt$FrameRateTest$assertEquals(FrameRateOption.PROJECT, FrameRateOption.saved(GameSettings(options = mapOf(FrameRateOption.OPTION_ID to "75"))))</ID>
+    <ID>MaxLineLength:FrameRateTest.kt$FrameRateTest$assertTrue(props.getProperty(FrameRateOption.labelKey(v)).isNullOrBlank().not(), "$table: ${FrameRateOption.labelKey(v)}")</ID>
+    <ID>MaxLineLength:FrameRateTest.kt$FrameRateTest$val menu = PauseMenuSystem(setFrozen = {}, options = GameOptions().also { it.register(option) }, settings = { store })</ID>
+    <ID>MaxLineLength:FrameRateTest.kt$FrameRateTest$val row = PauseMenu.find(menu.menu, PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID)!!.getComponent&lt;UIButtonComponent&gt;()!!</ID>
+    <ID>MaxLineLength:FrameRingTest.kt$FrameRingTest$assertTrue(tracker.submitted - tracker.completed &lt;= 2, "frame $it: ${tracker.submitted} submitted, ${tracker.completed} done")</ID>
+    <ID>MaxLineLength:FreeFlyCameraComponentTest.kt$FreeFlyCameraComponentTest$listOf(Vector3f(), Vector3f(30f, 0f, 0f), Vector3f(-20f, 90f, 0f), Vector3f(45f, -135f, 0f), Vector3f(10f, 200f, 0f))</ID>
+    <ID>MaxLineLength:FreeFlyCameraComponentTest.kt$FreeFlyCameraComponentTest$return inv.transformDirection(Vector3f(0f, 0f, -1f)).normalize() to inv.transformDirection(Vector3f(1f, 0f, 0f)).normalize()</ID>
+    <ID>MaxLineLength:FrameSharpness.kt$FrameSharpness$0.299 * (rgba[p * 4].toInt() and 0xFF) + 0.587 * (rgba[p * 4 + 1].toInt() and 0xFF) + 0.114 * (rgba[p * 4 + 2].toInt() and 0xFF)</ID>
     <ID>MaxLineLength:FullScreenButton.kt$FullScreenButton$if</ID>
     <ID>MaxLineLength:GameAutomationTest.kt$GameAutomationTest$.</ID>
     <ID>MaxLineLength:GameAutomationTest.kt$GameAutomationTest$GameAutomationConfig(seconds, null, false, null, null, input, File(dir, "out/log.jsonl"), File(dir, "out/frames.txt"))</ID>
@@ -3323,6 +3348,34 @@
     <ID>MaxLineLength:HierarchyCommandsTest.kt$HierarchyCommandsTest$ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo)).init()</ID>
     <ID>MaxLineLength:HierarchyKeyNavigation.kt$HierarchyKeyNavigation$*</ID>
     <ID>MaxLineLength:HierarchyKeyNavigation.kt$HierarchyKeyNavigation$fun</ID>
+    <ID>MaxLineLength:HullWireTest.kt$HullWireTest$private val cube = listOf(-1f, 1f).flatMap { x -&gt; listOf(-1f, 1f).flatMap { y -&gt; listOf(-1f, 1f).map { z -&gt; Vector3f(x, y, z) } } }</ID>
+    <ID>MaxLineLength:HumanoidPoseTest.kt$HumanoidPoseTest$fun hipsY(t: Float)</ID>
+    <ID>MaxLineLength:HumanoidPoseTest.kt$HumanoidPoseTest$val p = posed(HumanoidPoseDef(hipDrop = 0.1f, frontFoot = FootTarget(along = 0.3f), backFoot = FootTarget(along = -0.3f)))</ID>
+    <ID>MaxLineLength:IkClipCurveWeightTest.kt$IkClipCurveWeightTest$animator.stateMachine = AnimationStateMachine(asset, mapOf("reach" to ClipMotion("reach", 2f, clip.ikWeights) { _, _ -&gt; }), 1).apply { update(1f) }</ID>
+    <ID>MaxLineLength:IkClipCurveWeightTest.kt$IkClipCurveWeightTest$val animator = Animator(animations = mutableListOf(clip), isPlaying = true).apply { currentAnimation = clip; currentTime = 0.25f }</ID>
+    <ID>MaxLineLength:IkClipCurveWeightTest.kt$IkClipCurveWeightTest$val animator = Animator(animations = mutableListOf(clip), isPlaying = true).apply { currentAnimation = clip; currentTime = 0.5f }</ID>
+    <ID>MaxLineLength:IkClipCurveWeightTest.kt$IkClipCurveWeightTest$val chain = IkChainDef("Left hand", IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_ARM, HumanoidBone.LEFT_LOWER_ARM, HumanoidBone.LEFT_HAND), target = "Grip", rampSeconds = 0f)</ID>
+    <ID>MaxLineLength:IblMathTest.kt$IblMathTest$assertEquals(x.toFloat(), dir.x, 1e-5f)</ID>
+    <ID>MaxLineLength:IblMathTest.kt$IblMathTest$fun at(img: RadianceImage, v: Float)</ID>
+    <ID>MaxLineLength:IkDebugDrawTest.kt$IkDebugDrawTest$IkDebugDraw.collect(rig, skeleton, locals, modelToWorld) { f, t, c -&gt; out += Line(Vector3f(f), Vector3f(t), Vector3f(c)) }</ID>
+    <ID>MaxLineLength:IkDebugDrawTest.kt$IkDebugDrawTest$return Skeleton(hip, 3) to arrayOf(Matrix4f(hip.localTransform), Matrix4f(knee.localTransform), Matrix4f(ankle.localTransform))</ID>
+    <ID>MaxLineLength:IkDebugDrawTest.kt$IkDebugDrawTest$rig.addTwoBone(TwoBoneIkConstraint("hip", "knee", "ankle", Vector3f(1f, 0f, 0f), pole = Vector3f(0f, 1f, 2f), weight = 1f, space = IkSpace.WORLD))</ID>
+    <ID>MaxLineLength:IkDebugDrawTest.kt$IkDebugDrawTest$rig.addTwoBone(TwoBoneIkConstraint("hip", "knee", "ankle", Vector3f(1f, 0f, 0f), weight = 1f, space = IkSpace.MODEL))</ID>
+    <ID>MaxLineLength:IkPresetsOnDefaultCharacterTest.kt$IkPresetsOnDefaultCharacterTest$assertTrue(look.y &gt; leftFoot.y &amp;&amp; look.y &gt; rightFoot.y, "head target above the feet: $look, $leftFoot, $rightFoot")</ID>
+    <ID>MaxLineLength:IkPresetsOnDefaultCharacterTest.kt$IkPresetsOnDefaultCharacterTest$val problems = preset.chains.map { IkChains.resolve(it, skeleton) }.filterIsInstance&lt;ResolvedChain.Problem&gt;()</ID>
+    <ID>MaxLineLength:IkPresetsTest.kt$IkPresetsTest$val arm = IkChainDef("Hand", IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_ARM, HumanoidBone.LEFT_LOWER_ARM, HumanoidBone.LEFT_HAND))</ID>
+    <ID>MaxLineLength:IkPresetsTest.kt$IkPresetsTest$val problems = preset.chains.map { IkChains.resolve(it, skeleton) }.filterIsInstance&lt;ResolvedChain.Problem&gt;()</ID>
+    <ID>MaxLineLength:IkProbesTest.kt$IkProbesTest$assertEquals(IkProbes.sphere(IkProbes.DEFAULT_HAND_RADIUS), world.sweptShapes.single(), "a sphere sweep, not a ray")</ID>
+    <ID>MaxLineLength:IkProbesTest.kt$IkProbesTest$assertNotNull(probes.findLedge(Vector3f(), Vector3f(0f, 0f, 1f), search = LedgeSearch(clearance = 0f)), "the check can be turned off")</ID>
+    <ID>MaxLineLength:IkProbesTest.kt$IkProbesTest$assertNotNull(probes.findLedge(Vector3f(), Vector3f(0f, 0f, 1f), search = LedgeSearch(maxHeight = 3.5f)), "unless the search goes higher")</ID>
+    <ID>MaxLineLength:IkProbesTest.kt$IkProbesTest$assertNull(probes.handPlant(Vector3f(0f, 1f, 0f), Vector3f(0f, -1f, 0f), reach = 0.5f), "the ground is 1 m away")</ID>
+    <ID>MaxLineLength:IkProbesTest.kt$IkProbesTest$val plant = checkNotNull(probes.handPlant(Vector3f(0f, 1f, 0f), Vector3f(0f, -1f, 0f), reach = 2f, radius = 0.1f))</ID>
+    <ID>MaxLineLength:IkProbesTest.kt$IkProbesTest.FakeWorld$b.min.x &lt; max.x &amp;&amp; b.max.x &gt; min.x &amp;&amp; b.min.y &lt; max.y &amp;&amp; b.max.y &gt; min.y &amp;&amp; b.min.z &lt; max.z &amp;&amp; b.max.z &gt; min.z</ID>
+    <ID>MaxLineLength:IkProbesTest.kt$IkProbesTest.FakeWorld$fun plane(name: String, point: Vector3f, normal: Vector3f)</ID>
+    <ID>MaxLineLength:IkProbesTest.kt$IkProbesTest.FakeWorld$if (best == null || t &lt; best.fraction) best = PhysicsHit(p.go, Vector3f(from).fma(t, d), Vector3f(p.normal), t)</ID>
+    <ID>MaxLineLength:IkProbesTest.kt$IkProbesTest.FakeWorld$override</ID>
+    <ID>MaxLineLength:IkProbesTest.kt$IkProbesTest.FakeWorld$val hit = slab(from, d, Vector3f(b.min).sub(grow, grow, grow), Vector3f(b.max).add(grow, grow, grow), b.go) ?: continue</ID>
+    <ID>MaxLineLength:IkProbesTest.kt$IkProbesTest.FakeWorld$val v = Vector3f(if (axis == 0) h.x else 0f, if (axis == 1) h.y else 0f, if (axis == 2) h.z else 0f).rotate(rotation)</ID>
     <ID>MaxLineLength:IkSetupInspector.kt$IkChainEditing$/** [def] with another [kind]: the slots keep what fits and take the kind's defaults for the rest; overrides are cut to size. */</ID>
     <ID>MaxLineLength:IkSetupInspector.kt$IkChainEditing$fun range(field: String): FieldRange</ID>
     <ID>MaxLineLength:IkSetupInspector.kt$IkChainEditing$return def.copy(kind = kind, slots = fit(def.slots, n, defaultSlots(kind)), boneNames = if (def.boneNames.isEmpty()) emptyList() else fit(def.boneNames, n))</ID>
@@ -5681,6 +5734,23 @@
     <ID>MaxLineLength:TerrainPinsTest.kt$TerrainPinsTest$assertNull(TerrainPins.note(terrain(streamed = false).runtime, rings, 100_000, 1000), "all chunks resident: no note")</ID>
     <ID>MaxLineLength:TerrainPinsTest.kt$TerrainPinsTest$planner</ID>
     <ID>MaxLineLength:TerrainPinsTest.kt$TerrainPinsTest$recipe = TerrainPreset.ROLLING_HILLS.recipe()</ID>
+    <ID>MaxLineLength:TerrainScatterEntitySystemTest.kt$TerrainScatterEntitySystemTest$assertTrue(actual.equals(org.joml.Matrix4f().rotationY(item.yaw), 1e-4f), "rotation for yaw ${item.yaw}: $r")</ID>
+    <ID>MaxLineLength:TerrainScatterEntitySystemTest.kt$TerrainScatterEntitySystemTest$assertTrue(all.count { it &lt;= near } in 1 until cap &amp;&amp; cap &lt; all.size, "near ${all.count { it &lt;= near }}, cap $cap, all ${all.size}")</ID>
+    <ID>MaxLineLength:TerrainScatterEntitySystemTest.kt$TerrainScatterEntitySystemTest$fun nearItems()</ID>
+    <ID>MaxLineLength:TerrainScatterEntitySystemTest.kt$TerrainScatterEntitySystemTest$val model = Rig(maxEntities = 5).apply { setRule(rule(maxEntities = 5, prefab = "", model = "Models/rock.obj")) }</ID>
+    <ID>MaxLineLength:TerrainSamplerUnitsTest.kt$TerrainSamplerUnitsTest$TerrainRenderer.UNIT_NORMAL</ID>
+    <ID>MaxLineLength:TerrainSamplerUnitsTest.kt$TerrainSamplerUnitsTest$TerrainRenderer.UNIT_ORM</ID>
+    <ID>MaxLineLength:TerrainSamplerUnitsTest.kt$TerrainSamplerUnitsTest$assertTrue(device.events.any { it.startsWith("texture ${TerrainRenderer.UNIT_TRAIL} ") &amp;&amp; !it.endsWith("null") }, "a texture is bound on the trail unit")</ID>
+    <ID>MaxLineLength:TerrainSamplerUnitsTest.kt$TerrainSamplerUnitsTest$private</ID>
+    <ID>MaxLineLength:TerrainSamplerUnitsTest.kt$TerrainSamplerUnitsTest$private fun draw(renderer: TerrainRenderer, scene: Scene)</ID>
+    <ID>MaxLineLength:TerrainSamplerUnitsTest.kt$TerrainSamplerUnitsTest$private val planar = listOf(Uniforms.TERRAIN_MACRO, Uniforms.TERRAIN_TRAIL_FIELD, Uniforms.ENV_PREFILTERED, Uniforms.ENV_SKY, Uniforms.ENV_BRDF_LUT)</ID>
+    <ID>MaxLineLength:TerrainSamplerUnitsTest.kt$TerrainSamplerUnitsTest$renderer.setFrustum(Matrix4f().ortho(-1000f, 1000f, -1000f, 1000f, -5000f, 5000f).lookAt(0f, 100f, 0f, 0f, 0f, 0f, 0f, 0f, -1f))</ID>
+    <ID>MaxLineLength:TerrainSamplerUnitsTest.kt$TerrainSamplerUnitsTest$val</ID>
+    <ID>MaxLineLength:TerrainSamplerUnitsTest.kt$TerrainSamplerUnitsTest$val t = TerrainComponent(sizeMetres = 512f, chunkQuads = 32, recipe = TerrainPreset.ROLLING_HILLS.recipe(), streaming = streaming)</ID>
+    <ID>MaxLineLength:TerrainScatterStreamingTest.kt$TerrainScatterStreamingTest$ensureBuilt(TerrainKey(128f, 1f, 32, 20f, TerrainPreset.ROLLING_HILLS.recipe(), emptyList(), 1L, "t", 0, listOf(biome)), parallel = false)</ID>
+    <ID>MaxLineLength:TerrainScatterStreamingTest.kt$TerrainScatterStreamingTest$val biome = Biome(layerRules = listOf(LayerRule(0)), scatter = listOf(ScatterRule(id = "rocks", model = "rock.obj", densityPer100m2 = 5f, minSpacing = 3f, maxSlope = 90f)))</ID>
+    <ID>MaxLineLength:TerrainScatterStreamingTest.kt$TerrainScatterStreamingTest$val model = `3dModel`(mesh = listOf(loader.loadToVAO(FloatArray(9), FloatArray(6), FloatArray(9), intArrayOf(0, 1, 2))))</ID>
+    <ID>MaxLineLength:TerrainScatterStreamingTest.kt$TerrainScatterStreamingTest$val renderer = TerrainScatterRenderer(ModelRenderer(mockk(relaxed = true), { device }, loader), { model }, { null }) { device }</ID>
     <ID>MaxLineLength:TerrainSettingsInspector.kt$TerrainSettingsInspector$changed = ImGui.dragFloat("##value", v, range.floatSpeed(0.1f), range.min.toFloat(), range.max.toFloat(), format)</ID>
     <ID>MaxLineLength:TerrainSettingsInspector.kt$TerrainSettingsInspector$if</ID>
     <ID>MaxLineLength:TerrainSettingsInspector.kt$TerrainSettingsInspector$if (ImGui.combo("##cell$row.$col", index, names, names.size)) out = TerrainInspectorEdits.setGridCell(out, row, col, index.get())</ID>
@@ -5835,6 +5905,25 @@
     <ID>MaxLineLength:TrailPatchGpuTest.kt$TrailPatchGpuTest$for (dx in listOf(-0.25f, 0.25f)) queries.stamp(p.x + dx, p.z - 8f, p.x + dx, p.z + 8f, 0.1f, 1f, TrailStampKind.WHEEL)</ID>
     <ID>MaxLineLength:TrailPatchGpuTest.kt$TrailPatchGpuTest$image.setRGB(x, y, ((f[o].toInt() and 255) shl 16) or ((f[o + 1].toInt() and 255) shl 8) or (f[o + 2].toInt() and 255))</ID>
     <ID>MaxLineLength:TrailPatchGpuTest.kt$TrailPatchGpuTest$private fun Engine.hills()</ID>
+    <ID>MaxLineLength:TrailStampSystemTest.kt$TrailStampSystemTest$com.pafoid.skate.engine.gameplay.trails.TrailWriters.crater(skater.getComponent&lt;TrailWriterComponent&gt;()!!, Vector3f(0f, 0f, -6f), Vector3f(0f, 0f, 1f), 8f)</ID>
+    <ID>MaxLineLength:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$if (from.x in 2f..4f &amp;&amp; from.y &gt;= 0.5f &amp;&amp; to.y &lt;= 0.5f) return PhysicsHit(ramp, Vector3f(from.x, 0.5f, from.z), Vector3f(0f, 1f, 0f), 0f)</ID>
+    <ID>MaxLineLength:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?)</ID>
+    <ID>MaxLineLength:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$override fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?)</ID>
+    <ID>MaxLineLength:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit?</ID>
+    <ID>MaxLineLength:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$return PhysicsHit(terrainObject, Vector3f(from.x, 0f, from.z), Vector3f(0f, 1f, 0f), from.y / (from.y - to.y))</ID>
+    <ID>MaxLineLength:TrailPatchMeshTest.kt$TrailPatchMeshTest$assertTrue(m.build(o[0], o[1], layout) { cx, cz -&gt; if (cx == layout.chunkX(0f)) terrain.runtime.chunk(cx, cz) else null })</ID>
+    <ID>MaxLineLength:TrailPatchMeshTest.kt$TrailPatchMeshTest$assertTrue(m.vertexCount &lt;= (TrailPatchMesh.QUADS + 3) * (TrailPatchMesh.QUADS + 3), "${m.vertexCount} vertices")</ID>
+    <ID>MaxLineLength:TrailPatchMeshTest.kt$TrailPatchMeshTest$private</ID>
+    <ID>MaxLineLength:TrailPatchMeshTest.kt$TrailPatchMeshTest$val mud = TrailStore().apply { stamp(1f, 1f, 1f, 1f, 0.2f, 1f, TrailStampKind.FOOT, 0f) { _, _ -&gt; SurfaceTypes.MUD } }</ID>
+    <ID>MaxLineLength:TrailPatchMeshTest.kt$TrailPatchMeshTest$val sand = TrailStore().apply { stamp(1f, 1f, 3f, 1f, 0.15f, 1f, TrailStampKind.WHEEL, 0f) { _, _ -&gt; SurfaceTypes.SAND } }</ID>
+    <ID>MaxLineLength:TrailPatchMeshTest.kt$TrailPatchMeshTest$val snow = TrailStore().apply { stamp(1f, 1f, 3f, 1f, 0.15f, 1f, TrailStampKind.WHEEL, 0f) { _, _ -&gt; SurfaceTypes.SNOW } }</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$.</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$assertEquals(c.bodyStrength * TrailWriters.MIN_CRATER_SHARE, c.pending[2].strength, 1e-5f, "still a dent standing still")</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$assertTrue(stamps.all { it.kind == TrailStampKind.WHEEL &amp;&amp; it.radius == c.wheelRadius &amp;&amp; it.strength == c.wheelStrength })</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$fun table(name: String)</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$private</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$private fun board()</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$private val sink = TrailStampSink { ax, az, bx, bz, radius, strength, kind -&gt; stamps += TrailStampRequest(ax, az, bx, bz, 0f, radius, strength, kind); true }</ID>
     <ID>MaxLineLength:TrailingButtons.kt$TrailingButtons$fun</ID>
     <ID>MaxLineLength:TrailingButtons.kt$TrailingButtons.Row$val sameLine = !(first &amp;&amp; layout.wrapped) &amp;&amp; fitsOnLine(ImGui.getItemRectMaxX(), width, ImGui.getStyle().itemSpacingX, rightX)</ID>
     <ID>MaxLineLength:TrailingButtonsTest.kt$TrailingButtonsTest$for</ID>
@@ -5997,6 +6086,15 @@
     <ID>MaxLineLength:VegetationGpuTest.kt$VegetationGpuTest$trees = patch(e, FoliageLayer(foliageType = treeType.path, densityPer100m2 = 8f, minSpacing = 2.5f, scaleMin = 0.8f, scaleMax = 0.8f), 6f, Vector3f())</ID>
     <ID>MaxLineLength:VegetationGpuTest.kt$VegetationGpuTest$val frames = BackendParityHarness(File("build/ren38"), WIDTH, HEIGHT).renderAll({ OpenGlDevice.create() }, gl = true, views)</ID>
     <ID>MaxLineLength:VegetationGpuTest.kt$VegetationGpuTest$val r = f[p * 4].toInt() and 255</ID>
+    <ID>MaxLineLength:VehicleComponentSerializationTest.kt$VehicleComponentSerializationTest$assertEquals(WheelConfig(Vector3f(wheel.offset), radius = 0.4f, steerable = true), wheel, "new wheel fields take their defaults")</ID>
+    <ID>MaxLineLength:VegetationRendererTest.kt$VegetationRendererTest$FoliageLayer(foliageType = "tree.skfoliage", densityPer100m2 = 10f, minSpacing = 4f, scaleMin = 1f, scaleMax = 1f)</ID>
+    <ID>MaxLineLength:VegetationRendererTest.kt$VegetationRendererTest$assertEquals(listOf("drawIndexed 12 from 0 x4"), device.events.filter { it.startsWith("draw") }, "LOD 1 casts for LOD 0 trees")</ID>
+    <ID>MaxLineLength:VegetationRendererTest.kt$VegetationRendererTest$assertEquals(listOf("drawIndexed 36 from 0 x4", "drawIndexed 12 from 0 x4"), colourDraws(far).sorted().reversed())</ID>
+    <ID>MaxLineLength:VegetationRendererTest.kt$VegetationRendererTest$assertEquals(signature, renderer.shadowSignature(ShadowSignature.SEED), "nothing changed: the cascades stay cached")</ID>
+    <ID>MaxLineLength:VegetationRendererTest.kt$VegetationRendererTest$assertTrue(VegetationPass.grassDistance(PostProcessQuality.LOW) &lt; VegetationPass.grassDistance(PostProcessQuality.ULTRA))</ID>
+    <ID>MaxLineLength:VegetationRendererTest.kt$VegetationRendererTest$assertTrue(device.events.drop(buffersBefore).count { it.startsWith("close buf") } &gt;= 2, "grass and tree batches freed")</ID>
+    <ID>MaxLineLength:VegetationRendererTest.kt$VegetationRendererTest$val p = floatArrayOf(-1f, 0f, -1f, 1f, 0f, -1f, 1f, 0f, 1f, -1f, 0f, 1f, -1f, 4f, -1f, 1f, 4f, -1f, 1f, 4f, 1f, -1f, 4f, 1f)</ID>
+    <ID>MaxLineLength:VegetationRendererTest.kt$VegetationRendererTest$val vp = Matrix4f().perspective(fov, 1f, 0.1f, 4000f).lookAt(camera, Vector3f(0f, 1f, 0f), Vector3f(0f, 1f, 0f))</ID>
     <ID>MaxLineLength:VehicleDrivetrainInspectorTest.kt$VehicleDrivetrainInspectorTest$(VehicleEdits.SUSPENSION + VehicleEdits.BRAKES + VehicleEdits.TYRE).flatMap { listOf("component.WheelConfig.$it", "component.WheelConfig.$it.tooltip") }</ID>
     <ID>MaxLineLength:VehicleDrivetrainInspectorTest.kt$VehicleDrivetrainInspectorTest$assertEquals(0 to 1, VehicleEdits.addAntiRollBar(vehicle).last().let { it.leftWheel to it.rightWheel }, "all pairs taken: the first")</ID>
     <ID>MaxLineLength:VehicleDrivetrainInspectorTest.kt$VehicleDrivetrainInspectorTest$assertEquals(0.3f, VehicleEdits.withWheelValue(wheel, "suspensionMaxLength", 0.1f).suspensionMaxLength, "stops at min")</ID>
@@ -6908,6 +7006,10 @@
     <ID>SpacingBetweenDeclarationsWithAnnotations:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$@Test @Order(9) fun Showcase_MaterialAsset_SkmatIsInTheProjectAndLoadedWithTheScene()</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:ImportStoreAssetCommand.kt$ImportStoreAssetCommand$@Volatile private var failure: String? = null</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:ImportStoreAssetCommand.kt$ImportStoreAssetCommand$@Volatile private var job: Job? = null</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:PhysicsSystemWaterTest.kt$PhysicsSystemWaterTest$@Test fun runningScene_FloatsACrateOnTheOcean_NotOnLandNorInACutOut_AndPublishesWaterEvents()</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:InstancingTest.kt$InstancingTest$@AfterEach fun tearDown()</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:OceanRendererTest.kt$OceanRendererTest$@AfterEach fun tearDown()</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:RockScatterMaterialTest.kt$RockScatterMaterialTest$@AfterEach fun tearDown()</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:RuntimeFractureTest.kt$RuntimeFractureTest$@Test fun TheBase_IsKept_EvenWhenItsCellIsUnderTheDustShare()</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:ShellSession.kt$ShellSession$@Volatile private var cancelRequested = false</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:SkateAnimationFromDiskTest.kt$SkateAnimationFromDiskTest$@Test fun DefaultScene_FromDisk_SkaterPlantsItsFeetStandingAndWalksAsAuthored()</ID>

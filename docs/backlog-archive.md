@@ -458,6 +458,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (AND-31 NEEDS REN) review commit 94f4dad63 on agents/android: GL ES classes on glcommon helpers, GlesStateOps/GlesPrograms/GlesShaderParams deleted, GlesFormats duplicate maps removed, Gles reduced to GL ES-only constants. Write findings to docs/design/REN-107.md (107c review) or a NEEDS AND line.
   - Done when: review recorded; blocking findings filed as AND tasks.
   - Deps: AND-31
+- [x] **REN-119** `P1` terrain.stroke reports changed chunks but heights do not change in scene.run or scene.capture
+  - Do: (CB-2 skate-gamedev report, crashbang 764eafa) terrain.stroke (flatten, ramp, raise) reports changed chunks, but scene.run raycasts and scene.capture show no height change, even a 100 m raise in the same session. Repro: skate batch with {"op":"terrain.stroke","args":{"scene":"Bluebird","entity":"Mountain","tool":"raise","points":{"points":[[0,0],[0,0],[0,0]]},"radius":30,"strength":20,"step":1}} then skate op scene.capture . --scene Bluebird --view 0,60,150 --pitch 15. Also document terrain recipe step types and stamp fields in the kit (NEEDS SMP).
+  - Done when: a headless test strokes a raise and a raycast sees the new height; capture shows it; course built with terrain in ../crashbang is possible.
+- [x] **REN-120** `P2` Review ECS-60 camera FOV changes in shadows and decide detail-level FOV use
+  - Do: review on agents/ecs (do not merge it): ShadowPass cascade corners and DirectionalLightSystem now use camera.verticalFovRadians and orthoHalfWidth/Height; decide whether TerrainPass, WaterRenderer and VegetationPass detail levels should use camera.verticalFovDegrees instead of the raw fov, and fix on agents/render (merge agents/ecs then) if so.
+  - Done when: review in the status line; any fix with a test.
+  - Deps: ECS-60
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -804,6 +811,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-91** `P2` ProjectRuntime.reset forgets ProjectSurfaces source, current and stamps
   - Do: (AND-32 NEEDS AST) after a packed game, ProjectSurfaces.source still holds the pack's AssetsResolver, which kept a whole engine reachable on Android. Add ProjectSurfaces.reset() called from ProjectRuntime.reset(); then skate-android drops its PackCaches workaround (ProjectSurfaces.sync(AssetPaths())).
   - Done when: a test shows ProjectRuntime.reset() leaves no reference to the previous resolver; NEEDS AND to drop the workaround.
+- [x] **AST-92** `P2` Review REN-119's AssetRegistry change (folder-asset scan skipped a project root spelled <folder>/)
+  - Do: (REN-119 NEEDS AST) review engine-runtime/.../engine/assets/AssetRegistry.kt and src/test/.../engine/assets/AssetRegistryTest.kt on agents/render (git -C ../skate-worktrees/render log -p master..HEAD -- '*AssetRegistry*'); findings as NEEDS REN or fix-ups on your branch.
+  - Done when: review recorded in the DONE line; any defect filed.
+- [x] **AST-93** `P2` Windows export warns that Smart App Control blocks the unsigned EXE
+  - Do: TLG-138 decision (human, 2026-12-17: no paid signing for now): Windows EXE exports add an export warning 'unsigned: Smart App Control will block this EXE on PCs where it is on; run-game.bat (JAR target) is the workaround', shown in the editor export result and CLI/MCP output. See docs/design/TLG-138.md.
+  - Done when: an export test asserts the warning on the EXE target and not on JAR/Android.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1013,6 +1026,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NET-21 NEEDS ECS) in Engine.initializeSystems build the system with the camera eye: val eye = Vector3f(); LoopbackPredictionSystem { cameraManager.transform.worldMatrix.getTranslation(eye) }. LoopbackPredictionSystem's camera-position parameter is on agents/online 74dba22ce: merge that commit into agents/ecs first.
   - Done when: a test shows the Showcase Netcode demo idle when the camera is beyond its Active Radius through the real Engine wiring; docs/testing/NET-21.md steps pass by the test equivalent.
   - Deps: NET-21
+- [x] **ECS-60** `P2` GUI-38b: camera fovAxis (VERTICAL/HORIZONTAL/FIT), referenceAspect, orthoSize
+  - Do: docs/design/GUI-38.md §2 (on agents/gameui until it merges): CameraComponent.fovAxis + referenceAspect (16:9) + orthoSize replacing the pixel-based ortho extent (today's 1080p framing unchanged); pure CameraFov.verticalFov helper used by CameraManager and the editor frustum gizmo; cameras the editor creates default to FIT at 16:9 (human, 2026-12-17), existing scenes keep today's framing. REN reviews shadow/cascade use.
+  - Done when: CameraFovTest covers Hor+/Vert+/FIT at 9:16, 16:9, 32:9 and ortho at two resolutions gives the same world extent; editor-created cameras are FIT.
+- [x] **ECS-61** `P2` Review GUI-44 component registrations
+  - Do: review on agents/gameui at 15565a225 (do not merge it): the three new components in ComponentType.kt, Component.kt type mapping and Serializer.kt.
+  - Done when: review in the status line; fixes reported to the lead.
+  - Deps: GUI-44
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1290,6 +1310,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-73** `P1` Jolt native blocked by Windows Smart App Control: find a workaround
   - Do: (human 2026-12-17) Smart App Control is On on the dev PC and blocks jolt-jni's unsigned Windows DLL (OpenJDK blocked repeatedly; ConcurrentNativeLoadTest failed in TLG-120). The human points at https://stephengold.github.io/jolt-jni-docs/jolt-jni-en/English/add.html (JSnapLoader, LoadingCriterion.CLEAN_EXTRACTION, DirectoryPath.USER_DIR). Investigate: does the extraction criterion or location change SAC's verdict; is any jolt-jni Windows artifact signed or reputation-known (Debug/Release, Sp/Dp, versions); can the DLL be loaded another way SAC accepts; what Bullet's libbulletjme DLL does differently (it is not blocked). Measure on this PC (Get-WinEvent Microsoft-Windows-CodeIntegrity/Operational for block events). Do not disable SAC. Report options with evidence; code a fix only if one works.
   - Done when: the findings (what was tried, CodeIntegrity events before/after) are in docs/design/<ID>.md and either Jolt loads on this PC with SAC on, or the note recommends signing or dropping Jolt with the evidence.
+- [x] **PHY-72** `P2` Vehicle wheels: document terrain surface friction; runner/ski wheel option for sleds
+  - Do: (CB-1 G6, ../crashbang docs/design.md e36a862 §4.3) say in the kit whether VehicleComponent wheels use terrain surface friction (PHY-46); add a runner/ski wheel mode (low lateral grip, no rolling resistance) for sleds.
+  - Done when: kit physics skill documents surface friction for wheels; a sled test slides on snow and slips on ice.
+- [x] **PHY-74** `P2` Velocity set on a RigidBody3D before its body exists is kept until creation
+  - Do: (SCR-43 NEEDS PHY) a velocity/angular velocity set on the frame an entity is spawned, before its physics body exists, is silently lost; store it and apply it when the body is created (both backends).
+  - Done when: a test spawns a body, sets its velocity the same frame and sees it move with that velocity after the first step.
+- [x] **PHY-75** `P2` Vehicle presets as engine data (Car, Kart, Sled on runners)
+  - Do: (EDT-195g needs) VehiclePresets: wheel count, layout fitted to chassis bounds, radius, grip, suspension per preset, runner grip from PHY-72; one source for CLI and editor.
+  - Done when: a test builds each preset on a chassis and it drives/slides in a headless step.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1530,6 +1559,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-65** `P3` IkSetupSystem searches the whole scene by name every frame for IK targets outside the character
   - Do: (ANI-64 follow-up) cache the resolved IK target references (invalidate on scene structure change or rename) instead of a per-frame by-name scene search; foot IK cost (~1.0 ms/frame on the Pixel 8 Pro) is otherwise mostly ground raycasts.
   - Done when: a test shows no per-frame scene search with a cached target and correct re-resolve after rename/removal; animation tests green.
+- [x] **ANI-66** `P3` Confirm IK presets cover feet-on-ground, look-at and hands for any humanoid
+  - Do: (EDT-195h needs) check IkPreset covers feet on ground, look at target and hands on object on any humanoid rig; fix gaps.
+  - Done when: a test applies each preset to two different humanoid rigs.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1752,6 +1784,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **INP-33** `P2` Input action recorder (resolved project actions per frame and per second)
   - Do: (docs/audit/2026-12-16-testing-load.md §3 INP-a) record resolved actions from InputSystem in both InputTimeline forms.
   - Done when: round-trip test record -> timeline -> playback gives the same action stream.
+- [x] **INP-34** `P2` Per-player input with one gamepad per player (keyboard stays single-player)
+  - Do: (CB-1 G2, ../crashbang docs/design.md e36a862 §4.3) ctx.input has no player index and the game reads keyboard or gamepad, never both. Design note first (docs/design/<ID>.md): player slots, device assignment, action maps per player, script API.
+  - Done when: design approved; two players drive two entities from keyboard and gamepad in one scene, with tests.
+  - Human 2026-12-17: local multiplayer is gamepads only: each player gets their own gamepad (player 1 = first gamepad, player 2 = second); the keyboard (and mouse) stays a single-player device, not assigned to a player slot in multiplayer. Scope the design note to that: player slots bound to gamepad indices, hot-plug, per-player action reads in the script API (ctx.input.player(n) or similar). Done when: two players drive two entities from two gamepads in one scene, with tests; single player still works with keyboard or gamepad.
+  - Lead 2026-12-17: design docs/design/INP-34.md approved; Q1 0-based, Q2 shared context stack, Q3 neutral input + PlayerDeviceLost (game decides). Slices: INP-34a, INP-34b (SCR reviews), SMP showcase station follow-up.
+- [x] **INP-35** `P2` Input timeline advances by simulated time, not the first Play frame's real dt
+  - Do: (GPL-99 NEEDS INP) InputSystem.update steps the input timeline with the frame's real-time dt, so the first Play frame (~5.3 s after a project load) applies the press at 1.0 s and the release at 1.2 s together and docs/testing/EDT-206-jump.jsonl never jumps in the editor. Advance by simulated time (capped like SystemManager maxFixedSteps x fixedTimeStep), or start the clock at the first Play frame.
+  - Done when: a test with a long first frame keeps press and release on separate frames; build.sh run editor --play --input docs/testing/EDT-206-jump.jsonl shows the jump.
+- [x] **INP-36** `P1` INP-34 review fixes: AI kit golden copy and isConnected default
+  - Do: (SCR-48) on agents/input: run AiKitSyncTest and commit the regenerated docs/ai-kit files; ScriptLocalPlayers.isConnected defaults to true, InertPlayerInput overrides it to false, with a test.
+  - Done when: AiKitSyncTest passes on agents/input and the isConnected test passes.
+  - Deps: SCR-48
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -2253,6 +2297,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-41** `P2` Cleanup: GUI dead and test-only code from the QA-50 report
   - Do: the GUI rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each GUI row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
+- [x] **GUI-38** `P2` Screen aspect ratio handled properly (game UI, viewport, editor)
+  - Do: (phase 61, docs/plans/phase-61.md) audit and fix aspect ratio handling: letterboxing or adaptive layout, UI anchors, camera FOV, ultrawide and phone ratios; pulled earlier if CrashBang! needs it.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-2
+- [x] **GUI-43** `P2` Game UI from scripts: show/hide panels and buttons, initial focus, kit focus actions, component field docs
+  - Do: (CB-2 skate-gamedev report, crashbang 764eafa) (1) scripts can hide only text (ScriptUiText.visible), not a panel or button; (2) a menu opened with keyboard/gamepad has no focused button (needs a direction press before confirm); add an initial-focus field and script call; (3) ui.up/ui.down etc. are not in the kit; (4) UIText/UIButton/UIImage/UICanvas field descriptions are empty in components.md.
+  - Done when: a script shows/hides a panel with buttons; a menu opens focused and ui.confirm alone activates; kit lists the UI actions and field docs; tests.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -2413,6 +2464,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-42** `P2` Script API list: ScriptMaterial, ScriptUiText, ScriptAudioSource in ApiIndex with doc strings
   - Do: (CLI-28 NEEDS SCR, QA-53 G8) add ScriptMaterial::class, ScriptUiText::class and ScriptAudioSource::class to the API list in engine-runtime scripting/completion/ApiIndex.kt, with doc strings on their members (UiText key/args/visible/color, Material color/emissive, AudioSource), so script-api.md and editor completion include them; regenerate the kit (AiKitSyncTest).
   - Done when: script-api.md and the kit list the three types; ScriptingApiDocTest and AiKitSyncTest green.
+- [x] **SCR-43** `P1` Scripts spawn entities and prefabs at runtime; enable, disable and reparent entities
+  - Do: (CB-1 G1, ../crashbang docs/design.md e36a862 §4.3) ScriptScene has only find/findAll/destroy/load/restart. Add spawn (prefab by asset or engine prefab id, primitive), setActive/visible and reparent, in Kotlin/Lua/TS, with operation-free tests; script-api.md regenerated.
+  - Done when: a script spawns a prefab, disables, re-enables and reparents it, with tests in each language; AiKitSyncTest green.
+- [x] **SCR-45** `P1` Collision and contact events for scripts
+  - Do: (CB-2 skate-gamedev report, crashbang 764eafa) scripts get no collision or contact information; CrashBang guesses obstacle hits from speed loss. Add ctx events (collision begin/end with the other entity, impulse, point/normal) and a per-entity callback, in Kotlin/Lua/TS, from the physics contact events (PHY reviews).
+  - Done when: a script reacts to a collision with the other entity's name and impulse, with tests in each language; script-api.md regenerated.
+- [x] **SCR-48** `P1` Review INP-34b changes to scripting files (ctx.input.player)
+  - Do: review on agents/input (do not merge it): scripting/api/ScriptApi.kt (ScriptLocalPlayers), scripting/runtime/ReaderScriptInput.kt (player views, ScriptInputScope routing), LuaScriptHost playerCount/isConnected, ts-prelude.js, ApiIndex docs, docs/scripting-api.md. Fix or report issues to the lead.
+  - Done when: the review is written in the status line; any fix is committed on agents/scripting with a test.
+  - Deps: INP-34
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -2492,6 +2553,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **NET-21** `P2` LoopbackPredictionSystem runs every fixed step in single-player (1.0 ms/frame on the Pixel 8 Pro)
   - Do: (REN-110 NEEDS NET) the system costs 1 ms per frame in the single-player Showcase. It should not run (or not be installed) without a networked session.
   - Done when: a test shows it does no work in single-player; multiplayer tests green.
+- [x] **NET-22** `P1` Online play for game makers: user doc and script API (host, join, lobby, replicated script state), online leaderboard
+  - Do: (CB-1 G5, ../crashbang docs/design.md e36a862 §4.3) skate-ship documents only net settings; no hosting/joining/lobby/script-state sync docs or API, no online leaderboard. Design note first; relate to NET-20 (join codes).
+  - Done when: design approved and split into slices.
+  - Human answers 2026-12-17: Q1 owner-authoritative movement (opt-in per entity, host checks). Q2 leaderboards on our own web service hosted on the human's render.com account (not Steam-first). Q3 two ways to join without Steam: IP with a default port, and our own simple join code (resolved by our service). Q4 the human tests by hand on a second machine; no Launch-client button; headless harness for agents.
+  - Lead 2026-12-17: design approved with human answers Q1 owner authority, Q2 own service on render.com (free tier for a trial), Q3 IP default port + service codes, Q4 human tests on a 2nd machine, Q5 keep Steam boards as a low-priority option (NET-30), Q6 free tier, Q7 manual port forwarding only. Slices: 22e NET-23 (after TLG-140), 22f NET-24 + CLI-33 ops, 22h SCR-46 (leaderboards) and SCR-47 (net), 22a NET-26, 22g NET-25, 22c NET-28, 22d NET-29, 22b NET-27, 22i CLI-34, EDT panel EDT-207, 22j SMP-20.
+- [x] **NET-25** `P2` NET-22a: NetSession (host, join, leave, scene loads, players, ready, shared, messages, joinAddress default port, offline mode)
+  - Do: slice 22a of docs/design/NET-22.md §9 (approved 2026-12-17). Joining: IP with default port UDP 27015 and service codes (22g); manual port forwarding only (human).
+  - Done when: unit tests over InMemoryNetwork with a fake clock; offline mode reports one local host player.
+- [x] **NET-26** `P2` NET-22g: service join codes (JoinCodeResolver, heartbeat, LAN-first, unreachable-host message)
+  - Do: slice 22g of docs/design/NET-22.md §9 (approved 2026-12-17); manual port forwarding only, documented (human 2026-12-17: no UPnP).
+  - Done when: resolver tests over the in-process service; the unreachable message names the port.
+  - Deps: NET-24, NET-25
+- [x] **NET-27** `P2` NET-22c: owner-authoritative movement, setOwner, client spawner, kinematic proxies
+  - Do: slice 22c of docs/design/NET-22.md §9 (approved 2026-12-17) (human chose owner authority). NEEDS PHY for a runtime kinematic switch if missing.
+  - Done when: owner pose upload, host checks and ownership transfer tested over InMemoryNetwork.
+  - Deps: NET-25, SCR-43
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -3245,6 +3322,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (TLG-130 NEEDS EDT) the editor's Play reads an input timeline in the project.play format from --input or SKATE_EDITOR_INPUT and plays it after Play starts, so build.sh run editor --input works.
   - Done when: a test plays a timeline in editor Play; a run-lane editor job with a jump timeline shows the player in the air.
   - Deps: EDT-204
+- [x] **EDT-195** `P2` Editor UX pass driven by the CrashBang! findings
+  - Do: (phase 61, docs/plans/phase-61.md) design note docs/design/<ID>.md: every UX finding from the CrashBang! work (agent and human), ranked by real use; make complex features (e.g. IK) simple for non-experts; keep the editor's general look at a professional level. Use find-skills for UI/UX review skills; propose new agents if needed.
+  - Done when: the note is approved and its slices are filed.
+  - Deps: CB-2
+- [x] **EDT-209** `P1` EDT-195m: report hierarchy rows, viewport toolbar and inspector fields to UiProbe
+  - Do: docs/design/EDT-195.md §4 195m: hierarchy rows (by entity path), viewport toolbar buttons, inspector component headers and fields reported to UiProbe so EDT-205 scripts can select an entity, press Play and edit a field.
+  - Done when: an EDT-205 script selects an entity, presses Play and edits a field in a run-lane editor job.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4381,6 +4465,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-28** `P2` AI-kit CLI papercuts: undefined-actions warning, script-api.md gaps, capture language, absolute engine paths
   - Do: (QA-53 G5/BUG-038, G8, G11, G12, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) false 'undefined actions' warning in project.play (INP reviews); script-api.md misses ScriptUiText and ScriptMaterial.color; scene.capture has no language option; entity.get shows engine refs as absolute paths.
   - Done when: each item fixed with a test or doc check; AiKitSyncTest green.
+- [x] **CLI-30** `P2` expect.images: camera position/look-at option per shot
+  - Do: let expect.images name a camera (free position or look-at, as scene.capture already supports) so each Feature Showcase area gets its own image (SMP-12).
+  - Done when: a scenario image shot with a look-at camera matches its baseline; documented in the skate-testing skill.
+  - Integrator: run ScenarioImagesGpuTest (look-at acceptance) in the round's GPU tests.
+  - Deps: CLI-19
+- [x] **CLI-32** `P1` Kit and CLI bugs from CB-2: ai update skips new script types, batch dry-run writes files, saveAs scenesPath, relative export outputDir, BUG-038 warning still shown
+  - Do: (CB-2 skate-gamedev report, crashbang 764eafa) (1) skate ai update on a project with the same engine version leaves references/script-api.md without ScriptUiText/ScriptAudioSource/ScriptMaterial although the install (dist head 97aa45568) contains SCR-42: the update must regenerate when the content differs, not only on a version change; (2) skate batch --dry-run still writes files: scene.create leaves Scenes/X.scene, terrain.stroke a .skterrain, material.saveFile a .skmat (BUG-034 regression for file ops); (3) scene.saveAs does not add the scene to scenesPath though the kit says so; (4) project.export with a relative --outputDir doubles the launcher icon path (LAUNCHER_FAILED); (5) project.play still warns 'input timeline names actions this game does not define' for cb.tuck/cb.throw although the game reads them (CLI-28 fix incomplete); (6) input.editProjectActions in a batch printed changed:false (see the gamedev report for the repro).
+  - Done when: each item has a test or is shown not reproducible with the dist install; skate ai update in ../crashbang brings in the three types.
+- [x] **CLI-37** `P2` Export op prints warning messages, not ExportNotice(...) objects
+  - Do: (AST-93 NEEDS CLI) ProjectLifecycleOps.kt:276 prints ExportNotice objects; print each notice's message from the assets strings with its args filled in, in CLI and MCP output.
+  - Done when: an op test asserts the EXE_UNSIGNED text appears in CLI/MCP export output.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -4446,6 +4541,28 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (QA-69 NEEDS SMP) docs/samples.md (Vehicle row) names FeatureShowcaseDrivingTest, which QA-69 deleted; point it to the vehicle-drive/brake/steer scenarios.
   - Done when: docs/samples.md names the scenarios; no doc names a deleted test class (grep).
   - Deps: QA-69
+- [x] **SMP-18** `P3` AI kit: list TerrainComponent.layers[].surface values (snow, ice, ...)
+  - Do: (CB-1 G3, ../crashbang docs/design.md e36a862 §4.3) the kit's component catalog shows layers[].surface but not its allowed values; list them (generated from the enum if possible: NEEDS CLI for the generator).
+  - Done when: the kit lists the surface values; AiKitSyncTest green.
+- [x] **SMP-19** `P3` Feature Showcase 'Local co-op' station: two cubes driven by two gamepads (INP-34)
+  - Do: per docs/design/INP-34.md §4: two cubes with InputStateComponent.player = 0 and 1, a sign 'needs two gamepads', and a two-player input timeline scenario driving both headless.
+  - Done when: the station is in the Feature Showcase; its scenario passes in skate test.
+  - Deps: INP-34
+- [x] **SMP-21** `P2` AI kit skate-physics: wheel surface friction and runner wheels for sleds (PHY-72)
+  - Do: (PHY-72 NEEDS SMP) add to the Vehicles section of skate-physics/SKILL.md (templates and docs/ai-kit copies): wheels on terrain take the surface's friction and rolling resistance (splat layer, snow cover, water; SurfaceTypes); Jolt's native car uses the terrain's fixed friction 0.6, Bullet (default) follows the surface; for a sled set "runner": true per wheel (radius 0.1, suspensionMinLength 0.05, suspensionMaxLength 0.2): runners never spin, ignore throttle and brakes, slide with the ground's friction (snow 0.12, ice 0.03), grip sideways with lateralFriction x ground friction; push or steer from a script with forces.
+  - Done when: kit text added; AiKitSyncTest green.
+  - Deps: PHY-72
+- [x] **SMP-22** `P2` AI kit: terrain recipe step types and stamp fields (REN-119)
+  - Do: (REN-119 NEEDS SMP, CB-2 report) document the terrain recipe step types and stamp fields in the kit's skate-scenes skill and catalog (generated where possible; NEEDS CLI for a generator).
+  - Done when: the kit lists every recipe step type and stamp field; AiKitSyncTest green.
+- [x] **SMP-23** `P2` AI kit skate-game-ui: UI navigation actions, UiElement show/hide/focus, initialFocus (GUI-43)
+  - Do: (GUI-43 NEEDS SMP) in templates/ai/skills/skate-game-ui/SKILL.md (and docs/ai-kit copy): (1) list ui.up/down/left/right (arrows, d-pad, left stick), ui.confirm (Enter, A), ui.cancel (Esc, B), ui.next/ui.prev (Tab/RB, LB), ui.pause (Esc, Start); (2) in 'Making UI react' and 'Menus' show getComponent(ScriptUiElement::class) ('UiElement' in Lua/TS) with visible = true/false on a panel and focus(), and say to tick UIElementComponent.initialFocus on a menu's first button so ui.confirm alone works; rerun AiKitSyncTest.
+  - Done when: kit text added; AiKitSyncTest green.
+  - Deps: GUI-43
+- [x] **SMP-27** `P2` Review GUI-44 template changes
+  - Do: review on agents/gameui at 15565a225 (do not merge it): ProjectTemplate.kt, ProjectCreator.kt, SkateGameTemplate.kt, FeatureShowcaseTemplate.kt, FeatureShowcase.kt, TemplateScreens.kt, docs/samples.md and the Showcase test lookups.
+  - Done when: review in the status line; fixes reported to the lead.
+  - Deps: GUI-44
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

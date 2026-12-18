@@ -169,4 +169,23 @@ class AssetRegistryTest {
         val id = reg.register(file("textures/b.png"))
         assertEquals(id, reg.idOf("textures/b.png"))
     }
+
+    /**
+     * `skate batch .` opens the project as `<cwd>/.`: the root's name starts with a dot but both walks still enter it.
+     */
+    @Test
+    fun AssetRegistry_RootSpelledDot_FindsFilesAndFolderAssets() {
+        file("textures/a.png")
+        val terrain = File(dir, "Assets/Data/Valley.skterrain").apply { mkdirs() }
+        File(terrain, "terrain.json").writeText("{}")
+        val plain = AssetRegistry(dir).also { it.scan() }
+        val texture = plain.idOf("textures/a.png")!!
+        val valley = plain.idOf("Assets/Data/Valley.skterrain")!!
+
+        val dotted = AssetRegistry(File(dir, ".")).also { it.scan() }
+
+        assertEquals("textures/a.png", dotted.resolve(texture.value))
+        assertEquals("Assets/Data/Valley.skterrain", dotted.resolve(valley.value))
+        assertNull(dotted.idOf("Assets/Data/Valley.skterrain/terrain.json"), "its inner files are not assets")
+    }
 }

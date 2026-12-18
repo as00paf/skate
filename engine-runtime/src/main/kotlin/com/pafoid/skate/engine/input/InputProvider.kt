@@ -93,6 +93,10 @@ class InputProvider(
 
     /** Joystick id of logical pad [pad] (0 = primary), or -1 when no such pad is connected. */
     fun joystickForPad(pad: Int = 0): Int = gamepadListener.joystickForPad(pad)
+
+    /** Local players' pads (one pad per player; keyboard and mouse belong to no player). */
+    val players: PlayerSlots get() = gamepadListener.players
+
     fun isJoystickPresent(jid: Int): Boolean = gamepadListener.isGamepadPresent(jid)
     fun getAxes(jid: Int): FloatArray? = gamepadListener.getAxes(jid)
     fun getAxis(jid: Int, axis: Int): Float = gamepadListener.getAxis(jid, axis)

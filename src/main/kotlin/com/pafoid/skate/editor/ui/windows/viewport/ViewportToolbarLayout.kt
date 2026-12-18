@@ -53,4 +53,19 @@ object ViewportToolbarLayout {
     }
 
     fun showsPause(mode: PlayMode): Boolean = mode == PlayMode.PLAYING
+
+    /** The button's stable name for UI scripts: `toolbar.play_pause`. */
+    fun probeKey(button: ToolbarButton): String = "toolbar." + button.name.lowercase()
+
+    /**
+     * What a button shows, for UI scripts' `expect`: Play/Pause what a press does (`play`, `pause`, `resume`), the
+     * gizmo space `world` or `local`, an on/off button ([on] not null) `on` or `off`; null for the others.
+     */
+    fun probeValue(button: ToolbarButton, mode: PlayMode, localSpace: Boolean, on: Boolean?): String? = when {
+        button == ToolbarButton.PLAY_PAUSE && showsPause(mode) -> "pause"
+        button == ToolbarButton.PLAY_PAUSE -> if (mode == PlayMode.PAUSED) "resume" else "play"
+        button == ToolbarButton.GIZMO_SPACE -> if (localSpace) "local" else "world"
+        on != null -> if (on) "on" else "off"
+        else -> null
+    }
 }

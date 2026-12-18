@@ -192,10 +192,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `action` | `fun action(name: String): Float` | Value of a named input action in [-1, 1]; 0 when unknown. |
 | `isActionDown` | `fun isActionDown(name: String): Boolean` | True while the named action is held. |
+| `isConnected` | `val isConnected: Boolean` | On a player(n) view: true while that player's gamepad is connected. ctx.input itself always is. |
 | `isKeyDown` | `fun isKeyDown(key: Int): Boolean` | True while the key (GLFW key code) is held. |
 | `isKeyPressed` | `fun isKeyPressed(key: Int): Boolean` | True on the frame the key was pressed. |
 | `isKeyReleased` | `fun isKeyReleased(key: Int): Boolean` | True on the frame the key was released. |
 | `isMouseButtonDown` | `fun isMouseButtonDown(button: Int): Boolean` | True while the mouse button is held. |
+| `player` | `fun player(index: Int): ScriptInput` | Local player n's input, 0-based (0 = first gamepad): same reads, from that player's gamepad only; keys and mouse always false. |
+| `playerCount` | `val playerCount: Int` | Local players whose gamepad is connected. |
 | `popContext` | `fun popContext(handle: Int): Boolean` | Pops a context pushed by this script; false when already popped. |
 | `pushContext` | `fun pushContext(context: String, priority: Int, blocking: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
 | `pushContext` | `fun pushContext(context: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
@@ -395,6 +398,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `entity` | `val entity: ScriptEntity` | The clicked button's entity (event ui.clicked). |
+
+## `ScriptUiElement`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `focus` | `fun focus(): Unit` | Gives this button, slider or list the focus at the next UI update that shows it. |
+| `focused` | `val focused: Boolean` | True while this button, slider or list has the keyboard/gamepad focus. |
+| `interactable` | `var interactable: Boolean` | When false, the element and its children ignore clicks and focus. |
+| `visible` | `var visible: Boolean` | Whether the element and its children are shown; on a canvas, the whole canvas. |
 
 ## `ScriptUiFocusChange`
 

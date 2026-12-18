@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.gizmos
 
+import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.utils.UNIT_X
 import com.pafoid.skate.engine.utils.UNIT_Z
 import com.pafoid.skate.engine.utils.WORLD_UP
@@ -27,6 +28,17 @@ object GizmoMath {
             viewportHeight * zoom * screenFraction
         } else {
             screenSpaceScale(distance, Math.toRadians((fovDegrees * zoom).toDouble()).toFloat(), screenFraction)
+        }
+
+    /**
+     * Gizmo world size for [camera] as its projection frames it (`CameraFov`): the vertical fov at its aspect for
+     * perspective, the visible height for orthographic.
+     */
+    fun gizmoSize(camera: CameraComponent, distance: Float, screenFraction: Float = 0.15f): Float =
+        if (camera.isOrthographic) {
+            2f * camera.orthoHalfHeight * screenFraction
+        } else {
+            screenSpaceScale(distance, camera.verticalFovRadians, screenFraction)
         }
 
     /** Copies of [axes] flipped so each points toward the viewer ([viewDir] runs from camera to gizmo). */

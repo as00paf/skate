@@ -13,7 +13,8 @@ enum class IkChainKind {
     LOOK,
     /** At most [IkChainDef.maxReach] metres. Solved before the other chains, so the limbs reach from where it lands. */
     HIPS,
-    /** The bones between start and end are filled in from the rig. */
+
+    /** The bones between start and end are filled in from the rig. Solved before LIMB chains: limbs reach from it. */
     CHAIN,
 }
 
@@ -41,7 +42,10 @@ data class IkChainDef(
     val alignRotation: Boolean = false,
     /** LOOK, degrees. */
     @Range(min = 0.0, max = 180.0, step = 1.0) val maxAngleDegrees: Float = 70f,
-    /** LOOK only. */
+    /**
+     * LOOK only: where the face points in the bind pose, in the character's space (+Z forward), so one axis fits every
+     * rig whatever the roll of its head bone.
+     */
     @Contextual val axis: Vector3f = Vector3f(0f, 0f, 1f),
     /** HIPS, metres. */
     @Range(min = 0.0, max = 2.0, step = 0.01) val maxReach: Float = 0.5f,

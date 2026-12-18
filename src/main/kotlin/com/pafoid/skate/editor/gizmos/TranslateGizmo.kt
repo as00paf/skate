@@ -44,9 +44,7 @@ class TranslateGizmo(
         val transforms = targets.mapNotNull { it.getComponent<Transform>() }
         if (transforms.isEmpty()) return
         val pivot = GizmoMath.pivot(transforms.map { it.worldMatrix.getTranslation(Vector3f()) })
-        val size = GizmoMath.gizmoSize(
-            camera.isOrthographic, cameraPosition.distance(pivot), camera.fov, camera.zoom, camera.viewportHeight,
-        )
+        val size = GizmoMath.gizmoSize(camera, cameraPosition.distance(pivot))
         val length = arrowLength * size
         val ray = inputProvider.screenToRay(camera)
 

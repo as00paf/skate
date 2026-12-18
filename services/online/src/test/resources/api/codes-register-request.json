@@ -1,0 +1,6 @@
+{
+  "port": 27015,
+  "protocol": 2,
+  "lanAddresses": ["192.168.1.20", "fd00::20"],
+  "code": "7KQ2MX"
+}

@@ -23,7 +23,7 @@ object ProjectSceneList {
 
     /** Where the editor writes the scene file of the scene [name]. */
     fun sceneFile(project: Project, name: String): File =
-        File(ProjectLayout.scenesDir(projectDir(project)), "$name.scene").absoluteFile
+        File(ProjectLayout.scenesDir(projectDir(project)), "$name.scene").absoluteFile.normalize()
 
     /**
      * [stored] as a file: absolute, or relative to [projectDir]. An absolute path outside the project that is not on

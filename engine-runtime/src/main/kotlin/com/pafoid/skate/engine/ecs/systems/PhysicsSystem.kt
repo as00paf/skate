@@ -308,7 +308,8 @@ class PhysicsSystem(
         vehicles.forEach { go ->
             val vehicle = go.getComponent<VehicleComponent>() ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
-            if (native) {
+            // Jolt's native vehicle has no runners: sleds run on the solver there too
+            if (native && !vehicle.hasRunners()) {
                 if (world.driveVehicle(go, vehicle)) driven += go
             } else {
                 vehicleSolver.step(vehicle, body, fixedDt)
@@ -318,9 +319,8 @@ class PhysicsSystem(
             nativeVehicles.filter { it !in driven }.forEach { world.removeVehicle(it) }
             nativeVehicles.clear()
             nativeVehicles += driven
-        } else {
-            vehicleSolver.endStep()
         }
+        vehicleSolver.endStep()
     }
 
     private fun readNativeVehicles() {

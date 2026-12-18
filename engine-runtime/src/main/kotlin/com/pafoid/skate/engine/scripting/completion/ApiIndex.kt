@@ -37,6 +37,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
@@ -81,7 +82,8 @@ private val API: List<KClass<*>> = listOf(
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
-    ScriptMaterial::class, ScriptUiText::class, ScriptAudioSource::class, ScriptCollision::class, ScriptContact::class,
+    ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptAudioSource::class,
+    ScriptCollision::class, ScriptContact::class,
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
 )
 
@@ -222,6 +224,10 @@ internal object Docs {
         "ScriptUiText.args" to "Values filling the key's format placeholders, in order.",
         "ScriptUiText.color" to "Text color, RGBA in [0, 1]; reads a copy, assign to change it.",
         "ScriptUiText.visible" to "Whether the UI element is shown.",
+        "ScriptUiElement.visible" to "Whether the element and its children are shown; on a canvas, the whole canvas.",
+        "ScriptUiElement.interactable" to "When false, the element and its children ignore clicks and focus.",
+        "ScriptUiElement.focused" to "True while this button, slider or list has the keyboard/gamepad focus.",
+        "ScriptUiElement.focus" to "Gives this button, slider or list the focus at the next UI update that shows it.",
         "ScriptAudioSource.volume" to "Playback volume, clamped to [0, 1].",
         "ScriptAudioSource.loops" to "True to restart the clip when it ends.",
         "ScriptAudioSource.isPlaying" to "True while the clip plays (false when stopped or paused).",
@@ -237,6 +243,11 @@ internal object Docs {
         "ScriptInput.wasActionPressed" to "True on the frame the named action was pressed.",
         "ScriptInput.pushContext" to "Pushes an input context: (id) with the project's priority and blocking, or (id, priority, \"none\"|\"consume\"|\"all\"); returns a handle. Popped when the script is destroyed or reloaded.",
         "ScriptInput.popContext" to "Pops a context pushed by this script; false when already popped.",
+        "ScriptInput.player" to "Local player n's input, 0-based (0 = first gamepad): same reads, from that player's " +
+            "gamepad only; keys and mouse always false.",
+        "ScriptInput.playerCount" to "Local players whose gamepad is connected.",
+        "ScriptInput.isConnected" to "On a player(n) view: true while that player's gamepad is connected. " +
+            "ctx.input itself always is.",
         "ScriptPhysics.gravity" to "World gravity vector.",
         "ScriptPhysics.raycast" to "Distance to the closest hit along from->to, or null.",
         "ScriptPhysics.raycastHit" to "Closest hit along from->to (entity, point, normal, distance), or null.",
