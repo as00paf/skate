@@ -107,17 +107,38 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `stop` | `fun stop(): Unit` | Stops playback and rewinds to the start. |
 | `volume` | `var volume: Float` | Playback volume, clamped to [0, 1]. |
 
+## `ScriptCollision`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `impulse` | `val impulse: Float` | Strength of the hit: closing speed times reduced mass; 0 for a resting touch. |
+| `normal` | `val normal: Vector3f` | World-space contact normal, pointing away from other. |
+| `other` | `val other: ScriptEntity` | The entity it hit. |
+| `point` | `val point: Vector3f` | World-space contact point. |
+| `self` | `val self: ScriptEntity` | The entity this report is for (event physics.collision, onCollisionEnter). |
+
+## `ScriptContact`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `other` | `val other: ScriptEntity` | The other entity. |
+| `self` | `val self: ScriptEntity` | The entity this report is for; for trigger events, the trigger. |
+
 ## `ScriptEntity`
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn. |
 | `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody"); null when absent. |
 | `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
 | `getComponent` | `fun <T : Any> getComponent(type: KClass<T>): T?` | Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it. |
 | `hasComponent` | `fun hasComponent(type: KClass<*>): Boolean` | True when the entity has the given component. |
 | `id` | `val id: Int` | Unique id of the entity. |
 | `name` | `var name: String` | Entity name (editable). |
+| `parent` | `val parent: ScriptEntity?` | The entity this one hangs under; null at the top of the scene. |
+| `setParent` | `fun setParent(parent: ScriptEntity?, keepWorldPosition: Boolean): Boolean` | Moves the entity under parent (null: the top of the scene), keeping its world position unless keepWorldPosition is false; false for a cycle or an entity outside the scene. |
 | `transform` | `val transform: ScriptTransform` | The entity's transform. |
+| `visible` | `var visible: Boolean` | False hides the entity and its children; it keeps running. |
 
 ## `ScriptEvents`
 
@@ -162,10 +183,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `action` | `fun action(name: String): Float` | Value of a named input action in [-1, 1]; 0 when unknown. |
 | `isActionDown` | `fun isActionDown(name: String): Boolean` | True while the named action is held. |
+| `isConnected` | `val isConnected: Boolean` | On a player(n) view: true while that player's gamepad is connected. ctx.input itself always is. |
 | `isKeyDown` | `fun isKeyDown(key: Int): Boolean` | True while the key (GLFW key code) is held. |
 | `isKeyPressed` | `fun isKeyPressed(key: Int): Boolean` | True on the frame the key was pressed. |
 | `isKeyReleased` | `fun isKeyReleased(key: Int): Boolean` | True on the frame the key was released. |
 | `isMouseButtonDown` | `fun isMouseButtonDown(button: Int): Boolean` | True while the mouse button is held. |
+| `player` | `fun player(index: Int): ScriptInput` | Local player n's input, 0-based (0 = first gamepad): same reads, from that player's gamepad only; keys and mouse always false. |
+| `playerCount` | `val playerCount: Int` | Local players whose gamepad is connected. |
 | `popContext` | `fun popContext(handle: Int): Boolean` | Pops a context pushed by this script; false when already popped. |
 | `pushContext` | `fun pushContext(context: String, priority: Int, blocking: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
 | `pushContext` | `fun pushContext(context: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
@@ -296,6 +320,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `load` | `fun load(sceneName: String): Boolean` | Switches to the open scene with that name once this frame is done; false when no open scene has it. |
 | `name` | `val name: String` | Name of the running scene. |
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
+| `spawn` | `fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity?` | Creates a prefab (project asset path, or engine id such as "crate") at a world position, under an optional parent; null (warned) when it cannot. |
+| `spawnPrimitive` | `fun spawnPrimitive(shape: String, position: Vector3f?, parent: ScriptEntity?, body: String): ScriptEntity?` | Creates a cube, sphere, cylinder or plane with a collider and a static, dynamic or no body; null (warned) for an unknown shape. |
 
 ## `ScriptSystemContext`
 

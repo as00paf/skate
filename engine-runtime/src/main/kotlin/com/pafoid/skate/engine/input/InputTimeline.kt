@@ -31,8 +31,11 @@ sealed class TimelineInput {
     data object Tap : TimelineInput()
 }
 
-/** One line of an input timeline: [action] is a project input action id, never a raw key. */
-data class TimelineEvent(val at: TimelineAt, val action: String, val input: TimelineInput)
+/**
+ * One line of an input timeline: [action] is a project input action id, never a raw key. [player] is the local
+ * player whose gamepad it stands for (0-based), or -1 for the single-player input.
+ */
+data class TimelineEvent(val at: TimelineAt, val action: String, val input: TimelineInput, val player: Int = -1)
 
 /** A timeline that cannot be read; [message] names the line (JSONL) or the event (JSON array) at fault. */
 class InputTimelineException(message: String) : IllegalArgumentException(message)
@@ -48,10 +51,12 @@ class InputTimelineException(message: String) : IllegalArgumentException(message
  * {"frame": 60, "action": "Jump",  "press": true}
  * {"frame": 64, "action": "Jump",  "press": false}
  * {"t": 2.5,    "action": "Pause", "tap": true}
+ * {"frame": 0,  "player": 1, "action": "Steer", "value": 1}
  * ```
  * Each object has `action`, exactly one of `frame` (integer >= 0) and `t` (seconds >= 0), and exactly one of `value`
  * (number), `press` (boolean) and `tap` (`true`). Blank lines are skipped; any other key is an error, so a typo is
- * not silently ignored.
+ * not silently ignored. An optional `player` (integer 0 until [MAX_LOCAL_PLAYERS]) drives that local player's input
+ * instead of the single-player input.
  */
 data class InputTimeline(val events: List<TimelineEvent>) {
 
@@ -73,10 +78,11 @@ data class InputTimeline(val events: List<TimelineEvent>) {
                 is TimelineInput.Press -> "\"press\": ${i.down}"
                 TimelineInput.Tap -> "\"tap\": true"
             }
-            return "{$at, \"action\": ${JsonPrimitive(e.action)}, $input}"
+            val player = if (e.player >= 0) "\"player\": ${e.player}, " else ""
+            return "{$at, $player\"action\": ${JsonPrimitive(e.action)}, $input}"
         }
 
-        private val KEYS = setOf("frame", "t", "action", "value", "press", "tap")
+        private val KEYS = setOf("frame", "t", "player", "action", "value", "press", "tap")
         private val json = Json
 
         /** Reads a JSONL timeline or a JSON array (text whose first non-blank character is `[`). */
@@ -137,7 +143,11 @@ data class InputTimeline(val events: List<TimelineEvent>) {
                     TimelineInput.Tap
                 }
             }
-            return TimelineEvent(at, action, input)
+            val player = primitive("player")?.let { p ->
+                p.takeUnless { it.isString }?.intOrNull?.takeIf { it in 0 until MAX_LOCAL_PLAYERS }
+                    ?: fail("'player' must be an integer from 0 to ${MAX_LOCAL_PLAYERS - 1}")
+            } ?: -1
+            return TimelineEvent(at, action, input, player)
         }
     }
 }

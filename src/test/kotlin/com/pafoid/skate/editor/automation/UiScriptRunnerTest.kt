@@ -121,13 +121,13 @@ class UiScriptRunnerTest {
     }
 
     @Test
-    fun Type_ClicksSelectsAllTypesAndPressesEnter() {
+    fun Type_DoubleClicksSelectsAllTypesAndPressesEnter() {
         val r = runner("""{"op":"type","path":"window.project_settings/btn.ok","text":"75"}""")
         r.runToEnd()
         val ctrl = GLFW.GLFW_KEY_LEFT_CONTROL
         assertEquals(
             listOf(
-                "move 120,210", "button 0 down", "button 0 up",
+                "move 120,210", "button 0 down", "button 0 up", "button 0 down", "button 0 up",
                 "key $ctrl down", "key ${GLFW.GLFW_KEY_A} down", "key ${GLFW.GLFW_KEY_A} up", "key $ctrl up",
                 "text 75", "key ${GLFW.GLFW_KEY_ENTER} down", "key ${GLFW.GLFW_KEY_ENTER} up",
             ),

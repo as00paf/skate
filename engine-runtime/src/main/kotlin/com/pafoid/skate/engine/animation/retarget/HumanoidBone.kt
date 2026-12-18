@@ -13,7 +13,7 @@ enum class HumanoidBone {
             "spine" to SPINE, "spine01" to SPINE,
             "spine1" to CHEST, "spine02" to CHEST, "chest" to CHEST,
             "spine2" to UPPER_CHEST, "spine03" to UPPER_CHEST, "upperchest" to UPPER_CHEST,
-            "neck" to NECK, "neck1" to NECK, "head" to HEAD,
+            "neck" to NECK, "neck1" to NECK, "neck01" to NECK, "head" to HEAD,
         )
         private val limb = mapOf(
             "shoulder" to "SHOULDER", "clavicle" to "SHOULDER",

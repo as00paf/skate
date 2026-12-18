@@ -18,6 +18,9 @@ data class Collision(
     val impulse: Float = 0f,
 ) : PhysicsEvent("physics.collision")
 
+/** Published once per object when it stops touching [other], after a [Collision]; not when either is removed. */
+data class CollisionEnded(val self: GameObject, val other: GameObject) : PhysicsEvent("physics.collision_ended")
+
 data class TriggerEntered(val trigger: GameObject, val other: GameObject) : PhysicsEvent("physics.trigger_entered")
 data class TriggerExited(val trigger: GameObject, val other: GameObject) : PhysicsEvent("physics.trigger_exited")
 

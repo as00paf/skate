@@ -1,10 +1,12 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.SceneSun
+import com.pafoid.skate.engine.ecs.components.CameraFov
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.utils.UNIT_Z
 import com.pafoid.skate.engine.utils.WORLD_UP
+import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -48,7 +50,8 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
             val aspectRatio =
                 if (camera.viewportHeight > 0) camera.viewportWidth.toFloat() / camera.viewportHeight else 16f / 9f
             tempProj.perspective(
-                Math.toRadians(camera.fov.toDouble()).toFloat() * camera.zoom,
+                CameraFov.verticalFov(camera.fov * camera.zoom, camera.fovAxis, aspectRatio, camera.referenceAspect)
+                    .toRadiansF(),
                 aspectRatio,
                 camera.nearPlane,
                 config.shadowDistance

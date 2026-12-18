@@ -103,4 +103,19 @@ class RaycastVehicleTest {
 
         assertEquals(0f, rig.velocity.z, 0.3f)
     }
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
+    fun vehicle_RunnerWheels_SlideWithoutDriving_OnEveryBackend(backend: PhysicsBackend) {
+        val rig = Rig(backend)
+        rig.vehicle.wheels.forEach { it.runner = true }
+        rig.step(120)
+        rig.vehicle.throttle = 1f
+
+        rig.step(60)
+
+        // Jolt's native vehicle has no runners: the solver runs them, so the wheel states fill and never spin
+        assertTrue(rig.vehicle.wheelStates.all { it.grounded && it.angularVelocity == 0f })
+        assertEquals(0f, rig.velocity.length(), 0.1f)
+    }
 }

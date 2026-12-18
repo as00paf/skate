@@ -76,7 +76,7 @@ class VegetationPass(
         val camera = cameraManager.camera
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
         viewProjection.set(camera.projection).mul(camera.view)
-        renderer.update(viewProjection, cameraPosition, Math.toRadians(camera.fov.toDouble()).toFloat(), clock())
+        renderer.update(viewProjection, cameraPosition, camera.verticalFovRadians, clock())
     }
 
     override fun execute(scene: Scene) {

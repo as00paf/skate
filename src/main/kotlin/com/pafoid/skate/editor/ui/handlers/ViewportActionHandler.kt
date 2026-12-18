@@ -239,7 +239,8 @@ class ViewportActionHandler(
     }
 
     private fun handleCreateCamera(scene: Scene) {
-        ComponentOps.add.runInEditor(session, ComponentOps.Add(ComponentOps.LiveOwner(scene), { CameraComponent() }))
+        val add = ComponentOps.Add(ComponentOps.LiveOwner(scene), { CameraComponent.editorDefault() })
+        ComponentOps.add.runInEditor(session, add)
         logger.logEditor("Created camera: ${CameraComponent::class.simpleName}")
     }
 

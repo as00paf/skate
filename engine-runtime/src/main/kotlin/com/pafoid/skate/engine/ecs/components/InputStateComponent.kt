@@ -55,6 +55,11 @@ class ActionValue {
 @Serializable
 data class InputStateComponent(
     var source: InputSource = InputSource.LOCAL,
+    /**
+     * With [InputSource.LOCAL]: -1 reads the single-player input (keyboard/mouse or the first pad); 0 and up reads only
+     * that local player's gamepad (0-based; one pad per player, the keyboard belongs to no player).
+     */
+    var player: Int = -1,
     /** Empty samples every defined action, project actions included. */
     var actionBindings: List<String> = emptyList(),
     /** Input context ids held while this object is enabled and the scene plays (project contexts use their priority). */

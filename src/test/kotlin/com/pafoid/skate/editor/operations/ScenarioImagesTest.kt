@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 import java.io.File
@@ -32,6 +33,9 @@ class ScenarioImagesTest {
     private class FakeHost : RenderHost {
         var colour = 0x406080
         var patch: Int? = null
+
+        /** A colour per view (CLI-30), else [colour]. */
+        val viewColours = HashMap<CaptureViewSpec, Int>()
         val requests = ArrayList<CaptureRequest>()
 
         override fun capture(request: CaptureRequest): CaptureOutcome {
@@ -39,6 +43,7 @@ class ScenarioImagesTest {
             val w = request.width
             val h = request.height
             val rgba = ByteArray(w * h * CapturedFrame.BYTES_PER_PIXEL)
+            val colour = viewColours[request.view] ?: colour
             for (y in 0 until h) for (x in 0 until w) {
                 val rgb = patch?.takeIf { x < 4 && y < 4 } ?: colour
                 val i = (y * w + x) * CapturedFrame.BYTES_PER_PIXEL
@@ -141,6 +146,49 @@ class ScenarioImagesTest {
         assertEquals("Scenarios/look.scenario.json", error.str("path"))
         assertTrue(error.str("message").startsWith("images[0]:"), error.str("message"))
         host.patch = null
+    }
+
+    @Test
+    fun NamedShots_OneCapturePerView_EachAgainstItsOwnBaseline() {
+        val file = File(projectDir, "Scenarios/areas.scenario.json")
+        val shots = """[2, {"name": "ramp", "view": [4, 3, 4], "lookAt": "Ramp", "fov": 50},
+            {"frame": 1, "name": "rails", "view": [-4, 2, 0], "lookAt": "Rails"}]"""
+        val ramp = CaptureViewSpec.LookAt(Vector3f(4f, 3f, 4f), "Ramp", 50f)
+        val rails = CaptureViewSpec.LookAt(Vector3f(-4f, 2f, 0f), "Rails", 60f)
+        listOf("Ramp", "Rails").forEach { name ->
+            val made = EntityOps.create.invoke(session, buildJsonObject {
+                put("scene", session.scenes.single().name)
+                put("name", name)
+            })
+            assertTrue(made is OpResult.Ok, "$made")
+        }
+        try {
+            file.writeText("""{"frames": 2, "expect": {"images": {"at": $shots, "width": 32, "height": 16}}}""")
+            val before = host.requests.size
+            val updated = run(update = true, scenarios = "Scenarios/areas.scenario.json")
+            assertFalse(updated.hasErrors, "${updated.data}")
+            val requests = host.requests.drop(before)
+            assertEquals(
+                setOf(CaptureViewSpec.Game to listOf(2), rails to listOf(1), ramp to listOf(2)),
+                requests.map { it.view to it.shots }.toSet(),
+                "one capture per view",
+            )
+            assertEquals(3, requests.map { it.outDir }.distinct().size, "each view in its own folder")
+            val baselines = File(projectDir, "Scenarios/areas.baselines")
+            assertEquals(setOf("frame-0002.png", "ramp.png", "rails.png"), baselines.list()!!.toSet())
+            assertEquals(setOf("images[2]", "images[ramp]", "images[rails]"), checks(updated).keys - "noErrors")
+
+            assertFalse(run(scenarios = "Scenarios/areas.scenario.json").hasErrors, "unchanged views match")
+
+            host.viewColours[ramp] = 0x20FF20
+            val changed = run(scenarios = "Scenarios/areas.scenario.json")
+            val byLabel = checks(changed).mapValues { it.value.str("status") } - "noErrors"
+            assertEquals(mapOf("images[2]" to "pass", "images[ramp]" to "fail", "images[rails]" to "pass"), byLabel)
+            assertTrue("diff-ramp.png" in checks(changed).getValue("images[ramp]").str("detail"))
+        } finally {
+            host.viewColours.clear()
+            file.delete()
+        }
     }
 
     @Test

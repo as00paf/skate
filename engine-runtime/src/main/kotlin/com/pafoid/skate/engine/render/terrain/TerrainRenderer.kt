@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.terrain
 
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainLayer
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -494,7 +495,7 @@ class TerrainRenderer(
         return sqrt(dx * dx + dy * dy + dz * dz)
     }
 
-    fun projectionScale(viewportHeight: Int, fovDegrees: Float) = ScreenErrorLod.projectionScale(viewportHeight.coerceAtLeast(1), fovDegrees)
+    fun projectionScale(camera: CameraComponent) = ScreenErrorLod.projectionScale(camera)
 
     private fun release(resident: Resident) {
         uploads.removeIf { it.resident === resident }

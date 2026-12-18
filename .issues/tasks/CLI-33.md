@@ -3,7 +3,7 @@ title: Operations for NET-22f: project.setOnlineSettings, skate online sync-boar
 status: todo
 priority: P1
 assignee: 
-deps: NET-24
+deps: NET-24, ECS-62
 note: 
 created: 2026-12-17
 updated: 2026-12-17
