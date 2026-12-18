@@ -223,6 +223,9 @@ class ScriptRuntime(
 
     private fun flushDestroyed() = pendingDestroy.flush()
 
+    /** The scripts' `ctx.leaderboards` calls not answered yet. */
+    val pendingOnline = PendingOnlineCalls()
+
     /** Destroys every script (play stopped); reverse creation order. */
     fun stop() {
         instances.values.reversed().forEach { destroy(it) }
@@ -233,6 +236,7 @@ class ScriptRuntime(
         entityCalls.clear()
         createEvents.clear()
         eventBus.clear()
+        pendingOnline.forget()
         accumulator = 0f
         time.elapsed = 0f
     }
@@ -467,7 +471,9 @@ class ScriptRuntime(
         val input = ScriptInputScope(services.input, services.inputContexts, "script:$path", services.projectContext).also { owner.input = it }
         lateinit var built: ScriptContext
         val leaderboards =
-            GameScriptLeaderboards(services.leaderboards, { block -> callback(owner, built, block) }, log::warn)
+            GameScriptLeaderboards(
+                services.leaderboards, { block -> callback(owner, built, block) }, log::warn, pendingOnline,
+            )
         built = ScriptContextImpl(
             entity = entity,
             scene = ScriptSceneImpl(

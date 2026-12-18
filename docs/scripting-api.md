@@ -403,6 +403,32 @@ export function onCreate(ctx: any) {
 }
 ```
 
+### Testing leaderboards in headless runs (SCR-55)
+
+`scene.run`, `skate run --scene` and `skate test` run the same `ctx.leaderboards` as Play, with three differences
+that make a run repeatable:
+
+- **Never the live service.** A headless run answers from a local board kept in the run's temporary folder: it starts
+  empty on every run and never touches the player's own identity or scores. Its answers have `online = false`.
+- **A test service on request.** Set `SKATE_ONLINE_URL` to a service you run yourself, and the run talks to it with
+  the project's game id and boards instead. A test double is a small HTTP server that speaks the `/v1` routes of
+  `docs/online-service.md` that the leaderboards use (`POST /v1/installs`, `PUT /v1/installs/me/name`,
+  `GET /v1/games/<game>/boards`, `POST .../boards/<board>/scores`, `GET .../boards/<board>/top` and `.../around`),
+  keeps everything in memory and can seed rival scores. Start it before the run and stop it after:
+
+  ```bash
+  python3 Tools/fake_online.py 8765 fake.log seed &
+  SKATE_ONLINE_URL=http://localhost:8765 skate test .
+  ```
+
+- **Answers on the next frame.** A headless run waits for the answers of the scripts' leaderboard calls before each
+  frame's scripts run (at most 10 s; the local board answers when the service is slower, as in the game). A callback
+  therefore runs the frame after its call, however fast the run goes, and a scenario can check its result at a fixed
+  frame. In Play and the exported game the answer comes when the service sends it.
+
+A game test logs the board it got (`ctx.log.info("PASS board " + page.entries.size)`) and the scenario checks that
+line, or checks the UI text the callback wrote (`Leaderboard: loading...` replaced by the rows).
+
 ## Online games (SCR-47)
 
 `ctx.net` is the game's online session (docs/design/NET-22.md §3). The host hosts, players join by code or by address
