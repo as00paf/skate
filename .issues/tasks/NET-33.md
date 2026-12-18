@@ -1,6 +1,6 @@
 id: NET-33
 title: JoinCodeService factory over Online for Engine.newNetSession (join codes without Steam)
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: SCR-47
