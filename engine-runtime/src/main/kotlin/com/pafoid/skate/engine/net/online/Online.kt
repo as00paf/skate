@@ -49,6 +49,15 @@ object Online {
         }
     }
 
+    /**
+     * The install token of the run's service identity, created on first use; null when the run keeps its scores
+     * locally or on Steam, or the service did not answer.
+     */
+    suspend fun installToken(): String? = (running() as? OnlineLeaderboards)?.installToken()
+
+    @Synchronized
+    private fun running(): RunLeaderboards? = current
+
     fun pump() {
         current?.pump()
     }

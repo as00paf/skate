@@ -3,6 +3,14 @@
 How players join a hosted game with a 6-character code from the Skate online service, and what the host's network
 needs. Design: `docs/design/NET-22.md` §7. Steam builds use Steam lobby codes instead and need none of this.
 
+## Setting it up
+
+Fill the project's Online settings (Project Settings > Online, or `"online"` in `project.json`): the service's URL
+(`serviceUrl`) and the game's id on it (`gameId`). Each run's `ctx.net` then uses the service for codes; without them,
+`host({visibility: "code"})` hosts without a code (a log line says so) and players join by address.
+The first time a game hosts by code it registers its install with the service (the same online identity as the
+leaderboards), so hosting needs the service to answer once; joining by code needs no identity.
+
 ## How it works
 
 1. The host starts hosting by code. The game listens on its UDP port (Project Settings > Network > Port, 27015 by
@@ -69,4 +77,7 @@ and players on a build without Steam cannot join each other's codes.
 - `joinCandidates`: LAN addresses first only when the joiner's public address equals the host's; otherwise the public
   address alone (a private address from another network could reach an unrelated machine).
 - `LanAddresses.local()`: the host's LAN addresses sent with the code.
+- `OnlineJoinCodes.create()` (NET-33): the `JoinCodeService` of the project's Online settings, null without a service.
+  `Engine.newNetSession` passes it to every run's session. Hosting authenticates with `Online.installToken()`, the run's
+  service identity (none when the run keeps its scores on Steam, where Steam lobbies carry the code instead).
 - Wire bodies: golden fixtures in `services/online/src/test/resources/api/codes-*.json`, shared with the service.
