@@ -2,6 +2,8 @@ package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.net.session.NetSession
+import com.pafoid.skate.engine.net.session.NetWorld
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
 import com.pafoid.skate.engine.platform.Platform
 import com.pafoid.skate.engine.platform.PlatformRuntime
@@ -22,6 +24,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.io.File
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class GameStartupTest {
 
@@ -108,6 +112,27 @@ class GameStartupTest {
             assertEquals(listOf(project.steam), created)
             assertEquals(services, (systems.single() as PlatformSystem).services)
             assertEquals(services, Platform.services)
+        } finally {
+            runtime.shutdown()
+            Platform.services = NoOpPlatformServices()
+        }
+    }
+
+    @Test
+    fun startPlatform_FromASteamInvite_JoinsTheLobbyOnceTheSessionStarted() {
+        val logs = mutableListOf<String>()
+        val systems = mutableListOf<System>()
+        val runtime = PlatformRuntime(
+            { systems += it }, { systems -= it },
+            net = { services -> NetSession(services, NetWorld(loadScene = { true }), log = { logs += it }) },
+        ) { NoOpPlatformServices("fake") }
+        try {
+            GameStartup.startPlatform(project, runtime, listOf("+connect_lobby", "109775240950000001"))
+            assertTrue(logs.any { it.startsWith("joinLobby refused") }, "the no-op platform has no lobbies: $logs")
+            logs.clear()
+            runtime.stop()
+            GameStartup.startPlatform(project, runtime, listOf("--other"))
+            assertEquals(emptyList<String>(), logs, "no invite, no join")
         } finally {
             runtime.shutdown()
             Platform.services = NoOpPlatformServices()

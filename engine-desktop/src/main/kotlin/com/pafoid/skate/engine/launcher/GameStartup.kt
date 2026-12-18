@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
+import com.pafoid.skate.engine.platform.Platform
+import com.pafoid.skate.engine.platform.PlatformLaunch
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.PlatformServices
 import com.pafoid.skate.engine.project.Project
@@ -28,8 +30,15 @@ object GameStartup {
         options.register(option)
     }
 
-    /** The engine shuts them down when the window closes. */
-    fun startPlatform(project: Project, runtime: PlatformRuntime): PlatformServices = runtime.start(project.steam)
+    /**
+     * The engine shuts them down when the window closes. A launch from a Steam invite (`+connect_lobby <id>` in
+     * [args]) joins that lobby once the session started.
+     */
+    fun startPlatform(project: Project, runtime: PlatformRuntime, args: List<String> = emptyList()): PlatformServices {
+        val services = runtime.start(project.steam)
+        PlatformLaunch.connectLobby(args)?.let { lobby -> Platform.session?.games?.joinLobby(lobby) }
+        return services
+    }
 
     /** An empty project value clears the override, so the graphics quality's tier value applies. */
     fun applyLod(project: Project?) {

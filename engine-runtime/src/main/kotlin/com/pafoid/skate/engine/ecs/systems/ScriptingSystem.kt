@@ -21,6 +21,8 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptModule
 import com.pafoid.skate.engine.scripting.runtime.GameplayEventBindings
+import com.pafoid.skate.engine.scripting.runtime.NetFieldSync
+import com.pafoid.skate.engine.scripting.runtime.NetScriptEvents
 import com.pafoid.skate.engine.scripting.runtime.PhysicsEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
@@ -83,6 +85,7 @@ class ScriptingSystem(
         ScriptGameControls(
             game.masterVolume, game.setMasterVolume, game.language, game.setLanguage,
             quit = game.quit?.let { quit -> { pendingQuit = quit } },
+            pause = game.pause,
         )
     }
 
@@ -126,6 +129,8 @@ class ScriptingSystem(
             game = gameControls,
             saveData = services.saveData,
             spawner = services.spawner,
+            leaderboards = services.leaderboards,
+            net = services.net,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
@@ -146,6 +151,20 @@ class ScriptingSystem(
             runtime.recompile { path -> hosts.hostFor(path)?.language == ScriptLanguage.KOTLIN }
         }
 
+    /** The run's online session ([ScriptServices.net]): its events reach the scripts, replicated fields go out. */
+    private val netEvents = NetScriptEvents(services.net, { scene.isRunning }) { name, data ->
+        runtime.postScriptEvent(name, data)
+    }
+    private val fieldSync = NetFieldSync(services.net, { scene }) {
+        logger?.log(it, LoggerService.LogLevel.WARN, source = "engine")
+    }
+
+    /**
+     * Loads a scene by name as `ctx.scene.load` does (after this frame): an open scene, or one of the exported game's
+     * pack. False when there is no such scene. The online session loads the host's scenes through it.
+     */
+    val requestScene: (name: String) -> Boolean = { name -> switcher.request(name) }
+
     /** True while Play waits for scripts to compile; the editor shows "Compiling scripts…". */
     val isCompiling: Boolean get() = runtime.isCompiling
 
@@ -159,7 +178,8 @@ class ScriptingSystem(
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
-        eventSystem?.subscribe<UiTextSubmitted> { uiTextSubmitted(it.input, it.text) }
+        // `ui.text_submitted` reaches the scripts before their next update; ignored outside Play.
+        eventSystem?.subscribe<UiTextSubmitted> { if (scene.isRunning) runtime.postUiTextSubmit(it.input, it.text) }
         saveData.onLoaded(saveLoaded)
     }
 
@@ -171,11 +191,6 @@ class ScriptingSystem(
     /** Sends `ui.focus_changed` ([from] lost focus, [to] has it; null for none) before the scripts' next update; ignored outside Play. */
     fun uiFocusChanged(from: GameObject?, to: GameObject?) {
         if (scene.isRunning) runtime.postUiFocus(from, to)
-    }
-
-    /** Sends `ui.text_submitted` for [input] holding [text] before the scripts' next update; ignored outside Play. */
-    fun uiTextSubmitted(input: GameObject, text: String) {
-        if (scene.isRunning) runtime.postUiTextSubmit(input, text)
     }
 
     override fun init(scene: Scene) {
@@ -195,38 +210,58 @@ class ScriptingSystem(
 
     fun hostFor(path: String): ScriptHost? = hosts.hostFor(path)
 
+    /**
+     * While the game is paused (`ctx.game.paused`, the pause menu) scripts get their events but no updates, so a
+     * script's own pause screen can resume on `game.pause_requested` or a button click.
+     */
+    override val runsWhilePaused: Boolean get() = true
+
     override fun update(dt: Float) {
+        if (scene.isPaused) {
+            // Only the queued events reach the scripts, then what their handlers asked (switch, restart, quit).
+            if (scene.isRunning) {
+                runtime.sendEvents()
+                applyRequests()
+            }
+            return
+        }
         nativeScripts.forEach { go ->
             go.getComponent<NativeScriptComponent>()?.update(dt)
         }
 
         // Source scripts only run in play mode; leaving play mode destroys them.
         if (scene.isRunning) {
+            netEvents.listen()
+            fieldSync.step()
             val components = mutableListOf<ScriptComponent>()
             sourceScripts.forEach { go -> go.getComponent<ScriptComponent>()?.let { components.add(it) } }
             runtime.update(components, dt)
             wasRunning = true
-            // Switching reinitializes every system (including this one), so it must not happen mid-update.
-            pendingScene?.let { target ->
-                pendingScene = null
-                sceneManager?.switchScene(target)
-            }
-            pendingLoad?.let { name ->
-                pendingLoad = null
-                openFromSource(name)
-            }
-            // Once per frame however many scripts asked; the restart itself runs once the frame is done.
-            pendingRestart?.let { restart ->
-                pendingRestart = null
-                restart()
-            }
-            pendingQuit?.let { quit ->
-                pendingQuit = null
-                quit()
-            }
+            applyRequests()
         } else if (wasRunning) {
             runtime.stop()
             wasRunning = false
+        }
+    }
+
+    private fun applyRequests() {
+        // Switching reinitializes every system (including this one), so it must not happen mid-update.
+        pendingScene?.let { target ->
+            pendingScene = null
+            sceneManager?.switchScene(target)
+        }
+        pendingLoad?.let { name ->
+            pendingLoad = null
+            openFromSource(name)
+        }
+        // Once per frame however many scripts asked; the restart itself runs once the frame is done.
+        pendingRestart?.let { restart ->
+            pendingRestart = null
+            restart()
+        }
+        pendingQuit?.let { quit ->
+            pendingQuit = null
+            quit()
         }
     }
 

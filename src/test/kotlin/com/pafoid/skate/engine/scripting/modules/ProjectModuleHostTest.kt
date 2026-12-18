@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.modules.HookLedger
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import kotlinx.serialization.json.JsonObject
@@ -90,6 +91,35 @@ object MyGame : GameModule {
         hooks.system(Second())
     }
 }
+"""
+
+// One install per engine: each engine gets its own system, and a Ping published on an engine reaches that
+// engine's handler.
+private const val PING_GAME = """package game
+
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.events.Event
+import com.pafoid.skate.engine.modules.EngineHooks
+import com.pafoid.skate.engine.modules.GameHooks
+import com.pafoid.skate.engine.modules.GameModule
+import com.pafoid.skate.engine.modules.component
+
+class Ping(val seen: MutableList<Any>) : Event("ping")
+
+object MyGame : GameModule {
+    override fun register(hooks: GameHooks) = hooks.component { Spinner() }
+    override fun install(engine: Engine, hooks: EngineHooks) {
+        hooks.system(SpinnerSystem())
+        hooks.on(Ping::class) { it.seen += engine }
+    }
+}
+"""
+
+private const val SPINNER_SYSTEM = """package game
+
+import com.pafoid.skate.engine.ecs.systems.System
+
+class SpinnerSystem : System()
 """
 
 class ProjectModuleHostTest {
@@ -334,5 +364,110 @@ class ProjectModuleHostTest {
         assertEquals("game.Spinner", missing.typeName)
         assertEquals(7f, (missing.rawJson["degreesPerSecond"] as JsonPrimitive).content.toFloat())
         assertNull(host.entry)
+    }
+    private fun writePingModule() {
+        write("Code/Spinner.kt", SPINNER)
+        write("Code/SpinnerSystem.kt", SPINNER_SYSTEM)
+        write("Code/Game.kt", PING_GAME)
+    }
+
+    /** Publishes a game.Ping on [engine]; returns the engines whose handler saw it. */
+    private fun ping(engine: Engine): List<Any> {
+        val seen = mutableListOf<Any>()
+        val type = host.classLoader!!.loadClass("game.Ping")
+        engine.eventSystem.publish(type.getConstructor(MutableList::class.java).newInstance(seen) as Event)
+        return seen
+    }
+
+    @Test
+    fun JoinPlay_InstallsTheModuleOnEveryEngine_EachHookFiresOnItsOwnEngine() {
+        writePingModule()
+        loaded(emptyList())
+        val server = Engine()
+        val clients = listOf(Engine(), Engine())
+
+        host.startPlay(server)
+        clients.forEach(host::joinPlay)
+
+        assertEquals(listOf(server) + clients, host.playEngines)
+        (listOf(server) + clients).forEach { engine ->
+            assertEquals(1, engine.systemManager.systems.count { it.javaClass.name == "game.SpinnerSystem" })
+            assertEquals(listOf<Any>(engine), ping(engine))
+        }
+        val owner = "${project.name}/Code (Play"
+        assertEquals(setOf("$owner)", "$owner 1)", "$owner 2)"), ledger.owners.filter { it.startsWith(owner) }.toSet())
+        assertTrue(errors.isEmpty(), "$errors")
+    }
+
+    @Test
+    fun StopPlayOfOneEngine_ReleasesOnlyThatEngine() {
+        writePingModule()
+        loaded(emptyList())
+        val server = Engine()
+        val client = Engine()
+        host.startPlay(server)
+        host.joinPlay(client)
+
+        host.stopPlay(client)
+
+        assertTrue(client.systemManager.systems.none { it.javaClass.name == "game.SpinnerSystem" })
+        assertTrue(ping(client).isEmpty())
+        assertEquals(listOf<Any>(server), ping(server))
+        assertTrue(host.isPlaying)
+
+        host.stopPlay(server)
+        assertFalse(host.isPlaying)
+        assertTrue(server.systemManager.systems.none { it.javaClass.name == "game.SpinnerSystem" })
+    }
+
+    @Test
+    fun StopPlay_ReleasesEveryEngine_AndStartPlayReplacesJoinedEngines() {
+        writePingModule()
+        loaded(emptyList())
+        val server = Engine()
+        val client = Engine()
+        host.startPlay(server)
+        host.joinPlay(client)
+        host.joinPlay(client)
+
+        host.startPlay(Engine())
+        assertTrue(ping(client).isEmpty() && ping(server).isEmpty())
+        assertEquals(1, host.playEngines.size)
+
+        host.stopPlay()
+        assertFalse(host.isPlaying)
+        assertTrue(ledger.owners.none { it.contains("(Play") }, "${ledger.owners}")
+    }
+
+    @Test
+    fun JoinPlay_WithoutPlay_StartsOne() {
+        writePingModule()
+        loaded(emptyList())
+        val engine = Engine()
+
+        host.joinPlay(engine)
+
+        assertEquals(listOf(engine), host.playEngines)
+        assertEquals(listOf<Any>(engine), ping(engine))
+    }
+
+    @Test
+    fun ReloadInPlay_InstallsTheNewModuleOnEveryEngine() {
+        writePingModule()
+        loaded(emptyList())
+        val engines = listOf(Engine(), Engine(), Engine())
+        host.startPlay(engines[0])
+        engines.drop(1).forEach(host::joinPlay)
+        val oldLoader = host.classLoader!!
+
+        write("Code/Spinner.kt", SPINNER_V2)
+        loaded(emptyList())
+
+        engines.forEach { engine ->
+            val systems = engine.systemManager.systems.filter { it.javaClass.name == "game.SpinnerSystem" }
+            assertEquals(1, systems.size)
+            assertNotSame(oldLoader, systems.single().javaClass.classLoader)
+            assertEquals(listOf<Any>(engine), ping(engine))
+        }
     }
 }

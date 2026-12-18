@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
+import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
@@ -232,6 +233,8 @@ internal object LuaContextWrapper {
         ctx.set("reloadCount", LuaValue.valueOf(c.reloadCount))
         ctx.set("saves", savesTable(c.saves))
         ctx.set("game", gameTable(c.game))
+        ctx.set("leaderboards", LuaLeaderboards.table(c.leaderboards))
+        ctx.set("net", luaNet.table(c.net))
         return ctx
     }
 
@@ -259,7 +262,10 @@ internal object LuaContextWrapper {
     fun value(v: Any?): LuaValue = toLua(v)
 
     fun hooks(h: ScriptHooks, guard: (() -> Unit) -> Unit): LuaTable = LuaTable().apply {
-        fn("component") { a -> bool(h.component(a.checkjstring(1), fields(a.checktable(2)))) }
+        fn("component") { a ->
+            val replicated = if (a.arg(3).istable()) strings(a.checktable(3)) else emptyList()
+            bool(h.component(a.checkjstring(1), fields(a.checktable(2)), replicated))
+        }
         fn("system") { a ->
             val name = a.checkjstring(1)
             val requires = strings(a.checktable(2))
@@ -416,13 +422,16 @@ internal object LuaContextWrapper {
 
     /**
      * An entity's Lua table; keeps the entity so `scene.destroy` can take the table back. Lua sees a plain table whose
-     * `active`, `visible` (read and write) and `parent` (read) are live.
+     * `active`, `visible` (read and write), `parent` and `children` (read, a 1-based list) are live.
      */
     private class EntityTable(val entity: ScriptEntity) : LuaTable() {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "active" -> LuaBoolean.valueOf(entity.active)
             "visible" -> LuaBoolean.valueOf(entity.visible)
             "parent" -> entity.parent?.let { LuaContextWrapper.entity(it) } ?: LuaValue.NIL
+            "children" -> LuaTable().apply {
+                entity.children.forEachIndexed { i, child -> set(i + 1, LuaContextWrapper.entity(child)) }
+            }
             else -> super.get(key)
         }
 
@@ -434,6 +443,15 @@ internal object LuaContextWrapper {
             }
         }
     }
+
+    /** `ctx.net`: entities, inputs, vectors and payloads as everywhere else in the Lua API. */
+    private val luaNet = LuaNet(
+        entity = { entity(it) },
+        unwrap = { (it as? EntityTable)?.entity },
+        input = { inputTable(it) },
+        vector = ::optVector,
+        value = ::toLua,
+    )
 
     /** Ragdoll, particle emitter, follow camera and mount rider tables. */
     private val gameplayFacades = LuaGameplayFacades({ entity(it) }, { (it as? EntityTable)?.entity })
@@ -466,7 +484,25 @@ internal object LuaContextWrapper {
         is ScriptUiText -> uiText(comp)
         is ScriptUiElement -> uiElement(comp)
         is ScriptUiTextInput -> uiTextInput(comp)
+        is ScriptUiButton -> uiButton(comp)
         else -> gameplayFacades.wrap(comp) ?: LuaValue.NIL
+    }
+
+    /** `labelKey` and `labelArgs` (a 1-based list of strings, `@key` args localized) read and write the label. */
+    private fun uiButton(b: ScriptUiButton): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "labelKey" -> LuaValue.valueOf(b.labelKey)
+            "labelArgs" -> list(b.labelArgs.map { LuaValue.valueOf(it) })
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "labelKey" -> b.labelKey = value.checkjstring()
+                "labelArgs" -> b.labelArgs = (1..value.checktable().length()).map { value.get(it).tojstring() }
+                else -> super.set(key, value)
+            }
+        }
     }
 
     /** `text` reads and writes what the player typed; `maxLength` and `keyboardOpen` read. */
@@ -701,6 +737,8 @@ internal object LuaContextWrapper {
             "mass" -> num(b.mass.toDouble())
             "linearVelocity" -> vectorProxy(b.linearVelocity) { b.linearVelocity = it }
             "angularVelocity" -> vectorProxy(b.angularVelocity) { b.angularVelocity = it }
+            "gravityScale" -> num(b.gravityScale.toDouble())
+            "useCCD" -> LuaBoolean.valueOf(b.useCCD)
             else -> super.get(key)
         }
 
@@ -709,12 +747,14 @@ internal object LuaContextWrapper {
                 "mass" -> b.mass = value.checkdouble().toFloat()
                 "linearVelocity" -> b.linearVelocity = toVector(value)
                 "angularVelocity" -> b.angularVelocity = toVector(value)
+                "gravityScale" -> b.gravityScale = value.checkdouble().toFloat()
+                "useCCD" -> b.useCCD = value.checkboolean()
                 else -> super.set(key, value)
             }
         }
     }
 
-    /** `ctx.game`: `masterVolume` reads and writes the volume, `language` reads the language. */
+    /** `ctx.game`: `masterVolume` and `paused` read and write the volume and the pause; `language` is read-only. */
     private fun gameTable(g: ScriptGame): LuaTable = object : LuaTable() {
         init {
             fn("setLanguage") { a -> bool(g.setLanguage(a.checkjstring(1))) }
@@ -724,12 +764,14 @@ internal object LuaContextWrapper {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "masterVolume" -> num(g.masterVolume.toDouble())
             "language" -> LuaValue.valueOf(g.language)
+            "paused" -> bool(g.paused)
             else -> super.get(key)
         }
 
         override fun set(key: LuaValue, value: LuaValue) {
             when (key.tojstring()) {
                 "masterVolume" -> g.masterVolume = value.checkdouble().toFloat()
+                "paused" -> g.paused = value.checkboolean()
                 else -> super.set(key, value)
             }
         }

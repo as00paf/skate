@@ -14,9 +14,10 @@ The runtime pause is the pause menu's freeze while the scene stays in Play. It i
 |---|---|
 | `InputSystem` (reads actions; does not feed `InputStateComponent`) | `PhysicsSystem` (no fixed steps, no time accumulated, no catch-up on resume) and `PhysicsFrameSystem` |
 | `UiInputSystem`, UI layout, `PauseMenuSystem` | `AnimationSystem`, `RagdollSystem`, `ParticleSystem` |
-| `AudioSystem` (holds playing voices, resumes only those) | `ScriptingSystem`, `GameObject.update` (component updates) |
+| `AudioSystem` (holds playing voices, resumes only those) | `GameObject.update` (component updates) |
 | `CameraManager`, `TransformSystem` (derived state) | `CameraControlSystem` (free-fly and focus glide), `MountFollowSystem` |
 | `FollowCameraSystem`, `CameraCycleSystem` (ECS-21: apply camera settings edited while paused; otherwise hold still and never switch) | |
+| `ScriptingSystem`: event handlers and the scene/restart/quit they ask only (SCR-49: a script's pause screen resumes on `game.pause_requested` or a click); `onUpdate`, `onFixedUpdate`, script time and native scripts stay frozen | |
 | `PlatformSystem` (platform callbacks) | `DayNightCycleSystem`, `GameObjectManager` (dead-object pruning), gameplay systems, NET systems |
 | All `RENDER`-phase systems | |
 
