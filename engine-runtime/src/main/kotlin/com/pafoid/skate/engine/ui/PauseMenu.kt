@@ -200,7 +200,8 @@ class PauseMenuSystem(
     /** Also finds the rows a project hides, which are out of the tree. A row the game deleted is null. */
     private fun row(name: String): GameObject? {
         val root = binding.root ?: return null
-        return PauseMenu.find(root, name) ?: rows?.base?.firstNotNullOfOrNull { if (it.name == name) it else PauseMenu.find(it, name) }
+        return PauseMenu.find(root, name)
+            ?: rows?.base?.firstNotNullOfOrNull { if (it.name == name) it else PauseMenu.find(it, name) }
     }
 
     private var modalInput: ContextHandle? = null
@@ -304,11 +305,12 @@ class PauseMenuSystem(
         }
         val shown = options.shown(hidden).filter { it.id in shownInScene }
         val next = BuiltRows(options.revision, hidden, hiddenEntries, shown.map { it.id })
-        if (next == built) return false
-        val authored = rows?.takeIf { it.panel != null } ?: return false
-        built = next
-        rebuildRows(authored, shown, hiddenEntries)
-        return true
+        val authored = rows?.takeIf { it.panel != null && next != built }
+        authored?.let {
+            built = next
+            rebuildRows(it, shown, hiddenEntries)
+        }
+        return authored != null
     }
 
     private fun rebuildRows(authored: Rows, shown: List<GameOption>, hiddenEntries: Set<String>) {

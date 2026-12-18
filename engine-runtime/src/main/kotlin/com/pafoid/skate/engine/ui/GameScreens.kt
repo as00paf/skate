@@ -48,13 +48,13 @@ class UiScreenBinding(private val markers: ComponentQuery, private val stock: ()
         root = next
     }
 
-    private fun find(): GameObject? {
-        val marker = markers.entities.firstOrNull() ?: return null
-        if (marker.getComponent<UICanvasComponent>() != null) return marker
-        marker.children.firstOrNull { it.getComponent<UICanvasComponent>() != null }?.let { return it }
-        return stock().also {
-            it.isRuntimeOnly = true
-            marker.addChild(it)
+    private fun find(): GameObject? = markers.entities.firstOrNull()?.let { marker ->
+        when {
+            marker.getComponent<UICanvasComponent>() != null -> marker
+            else -> marker.children.firstOrNull { it.getComponent<UICanvasComponent>() != null } ?: stock().also {
+                it.isRuntimeOnly = true
+                marker.addChild(it)
+            }
         }
     }
 }

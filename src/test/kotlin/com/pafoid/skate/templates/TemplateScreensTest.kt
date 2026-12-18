@@ -28,8 +28,9 @@ class TemplateScreensTest {
 
     private fun scenesOf(templateId: String): List<Scene> {
         val name = "P_${templateId.replace('-', '_')}"
+        val settings = NewProjectSettings(templateId, copyEngineDefaults = false, versionControl = false)
         ProjectCreator(Serializer(), author = { VcsAuthor("Test", "test@example.com") })
-            .create(name, dir, NewProjectSettings(templateId, copyEngineDefaults = false, versionControl = false), prefabs).getOrThrow()
+            .create(name, dir, settings, prefabs).getOrThrow()
         val projectDir = File(dir, name)
         val serializer = Serializer(AssetPaths().apply { projectRoot = projectDir })
         return TemplateRegistry.require(templateId).sceneNames.map { scene ->
@@ -37,6 +38,8 @@ class TemplateScreensTest {
             assertNotNull(serializer.decodeFile<Scene?>(FileKind.SCENE, text), "$templateId/$scene")
         }
     }
+
+    private fun held(scene: Scene) = screens.filter { TemplateScreens.holds(scene, it) }.toSet()
 
     private fun expected(templateId: String): Set<UiKind> = when (templateId) {
         SkateGameTemplate.ID -> setOf(UiKind.PAUSE_MENU, UiKind.INVENTORY_SCREEN)
@@ -48,7 +51,7 @@ class TemplateScreensTest {
     fun everyTemplateScene_HoldsExactlyTheScreensItsGameUses() {
         TemplateRegistry.ids().forEach { id ->
             scenesOf(id).forEach { scene ->
-                assertEquals(expected(id), screens.filter { TemplateScreens.holds(scene, it) }.toSet(), "${id}/${scene.name}")
+                assertEquals(expected(id), held(scene), "$id/${scene.name}")
             }
         }
     }
@@ -59,6 +62,6 @@ class TemplateScreensTest {
         TemplateScreens.addTo(scene, setOf(UiKind.PAUSE_MENU))
         TemplateScreens.addTo(scene, setOf(UiKind.PAUSE_MENU, UiKind.CONTAINER_SCREEN))
         assertEquals(2, scene.children.size)
-        assertEquals(setOf(UiKind.PAUSE_MENU, UiKind.CONTAINER_SCREEN), screens.filter { TemplateScreens.holds(scene, it) }.toSet())
+        assertEquals(setOf(UiKind.PAUSE_MENU, UiKind.CONTAINER_SCREEN), held(scene))
     }
 }

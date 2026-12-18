@@ -529,9 +529,10 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 setFrozen = ::setPaused,
                 inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
                 nameOf = { gameStrings.getString(it) },
+            ).also { screen ->
                 // Only a game with an inventory screen gets its open action.
-                defineAction = { actionMap?.let(InventoryScreen::bindDefaults) },
-            ),
+                screen.defineAction = { actionMap?.let(InventoryScreen::bindDefaults) }
+            },
             ContainerScreenSystem(
                 eventSystem, items,
                 inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },

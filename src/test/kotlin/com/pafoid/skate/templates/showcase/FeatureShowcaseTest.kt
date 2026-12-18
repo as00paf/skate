@@ -76,6 +76,10 @@ class FeatureShowcaseTest {
         return scene.children.flatMap { walk(it) }
     }
 
+    /** The showcase's own overlay canvas: not the map's, not a game screen. */
+    private fun overlay() =
+        withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS && !UiFactory.isScreen(it) }
+
     private inline fun <reified T : com.pafoid.skate.engine.ecs.components.Component> withComponent() =
         all().filter { o -> o.components.any { it is T } }
 
@@ -434,7 +438,7 @@ class FeatureShowcaseTest {
 
     @Test
     fun `UI overlay has a focus button per area plus overview, a slider and formatted text`() {
-        val canvas = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS && !UiFactory.isScreen(it) }
+        val canvas = overlay()
         val buttons = canvas.getAllChildren().filter { it.getComponent<UIButtonComponent>() != null }.map { it.name }
         val expected = listOf(FeatureShowcase.OVERVIEW) + FeatureShowcase.AREAS.map { it.key }
         assertTrue(buttons.containsAll(expected.map { FeatureShowcase.focusButtonName(it) }), buttons.toString())
@@ -445,7 +449,7 @@ class FeatureShowcaseTest {
 
     @Test
     fun `UI overlay is grouped by screen region, with the legend items under the legend panel`() {
-        val canvas = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS && !UiFactory.isScreen(it) }
+        val canvas = overlay()
         assertEquals(
             listOf(FeatureShowcase.HEADER, FeatureShowcase.LEGEND_PANEL, FeatureShowcase.TOOLBAR, FeatureShowcase.WIDGET_PANEL, FeatureShowcase.MAP_CORNER, FeatureShowcase.HUD_GROUP),
             canvas.children.map { it.name },
@@ -469,7 +473,7 @@ class FeatureShowcaseTest {
     /** Grouping only re-parents the items: on screen they stay where the flat overlay put them. */
     @Test
     fun `grouped UI items keep their screen positions`() {
-        val canvas = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS && !UiFactory.isScreen(it) }
+        val canvas = overlay()
         val (w, h) = 1920f to 1080f
         val rects = UiLayout.resolve(UiTree.spec(canvas), w, h)
         fun rect(name: String) = rects.getValue(canvas.getAllChildren().single { it.name == name }.uId)
@@ -688,7 +692,7 @@ class FeatureShowcaseTest {
 
     @Test
     fun `widget panel items do not overlap at the reference resolution and others`() {
-        val canvasGo = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS && !UiFactory.isScreen(it) }
+        val canvasGo = overlay()
         val canvas = canvasGo.getComponent<UICanvasComponent>()!!
         val panelGo = canvasGo.getAllChildren().single { it.name == FeatureShowcase.WIDGET_PANEL }
         val widgets = panelGo.children
@@ -726,7 +730,7 @@ class FeatureShowcaseTest {
                 assertTrue(c.x in map.minX..map.maxX && c.z in map.minZ..map.maxZ, "${area.key} corner $c is off the map")
             }
         }
-        val canvas = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS && !UiFactory.isScreen(it) }
+        val canvas = overlay()
         val rects = UiLayout.resolve(UiTree.spec(canvas), 1920f, 1080f)
         fun rect(name: String) = rects.getValue(canvas.getAllChildren().single { it.name == name }.uId)
         val legend = rect(FeatureShowcase.LEGEND_PANEL)

@@ -28,7 +28,7 @@ class GameScreensTest {
 
     private fun systems(defined: MutableList<String> = mutableListOf()) = Triple(
         PauseMenuSystem(setFrozen = {}),
-        InventoryScreenSystem(events, items, defineAction = { defined += InventoryScreen.ACTION }),
+        InventoryScreenSystem(events, items).also { it.defineAction = { defined += InventoryScreen.ACTION } },
         ContainerScreenSystem(events, items),
     )
 

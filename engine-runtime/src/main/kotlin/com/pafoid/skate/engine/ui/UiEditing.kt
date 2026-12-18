@@ -192,7 +192,10 @@ object UiEditing {
     }
 }
 
-enum class UiKind { CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER, PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN }
+enum class UiKind {
+    CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER,
+    PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN,
+}
 
 /** Creates ready-to-use UI GameObjects for the editor's Create menus. Text defaults are placeholder keys. */
 object UiFactory {

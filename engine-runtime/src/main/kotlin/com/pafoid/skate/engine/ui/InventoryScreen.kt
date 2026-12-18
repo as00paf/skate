@@ -227,8 +227,10 @@ class InventoryScreenSystem(
     private val setFrozen: (Boolean) -> Unit = {},
     private val inputContexts: () -> InputContextStack? = { null },
     private val nameOf: (String) -> String = { it },
-    private val defineAction: () -> Unit = {},
 ) : System(priority = ExecutionPriority.LATE) {
+
+    /** Defines the open action's default bindings; called each time a scene's screen is bound. */
+    var defineAction: () -> Unit = {}
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsBefore get() = listOf(UiLayoutSystem::class)
@@ -343,11 +345,12 @@ class InventoryScreenSystem(
 
     private fun sync() {
         val who = owner ?: return
-        val inventory = who.getComponent<InventoryComponent>()?.inventory ?: return
+        val inventory = who.getComponent<InventoryComponent>()?.inventory
+        val equipRow = find(InventoryScreen.EQUIPMENT)
+        val grid = find(InventoryScreen.GRID)
+        if (inventory == null || equipRow == null || grid == null) return
         val equipment = who.getComponent<EquipmentComponent>()
         val slots = equipSlots(who)
-        val equipRow = find(InventoryScreen.EQUIPMENT) ?: return
-        val grid = find(InventoryScreen.GRID) ?: return
         rebuild(equipRow, slots.map { InventoryScreen.EQUIP_PREFIX + it }) { name ->
             InventoryTarget.Equip(name.removePrefix(InventoryScreen.EQUIP_PREFIX))
         }
@@ -358,7 +361,8 @@ class InventoryScreenSystem(
         val rows = (inventory.capacity + InventoryScreen.COLUMNS - 1) / InventoryScreen.COLUMNS
         val gridHeight = (rows * (InventoryScreen.CELL_HEIGHT + InventoryScreen.SPACING) - InventoryScreen.SPACING).coerceAtLeast(0f)
         grid.getComponent<UIElementComponent>()?.height = gridHeight
-        find(InventoryScreen.PANEL)?.getComponent<UIElementComponent>()?.height = InventoryScreen.PANEL_BASE_HEIGHT + gridHeight
+        find(InventoryScreen.PANEL)?.getComponent<UIElementComponent>()?.height =
+            InventoryScreen.PANEL_BASE_HEIGHT + gridHeight
 
         val held = model.held
         slots.forEach { id ->

@@ -249,7 +249,8 @@ class ContainerScreenSystem(
             }
         }
         find("Sides")?.getComponent<UIElementComponent>()?.height = 52f + height
-        find(ContainerScreen.PANEL)?.getComponent<UIElementComponent>()?.height = ContainerScreen.PANEL_BASE_HEIGHT + height
+        find(ContainerScreen.PANEL)?.getComponent<UIElementComponent>()?.height =
+            ContainerScreen.PANEL_BASE_HEIGHT + height
         showDetails(sides)
     }
 

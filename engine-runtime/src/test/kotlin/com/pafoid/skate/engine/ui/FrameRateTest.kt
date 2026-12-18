@@ -56,7 +56,8 @@ class FrameRateTest {
         menu.init(playingLevel())
         assertEquals(90, limiter.targetFps, "project cap by default")
 
-        val row = PauseMenu.find(menu.menu!!, PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID)!!.getComponent<UIButtonComponent>()!!
+        val row = PauseMenu.find(menu.menu!!, PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID)!!
+            .getComponent<UIButtonComponent>()!!
         row.onClick!!()
 
         assertEquals(30, limiter.targetFps)

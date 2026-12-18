@@ -62,7 +62,12 @@ class SetPauseMenuEntryShownCommandTest {
 
     @Test
     fun hide_TakesTheRowOutOfTheRunningMenu_AndUndoPutsItBack() {
-        val menu = PauseMenuSystem(setFrozen = {}, options = GameOptions(), settings = { store }).also { it.init(Scene("Level").apply { isRunning = true; addChild(UiFactory.create(UiKind.PAUSE_MENU)) }) }
+        val level = Scene("Level").apply {
+            isRunning = true
+            addChild(UiFactory.create(UiKind.PAUSE_MENU))
+        }
+        val menu = PauseMenuSystem(setFrozen = {}, options = GameOptions(), settings = { store })
+        menu.init(level)
         fun rows() = PauseMenu.definition(menu.menu!!).map { it.name }
         assertTrue(PauseMenu.SAVE_ROW in rows())
 
