@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.LocalPlayers
 import com.pafoid.skate.engine.input.ProviderRawInput
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
+import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHost
@@ -95,6 +96,20 @@ class ScriptPlayerInputTest {
         assertTrue(input.player(1).isConnected)
         assertEquals(1, input.playerCount)
         assertTrue(input.isConnected, "the single-player input is always connected")
+    }
+
+    @Test
+    fun ScriptPlayer_IsConnectedDefaultsToTrue_TheInertPlayerViewIsNot() {
+        val minimal = object : ScriptInput {
+            override fun isKeyDown(key: Int) = false
+            override fun isKeyPressed(key: Int) = false
+            override fun isKeyReleased(key: Int) = false
+            override fun isMouseButtonDown(button: Int) = false
+            override fun action(name: String) = 0f
+        }
+        assertTrue(minimal.isConnected, "a single-player input that does not override isConnected is connected")
+        assertFalse(minimal.player(0).isConnected, "the inert player view never is")
+        assertEquals(0, minimal.playerCount)
     }
 
     @Test
