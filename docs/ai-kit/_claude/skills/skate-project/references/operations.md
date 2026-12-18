@@ -278,6 +278,15 @@ Scene the game starts with
 |--------|------|----------|-------------|
 | `--scene` | path | yes | Scene file path, as listed in the project |
 
+### `project.setDisplay` (edit)
+
+Whether the exported game opens fullscreen (else windowed) and waits for vsync
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--fullscreen` | bool | no | true: fullscreen, false: windowed (default: the current one) |
+| `--vsync` | bool | no | true: wait for vsync (default: the current one) |
+
 ### `project.setDisplayAspect` (edit)
 
 How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars
@@ -353,6 +362,14 @@ Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--config` | json | yes | The whole network block, as in the .skateproject file |
+
+### `project.setOnlineSettings` (edit)
+
+Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--settings` | json | yes | The whole online block, as in the .skateproject file: serviceUrl, gameId, leaderboards[] ({id, order: ascending\|descending, minScore, maxScore, display: number\|timeMs}), leaderboardBackend: service\|steam |
 
 ### `project.setPauseMenuEntryShown` (edit)
 

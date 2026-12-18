@@ -10,9 +10,11 @@ import com.pafoid.skate.editor.commands.project.SetDisplaySettingsCommand
 import com.pafoid.skate.editor.commands.project.SetGameLanguageCommand
 import com.pafoid.skate.editor.commands.project.SetGraphicsBackendCommand
 import com.pafoid.skate.editor.commands.project.SetNetConfigCommand
+import com.pafoid.skate.editor.commands.project.SetOnlineSettingsCommand
 import com.pafoid.skate.editor.commands.project.SetPauseMenuEntryShownCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsRateCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsSolverIterationsCommand
+import com.pafoid.skate.editor.commands.project.SetProjectDisplayModeCommand
 import com.pafoid.skate.editor.commands.project.SetProjectGraphicsQualityCommand
 import com.pafoid.skate.editor.commands.project.SetProjectIconCommand
 import com.pafoid.skate.editor.commands.project.SetProjectLanguagesCommand
@@ -32,6 +34,7 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.platform.SteamSettings
@@ -88,6 +91,10 @@ internal fun <T> OpArgs.decode(name: String, serializer: KSerializer<T>): T {
 
 internal fun OpArgs.optFloat(name: String): Float? = (json(name) as? JsonPrimitive)?.let {
     it.contentOrNull?.toFloatOrNull() ?: throw OpFailure("'$name' must be a number")
+}
+
+internal fun OpArgs.optBool(name: String): Boolean? = (json(name) as? JsonPrimitive)?.let {
+    it.booleanOrNull ?: it.contentOrNull?.toBooleanStrictOrNull() ?: throw OpFailure("'$name' must be true or false")
 }
 
 internal fun OpArgs.optInt(name: String): Int? = (json(name) as? JsonPrimitive)?.let {
@@ -281,6 +288,30 @@ object ProjectSettingsOps {
             session.edit(SetSteamSettingsCommand(session.project, args).takeUnless { it.isNoOp })
     }
 
+    val setOnlineSettings = object : Operation<OnlineSettings>(
+        "project.setOnlineSettings",
+        "Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its " +
+            "problems when not usable",
+        OpKind.EDIT,
+        listOf(
+            required(
+                "settings", OpParamType.JSON,
+                "The whole online block, as in the .skateproject file: serviceUrl, gameId, leaderboards[] " +
+                    "({id, order: ascending|descending, minScore, maxScore, display: number|timeMs}), " +
+                    "leaderboardBackend: service|steam",
+            ),
+        ),
+    ) {
+        override fun parse(args: OpArgs): OnlineSettings {
+            val settings = args.decode("settings", OnlineSettings.serializer())
+            val issues = settings.issues()
+            if (issues.isNotEmpty()) throw OpFailure("'settings' is not usable: ${issues.joinToString()}")
+            return settings
+        }
+        override fun run(session: EditorSession, args: OnlineSettings) =
+            session.edit(SetOnlineSettingsCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
     /** A null [aspect] or [barColor] keeps the project's current value. */
     data class DisplayAspect(val mode: AspectMode, val aspect: Float?, val barColor: String?)
 
@@ -318,6 +349,35 @@ object ProjectSettingsOps {
                 barColor = args.barColor ?: project.display.barColor,
             )
             return session.edit(SetDisplaySettingsCommand(project, after).takeUnless { it.isNoOp })
+        }
+    }
+
+    /** A null value keeps the project's current one; at least one is set. */
+    data class DisplayMode(val fullscreen: Boolean?, val vsync: Boolean?)
+
+    val setDisplay = object : Operation<DisplayMode>(
+        "project.setDisplay",
+        "Whether the exported game opens fullscreen (else windowed) and waits for vsync",
+        OpKind.EDIT,
+        listOf(
+            OpParam(
+                "fullscreen", OpParamType.BOOL, required = false,
+                doc = "true: fullscreen, false: windowed (default: the current one)",
+            ),
+            OpParam(
+                "vsync", OpParamType.BOOL, required = false,
+                doc = "true: wait for vsync (default: the current one)",
+            ),
+        ),
+    ) {
+        override fun parse(args: OpArgs): DisplayMode {
+            val mode = DisplayMode(args.optBool("fullscreen"), args.optBool("vsync"))
+            if (mode.fullscreen == null && mode.vsync == null) throw OpFailure("Give 'fullscreen', 'vsync' or both")
+            return mode
+        }
+        override fun run(session: EditorSession, args: DisplayMode): OpResult {
+            val command = SetProjectDisplayModeCommand(session.project, args.fullscreen, args.vsync)
+            return session.edit(command.takeUnless { it.isNoOp })
         }
     }
 
@@ -440,8 +500,8 @@ object ProjectSettingsOps {
     val all: List<Operation<*>> = listOf(
         setGraphicsBackend, setIcon, setSplash, setTargetFps, setPhysicsBackend, setRandomSeed, setDefaultScene,
         addScene,
-        setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setAndroidSettings, setDisplayAspect,
-        setPauseMenuEntryShown,
+        setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setOnlineSettings,
+        setAndroidSettings, setDisplayAspect, setDisplay, setPauseMenuEntryShown,
         setGameLanguage, setLanguages, setGraphicsQuality, setMsaaSamples, setTextureQuality, setShadowQuality, setLod,
     )
 }

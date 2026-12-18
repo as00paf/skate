@@ -63,7 +63,7 @@ class OnlineLeaderboards(
     private val context: CoroutineContext,
     options: OnlineOptions = OnlineOptions(),
     private val onShutdown: () -> Unit = {},
-) : GameLeaderboards {
+) : RunLeaderboards {
     private val identityStore = files.identity
     private val local = files.local
     private val answerTimeoutMs = options.answerTimeoutMs
@@ -100,7 +100,7 @@ class OnlineLeaderboards(
     }
 
     /** Wakes the service, registers the install if needed, checks the boards and sends queued scores. */
-    fun start() {
+    override fun start() {
         if (client != null) scope.launch { ensureWake() }
     }
 
@@ -117,7 +117,7 @@ class OnlineLeaderboards(
         while (true) inbox.poll()?.invoke() ?: return
     }
 
-    fun shutdown() {
+    override fun shutdown() {
         scope.cancel()
         onShutdown()
     }

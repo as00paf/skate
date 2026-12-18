@@ -65,7 +65,7 @@ class PlatformRuntime(
         if (startOnline) {
             // The Steam persona name is the default display name on Steam builds.
             val persona = { services.localUserName.takeIf { services.isPlatformAvailable } ?: PlayerNames.random() }
-            Online.start(defaultName = persona, log = onWarning)
+            Online.start(defaultName = persona, log = onWarning, platform = services)
         }
         return services
     }

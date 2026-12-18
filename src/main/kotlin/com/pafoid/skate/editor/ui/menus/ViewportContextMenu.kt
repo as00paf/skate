@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.menus
 
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.PrimitiveType
+import com.pafoid.skate.editor.events.PlacementAction
 import com.pafoid.skate.editor.events.ViewportAction.CreateCamera
 import com.pafoid.skate.editor.events.ViewportAction.CreateEmpty
 import com.pafoid.skate.editor.events.ViewportAction.CreateLight
@@ -13,12 +14,14 @@ import com.pafoid.skate.editor.events.ViewportAction.FrameAll
 import com.pafoid.skate.editor.events.ViewportAction.PasteClipboard
 import com.pafoid.skate.editor.events.ViewportAction.ResetCamera
 import com.pafoid.skate.editor.events.ViewportAction.SpawnPrefab
+import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.CONTENT_AREA_START_Y
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.ui.windows.scene.PlacementWindow
 import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
 import com.pafoid.skate.engine.assets.prefab.PrefabCategory
 import com.pafoid.skate.engine.core.EventSystem
@@ -135,6 +138,12 @@ class ViewportContextMenu(
 
         if (stringManager.tipped(ImGui.menuItem("${Icons.CLONE} ${stringManager.getString("context.viewport.duplicate")}", EditorShortcuts.DUPLICATE.display(), false, hasSelection), "context.viewport.duplicate", EditorShortcuts.DUPLICATE)) {
             selectedObject?.let { eventSystem.publish(Duplicate(it)) }
+        }
+        if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_DOWN} ${stringManager.getString("context.viewport.drop_to_surface")}", "", false, hasSelection), "context.viewport.drop_to_surface")) {
+            scene?.let { eventSystem.publish(PlacementAction.DropToSurface(it.selectedGameObjects)) }
+        }
+        if (stringManager.tipped(ImGui.menuItem("${Icons.RULER} ${stringManager.getString("context.viewport.placement")}"), "context.viewport.placement")) {
+            eventSystem.publish(WindowAction.Show(PlacementWindow.NAME))
         }
         if (stringManager.tipped(ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.viewport.paste")}", EditorShortcuts.PASTE.display(), false, scene != null), "context.viewport.paste", EditorShortcuts.PASTE)) {
             eventSystem.publish(PasteClipboard())

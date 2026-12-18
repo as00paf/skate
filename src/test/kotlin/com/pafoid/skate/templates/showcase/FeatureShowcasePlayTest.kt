@@ -54,7 +54,7 @@ class FeatureShowcasePlayTest {
 
     private fun buttonCentre(scene: Scene, name: String): Pair<Float, Float> {
         val canvas = scene.children.single {
-            it.getComponent<UICanvasComponent>() != null && it.name != FeatureShowcase.MAP_CANVAS &&
+            it.getComponent<UICanvasComponent>() != null && it.name == FeatureShowcase.OVERLAY_CANVAS &&
                 !UiFactory.isScreen(it)
         }
         val scale = canvas.getComponent<UICanvasComponent>()!!.scale

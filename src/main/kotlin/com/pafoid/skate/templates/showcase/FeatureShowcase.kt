@@ -79,6 +79,7 @@ import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
+import com.pafoid.skate.engine.ecs.components.FovAxis
 import com.pafoid.skate.engine.ecs.components.FractureSource
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
@@ -185,6 +186,7 @@ import com.pafoid.skate.engine.ui.UITextInputComponent
 import com.pafoid.skate.engine.ui.UiFactory
 import com.pafoid.skate.engine.ui.UiKind
 import com.pafoid.skate.engine.ui.UiListItem
+import com.pafoid.skate.engine.ui.UiScreenMatch
 import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.templates.TemplateScreens
 import kotlinx.serialization.json.JsonObject
@@ -231,6 +233,8 @@ object FeatureShowcase {
     private const val AI_Z = 21f
     private const val COOP_X = -7f
     private const val COOP_Z = -19.5f
+    private const val RATIOS_X = 22f
+    private const val RATIOS_Z = -19.5f
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -258,6 +262,11 @@ object FeatureShowcase {
         Area("ai", "AI", Vector3f(AI_X, 0f, AI_Z), Vector3f(4.5f, 0f, 2.3f), Vector4f(0.4f, 0.3f, 0.3f, 1f)),
         // In the empty strip between Shadows (z >= -17) and the Nature pool's south wall (z = -23.85).
         Area("coop", "Co-op", Vector3f(COOP_X, 0f, COOP_Z), Vector3f(3f, 0f, 2f), Vector4f(0.35f, 0.35f, 0.45f, 1f)),
+        // In the same strip, between Particles (z >= -17) and PostFX (z <= -23).
+        Area(
+            "ratios", "Ratios", Vector3f(RATIOS_X, 0f, RATIOS_Z), Vector3f(3f, 0f, 2f),
+            Vector4f(0.3f, 0.38f, 0.42f, 1f),
+        ),
     )
 
     /** The template generates the city because the OSM generator is editor-only. */
@@ -676,7 +685,7 @@ object FeatureShowcase {
     const val FIRST_PERSON_TARGET = "[Animation] Character"
 
     const val CAMERA_CYCLE = "[Camera] Cycle"
-    val CAMERA_CYCLE_CAMERAS = listOf("Camera", FIRST_PERSON_CAMERA, SURFACES_CAMERA)
+    val CAMERA_CYCLE_CAMERAS = listOf("Camera", FIRST_PERSON_CAMERA, SURFACES_CAMERA, RATIOS_CAMERA)
 
     /** Parameters start at 0, so it jogs half-and-half until one is set. */
     const val BLEND_CHARACTER = "[Animation] Blend tree"
@@ -951,6 +960,36 @@ object FeatureShowcase {
     private const val GAMEPAD_LEFT_X = 0
     private const val GAMEPAD_LEFT_Y = 1
 
+    /**
+     * Screen ratios: [RATIOS_SCRIPT] on [RATIOS_STATION] shows or hides [RATIOS_HUD_CANVAS] (four corner
+     * labels, safe area on, root kept inside [RATIOS_MAX_ASPECT]) and [RATIOS_PANEL_CANVAS] (a centred panel on an
+     * EXPAND canvas) when [RATIOS_BUTTON] is clicked. [RATIOS_CAMERA] is a FIT camera framing [RATIOS_BOARD].
+     */
+    const val RATIOS_SCRIPT = "ShowcaseRatios.kts"
+    const val RATIOS_STATION = "[Ratios] Station"
+    const val RATIOS_CAMERA = "[Ratios] Camera (FIT)"
+    const val RATIOS_BOARD = "[Ratios] Board"
+    const val RATIOS_SIGN = "[Ratios] Sign: cycle the viewport aspect presets"
+    const val RATIOS_BUTTON = "RatiosToggle"
+    const val RATIOS_HUD_CANVAS = "[Ratios] HUD canvas"
+    const val RATIOS_PANEL_CANVAS = "[Ratios] Panel canvas"
+    const val RATIOS_PANEL = "RatiosPanel"
+
+    /** Top left, top right, bottom left, bottom right; each label's string is `showcase.ratios.<suffix>`. */
+    val RATIOS_CORNERS = listOf("RatiosCornerTL", "RatiosCornerTR", "RatiosCornerBL", "RatiosCornerBR")
+    const val RATIOS_MAX_ASPECT = 21f / 9f
+    const val RATIOS_CORNER_WIDTH = 300f
+    const val RATIOS_CORNER_HEIGHT = 56f
+
+    /** The panel is about the reference height wide: a BLEND canvas would push it past the edges of a phone. */
+    const val RATIOS_PANEL_WIDTH = 1400f
+    const val RATIOS_PANEL_HEIGHT = 260f
+
+    /** Half extents of the 16:9 board; area-local centre [RATIOS_BOARD_AT], camera at [RATIOS_CAMERA_AT] facing -Z. */
+    val RATIOS_BOARD_HALF = Vector3f(1.6f, 0.9f, 0.03f)
+    val RATIOS_BOARD_AT = Vector3f(0f, 1.2f, -1.2f)
+    val RATIOS_CAMERA_AT = Vector3f(0f, 1.2f, 1.8f)
+
     /** Game UI that [HUD_SCRIPT] drives from the `swim.breath` and `interaction.focus` gameplay events. */
     const val HUD_SCRIPT = "ShowcaseHud.kts"
     const val HUD_CONTROLLER = "[UI] HudController"
@@ -1017,6 +1056,7 @@ object FeatureShowcase {
         val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
         listOf(
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
+            RATIOS_SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1061,6 +1101,9 @@ object FeatureShowcase {
     const val MINIMAP = "[UI] Minimap"
     const val MAP_BUTTON = "MapButton"
     const val MAP_CANVAS = "[UI] Map"
+
+    /** The showcase's always-on overlay: header, legend, toolbar, widget panel, minimap, HUD labels. */
+    const val OVERLAY_CANVAS = "[UI] Canvas"
     const val MAP_CLOSE = "MapClose"
     /** The showcase has no player character: the camera is "you". */
     const val MAP_TARGET = "Camera"
@@ -1089,16 +1132,17 @@ object FeatureShowcase {
 
     /** They live in the bundled game and editor string tables. */
     val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.coop", "showcase.font", "showcase.city.attribution") +
+        listOf("toggle", "panel", "hint1", "hint2", "hint3", "tl", "tr", "bl", "br").map { "showcase.ratios.$it" } +
         AREAS.map { "showcase.area.${it.key}" } +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
 
-    /** 23 rows (overview + 22 areas) stay above the minimap at 1080p: 210 + 23 x 26 = 808 <= 1080 - 20 - 240. */
-    const val LEGEND_ROW = 26f
+    /** 24 rows (overview + 23 areas) stay above the minimap at 1080p: 210 + 24 x 25 = 810 <= 1080 - 20 - 240. */
+    const val LEGEND_ROW = 25f
     /** Fits a [LEGEND_ROW] - 6 high button. */
-    const val LEGEND_FONT = 20f
+    const val LEGEND_FONT = 19f
     private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
     private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, 0f)
 
@@ -1154,6 +1198,7 @@ object FeatureShowcase {
             physics(); joints(); vehicle(); audio(); input()
             prefabLibrary(); netcode(); animation(); fog()
             nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); swimArea(); aiArea(); coopArea(); ui()
+            ratiosArea(); ratiosUi()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1838,6 +1883,81 @@ object FeatureShowcase {
                 Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
         }
 
+        /** A 16:9 board with a coloured block in each corner, framed by a FIT camera; [ratiosUi] adds the canvases. */
+        private fun ratiosArea() {
+            val station = add(node(RATIOS_STATION, at("ratios", 0f, 0f, 0f)))
+            if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + RATIOS_SCRIPT))
+            val b = RATIOS_BOARD_AT
+            val half = RATIOS_BOARD_HALF
+            add(mesh(RATIOS_BOARD, EngineDefaults.Models.CUBE, at("ratios", b.x, b.y, b.z), Vector3f(half),
+                Material(baseColor = Vector4f(0.92f, 0.92f, 0.88f, 1f))))
+            val marks = listOf(
+                Triple("top left", -1f, 1f) to Vector4f(0.9f, 0.25f, 0.2f, 1f),
+                Triple("top right", 1f, 1f) to Vector4f(0.2f, 0.45f, 0.95f, 1f),
+                Triple("bottom left", -1f, -1f) to Vector4f(0.25f, 0.75f, 0.3f, 1f),
+                Triple("bottom right", 1f, -1f) to Vector4f(0.95f, 0.8f, 0.15f, 1f),
+            )
+            val mark = 0.15f
+            marks.forEach { (corner, color) ->
+                val (label, sx, sy) = corner
+                add(mesh("[Ratios] Board mark: $label", EngineDefaults.Models.CUBE,
+                    at("ratios", b.x + sx * (half.x - mark), b.y + sy * (half.y - mark), b.z + half.z + 0.01f),
+                    Vector3f(mark, mark, 0.01f), Material(baseColor = color), castShadow = false))
+            }
+            // Board legs, so it stands on the pad.
+            listOf("left" to -1f, "right" to 1f).forEach { (leg, side) ->
+                val legHalf = (b.y - half.y) / 2f
+                val legAt = at("ratios", b.x + side * (half.x - 0.2f), legHalf, b.z)
+                add(mesh("[Ratios] Board leg: $leg", EngineDefaults.Models.CUBE, legAt,
+                    Vector3f(0.04f, legHalf, 0.04f), Material(baseColor = Vector4f(0.35f, 0.3f, 0.25f, 1f))))
+            }
+            val c = RATIOS_CAMERA_AT
+            add(GameObject(RATIOS_CAMERA)
+                .addComponent(CameraComponent(fovAxis = FovAxis.FIT))
+                .addComponent(Transform(at("ratios", c.x, c.y, c.z))))
+            // A signpost at the pad's right edge, beside the camera (the board's name says what to do).
+            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
+            add(mesh("[Ratios] Sign post", EngineDefaults.Models.CUBE, at("ratios", 2.5f, 0.6f, 1f),
+                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
+            add(mesh(RATIOS_SIGN, EngineDefaults.Models.CUBE, at("ratios", 2.5f, 1.35f, 1f),
+                Vector3f(0.45f, 0.25f, 0.03f),
+                Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+        }
+
+        /** Hidden until the toolbar's [RATIOS_BUTTON]: the corner HUD (safe area, max 21:9) and the EXPAND panel. */
+        private fun ratiosUi() {
+            val hud = GameObject(RATIOS_HUD_CANVAS)
+                .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
+                    useSafeArea = true
+                    maxAspect = RATIOS_MAX_ASPECT
+                })
+            val tint = Vector4f(0.55f, 0.15f, 0.45f, 0.85f)
+            listOf("tl", "tr", "bl", "br").zip(RATIOS_CORNERS).forEach { (suffix, name) ->
+                val ax = if (suffix.endsWith("l")) 0f else 1f
+                val ay = if (suffix.startsWith("t")) 0f else 1f
+                hud.addChild(uiNode(name, ax, ay, 0f, 0f, RATIOS_CORNER_WIDTH, RATIOS_CORNER_HEIGHT)
+                    .addComponent(UIImageComponent(tint = Vector4f(tint)))
+                    .addComponent(UITextComponent("showcase.ratios.$suffix", fontSize = 28f, alignX = 0.5f)))
+            }
+            add(hud)
+            val panelCanvas = GameObject(RATIOS_PANEL_CANVAS)
+                .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
+                    screenMatch = UiScreenMatch.EXPAND
+                })
+            panelCanvas.addChild(uiNode(RATIOS_PANEL, 0.5f, 0.5f, 0f, 0f, RATIOS_PANEL_WIDTH, RATIOS_PANEL_HEIGHT)
+                .addComponent(UIImageComponent(tint = Vector4f(0.08f, 0.12f, 0.2f, 0.9f))).apply {
+                    addChild(uiNode("RatiosPanelTitle", 0.5f, 0f, 0f, 20f, RATIOS_PANEL_WIDTH - 40f, 60f)
+                        .addComponent(UITextComponent("showcase.ratios.panel", fontSize = 40f, alignX = 0.5f)))
+                    // Text does not wrap: one string per line.
+                    (1..3).forEach { line ->
+                        addChild(uiNode("RatiosPanelHint$line", 0.5f, 0f, 0f, 50f + line * 45f, RATIOS_PANEL_WIDTH - 40f, 40f)
+                            .addComponent(UITextComponent("showcase.ratios.hint$line", color = Vector4f(0.85f, 0.9f, 1f, 1f),
+                                fontSize = 26f, alignX = 0.5f)))
+                    }
+                })
+            add(panelCanvas)
+        }
+
         private fun aiArea() {
             fun local(x: Float, y: Float, z: Float) = at("ai", x, y, z)
             add(node(AI_NAVIGATION, local(0f, 1f, 0f)).addComponent(NavigationComponent(size = AI_NAVIGATION_SIZE, debugDraw = true)))
@@ -2125,7 +2245,7 @@ object FeatureShowcase {
         private fun uiGroup(name: String) = GameObject(name).addComponent(UIElementComponent().stretched())
 
         private fun ui() {
-            val canvas = GameObject("[UI] Canvas").addComponent(UICanvasComponent())
+            val canvas = GameObject(OVERLAY_CANVAS).addComponent(UICanvasComponent())
             canvas.addChild(uiGroup(HEADER).apply {
                 addChild(uiNode("Title", 0.5f, 0f, 0f, 20f, 1000f, 60f)
                     .addComponent(UITextComponent("showcase.title", fontSize = 52f, alignX = 0.5f)))
@@ -2158,6 +2278,10 @@ object FeatureShowcase {
                 // COOP_SCRIPT fills in the connected gamepads.
                 addChild(uiNode(COOP_LABEL, 1f, 0f, -20f, 336f, 520f, 36f)
                     .addComponent(UITextComponent("showcase.coop", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
+                // Left of Reroll island: below the coop label it would meet the widget panel on a 3440x1440 screen,
+                // and it stays narrow to clear the how-to-play panel. RATIOS_SCRIPT shows and hides the canvases.
+                addChild(uiNode(RATIOS_BUTTON, 1f, 0f, -350f, 260f, 200f, 64f)
+                    .addComponent(UIButtonComponent("showcase.ratios.toggle", fontSize = 22f)))
             })
 
             // Placed from the panel's bottom-right corner: each offset is the item's BOTTOM edge, so the rows stack

@@ -4,6 +4,10 @@ A small HTTPS JSON service for games made with Skate. It does two things: **onli
 and **join codes** for builds without Steam (`docs/online-join-codes.md`). It is not in the game traffic path: players
 still connect straight to the host over UDP. Design: `docs/design/NET-22.md` §5.
 
+A project can keep the scores of its Steam builds on Steam's own leaderboards instead (Online settings,
+`"leaderboardBackend": "steam"`, NET-30): Steam players then have their own boards, and builds without Steam keep
+using this service. See `docs/testing/NET-30.md`.
+
 - Code: `services/online/`, a standalone Gradle build (Kotlin, Ktor 3, plain JDBC to Postgres). Its Docker image needs
   only that folder. The engine build includes it, so the herd runs its tests with
   `tools/herdr/build.sh test --module services:online` and CI runs them in the `online` job.
@@ -48,7 +52,8 @@ You need a Render account connected to the GitHub repository, and the NET-23 cha
    `{"yourAddress":"..."}` with your own public IP (compare with [ifconfig.me](https://ifconfig.me)). The rate limits
    and join codes depend on it. If it shows another address, see [Client address](#client-address).
 7. **Declare the game and its boards** (below). The service accepts scores only for declared boards.
-8. **Give the service URL to the game**: the project's Online settings (NET-22f). The URL is public, not a secret.
+8. **Give the service URL to the game**: the project's Online settings (also read by
+   `skate online sync-boards`). The URL is public, not a secret.
 
 From then on, every commit to `master` that changes `services/online/**` deploys again by itself. Other commits do
 not.
@@ -59,24 +64,31 @@ Each board has an `id`, an `order` (`ascending` when lower is better, for times;
 `minScore` and a `maxScore` (a score outside them is refused and counts as cheating), and a `display` (`timeMs` or
 `number`). Declaring a board again updates it. The game id must match the project's.
 
-`skate online sync-boards <project>` (NET-22f) will read the boards from the project's Online settings and the token
-from `SKATE_ONLINE_ADMIN_TOKEN`. Until then, use curl (Git Bash or WSL; set the token in your own shell only):
+Declare the boards in the project's Online settings (the `online` block of the `.skateproject` file, set with
+`skate op project.setOnlineSettings`, see [cli.md](cli.md)), then send them to the service with the `skate` CLI
+(Git Bash or WSL; set the token in your own shell only, never as an argument or in a file):
 
 ```bash
-export SKATE_ONLINE_URL=https://<your service>.onrender.com
 export SKATE_ONLINE_ADMIN_TOKEN='<the token from step 1>'
-
-# A game with no board yet (for join codes only)
-curl -X PUT "$SKATE_ONLINE_URL/v1/admin/games/crashbang" -H "Authorization: Bearer $SKATE_ONLINE_ADMIN_TOKEN"
-
-# A board (creates the game too)
-curl -X PUT "$SKATE_ONLINE_URL/v1/admin/games/crashbang/boards/laps" \
-  -H "Authorization: Bearer $SKATE_ONLINE_ADMIN_TOKEN" -H "Content-Type: application/json" \
-  -d '{"order":"ascending","minScore":1000,"maxScore":600000,"display":"timeMs"}'
-
-# Check
-curl "$SKATE_ONLINE_URL/v1/games/crashbang/boards"
+skate online sync-boards <project>
 ```
+
+`<project>` is the `.skateproject` file or its folder. The command reads the service URL, the game id and the boards
+from the project, creates the game on the service if needed and declares every board. It prints
+`{"serviceUrl":"...","gameId":"crashbang","synced":["laps"]}`. It is the alias of the operation `online.syncBoards`, so
+`skate op online.syncBoards <project>` and the MCP tool `online_syncBoards` do the same, with the token from the
+environment of the process that runs them.
+
+A project that declares no boards (join codes only) still runs `online.syncBoards` / `skate online sync-boards`: with no
+boards to send, it only creates the game id on the service (`PUT /v1/admin/games/<id>`), so no admin `curl` is needed.
+The result's `synced` list is empty.
+
+It fails before it sends anything when the project has no service URL or game id, when its Online settings have problems,
+or when `SKATE_ONLINE_ADMIN_TOKEN` is not set. A wrong token fails with `UNAUTHORIZED` or
+`FORBIDDEN` and `(check SKATE_ONLINE_ADMIN_TOKEN)`; a failure partway lists the boards synced before it. Run it again
+after you change the boards: declaring a board again updates it.
+
+To check, open `https://<your service>.onrender.com/v1/games/<game id>/boards` in a browser: it lists the boards.
 
 Game and board ids use letters, digits and `. _ -`, at most 64 characters.
 
@@ -85,6 +97,7 @@ Game and board ids use letters, digits and `. _ -`, at most 64 characters.
 Ban a cheating install (its scores leave every board at once) or an IP address (every request from it gets `403`):
 
 ```bash
+export SKATE_ONLINE_URL=https://<your service>.onrender.com
 curl -X POST "$SKATE_ONLINE_URL/v1/admin/bans" \
   -H "Authorization: Bearer $SKATE_ONLINE_ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"installId":"<install id>","ip":"203.0.113.66"}'

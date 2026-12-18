@@ -24,7 +24,7 @@
 | `tools/herdr/skate-move.py` | Source moves. `tests --to engine-runtime\|engine-desktop\|engine-runtime:fixtures [--dry-run] PATH...` (TLG-106): `git mv` root test files or folders (paths relative to `com/pafoid/skate/`) into that module's `src/test` (or `src/testFixtures`), packages unchanged; deletes their lines from `src/test/resources/architecture/root-engine-tests.txt` and moves their detekt baseline IDs to the module's baseline (copied, with a warning, when a root file keeps the same file name). `plan`/`mv`/`rewrite`: the TLG-90 skate package move. Test: `tools/herdr/skate-move.test.sh` |
 | `tools/herdr/hooks/pre-push` | Refuses a push that rewrites `master`, `main` or `integration/*` (non-fast-forward, including `--force`) or deletes `master`/`main`; new branches, fast-forwards and deleting a merged `integration/*` branch pass. Installed with the pre-commit hook by `install-hooks.sh`. Test: `tools/herdr/pre-push.test.sh` |
 
-Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`, `skate-vulkan`, `skate-integrator` (merges finished domain branches, runs the full suite and opens the round PR; owns no tasks)., `skate-gamedev` (the CrashBang! game in its own repo, `CB-*` tasks; started only by `herd.sh gamedev`).
+Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`, `skate-vulkan`, `skate-integrator` (merges finished domain branches, runs the full suite and opens the round PR; owns no tasks), `skate-ux-reviewer` (TLG-142: read-only on code; reviews one editor window at a time from run-lane screenshots with the `nielsen-usability-heuristics` skill, writes `docs/audit/ux/<window>.md` and reports candidate EDT tasks; owns no tasks), `skate-gamedev` (the CrashBang! game in its own repo, `CB-*` tasks; started only by `herd.sh gamedev`).
 
 ## Requirements
 
@@ -214,6 +214,15 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   emulator that never boots is a host failure (`emulator_down`, retried once). Overrides: `SKATE_BUILDER_ADB`,
   `SKATE_BUILDER_EMULATOR`, `SKATE_BUILDER_AVD`, `SKATE_BUILDER_EMULATOR_GPU` (default `host`),
   `SKATE_BUILDER_EMULATOR_BOOT_S` (default 300).
+  A full device run (no `--tests`, TLG-144) runs alone, like `full`: nothing beside it, nothing overtakes it in the
+  queue, and its limit is 4800 s (`SKATE_BUILDER_TIMEOUT_DEVICE_FULL`; a run with `--tests` keeps the device lane's
+  2400 s). A device job that hits its limit names the test the device was running and how many had finished
+  (TestRunner's logcat lines): the same test at every limit is a hang, many finished tests is a slow host.
+  `--scenario <file>` (TLG-144, AND-30) pushes a scenario file, and the `.jsonl` timeline its `input` names, to
+  `/data/local/tmp/skate-scenario/` (emptied first), runs `com.pafoid.skate.android.DeviceScenarioTest` with the
+  instrumentation argument `scenario=<device path>` and copies the logcat lines holding `[device-scenario]` into the
+  result (`device-scenario.txt` in the job directory). It takes no `--tests`; a relative path is read from the current
+  directory, else the worktree.
 - Run lane (TLG-89, human 2026-12-14: agents may open windows on this machine): `build.sh run editor|game` runs
   Gradle `:run` (the editor) or `:runGame -PskateBin=<pack>` (an exported game, `--bin` required) through
   `builder.py run-session`. It notes the visible GLFW windows (class `GLFW30`) before the start, waits for a new one

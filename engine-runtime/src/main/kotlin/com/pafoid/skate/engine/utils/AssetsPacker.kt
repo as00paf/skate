@@ -265,10 +265,11 @@ class AssetsPacker(
         // The project folder itself is never hidden, even when its path ends in `..`.
         return projectDir.walkTopDown()
             .onEnter {
-                (it == projectDir || (!it.name.startsWith(".") && !AssetRegistry.isScenariosDir(it, projectDir))) &&
+                (it == projectDir || (!it.name.startsWith(".") && !AssetRegistry.isRootNonAssetDir(it, projectDir))) &&
                     it.canonicalFile != skipped
             }
             .filter { it.isFile && !it.name.startsWith(".") && !AssetMeta.isSidecar(it) && !isRawOsmSnapshot(it) }
+            .filterNot { AssetRegistry.isNeverPacked(it, projectDir) }
             .filter { FileTypes.resolve(it) in packable || isModelCompanion(it) || isEngineData(it) || isScriptSource(it) }
             .filterNot { isModuleSource(it, projectDir) }
             .toList()

@@ -44,6 +44,21 @@ data class OnlineBoard(
     fun better(a: Long, b: Long): Boolean = if (order == BoardOrder.ASCENDING) a < b else a > b
 }
 
+/** Where `ctx.leaderboards` keeps scores. */
+@Serializable
+enum class LeaderboardBackend {
+    /** The Skate online service (the local board when it is not configured or not reachable). */
+    @SerialName("service")
+    SERVICE,
+
+    /**
+     * Steam's leaderboards when Steam runs (a board per declared id, created on first use), so Steam players have
+     * their own boards; builds without Steam (DRM-free, Android) keep using the service.
+     */
+    @SerialName("steam")
+    STEAM,
+}
+
 enum class OnlineSettingsIssue {
     SERVICE_URL_INVALID,
     GAME_ID_INVALID,
@@ -54,13 +69,15 @@ enum class OnlineSettingsIssue {
 
 /**
  * The project's Online settings: the Skate online service's public URL (not a secret), the game's id on it, and its
- * leaderboards. A blank [serviceUrl] keeps every leaderboard local.
+ * leaderboards. A blank [serviceUrl] keeps every leaderboard local. [leaderboardBackend] [LeaderboardBackend.STEAM]
+ * keeps the scores of Steam runs on Steam's boards instead.
  */
 @Serializable
 data class OnlineSettings(
     val serviceUrl: String = "",
     val gameId: String = "",
     val leaderboards: List<OnlineBoard> = emptyList(),
+    val leaderboardBackend: LeaderboardBackend = LeaderboardBackend.SERVICE,
 ) {
     val usesService: Boolean get() = serviceUrl.isNotBlank() && gameId.isNotBlank() && issues().none { it in BLOCKING }
 

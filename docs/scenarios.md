@@ -39,7 +39,7 @@ timelines a scenario names are found next to it.
 | `seconds` | **Windowed**: play the real game in a window this long with `project.play` (exported, real time). Skipped unless `skate test --windowed` |
 | `dt` | Seconds per frame, headless only (default 1/60) |
 | `input` | Input timeline: a JSONL file next to the scenario, or the events inline as an array. Headless timelines use `frame`, windowed ones `t` (seconds); actions are project input action ids (skate-testing skill, "Input timelines"). An action the project does not define fails the scenario |
-| `track` | More entity paths to report end positions for (every entity under `expect.positions` is tracked anyway) |
+| `track` | More entity paths to report end positions for (every entity under `expect.positions` is tracked anyway). A path may name an entity the start scene does not hold yet: one a script spawns, or one in a scene a script loads (`ctx.scene.load`). The run fails only when no scene current during the run held it |
 | `expect` | What must hold at the end (below). Without it, only `noErrors` is checked |
 
 `frames` and `seconds` exclude each other: one scenario is either headless or windowed.

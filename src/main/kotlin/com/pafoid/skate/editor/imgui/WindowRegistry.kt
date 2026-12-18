@@ -40,6 +40,7 @@ import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectWizardWindow
 import com.pafoid.skate.editor.ui.windows.rendergraph.RenderGraphWindow
 import com.pafoid.skate.editor.ui.windows.scene.GameViewWindow
+import com.pafoid.skate.editor.ui.windows.scene.PlacementWindow
 import com.pafoid.skate.editor.ui.windows.scene.PostProcessWindow
 import com.pafoid.skate.editor.ui.windows.scene.PropertiesWindow
 import com.pafoid.skate.editor.ui.windows.scene.SceneHierarchyWindow
@@ -84,6 +85,7 @@ class WindowRegistry(
         CommandHistoryWindow(engine, editor.undoRedoManager),
         RenderGraphWindow(engine),
         PostProcessWindow(engine, hasProject = projectManager::hasProject),
+        PlacementWindow(engine, hasProject = projectManager::hasProject),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
         AudioInspectorWindow(engine, projectManager),

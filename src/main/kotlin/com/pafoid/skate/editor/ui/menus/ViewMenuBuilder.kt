@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.menus
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.HamburgerMenuRenderer
 import com.pafoid.skate.editor.imgui.MenuAction
@@ -33,7 +34,12 @@ class ViewMenuBuilder(
         dockable().entries.forEachIndexed { index, (category, windows) ->
             if (index > 0) ImGui.separator()
             ImGui.textDisabled(stringManager.getString(category.labelKey))
-            windows.forEach { window -> ImGui.checkbox(stringManager.label(window.name), window.isOpen) }
+            windows.forEach { window ->
+                ImGui.checkbox(stringManager.label(window.name), window.isOpen)
+                // UI scripts open a window as `menu/menu.view/<window name>`.
+                val state = if (window.isOpen.get()) "open" else "closed"
+                UiProbe.item(window.name, stringManager.getString(window.name), value = state)
+            }
         }
     }
 }

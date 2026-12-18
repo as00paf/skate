@@ -85,7 +85,9 @@ private fun runGame(automation: GameAutomation?) {
 
     val requested = GameGraphics.requested(project.graphicsBackend, settings)
     val (width, height) = automation?.config?.windowSize(project.resolution.x, project.resolution.y) ?: (project.resolution.x to project.resolution.y)
-    val fullscreen = automation?.config?.fullscreen(project.fullscreen) ?: project.fullscreen
+    // The player's F11 / Alt+Enter choice wins over the project's; automation's window size wins over both.
+    val startFullscreen = GameFullscreen.startFullscreen(settings.settings, project.fullscreen)
+    val fullscreen = automation?.config?.fullscreen(startFullscreen) ?: startFullscreen
     val window = GameGraphics.start(requested, engine.logger, settings) { backend ->
         Window(
             initialWidth = width,
@@ -100,12 +102,12 @@ private fun runGame(automation: GameAutomation?) {
     }.window
 
     window.windowController.setFullscreen(fullscreen)
+    val fullscreenSwitch = GameFullscreen(settings, fullscreen, window.windowController::setFullscreen)
     engine.start(window.glfwWindow, window.device)
 
-    if (project.physicsFPS > 0) {
-        engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
-    }
+    if (project.physicsFPS > 0) engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
     GameStartup.installFrameRate(engine.gameOptions, frameLimiter, project, settings)
+    GameStartup.installFullscreen(engine.gameOptions, project, fullscreenSwitch, automation?.config)
 
     GameStartup.useScenePath(engine.foliageSystem, project)
     // The game module registers before the first scene, so the scenes' module components load.
@@ -130,7 +132,7 @@ private fun runGame(automation: GameAutomation?) {
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         val host = DesktopPlatformHost(window)
         installGameUi(host, settings)
-        val target = gameLoopTarget(host, automation, project.display)
+        val target = gameLoopTarget(host, automation, project.display, fullscreenSwitch)
         val loop = GameLoop(host, target, project.display)
         GameStartup.runWithSplash(project, engine.renderer::showSplash) { host.run(loop) }
     }
@@ -148,6 +150,7 @@ private fun gameLoopTarget(
     host: PlatformHost,
     automation: GameAutomation?,
     display: DisplaySettings,
+    fullscreen: GameFullscreen,
 ) = object : GameLoop.Target {
     private val barColor = ClearValues(color = display.barRgba())
 
@@ -161,6 +164,8 @@ private fun gameLoopTarget(
     override fun resizeFramebuffer(width: Int, height: Int) = engine.resizeFrameBuffer(width, height)
 
     override fun update(dt: Float) {
+        // Before engine.update: it ends the input frame.
+        fullscreen.update(engine.inputProvider::isKeyPressed, engine.inputProvider::keyBeginPress)
         automation?.frame(
             dt,
             playTimeline = { engine.systemManager.getSystem<InputSystem>()?.playTimeline(it) },
@@ -237,14 +242,11 @@ private fun presentFrame() {
 
 /**
  * A FIXED aspect ([view] smaller than [window]): the back buffer is cleared to the bar colour, then the frame goes in
- * [view]. An empty [view] (minimised window) presents as [presentFrame] does.
+ * [view] ([GameView.presentLetterboxed]). An empty [view] (minimised window) presents as [presentFrame] does.
  */
 private fun presentFrame(window: IntRect, view: IntRect, bars: ClearValues) {
     if (view.isEmpty || view == window) return presentFrame()
-    val commands = engine.device.commandList()
-    commands.beginPass(null, clear = bars, viewport = window)
-    commands.endPass()
-    commands.blit(engine.renderer.frameBuffer.target, null, dstRect = view, filter = Filter.LINEAR)
+    GameView.presentLetterboxed(engine.device.commandList(), engine.renderer.frameBuffer.target, window, view, bars)
 }
 
 private var presentRect = IntRect(0, 0, 0, 0)
