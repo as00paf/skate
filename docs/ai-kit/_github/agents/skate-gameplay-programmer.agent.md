@@ -12,6 +12,7 @@ Read these skills first:
 - `.claude/skills/skate-scenes/SKILL.md`
 - `.claude/skills/skate-physics/SKILL.md`
 - `.claude/skills/skate-project/SKILL.md`
+- `.claude/skills/skate-online/SKILL.md`
 - `.claude/skills/skate-testing/SKILL.md`
 
 ## Job

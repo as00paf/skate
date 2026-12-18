@@ -134,9 +134,13 @@ class ProjectActionHandler(
         eventSystem.subscribe<ProjectEvent.SetCollisionLayersRequested> { edit(ops.setCollisionLayers, it.table) }
         eventSystem.subscribe<ProjectEvent.SetNetConfigRequested> { edit(ops.setNetConfig, it.config) }
         eventSystem.subscribe<ProjectEvent.SetSteamSettingsRequested> { edit(ops.setSteamSettings, it.settings) }
+        eventSystem.subscribe<ProjectEvent.SetOnlineSettingsRequested> { edit(ops.setOnlineSettings, it.settings) }
         eventSystem.subscribe<ProjectEvent.SetAndroidSettingsRequested> { edit(ops.setAndroidSettings, it.settings) }
         eventSystem.subscribe<ProjectEvent.SetPauseMenuEntryShownRequested> {
             edit(ops.setPauseMenuEntryShown, ProjectSettingsOps.PauseEntry(it.entry, it.shown))
+        }
+        eventSystem.subscribe<ProjectEvent.SetPauseMenuOptionShownRequested> {
+            edit(ops.setPauseMenuOptionShown, ProjectSettingsOps.PauseOption(it.option, it.shown))
         }
         eventSystem.subscribe<ProjectEvent.SetGameLanguageRequested> { edit(ops.setGameLanguage, it.locale) }
         // The project's physics rate drives the engine's fixed step while it is open.

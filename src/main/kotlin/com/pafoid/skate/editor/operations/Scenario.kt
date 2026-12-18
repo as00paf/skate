@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.capture.ImageCompare
+import com.pafoid.skate.engine.assets.AssetRegistry
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -95,7 +96,8 @@ class ScenarioException(val line: Int, message: String) : Exception(message)
 private fun invalid(line: Int, message: String): Nothing = throw ScenarioException(line, message)
 
 object ScenarioFiles {
-    const val DIR = "Scenarios"
+    /** The project folder of scenarios, which the asset registry and packer skip. */
+    const val DIR = AssetRegistry.SCENARIOS_DIR
     const val EXTENSION = ".scenario.json"
 
     internal val AXES = listOf("x", "y", "z")

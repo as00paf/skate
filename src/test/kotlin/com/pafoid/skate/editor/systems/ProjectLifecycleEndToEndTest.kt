@@ -284,7 +284,7 @@ class ProjectLifecycleEndToEndTest {
         assertEquals(FeatureShowcase.SCENE_NAME, sceneManager.currentScene?.name)
 
         val snapshot = ScenePlaySnapshot.capture(showcase, serializer)
-        val box = showcase.children.single { it.name == "[Physics] Box_4" }
+        val box = showcase.findFirstByName("[Physics] Box_4")!!
         val startY = box.getComponent<Transform>()!!.translation.y
         val character = showcase.children.single { it.name == "[Animation] Character" }.getComponent<Animator>()!!
         repeat(120) {
@@ -301,7 +301,8 @@ class ProjectLifecycleEndToEndTest {
         restored.isRunning = false
         systems.update(DT)
         assertEquals(restored, sceneManager.currentScene)
-        assertEquals(startY, restored.children.single { it.name == "[Physics] Box_4" }.getComponent<Transform>()!!.translation.y, 1e-4f)
+        val restoredBox = restored.findFirstByName("[Physics] Box_4")!!
+        assertEquals(startY, restoredBox.getComponent<Transform>()!!.translation.y, 1e-4f)
         assertTrue(al.playing.isEmpty(), "audio still playing after Stop: ${al.playing.size}")
         sceneManager.switchScene(scene("MainScene"))
         assertNoErrors(step)

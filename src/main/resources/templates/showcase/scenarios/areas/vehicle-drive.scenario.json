@@ -24,7 +24,7 @@
           6
         ]
       },
-      "[Vehicle] Barrier Front": {
+      "[Vehicle] Area/[Vehicle] Barrier Front": {
         "at": [
           8,
           0.5,

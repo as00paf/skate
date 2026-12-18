@@ -69,8 +69,9 @@ class EditorOperationsTest {
     @Test
     fun SceneEntities_And_EntityGet_ReadTheScene() {
         val tree = ok(QueryOps.sceneEntities, "scene" to "FeatureShowcase").toString()
-        assertTrue(tree.contains("\"path\":\"[Physics] Box_0\"") && tree.contains("RigidBody3D"), tree)
-        assertTrue(ok(QueryOps.entityGet, "scene" to "FeatureShowcase", "path" to "[Physics] Box_0").toString().contains("Box_0"))
+        assertTrue(tree.contains("\"path\":\"[Physics] Area/[Physics] Box_0\"") && tree.contains("RigidBody3D"), tree)
+        val box = ok(QueryOps.entityGet, "scene" to "FeatureShowcase", "path" to "[Physics] Area/[Physics] Box_0")
+        assertTrue(box.toString().contains("Box_0"))
 
         val missing = QueryOps.entityGet.invoke(session, JsonObject(mapOf("scene" to JsonPrimitive("FeatureShowcase"), "path" to JsonPrimitive("Nope"))))
         assertEquals(OpResult.Failed("Entity 'Nope' not found in scene 'FeatureShowcase'"), missing)

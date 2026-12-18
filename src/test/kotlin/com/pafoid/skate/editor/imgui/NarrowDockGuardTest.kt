@@ -128,8 +128,9 @@ class NarrowDockGuardTest {
         assertFalse(wide.stacked)
         assertEquals(160f, wide.labelWidth)
         assertEquals(13f * InspectorLayout.MAX_LABEL_EMS, InspectorLayout.row(1200f, 13f).labelWidth, "capped")
-        assertTrue(InspectorLayout.axes(300f, 3, 22f, 4f, 13f).oneLine)
-        assertFalse(InspectorLayout.axes(150f, 3, 22f, 4f, 13f).oneLine)
+        val minField = 13f * InspectorLayout.MIN_FIELD_EMS
+        assertTrue(InspectorLayout.axes(300f, 3, 22f, 4f, minField).oneLine)
+        assertFalse(InspectorLayout.axes(150f, 3, 22f, 4f, minField).oneLine)
     }
 
     @Test
