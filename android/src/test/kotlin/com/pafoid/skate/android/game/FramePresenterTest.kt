@@ -67,9 +67,9 @@ class FramePresenterTest {
     }
 
     /**
-     * The present before letterboxing, for an ADAPTIVE project (the Feature Showcase): every frame one LINEAR blit of the
-     * whole scene frame to the back buffer at its own size, never a pass on the back buffer; the pointer rect was the
-     * whole pointer area.
+     * The present before letterboxing, for an ADAPTIVE project (the Feature Showcase): every frame one LINEAR blit of
+     * the whole scene frame to the back buffer at its own size, never a pass on the back buffer; the pointer rect was
+     * the whole pointer area.
      */
     @Test
     fun adaptive_presentsEveryFrameExactlyAsBefore_throughARotation() {
