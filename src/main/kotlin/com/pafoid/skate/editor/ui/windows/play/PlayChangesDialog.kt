@@ -63,16 +63,16 @@ class PlayChangesDialog(
         UiProbe.scope(change.entity) {
             UiProbe.scope(change.componentType) {
                 UiProbe.scope(change.label) {
-                    if (button("play_changes.keep")) keep(listOfNotNull(review.take(change)))
+                    if (keyButton("play_changes.keep")) keep(listOfNotNull(review.take(change)))
                     ImGui.sameLine()
-                    if (button("play_changes.discard")) review.take(change)
+                    if (keyButton("play_changes.discard")) review.take(change)
                 }
             }
         }
         ImGui.popID()
     }
 
-    private fun button(key: String): Boolean = strings.tipped(ImGui.smallButton(strings.label(key)), key)
+    private fun keyButton(key: String): Boolean = strings.tipped(ImGui.smallButton(strings.label(key)), key)
 
     private fun cell(text: String) {
         ImGui.tableNextColumn()
