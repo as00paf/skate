@@ -1,8 +1,8 @@
 id: ECS-66
 title: ECS-65a: Nesting option on ComponentQuery, GameObject world accessors, indexed findMountObject, InputSampleSystem
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-ecs
 deps: 
 note: 
 created: 2026-12-18
