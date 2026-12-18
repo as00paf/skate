@@ -1,0 +1,205 @@
+# The Skate online service (leaderboards and join codes)
+
+A small HTTPS JSON service for games made with Skate. It does two things: **online leaderboards** (`ctx.leaderboards`)
+and **join codes** for builds without Steam (`docs/online-join-codes.md`). It is not in the game traffic path: players
+still connect straight to the host over UDP. Design: `docs/design/NET-22.md` §5.
+
+- Code: `services/online/`, a standalone Gradle build (Kotlin, Ktor 3, plain JDBC to Postgres). Its Docker image needs
+  only that folder. The engine build includes it, so the herd runs its tests with
+  `tools/herdr/build.sh test --module services:online` and CI runs them in the `online` job.
+- Hosting: [Render](https://render.com), from the Blueprint `render.yaml` at the repository root: one web service
+  (`skate-online`) and one Postgres database (`skate-online-db`).
+- Who does what: **the human** creates the Render services and holds `ADMIN_TOKEN`. Agents never see, use or store
+  that token or any other secret, and `render.yaml` holds none.
+
+## Free tier for the trial: what it means
+
+The Blueprint uses Render's **free** plans for now (human, 2026-12-17). Two limits matter:
+
+1. **The service sleeps after 15 minutes without a request.** The next request wakes it, which takes up to about a
+   minute. During that minute, the game's first leaderboard or join code request may time out. The engine client
+   (NET-22f) waits long enough for a wake-up and falls back to the local leaderboard when it gets no answer. When you
+   test, open `/healthz` in a browser first to wake the service.
+2. **The free database is deleted 30 days after it was created**, with every score, install and ban in it. Render
+   sends an email before that. Upgrade it before day 30 (see [Leaving the free tier](#leaving-the-free-tier)) if
+   the data should stay. The free database also has no backups.
+
+Render's free offer changes from time to time: check [render.com/pricing](https://render.com/pricing) and Render's
+free tier page when you set it up.
+
+## Setting it up (the human, once)
+
+You need a Render account connected to the GitHub repository, and the NET-23 change merged to `master`.
+
+1. **Make an admin token.** Any random text of at least 24 characters. In Git Bash or WSL:
+   `openssl rand -base64 33`. In PowerShell:
+   `[Convert]::ToBase64String((1..33 | ForEach-Object { Get-Random -Maximum 256 }))`.
+   Keep it in your password manager. Never commit it, never paste it into an agent session.
+2. **Create the Blueprint.** In the Render dashboard: **New > Blueprint**, pick this repository, branch `master`.
+   Render reads `render.yaml` and lists `skate-online` (web service, free) and `skate-online-db` (Postgres, free).
+3. **Type the admin token.** Render asks for `ADMIN_TOKEN` because the Blueprint marks it `sync: false`. Paste the
+   token from step 1. `DATABASE_URL` is filled in by Render from the database; you do not type it.
+4. **Apply.** Render creates the database, builds the Docker image from `services/online/Dockerfile` and starts the
+   service. The first build takes a few minutes. In the service's **Logs**, look for
+   `Applied schema migrations [1]` and no `No ADMIN_TOKEN` warning.
+5. **Check the health.** Open `https://<your service>.onrender.com/healthz` (the URL is at the top of the service's
+   page in the dashboard). It shows `ok`.
+6. **Check the client address.** Open `https://<your service>.onrender.com/v1/ip`. It shows
+   `{"yourAddress":"..."}` with your own public IP (compare with [ifconfig.me](https://ifconfig.me)). The rate limits
+   and join codes depend on it. If it shows another address, see [Client address](#client-address).
+7. **Declare the game and its boards** (below). The service accepts scores only for declared boards.
+8. **Give the service URL to the game**: the project's Online settings (NET-22f). The URL is public, not a secret.
+
+From then on, every commit to `master` that changes `services/online/**` deploys again by itself. Other commits do
+not.
+
+## Declaring games and boards
+
+Each board has an `id`, an `order` (`ascending` when lower is better, for times; `descending` for points), a
+`minScore` and a `maxScore` (a score outside them is refused and counts as cheating), and a `display` (`timeMs` or
+`number`). Declaring a board again updates it. The game id must match the project's.
+
+`skate online sync-boards <project>` (NET-22f) will read the boards from the project's Online settings and the token
+from `SKATE_ONLINE_ADMIN_TOKEN`. Until then, use curl (Git Bash or WSL; set the token in your own shell only):
+
+```bash
+export SKATE_ONLINE_URL=https://<your service>.onrender.com
+export SKATE_ONLINE_ADMIN_TOKEN='<the token from step 1>'
+
+# A game with no board yet (for join codes only)
+curl -X PUT "$SKATE_ONLINE_URL/v1/admin/games/crashbang" -H "Authorization: Bearer $SKATE_ONLINE_ADMIN_TOKEN"
+
+# A board (creates the game too)
+curl -X PUT "$SKATE_ONLINE_URL/v1/admin/games/crashbang/boards/laps" \
+  -H "Authorization: Bearer $SKATE_ONLINE_ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"order":"ascending","minScore":1000,"maxScore":600000,"display":"timeMs"}'
+
+# Check
+curl "$SKATE_ONLINE_URL/v1/games/crashbang/boards"
+```
+
+Game and board ids use letters, digits and `. _ -`, at most 64 characters.
+
+## Bans
+
+Ban a cheating install (its scores leave every board at once) or an IP address (every request from it gets `403`):
+
+```bash
+curl -X POST "$SKATE_ONLINE_URL/v1/admin/bans" \
+  -H "Authorization: Bearer $SKATE_ONLINE_ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"installId":"<install id>","ip":"203.0.113.66"}'
+```
+
+Send `"banned":false` with the same ids to lift a ban. Install ids are not shown on the boards; find them in the
+database (Render dashboard > `skate-online-db` > Connect, `SELECT id, name FROM installs WHERE name = '...'`).
+
+## What the service stores
+
+| Data | Where | Kept |
+|---|---|---|
+| Games and their boards | Postgres | until changed |
+| Installs: a random id, the SHA-256 hash of its token, the display name, creation and last-seen times, banned flag | Postgres | for good |
+| Each install's best score per board, up to 8 game-defined integers (`details`) and its time | Postgres | for good |
+| Banned IP addresses (admin bans only) | Postgres | until unbanned |
+| Join codes and the host addresses behind them | memory | 90 s after the host's last heartbeat |
+| Rate limit counters by IP and install, invalid-score counts | memory | until the next restart |
+
+There are no accounts, no email addresses and no passwords. A player's IP address is never written to the database,
+except when you ban it.
+
+## Limits
+
+Per IP address unless noted. Over a limit the service answers `429` with a `Retry-After` header (seconds).
+
+| What | Limit |
+|---|---|
+| New installs | 5 an hour |
+| Score submits | 30 a minute, and 10 a minute per install |
+| Name changes | 10 an hour, and 5 a day per install |
+| Join code registrations | 10 an hour |
+| Join code heartbeats and unpublish | 30 a minute |
+| Join code lookups | 60 a minute |
+| Reads (boards, top, around, `/v1/ip`) | 120 a minute |
+| Admin requests | 60 a minute |
+
+- **Invalid scores**: a score outside its board's bounds gets `422`. The fifth one from an install within a day
+  blocks that install's score submits for 24 hours (`403`).
+- **Bodies** are at most 4 KB (`413`).
+- **Display names**: 3 to 16 characters (letters, digits, space, `_ - .`). Words listed in
+  `services/online/src/main/resources/names-blocklist.txt` are refused, whatever the case, the separators or digits
+  used as letters (`B.a-d W0rd`). Add words there; the next deploy uses them.
+
+## Routes (`/v1`, JSON)
+
+Errors have the body `{"error": "..."}`. Golden bodies: `services/online/src/test/resources/api/`.
+
+| Method and path | Auth | Does |
+|---|---|---|
+| `POST /installs` | - | `{gameId, name}` → `201 {installId, token, name}`. The game keeps the token. |
+| `PUT /installs/me/name` | install | `{name}` → `{name}` |
+| `GET /ip` | - | `{yourAddress}`: the address the service sees |
+| `GET /games/{g}/boards` | - | `{boards: [{id, order, minScore, maxScore, display}]}` |
+| `POST /games/{g}/boards/{b}/scores` | install | `{score, details}` → `{rank, best, improved}`; keeps the install's best |
+| `GET /games/{g}/boards/{b}/top?count=10` | optional | `{entries: [{rank, name, score, details, isMe}]}`, count 1 to 100 |
+| `GET /games/{g}/boards/{b}/around?range=4` | install | Entries around the caller's rank (range 0 to 25); empty without a score |
+| `POST /games/{g}/codes` | install | `{port, protocol, lanAddresses, code?}` → `201 {code, publicAddress, ttlS}` |
+| `PUT /games/{g}/codes/{code}` | install (the host) | Heartbeat: `204`, `404` expired, `403` another install's code |
+| `DELETE /games/{g}/codes/{code}` | install (the host) | Unpublish: `204` |
+| `GET /games/{g}/codes/{code}` | - | `{publicAddress, port, protocol, lanAddresses, yourAddress}` |
+| `PUT /admin/games/{g}` | admin | Declare a game: `204` |
+| `PUT /admin/games/{g}/boards/{b}` | admin | `{order, minScore, maxScore, display}` → the board |
+| `POST /admin/bans` | admin | `{installId?, ip?, banned}` → `204` |
+| `GET /healthz` (no `/v1`) | - | `ok`, or `503` when the database does not answer |
+
+Auth is `Authorization: Bearer <token>`: the install's token, or `ADMIN_TOKEN` for `/admin`. Ranking: the better
+score first; a tie ranks the earlier score first. An install submits only to the boards of its own game.
+
+## Environment variables
+
+| Variable | Set by | Meaning |
+|---|---|---|
+| `PORT` | Render | Port to listen on (8080 when unset) |
+| `DATABASE_URL` | Render, from the database | `postgresql://user:password@host/db`. Unset: everything stays in memory (local runs only) |
+| `ADMIN_TOKEN` | the human, in the dashboard | At least 24 characters. Unset or shorter: the admin routes answer `403` |
+| `TRUSTED_PROXY_HOPS` | `render.yaml` | How many proxies append to the client address header (1 on Render) |
+| `CLIENT_IP_HEADER` | optional | The header holding the client address (`X-Forwarded-For` when unset) |
+
+## Client address
+
+Behind Render, the service sees Render's proxy, not the player. Render's proxy appends the player's address to the
+`X-Forwarded-For` header, and the service takes the **last** entry (with `TRUSTED_PROXY_HOPS=1`), never one a client
+could forge. This was not checked on a real Render deployment yet: step 6 of the setup checks it. If `/v1/ip` shows
+another address than yours:
+
+- It shows a Render or Cloudflare address: set `TRUSTED_PROXY_HOPS` to `2` in the service's **Environment** page
+  and check again.
+- Or set `CLIENT_IP_HEADER` to `True-Client-IP` or `CF-Connecting-IP` with `TRUSTED_PROXY_HOPS` at `1`, if Render
+  sends one of those.
+
+Then tell the lead which setting worked, so `render.yaml` gets it.
+
+## Leaving the free tier
+
+For real players, move to plans that do not sleep or expire (about $13 a month at Render's prices as of 2026-12;
+check [render.com/pricing](https://render.com/pricing)):
+
+1. Database: dashboard > `skate-online-db` > **Upgrade**, pick **Basic-256mb**, before the 30 days are over. The data
+   stays.
+2. Web service: dashboard > `skate-online` > **Settings > Instance type**, pick **Starter** (512 MB, always on).
+3. Ask the lead to change `plan: free` to `plan: basic-256mb` (database) and `plan: starter` (service) in
+   `render.yaml`, so the Blueprint matches.
+
+## Running it on your machine
+
+`gradlew -p services/online run` (from the repository root) starts the service on `http://localhost:8080` with
+everything in memory and no admin routes. Set `ADMIN_TOKEN` in that shell to try them, and `DATABASE_URL` to use a
+local Postgres. Agents never run Gradle directly: they use `tools/herdr/build.sh test|lint --module services:online`.
+
+## Changing the service
+
+- A schema change is a new file `services/online/src/main/resources/db/V<n>__<name>.sql` plus its line in
+  `Migrations.FILES`. Never edit a migration that has been deployed. The service applies new ones at startup.
+- The SQL stays portable (no `ON CONFLICT`, times as epoch milliseconds): the tests run `PostgresStore` on H2 in
+  PostgreSQL mode, since the herd's build host has no Docker.
+- A changed request or response body changes its golden file in `services/online/src/test/resources/api/` and the
+  engine's client (`engine/net/online`) in the same change.
