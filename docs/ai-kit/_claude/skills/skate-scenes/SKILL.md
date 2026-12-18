@@ -74,6 +74,10 @@ into the prefab file (every instance follows); `prefab.revertOverrides` drops th
 `prefab.spawn` works the same from the editor, the command line and MCP. `--position` is a vector as a scene file
 stores it (`{"x": 3, "y": 0, "z": 2}`); `--material` picks one of the built-in surfaces (`CONCRETE`, `METAL`...).
 
+Your own prefabs: build the entity (and its children) in a scene, then `prefab.create` writes it as a `.prefab` file
+under `Assets/` (`--path Assets/Prefabs/Snowball.prefab`). The result's `path` is what a script spawns:
+`ctx.scene.spawn("Assets/Prefabs/Snowball.prefab")`. `scene.saveAs` writes scenes only, never prefabs.
+
 ## Look: materials, lights, environment
 
 - A primitive's material is the model's own. To recolour one entity, give it an override first, then set values:

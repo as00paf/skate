@@ -119,7 +119,7 @@ Plays a copy of a scene headless for some frames as the game does (physics, game
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
-| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed); a path may name an entity of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only when no scene current during the run held it |
 | `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The input timeline and the game module (Code/) run on the host only |
 | `--latencyMs` | int | no | With 'clients': one-way delay of every datagram in milliseconds (default 0) |
 | `--loss` | float | no | With 'clients': share of datagrams dropped, 0..1 (default 0; seeded, so a run repeats) |

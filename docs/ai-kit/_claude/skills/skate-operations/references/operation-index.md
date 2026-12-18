@@ -78,6 +78,7 @@
 | `postprocess.setDefaults` | edit | skate-scenes | The project's default post-processing profile (the whole profile) |
 | `postprocess.setScene` | edit | skate-scenes | A scene's post-processing overrides of the project defaults; null removes them |
 | `prefab.applyOverrides` | edit | skate-scenes | Writes an instance's overrides into its prefab file; the other instances follow |
+| `prefab.create` | file | skate-scenes | Writes an entity and its children as a project prefab (.prefab under Assets/) that ctx.scene.spawn, terrain scatter and prefab instances use; the entity itself is not changed |
 | `prefab.revertOverrides` | edit | skate-scenes | Sets an instance's overridden properties back to the prefab's values |
 | `prefab.spawn` | edit | skate-scenes | Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene |
 | `project.addScene` | edit | skate-project | Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty) |

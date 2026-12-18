@@ -104,6 +104,9 @@ object SceneOps {
             if (scene.prefabSource != null) throw OpFailure("Save As is not available for a prefab: Save writes its .prefab")
             val target = File(args.path)
                 .let { if (it.isAbsolute) it else File(session.projectFile.parentFile, it.path) }.normalize()
+            if (target.extension == "prefab" || target.name.endsWith(".prefab.scene")) {
+                throw OpFailure("Save As writes scenes: prefab.create writes an entity as a .prefab")
+            }
             val file = if (target.extension == "scene") target else File(target.path + ".scene")
             file.absoluteFile.parentFile?.mkdirs()
             session.execute(SaveSceneAsCommand(scene, file.path, session.engine.serializer, session.engine.logger))

@@ -222,19 +222,28 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
     /** What [play] did: [copy] stays loaded (stopped) until the next run, so its end state can be read. */
     class Played(val run: ScenePlayer.Run, val copy: Scene, val scriptErrors: List<ScriptError>)
 
-    /**
-     * Plays [snapshot] for [frames] frames with [player]; script errors are collected, not thrown. [module]'s `install`
-     * (systems, options, handlers) runs on this engine for the run, as Play does, and is released after it.
-     */
+    /** Plays [snapshot] for [frames] frames with [player]; as the other [play]. */
     fun play(
         sceneName: String,
         snapshot: ScenePlaySnapshot,
         player: ScenePlayer,
         frames: Int,
         module: ProjectModuleHost? = null,
+    ): Played = play(sceneName, snapshot, module) { player.play(it, frames) }
+
+    /**
+     * Plays [snapshot] with [play] (a [ScenePlayer.play] on the world it is given); script errors are collected, not
+     * thrown. [module]'s `install` (systems, options, handlers) runs on this engine for the run, as Play does, and is
+     * released after it.
+     */
+    fun play(
+        sceneName: String,
+        snapshot: ScenePlaySnapshot,
+        module: ProjectModuleHost? = null,
+        play: (PlayWorld) -> ScenePlayer.Run,
     ): Played =
         prepare(sceneName, snapshot, module).use { prepared ->
-            val run = player.play(prepared.world, frames)
+            val run = play(prepared.world)
             Played(run, prepared.world.copy, prepared.scriptErrors)
         }
 

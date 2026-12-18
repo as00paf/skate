@@ -828,6 +828,18 @@ Writes an instance's overrides into its prefab file; the other instances follow
 | `--entity` | entity | yes | Path of the prefab instance, Parent/Child |
 | `--keys` | json | no | Override keys as listed by the instance's PrefabInstance overrides (["\|Transform#0\|translation"] or {"keys": [...]}); omit for all |
 
+#### `prefab.create` (file)
+
+Writes an entity and its children as a project prefab (.prefab under Assets/) that ctx.scene.spawn, terrain scatter and prefab instances use; the entity itself is not changed
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Path of the entity to save, Parent/Child |
+| `--path` | path | yes | Target .prefab file in the project's Assets folder (Assets/Prefabs/Crate.prefab); a relative path is in the project folder. The result's 'path' is what ctx.scene.spawn takes |
+| `--id` | string | no | Prefab id, unique in the project (default: the file's name) |
+| `--overwrite` | bool | no | Replace an existing file (default false) |
+
 #### `prefab.revertOverrides` (edit)
 
 Sets an instance's overridden properties back to the prefab's values
@@ -1286,7 +1298,7 @@ Plays a copy of a scene headless for some frames as the game does (physics, game
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
-| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed); a path may name an entity of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only when no scene current during the run held it |
 | `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The input timeline and the game module (Code/) run on the host only |
 | `--latencyMs` | int | no | With 'clients': one-way delay of every datagram in milliseconds (default 0) |
 | `--loss` | float | no | With 'clients': share of datagrams dropped, 0..1 (default 0; seeded, so a run repeats) |
