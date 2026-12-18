@@ -525,6 +525,21 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `key` | `var key: String` | String-table key of the text shown, translated in the current language. |
 | `visible` | `var visible: Boolean` | Whether the UI element is shown. |
 
+## `ScriptUiTextInput`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `keyboardOpen` | `val keyboardOpen: Boolean` | True while the text input's on-screen keyboard is open. |
+| `maxLength` | `val maxLength: Int` | Most characters the text input takes. |
+| `text` | `var text: String` | What the player typed; setting it is clipped to maxLength characters. |
+
+## `ScriptUiTextSubmit`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entity` | `val entity: ScriptEntity` | The submitted text input's entity (event ui.text_submitted). |
+| `text` | `val text: String` | The text the input held when submitted. |
+
 ## `ScriptVehicle`
 
 | Member | Signature | Description |

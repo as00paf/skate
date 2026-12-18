@@ -91,6 +91,7 @@ enum class ComponentType {
     UI_PROGRESS_BAR,
     UI_SLIDER,
     UI_TEXT,
+    UI_TEXT_INPUT,
     PAUSE_MENU,
     INVENTORY_SCREEN,
     CONTAINER_SCREEN,
@@ -190,6 +191,7 @@ enum class ComponentType {
             UI_PROGRESS_BAR -> UIProgressBarComponent()
             UI_SLIDER -> UISliderComponent()
             UI_TEXT -> UITextComponent()
+            UI_TEXT_INPUT -> UITextInputComponent()
             PAUSE_MENU -> PauseMenuComponent()
             INVENTORY_SCREEN -> InventoryScreenComponent()
             CONTAINER_SCREEN -> ContainerScreenComponent()

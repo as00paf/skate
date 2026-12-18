@@ -67,10 +67,13 @@ import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
+import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UITextInputComponent
+import com.pafoid.skate.engine.ui.UiTextEditing
 import org.joml.Vector3f
 import org.joml.Vector4f
 import kotlin.reflect.KClass
@@ -181,6 +184,11 @@ object ScriptFacades {
             if (element == null && canvas == null) null else UiElementFacade(element, canvas)
         }
         registerName("UiElement", ScriptUiElement::class)
+
+        register(ScriptUiTextInput::class) { go ->
+            go.getComponent<UITextInputComponent>()?.let { UiTextInputFacade(it) }
+        }
+        registerName("UiTextInput", ScriptUiTextInput::class)
 
         register(ScriptVehicle::class) { go -> vehicleFacadeOf(go) }
         registerName("Vehicle", ScriptVehicle::class)
@@ -334,6 +342,15 @@ private class UiTextFacade(private val text: UITextComponent) : ScriptUiText {
     override var visible: Boolean
         get() = text.gameObject?.getComponent<UIElementComponent>()?.visible ?: true
         set(value) { text.gameObject?.getComponent<UIElementComponent>()?.visible = value }
+}
+
+/** A script's write goes through [UITextInputComponent.setTextFromUser]'s clipping but does not call `onChanged`. */
+private class UiTextInputFacade(private val input: UITextInputComponent) : ScriptUiTextInput {
+    override var text: String
+        get() = input.text
+        set(value) { input.text = UiTextEditing.clip(value, input.maxLength) }
+    override val maxLength: Int get() = input.maxLength
+    override val keyboardOpen: Boolean get() = input.keyboardOpen
 }
 
 /** On a canvas, [visible] is the canvas's own switch (it hides the whole tree), whether or not it has an element. */
