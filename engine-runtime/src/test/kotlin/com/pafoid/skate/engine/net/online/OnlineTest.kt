@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.net.online
 
+import com.pafoid.skate.engine.platform.NoOpPlatformServices
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.AfterEach
 import java.io.File
@@ -12,9 +13,8 @@ class OnlineTest {
     private val created = mutableListOf<OnlineLeaderboards>()
 
     private fun start(settings: OnlineSettings, directory: File? = null) =
-        Online.start(settings, directory) { s, _, name, log ->
-            val options = OnlineOptions(defaultName = name, log = log)
-            OnlineLeaderboards(s, null, OnlineFiles.of(null), Dispatchers.Unconfined, options).also { created += it }
+        Online.startWith(settings, directory, NoOpPlatformServices()) { s, _ ->
+            OnlineLeaderboards(s, null, OnlineFiles.of(null), Dispatchers.Unconfined).also { created += it }
         }
 
     @AfterEach

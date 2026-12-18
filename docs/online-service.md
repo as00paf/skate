@@ -4,6 +4,10 @@ A small HTTPS JSON service for games made with Skate. It does two things: **onli
 and **join codes** for builds without Steam (`docs/online-join-codes.md`). It is not in the game traffic path: players
 still connect straight to the host over UDP. Design: `docs/design/NET-22.md` §5.
 
+A project can keep the scores of its Steam builds on Steam's own leaderboards instead (Online settings,
+`"leaderboardBackend": "steam"`, NET-30): Steam players then have their own boards, and builds without Steam keep
+using this service. See `docs/testing/NET-30.md`.
+
 - Code: `services/online/`, a standalone Gradle build (Kotlin, Ktor 3, plain JDBC to Postgres). Its Docker image needs
   only that folder. The engine build includes it, so the herd runs its tests with
   `tools/herdr/build.sh test --module services:online` and CI runs them in the `online` job.
