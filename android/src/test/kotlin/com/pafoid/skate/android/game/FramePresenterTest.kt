@@ -2,6 +2,7 @@ package com.pafoid.skate.android.game
 
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.launcher.GameLoop
+import com.pafoid.skate.engine.launcher.GameView
 import com.pafoid.skate.engine.platform.host.HostApp
 import com.pafoid.skate.engine.platform.host.PlatformHost
 import com.pafoid.skate.engine.platform.host.SurfaceSize
@@ -65,6 +66,25 @@ class FramePresenterTest {
         assertEquals(listOf("blit 2400x1080 -> null dst=${IntRect(0, 0, 2400, 1080)} LINEAR"), run.commands.calls)
     }
 
+    /**
+     * The present before letterboxing, for an ADAPTIVE project (the Feature Showcase): every frame one LINEAR blit of the
+     * whole scene frame to the back buffer at its own size, never a pass on the back buffer; the pointer rect was the
+     * whole pointer area.
+     */
+    @Test
+    fun adaptive_presentsEveryFrameExactlyAsBefore_throughARotation() {
+        val surfaces = listOf(SurfaceSize(2400, 1080), SurfaceSize(2400, 1080), SurfaceSize(1080, 2400))
+        val run = runFrames(DisplaySettings(), surfaces)
+
+        var before = IntRect(0, 0, 0, 0)
+        val expected = surfaces.map { surface ->
+            before = GameView.presentRect(surface.width, surface.height, before)
+            "blit ${surface.width}x${surface.height} -> null dst=$before LINEAR"
+        }
+        assertEquals(expected, run.commands.calls)
+        assertEquals(ViewRect(0f, 0f, 1080f, 2400f), run.pointerRect)
+    }
+
     @Test
     fun fixed169_onASurfaceOfThatAspect_hasNoBars() {
         val run = runFrame(fixed169, SurfaceSize(1920, 1080))
@@ -82,8 +102,10 @@ class FramePresenterTest {
 
     private class Run(val commands: RecordingCommands, val frameSize: Pair<Int, Int>, val pointerRect: ViewRect)
 
-    /** One frame of the GameLoop EngineGame runs, its target presenting as EngineGame's does. */
-    private fun runFrame(display: DisplaySettings, surface: SurfaceSize): Run {
+    /** Frames of the GameLoop EngineGame runs, its target presenting as EngineGame's does. */
+    private fun runFrame(display: DisplaySettings, surface: SurfaceSize) = runFrames(display, listOf(surface))
+
+    private fun runFrames(display: DisplaySettings, surfaces: List<SurfaceSize>): Run {
         val commands = RecordingCommands()
         val frame = FakeTarget(1, 1)
         val presenter = FramePresenter(display)
@@ -100,11 +122,16 @@ class FramePresenterTest {
             override var pauseMenuOpen = false
             override fun shutdown() = Unit
         }
-        GameLoop(FakeHost(surface), target, display).frame(1f / 60f)
+        val host = FakeHost(surfaces.first())
+        val loop = GameLoop(host, target, display)
+        for (surface in surfaces) {
+            host.surface = surface
+            loop.frame(1f / 60f)
+        }
         return Run(commands, frame.width to frame.height, pointerRect)
     }
 
-    private class FakeHost(private val surface: SurfaceSize) : PlatformHost {
+    private class FakeHost(var surface: SurfaceSize) : PlatformHost {
         override fun time() = 0.0
         override fun surfaceSize() = surface
         override fun pointerAreaSize() = surface
