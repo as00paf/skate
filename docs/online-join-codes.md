@@ -45,6 +45,19 @@ their computer." (with the project's port).
   2026-12-17).
 - Joining by address (`joinAddress("203.0.113.5")`) needs the same forwarding.
 
+## Steam builds
+
+With Steam running and the project's transport on `AUTO`, `host({visibility: "code"})` creates a Steam lobby that
+carries the code, and `join(code)` finds that lobby on Steam and connects through Steam's network. Nobody forwards a
+port and the online service is not used. The code looks the same (6 letters and digits). Players on a Steam build
+and players on a build without Steam cannot join each other's codes.
+
+- A code game does not appear in `findGames`, but the host's Steam friends can see it and join it from their friends
+  list.
+- `visibility: "public"` games appear in `findGames(tags)` for players of the same game version. `"friends"` games are
+  joined through Steam invites: `ctx.net.invite()` opens Steam's invite dialog, and the invited player's game gets
+  `net.inviteAccepted`.
+
 ## For engine developers
 
 - `JoinCodeResolver` (`engine/net/JoinCodes.kt`): `publish`, `heartbeat`, `unpublish`, `resolve`.
