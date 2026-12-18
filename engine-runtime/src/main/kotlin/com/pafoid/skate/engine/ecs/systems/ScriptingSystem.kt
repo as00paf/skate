@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptSceneSwitcher
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.UiButtonClicked
 import com.pafoid.skate.engine.ui.UiFocusChanged
+import com.pafoid.skate.engine.ui.UiTextSubmitted
 import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -158,6 +159,7 @@ class ScriptingSystem(
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
+        eventSystem?.subscribe<UiTextSubmitted> { uiTextSubmitted(it.input, it.text) }
         saveData.onLoaded(saveLoaded)
     }
 
@@ -169,6 +171,11 @@ class ScriptingSystem(
     /** Sends `ui.focus_changed` ([from] lost focus, [to] has it; null for none) before the scripts' next update; ignored outside Play. */
     fun uiFocusChanged(from: GameObject?, to: GameObject?) {
         if (scene.isRunning) runtime.postUiFocus(from, to)
+    }
+
+    /** Sends `ui.text_submitted` for [input] holding [text] before the scripts' next update; ignored outside Play. */
+    fun uiTextSubmitted(input: GameObject, text: String) {
+        if (scene.isRunning) runtime.postUiTextSubmit(input, text)
     }
 
     override fun init(scene: Scene) {

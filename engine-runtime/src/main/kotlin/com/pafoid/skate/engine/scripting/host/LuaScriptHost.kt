@@ -29,6 +29,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
+import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
+import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
@@ -463,7 +465,22 @@ internal object LuaContextWrapper {
         is ScriptAnimator -> animator(comp)
         is ScriptUiText -> uiText(comp)
         is ScriptUiElement -> uiElement(comp)
+        is ScriptUiTextInput -> uiTextInput(comp)
         else -> gameplayFacades.wrap(comp) ?: LuaValue.NIL
+    }
+
+    /** `text` reads and writes what the player typed; `maxLength` and `keyboardOpen` read. */
+    private fun uiTextInput(t: ScriptUiTextInput): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "text" -> LuaValue.valueOf(t.text)
+            "maxLength" -> LuaValue.valueOf(t.maxLength)
+            "keyboardOpen" -> bool(t.keyboardOpen)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            if (key.tojstring() == "text") t.text = value.checkjstring() else super.set(key, value)
+        }
     }
 
     /** `key`, `args` (a 1-based list of strings), `color` ({x, y, z, w}) and `visible` read and write the UI text. */
@@ -787,6 +804,10 @@ internal object LuaContextWrapper {
             set("state", LuaValue.valueOf(v.state))
         }
         is ScriptUiClick -> LuaTable().apply { set("entity", entity(v.entity)) }
+        is ScriptUiTextSubmit -> LuaTable().apply {
+            set("entity", entity(v.entity))
+            set("text", LuaValue.valueOf(v.text))
+        }
         is ScriptUiFocusChange -> LuaTable().apply {
             set("from", v.from?.let { entity(it) } ?: LuaValue.NIL)
             set("to", v.to?.let { entity(it) } ?: LuaValue.NIL)

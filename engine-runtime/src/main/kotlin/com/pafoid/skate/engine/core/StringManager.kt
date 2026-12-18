@@ -109,6 +109,12 @@ class StringManager(
         return format(snap, key, lookup(snap, key), formatArgs)
     }
 
+    /** [getString] with its format args as a list. */
+    fun format(key: String, formatArgs: List<Any>): String {
+        val snap = current.get()
+        return format(snap, key, lookup(snap, key), formatArgs.toTypedArray())
+    }
+
     private fun lookup(snap: Snapshot, key: String): String =
         snap.table[key] ?: snap.missing[key] ?: missing(snap, key)
 
@@ -131,7 +137,14 @@ class StringManager(
      * Picks `key.<category>` by the current locale's plural rule (`zero` wins for 0 when defined), falling back to
      * `key.other`. The first format argument is the quantity.
      */
-    fun getQuantityString(key: String, quantity: Int, vararg formatArgs: Any): String {
+    fun getQuantityString(key: String, quantity: Int, vararg formatArgs: Any): String =
+        quantityString(key, quantity, formatArgs)
+
+    /** [getQuantityString] with its other format args as a list. */
+    fun formatQuantity(key: String, quantity: Int, formatArgs: List<Any>): String =
+        quantityString(key, quantity, formatArgs.toTypedArray())
+
+    private fun quantityString(key: String, quantity: Int, formatArgs: Array<out Any>): String {
         val snap = current.get()
         val table = snap.table
         val candidates = listOfNotNull(
@@ -140,6 +153,7 @@ class StringManager(
             "$key.other",
         )
         val resourceKey = candidates.firstOrNull { table.containsKey(it) } ?: "$key.other"
-        return format(snap, resourceKey, lookup(snap, resourceKey), arrayOf(quantity, *formatArgs))
+        val args = Array(formatArgs.size + 1) { if (it == 0) quantity else formatArgs[it - 1] }
+        return format(snap, resourceKey, lookup(snap, resourceKey), args)
     }
 }
