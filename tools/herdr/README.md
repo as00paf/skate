@@ -323,7 +323,8 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   the settings measured and left off (configuration cache, `org.gradle.parallel`): `docs/testing/TLG-105.md`.
 - Host failures (`stop command received`, compile OOM, broken compiler daemon, locked test results, stale classes,
   unreachable daemon, a Smart App Control native-load block) are retried once with the matching fix (a compile OOM
-  or a broken compiler: in-process Kotlin, away from the shared Kotlin daemon). A Smart App
+  or a broken compiler: in-process Kotlin, away from the shared Kotlin daemon; stale classes: `clean` and
+  `--rerun-tasks`, so the retry neither restores the stale classes from the build cache nor leaves them stored there). A Smart App
   Control block (`An Application Control policy has blocked this file`, docs/bugs.md PHY-42) is checked before stale
   classes, since the blocked library makes later classes throw `NoClassDefFoundError`; it is retried after the retry
   delay, and the result counts the blocked loads (`blocked_native_loads`). The full suite runs with `--continue`, so
