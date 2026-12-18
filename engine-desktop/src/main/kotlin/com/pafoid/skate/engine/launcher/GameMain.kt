@@ -46,7 +46,11 @@ private val engine = Engine()
 
 private val frameLimiter = FrameLimiter()
 
+/** The command line, for a launch from a Steam invite (`+connect_lobby <id>`). */
+private var launchArgs: List<String> = emptyList()
+
 fun main(args: Array<String>) {
+    launchArgs = args.toList()
     val automation = startAutomation()
     GameAutomation.guard(automation) { runGame(automation) }
 }
@@ -124,7 +128,8 @@ private fun runGame(automation: GameAutomation?) {
             removeSystem = { engine.systemManager.removeSystem(it) },
             onFallback = { engine.logger.logGame("Running without Steam: $it") },
             onWarning = { engine.logger.logGame(it, LoggerService.LogLevel.WARN) },
-        ))
+            net = engine::newNetSession,
+        ), launchArgs)
         // -Dskate.seed, then game.settings.json "randomSeed", then the project's seed.
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         val host = DesktopPlatformHost(window)

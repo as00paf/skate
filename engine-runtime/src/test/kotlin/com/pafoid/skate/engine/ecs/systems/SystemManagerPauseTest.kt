@@ -115,7 +115,6 @@ class SystemManagerPauseTest {
             PhysicsSystem(mockk(relaxed = true), null, mockk(relaxed = true)),
             AnimationSystem(),
             ParticleSystem(),
-            ScriptingSystem(),
             CameraControlSystem { mockk(relaxed = true) },
             DayNightCycleSystem(),
             RagdollSystem(),
@@ -132,6 +131,8 @@ class SystemManagerPauseTest {
             FollowCameraSystem(),
             CameraCycleSystem(null, { null }) { _, _ -> },
             TransformSystem(),
+            // Only event handlers run (a script's pause screen resumes on game.pause_requested); updates stay frozen.
+            ScriptingSystem(),
         )
         frozen.forEach { assertFalse(it.runsWhilePaused, "${it.displayName} must freeze while paused") }
         running.forEach { assertTrue(it.runsWhilePaused, "${it.displayName} must run while paused") }

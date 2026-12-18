@@ -17,12 +17,19 @@ import com.pafoid.skate.engine.scripting.api.ScriptGame
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptHooks
 import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardEntry
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardResult
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardSubmit
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptMaterial
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
+import com.pafoid.skate.engine.scripting.api.ScriptNet
+import com.pafoid.skate.engine.scripting.api.ScriptNetGame
+import com.pafoid.skate.engine.scripting.api.ScriptNetPlayer
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
@@ -36,6 +43,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
+import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
@@ -84,10 +92,12 @@ private val API: List<KClass<*>> = listOf(
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
-    ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiTextInput::class,
-    ScriptUiTextSubmit::class, ScriptAudioSource::class,
-    ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,
-    ScriptFollowCamera::class, ScriptMountRider::class,
+    ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
+    ScriptUiTextInput::class, ScriptUiTextSubmit::class, ScriptAudioSource::class,
+    ScriptCollision::class, ScriptContact::class,
+    ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
+    ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
+    ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class, ScriptNetGame::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -185,9 +195,12 @@ internal object Docs {
             "when active) and it and its children are not drawn.",
         "ScriptEntity.visible" to "False hides the entity and its children; it keeps running.",
         "ScriptEntity.parent" to "The entity this one hangs under; null at the top of the scene.",
+        "ScriptEntity.children" to "The entities directly under this one, in hierarchy order; empty without children.",
         "ScriptEntity.setParent" to "Moves the entity under parent (null: the top of the scene), keeping its world " +
             "position unless keepWorldPosition is false; false for a cycle or an entity outside the scene.",
-        "ScriptHooks.component" to "Registers a data-only component type (script:Name) whose fields and types come from the defaults map.",
+        "ScriptHooks.component" to
+            "Registers a data-only component type (script:Name) whose fields and types come from the defaults map; " +
+            "replicated fields sync online.",
         "ScriptHooks.system" to "Registers a system run each frame (update, fixedUpdate or lateUpdate) with the entities having every required component.",
         "ScriptHooks.actionPreset" to "Registers input actions under a preset id; actions the project already defines keep their bindings.",
         "ScriptHooks.action" to "Builds an action for actionPreset from key codes, gamepad buttons and gamepad axes.",
@@ -207,6 +220,10 @@ internal object Docs {
         "ScriptRigidBody.mass" to "Mass in kilograms.",
         "ScriptRigidBody.linearVelocity" to "Linear velocity in m/s.",
         "ScriptRigidBody.angularVelocity" to "Angular velocity in rad/s.",
+        "ScriptRigidBody.gravityScale" to "Multiplies the world gravity on this body (0 floats, negative rises); " +
+            "live, in Play too.",
+        "ScriptRigidBody.useCCD" to "Continuous collision: a fast, small body sweeps its path instead of passing " +
+            "through thin walls; always false on a character body.",
         "ScriptRigidBody.teleport" to "Moves the body to a position (and Euler rotation in degrees), stopped; false for NaN or infinite input.",
         "ScriptScene.find" to "First entity with the given name, or null.",
         "ScriptScene.findAll" to "All entities with the given name.",
@@ -227,6 +244,8 @@ internal object Docs {
         "ScriptUiText.args" to "Values filling the key's format placeholders, in order.",
         "ScriptUiText.color" to "Text color, RGBA in [0, 1]; reads a copy, assign to change it.",
         "ScriptUiText.visible" to "Whether the UI element is shown.",
+        "ScriptUiButton.labelKey" to "String-table key of the button's label, translated in the current language.",
+        "ScriptUiButton.labelArgs" to "Values filling the label's placeholders; an @some.key arg is that key's text.",
         "ScriptUiElement.visible" to "Whether the element and its children are shown; on a canvas, the whole canvas.",
         "ScriptUiElement.interactable" to "When false, the element and its children ignore clicks and focus.",
         "ScriptUiElement.focused" to "True while this button, slider or list has the keyboard/gamepad focus.",
@@ -317,7 +336,8 @@ internal object Docs {
         "ScriptSaves.data" to
             "The game's own values (numbers, text, booleans, Vector3f, lists, maps), kept in every save and put " +
             "back by load; event saves.loaded follows a load. Shared by all scripts, emptied when Play starts.",
-        "ScriptContext.game" to "The game's player settings and quitting: masterVolume, language, setLanguage, quit.",
+        "ScriptContext.game" to
+            "The game's player settings, pause and quitting: masterVolume, language, setLanguage, paused, quit.",
         "ScriptGame.masterVolume" to
             "Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored.",
         "ScriptGame.language" to "Language of the game's UI text, e.g. en or fr.",
@@ -325,6 +345,89 @@ internal object Docs {
             "Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code.",
         "ScriptGame.quit" to
             "Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable.",
+        "ScriptGame.paused" to
+            "Freezes (true) or resumes (false) the game like the pause menu; paused scripts get events, not onUpdate.",
+        "ScriptContext.leaderboards" to
+            "Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name.",
+        "ScriptLeaderboards.isOnline" to
+            "False while the service is unreachable or not configured; the local board answers.",
+        "ScriptLeaderboards.name" to "The player's display name on the boards.",
+        "ScriptLeaderboards.setName" to
+            "Changes the player's display name; the callback gets false when it is refused.",
+        "ScriptLeaderboards.submit" to
+            "Submits a score (and up to 8 details) on a declared board; the callback gets ok, online, rank, improved.",
+        "ScriptLeaderboards.top" to "The best entries of a board (count 1 to 100, default 10), to the callback.",
+        "ScriptLeaderboards.aroundMe" to
+            "The player's entry with up to range entries above and below (0 to 25, default 4), to the callback.",
+        "ScriptLeaderboardResult.online" to "False when the local board answered: label the list \"Local\".",
+        "ScriptLeaderboardResult.entries" to "The rows, best first.",
+        "ScriptLeaderboardEntry.rank" to "Rank on the board, 1 for the best.",
+        "ScriptLeaderboardEntry.name" to "The player's display name.",
+        "ScriptLeaderboardEntry.score" to "The score, in the board's unit (points, milliseconds).",
+        "ScriptLeaderboardEntry.isMe" to "True for this player's own entry.",
+        "ScriptLeaderboardEntry.details" to "The values submitted with the score (splits, laps).",
+        "ScriptLeaderboardSubmit.ok" to "False when the score was refused (undeclared board, out of bounds).",
+        "ScriptLeaderboardSubmit.online" to
+            "False when the score was kept locally, to be sent when the service answers.",
+        "ScriptLeaderboardSubmit.rank" to "The player's rank on the board (the local board when offline).",
+        "ScriptLeaderboardSubmit.improved" to "True when the score beat the player's previous best.",
+        "ScriptContext.net" to
+            "The online session: host, join, players, shared state, messages, per-player input, spawning; " +
+            "offline one local host.",
+        "ScriptNet.status" to "offline, hosting, joining, connected or failed.",
+        "ScriptNet.failure" to "Why the last join failed or the game ended; null after a clean leave.",
+        "ScriptNet.isOnline" to "True while hosting or connected; false offline and while joining.",
+        "ScriptNet.isHost" to "True on the host, and offline (the local game is its own host).",
+        "ScriptNet.code" to "The hosted game's join code, null when there is none.",
+        "ScriptNet.time" to "Match clock in seconds: the host's tick; clients use their estimate of it.",
+        "ScriptNet.addresses" to "Host: the local and public addresses players can join by.",
+        "ScriptNet.acceptingPlayers" to "Host: false refuses new players.",
+        "ScriptNet.host" to
+            "Starts hosting; options maxPlayers, visibility (public, friends, code), name, tags. " +
+            "Then net.hosted or net.failed.",
+        "ScriptNet.join" to "Joins by join code (Steam or the online service). Then net.connected or net.failed.",
+        "ScriptNet.joinAddress" to "Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016.",
+        "ScriptNet.findGames" to
+            "Lists public Steam games whose tags include the given ones, to the callback; empty without Steam.",
+        "ScriptNet.joinGame" to "Joins a game from findGames.",
+        "ScriptNet.joinLobby" to "Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first).",
+        "ScriptNet.invite" to
+            "Opens Steam's invite-friends dialog for the game in progress; false offline or without Steam.",
+        "ScriptNet.leave" to "Ends the session (the host's leaving ends it for everyone) and goes back offline.",
+        "ScriptNet.loadScene" to
+            "Host: every player loads the scene; net.sceneReady once all did. Offline: a plain load.",
+        "ScriptNet.players" to "The players in join order, the host first; offline only the local player.",
+        "ScriptNet.localPlayer" to "This game's player.",
+        "ScriptNet.player" to "The player with this id, or null.",
+        "ScriptNet.setReady" to "Sets the local player's ready flag, seen by everyone.",
+        "ScriptNet.setPlayerData" to
+            "Sets a key of the local player's data (team, cosmetics), seen by everyone; null removes it.",
+        "ScriptNet.shared" to
+            "Match state the host writes and everyone reads; net.shared {key} on change. " +
+            "Assign new lists or maps to change them.",
+        "ScriptNet.send" to
+            "Sends a reliable message: a client to the host; the host to one player id, or everyone for null.",
+        "ScriptNet.on" to "Handles a message by name: the handler gets the sender's player id and the payload.",
+        "ScriptNet.input" to
+            "A player's actions on the host (any player); elsewhere only the local player's. Null otherwise.",
+        "ScriptNet.spawn" to
+            "Host: spawns a prefab for everyone, owned by a player (0 the host), at a position and rotation.",
+        "ScriptNet.despawn" to "Host or offline: removes the entity for everyone.",
+        "ScriptNet.owner" to "The id of the player who owns the entity; null when it is not replicated.",
+        "ScriptNet.isMine" to "True when the local player owns the entity; offline always true.",
+        "ScriptNet.setOwner" to "Host: gives the entity to another player (a steal).",
+        "ScriptNetPlayer.id" to "The player's id: 0 for the host.",
+        "ScriptNetPlayer.name" to "The player's name (Steam persona or the name option).",
+        "ScriptNetPlayer.isLocal" to "True for this game's player.",
+        "ScriptNetPlayer.isHost" to "True for the host.",
+        "ScriptNetPlayer.pingMs" to "Round trip to the host in milliseconds.",
+        "ScriptNetPlayer.ready" to "The player's ready flag.",
+        "ScriptNetPlayer.data" to "What the player set with setPlayerData.",
+        "ScriptNetGame.id" to "The Steam lobby id, as text.",
+        "ScriptNetGame.hostName" to "The host's name.",
+        "ScriptNetGame.players" to "Players in the game.",
+        "ScriptNetGame.maxPlayers" to "Most players the game takes.",
+        "ScriptNetGame.tags" to "The host's tags (mode, map).",
         "ScriptContext.navigation" to "Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable.",
         "ScriptEvents.publishNoise" to "Makes a noise at a position that AIs hear within loudness (m) times their hearing range.",
         "ScriptNavigation.findPath" to "Path from one point to another over the baked floor (searched now); no points when off the floor.",
@@ -408,10 +511,11 @@ internal object Docs {
             "The mount (board, sled) in the scene, or null when the scene has none by that name.",
         "ScriptMountRider.distance" to "Distance to the mount (m) as of the last gameplay update; NaN without a mount.",
         "ScriptMountRider.mount" to
-            "Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding " +
-            "or no mount.",
+            "Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding, " +
+            "no mount or MountRider disabled.",
         "ScriptMountRider.dismount" to
-            "Gets off at the next gameplay update, leaving the mount where it is; false when not riding.",
+            "Gets off at the next gameplay update, leaving the mount where it is; false when not " +
+            "riding or MountRider disabled.",
         "ScriptLog.info" to "Logs an informational message.",
         "ScriptLog.warn" to "Logs a warning.",
         "ScriptLog.error" to "Logs an error.",

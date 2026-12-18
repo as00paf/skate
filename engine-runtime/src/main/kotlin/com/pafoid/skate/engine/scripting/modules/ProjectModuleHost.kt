@@ -44,6 +44,10 @@ import kotlin.reflect.KClass
  *   runs on the main thread, between two frames: a failed compile keeps the old module running.
  * - The module's `register` runs when it loads (project open), so edit mode knows its component types; `install`
  *   runs per engine in [startPlay] and is released in [stopPlay]. Module systems never run in edit mode.
+ * - A Play may span several engines (the host and the clients of `scene.run --clients`): [joinPlay] installs the
+ *   module on one more engine, each under its own owner, and [stopPlay] with an engine releases only that one. The
+ *   same [GameModule] instance gets one `install` per engine; a reload installs the new module on every engine.
+ *   The project scripts install on the engine of [startPlay] only.
  * - A reload encodes the open scenes' module components to JSON with the old serializers, releases the old module,
  *   registers the new one (and installs it when playing), then decodes the JSON with the new serializers in place:
  *   fields that still exist keep their values, a type that is gone becomes a [MissingComponent], and a
@@ -120,7 +124,11 @@ class ProjectModuleHost(
     private val playOwner = "$owner (Play)"
 
     private var current: Module? = null
-    private var playEngine: Engine? = null
+
+    /** The engines the module plays on, each with its ledger owner; the first is the one of [startPlay]. */
+    private val plays = LinkedHashMap<Engine, String>()
+    private var scriptEngine: Engine? = null
+    private var joined = 0
 
     private val codeDir = File(projectDir, CODE_DIR)
 
@@ -139,7 +147,10 @@ class ProjectModuleHost(
     /** Cache key of the loaded module. */
     val key: String? get() = current?.key
 
-    val isPlaying: Boolean get() = playEngine != null
+    val isPlaying: Boolean get() = plays.isNotEmpty()
+
+    /** The engines the module is installed on, [startPlay]'s first. */
+    val playEngines: List<Engine> get() = plays.keys.toList()
 
     /** Errors of the last [apply] that did not load (cleared by the next load, or by an apply that finds it loaded). */
     var lastErrors: List<ScriptError> = emptyList()
@@ -227,7 +238,7 @@ class ProjectModuleHost(
         }
         current = next
         clearRunErrors()
-        playEngine?.let { install(next, it) }
+        installAll(next)
         lastErrors = emptyList()
         return LoadResult.Loaded(entry, key, restoreComponents(saved))
     }
@@ -242,20 +253,52 @@ class ProjectModuleHost(
         return LoadResult.Unloaded(restoreComponents(saved))
     }
 
-    /** Runs the module's `install` on [engine] (editor Play start, exported game). */
+    /**
+     * Starts a Play on [engine] (editor Play start, exported game, a run's host): stops the current one, runs the
+     * module's `install` on [engine] and installs the project scripts there.
+     */
     fun startPlay(engine: Engine) {
-        if (playEngine != null) stopPlay()
-        playEngine = engine
+        if (isPlaying) stopPlay()
         clearRunErrors()
-        current?.let { install(it, engine) }
+        joined = 0
+        plays[engine] = playOwner
+        scriptEngine = engine
+        current?.let { install(it, engine, playOwner) }
         scripts.install(engine)
     }
 
-    /** Releases what `install` registered: systems (destroyed), options, event handlers. */
+    /**
+     * Adds [engine] to the current Play (a client of `scene.run --clients`): the module's `install` runs on it too,
+     * under its own owner; the project scripts stay on the engine of [startPlay]. Starts a Play on [engine] when
+     * none runs; does nothing when [engine] already plays.
+     */
+    fun joinPlay(engine: Engine) {
+        if (!isPlaying) return startPlay(engine)
+        if (engine in plays) return
+        val joinedOwner = "$owner (Play ${++joined})"
+        plays[engine] = joinedOwner
+        current?.let { install(it, engine, joinedOwner) }
+    }
+
+    /** Releases what `install` registered on every engine: systems (destroyed), options, event handlers. */
     fun stopPlay() {
         scripts.uninstall()
-        ledger.release(playOwner)
-        playEngine = null
+        plays.values.forEach(ledger::release)
+        plays.clear()
+        scriptEngine = null
+    }
+
+    /**
+     * Releases what `install` registered on [engine] only; the other engines keep playing. The engine of
+     * [startPlay] also uninstalls the project scripts. Does nothing for an engine that does not play.
+     */
+    fun stopPlay(engine: Engine) {
+        val owner = plays.remove(engine) ?: return
+        if (engine === scriptEngine) {
+            scripts.uninstall()
+            scriptEngine = null
+        }
+        ledger.release(owner)
     }
 
     /** Releases everything (project close). */
@@ -284,20 +327,22 @@ class ProjectModuleHost(
     }
 
     private fun releaseOld() {
-        ledger.release(playOwner)
+        plays.values.forEach(ledger::release)
         ledger.release(owner)
     }
 
     /** The new module failed to register: the old one comes back as it was. */
     private fun registerAgain(old: Module) {
         ledger.register(owner, old.module).exceptionOrNull()?.let { onError(errorOf(it, old.classLoader, "${old.entry}.register failed")) }
-        playEngine?.let { install(old, it) }
+        installAll(old)
     }
 
-    private fun install(loaded: Module, engine: Engine) {
+    private fun installAll(loaded: Module) = plays.forEach { (engine, owner) -> install(loaded, engine, owner) }
+
+    private fun install(loaded: Module, engine: Engine, engineOwner: String) {
         val targets = HookLedger.EngineTargets.of(engine)
-        val hooks = GuardedEngineHooks(loaded, engine.systemManager)
-        ledger.record(playOwner, targets) { loaded.module.install(engine, hooks) }
+        val hooks = GuardedEngineHooks(loaded, engine.systemManager, engineOwner)
+        ledger.record(engineOwner, targets) { loaded.module.install(engine, hooks) }
             .exceptionOrNull()?.let { onError(errorOf(it, loaded.classLoader, "${loaded.entry}.install failed")) }
     }
 
@@ -305,11 +350,16 @@ class ProjectModuleHost(
      * [EngineHooks] for module code: systems run as themselves with an error hook (the first exception disables
      * one), handlers report instead of throwing.
      */
-    private inner class GuardedEngineHooks(private val loaded: Module, private val systems: SystemManager) : EngineHooks {
+    private inner class GuardedEngineHooks(
+        private val loaded: Module,
+        private val systems: SystemManager,
+        private val engineOwner: String,
+    ) : EngineHooks {
         override fun system(system: System) {
             val type = system::class
             systems.systems.firstOrNull { it::class == type }?.let {
-                throw HookConflictException("system", type.java.name, playOwner, if (it in moduleSystems) playOwner else HookConflictException.ENGINE)
+                val holder = if (it in moduleSystems) engineOwner else HookConflictException.ENGINE
+                throw HookConflictException("system", type.java.name, engineOwner, holder)
             }
             systems.addSystem(system, onError = { failed, stage, error ->
                 if (stage != SystemStage.DESTROY) failedSystems += failed::class.java.name
