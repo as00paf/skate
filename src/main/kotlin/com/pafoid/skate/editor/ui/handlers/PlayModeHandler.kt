@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.handlers
 import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.WindowAction
+import com.pafoid.skate.editor.systems.PlayEditHistory
 import com.pafoid.skate.editor.systems.PlayInputRecorder
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.PlayModeController
@@ -60,6 +61,11 @@ class PlayModeHandler(
     /** True while the launch timeline plays: it stops, and lets go of its actions, when Play ends. */
     private var timelinePlaying = false
 
+    /** The edit history set aside while Play runs; Stop puts it back. */
+    private val editHistory = PlayEditHistory(undoRedoManager) { dropped ->
+        engine.logger.logEditor("Stop dropped $dropped undo steps whose objects were not found again", LogLevel.WARN)
+    }
+
     /**
      * Plays [timeline] once, from the first frame of the next Play (the one already running when Play has started):
      * [onStarted] gets the actions it names that the game does not define. It stops when that Play ends.
@@ -85,6 +91,7 @@ class PlayModeHandler(
             playChanges.clear()
             playChangesReview.clear()
             controller.stop()
+            editHistory.drop()
         }
     }
 
@@ -151,6 +158,7 @@ class PlayModeHandler(
         val captured = if (controller.mode == PlayMode.EDIT) emptyList() else playChanges.capture()
         playChanges.clear()
         controller.stop()
+        editHistory.putBack()
         val changes = playChanges.resolve(captured, sceneManager.openScenes)
         if (changes.isEmpty()) return
         playChangesReview.show(changes)
@@ -204,6 +212,7 @@ class PlayModeHandler(
         playChanges.clear()
         playChangesReview.clear()
         controller.stop(restore = false)
+        editHistory.drop()
         // Steam stays up between Plays; it is shut down once, here.
         platform.shutdown()
     }
@@ -231,6 +240,9 @@ class PlayModeHandler(
             // Play starts: the rows left from the last Stop go, and this Play's edits are recorded.
             playChangesReview.clear()
             playChanges.begin()
+            editHistory.setAside(saved.map { it.live }) {
+                saved.map { entry -> entry.live.takeIf { it in sceneManager.openScenes } }
+            }
             return PlayModeController.Snapshot { restore(saved, active) }
         }
 
@@ -249,8 +261,8 @@ class PlayModeHandler(
             }
             activeEntry?.live?.takeIf { it in sceneManager.openScenes && it !== sceneManager.currentScene }
                 ?.let { sceneManager.switchScene(it) }
-            // Recorded commands reference the replaced objects.
-            undoRedoManager.clear()
+            // Play's own steps reference the replaced objects; the edit history set aside follows the copies on Stop.
+            editHistory.scenesRestored()
         }
     }
 

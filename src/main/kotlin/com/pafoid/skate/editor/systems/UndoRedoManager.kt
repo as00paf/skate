@@ -145,10 +145,31 @@ class UndoRedoManager(
 
     fun clear() {
         synchronized(historyLock) {
-            undoStack.clear()
-            redoStack.clear()
-            pendingAsyncRedoCommands.clear()
-            historyEpoch++
+            clearInternal()
+        }
+    }
+
+    private fun clearInternal() {
+        undoStack.clear()
+        redoStack.clear()
+        pendingAsyncRedoCommands.clear()
+        historyEpoch++
+    }
+
+    /** The undo and redo steps, oldest first; the next redo is last in [redo]. */
+    class History(val undo: List<Command>, val redo: List<Command>)
+
+    /** Empties the history and returns it, for [restoreHistory] later: Play sets the edit history aside. */
+    fun takeHistory(): History = synchronized(historyLock) {
+        History(undoStack.toList(), redoStack.toList()).also { clearInternal() }
+    }
+
+    /** Replaces the history by [history]; an async step still running when it was taken is not added later. */
+    fun restoreHistory(history: History) {
+        synchronized(historyLock) {
+            clearInternal()
+            undoStack.addAll(history.undo.takeLast(maxStackSize))
+            redoStack.addAll(history.redo)
         }
     }
 
