@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.net.session
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.net.NetBodies
 import com.pafoid.skate.engine.net.RigidBodyNetBodies
 
@@ -27,10 +28,12 @@ interface NetEntities {
 
 /**
  * The game world of a [NetSession]: how it loads scenes ([loadScene], false when the scene did not load), what it
- * replicates ([entities]) and how it switches their physics ([bodies]).
+ * replicates ([entities]), how it switches their physics ([bodies]) and the local player's input ([input], sampled for
+ * [NetInputs]; null when the game has none).
  */
 class NetWorld(
     val loadScene: (String) -> Boolean,
     val entities: NetEntities = NetEntities.None,
     val bodies: NetBodies = RigidBodyNetBodies,
+    val input: () -> InputReader? = { null },
 )

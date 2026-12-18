@@ -1,0 +1,6 @@
+{
+  "boards": [
+    {"id": "laps", "order": "ascending", "minScore": 1000, "maxScore": 600000, "display": "timeMs"},
+    {"id": "points", "order": "descending", "minScore": 0, "maxScore": 1000000, "display": "number"}
+  ]
+}
