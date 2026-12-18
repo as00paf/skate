@@ -14,7 +14,6 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.SceneSun
-import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.systems.AiSystem
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
@@ -80,7 +79,6 @@ import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
@@ -101,6 +99,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptNavigation
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
+import com.pafoid.skate.engine.scripting.runtime.SceneScriptSpawner
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
@@ -113,9 +112,12 @@ import com.pafoid.skate.engine.ui.InventoryScreen
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.PauseRequested
+import com.pafoid.skate.engine.ui.PauseSource
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UiActions
+import com.pafoid.skate.engine.ui.UiDisplay
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiMapSystem
@@ -193,12 +195,22 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         useSaves { gameSaves }
     }
 
+    /** Scripts hear [PauseRequested] even when the scene has no pause menu; then the scene's menu opens, if any. */
+    fun requestPause(source: PauseSource) {
+        if (!runtimePlaying) return
+        eventSystem.publish(PauseRequested(source))
+        systemManager.getSystem<PauseMenuSystem>()?.open()
+    }
+
     /** Work queued during the frame's system update, run once the frame is done (see [PauseMenuSystem]). */
     private val afterFrame = ArrayDeque<() -> Unit>()
 
     /** Set by the editor: UI is being edited, so modal canvases only react while the scene runs. */
     @Volatile
     var uiAuthoring = false
+
+    /** Safe area and DPI scale of the display; the host writes them, the UI layout reads them each frame. */
+    val uiDisplay = UiDisplay()
     val screens: MutableList<Screen> = CopyOnWriteArrayList()
     lateinit var renderer: Renderer
 
@@ -337,6 +349,14 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             quit = { afterFrame.addLast { pauseActions.quit() } },
         ),
         saveData = scriptSaveData,
+        // Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id.
+        spawner = SceneScriptSpawner(
+            PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
+                logger.logError("Prefab '$ref' could not be loaded", e)
+            },
+            enginePrefab = { type -> PrefabsGenerator(this).spawn(type) },
+            resolveAssets = { go -> sceneManager.resolveReferences(go) },
+        ),
     )
 
     private fun initializeSystems() {
@@ -425,7 +445,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             FlickRestoreSystem(),
             FlickSystem(),
             FollowCameraSystem(
-                CameraProbe { from, to, radius, exclude -> physicsSystem.sphereCast(from, to, radius, exclude.getComponent<RigidBody3D>()) },
+                CameraProbe(physicsSystem::sphereCast),
                 eventSystem,
                 waterQueries = { physicsSystem.waterQueries },
             ),
@@ -504,11 +524,11 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
     private fun uiSystems(inputSystem: InputSystem): List<System> {
         val framebuffer = if (headless) null else renderer.frameBuffer
-        (inputSystem.reader as? ActionInputReader)?.let {
-            UiActions.bindDefaults(it.actions)
-            InventoryScreen.bindDefaults(it.actions)
-            CameraCycle.bindDefaults(it.actions)
-            TakeControl.bindDefaults(it.actions)
+        val actionMap = (inputSystem.reader as? ActionInputReader)?.actions
+        actionMap?.let {
+            UiActions.bindDefaults(it)
+            CameraCycle.bindDefaults(it)
+            TakeControl.bindDefaults(it)
         }
         val pauseMenu = createPauseMenu()
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
@@ -521,7 +541,10 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 setFrozen = ::setPaused,
                 inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
                 nameOf = { gameStrings.getString(it) },
-            ),
+            ).also { screen ->
+                // Only a game with an inventory screen gets its open action.
+                screen.defineAction = { actionMap?.let(InventoryScreen::bindDefaults) }
+            },
             ContainerScreenSystem(
                 eventSystem, items,
                 inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
@@ -536,13 +559,18 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             ),
             // Map markers are placed before layout.
             UiMapSystem(),
-            UiLayoutSystem(screen = { framebuffer?.let { UiScreenSize(it.width, it.height) } ?: HEADLESS_SCREEN }),
+            UiLayoutSystem(
+                screen = {
+                    framebuffer?.let { UiScreenSize(it.width, it.height, uiDisplay.safeArea) } ?: HEADLESS_SCREEN
+                },
+                dpiScale = { uiDisplay.dpiScale },
+            ),
             UiInputSystem(
                 ReaderUiInputSource(inputSystem.reader)
             ).also {
                 it.events = eventSystem
                 it.authoring = { uiAuthoring && !runtimePlaying }
-                it.onPause = pauseMenu::open
+                it.onPause = { requestPause(PauseSource.KEY) }
             },
         ) + if (headless) emptyList() else uiRenderSystems(inputSystem)
     }

@@ -32,6 +32,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 class ShowcasePlayerTest {
     private val probe = FrameRateProbe("Showcase")
     private val record = Record(probe)
+    private val heap = HeapWatch("Showcase")
     private lateinit var scenario: ActivityScenario<PlayerActivity>
 
     @Before
@@ -41,7 +42,7 @@ class ShowcasePlayerTest {
             EngineGame(
                 openPack = { PlayerFiles(testApk).openPack(PACK) },
                 readScriptAsset = { _, path -> PlayerFiles(testApk).readAsset(path) },
-                onFrame = record::frame,
+                onFrame = { frame -> heap.frame(frame); record.frame(frame) },
             )
         }
         ScreenAwake.wake()
@@ -57,6 +58,10 @@ class ShowcasePlayerTest {
     fun tearDown() {
         runCatching { scenario.close() }
         PlayerActivity.gameFactory = { EngineGame() }
+        // The next showcase test loads another one: this one must be gone. Only this test's own record and
+        // probe may still hold it here, so they let go first.
+        record.release()
+        assertEquals("the showcase's engine is collected after the close", emptySet<String>(), heap.awaitCollected())
     }
 
     @Test
@@ -77,7 +82,8 @@ class ShowcasePlayerTest {
             record.await("the game module's system to update (${record.probeUpdates} so far)") { record.probeUpdates >= 3 }
         }
         // 30 fps is the target on GL ES 3.2 hardware; the emulator's GL ES 3.0 translator records only. A run the phone
-        // made not comparable (throttled, battery saver, another app in front) records its rate and why, not a failure.
+        // made not comparable (throttled, battery saver, charging, another app in front) records its rate and why, not
+        // a failure.
         val rate = probe.measure()
         if (rate.gles32 && rate.valid) {
             assertTrue("the showcase holds $MIN_FPS fps (%.1f)".format(rate.fps), rate.fps >= MIN_FPS)
@@ -130,6 +136,14 @@ class ShowcasePlayerTest {
         @Volatile var probeUpdates = -1
         private var moduleSystem: Pair<Any, java.lang.reflect.Method>? = null
         @Volatile private var request: CopyOnWriteArrayList<Capture>? = null
+
+        /** Drops what reaches the engine, once the game has closed. */
+        fun release() {
+            scene = null
+            moduleSystem = null
+            request = null
+            probe.release()
+        }
 
         fun frame(frame: EngineGame.Frame) {
             backend = "${frame.device.caps.backend} (${frame.device.caps.version})"

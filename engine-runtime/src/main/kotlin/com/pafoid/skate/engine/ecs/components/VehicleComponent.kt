@@ -53,6 +53,13 @@ data class WheelConfig(
     val longitudinalFriction: MutableList<CurvePoint> = defaultLongitudinalFriction(),
     /** Grip coefficient against slip angle, in degrees. */
     val lateralFriction: MutableList<CurvePoint> = defaultLateralFriction(),
+    /**
+     * A sled runner or ski instead of a tyre: it never spins, is never driven or braked and has no rolling resistance.
+     * It slides with the ground's Coulomb friction along its length (snow 0.12, ice 0.03) and grips sideways with
+     * [lateralFriction] times the ground's friction, so it has little lateral grip: raise the curve for edged skis.
+     * Jolt vehicles with a runner run on `RaycastVehicleSolver` instead of Jolt's native vehicle.
+     */
+    var runner: Boolean = false,
 ) {
     fun deepCopy() = copy(
         offset = Vector3f(offset),
@@ -88,8 +95,13 @@ class WheelState {
 }
 
 /**
- * Jolt's wheeled-vehicle model: Jolt simulates it natively, Bullet and Simple through `RaycastVehicleSolver`. Game code
- * sets [throttle], [steering], [brake] and [handBrake] every frame.
+ * Jolt's wheeled-vehicle model: Jolt simulates it natively, Bullet and Simple (and Jolt vehicles with a
+ * [WheelConfig.runner]) through `RaycastVehicleSolver`. Game code sets [throttle], [steering], [brake] and [handBrake]
+ * every frame.
+ *
+ * Ground friction: on Bullet and Simple, wheels on terrain take the friction and rolling resistance of the surface
+ * under them (the splat layer, snow cover, water: `SurfaceTypes`), as bodies do; on a body they take its friction.
+ * Jolt's native vehicle takes the terrain body's fixed friction (0.6) and no rolling resistance.
  */
 @Serializable
 data class VehicleComponent(
@@ -167,6 +179,9 @@ data class VehicleComponent(
         val pairs = driven.chunked(2)
         return pairs.map { pair -> VehicleDifferential(pair[0], pair.getOrElse(1) { -1 }, engineTorqueRatio = 1f / pairs.size) }
     }
+
+    /** True when a wheel is a [WheelConfig.runner]: Jolt's native vehicle has no runners. */
+    fun hasRunners(): Boolean = wheels.any { it.runner }
 
     /** A copy of the saved settings sharing no mutable state (native vehicles compare it to rebuild after edits). */
     fun settingsSnapshot(): VehicleComponent = VehicleComponent(

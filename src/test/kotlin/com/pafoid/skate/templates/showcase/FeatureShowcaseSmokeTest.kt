@@ -55,6 +55,7 @@ import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
@@ -106,13 +107,13 @@ import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.post.PostProcessResolver
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.ui.MapTransform
-import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIListComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UiFactory
 import com.pafoid.skate.engine.ui.UiInputFrame
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
@@ -440,6 +441,25 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(last.max() - last.min() < 0.01f, "car still bouncing over the last half second: $last")
     }
 
+    /**
+     * The saved scene keeps each cube's player; with no gamepad (CI) neither moves. The script runs in `areas/coop`
+     * and FeatureShowcaseCoopTest.
+     */
+    @Test
+    @Order(4)
+    fun Showcase_Coop_TwoCubesBoundToPlayersOneAndTwo_StayPutWithoutPads() {
+        FeatureShowcase.COOP_CUBES.forEachIndexed { player, name ->
+            val cube = obj(name)
+            val input = cube.getComponent<InputStateComponent>()!!
+            assertEquals(InputSource.LOCAL, input.source, name)
+            assertEquals(player, input.player, name)
+            assertEquals(start.getValue(name), cube.getComponent<Transform>()!!.pos(), "$name moved without a gamepad")
+        }
+        obj(FeatureShowcase.COOP_SIGN)
+        val script = obj(FeatureShowcase.COOP_STATION).getComponent<ScriptComponent>()!!
+        assertEquals(FeatureShowcase.COOP_SCRIPT, File(script.path).name, script.path)
+    }
+
     @Test
     @Order(5)
     fun Showcase_Animation_CharacterClipTimeAdvancesInPlay() {
@@ -724,7 +744,7 @@ open class FeatureShowcaseSmokeTest {
     }
 
     private fun overlay() = scene.children.single {
-        it.getComponent<UICanvasComponent>() != null && it.name != PauseMenu.NAME && it.name != FeatureShowcase.MAP_CANVAS
+        it.getComponent<UICanvasComponent>() != null && !UiFactory.isScreen(it) && it.name != FeatureShowcase.MAP_CANVAS
     }
 
     private fun GameObject.rect() = getComponent<UIElementComponent>()!!.rect

@@ -2,7 +2,9 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OpKind
+import com.pafoid.skate.editor.ui.windows.scene.ComponentCategory
 import com.pafoid.skate.engine.BuildConfig
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -32,6 +34,15 @@ class AiKitTest {
         assertEquals("@AGENTS.md\n", File(dir, "CLAUDE.md").readText())
         assertEquals(rendered.getValue("AGENTS.md"), File(dir, "AGENTS.md").readText())
         assertTrue(File(dir, "AGENTS.md").readText().startsWith("# Demo"), "the project root gets the rendered hub")
+    }
+
+    @Test
+    fun AiKitReferences_TerrainComponent_ListsEveryBuiltInLayerSurface() {
+        val text = AiKitReferences.components(listOf(ComponentCategory.RENDERING.id))
+        val line = text.lines().single { it.startsWith("`layers[].surface` values:") }
+        SurfaceTypes.BUILT_IN.forEach { assertTrue("`\"${it.id}\"`" in line, "missing surface ${it.id}") }
+        assertTrue("sand, grass, rock, snow, then grass" in line, line)
+        assertTrue(text.indexOf(line) > text.indexOf("### `TerrainComponent`"), "the values follow the terrain table")
     }
 
     @Test

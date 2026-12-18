@@ -49,6 +49,10 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
+    // The online service (services/online, the included build `online`) for tests that start it in-process
+    // and talk to it with the engine's client. Tests only: OnlineServiceTestOnlyGuardTest keeps it off main.
+    testImplementation("com.pafoid.skate.online:online")
+    testImplementation(libs.ktor.server.netty)
     // testFixtures: GpuTest, GlobalStateGuard (auto-registered through its META-INF/services entry and
     // junit-platform.properties) and the fakes and builders tests in several modules use
     testFixturesApi(libs.junit.jupiter)

@@ -142,6 +142,58 @@ else
   check "a herd half in worktrees needs --(no-)worktrees" '[[ $out == *"--no-worktrees"* ]]'
 fi
 
+# --- herd.sh gamedev (TLG-88): the game agent runs in the game's checkout, never a worktree --------------------------
+game="$work/herd/crashbang"
+git init -q "$game"
+echo "skate-gamedev for claude" >"$herd/.claude/agents/skate-gamedev.md"
+mkdir -p "$work/dist/bin" && touch "$work/dist/bin/skate.bat"
+run_game() { SKATE_GAMEDEV_DIST="$work/dist" run_herd "$@"; }
+out=$(run_game "$herd_up" gamedev)
+check "gamedev: a tab in the game checkout, no worktree" \
+  'grep -q "^tab create .*--cwd $game --label gamedev" "$stub/calls" && ! grep -q "^worktree" "$stub/calls"'
+check "gamedev: starts with the running herd's kind, beside worktree agents" '[[ $(started skate-gamedev) == *"--kind claude "* ]]'
+check "gamedev: no domain agent is started with it" '[[ -z $(started skate-qa) ]]'
+check "gamedev: the install and the skate shims are on its PATH" \
+  'grep -q "^pane run tab:p1 export SKATE_DIST=.$work/dist. PATH=.$herd/tools/herdr/gamedev-bin." "$stub/calls"'
+check "gamedev: its agent file is copied into the game checkout and kept out of its git" \
+  '[[ -f "$game/.claude/agents/skate-gamedev.md" ]] && grep -qxF /.claude/agents/skate-gamedev.md "$game/.git/info/exclude" && [[ -z $(git -C "$game" status --porcelain) ]]'
+out=$(run_game "$herd_up" gamedev)
+check "gamedev: a second start adds no second exclude line" '[[ $(grep -c skate-gamedev "$game/.git/info/exclude") == 1 ]]'
+out=$(run_game "$(agent_json "claude:$herd:skate-lead" "claude:$wt/render:skate-render" "claude:$game:skate-gamedev")" qa)
+check "gamedev outside the worktrees does not make the herd 'partly in worktrees'" \
+  '[[ $out == *"worktrees=1 (running herd)"* && $(started skate-qa) == *"--kind claude "* ]]'
+out=$(SKATE_GAMEDEV_DIR="$work/nowhere" run_herd "$herd_up" gamedev) || true
+check "gamedev: no game checkout, no agent" '[[ $out == *"no game checkout at $work/nowhere"* && -z $(started skate-gamedev) ]]'
+
+# TLG-147: started from a worktree, gamedev still uses the main checkout: its dist (<dist root>/skate, not .../qa), its shims
+# and the game checkout beside it.
+git -C "$herd" rev-parse -q --verify master >/dev/null || git -C "$herd" branch master
+git -C "$herd" worktree add -q -b agents/qa "$wt/qa"
+chmod +x "$wt/qa/tools/herdr/"*.sh
+cp "$herd/.claude/agents/skate-gamedev.md" "$wt/qa/.claude/agents/"
+dist_root="$work/dist-root"
+mkdir -p "$dist_root/skate/bin" "$dist_root/qa/bin" && touch "$dist_root/skate/bin/skate.bat" "$dist_root/qa/bin/skate.bat"
+run_wt_game() { # agents-json -> herd.sh gamedev from the qa worktree, no SKATE_GAMEDEV_DIST
+  echo "$1" >"$stub/agents.json"
+  : >"$stub/calls"
+  env -u SKATE_GAMEDEV_DIST -u SKATE_GAMEDEV_DIR HOME="$work/home" HERDR_STUB="$stub" PATH="$stub/bin:$PATH" SKATE_BUILDER_DIST="$dist_root" \
+    bash "$wt/qa/tools/herdr/herd.sh" --no-builder gamedev 2>&1
+}
+echo "{\"head\": \"$(git -C "$herd" rev-parse master)\"}" >"$dist_root/skate/dist.json"
+out=$(run_wt_game "$herd_up")
+check "gamedev from a worktree: the game beside and the dist and shims of the main checkout, not the worktree" \
+  'grep -q "^tab create .*--cwd $game --label gamedev" "$stub/calls" && grep -q "^pane run tab:p1 export SKATE_DIST=.$dist_root/skate. PATH=.$herd/tools/herdr/gamedev-bin." "$stub/calls" && ! grep -q "$dist_root/qa" "$stub/calls"'
+check "gamedev: a dist at master's head gives no warning" '[[ $out != *"not master"* && $out != *"no engine install"* ]]'
+echo '{"head": "0123456789abcdef"}' >"$dist_root/skate/dist.json"
+out=$(run_wt_game "$herd_up")
+check "gamedev: a dist behind master is warned about" '[[ $out == *"engine install at $dist_root/skate is at 0123456789abcdef, not master"* ]]'
+rm "$dist_root/skate/dist.json"
+out=$(run_wt_game "$herd_up")
+check "gamedev: a dist without dist.json is warned about" '[[ $out == *"is at an unknown head, not master"* ]]'
+rm -r "$dist_root/skate"
+out=$(run_wt_game "$herd_up")
+check "gamedev: no main dist names the main checkout to build it in" '[[ $out == *"no engine install at $dist_root/skate; run tools/herdr/build.sh dist in $herd "* ]]'
+
 printf '#!/usr/bin/env bash\nexit 1\n' >"$herd/tools/herdr/build.sh" # ping: builder down
 echo "$(agent_json "claude:$wt/render:skate-render" "copilot:$herd:skate-ecs")" >"$stub/agents.json"
 : >"$stub/calls"

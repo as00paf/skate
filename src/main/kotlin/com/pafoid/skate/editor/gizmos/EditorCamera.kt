@@ -34,6 +34,9 @@ class EditorCamera(
         camera.nearPlane = sceneCamera.nearPlane
         camera.farPlane = sceneCamera.farPlane
         camera.zoom = sceneCamera.zoom
+        camera.fovAxis = sceneCamera.fovAxis
+        camera.referenceAspect = sceneCamera.referenceAspect
+        camera.orthoSize = sceneCamera.orthoSize
     }
 
     fun update(dt: Float) {
@@ -103,6 +106,29 @@ class EditorCamera(
             camera.zoom = RESET_ZOOM
         }
         return arrived
+    }
+
+    /**
+     * Frame All: fits the camera to the visible renderables of [scene], looking along [direction] (the camera's own
+     * forward by default, so the view does not spin). Returns false, camera untouched, when nothing renders.
+     */
+    fun frameAll(scene: Scene, direction: Vector3f = EditorVisuals.viewBasis(transform.rotation).forward): Boolean {
+        val transforms = engine.systemManager.getSystem<TransformSystem>() ?: TransformSystem()
+        val bounds = ViewportFraming.sceneBounds(scene, transforms::updateTransform) ?: return false
+        frame(bounds, direction)
+        return true
+    }
+
+    fun frame(bounds: FrameBounds, direction: Vector3f) {
+        reset = false
+        val pose =
+            ViewportFraming.pose(bounds, direction, camera.fov * camera.zoom, camera.aspectRatio, camera.farPlane)
+        transform.translation.set(pose.position)
+        transform.lookAt(pose.target)
+        camera.farPlane = pose.farPlane
+        if (camera.isOrthographic) {
+            camera.zoom = ViewportFraming.orthoZoom(bounds, camera.viewportWidth, camera.viewportHeight)
+        }
     }
 
     private fun handleRotation() {

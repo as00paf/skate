@@ -94,6 +94,10 @@ object UiTree {
             h = 31 * h + canvas.referenceWidth.toRawBits()
             h = 31 * h + canvas.referenceHeight.toRawBits()
             h = 31 * h + canvas.match.toRawBits()
+            h = 31 * h + canvas.screenMatch.ordinal
+            h = 31 * h + canvas.useSafeArea.hashCode()
+            h = 31 * h + canvas.minAspect.toRawBits()
+            h = 31 * h + canvas.maxAspect.toRawBits()
         }
         visit(canvasGo)
         return h

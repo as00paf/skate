@@ -5,6 +5,11 @@
 #
 # Domains: render assets ecs physics animation audio input gameplay gameui
 #          scripting online editor tooling cli samples qa vulkan android integrator   (default: all)
+#          gamedev: the CrashBang! game agent (TLG-88), only when named. It runs in the game's own checkout
+#          (SKATE_GAMEDEV_DIR, default ../crashbang beside the repo; never a worktree) with the skate CLI of an
+#          engine install on its PATH (SKATE_GAMEDEV_DIST, a WSL path; default the main checkout's
+#          tools/herdr/build.sh dist install, <dist root>/skate, also when the herd starts in a worktree;
+#          a warning when that install is not at master's head)
 #
 # Options:
 #   --kind copilot|opencode|claude|kiro|agy  Agent CLI to run
@@ -35,6 +40,7 @@ start=1
 auto=1
 ws_label=skate
 domains=()
+gamedev=0
 extra=()
 
 while (($#)); do
@@ -48,23 +54,24 @@ while (($#)); do
     --no-start) start=0; shift ;;
     --no-auto) auto=0; shift ;;
     --workspace) ws_label="$2"; shift 2 ;;
-    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,/^set -euo/{/^#/p}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     --) shift; extra=("$@"); break ;;
     all) domains=("${ALL_DOMAINS[@]}"); shift ;;
+    gamedev) gamedev=1; shift ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *)
       if [[ " ${ALL_DOMAINS[*]} " != *" $1 "* ]]; then
-        echo "unknown domain: $1 (valid: ${ALL_DOMAINS[*]})" >&2; exit 2
+        echo "unknown domain: $1 (valid: ${ALL_DOMAINS[*]} gamedev)" >&2; exit 2
       fi
       domains+=("$1"); shift ;;
   esac
 done
 if ((builder_only)); then
-  ((${#domains[@]} == 0)) || { echo "--builder-only takes no domains" >&2; exit 2; }
+  ((${#domains[@]} == 0 && !gamedev)) || { echo "--builder-only takes no domains" >&2; exit 2; }
   ((builder)) || { echo "--builder-only and --no-builder contradict each other" >&2; exit 2; }
   lead=0
 fi
-((${#domains[@]} || builder_only)) || domains=("${ALL_DOMAINS[@]}")
+((${#domains[@]} || builder_only || gamedev)) || domains=("${ALL_DOMAINS[@]}")
 valid_kind() { [[ "$1" == copilot || "$1" == opencode || "$1" == claude || "$1" == kiro || "$1" == agy ]]; }
 [[ -z "$kind" ]] || valid_kind "$kind" || { echo "--kind must be copilot, opencode, claude, kiro or agy" >&2; exit 2; }
 
@@ -74,6 +81,9 @@ done
 herdr status server >/dev/null 2>&1 || { echo "herdr server is not running (run 'herdr' first)" >&2; exit 1; }
 
 repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+# The main checkout (the first entry of git worktree list), also when this script runs from a worktree.
+main_repo="$(git -C "$repo" worktree list --porcelain | sed -n '1s/^worktree //p')"
+main_repo="${main_repo:-$repo}"
 worktree_root="${repo%/*}/$(basename "$repo")-worktrees"
 
 # Kind and worktree mode for agents this run starts: flags, then the running herd, then herd.conf.
@@ -93,7 +103,7 @@ elif [[ -z "$kind" || -z "$worktrees" ]]; then
     fi
   fi
   if [[ -z "$worktrees" ]]; then
-    in_wt="$(jq -r --arg r "$worktree_root/" '[.[] | select(.name != "skate-lead") | (.cwd | startswith($r))] | unique | join(" ")' <<<"$running")"
+    in_wt="$(jq -r --arg r "$worktree_root/" '[.[] | select(.name != "skate-lead" and .name != "skate-gamedev") | (.cwd | startswith($r))] | unique | join(" ")' <<<"$running")"
     case "$in_wt" in
       true) worktrees=1; worktrees_from="running herd" ;;
       false) worktrees=0; worktrees_from="running herd" ;;
@@ -277,6 +287,63 @@ for d in "${domains[@]}"; do
   herdr pane rename "$pane" "$d" >/dev/null 2>&1 || true
   start_agent "$name" "$pane"
 done
+# The game agent (TLG-88) works as an engine user: in the game's checkout, never a worktree, with an engine install.
+if ((gamedev)); then
+  name=skate-gamedev
+  game_dir="${SKATE_GAMEDEV_DIR:-${main_repo%/*}/crashbang}"
+  if agent_running "$name"; then
+    echo "  $name already running"
+  elif ! git -C "$game_dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "  $name -> FAILED: no game checkout at $game_dir (clone it there or set SKATE_GAMEDEV_DIR)" >&2
+  else
+    game_dir="$(cd "$game_dir" && pwd)"
+    dist="${SKATE_GAMEDEV_DIST:-}"
+    if [[ -z "$dist" ]]; then
+      dist_root="${SKATE_BUILDER_DIST:-}"
+      if [[ -z "$dist_root" ]] && local_app="$(cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')" && [[ -n "$local_app" ]]; then
+        dist_root="$(wslpath -u "$local_app")/skate-builder/dist"
+      fi
+      # TLG-147: the main checkout's install (the lead rebuilds it from master), even when the herd starts in a worktree.
+      dist="${dist_root:-$HOME/.skate-builder/spool/dist}/$(basename "$main_repo")"
+    fi
+    if [[ ! -f "$dist/bin/skate.bat" ]]; then
+      echo "  warning: no engine install at $dist; run tools/herdr/build.sh dist in $main_repo (or set SKATE_GAMEDEV_DIST)" >&2
+    elif master_head="$(git -C "$main_repo" rev-parse -q --verify master 2>/dev/null)"; then
+      dist_head="$(jq -r '.head // empty' "$dist/dist.json" 2>/dev/null || true)"
+      if [[ "$dist_head" != "$master_head" ]]; then
+        echo "  warning: the engine install at $dist is at ${dist_head:-an unknown head}, not master (${master_head:0:9}); run tools/herdr/build.sh dist in $main_repo on master" >&2
+      fi
+    fi
+    # The agent definition for this kind, copied into the game checkout (where the CLI looks) and kept out of its git.
+    case "$kind" in
+      opencode) src_def=".opencode/agents/$name.md" ;;
+      claude) src_def=".claude/agents/$name.md" ;;
+      kiro) src_def=".kiro/agents/$name.md" ;;
+      agy) src_def=".agents/agents/$name.md" ;;
+      *) src_def=".github/agents/$name.agent.md" ;;
+    esac
+    mkdir -p "$game_dir/$(dirname "$src_def")"
+    cp "$repo/$src_def" "$game_dir/$src_def"
+    exclude="$(git -C "$game_dir" rev-parse --git-path info/exclude)"
+    [[ "$exclude" == /* ]] || exclude="$game_dir/$exclude"
+    mkdir -p "$(dirname "$exclude")"
+    grep -qxF "/$src_def" "$exclude" 2>/dev/null || echo "/$src_def" >>"$exclude"
+    # Claude Code asks once whether to trust a new folder (it loads the kit's agents, skills and .mcp.json); only the
+    # human answers that, in the gamedev pane.
+    if [[ "$kind" == claude ]] && ! jq -e --arg p "$game_dir" \
+        '[.projects // {} | to_entries[] | select(.value.hasTrustDialogAccepted == true) | .key
+          | select(. == $p or ($p | startswith(. + "/")))] | length > 0' "$HOME/.claude.json" >/dev/null 2>&1; then
+      echo "  warning: Claude Code does not trust $game_dir yet; skate-gamedev waits at its trust prompt until the human answers it in the gamedev pane" >&2
+    fi
+    pane="$(new_tab_pane gamedev "$game_dir")"
+    herdr pane rename "$pane" gamedev >/dev/null 2>&1 || true
+    if ((start)); then
+      herdr pane run "$pane" "export SKATE_DIST='$dist' PATH='$main_repo/tools/herdr/gamedev-bin':\"\$PATH\"" >/dev/null
+    fi
+    start_agent "$name" "$pane"
+  fi
+fi
+
 if ((worktrees && ${#domains[@]})) && command -v graphify >/dev/null; then "$repo/tools/herdr/graph.sh" link; fi
 
 ((builder_only)) && exit 0

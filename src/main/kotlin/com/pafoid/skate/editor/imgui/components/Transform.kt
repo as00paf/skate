@@ -11,25 +11,14 @@ private val editTracker = TransformEditTracker()
 
 fun Transform.imgui(engine: Engine) {
     editTracker.beforeDraw(this)
-    drawControls(engine)
+    drawControls()
     val go = gameObject ?: return
     val interacting = ImGui.isAnyItemActive() || ImGui.isMouseDown(0)
     editTracker.afterDraw(go, this, interacting).forEach { engine.eventSystem.publish(TransformAction.Edited(it, MultiEdit.mirrorTransform(it))) }
 }
 
-private fun Transform.drawControls(engine: Engine) {
-    MImGui.drawVec3TransformControl(engine.stringManager.getString("component.Transform.translation"), translation)
-    MImGui.drawVec3TransformControl(
-        engine.stringManager.getString("component.Transform.rotation"),
-        rotation,
-        0f,
-        MImGui.SENSIBILITY_ROTATION
-    )
-    MImGui.drawVec3TransformControl(
-        engine.stringManager.getString("component.Transform.scale"),
-        scale,
-        1f,
-        MImGui.SENSIBILITY_SCALE,
-        true
-    )
+private fun Transform.drawControls() {
+    MImGui.drawVec3TransformControl("translation", translation)
+    MImGui.drawVec3TransformControl("rotation", rotation, 0f, MImGui.SENSIBILITY_ROTATION)
+    MImGui.drawVec3TransformControl("scale", scale, 1f, MImGui.SENSIBILITY_SCALE, true)
 }

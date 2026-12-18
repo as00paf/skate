@@ -42,6 +42,7 @@ sealed class ViewportAction(eventName: String) : Event(eventName) {
     data class CreateLight(val name: String, val type: LightType) : ViewportAction("viewport.create_light")
     data class CreateCamera(val scene: Scene) : ViewportAction("viewport.create_camera")
     data object FocusSelected : ViewportAction("viewport.focus_selected")
+    data object FrameAll : ViewportAction("viewport.frame_all")
 
     data class StartRename(val gameObject: GameObject) : ViewportAction("viewport.start_rename")
     data object ResetCamera : ViewportAction("viewport.reset_camera")

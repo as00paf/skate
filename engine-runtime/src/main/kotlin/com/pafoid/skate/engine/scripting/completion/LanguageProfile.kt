@@ -26,8 +26,19 @@ class LanguageProfile(
 }
 
 object LanguageProfiles {
-    private val LIFECYCLE = listOf("onCreate" to "Runs once when the script starts.", "onUpdate" to "Runs every frame.",
-        "onFixedUpdate" to "Runs at the fixed time step.", "onDestroy" to "Runs when the script is destroyed.")
+    /** Name, second parameter (empty for none) and doc of each entity script callback. */
+    private val LIFECYCLE = listOf(
+        Triple("onCreate", "", "Runs once when the script starts."),
+        Triple("onUpdate", "dt", "Runs every frame."),
+        Triple("onFixedUpdate", "dt", "Runs at the fixed time step."),
+        Triple("onDestroy", "", "Runs when the script is destroyed."),
+        Triple("onCollisionEnter", "hit", "The entity started touching hit.other (hit.impulse, point, normal)."),
+        Triple("onCollisionExit", "other", "The entity stopped touching other."),
+        Triple("onTriggerEnter", "other", "The entity entered the trigger other, or other entered its trigger."),
+        Triple("onTriggerExit", "other", "The entity left the trigger other, or other left its trigger."),
+    )
+    private const val HANDLERS =
+        "Create|Update|FixedUpdate|Destroy|CollisionEnter|CollisionExit|TriggerEnter|TriggerExit"
 
     private val SIG = Regex("^(?:operator )?fun (?:<[^>]*> )?(\\w+)\\((.*)\\): ([^:]*)$")
     private val PROP = Regex("^(?:val|var) (\\w+): (.*)$")
@@ -106,7 +117,7 @@ object LanguageProfiles {
     }
 
     private fun lifecycleSnippets(body: (String, String) -> String) =
-        LIFECYCLE.map { (n, d) -> Snippet(n, body(n, if (n == "onUpdate" || n == "onFixedUpdate") "dt" else ""), d) }
+        LIFECYCLE.map { (n, arg, d) -> Snippet(n, body(n, arg), d) }
 
     val KOTLIN = LanguageProfile(
         name = "kotlin",
@@ -118,7 +129,7 @@ object LanguageProfiles {
         ),
         lineComment = "//", blockComment = "/*" to "*/",
         capabilities = CompletionCapabilities(lineComment = "//"),
-        handlerParam = Regex("on(?:Create|Update|FixedUpdate|Destroy)\\s*\\{\\s*(\\w+)"),
+        handlerParam = Regex("on(?:$HANDLERS)\\s*\\{\\s*(\\w+)"),
         declaration = Regex("\\b(?:val|var|fun)\\s+(\\w+)"),
         alias = Regex("\\b(?:val|var)\\s+(\\w+)\\s*(?::\\s*[\\w?<>]+\\s*)?=\\s*([\\w.?()]+)\\s*$"),
         declarationWords = setOf("val", "var", "fun", "class", "object"),
@@ -129,11 +140,18 @@ object LanguageProfiles {
         keywords = listOf("const", "let", "var", "function", "if", "else", "for", "while", "return", "true", "false",
             "null", "undefined", "export", "import", "class", "interface", "type", "of", "in", "new", "typeof",
             "break", "continue"),
-        snippets = lifecycleSnippets { n, dt -> "export function $n(ctx: any${if (dt.isEmpty()) "" else ", $dt: number"}) {\n  \$0\n}" } +
+        snippets = lifecycleSnippets { n, arg ->
+            val param = when (arg) {
+                "" -> ""
+                "dt" -> ", dt: number"
+                else -> ", $arg: any"
+            }
+            "export function $n(ctx: any$param) {\n  \$0\n}"
+        } +
             listOf(Snippet("if", "if (\$0) {\n}", "if statement"), Snippet("for", "for (let i = 0; i < \$0; i++) {\n}", "counted loop")),
         lineComment = "//", blockComment = "/*" to "*/", quotes = "\"'`",
         capabilities = CompletionCapabilities(autoClosePairs = CompletionCapabilities().autoClosePairs + ('`' to '`')),
-        handlerParam = Regex("function\\s+on(?:Create|Update|FixedUpdate|Destroy)\\s*\\(\\s*(\\w+)"),
+        handlerParam = Regex("function\\s+on(?:$HANDLERS)\\s*\\(\\s*(\\w+)"),
         declaration = Regex("\\b(?:const|let|var|function|class|interface)\\s+(\\w+)"),
         alias = Regex("\\b(?:const|let|var)\\s+(\\w+)\\s*(?::\\s*[\\w<>\\[\\]|]+\\s*)?=\\s*([\\w.?()]+)\\s*;?\\s*$"),
         declarationWords = setOf("const", "let", "var", "function", "class", "interface", "type"),
@@ -149,7 +167,7 @@ object LanguageProfiles {
             listOf(Snippet("if", "if \$0 then\nend", "if statement"), Snippet("for", "for i = 1, \$0 do\nend", "counted loop")),
         lineComment = "--", blockComment = "--[[" to "]]",
         capabilities = CompletionCapabilities(lineComment = "--"),
-        handlerParam = Regex("function\\s+on(?:Create|Update|FixedUpdate|Destroy)\\s*\\(\\s*(\\w+)"),
+        handlerParam = Regex("function\\s+on(?:$HANDLERS)\\s*\\(\\s*(\\w+)"),
         declaration = Regex("\\b(?:local\\s+function|local|function)\\s+(\\w+)"),
         alias = Regex("\\blocal\\s+(\\w+)\\s*=\\s*([\\w.()]+)\\s*$"),
         declarationWords = setOf("local", "function"),

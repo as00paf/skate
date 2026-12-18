@@ -143,11 +143,14 @@ object UiEditing {
     fun pivotPoint(e: UIElementComponent, rect: UiRectF): Pair<Float, Float> =
         rect.x + e.pivotX * rect.w to rect.y + e.pivotY * rect.h
 
-    /** The whole canvas for a direct child of a canvas without its own rect, and for the canvas object itself. */
+    /**
+     * The canvas root area (the safe, aspect-bounded part of the screen) for a direct child of a canvas without its
+     * own rect, and for the canvas object itself.
+     */
     fun parentRect(go: GameObject): UiRectF? {
         val canvasGo = canvasOf(go) ?: return null
         val canvas = canvasGo.getComponent<UICanvasComponent>() ?: return null
-        val full = UiRectF(0f, 0f, canvas.width, canvas.height)
+        val full = canvas.rootRect.takeIf { it.w > 0f && it.h > 0f } ?: UiRectF(0f, 0f, canvas.width, canvas.height)
         if (go === canvasGo) return full
         return go.parent?.getComponent<UIElementComponent>()?.rect ?: full
     }
@@ -189,16 +192,22 @@ object UiEditing {
     }
 }
 
-enum class UiKind { CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER }
+enum class UiKind {
+    CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER,
+    PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN,
+}
 
 /** Creates ready-to-use UI GameObjects for the editor's Create menus. Text defaults are placeholder keys. */
 object UiFactory {
     const val DEFAULT_TEXT_KEY = "ui.default.text"
     const val DEFAULT_BUTTON_KEY = "ui.default.button"
 
+    /** A canvas the editor creates: [UiScreenMatch.EXPAND], so a reference-sized panel fits any screen ratio. */
+    fun canvas(): UICanvasComponent = UICanvasComponent().apply { screenMatch = UiScreenMatch.EXPAND }
+
     fun create(kind: UiKind): GameObject = when (kind) {
         UiKind.CANVAS -> GameObject("Canvas").apply {
-            addComponent(UICanvasComponent())
+            addComponent(canvas())
         }
         UiKind.PANEL -> element("Panel", 400f, 300f).apply { addComponent(UIImageComponent(tint = org.joml.Vector4f(0.1f, 0.1f, 0.14f, 0.9f))) }
         UiKind.TEXT -> element("Text", 300f, 48f).apply { addComponent(UITextComponent(key = DEFAULT_TEXT_KEY)) }
@@ -222,11 +231,21 @@ object UiFactory {
             addComponent(UIImageComponent(tint = org.joml.Vector4f(0.9f, 0.25f, 0.2f, 1f)))
             addComponent(UIMapMarkerComponent())
         }
+        UiKind.PAUSE_MENU -> PauseMenu.create().addComponent(PauseMenuComponent())
+        UiKind.INVENTORY_SCREEN -> InventoryScreen.create().addComponent(InventoryScreenComponent())
+        UiKind.CONTAINER_SCREEN -> ContainerScreen.create().addComponent(ContainerScreenComponent())
     }
+
+    /** The game screens: each is a canvas of its own at the scene's top level. */
+    val SCREENS = setOf(UiKind.CANVAS, UiKind.PAUSE_MENU, UiKind.INVENTORY_SCREEN, UiKind.CONTAINER_SCREEN)
 
     const val YOU_MARKER = "You"
 
     fun isMap(go: GameObject) = go.getComponent<UIMapComponent>() != null
+
+    /** The root of a pause menu, inventory or container screen: a canvas of its own, never a default parent. */
+    fun isScreen(go: GameObject) = go.getComponent<PauseMenuComponent>() != null ||
+        go.getComponent<InventoryScreenComponent>() != null || go.getComponent<ContainerScreenComponent>() != null
 
     fun isUi(go: GameObject) = go.getComponent<UICanvasComponent>() != null || go.getComponent<UIElementComponent>() != null
 

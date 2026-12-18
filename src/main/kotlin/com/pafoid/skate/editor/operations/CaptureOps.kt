@@ -374,22 +374,50 @@ object CaptureOps {
         return Vector3f(parts[0]!!, parts[1]!!, parts[2]!!)
     }
 
-    private fun parseView(args: OpArgs): CaptureViewSpec {
-        val camera = args.optString("camera")
-        val position = args.optString("view")?.let { parseVector("view", it) }
-        val lookAt = args.optString("lookAt")
-        val aimed = listOf("yaw", "pitch", "fov").filter { args.json(it) != null }
-        if (camera != null && position != null) throw OpFailure("Give 'camera' or 'view', not both")
-        if (position == null) {
-            (listOfNotNull(lookAt?.let { "lookAt" }) + aimed).firstOrNull()?.let { throw OpFailure("'$it' needs 'view' (the free camera's position)") }
+    private fun parseView(args: OpArgs): CaptureViewSpec = ViewKeys(
+        camera = args.optString("camera"),
+        position = args.optString("view")?.let { parseVector("view", it) },
+        lookAt = args.optString("lookAt"),
+        yaw = args.json("yaw")?.let { args.float("yaw", 0f) },
+        pitch = args.json("pitch")?.let { args.float("pitch", 0f) },
+        fov = args.json("fov")?.let { args.float("fov", CaptureCamera.Free.DEFAULT_FOV) },
+    ).spec()
+
+    /**
+     * The view options: `camera` (an entity path), or a free camera at [position] (`view`) aimed by [lookAt] (an
+     * entity path) or [yaw]/[pitch], with [fov]; none of them is the game camera. Shared by the capture options and
+     * `expect.images` (CLI-30).
+     */
+    data class ViewKeys(
+        val camera: String? = null,
+        val position: Vector3f? = null,
+        val lookAt: String? = null,
+        val yaw: Float? = null,
+        val pitch: Float? = null,
+        val fov: Float? = null,
+    ) {
+        /** The view these options name; a bad combination throws [OpFailure] naming the keys. */
+        fun spec(): CaptureViewSpec {
+            if (camera != null && position != null) throw OpFailure("Give 'camera' or 'view', not both")
+            return if (position == null) fixed() else free(position)
+        }
+
+        private fun fixed(): CaptureViewSpec {
+            val stray = listOf("lookAt" to lookAt, "yaw" to yaw, "pitch" to pitch, "fov" to fov)
+                .firstOrNull { it.second != null }
+            if (stray != null) throw OpFailure("'${stray.first}' needs 'view' (the free camera's position)")
             return camera?.let(CaptureViewSpec::Camera) ?: CaptureViewSpec.Game
         }
-        val fov = args.float("fov", CaptureCamera.Free.DEFAULT_FOV).also { if (it <= 0f || it >= 180f) throw OpFailure("'fov' must be between 0 and 180 degrees") }
-        if (lookAt != null) {
-            if ("yaw" in aimed || "pitch" in aimed) throw OpFailure("Give 'lookAt' or 'yaw'/'pitch', not both")
-            return CaptureViewSpec.LookAt(position, lookAt, fov)
+
+        private fun free(position: Vector3f): CaptureViewSpec {
+            val angle = fov ?: CaptureCamera.Free.DEFAULT_FOV
+            if (angle <= 0f || angle >= 180f) throw OpFailure("'fov' must be between 0 and 180 degrees")
+            if (lookAt != null && (yaw != null || pitch != null)) {
+                throw OpFailure("Give 'lookAt' or 'yaw'/'pitch', not both")
+            }
+            return lookAt?.let { CaptureViewSpec.LookAt(position, it, angle) }
+                ?: CaptureViewSpec.Free(position, yaw ?: 0f, pitch ?: 0f, angle)
         }
-        return CaptureViewSpec.Free(position, args.float("yaw", 0f), args.float("pitch", 0f), fov)
     }
 
     private fun checkSize(name: String, value: Int) {

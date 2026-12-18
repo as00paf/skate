@@ -39,6 +39,9 @@ class ExportSettingsTest {
         return p
     }
 
+    /** Without [ExportWarning.EXE_UNSIGNED], on every default (exe) export; ExportLauncherTest covers it. */
+    private val ExportResult.settingsWarnings get() = warnings.filter { it.warning != ExportWarning.EXE_UNSIGNED }
+
     private fun exporter(stale: Boolean = false, launcher: LauncherBuilder = TestLaunchers.fakeExe()): ProjectExporter {
         val jar = File(dir, "fake-game.jar").also { it.writeText("jar") }
         return ProjectExporter(mockk<LoggerService>(relaxed = true), launcherBuilder = launcher) { GameJarSearch(jar, emptyList(), stale = stale) }
@@ -64,7 +67,7 @@ class ExportSettingsTest {
     fun Export_BlankIconFallsBackToTheEngineIconWithAWarning() {
         val result = exporter().export(project { iconPath = "" })
         assertTrue(result.success)
-        assertEquals(listOf(ExportNotice(ExportWarning.ICON_NOT_SET)), result.warnings)
+        assertEquals(listOf(ExportNotice(ExportWarning.ICON_NOT_SET)), result.settingsWarnings)
         assertEquals(EngineDefaults.Textures.APP_ICON, packedProject().iconPath)
         assertTrue(EngineDefaults.Textures.APP_ICON in packedPaths(), "the game finds its window icon in the pack")
     }
@@ -72,7 +75,8 @@ class ExportSettingsTest {
     @Test
     fun Export_MissingIconFileFallsBackToTheEngineIconWithItsPath() {
         val result = exporter().export(project { iconPath = "Assets/Textures/gone.png" })
-        assertEquals(listOf(ExportNotice(ExportWarning.ICON_NOT_FOUND, listOf("Assets/Textures/gone.png"))), result.warnings)
+        val expected = listOf(ExportNotice(ExportWarning.ICON_NOT_FOUND, listOf("Assets/Textures/gone.png")))
+        assertEquals(expected, result.settingsWarnings)
         assertEquals(EngineDefaults.Textures.APP_ICON, packedProject().iconPath)
     }
 
@@ -82,7 +86,7 @@ class ExportSettingsTest {
         val icon = File(dir, "Art/icon.png").also { it.writeText("icon") }
         val splash = File(dir, "Art/splash.png").also { it.writeText("splash") }
         val result = exporter().export(project { iconPath = icon.absolutePath; splashPath = splash.absolutePath; splashSeconds = 3.5f })
-        assertTrue(result.warnings.isEmpty(), "${result.warnings}")
+        assertTrue(result.settingsWarnings.isEmpty(), "${result.settingsWarnings}")
         val paths = packedPaths()
         assertTrue("Art/icon.png" in paths && "Art/splash.png" in paths, "$paths")
         assertFalse(EngineDefaults.Textures.SPLASH_SCREEN in paths)
@@ -103,11 +107,23 @@ class ExportSettingsTest {
     }
 
     @Test
+    fun Export_BlankSplashIsTheNeutralSplashNotTheSkateArt() {
+        assertEquals("engine:Textures/splash_neutral.png", EngineDefaults.Textures.SPLASH_SCREEN)
+        val root = generateSequence(File("").absoluteFile) { it.parentFile }
+            .first { File(it, "assets/Textures").isDirectory }
+        assertTrue(File(root, "assets/Textures/splash_neutral.png").isFile)
+        assertTrue(File(root, "assets/Textures/splash_screen.png").isFile, "the skate art stays for the Skate template")
+        assertTrue(exporter().export(project()).success)
+        assertFalse(EngineDefaults.Textures.SPLASH_SKATE in packedPaths())
+        assertEquals(EngineDefaults.Textures.SPLASH_SCREEN, packedProject().splashPath)
+    }
+
+    @Test
     fun Export_ZeroSplashSecondsShipsNoSplash() {
         File(dir, "Art").mkdirs()
         val splash = File(dir, "Art/splash.png").also { it.writeText("splash") }
         val result = exporter().export(project { splashPath = splash.absolutePath; splashSeconds = 0f })
-        assertTrue(result.warnings.isEmpty())
+        assertTrue(result.settingsWarnings.isEmpty())
         // The saved project still names its custom splash (kept for when it is turned back on), so that small file may
         // ship; the engine splash does not, and the packed project tells the game to show none.
         assertFalse(EngineDefaults.Textures.SPLASH_SCREEN in packedPaths())
@@ -118,7 +134,8 @@ class ExportSettingsTest {
     @Test
     fun Export_MissingSplashFallsBackToTheEngineSplashWithAWarning() {
         val result = exporter().export(project { splashPath = "Art/gone.png" })
-        assertEquals(listOf(ExportNotice(ExportWarning.SPLASH_NOT_FOUND, listOf("Art/gone.png"))), result.warnings)
+        val expected = listOf(ExportNotice(ExportWarning.SPLASH_NOT_FOUND, listOf("Art/gone.png")))
+        assertEquals(expected, result.settingsWarnings)
         assertEquals(EngineDefaults.Textures.SPLASH_SCREEN, packedProject().splashPath)
     }
 
@@ -157,7 +174,7 @@ class ExportSettingsTest {
     fun Export_StaleGameJarIsAWarningNotAFailure() {
         val result = exporter(stale = true).export(project())
         assertTrue(result.success)
-        assertEquals(ExportWarning.GAME_JAR_STALE, result.warnings.single().warning)
+        assertEquals(ExportWarning.GAME_JAR_STALE, result.settingsWarnings.single().warning)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.KeyCombo
@@ -405,6 +406,10 @@ class SceneHierarchyWindow(
         } else {
             ImGui.treeNodeEx(obj.name, flags)
         }
+        // Scripts find the row by its entity path: `window.hierarchy/Player/Board`; its buttons and children are in
+        // its scope, until the pop at the end.
+        if (UiProbe.active) UiProbe.item(null, obj.name, value = if (isSelected(obj)) "selected" else null)
+        UiProbe.push(null, obj.name)
 
         if (scrollToUid == obj.uId) {
             val viewTop = ImGui.getWindowPosY()
@@ -518,10 +523,10 @@ class SceneHierarchyWindow(
             ImGui.separator()
 
             if (stringManager.tipped(ImGui.menuItem("${Icons.EXPAND} ${stringManager.getString("context.hierarchy.expand_all")}"), "context.hierarchy.expand_all")) {
-                expandAll(sceneManager.currentScene ?: return)
+                sceneManager.currentScene?.let { expandAll(it) }
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_UP} ${stringManager.getString("context.hierarchy.collapse_all")}"), "context.hierarchy.collapse_all")) {
-                collapseAll(sceneManager.currentScene ?: return)
+                collapseAll(sceneManager.currentScene)
             }
 
             ImGui.separator()
@@ -548,6 +553,7 @@ class SceneHierarchyWindow(
             val newVis = !obj.isVisible
             eventSystem.publish(ToggleVisibility(obj, newVis))
         }
+        UiProbe.item("tbl.hierarchy.visibility", value = if (obj.isVisible) "on" else "off")
         Tooltips.text(stringManager.getString("tooltip.hierarchy.toggle_visibility"))
         ImGui.popStyleColor(4)
 
@@ -564,6 +570,7 @@ class SceneHierarchyWindow(
             val newLock = !obj.isLocked
             eventSystem.publish(ToggleLock(obj, newLock))
         }
+        UiProbe.item("tbl.hierarchy.lock", value = if (obj.isLocked) "on" else "off")
         Tooltips.text(stringManager.getString("tooltip.hierarchy.toggle_lock"))
         ImGui.popStyleColor(4)
 
@@ -577,8 +584,11 @@ class SceneHierarchyWindow(
             expandedNodes.remove(obj.uId)
         }
 
+        UiProbe.pop()
         ImGui.popID()
     }
+
+    private fun isSelected(obj: GameObject): Boolean = sceneManager.currentScene?.isSelected(obj) == true
 
     private fun hasMatchingChild(obj: GameObject, filter: String): Boolean {
         if (filter.isEmpty()) return true

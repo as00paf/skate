@@ -184,6 +184,12 @@ FAKE_GRADLE = textwrap.dedent(r'''
         f.write_text("changed\n"); record(); sys.exit(0)
     if kind == "xml-pass":
         xml(False); record(); sys.exit(0)
+    if kind == "fail-first-task":
+        # TLG-137: like Gradle, the first test task fails and the later ones run only with --continue
+        tasks = [a for a in sys.argv[1:] if a.split(":")[-1] in ("test", "testGpu")]
+        for i, t in enumerate(tasks if "--continue" in sys.argv else tasks[:1]):
+            print(f"> Task {t}" + (" FAILED" if i == 0 else ""))
+        xml(True); record(); sys.exit(1)
     if kind == "fail":
         xml(True); print("FooTest > breaks() FAILED"); record(); sys.exit(1)
     if kind == "compile-error":
@@ -437,7 +443,7 @@ class BuilderTest(unittest.TestCase):
                           ":engine-desktop:test": ["*Main*"]}, req["task_tests"])
         # Gradle applies --tests and --rerun to the task right before them
         rerun = builder.build_request("test", wt, tests=["com.x.engine.physics.*", "*Main*"], rerun=True)
-        self.assertEqual([":test", "--tests", "com.x.engine.physics.*", "--rerun",
+        self.assertEqual(["--continue", ":test", "--tests", "com.x.engine.physics.*", "--rerun",
                           ":engine-runtime:test", "--tests", "com.x.engine.physics.*", "--rerun",
                           ":engine-desktop:test", "--tests", "*Main*", "--rerun"],
                          builder.gradle_args(rerun, {})[2:])
@@ -456,6 +462,28 @@ class BuilderTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             builder.build_request("gpu", wt, module="tools:cli")
 
+    def test_a_pattern_matching_root_and_engine_runtime_runs_both_even_when_root_fails(self):
+        # TLG-137: com.x.engine.physics3d.* matched classes in both; root :test failed and Gradle stopped before
+        # :engine-runtime:test, so the job counted only root's tests
+        wt = self.worktree("tooling")
+        self.write_test_sources(wt, {
+            "src/test/kotlin/com/x/engine/physics3d/NativeLoadTest.kt": "class NativeLoadTest",
+            "engine-runtime/src/test/kotlin/com/x/engine/physics3d/PitchRollTest.kt": "class PitchRollTest",
+        })
+        res, = self.run_all(self.submit("tooling", plan=["fail-first-task"], tests=["com.x.engine.physics3d.*"]))
+        self.assertEqual([":test", ":engine-runtime:test"], res["tasks"])
+        args = self.calls("tooling")[0]["args"]
+        self.assertIn("--continue", args)
+        log = Path(res["log"]).read_text()
+        self.assertIn("> Task :test FAILED", log)
+        self.assertIn("> Task :engine-runtime:test", log)
+        # One project only: no --continue, Gradle stops at the failure as before
+        self.write_test_sources(wt, {"engine-runtime/src/test/kotlin/com/x/engine/net/WireTest.kt": "class WireTest"})
+        one = builder.build_request("test", wt, tests=["com.x.engine.net.*"])
+        self.assertEqual([":engine-runtime:test"], one["tasks"])
+        self.assertNotIn("--continue", builder.gradle_args(one, {}))
+        self.assertIn("--continue", builder.gradle_args(builder.build_request("gpu", wt), {}))  # root and engine-runtime
+
     def test_guards_module_tests_compile_and_lint_alone_and_a_guard_only_pattern_routes_only_there(self):
         # TLG-114: the source-only guards live in :guards; the class-loading ones stay in root
         wt = self.worktree("tooling")
@@ -473,6 +501,25 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual([":guards:detekt"], builder.build_request("lint", wt, module="guards")["tasks"])
         with self.assertRaises(ValueError):
             builder.build_request("gpu", wt, module="guards")
+
+    def test_services_online_runs_in_its_included_build_and_an_unqualified_lint_adds_it(self):
+        # TLG-140: the online service is an included build (settings.gradle includeBuild): its tasks are :online:<task>
+        wt = self.worktree("tooling")
+        test = builder.build_request("test", wt, module="services:online", tests=["com.pafoid.skate.online.*"])
+        self.assertEqual(([":online:test"], ["com.pafoid.skate.online.*"]), (test["tasks"], test["tests"]))
+        self.assertEqual([":online:compileKotlin", ":online:compileTestKotlin"],
+                         builder.build_request("compile", wt, module="services:online")["tasks"])
+        self.assertEqual([":online:clean"], builder.build_request("clean", wt, module="services:online")["tasks"])
+        self.assertEqual([":online:detekt"], builder.build_request("lint", wt, module="services:online")["tasks"])
+        with self.assertRaises(ValueError):
+            builder.build_request("gpu", wt, module="services:online", tests=["a.B"])
+        # A plain test never reaches it (routed only to the engine's projects); a plain lint does once the build exists
+        self.assertNotIn(":online:test", builder.build_request("test", wt)["tasks"])
+        self.assertEqual(["detekt"], builder.build_request("lint", wt)["tasks"])
+        (wt / "services/online").mkdir(parents=True)
+        (wt / "services/online/build.gradle.kts").write_text("")
+        self.assertEqual(["detekt", ":online:detekt"], builder.build_request("lint", wt)["tasks"])
+        self.assertEqual([":detekt"], builder.build_request("lint", wt, module="root")["tasks"])
 
     def test_a_pattern_matching_in_several_projects_skips_those_holding_only_the_other_lane(self):
         wt = self.worktree("tooling")
@@ -512,12 +559,13 @@ class BuilderTest(unittest.TestCase):
         case = '<testsuite tests="{n}" failures="0" errors="0" skipped="0"><testcase classname="a.T" name="t"/></testsuite>'
         for i, rel in enumerate(("build/test-results/test", "engine-runtime/build/test-results/test",
                                  "engine-desktop/build/test-results/testGpu", "guards/build/test-results/test",
-                                 "tools/cli/build/test-results/test", "android/build/test-results/testDebugUnitTest")):
+                                 "tools/cli/build/test-results/test", "android/build/test-results/testDebugUnitTest",
+                                 "services/online/build/test-results/test")):
             d = wt / rel
             d.mkdir(parents=True, exist_ok=True)
             (d / "TEST-a.T.xml").write_text(case.format(n=i + 1))
         totals, failed = builder.junit_results(str(wt), 0)
-        self.assertEqual((21, []), (totals["tests"], failed))
+        self.assertEqual((28, []), (totals["tests"], failed))
 
     def test_lint_runs_detekt_or_detekt_baseline_in_every_project_or_one_module_on_the_unit_lane(self):
         wt = self.worktree("tooling")
@@ -1140,6 +1188,9 @@ class BuilderTest(unittest.TestCase):
         res, = self.run_all(self.submit("tooling", plan=["stale", "pass"], module="tools:cli"))
         self.assertEqual("passed", res["status"])
         self.assertEqual([":tools:cli:clean", ":tools:cli:test"], [a for a in self.calls("tooling")[1]["args"] if a.startswith(":")])
+        # TLG-143: the retry loads nothing from the build cache, which would restore the same stale classes
+        self.assertNotIn("--rerun-tasks", self.calls("tooling")[0]["args"])
+        self.assertIn("--rerun-tasks", self.calls("tooling")[1]["args"])
         res, = self.run_all(self.submit("tooling", plan=["stale", "stale"]))
         self.assertEqual(("failed", 1), (res["status"], res["exit"]))
 

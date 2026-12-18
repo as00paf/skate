@@ -7,19 +7,25 @@ import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
+import com.pafoid.skate.engine.scripting.api.ScriptCollision
+import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
+import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptGame
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptHooks
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptMaterial
+import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
+import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
@@ -31,6 +37,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
@@ -75,7 +82,9 @@ private val API: List<KClass<*>> = listOf(
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
-    ScriptMaterial::class, ScriptUiText::class, ScriptAudioSource::class,
+    ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptAudioSource::class,
+    ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,
+    ScriptFollowCamera::class, ScriptMountRider::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -160,10 +169,21 @@ internal object Docs {
         "ScriptEntity.id" to "Unique id of the entity.",
         "ScriptEntity.name" to "Entity name (editable).",
         "ScriptEntity.transform" to "The entity's transform.",
-        "ScriptEntity.getComponent" to "Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it.",
+        "ScriptEntity.getComponent" to
+            "Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it.",
         "ScriptEntity.hasComponent" to "True when the entity has the given component.",
-        "ScriptEntity.component" to "Looks a component facade up by name (e.g. \"RigidBody\"); null when absent.",
-        "ScriptEntity.data" to "Fields of a script component (e.g. data(\"Coin\")[\"value\"]), live and typed; null when the entity lacks it.",
+        "ScriptEntity.component" to
+            "Looks a component facade up by name (e.g. \"RigidBody\", \"Ragdoll\", \"ParticleEmitter\", " +
+            "\"FollowCamera\", \"MountRider\"); null when absent.",
+        "ScriptEntity.data" to
+            "Fields of a script component (e.g. data(\"Coin\")[\"value\"]), live and typed; null when the entity " +
+            "lacks it.",
+        "ScriptEntity.active" to "False disables the entity: systems skip it (its scripts stop, and start again " +
+            "when active) and it and its children are not drawn.",
+        "ScriptEntity.visible" to "False hides the entity and its children; it keeps running.",
+        "ScriptEntity.parent" to "The entity this one hangs under; null at the top of the scene.",
+        "ScriptEntity.setParent" to "Moves the entity under parent (null: the top of the scene), keeping its world " +
+            "position unless keepWorldPosition is false; false for a cycle or an entity outside the scene.",
         "ScriptHooks.component" to "Registers a data-only component type (script:Name) whose fields and types come from the defaults map.",
         "ScriptHooks.system" to "Registers a system run each frame (update, fixedUpdate or lateUpdate) with the entities having every required component.",
         "ScriptHooks.actionPreset" to "Registers input actions under a preset id; actions the project already defines keep their bindings.",
@@ -191,6 +211,10 @@ internal object Docs {
         "ScriptScene.load" to "Switches to the open scene with that name once this frame is done; false when no open scene has it.",
         "ScriptScene.destroy" to "Removes the entity and its children at the end of this frame's script update; false when not in the scene.",
         "ScriptScene.restart" to "Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable.",
+        "ScriptScene.spawn" to "Creates a prefab (project asset path, or engine id such as \"crate\") at a world " +
+            "position, under an optional parent; null (warned) when it cannot.",
+        "ScriptScene.spawnPrimitive" to "Creates a cube, sphere, cylinder or plane with a collider and a static, " +
+            "dynamic or no body; null (warned) for an unknown shape.",
         "ScriptHealth.current" to "Current health (read only).",
         "ScriptHealth.max" to "Maximum health (read only).",
         "ScriptHealth.dead" to "True once current health reached 0.",
@@ -200,6 +224,10 @@ internal object Docs {
         "ScriptUiText.args" to "Values filling the key's format placeholders, in order.",
         "ScriptUiText.color" to "Text color, RGBA in [0, 1]; reads a copy, assign to change it.",
         "ScriptUiText.visible" to "Whether the UI element is shown.",
+        "ScriptUiElement.visible" to "Whether the element and its children are shown; on a canvas, the whole canvas.",
+        "ScriptUiElement.interactable" to "When false, the element and its children ignore clicks and focus.",
+        "ScriptUiElement.focused" to "True while this button, slider or list has the keyboard/gamepad focus.",
+        "ScriptUiElement.focus" to "Gives this button, slider or list the focus at the next UI update that shows it.",
         "ScriptAudioSource.volume" to "Playback volume, clamped to [0, 1].",
         "ScriptAudioSource.loops" to "True to restart the clip when it ends.",
         "ScriptAudioSource.isPlaying" to "True while the clip plays (false when stopped or paused).",
@@ -227,6 +255,13 @@ internal object Docs {
         "ScriptRaycastHit.point" to "World-space hit position.",
         "ScriptRaycastHit.normal" to "World-space surface normal at the hit.",
         "ScriptRaycastHit.distance" to "Distance from the ray start to the hit.",
+        "ScriptCollision.self" to "The entity this report is for (event physics.collision, onCollisionEnter).",
+        "ScriptCollision.other" to "The entity it hit.",
+        "ScriptCollision.point" to "World-space contact point.",
+        "ScriptCollision.normal" to "World-space contact normal, pointing away from other.",
+        "ScriptCollision.impulse" to "Strength of the hit: closing speed times reduced mass; 0 for a resting touch.",
+        "ScriptContact.self" to "The entity this report is for; for trigger events, the trigger.",
+        "ScriptContact.other" to "The other entity.",
         "ScriptPhysics.overlapBox" to "Entities touching a box (center, halfExtents, yaw degrees), nearest first.",
         "ScriptScatterItem.ruleId" to "Id of the scatter rule that placed the item.",
         "ScriptScatterItem.isRecording" to "True while the terrain remembers what happens to the item (Play, exported game).",
@@ -327,6 +362,48 @@ internal object Docs {
         "ScriptUiClick.entity" to "The clicked button's entity (event ui.clicked).",
         "ScriptUiFocusChange.from" to "Widget that lost focus, or null (event ui.focus_changed).",
         "ScriptUiFocusChange.to" to "Widget that has focus now, or null.",
+        "ScriptRagdoll.state" to
+            "ANIMATED (animation drives the bones), RAGDOLL (limp) or POWERED (limp, motors pull toward the " +
+            "animation pose).",
+        "ScriptRagdoll.limp" to "True in RAGDOLL and POWERED.",
+        "ScriptRagdoll.bonesBuilt" to "True once the physics system built the bones (first physics step of Play).",
+        "ScriptRagdoll.goLimp" to
+            "Goes limp (RAGDOLL): the bones fall with their current motion; false when already limp.",
+        "ScriptRagdoll.power" to
+            "Goes limp with motors (POWERED) reaching for the animation pose; false when already powered.",
+        "ScriptRagdoll.recover" to
+            "Back to ANIMATED at the entity's own position (teleport its body first); false when already " +
+            "animated.",
+        "ScriptParticleEmitter.isPlaying" to "True while the emitter emits; live particles may outlast it.",
+        "ScriptParticleEmitter.particleCount" to "Particles alive now.",
+        "ScriptParticleEmitter.emissionRate" to
+            "Particles per second while playing; negative, NaN or infinite values are ignored.",
+        "ScriptParticleEmitter.play" to
+            "Starts emitting from the beginning (its burst, then its rate), clearing live particles.",
+        "ScriptParticleEmitter.stop" to "Stops emitting; live particles finish their lives.",
+        "ScriptParticleEmitter.clear" to "Removes every live particle at once.",
+        "ScriptParticleEmitter.burst" to
+            "Spawns count particles at once on the next particle update, without (re)starting emission; false " +
+            "under 1.",
+        "ScriptFollowCamera.target" to
+            "Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target.",
+        "ScriptFollowCamera.distance" to
+            "Orbit distance from the target (m); negative, NaN or infinite values are ignored.",
+        "ScriptFollowCamera.trauma" to "Shake left to play, 0 to 1; decays over time.",
+        "ScriptFollowCamera.shake" to
+            "Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a " +
+            "non-positive amount.",
+        "ScriptMountRider.mounted" to
+            "True while riding; mount() and dismount() show here after the next gameplay update.",
+        "ScriptMountRider.carried" to "True while the mount is recalled and carried in hand.",
+        "ScriptMountRider.mountObject" to
+            "The mount (board, sled) in the scene, or null when the scene has none by that name.",
+        "ScriptMountRider.distance" to "Distance to the mount (m) as of the last gameplay update; NaN without a mount.",
+        "ScriptMountRider.mount" to
+            "Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding " +
+            "or no mount.",
+        "ScriptMountRider.dismount" to
+            "Gets off at the next gameplay update, leaving the mount where it is; false when not riding.",
         "ScriptLog.info" to "Logs an informational message.",
         "ScriptLog.warn" to "Logs a warning.",
         "ScriptLog.error" to "Logs an error.",

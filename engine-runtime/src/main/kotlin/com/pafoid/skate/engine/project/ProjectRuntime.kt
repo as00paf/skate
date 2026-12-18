@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.project.FileType
+import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
+import com.pafoid.skate.engine.assets.surface.ProjectSurfaces
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.core.Engine
@@ -22,6 +24,8 @@ import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
+import com.pafoid.skate.engine.net.online.OnlineConfig
+import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
@@ -72,6 +76,9 @@ class ProjectRuntime(
         Physics3DFactory.collisionLayers = project.collisionLayers
         NetSettings.config = project.network
         PlatformSettings.steam = project.steam
+        OnlineConfig.settings = project.online
+        // The player's online files sit beside the save slots, in the game's own folder.
+        OnlineConfig.dataDirectory = defaultSaveDirectory(project.name).parentFile
         // Scripts' ctx.saves and the pause menu share the project's save slots.
         engine.openGameSaves(project.name)
         // -Dskate.seed overrides it.
@@ -128,6 +135,8 @@ class ProjectRuntime(
         Physics3DFactory.collisionLayers = CollisionLayerTable()
         NetSettings.config = NetConfig()
         PlatformSettings.steam = SteamSettings()
+        OnlineConfig.settings = OnlineSettings()
+        OnlineConfig.dataDirectory = null
         engine.closeGameSaves()
         engine.systemManager.getSystem<ScriptingSystem>()?.sceneSource = null
         assetPaths.projectRoot = null
@@ -135,5 +144,7 @@ class ProjectRuntime(
         TerrainAssets.source = TerrainAssetSource.NONE
         FractureAssets.source = FractureAssetSource.NONE
         ModelCpuMeshes.source = CpuMeshSource.NONE
+        // Its source would keep the closed pack's resolver, and with it the engine, reachable.
+        ProjectSurfaces.reset()
     }
 }

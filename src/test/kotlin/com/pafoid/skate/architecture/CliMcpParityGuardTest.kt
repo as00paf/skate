@@ -63,9 +63,15 @@ class CliMcpParityGuardTest {
         kotlinFiles(commandsDir).flatMap { f -> concreteCommands(code(f)) }.toSet()
     }
 
+    /**
+     * Commands that only group others: an operation may build one around routed parts (one undo step), and the editor
+     * keeps building its own, so they never count as routed.
+     */
+    private val grouping = setOf("CompositeCommand")
+
     private val routed: Set<String> by lazy {
         val opsCode = kotlinFiles(operationsDir).joinToString("\n") { code(it) }
-        constructed(opsCode, commands)
+        constructed(opsCode, commands - grouping)
     }
 
     @Test

@@ -62,7 +62,7 @@ fails at the line of the bad key.
 
 `expect.images` captures the scene with `scene.capture` (a second fixed-step play of the same scene, input and `dt`,
 in deterministic capture mode) and holds each shot against a baseline PNG. Each shot is its own check,
-`images[<frame>]`, reported at the `images` line.
+`images[<frame>]` (`images[<name>]` for a named shot), reported at the `images` line.
 
 ```json
 "images": {
@@ -78,8 +78,12 @@ in deterministic capture mode) and holds each shot against a baseline PNG. Each 
 
 | Key | Meaning |
 |---|---|
-| `at` | Frames to shoot, from 0 (the loaded state) to the scenario's `frames` (default: the last frame) |
+| `at` | Shots: frame numbers from 0 (the loaded state) to the scenario's `frames`, and shot objects (below); default: the last frame |
 | `camera` | Entity path of a camera to draw from (default: the game camera) |
+| `view` | `[x, y, z]`: draw from a free camera at this position instead (not with `camera`) |
+| `lookAt` | With `view`: entity path the free camera keeps looking at |
+| `yaw`, `pitch` | With `view` and no `lookAt`: the free camera's angles in degrees (yaw 0 looks along -Z, pitch above 0 looks down) |
+| `fov` | With `view`: vertical field of view in degrees (default 60) |
 | `width`, `height` | Shot size in pixels (default 640 x 360) |
 | `ui` | Draw the game UI (default `true`) |
 | `tolerance` | Levels (0-255) a pixel's channel may be off and still match (default 2) |
@@ -88,8 +92,31 @@ in deterministic capture mode) and holds each shot against a baseline PNG. Each 
 | `masks` | Regions left out, `[x, y, width, height]` in pixels from the top-left (a clock, a frame counter) |
 | `baselines` | Baseline folder, relative to the scenario (default `<scenario file name>.baselines` next to it, such as `Scenarios/jump.baselines/frame-0180.png`) |
 
+The view keys (`camera`, `view`, `lookAt`, `yaw`, `pitch`, `fov`, the same as `scene.capture`'s) are every shot's
+view. A shot object in `at` gives one shot its own view, so one scenario can hold an image of each area of a scene:
+
+```json
+"images": {
+  "at": [
+    180,
+    {"frame": 180, "name": "ramp", "view": [4, 3, 4], "lookAt": "Ramp"},
+    {"frame": 60, "name": "rails", "view": [-6, 2, 0], "yaw": 90, "pitch": 10, "fov": 50},
+    {"name": "finish", "camera": "FinishCam"}
+  ]
+}
+```
+
+| Shot key | Meaning |
+|---|---|
+| `frame` | Frame to shoot (default: the last frame) |
+| `name` | The shot's check (`images[ramp]`) and baseline (`ramp.png`) instead of the frame's; starts with a letter, then letters, digits, `-`, `_`. Two shots of one frame need different names |
+| `camera`, `view`, `lookAt`, `yaw`, `pitch`, `fov` | The shot's view; when it gives any of them, they replace the `images` view keys for this shot |
+
+Each view is a separate capture of the same scene, input and step (`view-<n>/` in the run's folder when there are
+several), so frame 180 is the same state in every view.
+
 A shot that differs fails with the count (`5321 of 230400 pixels differ (2.310%), largest channel difference 120`)
-and leaves two images in the run's folder `Captures/scenarios/<name>-<time>/`: `diff-<frame>.png` (differing pixels
+and leaves two images in the run's folder `Captures/scenarios/<name>-<time>/`: `diff-<frame>.png` or `diff-<name>.png` (differing pixels
 red on the faded baseline, masks blue) and `compare.png` (baseline, shot and diff side by side, one row per failed
 shot; the MCP tool returns it as an image). A missing baseline fails too, naming the shot to look at.
 

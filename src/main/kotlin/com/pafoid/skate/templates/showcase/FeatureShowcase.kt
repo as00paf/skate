@@ -181,8 +181,10 @@ import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UiKind
 import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.utils.WORLD_UP
+import com.pafoid.skate.templates.TemplateScreens
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.joml.Vector3f
@@ -208,6 +210,9 @@ object FeatureShowcase {
 
     const val SCENE_NAME = "FeatureShowcase"
 
+    /** The game screens the showcase ships with: the pause menu, and the items area's inventory and chest. */
+    val SCREENS = setOf(UiKind.PAUSE_MENU, UiKind.INVENTORY_SCREEN, UiKind.CONTAINER_SCREEN)
+
     const val ASSET_MATERIAL_DIR = "Materials"
     const val ASSET_MATERIAL_NAME = "ShowcaseJade"
     val ASSET_MATERIAL: MaterialAsset get() = MaterialAsset.from(
@@ -222,6 +227,8 @@ object FeatureShowcase {
     private const val NEAR = 28.5f
     private const val AI_X = 25f
     private const val AI_Z = 21f
+    private const val COOP_X = -7f
+    private const val COOP_Z = -19.5f
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -247,6 +254,8 @@ object FeatureShowcase {
         Area("swim", "Swim", Vector3f(-27f, 0f, NEAR), Vector3f(2.6f, 0f, 6f), Vector4f(0.25f, 0.42f, 0.5f, 1f)),
         // Between Fog (z <= 18.5) and Destruction (z >= 23.5), east of the Walker.
         Area("ai", "AI", Vector3f(AI_X, 0f, AI_Z), Vector3f(4.5f, 0f, 2.3f), Vector4f(0.4f, 0.3f, 0.3f, 1f)),
+        // In the empty strip between Shadows (z >= -17) and the Nature pool's south wall (z = -23.85).
+        Area("coop", "Co-op", Vector3f(COOP_X, 0f, COOP_Z), Vector3f(3f, 0f, 2f), Vector4f(0.35f, 0.35f, 0.45f, 1f)),
     )
 
     /** The template generates the city because the OSM generator is editor-only. */
@@ -457,6 +466,9 @@ object FeatureShowcase {
     const val TERRAIN_CRATE_HALF = 0.2f
     const val CRATE_PICKER = "[Terrain] Crate Picker (T: take crates)"
     const val PICKER_SCRIPT = "ShowcasePicker.lua"
+
+    /** On `[Physics] Ball`: logs what the ball hits and how hard (`onCollisionEnter`, `onCollisionExit`). */
+    const val CONTACTS_SCRIPT = "ShowcaseContacts.lua"
 
     /** The origin is the ground point, so the box sits on it. */
     fun terrainCrate(): GameObject = GameObject(TERRAIN_CRATE).addComponent(Transform()).also { root ->
@@ -917,6 +929,26 @@ object FeatureShowcase {
 
     const val VEHICLE_SCRIPT = "ShowcaseVehicle.kts"
 
+    /**
+     * Local co-op: [COOP_SCRIPT] on [COOP_STATION] moves [COOP_CUBES] from `ctx.input.player(0)` and
+     * `ctx.input.player(1)`, the first and second gamepads, through [COOP_X_ACTION] and [COOP_Y_ACTION].
+     */
+    const val COOP_SCRIPT = "ShowcaseCoop.kts"
+    const val COOP_STATION = "[Co-op] Station"
+    val COOP_CUBES = listOf("[Co-op] Cube: player 1 (red)", "[Co-op] Cube: player 2 (blue)")
+    const val COOP_SIGN = "[Co-op] Sign: needs two gamepads (one cube each)"
+    const val COOP_LABEL = "CoopLabel"
+    const val COOP_X_ACTION = "showcase.coop.x"
+    const val COOP_Y_ACTION = "showcase.coop.y"
+    const val COOP_CUBE_HALF = 0.4f
+
+    /** Area-local x of each cube's start. */
+    val COOP_START_X = listOf(-1.5f, 1.5f)
+
+    /** GLFW gamepad left stick axes; up reads negative. */
+    private const val GAMEPAD_LEFT_X = 0
+    private const val GAMEPAD_LEFT_Y = 1
+
     /** Game UI that [HUD_SCRIPT] drives from the `swim.breath` and `interaction.focus` gameplay events. */
     const val HUD_SCRIPT = "ShowcaseHud.kts"
     const val HUD_CONTROLLER = "[UI] HudController"
@@ -967,12 +999,23 @@ object FeatureShowcase {
                 defaults = listOf(ActionBinding.Key(KEY_L), ActionBinding.Key(KEY_J, -1f)),
             ),
             ProjectAction(id = BRAKE_ACTION, name = "Brake", category = "Showcase", defaults = listOf(ActionBinding.Key(KEY_N))),
+            // Gamepad only: local players read only their own gamepad, never the keyboard.
+            ProjectAction(
+                id = COOP_X_ACTION, name = "Co-op move X", category = "Showcase", kind = ActionKind.AXIS,
+                defaults = listOf(ActionBinding.GamepadAxis(GAMEPAD_LEFT_X)),
+            ),
+            ProjectAction(
+                id = COOP_Y_ACTION, name = "Co-op move Y", category = "Showcase", kind = ActionKind.AXIS,
+                defaults = listOf(ActionBinding.GamepadAxis(GAMEPAD_LEFT_Y, -1f)),
+            ),
         ),
     )
 
     fun writeScripts(assetsDir: File) {
         val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
-        listOf(SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT).forEach { name ->
+        listOf(
+            SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
+        ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
             source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
@@ -1043,14 +1086,15 @@ object FeatureShowcase {
     )
 
     /** They live in the bundled game and editor string tables. */
-    val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.font", "showcase.city.attribution") +
+    val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.coop", "showcase.font", "showcase.city.attribution") +
         AREAS.map { "showcase.area.${it.key}" } +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
-    /** 22 rows (overview + 21 areas) stay above the minimap at 1080p. */
-    const val LEGEND_ROW = 27.5f
+
+    /** 23 rows (overview + 22 areas) stay above the minimap at 1080p: 210 + 23 x 26 = 808 <= 1080 - 20 - 240. */
+    const val LEGEND_ROW = 26f
     /** Fits a [LEGEND_ROW] - 6 high button. */
     const val LEGEND_FONT = 20f
     private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
@@ -1107,7 +1151,7 @@ object FeatureShowcase {
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
             prefabLibrary(); netcode(); animation(); fog()
-            nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); swimArea(); aiArea(); ui()
+            nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); swimArea(); aiArea(); coopArea(); ui()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1128,6 +1172,8 @@ object FeatureShowcase {
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
             add(GameObject("[UI] InputController").addComponent(ScriptComponent(assets + "Scripts/" + INPUT_SCRIPT)))
             add(GameObject(HUD_CONTROLLER).addComponent(ScriptComponent(assets + "Scripts/" + HUD_SCRIPT)))
+            // Esc pauses, B opens the items area player's inventory, F at the chest its container screen.
+            TemplateScreens.addTo(scene, SCREENS, prefix = "[UI] ")
             return scene
         }
 
@@ -1285,8 +1331,10 @@ object FeatureShowcase {
                     .addComponent(RigidBody3D(1f)).addComponent(BoxCollider3D(Vector3f(1f))))
             }
             // Capsules only take a uniform scale; sphere.obj has radius 0.7.
-            add(mesh("[Physics] Ball", EngineDefaults.Models.SPHERE, at("physics", 2f, 6f, 0f), Vector3f(0.5f))
-                .addComponent(RigidBody3D(2f)).addComponent(CapsuleCollider3D(0.7f, 0.01f)))
+            val ball = mesh("[Physics] Ball", EngineDefaults.Models.SPHERE, at("physics", 2f, 6f, 0f), Vector3f(0.5f))
+                .addComponent(RigidBody3D(2f)).addComponent(CapsuleCollider3D(0.7f, 0.01f))
+            if (assets.isNotBlank()) ball.addComponent(ScriptComponent(assets + "Scripts/" + CONTACTS_SCRIPT))
+            add(ball)
             // Points are the unit cube's corners, scaled with the transform like a box.
             val corners = listOf(-1f, 1f).flatMap { x -> listOf(-1f, 1f).flatMap { y -> listOf(-1f, 1f).map { z -> Vector3f(x, y, z) } } }
             add(mesh(CUSTOM_HULL, EngineDefaults.Models.CUBE, at("physics", -4f, 3f, 1f), Vector3f(0.4f),
@@ -1769,6 +1817,25 @@ object FeatureShowcase {
                 .apply { name = ISLAND_RAMP })
         }
 
+        /** Two cubes, one per local player's gamepad; the station's script moves them. */
+        private fun coopArea() {
+            val station = add(node(COOP_STATION, at("coop", 0f, 0f, 0f)))
+            if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + COOP_SCRIPT))
+            val colors = listOf(Vector4f(0.9f, 0.25f, 0.2f, 1f), Vector4f(0.2f, 0.45f, 0.95f, 1f))
+            COOP_CUBES.forEachIndexed { player, name ->
+                add(mesh(name, EngineDefaults.Models.CUBE, at("coop", COOP_START_X[player], COOP_CUBE_HALF, 0f), Vector3f(COOP_CUBE_HALF),
+                    Material(baseColor = Vector4f(colors[player])))
+                    // The inspector shows whose gamepad drives it; a character on it would follow that pad too.
+                    .addComponent(InputStateComponent(source = InputSource.LOCAL, player = player)))
+            }
+            // A signpost at the pad's back edge: post and board (the board's name says what it needs).
+            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
+            add(mesh("[Co-op] Sign post", EngineDefaults.Models.CUBE, at("coop", 0f, 0.6f, -1.8f), Vector3f(0.05f, 0.6f, 0.05f),
+                Material(baseColor = post)))
+            add(mesh(COOP_SIGN, EngineDefaults.Models.CUBE, at("coop", 0f, 1.35f, -1.8f), Vector3f(0.7f, 0.25f, 0.03f),
+                Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+        }
+
         private fun aiArea() {
             fun local(x: Float, y: Float, z: Float) = at("ai", x, y, z)
             add(node(AI_NAVIGATION, local(0f, 1f, 0f)).addComponent(NavigationComponent(size = AI_NAVIGATION_SIZE, debugDraw = true)))
@@ -2086,6 +2153,9 @@ object FeatureShowcase {
                     .addComponent(UITextComponent("showcase.input", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
                 addChild(uiNode(REROLL_BUTTON, 1f, 0f, -20f, 260f, 320f, 64f)
                     .addComponent(UIButtonComponent("showcase.reroll", fontSize = 26f)))
+                // COOP_SCRIPT fills in the connected gamepads.
+                addChild(uiNode(COOP_LABEL, 1f, 0f, -20f, 336f, 520f, 36f)
+                    .addComponent(UITextComponent("showcase.coop", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
             })
 
             // Placed from the panel's bottom-right corner: each offset is the item's BOTTOM edge, so the rows stack

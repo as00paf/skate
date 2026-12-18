@@ -138,6 +138,18 @@ class ProjectSceneListOpsTest {
     }
 
     @Test
+    fun SceneSaveAs_ToARelativePath_OfAProjectOpenedAsDot_ListsTheScene() {
+        // `skate op scene.saveAs . --path Scenes/Copy.scene` left the copy out of the list (a `/./` in the path).
+        val dotted = headlessEditorSession(File(projectFile.parentFile, ".")).also { sessions += it }
+        val source = dotted.scenes.first().name
+        ok(SceneOps.saveAs, """{"scene":"$source","path":"Scenes/Copy"}""", dotted)
+
+        assertTrue(File(scenesDir, "Copy.scene").isFile, "a relative path is in the project folder")
+        assertEquals(listOf("$source.scene", "Copy.scene"), listed(dotted))
+        assertTrue(dotted.hasChanges, "the project file must be saved")
+    }
+
+    @Test
     fun Validate_WarnsAboutAnOrphanSceneFile_AndProjectAddSceneListsIt() {
         session.engine.sceneManager.flushSaves()
         File(scenesDir, "$main.scene").copyTo(File(scenesDir, "levels/Orphan.scene"))

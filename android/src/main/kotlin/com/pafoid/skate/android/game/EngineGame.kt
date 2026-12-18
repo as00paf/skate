@@ -7,7 +7,6 @@ import com.pafoid.skate.android.PlayerGame
 import com.pafoid.skate.android.createGlesDevice
 import com.pafoid.skate.android.host.AndroidPlatformHost
 import com.pafoid.skate.android.scripts.DexScriptLoader
-import com.pafoid.skate.engine.assets.foliage.FoliageAssets
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.core.Engine
@@ -15,11 +14,9 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
-import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.launcher.GameLoop
 import com.pafoid.skate.engine.launcher.GameView
-import com.pafoid.skate.engine.physics3d.FoliageColliders
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.project.ProjectRuntime
 import com.pafoid.skate.engine.render.MobileQualityTier
@@ -30,6 +27,7 @@ import com.pafoid.skate.engine.render.rhi.gles.GlesDevice
 import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.PauseSource
 
 /**
  * The exported game: the engine runtime on the host's GL ES context, playing the pack's default scene, as the
@@ -59,7 +57,10 @@ class EngineGame(
 
     private fun play(host: AndroidPlatformHost, files: PlayerFiles, pack: PackSource) {
         val engine = Engine()
-        engine.logger.consoleSink = { text, level -> Log.println(level.priority, ENGINE_TAG, text) }
+        // The UI keeps clear of the cutout and system bars, and scales physical-size canvases by the density
+        host.display = engine.uiDisplay
+        // Not a lambda over this game: a static that keeps the engine's logger must not reach onFrame
+        engine.logger.consoleSink = ::logToLogcat
         val session = Session(engine)
         // The frame loop closes the session when it ends (Target.shutdown); this closes a game that failed to start
         try {
@@ -139,11 +140,7 @@ class EngineGame(
             // Also detaches the input backend: the activity's input state outlives the engine
             engine.destroy()
             // Engine-wide caches filled from this pack
-            release("caches") {
-                FoliageAssets.clear()
-                FoliageColliders.clear()
-                SkeletonConfigs.clear()
-            }
+            release("caches") { PackCaches.clear() }
             device?.close()
             RhiContext.device = null
         }
@@ -186,6 +183,8 @@ class EngineGame(
         // The swap paces frames (EGL swap interval 1)
         override fun frameDone() = Unit
 
+        override fun pauseRequested(source: PauseSource) = engine.requestPause(source)
+
         override var pauseMenuOpen: Boolean
             get() = engine.systemManager.getSystem<PauseMenuSystem>()?.isOpen == true
             set(open) {
@@ -214,15 +213,17 @@ class EngineGame(
         engine.pauseActions.quit = host::requestClose
     }
 
-    private val LogLevel.priority: Int
-        get() = when (this) {
-            LogLevel.ERROR -> Log.ERROR
-            LogLevel.WARN -> Log.WARN
-            LogLevel.INFO, LogLevel.ACTION -> Log.INFO
-        }
-
     companion object {
         const val ENGINE_TAG = "SkateEngine"
         const val PLAYING_LOG = "Playing"
+
+        private fun logToLogcat(text: String, level: LogLevel) {
+            val priority = when (level) {
+                LogLevel.ERROR -> Log.ERROR
+                LogLevel.WARN -> Log.WARN
+                LogLevel.INFO, LogLevel.ACTION -> Log.INFO
+            }
+            Log.println(priority, ENGINE_TAG, text)
+        }
     }
 }

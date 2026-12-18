@@ -188,7 +188,7 @@ Saves, validates, packs and exports the game
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--target` | string | no | WINDOWS\|LINUX\|MACOS\|ANDROID\|PACK_ONLY (default WINDOWS) |
-| `--outputDir` | path | no | Output folder (default: the project's Builds folder) |
+| `--outputDir` | path | no | Output folder; a relative one is in the project folder (default: the project's Builds folder) |
 | `--mode` | string | no | RELEASE\|DEBUG |
 | `--launcher` | string | no | EXE\|JAR |
 | `--compress` | bool | no | Compress the pack (default true) |
@@ -278,6 +278,16 @@ Scene the game starts with
 |--------|------|----------|-------------|
 | `--scene` | path | yes | Scene file path, as listed in the project |
 
+### `project.setDisplayAspect` (edit)
+
+How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--mode` | string | yes | ADAPTIVE\|FIXED |
+| `--aspect` | string | no | FIXED ratio as 16:9, 21:9, 4:3 or a decimal (default: the current one, 16:9) |
+| `--barColor` | string | no | Colour of the bars as #RRGGBB (default: the current one, #000000) |
+
 ### `project.setGameLanguage` (edit)
 
 Language the game's UI starts in (game.settings.json)
@@ -338,7 +348,7 @@ Anti-aliasing samples (0 = window default, 1, 2, 4, 8)
 
 ### `project.setNetConfig` (edit)
 
-Multiplayer settings: tick rate, snapshots, interpolation, players
+Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

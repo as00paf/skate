@@ -1,0 +1,45 @@
+{
+  "name": "Showcase Co-op: player 1's gamepad moves only the red cube, player 2's only the blue one, the single-player input neither",
+  "scene": "FeatureShowcase",
+  "frames": 150,
+  "input": [
+    {
+      "frame": 20,
+      "action": "showcase.coop.x",
+      "value": 1
+    },
+    {
+      "frame": 30,
+      "player": 0,
+      "action": "showcase.coop.x",
+      "value": -1
+    },
+    {
+      "frame": 30,
+      "player": 1,
+      "action": "showcase.coop.y",
+      "value": 1
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Co-op] Cube: player 1 (red)": {
+        "at": [
+          -9.6,
+          0.4,
+          -19.5
+        ],
+        "within": 0.02
+      },
+      "[Co-op] Cube: player 2 (blue)": {
+        "at": [
+          -5.5,
+          0.4,
+          -21.1
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

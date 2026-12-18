@@ -91,6 +91,9 @@ enum class ComponentType {
     UI_PROGRESS_BAR,
     UI_SLIDER,
     UI_TEXT,
+    PAUSE_MENU,
+    INVENTORY_SCREEN,
+    CONTAINER_SCREEN,
     VEHICLE,
     VEHICLE_WHEEL,
     WATER;
@@ -104,7 +107,7 @@ enum class ComponentType {
             AUDIO -> AudioComponent()
             AUDIO_LISTENER -> AudioListener()
             BOX_COLLIDER_3D -> BoxCollider3D()
-            CAMERA -> CameraComponent()
+            CAMERA -> CameraComponent.editorDefault()
             CAMERA_CYCLE -> CameraCycleComponent()
             CAMERA_FOCUS -> CameraFocusComponent()
             INVENTORY -> InventoryComponent()
@@ -187,6 +190,9 @@ enum class ComponentType {
             UI_PROGRESS_BAR -> UIProgressBarComponent()
             UI_SLIDER -> UISliderComponent()
             UI_TEXT -> UITextComponent()
+            PAUSE_MENU -> PauseMenuComponent()
+            INVENTORY_SCREEN -> InventoryScreenComponent()
+            CONTAINER_SCREEN -> ContainerScreenComponent()
         }
     }
 }

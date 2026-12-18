@@ -157,6 +157,16 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Found by QA-53 (racer, solo): setting it did not stop a rollover. Only `JoltVehicle` reads the field (`settings.setMaxPitchRollAngle`); the Bullet vehicle ignores it.
 - Fix: implement it for Bullet or document it as Jolt-only in the component's description (the kit's skate-physics reference is generated from it).
 
+### BUG-041 — Kotlin incremental compilation leaves stale callers of a changed engine constructor; the build cache spreads them (P1, owner: QA/TLG) — tools/* FIXED by QA-72
+- Found by the 60b-49 integration (skate-tooling jobs `20261217-172319-tooling-542e`, `20261217-173936-tooling-9216`): 16 `tools:cli` tests fail with `NoSuchMethodError: ScriptServices.<init>(… 11 parameters …)` on the build host, also after the builder's clean retry; CI (a fresh build, no cache) passes.
+- Cause (measured, docs/design/QA-72.md): the incremental state of `:tools:cli:compileTestKotlin` (the shrunk classpath snapshot) no longer listed `com.pafoid.skate.engine.scripting.runtime`, although `BigIslandSampleTest`, `ParkourSampleTest`, `RacingSampleTest` and `TetrisTemplateTest` call `ScriptServices`. When SCR-40 added two constructor parameters, the incremental compile recompiled 12 other files and none of those four. Its output was stored in the build cache under the new key, so the clean retry restored the same stale classes (`FROM-CACHE`).
+- Fix (QA-72): `tools:cli` and `tools:mcp` compile without incremental compilation, under new cache keys (`build.gradle.kts`).
+- Still open: the root project and the engine modules keep incremental compilation (their full compiles are long). The same miss there would show as a `NoSuchMethodError` the builder's clean retry cannot clear, because `clean` restores the stale entry from the cache. Recovery: the retry should rerun the compile tasks without loading from the cache (NEEDS TLG, QA-72).
+
+### BUG-042 — `ProcessGamePlayerTest` acknowledged-game case fails under full-suite load (P3, owner: CLI) — OPEN (QA-72)
+- Found by QA-72's `build.sh full` (job `20261217-201243-qa-20cb`): `NoAcknowledgement_StopsAtTheShorterTime_AnAcknowledgedGameGetsTheFullTimeout` failed with a bare `expected: <true> but was: <false>`, so `assertTrue(acked.timedOut)` or `assertTrue(ack.isFile)` (no message). The class passed alone right after (6/6, `--rerun`).
+- Likely cause (hypothesis): under load, the child game does not write its acknowledgement file before the player's no-acknowledgement deadline, so it is stopped early. Check the wall times the other assertions print, and give both assertions messages.
+
 Known GPU-tier setup (not a bug): `VulkanPresentGpuTest` needs the Khronos validation layer by default and says so; without the SDK, run with `SKATE_VK_VALIDATION=0` (docs/testing/VK-01.md). With that, the render GPU tier on Vulkan has no known failures (QA-25, 37 tests).
 
 ## Suspected (from source markers, to verify at runtime)
