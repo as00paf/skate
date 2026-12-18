@@ -1,6 +1,6 @@
 id: GUI-49
 title: AI kit template skate-game-ui SKILL.md carries GUI-48's Display row text
-status: doing
+status: done
 priority: P1
 assignee: skate-gameui
 deps: GUI-48
