@@ -103,16 +103,15 @@ drives local player n's gamepad input instead of the single-player input, so two
 
 Keep a check as `Scenarios/<name>.scenario.json` (scene, frames or seconds, input, expect: positions, pass, noErrors,
 images; see `scenario.run` in the references). `skate test .` runs all, exits 1 naming each failure `<file>:<line>: <why>`.
-`expect.images` holds shots against baseline PNGs and leaves a diff image and a compare sheet on a failure; after an
-intended visual change, `skate test . --update-baselines`, look at the new baselines, commit them.
+`expect.images` holds shots against baselines (diff and compare sheet on failure); after an intended visual change,
+`skate test . --update-baselines`, look at the new baselines, commit them. A camera per area: an `at` entry
+`{"frame": 120, "name": "ramp", "view": [4, 3, 4], "lookAt": "Ramp"}` (or `camera`, `yaw`/`pitch`, `fov`) checks `ramp.png`.
 
 ## Prove the check can fail
 
 A check that cannot fail proves nothing. Once per new kind of check, and whenever one passes suspiciously easily:
-
-1. Break the thing it checks on purpose (wrong value, deleted entity, a script that throws).
-2. Run the check and see it fail, with the error you expect.
-3. Undo the break and see it pass again.
+(1) break the thing it checks on purpose (wrong value, deleted entity, a script that throws); (2) run the check and see
+it fail, with the error you expect; (3) undo the break and see it pass again.
 
 ## Game tests: scripts that log PASS or FAIL
 

@@ -114,12 +114,12 @@ class ShadowPass(
         if (light.autoCalculateBounds) {
             count = q.cascadeCount
             CascadeSplits.compute(near, far, count, CascadeSplits.DEFAULT_LAMBDA, frame.splits)
-            val fovY = Math.toRadians(camera.fov.toDouble()).toFloat() * camera.zoom
+            val fovY = camera.verticalFovRadians
             for (i in 0 until count) {
                 val corners = if (camera.isOrthographic) {
                     fitter.orthographicSliceCorners(
-                        camera.inverseView, camera.viewportWidth * camera.zoom / 2f,
-                        camera.viewportHeight * camera.zoom / 2f, frame.splits[i], frame.splits[i + 1],
+                        camera.inverseView, camera.orthoHalfWidth,
+                        camera.orthoHalfHeight, frame.splits[i], frame.splits[i + 1],
                     )
                 } else {
                     fitter.perspectiveSliceCorners(camera.inverseView, fovY, camera.aspectRatio, frame.splits[i], frame.splits[i + 1])

@@ -70,8 +70,10 @@ class SceneVisualsGizmo(private val debugRenderer: DebugRenderer) {
                 draw(icon, color(cameraColor))
                 if (isSelected || cam.isDefault) {
                     draw(
-                        EditorVisuals.cameraFrustum(pos, rotation, cam.isOrthographic, cam.fov, cam.aspectRatio,
-                            cam.viewportHeight * cam.zoom, cam.nearPlane, cam.farPlane, maxOf(size * 8f, cam.nearPlane * 2f)),
+                        EditorVisuals.cameraFrustum(
+                            pos, rotation, cam.isOrthographic, cam.verticalFovDegrees, cam.aspectRatio,
+                            2f * cam.orthoHalfHeight, cam.nearPlane, cam.farPlane, maxOf(size * 8f, cam.nearPlane * 2f),
+                        ),
                         color(cameraColor),
                     )
                 }

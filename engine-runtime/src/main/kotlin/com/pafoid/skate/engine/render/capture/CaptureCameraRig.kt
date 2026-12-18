@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.render.capture
 
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.CameraFov
+import com.pafoid.skate.engine.ecs.components.FovAxis
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.WORLD_UP
@@ -34,6 +36,9 @@ internal class CaptureCameraRig {
                 camera.nearPlane = lens.nearPlane
                 camera.farPlane = lens.farPlane
                 camera.zoom = lens.zoom
+                camera.fovAxis = lens.fovAxis
+                camera.referenceAspect = lens.referenceAspect
+                camera.orthoSize = lens.orthoSize
                 transform.rotation.set(source.rotation)
                 transform.translation.set(source.worldMatrix.getTranslation(position))
                 transform.worldMatrix.set(source.worldMatrix)
@@ -44,6 +49,7 @@ internal class CaptureCameraRig {
                 camera.nearPlane = view.nearPlane
                 camera.farPlane = view.farPlane
                 camera.zoom = 1f
+                camera.fovAxis = FovAxis.VERTICAL
                 transform.rotation.set(view.pitch, view.yaw, 0f)
                 transform.translation.set(view.position)
                 transform.worldMatrix.translation(view.position)
@@ -80,14 +86,7 @@ internal class CaptureCameraRig {
     }
 
     private fun updateProjection(camera: CameraComponent) = with(camera) {
-        projection.identity()
-        if (isOrthographic) {
-            val halfW = viewportWidth * zoom / 2f
-            val halfH = viewportHeight * zoom / 2f
-            projection.ortho(-halfW, halfW, -halfH, halfH, nearPlane, farPlane)
-        } else {
-            projection.perspective(fov.toRadiansF() * zoom, aspectRatio, nearPlane, farPlane)
-        }
+        CameraFov.projection(this, projection)
         projection.invert(inverseProjection)
     }
 }

@@ -50,7 +50,7 @@ class TemplateScenariosTest {
                 val checks = scenario.expect.filter { it is Expectation.Position || it is Expectation.Images }
                 assertTrue(checks.isNotEmpty(), "$path checks something")
                 val shots = scenario.expect.filterIsInstance<Expectation.Images>()
-                    .flatMap { e -> e.frames.map(e::baseline) }
+                    .flatMap { e -> e.shots.map(e::baseline) }
                 assertTrue(shots.all(File::isFile), "$path: baselines $shots")
             }
         }

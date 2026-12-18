@@ -1,6 +1,6 @@
 id: NET-29
 title: NET-22b: Steam lobby join codes (spike first), findGames tags, invites
-status: doing
+status: done
 priority: P3
 assignee: skate-online
 deps: NET-25, NET-26

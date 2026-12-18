@@ -36,10 +36,11 @@ class AssetRegistry(val root: File) {
     fun scan() {
         pathById.clear()
         idByPath.clear()
+        // The root is always entered: a project opened as `.` (`skate batch .`) has a root named ".".
         val walk = root.walkTopDown()
             // A `.skterrain` folder is one asset: registered itself, its inner files are not.
-            .onEnter { (it == root || !isFolderAsset(it)) && !it.name.startsWith(".") && it.name != "builds" && it.name != "Builds" }
-        val folders = root.walkTopDown().onEnter { !it.name.startsWith(".") && it.name != "builds" && it.name != "Builds" }
+            .onEnter { it == root || (!isFolderAsset(it) && isWalkedDir(it)) }
+        val folders = root.walkTopDown().onEnter { it == root || isWalkedDir(it) }
             .filter { it != root && isFolderAsset(it) }
         (walk.filter(::isScannedFile) + folders)
             .distinct()
@@ -89,6 +90,9 @@ class AssetRegistry(val root: File) {
         AssetMeta.sidecarOf(file).delete()
         return file.delete()
     }
+
+    private fun isWalkedDir(dir: File): Boolean =
+        !dir.name.startsWith(".") && dir.name != "builds" && dir.name != "Builds"
 
     /**
      * Falls back to canonical forms when the absolute paths spell the root differently (an 8.3 short name like

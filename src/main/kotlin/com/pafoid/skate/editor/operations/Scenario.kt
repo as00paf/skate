@@ -70,12 +70,12 @@ sealed interface Expectation {
     }
 
     /**
-     * The scene captured at [frames] (`scene.capture`, [width] x [height], from [camera] or the game camera) matches
-     * the baselines in [baselines] (`frame-<n>.png`, 4 digits) under [options] (docs/scenarios.md, CLI-19).
+     * The scene captured for each of [shots] (`scene.capture`, [width] x [height], each shot from its own view)
+     * matches its baseline in [baselines] ([ImageShot.baselineName]) under [options] (docs/scenarios.md, CLI-19,
+     * CLI-30).
      */
     data class Images(
-        val frames: List<Int>,
-        val camera: String?,
+        val shots: List<ImageShot>,
         val width: Int,
         val height: Int,
         val ui: Boolean,
@@ -85,9 +85,7 @@ sealed interface Expectation {
     ) : Expectation {
         override val label get() = "images"
 
-        fun baseline(frame: Int): File = File(baselines, "frame-%04d.png".format(Locale.ROOT, frame))
-
-        fun shotLabel(frame: Int) = "images[$frame]"
+        fun baseline(shot: ImageShot): File = File(baselines, shot.baselineName)
     }
 }
 
@@ -327,8 +325,8 @@ internal object ScenarioImageSpecs {
     const val DEFAULT_WIDTH = 640
     const val DEFAULT_HEIGHT = 360
     private val keys = setOf(
-        "at", "camera", "width", "height", "ui", "tolerance", "perceptual", "maxDiff", "masks", "baselines",
-    )
+        "at", "width", "height", "ui", "tolerance", "perceptual", "maxDiff", "masks", "baselines",
+    ) + ScenarioImageShots.viewKeys
     private val path = listOf("expect", "images")
     private const val MASK = "'masks' must be an array of [x, y, width, height] in pixels"
 
@@ -346,8 +344,7 @@ internal object ScenarioImageSpecs {
             masks = masks(f, width, height),
         )
         return Expectation.Images(
-            frames = frames(f, context.frames),
-            camera = f.string("camera"),
+            shots = ScenarioImageShots.parse(f, context.frames),
             width = width,
             height = height,
             ui = f.bool("ui") ?: true,
@@ -369,19 +366,6 @@ internal object ScenarioImageSpecs {
         val named = f.string("baselines") ?: context.defaultBaselines
         val file = File(named)
         return (if (file.isAbsolute || context.baseDir == null) file else File(context.baseDir, named)).absoluteFile
-    }
-
-    /** `at`: sorted distinct frames from 0 to the run's last; default the last frame. */
-    private fun frames(f: ScenarioFiles.Fields, last: Int): List<Int> {
-        val items = f.obj["at"] ?: return listOf(last)
-        val message = "'at' must be an array of frame numbers from 0 to $last (the scenario's frames)"
-        val array = (items as? JsonArray)?.takeIf { it.isNotEmpty() } ?: invalid(f.line("at"), message)
-        val frames = array.map { e ->
-            (e as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it in 0..last }
-                ?: invalid(f.line("at"), message)
-        }.distinct().sorted()
-        if (frames.size > CaptureOps.MAX_SHOTS) invalid(f.line("at"), "At most ${CaptureOps.MAX_SHOTS} shots")
-        return frames
     }
 
     private fun size(f: ScenarioFiles.Fields, key: String, default: Int): Int {
@@ -461,10 +445,11 @@ object ScenarioChecks {
     }
 
     /** One check per shot; a shot the run did not compare fails. */
-    private fun images(e: Expectation.Images, outcome: ScenarioOutcome): List<ScenarioCheck> = e.frames.map { frame ->
-        val label = e.shotLabel(frame)
-        outcome.images.firstOrNull { it.label == label }
-            ?: ScenarioCheck(e.line, label, ScenarioCheck.Status.FAIL, "no shot of frame $frame was compared")
+    private fun images(e: Expectation.Images, outcome: ScenarioOutcome): List<ScenarioCheck> = e.shots.map { shot ->
+        outcome.images.firstOrNull { it.label == shot.label }
+            ?: ScenarioCheck(
+                e.line, shot.label, ScenarioCheck.Status.FAIL, "no shot of frame ${shot.frame} was compared",
+            )
     }
 
     private fun check(e: Expectation, outcome: ScenarioOutcome): ScenarioCheck = when (e) {

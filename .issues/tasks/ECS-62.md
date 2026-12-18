@@ -1,6 +1,6 @@
 id: ECS-62
 title: Project.online (OnlineSettings) wired into ProjectRuntime
-status: doing
+status: done
 priority: P1
 assignee: skate-ecs
 deps: NET-24

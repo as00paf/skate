@@ -10,7 +10,9 @@ import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager
+import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.TrickCompleted
+import com.pafoid.skate.engine.events.TriggerEntered
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.input.ActionBinding
@@ -171,6 +173,30 @@ class ProjectScriptsTest {
         events.publish(TrickCompleted("kickflip", 100, 1f))
         assertTrue("got kickflip" in errors.single().message, errors.toString())
         assertFalse("live.mode" in options, "a failing handler releases its script")
+    }
+
+    @Test
+    fun ProjectScripts_HearCollisions_InLuaAndTypeScript() {
+        scripts.install(targets)
+        sources["Code/hits.lua"] = """
+            function register(hooks)
+              hooks.on("physics.collision", function(c) error("lua " .. c.self.name .. " hit " .. c.other.name .. " " .. c.impulse) end)
+            end
+        """.trimIndent()
+        sources["Code/gates.ts"] = """
+            export function register(hooks: any): void {
+                hooks.on("physics.trigger_entered", (c: any) => { throw new Error("ts " + c.other.name + " in " + c.self.name); });
+            }
+        """.trimIndent()
+        scripts.load(listOf("Code/hits.lua", "Code/gates.ts"))
+        assertEquals(emptyList(), errors)
+        val snowball = GameObject("Snowball")
+        events.publish(Collision(snowball, GameObject("Wall"), Vector3f(), Vector3f(), 2.5f))
+        events.publish(TriggerEntered(GameObject("Gate"), snowball))
+
+        val messages = errors.map { it.message }
+        assertTrue(messages.any { "lua Snowball hit Wall 2.5" in it }, messages.toString())
+        assertTrue(messages.any { "ts Snowball in Gate" in it }, messages.toString())
     }
 
     @Test

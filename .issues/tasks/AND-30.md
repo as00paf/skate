@@ -1,6 +1,6 @@
 id: AND-30
 title: Device scenario runs that log phone state and refuse fps when busy
-status: doing
+status: done
 priority: P3
 assignee: skate-android
 deps: CLI-18

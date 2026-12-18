@@ -1,6 +1,8 @@
 package com.pafoid.skate.editor.project
 
 import com.pafoid.skate.engine.utils.ExportDetail
+import com.pafoid.skate.engine.utils.ExportNotice
+import com.pafoid.skate.engine.utils.ExportWarning
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -23,5 +25,17 @@ class ExportDetailTextTest {
     fun English_CoversEveryDetail() {
         val missing = ExportDetail.entries.filter { ExportDetailText.english(it) == null }
         assertEquals(emptyList<ExportDetail>(), missing)
+    }
+
+    @Test
+    fun English_FillsANoticesArgs() {
+        val text = ExportDetailText.english(ExportNotice(ExportWarning.ICON_NOT_FOUND, listOf("Art/icon.png")))
+        assertEquals("Icon Art/icon.png was not found. The engine icon is used.", text)
+    }
+
+    @Test
+    fun English_CoversEveryWarning() {
+        val missing = ExportWarning.entries.filter { ExportDetailText.english(ExportNotice(it)).startsWith(it.name) }
+        assertEquals(emptyList<ExportWarning>(), missing)
     }
 }
