@@ -1,6 +1,6 @@
 id: INP-37
 title: Scenarios accept ui.pause (and the other engine ui.* actions)
-status: doing
+status: done
 priority: P2
 assignee: skate-input
 deps: 
