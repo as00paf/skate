@@ -55,11 +55,14 @@ object ComponentOps {
     data class ComponentAt(val owner: OwnerAt, val name: String) : Target {
         override fun resolve(session: EditorSession): Component {
             val go = owner.resolve(session)
-            return go.components.firstOrNull { it::class.simpleName == name }
-                ?: go.components.firstOrNull { it.name == name }
+            return find(go, name)
                 ?: throw OpFailure("No component '$name' on '${go.name}' (has: ${go.components.joinToString { it::class.simpleName.orEmpty() }})")
         }
     }
+
+    /** The first component of type [name] on [go], else the first one named [name]. */
+    internal fun find(go: GameObject, name: String): Component? =
+        go.components.firstOrNull { it::class.simpleName == name } ?: go.components.firstOrNull { it.name == name }
 
     private val sceneParam = OpParam("scene", OpParamType.STRING, required = true, doc = "Scene name")
     private val entityParam = OpParam("entity", OpParamType.ENTITY, required = false, doc = "Entity path, Parent/Child; omit for the scene's own components")
@@ -201,6 +204,10 @@ object ComponentOps {
             }
         }
     }
+
+    /** [fields] by name, each value in the scene file's form, as changes from [component]'s current values. */
+    internal fun changes(session: EditorSession, component: Component, fields: JsonObject): Map<Field, Change> =
+        decode(session, component, fields)
 
     private fun decode(session: EditorSession, component: Component, fields: JsonObject): Map<Field, Change> {
         val byName = ComponentValues.fields(component.javaClass).associateBy { it.name }

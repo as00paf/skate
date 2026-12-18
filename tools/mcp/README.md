@@ -104,6 +104,13 @@ completes later.
 | `component_set` | edit | Sets component fields; each value is decoded as the scene file stores it | `scene`* (string): Scene name<br>`entity` (string): Entity path, Parent/Child; omit for the scene's own components<br>`component`* (string): Component type (BoxCollider3D) or the component's name<br>`fields`* (object): {"field": value, ...}, as entity.get shows them |
 | `component_setEnabled` | edit | Enables or disables a component | `scene`* (string): Scene name<br>`entity` (string): Entity path, Parent/Child; omit for the scene's own components<br>`component`* (string): Component type (BoxCollider3D) or the component's name<br>`enabled`* (boolean): true or false |
 
+### editor
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `editor_inspector_set` | edit | Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step. Values as entity.get shows them; Transform takes translation, rotation (Euler degrees) and scale as x,y,z | `scene` (string): Scene name; default the open (current) scene<br>`component`* (string): Component type (Transform, BoxCollider3D) or the component's name<br>`fields`* (object): {"field": value, ...} |
+| `editor_select` | query | Selects objects in a scene, as a click in the Hierarchy does; the last one is the primary (the inspector's). No entity with mode replace clears the selection. Returns the selection | `scene` (string): Scene name; default the open (current) scene<br>`entity` (string): Object path, Parent/Child<br>`entities` (object): Several object paths, ["A", "B/C"]<br>`mode` (string): replace (default), add or remove |
+
 ### entity
 
 | Tool | Kind | Description | Arguments |
