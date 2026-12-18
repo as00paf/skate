@@ -1,6 +1,6 @@
 id: SCR-52
 title: ProjectModuleHost plays on several engines at once (client engines of scene.run --clients)
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: CLI-34
