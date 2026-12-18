@@ -78,7 +78,7 @@ class FeatureShowcaseTest {
 
     /** The showcase's own overlay canvas: not the map's, not a game screen. */
     private fun overlay() =
-        withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS && !UiFactory.isScreen(it) }
+        withComponent<UICanvasComponent>().single { it.name == FeatureShowcase.OVERLAY_CANVAS && !UiFactory.isScreen(it) }
 
     private inline fun <reified T : com.pafoid.skate.engine.ecs.components.Component> withComponent() =
         all().filter { o -> o.components.any { it is T } }
@@ -146,7 +146,11 @@ class FeatureShowcaseTest {
         assertNotNull(SceneSun.of(scene), "a Sun entity")
         assertNotNull(scene.getComponent<EnvironmentComponent>(), "ambient light lives in the environment")
         assertNotNull(scene.getComponent<ScenePhysicsComponent>())
-        assertEquals(listOf("Camera", FeatureShowcase.ITEMS_PLAYER_CAMERA, FeatureShowcase.SURFACES_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA, FeatureShowcase.WALKER_CAMERA), withComponent<CameraComponent>().map { it.name })
+        val cameras = listOf(
+            "Camera", FeatureShowcase.ITEMS_PLAYER_CAMERA, FeatureShowcase.SURFACES_CAMERA, FeatureShowcase.RATIOS_CAMERA,
+            FeatureShowcase.FIRST_PERSON_CAMERA, FeatureShowcase.WALKER_CAMERA,
+        )
+        assertEquals(cameras, withComponent<CameraComponent>().map { it.name })
         assertTrue(withComponent<SpriteRenderer>().isEmpty())
     }
 
@@ -460,7 +464,7 @@ class FeatureShowcaseTest {
         assertEquals(listOf("Title", "Hint"), group(FeatureShowcase.HEADER))
         val toolbar = listOf(
             FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL,
-            FeatureShowcase.INPUT_LABEL, FeatureShowcase.REROLL_BUTTON, FeatureShowcase.COOP_LABEL,
+            FeatureShowcase.INPUT_LABEL, FeatureShowcase.REROLL_BUTTON, FeatureShowcase.COOP_LABEL, FeatureShowcase.RATIOS_BUTTON,
         )
         assertEquals(toolbar, group(FeatureShowcase.TOOLBAR))
         assertEquals(listOf("List", "FormattedText", "FontSample", "Button", "Progress", "Slider"), group(FeatureShowcase.WIDGET_PANEL))
@@ -495,6 +499,7 @@ class FeatureShowcaseTest {
         assertEquals(flat(1f, 0f, -20f, 216f, 520f, 36f), rect(FeatureShowcase.INPUT_LABEL))
         assertEquals(flat(1f, 0f, -20f, 260f, 320f, 64f), rect(FeatureShowcase.REROLL_BUTTON))
         assertEquals(flat(1f, 0f, -20f, 336f, 520f, 36f), rect(FeatureShowcase.COOP_LABEL))
+        assertEquals(flat(1f, 0f, -360f, 260f, 320f, 64f), rect(FeatureShowcase.RATIOS_BUTTON))
         assertEquals(flat(1f, 1f, -40f, -240f, 440f, 44f), rect("FormattedText"))
         assertEquals(flat(1f, 1f, -110f, -144f, 300f, 76f), rect("Button"))
         assertEquals(flat(1f, 1f, -60f, -94f, 400f, 30f), rect("Progress"))

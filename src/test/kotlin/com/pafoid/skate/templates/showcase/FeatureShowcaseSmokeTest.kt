@@ -744,7 +744,7 @@ open class FeatureShowcaseSmokeTest {
     }
 
     private fun overlay() = scene.children.single {
-        it.getComponent<UICanvasComponent>() != null && !UiFactory.isScreen(it) && it.name != FeatureShowcase.MAP_CANVAS
+        it.getComponent<UICanvasComponent>() != null && !UiFactory.isScreen(it) && it.name == FeatureShowcase.OVERLAY_CANVAS
     }
 
     private fun GameObject.rect() = getComponent<UIElementComponent>()!!.rect

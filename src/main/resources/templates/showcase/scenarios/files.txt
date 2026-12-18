@@ -16,6 +16,7 @@ areas/particles.scenario.json
 areas/physics.scenario.json
 areas/postfx.scenario.json
 areas/prefabs.scenario.json
+areas/ratios.scenario.json
 areas/shadows.scenario.json
 areas/surfaces.scenario.json
 areas/swim.scenario.json
