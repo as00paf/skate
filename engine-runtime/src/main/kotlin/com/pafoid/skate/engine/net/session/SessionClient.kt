@@ -39,6 +39,7 @@ internal class SessionClient(
         val wasSynced = parts.link.synced
         c.poll(nowMs)
         parts.step(nowMs)
+        parts.inputs.sample()
         return when {
             c.state == State.REJECTED && !wasSynced && c.failureReason == TIMEOUT -> next()
             c.state == State.REJECTED && !wasSynced -> Outcome.Failed(c.failureReason ?: "refused")
@@ -51,6 +52,7 @@ internal class SessionClient(
 
     fun frame(dt: Float) {
         client?.update(dt)
+        parts.inputs.frame()
     }
 
     fun stop() {

@@ -43,7 +43,8 @@ internal class SessionCore(
         val scenes = SceneSync(link, players, world.loadScene)
         val objects = NetObjects(link, players, world)
         val sync = SessionObjectSync(link, scenes, world, objects)
-        parts = SessionParts(link, players, SharedState(link), NetMessages(link, players), scenes, sync)
+        val inputs = NetInputs(link, players, config, world.input)
+        parts = SessionParts(link, players, scenes, sync, inputs)
         players.reset(HOST_ID, localName)
     }
 

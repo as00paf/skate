@@ -153,6 +153,27 @@ NET-03 input channel (axis quantized to 1/127, buttons as bits, ≤ 200 B). `ctx
 `ctx.input`. Server-authority entities are driven this way. Owner-authority entities (§4) are driven locally and use
 messages for actions the host must judge.
 
+### 3.4.1 Built in 22d (NET-28)
+
+- `NetConfig.netActions` (saved, at most `MAX_NET_ACTIONS` = 32, `withNetActions` trims, drops blanks and repeats).
+  Every peer must list the same actions in the same order; a peer with a different list still decodes safely
+  (missing actions read neutral).
+- `engine/net/NetInputCodec.kt`: `NetActionFrame` and the payload `count:u8 down:bits pressed:bits analog:bits
+  value:i8*`. A value (1/127 steps) is sent only when it is not what the down bit implies, so a button costs two bits
+  (32 actions: at most 45 B). Golden-byte tested.
+- `engine/net/session/NetInputs.kt`, `session.inputs.reader(playerId): InputReader?`: the local player's reader is the
+  local input (`NetWorld.input`, a new last argument, default none); on the host a remote player's reader
+  holds their last sampled actions (neutral until the first arrive; key, mouse and gamepad reads always false, like
+  INP-34's player readers); null for unknown players and for other players on a client. 22h wraps it with
+  `ReaderScriptInput` for `ctx.net.input(id)`.
+- Clients sample once per fixed step after the session step and send on the NET-03 input channel; the host applies one
+  input per client per step (`ReplicationServer.processInputs`). `wasActionPressed` on the host is true for one fixed
+  step: the client derives presses from down transitions between samples, and a tap shorter than a step is latched at
+  the frame (`NetSession.frame`) so it still arrives as one press. A session therefore owns the input channel: games on
+  a `NetSession` do not also use NET-03 prediction.
+- Not in this slice: `netActions` in the editor's Network settings and `project.setNetConfig` (EDT/CLI); the engine
+  wiring of `NetWorld.input` to `InputSystem.reader` and `ctx.net.input` (22h).
+
 ### 3.5 Spawning
 
 ```kotlin

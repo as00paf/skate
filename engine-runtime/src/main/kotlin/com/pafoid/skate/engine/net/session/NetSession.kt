@@ -56,6 +56,9 @@ class NetSession(
     val shared: SharedState get() = core.parts.shared
     val messages: NetMessages get() = core.parts.messages
 
+    /** Each player's sampled actions on the host ([NetConfig.netActions]). */
+    val inputs: NetInputs get() = core.parts.inputs
+
     /** Spawning for everyone, owners ([NetObjects.setOwner]) and [NetObjects.isMine]. */
     val objects: NetObjects get() = core.parts.objects
 

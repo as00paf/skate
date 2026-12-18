@@ -31,6 +31,11 @@ data class NetConfig(
     val maxOwnerSpeed: Float = 80f,
     /** Owner authority: the host refuses an owner's upload that moved further than this in one update, in m. */
     val maxOwnerJump: Float = 10f,
+    /**
+     * Actions every client samples once per fixed step and sends to the host, which reads them per player
+     * ([com.pafoid.skate.engine.net.session.NetInputs]). Every peer must list the same actions in the same order.
+     */
+    val netActions: List<String> = emptyList(),
 ) {
     init {
         require(snapshotRate in 1..tickRate && tickRate % snapshotRate == 0) { "tickRate must be a multiple of snapshotRate" }
@@ -42,6 +47,7 @@ data class NetConfig(
         require(port in 1..65_535) { "port must be 1..65535" }
         require(maxOwnerSpeed > 0f) { "maxOwnerSpeed must be > 0" }
         require(maxOwnerJump > 0f) { "maxOwnerJump must be > 0" }
+        require(netActions.size <= MAX_NET_ACTIONS) { "netActions: at most $MAX_NET_ACTIONS actions" }
     }
 
     val snapshotIntervalTicks: Int get() = tickRate / snapshotRate
