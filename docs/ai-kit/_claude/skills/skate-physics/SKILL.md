@@ -138,6 +138,12 @@ ground's friction along their length (snow 0.12, ice 0.03) and grip sideways wit
 ground's friction (raise that curve for edged skis). Push and steer a sled from a script with forces on its rigid
 body. On Jolt, a vehicle with a runner uses the raycast solver instead of the native car.
 
+On ground that is not a terrain (a ramp, a slope or a track built from colliders), the ground's friction is the
+`friction` of that collider's Rigid Body, not a surface type; ground without a Rigid Body counts as 0.5. A runner
+slides downhill only when the slope's tangent is above that friction: on a body with `friction` 0.15 a sled stops
+on a 4° slope (tan 4° is 0.07) and needs about 9°. For a snow or ice track made of colliders, set the track's
+Rigid Body `friction` to the snow or ice value (0.12, 0.03) yourself.
+
 ## Player character
 
 A walking player is an entity with a `CharacterBody3D`, not a Rigid Body: a capsule that stays upright, walks
