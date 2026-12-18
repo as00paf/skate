@@ -121,9 +121,12 @@
 | `render.raiseFarPlane` | edit | skate-scenes | Raises the scene camera's far plane to 4000 m (ocean, streamed terrain) |
 | `scenario.run` | file | skate-testing | Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate, shots against baseline images (expect.images: needs a display, writes a diff PNG and a compare sheet per failed shot) |
 | `scene.addCity` | edit | skate-scenes | Adds an instance of a generated OpenStreetMap city prefab to a scene |
+| `scene.alignAlongPath` | edit | skate-scenes | Spreads the objects, in the given order, at equal distances along the polyline through the points (first object on the first point, last on the last); one undo step |
+| `scene.array` | edit | skate-scenes | Array: count copies of each object (children and components included), each one step further than the last, under the original's parent; one undo step |
 | `scene.capture` | file, needs display | skate-scenes, skate-testing | Renders still frames of a scene copy as the game draws them (game camera, game UI, no editor overlays) and writes PNGs; the MCP tool returns the image (the contact sheet when there are several shots) |
 | `scene.create` | edit | skate-scenes | Creates a scene file in the project's scenes folder, adds it to the project's scene list and opens it |
 | `scene.delete` | file | skate-scenes | Deletes an open scene, its file and its entry in the project's scene list (not the last open scene) |
+| `scene.dropToSurface` | edit | skate-scenes | Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable or box collider under it, keeping its rotation; one undo step |
 | `scene.entities` | query | skate-scenes | A scene's entity tree with each entity's path and component types |
 | `scene.list` | query | skate-scenes | The project's scenes with their root entity counts |
 | `scene.record` | file, needs display | skate-scenes, skate-testing | Records a video of a scene copy, rendered offline at a fixed step (the same on any machine; no audio): a numbered PNG sequence, a contact sheet of frames spread over the clip (the MCP tool returns it as an image) and, with ffmpeg on the PATH, an H.264 mp4; without ffmpeg the frames and the sheet are kept and the result says why there is no mp4 |

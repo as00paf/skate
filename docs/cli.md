@@ -451,6 +451,8 @@ Duplicates an object next to the original
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Object path, Parent/Child |
+| `--offset` | string | no | x,y,z: the copy's move from the original, in its parent's space; default 1,0,0 |
+| `--rotation` | string | no | x,y,z: Euler degrees added to the copy's rotation; default 0,0,0 |
 
 #### `entity.get` (query)
 
@@ -1218,6 +1220,30 @@ Adds an instance of a generated OpenStreetMap city prefab to a scene
 | `--scene` | string | yes | Scene name |
 | `--prefab` | path | yes | The city's .prefab file, relative to the project |
 
+#### `scene.alignAlongPath` (edit)
+
+Spreads the objects, in the given order, at equal distances along the polyline through the points (first object on the first point, last on the last); one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
+| `--points` | string | yes | World points in path order, at least 2: x,y,z;x,y,z;... (or a JSON array of [x,y,z]) |
+| `--faceAlong` | bool | no | Turn each object about Y so its local +Z points along the path; default false |
+
+#### `scene.array` (edit)
+
+Array: count copies of each object (children and components included), each one step further than the last, under the original's parent; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
+| `--count` | int | yes | Copies of each object, 1..1000 |
+| `--offset` | string | no | x,y,z: the move between two copies, in the parent's space; default 1,0,0 |
+| `--rotation` | string | no | x,y,z: Euler degrees added at each copy; default 0,0,0 |
+| `--scale` | string | no | x,y,z: scale factor applied at each copy; default 1,1,1 |
+
 #### `scene.capture` (file, needs display)
 
 Renders still frames of a scene copy as the game draws them (game camera, game UI, no editor overlays) and writes PNGs; the MCP tool returns the image (the contact sheet when there are several shots). Logged errors fail the call. The scene is not changed
@@ -1257,6 +1283,15 @@ Deletes an open scene, its file and its entry in the project's scene list (not t
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
+
+#### `scene.dropToSurface` (edit)
+
+Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable or box collider under it, keeping its rotation; one undo step. 'missed' lists objects with nothing under them
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
 
 #### `scene.entities` (query)
 
