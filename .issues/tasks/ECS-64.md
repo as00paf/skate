@@ -1,6 +1,6 @@
 id: ECS-64
 title: Leaving fullscreen gives a framed window at the project size, centred
-status: doing
+status: done
 priority: P1
 assignee: skate-ecs
 deps: 
