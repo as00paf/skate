@@ -210,7 +210,9 @@ context, live on that thread; the activity only reports to the host from the UI 
   - `surfaceDestroyed` waits (2 s at most) until the frame thread has released the window, as Android requires; a
     surface lost at swap is dropped until the next window;
   - the back button and gesture (`OnBackInvokedCallback`) reach `HostApp.backPressed()`: the game's pause menu;
-  - `safeArea`: the display cutout and system bar insets, in pixels;
+  - `safeArea` (the display cutout and system bar insets, in pixels) and `dpiScale` (the display density) are written
+    through to `display`, the engine's `Engine.uiDisplay`, which `EngineGame` hands over once its engine exists: a
+    canvas with `useSafeArea` keeps its root clear of the cutout (GUI-38);
   - `requestClose()` (the pause menu's Quit) or the activity's destruction calls `HostApp.closing()` with the
     context current, then destroys it, forgets the graphics device and finishes the activity. A game that fails
     before its frame loop leaves its context to `release()`, which the activity's frame thread always calls last.
