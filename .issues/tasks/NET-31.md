@@ -1,6 +1,6 @@
 id: NET-31
 title: docs/online-service.md: give the skate online sync-boards command
-status: doing
+status: done
 priority: P3
 assignee: skate-online
 deps: CLI-33
