@@ -1,8 +1,8 @@
 id: NET-28
 title: NET-22d: networked per-player input (netActions, ctx.net.input on the host)
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-online
 deps: NET-25, INP-34
 note: 
 created: 2026-12-17

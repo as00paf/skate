@@ -801,6 +801,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-90** `P3` MCP project.play writes .meta files beside non-asset root files (verify)
   - Do: (QA-53 G15, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) .meta files appeared beside AGENTS.md, GAME.md and the .skateproject; verify and stop meta generation for non-asset files.
   - Done when: a test shows no .meta for project root files after project.play.
+- [x] **AST-91** `P2` ProjectRuntime.reset forgets ProjectSurfaces source, current and stamps
+  - Do: (AND-32 NEEDS AST) after a packed game, ProjectSurfaces.source still holds the pack's AssetsResolver, which kept a whole engine reachable on Android. Add ProjectSurfaces.reset() called from ProjectRuntime.reset(); then skate-android drops its PackCaches workaround (ProjectSurfaces.sync(AssetPaths())).
+  - Done when: a test shows ProjectRuntime.reset() leaves no reference to the previous resolver; NEEDS AND to drop the workaround.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1284,6 +1287,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-71** `P2` VehicleComponent.maxPitchRollAngle has no effect on Bullet (BUG-040)
   - Do: (QA-53 G9, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) the limit is ignored by the Bullet vehicle; also review the player-character recipe gap G10.
   - Done when: a test shows the pitch/roll limit applied on Bullet.
+- [x] **PHY-73** `P1` Jolt native blocked by Windows Smart App Control: find a workaround
+  - Do: (human 2026-12-17) Smart App Control is On on the dev PC and blocks jolt-jni's unsigned Windows DLL (OpenJDK blocked repeatedly; ConcurrentNativeLoadTest failed in TLG-120). The human points at https://stephengold.github.io/jolt-jni-docs/jolt-jni-en/English/add.html (JSnapLoader, LoadingCriterion.CLEAN_EXTRACTION, DirectoryPath.USER_DIR). Investigate: does the extraction criterion or location change SAC's verdict; is any jolt-jni Windows artifact signed or reputation-known (Debug/Release, Sp/Dp, versions); can the DLL be loaded another way SAC accepts; what Bullet's libbulletjme DLL does differently (it is not blocked). Measure on this PC (Get-WinEvent Microsoft-Windows-CodeIntegrity/Operational for block events). Do not disable SAC. Report options with evidence; code a fix only if one works.
+  - Done when: the findings (what was tried, CodeIntegrity events before/after) are in docs/design/<ID>.md and either Jolt loads on this PC with SAC on, or the note recommends signing or dropping Jolt with the evidence.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2097,6 +2103,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-98** `P2` SkateLandingLookSystem reads linearVelocity on a kinematic skater during swim climb-out (Bullet assertion under -ea)
   - Do: (SMP-16 NEEDS GPL) SkateLandingLookSystem.update (SkateLandingLook.kt:70) reads RigidBody3D.linearVelocity while a swim climb-out has made the skater's body kinematic; libbulletjme's PhysicsRigidBody.getLinearVelocity asserts dynamic under -ea (test JVMs), so any full-engine test of the climb-out crashes at the climb start. Skip or use a kinematic-safe velocity while kinematic.
   - Done when: a full-engine test runs a swim climb-out under -ea without the assertion; landing look unchanged on normal landings.
+- [x] **GPL-99** `P2` Parkour template: third-person camera jams against the player's back; check the jump action leaves the ground
+  - Do: (TLG-135 NEEDS GPL) in the Parkour template, editor Play and exported game, the third-person camera ends up against the player's back ~0.8 s after start, and playing docs/testing/EDT-206-jump.jsonl shows no visible difference from a no-jump baseline. Check that the jump action makes the player leave the ground; fix the camera framing. Notes: docs/testing/TLG-135.md (agents/tooling aa250c6d9 until merged).
+  - Done when: a test shows the jump timeline lifts the player; build.sh run editor --project <parkour project> --play --input docs/testing/EDT-206-jump.jsonl --shot <t> shows the player in the air, framed by the camera (rule 12: Parkour scene as the human opens it).
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3729,6 +3738,58 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Lead 2026-12-17: code 62efa86cb on agents/tooling, builder tests green; real acceptance run after the round merges and builder.sh restart puts the builder on it.
   - Lead 2026-12-17: run lane verified on master's builder (timeline plays, job passes, docs/testing/TLG-135.md aa250c6d9); the 'player in the air' screenshot moved to GPL-99 (Parkour camera / jump).
   - Deps: EDT-206
+- [x] **TLG-88** `P1` skate-gamedev agent and the CrashBang! repo
+  - Do: (phase 61, docs/plans/phase-61.md) create a private GitHub repo for CrashBang! (lead creates it with gh), the skate-gamedev agent file (works only inside the game project, uses only the AI kit, editor, CLI, MCP and docs, never engine source; reports engine gaps as NEEDS <PREFIX>), its herd.sh entry and worktree-free setup; the project is made with New Project from a master build.
+  - Done when: herd.sh starts skate-gamedev in the CrashBang! checkout and it can run skate validate and skate run there.
+  - Lead 2026-12-17: the human created github.com/as00paf/crashbang (public, default branch main, not empty). Lead-assigned to skate-qa so skate-tooling can do the TLG-106 moves.
+  - Deps: CLI-6, TLG-87, QA-50
+- [x] **TLG-116** `P1` TLG-106 A4: move audio, input and net (56) tests to :engine-runtime
+  - Do: slice A4 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): pure git mv with skate-move.py at a round boundary, with the files' detekt baseline entries.
+  - Done when: same test totals before/after; architecture.* green.
+  - Deps: TLG-115
+- [x] **TLG-117** `P1` TLG-106 A5: move animation (59) tests to :engine-runtime
+  - Do: slice A5 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): pure git mv with skate-move.py at a round boundary, with the files' detekt baseline entries.
+  - Done when: same test totals before/after; architecture.* green.
+  - Deps: TLG-115
+- [x] **TLG-118** `P1` TLG-106 A6: move scripting and ui (51) tests to :engine-runtime
+  - Do: slice A6 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): pure git mv with skate-move.py at a round boundary, with the files' detekt baseline entries.
+  - Done when: same test totals before/after; architecture.* green.
+  - Deps: TLG-115
+- [x] **TLG-119** `P1` TLG-106 A7: move assets (81) tests to :engine-runtime
+  - Do: slice A7 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): pure git mv with skate-move.py at a round boundary, with the files' detekt baseline entries.
+  - Done when: same test totals before/after; architecture.* green.
+  - Deps: TLG-115
+- [x] **TLG-120** `P1` TLG-106 A8: move physics3d (76) tests to :engine-runtime
+  - Do: slice A8 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): pure git mv with skate-move.py at a round boundary, with the files' detekt baseline entries.
+  - Done when: same test totals before/after; architecture.* green.
+  - Deps: TLG-115
+- [x] **TLG-121** `P1` TLG-106 A9: move gameplay (83) tests to :engine-runtime
+  - Do: slice A9 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): pure git mv with skate-move.py at a round boundary, with the files' detekt baseline entries.
+  - Done when: same test totals before/after; architecture.* green.
+  - Deps: TLG-115, GPL-99
+- [x] **TLG-122** `P1` TLG-106 A10: move ecs (129) tests to :engine-runtime
+  - Do: slice A10 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): pure git mv with skate-move.py at a round boundary, with the files' detekt baseline entries.
+  - Done when: same test totals before/after; architecture.* green.
+  - Deps: TLG-115
+- [x] **TLG-123** `P1` TLG-106 A11: move render (143) tests to :engine-runtime
+  - Do: slice A11 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): pure git mv with skate-move.py at a round boundary, with the files' detekt baseline entries.
+  - Done when: same test totals before/after; architecture.* green.
+  - Dedupe: round 60b-43 copied FakeRhiDevice into engine-runtime/src/test for three moved render tests (63a7435ed) while 60 root tests use the root copy; this slice (or A1 fixtures) keeps one copy in :engine-runtime testFixtures.
+  - Deps: TLG-115
+- [x] **TLG-124** `P1` TLG-106 A12: desktop-dependent engine tests to :engine-desktop with testGpu
+  - Do: slice A12 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): move ~78 engine tests that need desktop classes to :engine-desktop, give it its own testGpu; pure moves via skate-move.py at a round boundary.
+  - Done when: same test and GPU test totals before/after.
+  - Deps: TLG-113
+- [x] **TLG-137** `P2` build.sh test --tests routes to root only when engine-runtime also has matching classes
+  - Do: (TLG-120 NEEDS TLG) build.sh test --tests 'com.pafoid.skate.engine.physics3d.*' ran only root :test though engine-runtime held VehiclePitchRollLimitTest (job 20261217-152500-physics-bcc1), so test-move before-counts can come out short. Route a --tests pattern to every module whose test sources match.
+  - Done when: builder test covers a pattern matching classes in root and engine-runtime; both modules run.
+- [x] **TLG-138** `P2` Exports: unsigned EXE blocked by Windows Application Control; new projects get a neutral splash
+  - Do: (CB-2 skate-gamedev report, crashbang 764eafa) (1) project.export --target WINDOWS produces an unsigned CrashBang.exe that Application Control (Smart App Control) refuses on this PC (CreateProcess error=4551); see docs/design/PHY-73.md for the same issue with jolt-jni: propose code signing for exports (e.g. Azure Trusted Signing) or a launcher that passes, with evidence; (2) a new project's export shows the engine's skateboard splash: use a neutral default.
+  - Done when: the signing option is written up for the lead/human decision with evidence; new projects export a neutral splash.
+- [x] **TLG-139** `P2` Agent files: owned test paths include engine-runtime and engine-desktop test roots after TLG-106
+  - Do: (AND-34 NEEDS LEAD) the agent files' owned-path lines list only src/test/... (e.g. skate-android: src/test/.../render/rhi/gles/**); after the TLG-106 moves each must also list engine-runtime/src/test/... and engine-desktop/src/test/... for its packages. Update .github/agents/*.agent.md sources, regenerate with sync-agents.sh.
+  - Done when: every agent file names its packages under all three test roots; sync-agents.test.sh green.
+  - Deps: TLG-124
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -4201,6 +4262,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice 107c of docs/design/REN-107.md (approved by the lead 2026-12-16; on agents/render until merged) (REN reviews): GL ES classes switch to the helpers; GlesStateOps and GlesPrograms deleted. AND agrees to the note first.
   - Done when: rhi.gles.* unit tests, GlesBackendGpuTest, GlesShowcaseParityGpuTest, Android instrumented tests green.
   - Deps: REN-117
+- [x] **AND-32** `P2` Full Android device run: ShowcaseSplashTest Java heap OOM (GlesTexture.upload from TerrainLayerArrays, 576 MB)
+  - Do: (AND-31 report) the full device run fails ShowcaseSplashTest with a Java-heap OutOfMemoryError in GlesTexture.upload <- TerrainLayerArrays; it passes alone. Find whether master has it too, what holds heap across tests (leaked engines, texture staging buffers), and fix or size the heap.
+  - Done when: build.sh android device full run green twice in a row; the cause named in the DONE line.
+- [x] **AND-33** `P3` REN-118 review notes: contentsLost order in GlesCommandList.beginPass; one program name in GlesShader
+  - Do: docs/design/REN-107.md 107c review notes 1-2: move the contentsLost clear below pass.beginPass in GlesCommandList.beginPass; GlesShader.program reads params.program instead of a second copy.
+  - Done when: both changed; rhi.gles.* unit tests and GlesBackendGpuTest green.
+  - Deps: AND-31
+- [x] **AND-34** `P2` Move the engine.render.rhi.gles tests to :engine-runtime (TLG-106 A11 remainder)
+  - Do: TLG-123 skipped engine.render.rhi.gles while AND-32 changed them; move them with tools/herdr/skate-move.py as TLG-115 (c2a609063), baseline entries and ratchet lines included.
+  - Done when: same gles test totals before and after; architecture guards green.
+  - Also (AST-91 NEEDS AND): drop the PackCaches ProjectSurfaces.sync(AssetPaths()) workaround now that ProjectRuntime.reset() resets ProjectSurfaces.
+  - Deps: AND-32
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
@@ -4373,3 +4446,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (QA-69 NEEDS SMP) docs/samples.md (Vehicle row) names FeatureShowcaseDrivingTest, which QA-69 deleted; point it to the vehicle-drive/brake/steer scenarios.
   - Done when: docs/samples.md names the scenarios; no doc names a deleted test class (grep).
   - Deps: QA-69
+
+## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
+
+- [x] **CB-1** `P1` CrashBang! game design note and vertical slice plan
+  - Do: (phase 61, docs/plans/phase-61.md) game design note in the CrashBang! repo (docs/design.md) from docs/plans/owner-goals-2026-12-14.txt part 3: GT snow racer down ski hills, snowballs/kicks/tackles, jumping onto rivals to steal their GT, timed races with a leaderboard, obstacles and jumps, single player with unlocked mountains and a doubles mode (2 players on one GT), multiplayer time trial and last-one-standing infinite race, customization of players and GTs, a short tutorial, blue/grey/yellow palette, kid-like characters for an all-ages game. Define the vertical slice (one mountain, one GT, timed run with obstacles and jumps, snowballs, leaderboard) and list the engine features it needs.
+  - Done when: the lead and the human approve the note; engine gaps are filed as engine tasks.
+  - Lead review 2026-12-17: design note e36a862 approved by the lead. Gaps filed: G1 SCR-43, G2 INP-34, G3 kit lag = old install v0.46.0.1.19 (SCR-42 just merged; refresh the engine install + skate ai update), surface values SMP-18, G4 SCR-44, G5 NET-22, G6 PHY-72, G7 GUI-42. Waiting on the human's approval and §5 answers.
+  - Deps: TLG-88
+- [x] **CB-2** `P1` CrashBang! vertical slice playable
+  - Do: (phase 61, docs/plans/phase-61.md) build the slice from the CB design note using only the AI kit, editor, CLI and MCP; report every engine gap or confusing tool as NEEDS <PREFIX>.
+  - Done when: the slice runs from the editor and as an exported build; a headless run test passes in the game repo.
+  - Lead 2026-12-17: design approved (crashbang 8c6d90c). Slice has no local leaderboard (owner: wait for online, CB-4); results show time and medal.
+  - Deps: CB-1

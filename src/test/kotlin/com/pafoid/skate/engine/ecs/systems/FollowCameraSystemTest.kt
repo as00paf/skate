@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
@@ -12,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
@@ -21,6 +23,7 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -49,8 +52,10 @@ class FollowCameraSystemTest {
 
     @Test
     fun FollowCameraSystem_PlayFollowsTheNamedTargetAndProbesWithoutItsOwnBody() {
-        var excluded: GameObject? = null
+        var excluded: IPhysicsBody3D? = null
         val (scene, system, camera) = sceneWithCamera(probe = { _, _, _, exclude -> excluded = exclude; null })
+        val body = RigidBody3D(1f)
+        scene.children.single { it.name == "Skater" }.addComponent(body)
         scene.isRunning = true
 
         system.update(dt)
@@ -58,7 +63,21 @@ class FollowCameraSystemTest {
         val eye = camera.getComponent<Transform>()!!.translation
         assertEquals(2f, eye.x, 1e-3f)
         assertTrue(eye.z < -3f, "camera not behind the skater: $eye")
-        assertEquals("Skater", excluded?.name)
+        assertSame(body, excluded)
+    }
+
+    /** A character capsule (the Parkour runner) is the target's own body too, or the arm hits it and jams. */
+    @Test
+    fun FollowCameraSystem_ProbesWithoutTheTargetsCharacterCapsule() {
+        var excluded: IPhysicsBody3D? = null
+        val (scene, system, _) = sceneWithCamera(probe = { _, _, _, exclude -> excluded = exclude; null })
+        val capsule = CharacterBody3D()
+        scene.children.single { it.name == "Skater" }.addComponent(capsule)
+        scene.isRunning = true
+
+        system.update(dt)
+
+        assertSame(capsule, excluded)
     }
 
     @Test
@@ -122,9 +141,7 @@ class FollowCameraFromDiskTest {
         try {
             val rig = DiskSceneRig(dir)
             val physics = PhysicsSystem(debug, physics3d = world)
-            val probe = CameraProbe { from, to, r, exclude ->
-                physics.sphereCast(from, to, r, exclude.getComponent<RigidBody3D>())
-            }
+            val probe = CameraProbe(physics::sphereCast)
             val follow = FollowCameraSystem(probe, rig.events)
             val scene = rig.load(running = listOf(GameObjectManager(), TransformSystem(), physics, follow))
 

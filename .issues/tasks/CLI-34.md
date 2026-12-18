@@ -1,8 +1,8 @@
 id: CLI-34
 title: NET-22i: NetTestHarness behind scene.run --clients N
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: NET-25, NET-27
 note: 
 created: 2026-12-17
