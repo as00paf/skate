@@ -8,6 +8,9 @@ include(':engine-runtime', ':engine-desktop')
 include(':guards')
 include(':tools:cli')
 include(':tools:mcp')
+// The online service is a standalone build (its Docker image needs only its folder); included so its
+// tasks run from here as :online:<task> (build.sh test|lint --module services:online, CI job `online`).
+includeBuild('services/online')
 // The Android player app needs the Android SDK, so it is configured only on request:
 // tools/herdr/build.sh android ... passes -Pskate.android=true (an IDE can set it in ~/.gradle/gradle.properties).
 if (providers.gradleProperty('skate.android').getOrElse('false') == 'true') {
