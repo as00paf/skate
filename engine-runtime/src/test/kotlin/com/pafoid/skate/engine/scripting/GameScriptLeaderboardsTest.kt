@@ -22,14 +22,18 @@ class GameScriptLeaderboardsTest {
         override fun top(board: String, count: Int, onResult: (LeaderboardPage) -> Unit) =
             if (broken) error("down") else onResult(LeaderboardPage(false, entries))
 
-        override fun aroundMe(board: String, range: Int, onResult: (LeaderboardPage) -> Unit) = top(board, range, onResult)
+        override fun aroundMe(board: String, range: Int, onResult: (LeaderboardPage) -> Unit) =
+            top(board, range, onResult)
         override fun pump() = Unit
     }
 
     @Test
     fun Scores_OutsideIntRange_AreClampedForScripts() {
         val engine = Engine().apply {
-            entries = listOf(BoardEntry(1, "Big", 5_000_000_000L, emptyList(), false), BoardEntry(2, "Low", -5_000_000_000L, listOf(1), true))
+            entries = listOf(
+                BoardEntry(1, "Big", 5_000_000_000L, emptyList(), false),
+                BoardEntry(2, "Low", -5_000_000_000L, listOf(1), true),
+            )
         }
         val lb = GameScriptLeaderboards({ engine }, { it() }, {})
         var scores = emptyList<Int>()

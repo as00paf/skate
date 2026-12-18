@@ -22,7 +22,12 @@ interface ScriptLeaderboards {
      * Submits [score] on [board] with up to 8 [details] values (splits, laps). The service keeps the player's best
      * score per board, by the board's sort order. Offline, the score is kept locally and sent when the service answers.
      */
-    fun submit(board: String, score: Int, details: List<Int> = emptyList(), onDone: (ScriptLeaderboardSubmit) -> Unit = {})
+    fun submit(
+        board: String,
+        score: Int,
+        details: List<Int> = emptyList(),
+        onDone: (ScriptLeaderboardSubmit) -> Unit = {},
+    )
 
     /** The [count] best entries of [board] (1 to 100). */
     fun top(board: String, count: Int = 10, onResult: (ScriptLeaderboardResult) -> Unit)

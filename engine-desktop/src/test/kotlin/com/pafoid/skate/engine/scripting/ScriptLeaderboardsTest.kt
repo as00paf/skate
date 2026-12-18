@@ -111,9 +111,13 @@ class ScriptLeaderboardsTest {
             override fun onCreate(ctx: ScriptContext) {
                 val lb = ctx.leaderboards
                 said += "${lb.isOnline} ${lb.name}"
-                lb.submit("run", 42_500, listOf(21_000, 42_500)) { r -> said += "submit ${r.ok} ${r.online} ${r.rank} ${r.improved}" }
+                lb.submit("run", 42_500, listOf(21_000, 42_500)) { r ->
+                    said += "submit ${r.ok} ${r.online} ${r.rank} ${r.improved}"
+                }
                 lb.submit("nope", 1) { r -> said += "refused ${r.ok}" }
-                lb.top("run", 2) { page -> said += "top ${page.online} " + page.entries.joinToString { "${it.rank}:${it.name}:${it.score}" } }
+                lb.top("run", 2) { page ->
+                    said += "top ${page.online} " + page.entries.joinToString { "${it.rank}:${it.name}:${it.score}" }
+                }
                 lb.aroundMe("run") { page -> said += "me " + page.entries.single { it.isMe }.details }
                 lb.setName("Zed") { ok -> said += "named $ok ${lb.name}" }
             }
@@ -205,7 +209,7 @@ class ScriptLeaderboardsTest {
             run.said(),
         )
         assertEquals(
-            listOf("submit run 42500 [21000, 42500]", "submit run 43000 []", "top run 2", "around run 4", "setName Zed"),
+            SCRIPT_CALLS,
             run.leaderboards.calls,
         )
     }
@@ -261,11 +265,17 @@ class ScriptLeaderboardsTest {
                 run.said(),
             )
             assertEquals(
-                listOf("submit run 42500 [21000, 42500]", "submit run 43000 []", "top run 2", "around run 4", "setName Zed"),
+                SCRIPT_CALLS,
                 run.leaderboards.calls,
             )
         } finally {
             host.close()
         }
+    }
+
+    private companion object {
+        /** What the Lua and TypeScript scripts ask the engine. */
+        val SCRIPT_CALLS =
+            listOf("submit run 42500 [21000, 42500]", "submit run 43000 []", "top run 2", "around run 4", "setName Zed")
     }
 }

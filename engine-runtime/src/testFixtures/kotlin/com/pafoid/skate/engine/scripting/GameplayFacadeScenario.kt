@@ -25,8 +25,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 
 /**
- * The script facades in one game, for every host: a Director script crashes the Hero (ragdoll limp, snow puff burst, camera
- * retargeted to the Sled and shaken, Hero mounted on the Sled), then stands it back up and dismounts it. The
+ * The script facades in one game, for every host: a Director script crashes the Hero (ragdoll limp, snow puff burst,
+ * camera retargeted to the Sled and shaken, Hero mounted on the Sled), then stands it back up and dismounts it. The
  * [MountSystem] and the particle simulator run between frames as the engine would.
  */
 class GameplayFacadeScenario(private val host: ScriptHost, private val path: String, private val source: String) {

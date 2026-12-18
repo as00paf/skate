@@ -89,7 +89,8 @@ private val API: List<KClass<*>> = listOf(
     ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptAudioSource::class,
     ScriptCollision::class, ScriptContact::class,
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
-    ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class,
+    ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
+    ScriptLeaderboardSubmit::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -324,9 +325,11 @@ internal object Docs {
             "Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable.",
         "ScriptContext.leaderboards" to
             "Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name.",
-        "ScriptLeaderboards.isOnline" to "False while the service is unreachable or not configured; the local board answers.",
+        "ScriptLeaderboards.isOnline" to
+            "False while the service is unreachable or not configured; the local board answers.",
         "ScriptLeaderboards.name" to "The player's display name on the boards.",
-        "ScriptLeaderboards.setName" to "Changes the player's display name; the callback gets false when it is refused.",
+        "ScriptLeaderboards.setName" to
+            "Changes the player's display name; the callback gets false when it is refused.",
         "ScriptLeaderboards.submit" to
             "Submits a score (and up to 8 details) on a declared board; the callback gets ok, online, rank, improved.",
         "ScriptLeaderboards.top" to "The best entries of a board (count 1 to 100, default 10), to the callback.",
@@ -340,7 +343,8 @@ internal object Docs {
         "ScriptLeaderboardEntry.isMe" to "True for this player's own entry.",
         "ScriptLeaderboardEntry.details" to "The values submitted with the score (splits, laps).",
         "ScriptLeaderboardSubmit.ok" to "False when the score was refused (undeclared board, out of bounds).",
-        "ScriptLeaderboardSubmit.online" to "False when the score was kept locally, to be sent when the service answers.",
+        "ScriptLeaderboardSubmit.online" to
+            "False when the score was kept locally, to be sent when the service answers.",
         "ScriptLeaderboardSubmit.rank" to "The player's rank on the board (the local board when offline).",
         "ScriptLeaderboardSubmit.improved" to "True when the score beat the player's previous best.",
         "ScriptContext.navigation" to "Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable.",

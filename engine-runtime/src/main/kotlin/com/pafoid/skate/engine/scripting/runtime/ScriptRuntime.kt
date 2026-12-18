@@ -421,7 +421,8 @@ class ScriptRuntime(
         }
         val input = ScriptInputScope(services.input, services.inputContexts, "script:$path", services.projectContext).also { owner.input = it }
         lateinit var built: ScriptContext
-        val leaderboards = GameScriptLeaderboards(services.leaderboards, { block -> callback(owner, built, block) }, log::warn)
+        val leaderboards =
+            GameScriptLeaderboards(services.leaderboards, { block -> callback(owner, built, block) }, log::warn)
         built = ScriptContextImpl(
             entity = entity,
             scene = ScriptSceneImpl(
