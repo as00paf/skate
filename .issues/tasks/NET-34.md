@@ -1,6 +1,6 @@
 id: NET-34
 title: NET-22.md Limits: game module runs on every peer of scene.run --clients (CLI-45)
-status: doing
+status: done
 priority: P3
 assignee: skate-online
 deps: CLI-45
