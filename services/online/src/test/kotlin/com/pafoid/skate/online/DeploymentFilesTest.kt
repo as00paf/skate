@@ -46,6 +46,10 @@ class DeploymentFilesTest {
         assertEquals("sync: false", adminBlock, "the human types ADMIN_TOKEN in the dashboard")
         val valueLine = Regex("""^\s*value:\s*(.+)$""", RegexOption.MULTILINE)
         val literalValues = valueLine.findAll(text).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("\"1\""), literalValues, "the only literal value is TRUSTED_PROXY_HOPS")
+        assertEquals(
+            listOf("CF-Connecting-IP", "\"1\""),
+            literalValues,
+            "the only literal values are CLIENT_IP_HEADER and TRUSTED_PROXY_HOPS (checked on the live service)",
+        )
     }
 }

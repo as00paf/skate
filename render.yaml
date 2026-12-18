@@ -26,7 +26,11 @@ services:
           property: connectionString
       - key: ADMIN_TOKEN
         sync: false
-      # Render's proxy appends the client's address to X-Forwarded-For; checked at the first deploy with GET /v1/ip
+      # The player's public address comes from Cloudflare's CF-Connecting-IP, which Render's edge sets and a client
+      # cannot (Cloudflare refuses the request, error 1000). X-Forwarded-For gave internal 10.x addresses here.
+      # Checked on the live service, 2026-12-18 (docs/online-service.md "Client address").
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
       - key: TRUSTED_PROXY_HOPS
         value: "1"
 

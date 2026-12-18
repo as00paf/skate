@@ -3,6 +3,7 @@ package com.pafoid.skate.online.limits
 import com.pafoid.skate.online.FakeClock
 import com.pafoid.skate.online.HOUR_MS
 import com.pafoid.skate.online.MINUTE_MS
+import com.pafoid.skate.online.ServiceSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -95,5 +96,19 @@ class ClientIpPolicyTest {
         assertEquals("10.1.1.1", policy.resolve(" , ", "10.1.1.1"))
         assertEquals("1.2.3.4", ClientIpPolicy(trustedHops = 2).resolve("1.2.3.4, 203.0.113.5", "10.1.1.1"))
         assertEquals("10.1.1.1", ClientIpPolicy(trustedHops = 0).resolve("1.2.3.4", "10.1.1.1"))
+    }
+
+    @Test
+    fun RenderSettings_CfConnectingIpOneHop_TakesItsSingleAddress_DefaultStaysXForwardedFor() {
+        // render.yaml's values, checked on the live service
+        val render = ServiceSettings.fromEnv(
+            mapOf("CLIENT_IP_HEADER" to "CF-Connecting-IP", "TRUSTED_PROXY_HOPS" to "1"),
+        ).clientIp
+        assertEquals(ClientIpPolicy("CF-Connecting-IP", 1), render)
+        assertEquals("203.0.113.5", render.resolve("203.0.113.5", "10.1.1.1"))
+        assertEquals("2001:db8::7", render.resolve("2001:db8::7", "10.1.1.1"), "an IPv6 address has no comma")
+        assertEquals("10.1.1.1", render.resolve(null, "10.1.1.1"), "no header: the TCP peer")
+        // Outside Cloudflare a client could set CF-Connecting-IP itself, so the code default stays X-Forwarded-For
+        assertEquals(ClientIpPolicy("X-Forwarded-For", 1), ServiceSettings.fromEnv(emptyMap()).clientIp)
     }
 }
