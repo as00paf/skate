@@ -1,6 +1,6 @@
 id: CLI-31
 title: skate test papercuts: raw string keys in captures, .meta files in Scenarios/
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: CLI-19
