@@ -1,6 +1,6 @@
 id: NET-24
 title: NET-22f: engine online client: OnlineServiceClient, leaderboards with local fallback, OnlineSettings
-status: doing
+status: done
 priority: P1
 assignee: skate-online
 deps: NET-23
