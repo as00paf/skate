@@ -49,8 +49,10 @@ import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
+import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import org.joml.Vector3f
@@ -153,6 +155,13 @@ object ScriptFacades {
         }
         registerName("UiText", ScriptUiText::class)
 
+        register(ScriptUiElement::class) { go ->
+            val element = go.getComponent<UIElementComponent>()
+            val canvas = go.getComponent<UICanvasComponent>()
+            if (element == null && canvas == null) null else UiElementFacade(element, canvas)
+        }
+        registerName("UiElement", ScriptUiElement::class)
+
         register(ScriptVehicle::class) { go -> vehicleFacadeOf(go) }
         registerName("Vehicle", ScriptVehicle::class)
 
@@ -254,6 +263,21 @@ private class UiTextFacade(private val text: UITextComponent) : ScriptUiText {
     override var visible: Boolean
         get() = text.gameObject?.getComponent<UIElementComponent>()?.visible ?: true
         set(value) { text.gameObject?.getComponent<UIElementComponent>()?.visible = value }
+}
+
+/** On a canvas, [visible] is the canvas's own switch (it hides the whole tree), whether or not it has an element. */
+private class UiElementFacade(
+    private val element: UIElementComponent?,
+    private val canvas: UICanvasComponent?,
+) : ScriptUiElement {
+    override var visible: Boolean
+        get() = canvas?.visible ?: element?.visible ?: true
+        set(value) { if (canvas != null) canvas.visible = value else element?.visible = value }
+    override var interactable: Boolean
+        get() = element?.interactable ?: true
+        set(value) { element?.interactable = value }
+    override val focused: Boolean get() = element?.focused ?: false
+    override fun focus() { element?.requestFocus() }
 }
 
 private class HealthFacade(private val health: HealthComponent) : ScriptHealth {

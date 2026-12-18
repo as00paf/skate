@@ -87,6 +87,18 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // UI element: visible and interactable read and write, focused reads, focus() asks for the focus.
+    function uiElement(u) {
+        return {
+            get visible() { return u.getVisible(); },
+            set visible(v) { u.setVisible(!!v); },
+            get interactable() { return u.getInteractable(); },
+            set interactable(v) { u.setInteractable(!!v); },
+            get focused() { return u.getFocused(); },
+            focus: () => { u.focus(); },
+        };
+    }
+
     // UI text (SCR-38): key, args (strings), color ({ x, y, z, w }; a field write stores it) and visible.
     function uiText(u) {
         function color() {
@@ -193,6 +205,7 @@ globalThis.__skateHandler = function (name) {
                     case 'Health': return health(comp);
                     case 'Animator': return animator(comp);
                     case 'UiText': return uiText(comp);
+                    case 'UiElement': return uiElement(comp);
                     default: return comp;
                 }
             },

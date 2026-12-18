@@ -382,6 +382,24 @@ interface ScriptUiText {
     var visible: Boolean
 }
 
+/**
+ * Facade of any UI element or canvas (name "UiElement"): a panel, a button, a text. Hiding a panel hides and
+ * disables everything below it; a hidden widget loses the focus.
+ */
+interface ScriptUiElement {
+    /** Whether the element and its children are shown; on a canvas, the whole canvas. */
+    var visible: Boolean
+
+    /** When false, the element and its children ignore clicks and focus, and buttons use their disabled color. */
+    var interactable: Boolean
+
+    /** True while this button, slider or list has the keyboard/gamepad focus. */
+    val focused: Boolean
+
+    /** Gives this button, slider or list the keyboard/gamepad focus at the next UI update where it is shown. */
+    fun focus()
+}
+
 interface ScriptInput : ScriptLocalPlayers {
     fun isKeyDown(key: Int): Boolean
     fun isKeyPressed(key: Int): Boolean

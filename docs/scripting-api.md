@@ -659,6 +659,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `entity` | `val entity: ScriptEntity` | The clicked button's entity (event ui.clicked). |
 
+## `ScriptUiElement`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `focus` | `fun focus(): Unit` | Gives this button, slider or list the focus at the next UI update that shows it. |
+| `focused` | `val focused: Boolean` | True while this button, slider or list has the keyboard/gamepad focus. |
+| `interactable` | `var interactable: Boolean` | When false, the element and its children ignore clicks and focus. |
+| `visible` | `var visible: Boolean` | Whether the element and its children are shown; on a canvas, the whole canvas. |
+
 ## `ScriptUiFocusChange`
 
 | Member | Signature | Description |
