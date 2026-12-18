@@ -82,6 +82,7 @@ class ScriptingSystem(
         ScriptGameControls(
             game.masterVolume, game.setMasterVolume, game.language, game.setLanguage,
             quit = game.quit?.let { quit -> { pendingQuit = quit } },
+            pause = game.pause,
         )
     }
 
@@ -188,7 +189,21 @@ class ScriptingSystem(
 
     fun hostFor(path: String): ScriptHost? = hosts.hostFor(path)
 
+    /**
+     * While the game is paused (`ctx.game.paused`, the pause menu) scripts get their events but no updates, so a
+     * script's own pause screen can resume on `game.pause_requested` or a button click.
+     */
+    override val runsWhilePaused: Boolean get() = true
+
     override fun update(dt: Float) {
+        if (scene.isPaused) {
+            // Only the queued events reach the scripts, then what their handlers asked (switch, restart, quit).
+            if (scene.isRunning) {
+                runtime.sendEvents()
+                applyRequests()
+            }
+            return
+        }
         nativeScripts.forEach { go ->
             go.getComponent<NativeScriptComponent>()?.update(dt)
         }
@@ -199,27 +214,31 @@ class ScriptingSystem(
             sourceScripts.forEach { go -> go.getComponent<ScriptComponent>()?.let { components.add(it) } }
             runtime.update(components, dt)
             wasRunning = true
-            // Switching reinitializes every system (including this one), so it must not happen mid-update.
-            pendingScene?.let { target ->
-                pendingScene = null
-                sceneManager?.switchScene(target)
-            }
-            pendingLoad?.let { name ->
-                pendingLoad = null
-                openFromSource(name)
-            }
-            // Once per frame however many scripts asked; the restart itself runs once the frame is done.
-            pendingRestart?.let { restart ->
-                pendingRestart = null
-                restart()
-            }
-            pendingQuit?.let { quit ->
-                pendingQuit = null
-                quit()
-            }
+            applyRequests()
         } else if (wasRunning) {
             runtime.stop()
             wasRunning = false
+        }
+    }
+
+    private fun applyRequests() {
+        // Switching reinitializes every system (including this one), so it must not happen mid-update.
+        pendingScene?.let { target ->
+            pendingScene = null
+            sceneManager?.switchScene(target)
+        }
+        pendingLoad?.let { name ->
+            pendingLoad = null
+            openFromSource(name)
+        }
+        // Once per frame however many scripts asked; the restart itself runs once the frame is done.
+        pendingRestart?.let { restart ->
+            pendingRestart = null
+            restart()
+        }
+        pendingQuit?.let { quit ->
+            pendingQuit = null
+            quit()
         }
     }
 

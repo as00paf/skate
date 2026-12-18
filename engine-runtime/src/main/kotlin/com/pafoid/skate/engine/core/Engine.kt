@@ -102,6 +102,7 @@ import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptSpawner
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
+import com.pafoid.skate.engine.scripting.runtime.ScriptPauseControl
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.ActionPlaceholders
@@ -347,6 +348,8 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             language = { gameStrings.locale },
             setLanguage = gameLocale::set,
             quit = { afterFrame.addLast { pauseActions.quit() } },
+            // The same freeze as the pause menu, for a game's own pause screen.
+            pause = ScriptPauseControl({ paused }, ::setPaused),
         ),
         saveData = scriptSaveData,
         // Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id.

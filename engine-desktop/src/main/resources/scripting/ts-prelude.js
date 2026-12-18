@@ -405,6 +405,8 @@ globalThis.__skateHandler = function (name) {
                 set masterVolume(v) { game.setMasterVolume(v); },
                 get language() { return game.getLanguage(); },
                 setLanguage: (language) => game.setLanguage(String(language)),
+                get paused() { return game.getPaused(); },
+                set paused(v) { game.setPaused(Boolean(v)); },
                 quit: () => game.quit(),
             },
             leaderboards: leaderboardsOf(leaderboards),

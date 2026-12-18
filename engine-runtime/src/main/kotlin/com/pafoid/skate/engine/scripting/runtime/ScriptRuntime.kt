@@ -180,6 +180,15 @@ class ScriptRuntime(
         engineEvents.add(uiFocusChangeOf(from, to, services.facadeEnv))
     }
 
+    /**
+     * Calls the handlers of the queued engine events and nothing else: the game is paused, so scripts neither update
+     * nor start, and their time stands still.
+     */
+    fun sendEvents() {
+        sendEngineEvents()
+        flushDestroyed()
+    }
+
     /** A handler that throws disables its own script. */
     private fun sendEngineEvents() {
         while (true) {

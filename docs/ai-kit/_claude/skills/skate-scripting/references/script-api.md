@@ -10,7 +10,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
-| `game` | `val game: ScriptGame` | The game's player settings and quitting: masterVolume, language, setLanguage, quit. |
+| `game` | `val game: ScriptGame` | The game's player settings, pause and quitting: masterVolume, language, setLanguage, paused, quit. |
 | `input` | `val input: ScriptInput` | Keyboard, mouse and named-action input. |
 | `leaderboards` | `val leaderboards: ScriptLeaderboards` | Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name. |
 | `log` | `val log: ScriptLog` | Writes to the editor console (Engine tab). |
@@ -165,6 +165,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `language` | `val language: String` | Language of the game's UI text, e.g. en or fr. |
 | `masterVolume` | `var masterVolume: Float` | Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored. |
+| `paused` | `var paused: Boolean` | Freezes (true) or resumes (false) the game like the pause menu; paused scripts get events, not onUpdate. |
 | `quit` | `fun quit(): Boolean` | Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable. |
 | `setLanguage` | `fun setLanguage(language: String): Boolean` | Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code. |
 

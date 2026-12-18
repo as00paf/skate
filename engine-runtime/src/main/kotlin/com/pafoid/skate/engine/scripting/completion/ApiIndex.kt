@@ -320,7 +320,8 @@ internal object Docs {
         "ScriptSaves.data" to
             "The game's own values (numbers, text, booleans, Vector3f, lists, maps), kept in every save and put " +
             "back by load; event saves.loaded follows a load. Shared by all scripts, emptied when Play starts.",
-        "ScriptContext.game" to "The game's player settings and quitting: masterVolume, language, setLanguage, quit.",
+        "ScriptContext.game" to
+            "The game's player settings, pause and quitting: masterVolume, language, setLanguage, paused, quit.",
         "ScriptGame.masterVolume" to
             "Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored.",
         "ScriptGame.language" to "Language of the game's UI text, e.g. en or fr.",
@@ -328,6 +329,8 @@ internal object Docs {
             "Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code.",
         "ScriptGame.quit" to
             "Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable.",
+        "ScriptGame.paused" to
+            "Freezes (true) or resumes (false) the game like the pause menu; paused scripts get events, not onUpdate.",
         "ScriptContext.leaderboards" to
             "Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name.",
         "ScriptLeaderboards.isOnline" to

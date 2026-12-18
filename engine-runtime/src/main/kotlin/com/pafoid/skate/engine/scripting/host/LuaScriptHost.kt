@@ -705,7 +705,7 @@ internal object LuaContextWrapper {
         }
     }
 
-    /** `ctx.game`: `masterVolume` reads and writes the volume, `language` reads the language. */
+    /** `ctx.game`: `masterVolume` and `paused` read and write the volume and the pause; `language` is read-only. */
     private fun gameTable(g: ScriptGame): LuaTable = object : LuaTable() {
         init {
             fn("setLanguage") { a -> bool(g.setLanguage(a.checkjstring(1))) }
@@ -715,12 +715,14 @@ internal object LuaContextWrapper {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "masterVolume" -> num(g.masterVolume.toDouble())
             "language" -> LuaValue.valueOf(g.language)
+            "paused" -> bool(g.paused)
             else -> super.get(key)
         }
 
         override fun set(key: LuaValue, value: LuaValue) {
             when (key.tojstring()) {
                 "masterVolume" -> g.masterVolume = value.checkdouble().toFloat()
+                "paused" -> g.paused = value.checkboolean()
                 else -> super.set(key, value)
             }
         }

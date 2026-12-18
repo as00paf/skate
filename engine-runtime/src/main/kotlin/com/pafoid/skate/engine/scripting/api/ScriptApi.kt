@@ -83,6 +83,14 @@ interface ScriptGame {
      * False when quitting is unavailable.
      */
     fun quit(): Boolean
+
+    /**
+     * True while the game is frozen, as the pause menu freezes it: physics, animation and script updates stop, while
+     * UI, input and audio keep running. Set it to true to show the script's own pause screen (for instance on
+     * `game.pause_requested`), false to resume. While paused, scripts still get their events (`game.pause_requested`,
+     * `ui.clicked`, …) but not `onUpdate`. Outside Play, or where pausing is unavailable, it stays false.
+     */
+    var paused: Boolean
 }
 
 object NoScriptGame : ScriptGame {
@@ -92,6 +100,9 @@ object NoScriptGame : ScriptGame {
     override val language: String get() = "en"
     override fun setLanguage(language: String) = false
     override fun quit() = false
+    override var paused: Boolean
+        get() = false
+        set(value) = Unit
 }
 
 interface ScriptTransform {
