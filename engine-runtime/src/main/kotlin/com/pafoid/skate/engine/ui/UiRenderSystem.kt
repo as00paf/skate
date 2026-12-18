@@ -124,10 +124,8 @@ class UiRenderSystem(
         }
     }
 
-    private fun resolve(key: String, args: List<String>, quantity: Int? = null): String = expand(
-        if (quantity != null) strings.getQuantityString(key, quantity, *args.toTypedArray())
-        else if (args.isEmpty()) strings.getString(key) else strings.getString(key, *args.toTypedArray())
-    )
+    private fun resolve(key: String, args: List<String>, quantity: Int? = null): String =
+        expand(UiTextArgs.text(strings, key, args, quantity))
 
     private fun expand(text: String): String = actions?.expand(text) ?: text
 
@@ -173,7 +171,9 @@ class UiRenderSystem(
             UiButtonVisual.NORMAL -> b.normalColor
         }
         quad(list, x, y, w, h, bg, n.opacity)
-        if (b.labelKey.isNotEmpty()) label(list, expand(strings.getString(b.labelKey)), x, y, w, h, b.fontSize * scale, 0.5f, 0.5f, b.labelColor, n.opacity)
+        if (b.labelKey.isEmpty()) return
+        val text = resolve(b.labelKey, b.labelArgs)
+        label(list, text, x, y, w, h, b.fontSize * scale, 0.5f, 0.5f, b.labelColor, n.opacity)
     }
 
     private fun drawRows(list: UiDrawList, l: UIListComponent, x: Float, y: Float, w: Float, h: Float, scale: Float, o: Float) {

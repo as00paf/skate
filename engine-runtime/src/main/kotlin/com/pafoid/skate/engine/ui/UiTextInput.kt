@@ -6,6 +6,7 @@ import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Vector4f
+import kotlin.math.abs
 import kotlin.jvm.Transient as JvmTransient
 
 /**
@@ -162,7 +163,7 @@ object UiOnScreenKeyboard {
 
     private fun indexAtColumn(row: List<UiKey>, column: Float): Int {
         val i = row.indexOfFirst { column >= it.col && column < it.col + it.span }
-        return if (i >= 0) i else row.indices.minBy { kotlin.math.abs(row[it].col + row[it].span / 2f - column) }
+        return if (i >= 0) i else row.indices.minBy { abs(row[it].col + row[it].span / 2f - column) }
     }
 
     /** The character a CHAR key types in the current case. */

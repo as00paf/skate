@@ -39,6 +39,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `focusColor` | Vector4f | `(1, 0.8, 0.2, 1)` | Color of the highlight drawn around the button when it has keyboard or gamepad focus. |
 | `labelColor` | Vector4f | `(1, 1, 1, 1)` | Color of the label text drawn centered on the button, in every state. |
 | `fontSize` | Float | `32` | Line height of the text in canvas units. |
+| `labelArgs` | List<String> | `[]` | Values inserted into the placeholders of the label, in order. A value written @some.key shows that key's text in the current language. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UIButtonComponent"` |  |
 
@@ -166,7 +167,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `key` | String | `""` | Localization key of the displayed text, resolved for the current language at runtime. |
-| `args` | List<String> | `[]` | Values inserted into the placeholders of the localized string, in order. |
+| `args` | List<String> | `[]` | Values inserted into the placeholders of the localized string, in order. A value written @some.key shows that key's text in the current language. |
 | `color` | Vector4f | `(1, 1, 1, 1)` | Text color (RGBA); the alpha channel controls its transparency. |
 | `fontSize` | Float | `32` | Line height of the text in canvas units. |
 | `alignX` | Float | `0` | Horizontal alignment from 0 (left) to 1 (right); 0.5 centers the content. |

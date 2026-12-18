@@ -41,8 +41,8 @@ It draws on top of the game camera's view, in the exported game and in editor Pl
 
 - A `UITextComponent` never holds the visible text. It holds a **key** into `Assets/strings.properties`
   (`hud.score=Score  %s`) and its translations `Assets/strings_<lang>.properties` (`strings_fr.properties`).
-- `args` fill the `%s` placeholders in order. `quantity` picks a plural form: the key is then a base with
-  `.one`, `.other` (and `.few`, `.many` where the language has them) variants, and the count is the first argument.
+- `args` fill the `%s` placeholders in order (an arg `@items.sword` is that key's text); so do a button's `labelArgs`.
+  `quantity` picks a plural form: the key is a base of `.one`, `.other`, `.few`... variants; the count is the first arg.
 - New projects already have `Assets/strings.properties`. It is a plain text file the editor does not rewrite: add
   your keys to it with your file tools (`file.create` only makes new files, such as `strings_fr.properties`).
   A missing key draws the key itself, which is easy to spot in a check.
