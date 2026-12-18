@@ -189,6 +189,11 @@ class ScriptRuntime(
         flushDestroyed()
     }
 
+    /** Queues [ScriptUiEvents.TEXT_SUBMITTED] for the text input [input] holding [text], sent like [post]. */
+    fun postUiTextSubmit(input: GameObject, text: String) {
+        engineEvents.add(uiTextSubmitOf(input, text, services.facadeEnv))
+    }
+
     /** A handler that throws disables its own script. */
     private fun sendEngineEvents() {
         while (true) {

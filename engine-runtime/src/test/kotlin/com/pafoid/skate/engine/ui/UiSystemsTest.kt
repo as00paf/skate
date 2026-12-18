@@ -244,7 +244,7 @@ class UiSystemsTest {
     private fun renderFixture(): Triple<UiRenderSystem, UiDrawList, StringManager> {
         val strings = mockk<StringManager>()
         every { strings.getString("hud.title") } returns "Hi"
-        every { strings.getString("hud.score", "42") } returns "Score 42"
+        every { strings.format("hud.score", listOf("42")) } returns "Score 42"
         val font = GridFont(Texture(256, 96, 1, 4), 16, 6)
         val system = UiRenderSystem({ null }, strings, { font }, { null })
         return Triple(system, UiDrawList(), strings)

@@ -31,6 +31,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptSceneSwitcher
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.UiButtonClicked
 import com.pafoid.skate.engine.ui.UiFocusChanged
+import com.pafoid.skate.engine.ui.UiTextSubmitted
 import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -177,6 +178,8 @@ class ScriptingSystem(
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
+        // `ui.text_submitted` reaches the scripts before their next update; ignored outside Play.
+        eventSystem?.subscribe<UiTextSubmitted> { if (scene.isRunning) runtime.postUiTextSubmit(it.input, it.text) }
         saveData.onLoaded(saveLoaded)
     }
 

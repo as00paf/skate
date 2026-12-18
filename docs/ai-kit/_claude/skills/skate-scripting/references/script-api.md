@@ -494,6 +494,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `rotation` | `val rotation: Vector3f` | Euler angles in degrees. |
 | `scale` | `val scale: Vector3f` | Scale per axis. |
 
+## `ScriptUiButton`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `labelArgs` | `var labelArgs: List<String>` | Values filling the label's placeholders; an @some.key arg is that key's text. |
+| `labelKey` | `var labelKey: String` | String-table key of the button's label, translated in the current language. |
+
 ## `ScriptUiClick`
 
 | Member | Signature | Description |
@@ -524,6 +531,21 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `color` | `var color: Vector4f` | Text color, RGBA in [0, 1]; reads a copy, assign to change it. |
 | `key` | `var key: String` | String-table key of the text shown, translated in the current language. |
 | `visible` | `var visible: Boolean` | Whether the UI element is shown. |
+
+## `ScriptUiTextInput`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `keyboardOpen` | `val keyboardOpen: Boolean` | True while the text input's on-screen keyboard is open. |
+| `maxLength` | `val maxLength: Int` | Most characters the text input takes. |
+| `text` | `var text: String` | What the player typed; setting it is clipped to maxLength characters. |
+
+## `ScriptUiTextSubmit`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entity` | `val entity: ScriptEntity` | The submitted text input's entity (event ui.text_submitted). |
+| `text` | `val text: String` | The text the input held when submitted. |
 
 ## `ScriptVehicle`
 

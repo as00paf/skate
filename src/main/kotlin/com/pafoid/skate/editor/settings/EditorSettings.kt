@@ -24,6 +24,7 @@ data class EditorSettings(
     var showFrameTime: Boolean = true,
     var gamepadOverlaySize: Float = 0.225f,
     var gameUiView: GameUiView = GameUiView.ALL,
+    var viewportAspect: ViewportAspect = ViewportAspect(),
     var unitSystem: UnitSystem = UnitSystem.METRIC,
     var recentProjects: List<String> = emptyList(),
     var lastOpenedProject: String? = null,

@@ -72,12 +72,12 @@ end
 ## Spawning, enabling and reparenting (SCR-43)
 
 `ctx.scene.spawn(prefab, position?, parent?)` creates a prefab in the running scene at once and returns its entity:
-a project prefab by asset path (`Prefabs/Snowball.prefab`) or an engine prefab by id (`crate`, `barrel`, `bench`,
-`point_light`, `spawn_point`, any id of the editor's prefab library, case ignored). `position` is a world position
-(the prefab's own when left out); `parent` hangs it under another entity. Its scripts start on the next frame, and a
-dynamic body exists once physics has stepped: set its velocity from the next frame. `spawnPrimitive(shape, position?,
-parent?, body?)` creates a `cube` (1 m), `sphere` (1 m across), `cylinder` (1 m across, 2 m tall) or `plane`
-(10 m × 10 m) with a fitting collider and a `"static"` (default), `"dynamic"` or `"none"` body. Both return null and
+a project prefab by asset path relative to the project folder (`Assets/Prefabs/Snowball.prefab`) or an engine prefab
+by id (`crate`, `barrel`, `bench`, `point_light`, `spawn_point`, any id of the editor's prefab library, case ignored).
+`position` is a world position (the prefab's own when left out); `parent` hangs it under another entity. Its scripts
+start on the next frame, and a dynamic body exists once physics has stepped: set its velocity from the next frame.
+`spawnPrimitive(shape, position?, parent?, body?)` creates a `cube` (1 m), `sphere` (1 m across), `cylinder` (1 m
+across, 2 m tall) or `plane` (10 m × 10 m) with a fitting collider and a `"static"` (default), `"dynamic"` or `"none"` body. Both return null and
 warn in the console for an unknown prefab or shape, a NaN position or a parent outside the scene.
 
 `entity.active = false` disables an entity: systems skip it, its own scripts get `onDestroy` (and `onCreate` again
@@ -91,7 +91,7 @@ spawned prefab by name with `children.firstOrNull { it.name == "Wheel" }` instea
 ```kotlin
 onUpdate { ctx, _ ->
     if (!ctx.input.wasActionPressed("fire")) return@onUpdate
-    val ball = ctx.scene.spawn("Prefabs/Snowball.prefab", ctx.entity.transform.position) ?: return@onUpdate
+    val ball = ctx.scene.spawn("Assets/Prefabs/Snowball.prefab", ctx.entity.transform.position) ?: return@onUpdate
     val hand = ctx.scene.find("Hand") ?: return@onUpdate
     ball.setParent(hand) // carried until thrown: ball.setParent(null)
 }
@@ -211,6 +211,11 @@ These work the same in Kotlin Script, Lua and TypeScript.
   `key` is the string-table key, `args` the strings that fill its placeholders (a 1-based table in Lua, an array in
   TypeScript), `color` an RGBA `{ x, y, z, w }` (a field write such as `color.w = 0.5` stores it; `w` defaults to 1) and
   `visible` shows or hides the element.
+- **UI button label (SCR-53):** `getComponent<ScriptUiButton>()` / `getComponent("UiButton")` on an entity with a UI
+  Button. `labelKey` is the label's string-table key and `labelArgs` the strings that fill its placeholders (a 1-based
+  table in Lua, an array in TypeScript). An arg written `@some.key` is that key's text in the current language, so
+  `hud.picked=Picked up %s` with `labelArgs = listOf("@items.sword")` reads "Picked up Sword" (`@@` starts a plain
+  value beginning with `@`). The new label is drawn from the next frame.
   - Without a controller the setters return false and the getters read 0 or false. The controller is built on the
     first frame, so a script that sets parameters in `onCreate` should check the result and set them again in
     `onUpdate`. A NaN or infinite float is refused (false).
@@ -960,6 +965,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `rotation` | `val rotation: Vector3f` | Euler angles in degrees. |
 | `scale` | `val scale: Vector3f` | Scale per axis. |
 
+## `ScriptUiButton`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `labelArgs` | `var labelArgs: List<String>` | Values filling the label's placeholders; an @some.key arg is that key's text. |
+| `labelKey` | `var labelKey: String` | String-table key of the button's label, translated in the current language. |
+
 ## `ScriptUiClick`
 
 | Member | Signature | Description |
@@ -990,6 +1002,21 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `color` | `var color: Vector4f` | Text color, RGBA in [0, 1]; reads a copy, assign to change it. |
 | `key` | `var key: String` | String-table key of the text shown, translated in the current language. |
 | `visible` | `var visible: Boolean` | Whether the UI element is shown. |
+
+## `ScriptUiTextInput`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `keyboardOpen` | `val keyboardOpen: Boolean` | True while the text input's on-screen keyboard is open. |
+| `maxLength` | `val maxLength: Int` | Most characters the text input takes. |
+| `text` | `var text: String` | What the player typed; setting it is clipped to maxLength characters. |
+
+## `ScriptUiTextSubmit`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entity` | `val entity: ScriptEntity` | The submitted text input's entity (event ui.text_submitted). |
+| `text` | `val text: String` | The text the input held when submitted. |
 
 ## `ScriptVehicle`
 

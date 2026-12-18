@@ -142,6 +142,17 @@ else
   check "a herd half in worktrees needs --(no-)worktrees" '[[ $out == *"--no-worktrees"* ]]'
 fi
 
+# --- herd.sh ux-reviewer (TLG-142): a domain without a task prefix, started like the others -------------------------
+out=$(run_herd "$herd_up" ux-reviewer)
+check "ux-reviewer: herd.sh starts skate-ux-reviewer with the running herd's kind" '[[ $(started skate-ux-reviewer) == *"--kind claude "* && $(started skate-ux-reviewer) == *"--agent skate-ux-reviewer"* ]]'
+check "ux-reviewer: in its own worktree, branch agents/ux-reviewer" 'grep -q "^worktree create .*--branch agents/ux-reviewer --path $wt/ux-reviewer " "$stub/calls"'
+out=$(run_herd "$herd_up" --no-lead)
+check "ux-reviewer: part of the default herd" '[[ -n $(started skate-ux-reviewer) ]]'
+check "ux-reviewer: its agent source and the approved skill exist" \
+  '[[ -f "$repo/.github/agents/skate-ux-reviewer.agent.md" && -f "$repo/.github/skills/nielsen-usability-heuristics/SKILL.md" && -f "$repo/.github/skills/nielsen-usability-heuristics/LICENSE" ]]'
+check "ux-reviewer: the installed skill is the approved upstream blob, unchanged" \
+  '[[ $(git -C "$repo" hash-object "$repo/.github/skills/nielsen-usability-heuristics/SKILL.md") == f8d1bb489d8c23e9576b6e9ac9b3d2eff1dff896 ]]'
+
 # --- herd.sh gamedev (TLG-88): the game agent runs in the game's checkout, never a worktree --------------------------
 game="$work/herd/crashbang"
 git init -q "$game"

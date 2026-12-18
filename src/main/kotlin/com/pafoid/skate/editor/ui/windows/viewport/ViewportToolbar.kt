@@ -21,6 +21,8 @@ import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.navigation.NavigationOverlay
 import com.pafoid.skate.editor.settings.GameUiView
+import com.pafoid.skate.editor.settings.MemoryViewportAspectStore
+import com.pafoid.skate.editor.settings.ViewportAspectStore
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.PlayModeController
@@ -44,6 +46,7 @@ class ViewportToolbar(
     private val state: ViewportToolbarState = ViewportToolbarState(),
 ) {
     private val eventSystem = engine.eventSystem
+    private val aspectCombo = AspectPreviewCombo(stringManager)
     private val logger = engine.logger
 
     /** Whether each on/off button (a tool, a debug view) is on, for UI scripts. */
@@ -79,6 +82,7 @@ class ViewportToolbar(
     private fun slotWidth(button: ToolbarButton): Float = when (button) {
         ToolbarButton.GIZMO_SPACE -> textButtonWidth(spaceLabelKey())
         ToolbarButton.SNAP -> textButtonWidth("lbl.viewport_toolbar.snap")
+        ToolbarButton.ASPECT -> aspectCombo.width(state.aspect, state.projectAspect())
         else -> TOOLBAR_BUTTON_HEIGHT
     }
 
@@ -93,7 +97,7 @@ class ViewportToolbar(
         renderButton(button, mode, scene)
         // Scripts press it as `window.game_viewport/toolbar.play_pause`; the value says what it shows (`play`,
         // `pause`, `on`), for `expect`.
-        if (UiProbe.active) {
+        if (UiProbe.active && button != ToolbarButton.ASPECT) {
             val on = toggles[button]?.invoke(scene)
             val value = when (button) {
                 ToolbarButton.GAME_UI -> state.gameUiView().probeValue
@@ -186,6 +190,7 @@ class ViewportToolbar(
                 }
                 if (on) ImGui.popStyleColor()
             }
+            ToolbarButton.ASPECT -> aspectCombo.render(state.aspect, state.projectAspect())
             // A square like the other toolbar buttons, so it fills its slot of the toolbar width.
             ToolbarButton.HELP -> helpButton(TOOLBAR_BUTTON_HEIGHT)
             ToolbarButton.SCREENSHOT -> {
@@ -282,4 +287,7 @@ class ViewportToolbarState(
     val isRecordingInput: () -> Boolean = { false },
     val gameUiView: () -> GameUiView = { GameUiView.ALL },
     val setGameUiView: (GameUiView) -> Unit = {},
+    val aspect: ViewportAspectStore = MemoryViewportAspectStore(),
+    /** The project's FIXED aspect, or 0. */
+    val projectAspect: () -> Float = { 0f },
 )

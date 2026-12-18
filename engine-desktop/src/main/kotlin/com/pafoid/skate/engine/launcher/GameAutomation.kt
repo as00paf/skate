@@ -48,7 +48,9 @@ data class GameAutomationConfig(
     fun windowSize(projectWidth: Int, projectHeight: Int): Pair<Int, Int> = (width ?: projectWidth) to (height ?: projectHeight)
 
     /** A size or a hidden window always plays windowed. */
-    fun fullscreen(project: Boolean): Boolean = project && width == null && height == null && !hidden
+    val forcesWindow: Boolean get() = width != null || height != null || hidden
+
+    fun fullscreen(project: Boolean): Boolean = project && !forcesWindow
 
     companion object {
         const val ENV = "SKATE_PLAY_AUTOMATION"

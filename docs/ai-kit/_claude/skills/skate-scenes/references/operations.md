@@ -113,7 +113,7 @@ Creates a UI element (and a canvas when the scene has none)
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--kind` | string | yes | CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER, PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN |
+| `--kind` | string | yes | CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, TEXT_INPUT, MAP, MAP_MARKER, PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN |
 | `--parent` | entity | no | Parent UI object path |
 
 ### `entity.delete` (edit)
@@ -349,6 +349,18 @@ Writes an instance's overrides into its prefab file; the other instances follow
 | `--entity` | entity | yes | Path of the prefab instance, Parent/Child |
 | `--keys` | json | no | Override keys as listed by the instance's PrefabInstance overrides (["\|Transform#0\|translation"] or {"keys": [...]}); omit for all |
 
+### `prefab.create` (file)
+
+Writes an entity and its children as a project prefab (.prefab under Assets/) that ctx.scene.spawn, terrain scatter and prefab instances use; the entity itself is not changed
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Path of the entity to save, Parent/Child |
+| `--path` | path | yes | Target .prefab file in the project's Assets folder (Assets/Prefabs/Crate.prefab); a relative path is in the project folder. The result's 'path' is what ctx.scene.spawn takes |
+| `--id` | string | no | Prefab id, unique in the project (default: the file's name) |
+| `--overwrite` | bool | no | Replace an existing file (default false) |
+
 ### `prefab.revertOverrides` (edit)
 
 Sets an instance's overridden properties back to the prefab's values
@@ -409,7 +421,7 @@ Renders still frames of a scene copy as the game draws them (game camera, game U
 | `--fov` | float | no | With view: vertical field of view in degrees (default 60) |
 | `--ui` | bool | no | Draw the game UI (default true) |
 | `--width` | int | no | Image width in pixels (default 1280) |
-| `--height` | int | no | Image height in pixels (default 720) |
+| `--height` | int | no | Image height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
 | `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
 | `--sheet` | bool | no | Also write a contact sheet of the shots (default: when there are several) |
@@ -462,7 +474,7 @@ Records a video of a scene copy, rendered offline at a fixed step (the same on a
 | `--fov` | float | no | With view: vertical field of view in degrees (default 60) |
 | `--ui` | bool | no | Draw the game UI (default true) |
 | `--width` | int | no | Video width in pixels (default 1280) |
-| `--height` | int | no | Video height in pixels (default 720) |
+| `--height` | int | no | Video height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
 | `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
 | `--format` | string | no | mp4 (H.264 through ffmpeg from the PATH) or frames (the numbered PNG sequence only) (default mp4) |
@@ -481,7 +493,7 @@ Renames an open scene, its file and its entry in the project's scene list
 
 ### `scene.run` (query)
 
-Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's. With 'clients' it runs a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -489,7 +501,10 @@ Plays a copy of a scene headless for some frames as the game does (physics, game
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
-| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed); a path may name an entity of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only when no scene current during the run held it |
+| `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The input timeline and the game module (Code/) run on the host only |
+| `--latencyMs` | int | no | With 'clients': one-way delay of every datagram in milliseconds (default 0) |
+| `--loss` | float | no | With 'clients': share of datagrams dropped, 0..1 (default 0; seeded, so a run repeats) |
 
 ### `scene.save` (file)
 

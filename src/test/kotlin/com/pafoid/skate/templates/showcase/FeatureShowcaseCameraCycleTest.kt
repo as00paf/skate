@@ -77,7 +77,7 @@ class FeatureShowcaseCameraCycleTest {
         assertTrue(!InputActionRefs.isUnknown(cycle.actionId, reader.actions.names), "picker shows no unknown-action flag")
 
         val cameras = FeatureShowcase.CAMERA_CYCLE_CAMERAS.map { scene.findFirstByName(it)!!.getComponent<CameraComponent>()!! }
-        assertEquals(3, cameras.size)
+        assertEquals(4, cameras.size)
 
         frame(scene)
         events.publish(CameraAction.SetCamera(cameras[0], null))
@@ -88,6 +88,8 @@ class FeatureShowcaseCameraCycleTest {
         pressC(scene)
         assertSame(cameras[2], cameraManager.camera, "C again makes [Surfaces] Camera the active camera")
         pressC(scene)
-        assertSame(cameras[0], cameraManager.camera, "C a third time returns to Camera")
+        assertSame(cameras[3], cameraManager.camera, "C a third time makes [Ratios] Camera (FIT) the active camera")
+        pressC(scene)
+        assertSame(cameras[0], cameraManager.camera, "C a fourth time returns to Camera")
     }
 }

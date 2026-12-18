@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.defaults.EngineRoot
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.pack.PackedStrings
@@ -106,6 +107,26 @@ class ProjectExporterTest {
         }
         assertEquals("Paused", packedStrings(builds, "en").getString("pause.title"))
         assertNotEquals("Paused", packedStrings(builds, "fr").getString("pause.title"))
+    }
+
+    /**
+     * By default the engine's tables come from [EngineRoot], not the working directory, where the installed
+     * `skate` (run in the project's folder) found none and the pause menu showed raw keys.
+     */
+    @Test
+    fun Export_ByDefault_ShipsTheEngineTablesFromTheEngineRoot() {
+        val jar = File(dir, "fake-game.jar").also { it.writeText("jar") }
+        val engineTables = File(EngineRoot.dir, Assets.Strings.GAME_STRINGS)
+        val exporter = ProjectExporter(mockk<LoggerService>(relaxed = true), launcherBuilder = TestLaunchers.fakeExe()) {
+            GameJarSearch(jar, emptyList())
+        }
+        assertTrue(exporter.export(project()).success)
+
+        val shipped = manifestPaths(File(dir, "Builds")).filter(PackedStrings::isTable).sorted()
+        val tables = engineTables.list { _, n -> n.endsWith(".properties") }!!.sorted()
+        assertEquals(tables.map { "strings/game/$it" }, shipped)
+        assertEquals("Paused", packedStrings(File(dir, "Builds"), "en").getString("pause.title"))
+        assertEquals("Reprendre", packedStrings(File(dir, "Builds"), "fr").getString("pause.resume"))
     }
 
     @Test

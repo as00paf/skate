@@ -103,6 +103,26 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // UI text input (GUI-42): text reads and writes, maxLength and keyboardOpen read.
+    function uiTextInput(u) {
+        return {
+            get text() { return u.getText(); },
+            set text(v) { u.setText(String(v)); },
+            get maxLength() { return u.getMaxLength(); },
+            get keyboardOpen() { return u.getKeyboardOpen(); },
+        };
+    }
+
+    // UI button label (SCR-53): labelKey and labelArgs (strings; an '@some.key' arg is that key's localized text).
+    function uiButton(b) {
+        return {
+            get labelKey() { return b.getLabelKey(); },
+            set labelKey(v) { b.setLabelKey(String(v)); },
+            get labelArgs() { return Array.from(b.getLabelArgs()); },
+            set labelArgs(v) { b.setLabelArgs(Array.from(v, String)); },
+        };
+    }
+
     // UI text (SCR-38): key, args (strings), color ({ x, y, z, w }; a field write stores it) and visible.
     function uiText(u) {
         function color() {
@@ -204,6 +224,8 @@ globalThis.__skateHandler = function (name) {
                 return has('getEntity', 'getName', 'getState') ? { entity: entity(p.getEntity()), name: p.getName(), state: p.getState() } : p;
             case 'ui.clicked':
                 return has('getEntity') ? { entity: entity(p.getEntity()) } : p;
+            case 'ui.text_submitted':
+                return has('getEntity', 'getText') ? { entity: entity(p.getEntity()), text: p.getText() } : p;
             case 'ui.focus_changed':
                 return has('getFrom', 'getTo') ? { from: optional(p.getFrom()), to: optional(p.getTo()) } : p;
             case 'physics.collision':
@@ -262,6 +284,8 @@ globalThis.__skateHandler = function (name) {
                     case 'Animator': return animator(comp);
                     case 'UiText': return uiText(comp);
                     case 'UiElement': return uiElement(comp);
+                    case 'UiTextInput': return uiTextInput(comp);
+                    case 'UiButton': return uiButton(comp);
                     case 'Ragdoll': return ragdoll(comp);
                     case 'ParticleEmitter': return particleEmitter(comp);
                     case 'FollowCamera': return followCamera(comp);

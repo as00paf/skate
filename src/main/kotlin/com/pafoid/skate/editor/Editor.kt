@@ -23,6 +23,7 @@ import com.pafoid.skate.editor.systems.GameUiViewSystem
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.SettingsViewportAspectStore
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.editor.systems.UnsavedProject
@@ -78,7 +79,8 @@ class Editor(
     val undoRedoManager = UndoRedoManager(engine.eventSystem, engine.logger)
 
     /** The editor's one operation session: handlers run the same operations as the CLI and MCP on it. */
-    val editorSession = EditorSession(engine, projectManager, undoRedoManager)
+    val editorSession =
+        EditorSession(engine, projectManager, undoRedoManager, viewport = SettingsViewportAspectStore(settingsManager))
 
     val unsavedAssets = UnsavedAssetRegistry().also { registry ->
         registry.register(UnsavedScenes.source({ engine.sceneManager.openScenes }) { engine.eventSystem.publish(SceneAction.SaveRequested(it)) })

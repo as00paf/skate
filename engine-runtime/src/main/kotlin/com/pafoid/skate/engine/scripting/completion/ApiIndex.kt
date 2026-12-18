@@ -43,10 +43,13 @@ import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
+import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
+import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
+import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import kotlin.reflect.KClass
@@ -89,7 +92,8 @@ private val API: List<KClass<*>> = listOf(
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
-    ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptAudioSource::class,
+    ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
+    ScriptUiTextInput::class, ScriptUiTextSubmit::class, ScriptAudioSource::class,
     ScriptCollision::class, ScriptContact::class,
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
@@ -240,10 +244,17 @@ internal object Docs {
         "ScriptUiText.args" to "Values filling the key's format placeholders, in order.",
         "ScriptUiText.color" to "Text color, RGBA in [0, 1]; reads a copy, assign to change it.",
         "ScriptUiText.visible" to "Whether the UI element is shown.",
+        "ScriptUiButton.labelKey" to "String-table key of the button's label, translated in the current language.",
+        "ScriptUiButton.labelArgs" to "Values filling the label's placeholders; an @some.key arg is that key's text.",
         "ScriptUiElement.visible" to "Whether the element and its children are shown; on a canvas, the whole canvas.",
         "ScriptUiElement.interactable" to "When false, the element and its children ignore clicks and focus.",
         "ScriptUiElement.focused" to "True while this button, slider or list has the keyboard/gamepad focus.",
         "ScriptUiElement.focus" to "Gives this button, slider or list the focus at the next UI update that shows it.",
+        "ScriptUiTextInput.text" to "What the player typed; setting it is clipped to maxLength characters.",
+        "ScriptUiTextInput.maxLength" to "Most characters the text input takes.",
+        "ScriptUiTextInput.keyboardOpen" to "True while the text input's on-screen keyboard is open.",
+        "ScriptUiTextSubmit.entity" to "The submitted text input's entity (event ui.text_submitted).",
+        "ScriptUiTextSubmit.text" to "The text the input held when submitted.",
         "ScriptAudioSource.volume" to "Playback volume, clamped to [0, 1].",
         "ScriptAudioSource.loops" to "True to restart the clip when it ends.",
         "ScriptAudioSource.isPlaying" to "True while the clip plays (false when stopped or paused).",

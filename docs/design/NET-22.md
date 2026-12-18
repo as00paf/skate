@@ -620,6 +620,23 @@ through the same resolver. A relay, if wanted, would also go to NET-20 or a new 
   the offline fallback with the network cable pulled. Steam steps are marked as needing two Steam accounts. There is
   no editor Host/Join and no Launch-client button.
 
+### 8.1 Built in 22i (CLI-34)
+
+- `editor/operations/NetTestHarness.kt` (main code, so the CLI and MCP use it; not an engine test fixture): one
+  `InMemoryNetwork` (latency, seeded loss), a `NetSession` per peer (`Host`, `Client n`, `NoOpPlatformServices`), one
+  shared clock (`advance`, `nowMs`), `connect(scene)` (host, `loadScene`, clients `joinAddress`), `checks()` (`PASS`/
+  `FAIL` lines: host hosts every player, each client connected and sees every player, every peer's world loaded the
+  host's scene) and `leave()`. At most 8 clients and `maxPlayers - 1`.
+- `editor/operations/NetSceneRun.kt`: the host plays on the session's `HeadlessPlayEngine`, each client on its own;
+  `NetSessionSystem` (clock = the harness's) and `NetSessionFrameSystem` are added to each engine for the run.
+  `HeadlessPlayEngine.prepare` (split out of `play`) keeps several copies loaded at once; client logs reach the
+  session log prefixed `[Client n] `. `SceneNetEntities` adopts the scene's NetworkIdentity objects and refuses
+  prefab spawns until 22h.
+- `scene.run` gains `clients`, `latencyMs`, `loss` and a `net` result (`passed`, `checks`, `peers`); a `FAIL` fails the
+  run. CLI `skate run --clients N [--latency ms] [--loss 0..1]`; MCP `scene_run` gets the same parameters.
+- Limits: the input timeline and the game module (`Code/`) run on the host only (`ProjectModuleHost` plays on one
+  engine at a time); scripts cannot tell host from client until `ctx.net` (22h). Testing: `docs/testing/CLI-34.md`.
+
 ## 9. Slices
 
 | Slice | Owner | Content | Deps |

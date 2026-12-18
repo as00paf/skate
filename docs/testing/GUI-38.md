@@ -45,3 +45,55 @@ ratio presets (EDT-208) and the Feature Showcase station (SMP-25) come with thei
   TLG-141. The behaviour is covered by `UiLayoutRootRectTest.ConstantPhysical_UsesTheDisplayDpiScale`.
 - The steps above were checked against the code and the unit tests (`UiCanvasScalerTest`, `UiLayoutRootRectTest`,
   `UiSafeAreaHitTest`), not clicked through in a window.
+
+# Feature Showcase: the Screen ratios station (slice 38f, SMP-25)
+
+## Setup
+
+1. New Project > **Feature Showcase** (a new project: older showcase projects do not have the station). Open the
+   `FeatureShowcase` scene.
+2. In the legend (top left) click **Screen ratios: between Particles and PostFX**: the camera flies to the `Ratios`
+   pad, between the Particles pad and the PostFX pad. You see a white 16:9 board with a red (top left), blue (top
+   right), green (bottom left) and yellow (bottom right) block in its corners, and a sign at the pad's right edge.
+
+## In the editor
+
+1. In the Hierarchy select `[Ratios] HUD canvas`: the inspector shows **Use safe area** on, **Max aspect** `2.333`
+   and the canvas not visible. `[Ratios] Panel canvas` shows **Screen match** `Expand`. `[Ratios] Camera (FIT)` shows
+   **Fov axis** `FIT`.
+2. Press Play. Top right, left of **Reroll island**, click **Screen ratios**: four pink labels appear in the corners
+   of the game view (**Top left**, **Top right**, **Bottom left**, **Bottom right**) and a dark panel in the middle
+   ("This panel is on an Expand canvas: it stays whole" and three lines of instructions). They draw over the
+   showcase's own overlay.
+3. Press **C** three times: the view switches to `[Ratios] Camera (FIT)`, looking straight at the board with its four
+   coloured blocks on screen.
+4. In the viewport toolbar open the aspect dropdown (EDT-208) and pick each preset in turn:
+   - **16:9**: the pink labels sit in the four corners of the image; the board fills about three quarters of it.
+   - **21:9**: same, wider; the board has more room on its sides.
+   - **32:9**: the pink labels move in: they sit in the corners of a centred 21:9 band, not at the far edges.
+     The board stays whole in the middle.
+   - **4:3** and **9:16**: the labels stay in the image's corners; the panel shrinks to stay whole; the board's four
+     blocks stay on screen, with more room above and below it.
+   - **9:19.5** with **Simulate safe area** on: the top labels move down, clear of the simulated notch; the panel
+     and the four blocks stay whole on screen.
+   - **Free**: back to the panel's own shape.
+5. Click **Screen ratios** again: the labels and the panel disappear. Press **C** once more to return to `Camera`.
+   Stop.
+
+## In a game
+
+1. Export the project (File > Export) and run the game. Click **Screen ratios**, press **C** three times, then resize
+   the window very wide and very tall: the same behaviour as the presets above (no safe area on desktop).
+
+## Headless
+
+- `skate test <project>` runs `Scenarios/areas/ratios`: three `camera.cycle` taps reach the FIT camera, the board
+  and the camera stay put, no ERROR is logged.
+- `FeatureShowcaseRatiosTest` checks the layouts at 9:19.5 (44 px notch on top), 19.5:9 (notch on the left), 32:9 and
+  16:9, the FIT framing, and the button.
+
+## Not run by the agent
+
+- The editor's aspect dropdown and **Simulate safe area** (EDT-208 is not on master yet when this was written: steps
+  4 checked against its design, `docs/design/GUI-38.md` §4).
+- A real phone notch (Android, AND-35).
