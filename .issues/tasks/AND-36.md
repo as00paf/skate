@@ -1,6 +1,6 @@
 id: AND-36
 title: Android honours the project's FIXED aspect (letterbox bars)
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: TLG-141
