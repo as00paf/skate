@@ -49,8 +49,9 @@ data class NetRunOptions(val clients: Int, val latencyMs: Long = 0L, val loss: F
 /**
  * `scene.run --clients N`: the host plays the scene on the session's [HeadlessPlayEngine] and each client
  * on one of its own, all over one [NetTestHarness] and stepped in lockstep. The input timeline plays on the host. The
- * game module (`Code/`) installs on the host only (it plays on one engine at a time); every peer runs the engine's
- * systems and the scene's scripts. What clients log reaches the session's log prefixed with `[Client n] `.
+ * game module (`Code/`) installs on every peer (the host starts the Play, each client joins it; the project scripts
+ * stay on the host); every peer runs the engine's systems and the scene's scripts. What clients log reaches the
+ * session's log prefixed with `[Client n] `.
  */
 internal object NetSceneRun {
     const val DOC = "With 'clients' it runs a host and that many clients of the scene over an in-process network " +
@@ -62,8 +63,8 @@ internal object NetSceneRun {
         OpParam(
             "clients", OpParamType.INT, required = false,
             doc = "Online test: clients that join a host of the scene (1..${NetTestHarness.MAX_CLIENTS}, within the " +
-                "project's max players); each plays on its own headless engine in lockstep with the host. The input " +
-                "timeline and the game module (Code/) run on the host only",
+                "project's max players); each plays on its own headless engine in lockstep with the host. The game " +
+                "module (Code/) installs on every peer; the input timeline and the project scripts run on the host",
         ),
         OpParam(
             "latencyMs", OpParamType.INT, required = false,
@@ -119,7 +120,7 @@ internal object NetSceneRun {
     }
 
     /**
-     * Plays [source] as a host and [options] clients; [module] installs on the host. [play] steps the peers' worlds
+     * Plays [source] as a host and [options] clients; [module] installs on every peer. [play] steps the peers' worlds
      * (`ScenePlayer.play`).
      */
     fun play(
@@ -142,7 +143,7 @@ internal object NetSceneRun {
             repeat(options.clients) { i ->
                 val engine = HeadlessPlayEngine(session.projectFile, session.engine.logger).also { engines += it }
                 val name = "${NetTestHarness.CLIENT_NAME} ${i + 1}"
-                prepared += engine.prepare(source.name, snapshot, logPrefix = prefix(name))
+                prepared += engine.prepare(source.name, snapshot, module, prefix(name), joinPlay = true)
             }
             val harness = NetTestHarness(options.clients, config, options.latencyMs, options.loss) { index ->
                 netWorld(session, prepared[index].world.engine)

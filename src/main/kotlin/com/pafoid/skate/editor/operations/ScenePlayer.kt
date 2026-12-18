@@ -248,9 +248,10 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
         }
 
     /**
-     * A loaded copy ready to play: [world] is settled and its scripts compiled; [module] (when given) is installed.
-     * [close] releases the module, stops collecting script errors and copies what the engine logged to `logTo`, each
-     * line prefixed with [logPrefix] (`[Client 1] ` in a net run). Several engines can hold one each at once.
+     * A loaded copy ready to play: [world] is settled and its scripts compiled; [module] (when given) is installed on
+     * this engine. [close] releases the module on this engine only (the other peers of a net run keep it), stops
+     * collecting script errors and copies what the engine logged to `logTo`, each line prefixed with [logPrefix]
+     * (`[Client 1] ` in a net run). Several engines can hold one each at once.
      */
     inner class Prepared internal constructor(
         val world: EnginePlayWorld,
@@ -263,19 +264,23 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
 
         override fun close() {
             try {
-                module?.stopPlay()
+                module?.stopPlay(engine)
             } finally {
                 release(logged, logPrefix)
             }
         }
     }
 
-    /** Loads [snapshot] as [prepare]'s copy; [close][Prepared.close] it after the run. */
+    /**
+     * Loads [snapshot] as [prepare]'s copy; [close][Prepared.close] it after the run. [module] starts a Play on this
+     * engine, or with [joinPlay] joins the one a host already started (a client of `scene.run --clients`).
+     */
     fun prepare(
         sceneName: String,
         snapshot: ScenePlaySnapshot,
         module: ProjectModuleHost? = null,
         logPrefix: String = "",
+        joinPlay: Boolean = false,
     ): Prepared {
         val errors = ArrayList<ScriptError>().also { scriptErrors = it }
         val logged = engine.logger.logs.lastOrNull()
@@ -283,7 +288,7 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
             val world = EnginePlayWorld(engine, EnginePlayWorld.load(engine, sceneName, snapshot))
             world.settle()
             world.waitForScripts()
-            module?.startPlay(engine)
+            if (joinPlay) module?.joinPlay(engine) else module?.startPlay(engine)
             return Prepared(world, errors, module, logged, logPrefix)
         } catch (e: Exception) {
             release(logged, logPrefix)
