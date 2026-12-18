@@ -136,8 +136,10 @@ The engine adds no screen to a game: a scene has a pause menu only when it holds
 PAUSE_MENU` puts the stock menu (Resume, Restart, Save/Load, Language, Frame rate, Quit, Volume) in the scene; it opens
 on `ui.pause` (Escape, Start) and Android back. Every level that should pause needs its own. Its text ships with the
 engine in English and French (`pause.*`, `frameRate.*`; the same key in `strings.properties` wins). Hide rows with
-`project.setPauseMenuEntryShown --entry SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`, `Volume`), the
-Frame rate option (the player's FPS cap) with `"engine.frameRate"` in `game.settings.json` `hiddenOptions`. Restyle it
+`project.setPauseMenuEntryShown --entry SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`, `Display`,
+`Volume`), the Frame rate option (the player's FPS cap) with `"engine.frameRate"` in `game.settings.json`
+`hiddenOptions`. The exported game adds a Display row (Fullscreen / Windowed, `display.*` keys); it saves the same
+`"engine.fullscreen"` choice as F11 and Alt+Enter, and editor Play does not show it. Restyle it
 freely; a button added to its `Panel` gets `ui.clicked` once the menu closes (scripts pause with the game).
 
 `INVENTORY_SCREEN` (the `inventory` action, B or gamepad d-pad down, opens the controlled character's

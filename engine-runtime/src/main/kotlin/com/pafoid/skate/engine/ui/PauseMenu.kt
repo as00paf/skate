@@ -52,8 +52,18 @@ object PauseMenu {
     const val VOLUME = "Volume"
     const val VOLUME_LABEL = "VolumeLabel"
 
+    /** The Fullscreen/Windowed row ([FullscreenOption]); present only where the host registers the option. */
+    const val DISPLAY = "Display"
+
     /** The built-in rows a project may hide ([GameSettings.hiddenEntries]); Resume and Quit always show. */
-    val HIDEABLE_ENTRIES = listOf(RESTART, SAVE_ROW, LANGUAGE, VOLUME)
+    val HIDEABLE_ENTRIES = listOf(RESTART, SAVE_ROW, LANGUAGE, DISPLAY, VOLUME)
+
+    /** Built-in entries that are engine [GameOption]s rather than authored rows: hiding the entry hides the option. */
+    val ENTRY_OPTIONS: Map<String, String> = mapOf(DISPLAY to FullscreenOption.OPTION_ID)
+
+    /** Option ids left out of the menu: [hiddenOptions] plus the options of [hiddenEntries] ([ENTRY_OPTIONS]). */
+    fun hiddenOptionIds(hiddenOptions: Set<String>, hiddenEntries: Set<String>): Set<String> =
+        hiddenOptions + hiddenEntries.mapNotNull(ENTRY_OPTIONS::get)
 
     /** Name prefix of the rows of game options ([GameOption]), placed after Language. */
     const val OPTION_PREFIX = "Option:"
@@ -252,7 +262,8 @@ class PauseMenuSystem(
     private var shownInScene: Set<String> = emptySet()
     private var scannedOptions = -1
 
-    private fun hidden(): Set<String> = settings()?.settings?.hiddenOptions.orEmpty()
+    private fun hidden(): Set<String> =
+        PauseMenu.hiddenOptionIds(settings()?.settings?.hiddenOptions.orEmpty(), hiddenEntries())
 
     private fun hiddenEntries(): Set<String> = settings()?.settings?.hiddenEntries.orEmpty()
 
@@ -387,6 +398,8 @@ class PauseMenuSystem(
         if (!scene.isRunning) close()
         follow()
         syncOptions()
+        // A value changed while open (F11 / Alt+Enter save the Display choice) shows at once.
+        if (isOpen) relabelOptions()
     }
 
     override fun destroy() {

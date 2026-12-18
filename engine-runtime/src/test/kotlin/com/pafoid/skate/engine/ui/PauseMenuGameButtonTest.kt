@@ -112,9 +112,11 @@ class PauseMenuGameButtonTest {
         step()
 
         if (scripting.runsWhilePaused) {
-            assertEquals(listOf("clicked $TITLE"), beforeResume, "scripts run while paused: the handler runs while the menu is open")
+            val why = "scripts run while paused: the handler runs while the menu is open"
+            assertEquals(listOf("clicked $TITLE"), beforeResume, why)
         } else {
-            assertEquals(emptyList<String>(), beforeResume, "scripts are frozen with the game: the handler waits for Resume")
+            val why = "scripts are frozen with the game: the handler waits for Resume"
+            assertEquals(emptyList<String>(), beforeResume, why)
         }
         val handled = listOf("clicked $TITLE", "clicked ${PauseMenu.RESUME}")
         assertEquals(handled, clicks(), "each click is handled once, in order")
