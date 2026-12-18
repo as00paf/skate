@@ -6,6 +6,27 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 ## User interface
 
+### `ContainerScreenComponent` (Container Screen)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"ContainerScreenComponent"` |  |
+
+### `InventoryScreenComponent` (Inventory Screen)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"InventoryScreenComponent"` |  |
+
+### `PauseMenuComponent` (Pause Menu)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"PauseMenuComponent"` |  |
+
 ### `UIButtonComponent` (UI Button)
 
 | Field | Type | Default | Description |

@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.AfterEach
@@ -38,7 +37,7 @@ class GameLocaleTest {
     private val manager = SystemManager()
     private var frame = UiInputFrame()
     private val pause = PauseMenuSystem(setFrozen = { manager.paused = it }, toggleLanguage = gameLocale::toggle)
-    private val scene = Scene("Level")
+    private val scene = playingLevel()
 
     private fun play() {
         val input = UiInputSystem { frame }.also { it.onPause = pause::open }
@@ -56,9 +55,9 @@ class GameLocaleTest {
 
     private fun clickLanguage() {
         step(UiInputFrame(cancel = true, pause = true))
-        val go = PauseMenu.find(pause.menu, PauseMenu.LANGUAGE)!!
+        val go = PauseMenu.find(pause.menu!!, PauseMenu.LANGUAGE)!!
         val r = go.getComponent<UIElementComponent>()!!.rect
-        val s = pause.menu.getComponent<UICanvasComponent>()!!.scale
+        val s = pause.menu!!.getComponent<UICanvasComponent>()!!.scale
         val x = (r.x + r.w / 2f) * s
         val y = (r.y + r.h / 2f) * s
         step(UiInputFrame(x, y))

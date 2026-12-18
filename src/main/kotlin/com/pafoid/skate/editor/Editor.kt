@@ -19,7 +19,9 @@ import com.pafoid.skate.editor.systems.EditorResources
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.FoliageSceneSync
 import com.pafoid.skate.editor.systems.GameSettingsBinding
+import com.pafoid.skate.editor.systems.GameUiViewSystem
 import com.pafoid.skate.editor.systems.GizmoSystem
+import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
@@ -103,6 +105,19 @@ class Editor(
             EditorToast.show(engine.stringManager.getString("toast.play.input_recorded", shown))
         },
     ).also { it.init() }
+
+    init {
+        engine.systemManager.addSystem(
+            GameUiViewSystem(
+                view = { settingsManager.editorSettings.gameUiView },
+                playing = { playModeHandler.controller.mode != PlayMode.EDIT },
+                systems = engine.systemManager,
+                drawList = {
+                    if (engine.headless) null else engine.renderer.renderResources.renderPasses.geometry.renderer2D.ui
+                },
+            ),
+        )
+    }
 
     /** The project's `Code/` module: loads at project open, reloads on save, installs its systems in Play. */
     val codeActionHandler = CodeActionHandler(editorSession)

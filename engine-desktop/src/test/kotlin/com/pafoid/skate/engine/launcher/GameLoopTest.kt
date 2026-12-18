@@ -1,8 +1,13 @@
 package com.pafoid.skate.engine.launcher
 
+import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.platform.host.FakePlatformHost
 import com.pafoid.skate.engine.platform.host.FakePlatformHost.Event
 import com.pafoid.skate.engine.platform.host.SurfaceSize
+import com.pafoid.skate.engine.project.AspectMode
+import com.pafoid.skate.engine.project.DisplaySettings
+import com.pafoid.skate.engine.render.rhi.IntRect
+import com.pafoid.skate.engine.ui.PauseSource
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -15,11 +20,20 @@ class GameLoopTest {
         override var pauseMenuOpen = false
             set(value) { field = value; calls += "pauseMenu $value" }
 
+        override fun pauseRequested(source: PauseSource) { calls += "request $source" }
+
         override fun setPointerArea(width: Int, height: Int) { calls += "pointer ${width}x$height" }
         override fun framebufferSize() = framebuffer
         override fun resizeFramebuffer(width: Int, height: Int) { framebuffer = width to height; calls += "resize ${width}x$height" }
         override fun update(dt: Float) { calls += "update $dt" }
         override fun present() { calls += "present" }
+        var fixedPresent = false
+        override fun setPointerRect(rect: ViewRect) {
+            if (fixedPresent) calls += "pointerRect $rect" else super.setPointerRect(rect)
+        }
+        override fun present(window: IntRect, view: IntRect) {
+            if (fixedPresent) calls += "present $window -> $view" else super.present(window, view)
+        }
         override fun frameDone() { calls += "done" }
         override fun shutdown() { calls += "shutdown" }
     }
@@ -61,6 +75,21 @@ class GameLoopTest {
     }
 
     @Test
+    fun AFixedAspect_RendersAtTheLetterboxSize_AndMapsPointersAndPresentsIntoIt() {
+        target.fixedPresent = true
+        host.events += listOf(
+            Event.Resize(SurfaceSize(2560, 1080), pointerArea = SurfaceSize(1280, 540)),
+            Event.Frame(0.016),
+        )
+        host.run(GameLoop(host, target, DisplaySettings(AspectMode.FIXED, 16f / 9f)))
+
+        assertEquals(1920 to 1080, target.framebuffer)
+        assertTrue("pointerRect ${ViewRect(160f, 0f, 960f, 540f)}" in target.calls, "${target.calls}")
+        val present = "present ${IntRect(0, 0, 2560, 1080)} -> ${IntRect(320, 0, 1920, 1080)}"
+        assertTrue(present in target.calls, "${target.calls}")
+    }
+
+    @Test
     fun AnEmptySurface_KeepsTheFramebuffer() {
         val calls = run(Event.Resize(SurfaceSize(0, 0)), Event.Frame(0.016))
         assertFalse(calls.any { it.startsWith("resize") })
@@ -70,6 +99,15 @@ class GameLoopTest {
     fun Back_TogglesThePauseMenu() {
         run(Event.Frame(0.016), Event.Back, Event.Frame(0.016), Event.Back)
         assertEquals(listOf("pauseMenu true", "pauseMenu false"), target.calls.filter { it.startsWith("pauseMenu") })
+    }
+
+    @Test
+    fun BackAndBackground_TellTheGameBeforeOpeningTheMenu_NotWhenClosingIt() {
+        run(Event.Frame(0.016), Event.Back, Event.Back, Event.Pause)
+        assertEquals(
+            listOf("request BACK", "pauseMenu true", "pauseMenu false", "request BACKGROUND", "pauseMenu true"),
+            target.calls.filter { it.startsWith("pauseMenu") || it.startsWith("request") },
+        )
     }
 
     @Test

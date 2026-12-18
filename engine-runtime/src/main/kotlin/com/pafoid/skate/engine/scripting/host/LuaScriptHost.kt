@@ -433,6 +433,9 @@ internal object LuaContextWrapper {
         }
     }
 
+    /** Ragdoll, particle emitter, follow camera and mount rider tables. */
+    private val gameplayFacades = LuaGameplayFacades({ entity(it) }, { (it as? EntityTable)?.entity })
+
     private fun entity(e: ScriptEntity): LuaTable = EntityTable(e).apply {
         set("id", LuaValue.valueOf(e.id))
         set("transform", LuaTable().apply {
@@ -460,7 +463,7 @@ internal object LuaContextWrapper {
         is ScriptAnimator -> animator(comp)
         is ScriptUiText -> uiText(comp)
         is ScriptUiElement -> uiElement(comp)
-        else -> LuaValue.NIL
+        else -> gameplayFacades.wrap(comp) ?: LuaValue.NIL
     }
 
     /** `key`, `args` (a 1-based list of strings), `color` ({x, y, z, w}) and `visible` read and write the UI text. */

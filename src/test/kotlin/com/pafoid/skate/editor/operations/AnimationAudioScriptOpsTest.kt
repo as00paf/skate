@@ -89,7 +89,7 @@ class AnimationAudioScriptOpsTest {
     fun EverySlice7Operation_IsRegistered() {
         val ids = EditorOperations.all.map { it.id }.toSet()
         val mine = AnimationOps.all + AudioOps.all + PhysicsOps.all + ScriptOps.all
-        assertEquals(20, mine.size)
+        assertEquals(22, mine.size)
         assertTrue(mine.all { it.id in ids }, "missing: ${mine.map { it.id }.filterNot(ids::contains)}")
     }
 

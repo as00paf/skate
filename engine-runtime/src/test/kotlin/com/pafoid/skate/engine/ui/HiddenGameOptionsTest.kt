@@ -27,12 +27,12 @@ class HiddenGameOptionsTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    private fun menu() = PauseMenuSystem(setFrozen = {}, options = options, settings = { store }).also { it.init(Scene("Level")) }
+    private fun menu() = PauseMenuSystem(setFrozen = {}, options = options, settings = { store }).also { it.init(playingLevel()) }
 
-    private fun row(system: PauseMenuSystem, option: GameOption) = PauseMenu.find(system.menu, PauseMenu.OPTION_PREFIX + option.id)
+    private fun row(system: PauseMenuSystem, option: GameOption) = PauseMenu.find(system.menu!!, PauseMenu.OPTION_PREFIX + option.id)
 
     private fun panelHeight(system: PauseMenuSystem) =
-        PauseMenu.find(system.menu, PauseMenu.PANEL)!!.getComponent<UIElementComponent>()!!.height
+        PauseMenu.find(system.menu!!, PauseMenu.PANEL)!!.getComponent<UIElementComponent>()!!.height
 
     @Test
     fun shown_KeepsRegistrationOrder_WithoutTheHiddenIds() {

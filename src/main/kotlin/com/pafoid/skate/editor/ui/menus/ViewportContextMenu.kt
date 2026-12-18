@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.events.ViewportAction.CreatePrimitive
 import com.pafoid.skate.editor.events.ViewportAction.Delete
 import com.pafoid.skate.editor.events.ViewportAction.Duplicate
 import com.pafoid.skate.editor.events.ViewportAction.FocusSelected
+import com.pafoid.skate.editor.events.ViewportAction.FrameAll
 import com.pafoid.skate.editor.events.ViewportAction.PasteClipboard
 import com.pafoid.skate.editor.events.ViewportAction.ResetCamera
 import com.pafoid.skate.editor.events.ViewportAction.SpawnPrefab
@@ -122,6 +123,9 @@ class ViewportContextMenu(
 
         if (stringManager.tipped(ImGui.menuItem("${Icons.EYE} ${stringManager.getString("context.viewport.focus_selected")}", EditorShortcuts.FOCUS.display(), false, hasSelection), "context.viewport.focus_selected", EditorShortcuts.FOCUS)) {
             eventSystem.publish(FocusSelected)
+        }
+        if (stringManager.tipped(ImGui.menuItem("${Icons.EXPAND} ${stringManager.getString("context.viewport.frame_all")}", EditorShortcuts.FRAME_ALL.display(), false, scene != null), "context.viewport.frame_all", EditorShortcuts.FRAME_ALL)) {
+            eventSystem.publish(FrameAll)
         }
         if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.viewport.reset_camera")}", EditorShortcuts.CAMERA_RESET.display()), "context.viewport.reset_camera", EditorShortcuts.CAMERA_RESET)) {
             eventSystem.publish(ResetCamera)

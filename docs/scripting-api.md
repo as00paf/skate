@@ -251,6 +251,60 @@ function onUpdate(ctx, dt)
 end
 ```
 
+## Ragdolls, particles, follow camera and mounts (SCR-44)
+
+These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions with a dot: `ragdoll.goLimp()`).
+
+- **Ragdoll:** `getComponent<ScriptRagdoll>()` / `getComponent("Ragdoll")` on an entity with a Ragdoll.
+  - `goLimp()` lets physics drive the bones (`RAGDOLL`); `power()` goes limp with joint motors reaching for the
+    animation pose (`POWERED`, plain limp on a physics backend without motors); `recover()` gives the bones back to the
+    animation (`ANIMATED`). Each returns false when the ragdoll is already in that state.
+  - `recover()` stands the character up at the entity's own position, not where the bones fell: teleport its body
+    first (`getComponent<ScriptRigidBody>()?.teleport(...)`) to get up where it landed.
+  - `state`, `limp` and `bonesBuilt` (the bones are built on the first physics step of Play) read it.
+- **Particle emitter:** `getComponent<ScriptParticleEmitter>()` / `getComponent("ParticleEmitter")`.
+  - `burst(count)` spawns `count` particles at once on the next particle update, without starting or restarting
+    emission: a snow puff or sparks from an emitter set to Play On Start off and Emission Rate 0. It is capped by the
+    emitter's Max Particles.
+  - `play()` starts from the beginning (its own Burst Count, then its rate), `stop()` stops emitting and lets the live
+    particles finish, `clear()` removes them. `isPlaying`, `particleCount` and `emissionRate` (writable) read it.
+- **Follow camera:** `getComponent<ScriptFollowCamera>()` / `getComponent("FollowCamera")` on the camera.
+  - `shake(amount)` adds 0 to 1 of shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion); `trauma` is what is left.
+  - `target` is the entity it follows, looked up by name (give targets unique names). Setting it eases the camera over
+    to the new target. `distance` is the orbit distance.
+- **Mount rider:** `getComponent<ScriptMountRider>()` / `getComponent("MountRider")` on the rider.
+  - `mount()` gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is
+    dropped under the feet first); `dismount()` gets off and leaves the mount where it is. Both return false when there
+    is nothing to do (already riding, no mount in the scene, not riding).
+  - `mounted` changes after that update. `carried`, `mountObject` (the board or sled entity) and `distance` read it.
+
+```kotlin
+onCollisionEnter { ctx, hit ->
+    if (hit.impulse < 400f) return@onCollisionEnter
+    ctx.entity.getComponent<ScriptMountRider>()?.dismount()
+    ctx.entity.getComponent<ScriptRagdoll>()?.goLimp()
+    ctx.scene.find("SnowPuff")?.getComponent<ScriptParticleEmitter>()?.burst(40)
+    ctx.scene.find("Camera")?.getComponent<ScriptFollowCamera>()?.shake(0.5f)
+    ctx.state["crashedAt"] = ctx.time.elapsed
+}
+onUpdate { ctx, _ ->
+    val crashedAt = ctx.state["crashedAt"] as? Float ?: return@onUpdate
+    if (ctx.time.elapsed - crashedAt < 2f) return@onUpdate
+    ctx.entity.getComponent<ScriptRagdoll>()?.recover()
+    ctx.entity.getComponent<ScriptMountRider>()?.mount()
+    ctx.state.remove("crashedAt")
+}
+```
+
+```lua
+function onUpdate(ctx, dt)
+  if ctx.input.wasActionPressed("crash") then
+    ctx.entity.getComponent("Ragdoll").goLimp()
+    ctx.scene.find("Camera").getComponent("FollowCamera").shake(0.5)
+  end
+end
+```
+
 ## Menus, settings and saved state (SCR-40)
 
 A main menu sets the volume and language, starts or continues the game, and quits. Values the game must find again
@@ -432,7 +486,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn. |
-| `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody"); null when absent. |
+| `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody", "Ragdoll", "ParticleEmitter", "FollowCamera", "MountRider"); null when absent. |
 | `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
 | `getComponent` | `fun <T : Any> getComponent(type: KClass<T>): T?` | Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it. |
 | `hasComponent` | `fun hasComponent(type: KClass<*>): Boolean` | True when the entity has the given component. |
@@ -450,6 +504,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `emit` | `fun emit(name: String, payload: Any?): Unit` | Raises a custom event with an optional payload. |
 | `on` | `fun on(name: String, handler: (Any?) -> Unit): Unit` | Subscribes to a custom event; removed when the script is destroyed. |
 | `publishNoise` | `fun publishNoise(position: Vector3f, loudness: Float): Unit` | Makes a noise at a position that AIs hear within loudness (m) times their hearing range. |
+
+## `ScriptFollowCamera`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `distance` | `var distance: Float` | Orbit distance from the target (m); negative, NaN or infinite values are ignored. |
+| `shake` | `fun shake(amount: Float): Boolean` | Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a non-positive amount. |
+| `target` | `var target: ScriptEntity?` | Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target. |
+| `trauma` | `val trauma: Float` | Shake left to play, 0 to 1; decays over time. |
 
 ## `ScriptGame`
 
@@ -513,6 +576,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `color` | `var color: Vector4f` | Base color, RGBA in [0, 1]; reads a copy, assign to change it. |
 | `emissive` | `var emissive: Vector3f` | Emissive color, RGB (black = no glow); reads a copy, assign to change it. |
 
+## `ScriptMountRider`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `carried` | `val carried: Boolean` | True while the mount is recalled and carried in hand. |
+| `dismount` | `fun dismount(): Boolean` | Gets off at the next gameplay update, leaving the mount where it is; false when not riding. |
+| `distance` | `val distance: Float` | Distance to the mount (m) as of the last gameplay update; NaN without a mount. |
+| `mount` | `fun mount(): Boolean` | Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding or no mount. |
+| `mountObject` | `val mountObject: ScriptEntity?` | The mount (board, sled) in the scene, or null when the scene has none by that name. |
+| `mounted` | `val mounted: Boolean` | True while riding; mount() and dismount() show here after the next gameplay update. |
+
 ## `ScriptNavAgent`
 
 | Member | Signature | Description |
@@ -544,6 +618,18 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `isWalkable` | `fun isWalkable(position: Vector3f): Boolean` | True when the position stands on walkable floor. |
 | `nearestWalkable` | `fun nearestWalkable(position: Vector3f, maxDistance: Float): Vector3f?` | Walkable point nearest a position within maxDistance (default 2 m), or null. |
 
+## `ScriptParticleEmitter`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `burst` | `fun burst(count: Int): Boolean` | Spawns count particles at once on the next particle update, without (re)starting emission; false under 1. |
+| `clear` | `fun clear(): Unit` | Removes every live particle at once. |
+| `emissionRate` | `var emissionRate: Float` | Particles per second while playing; negative, NaN or infinite values are ignored. |
+| `isPlaying` | `val isPlaying: Boolean` | True while the emitter emits; live particles may outlast it. |
+| `particleCount` | `val particleCount: Int` | Particles alive now. |
+| `play` | `fun play(): Unit` | Starts emitting from the beginning (its burst, then its rate), clearing live particles. |
+| `stop` | `fun stop(): Unit` | Stops emitting; live particles finish their lives. |
+
 ## `ScriptPhysics`
 
 | Member | Signature | Description |
@@ -552,6 +638,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `overlapBox` | `fun overlapBox(center: Vector3f, halfExtents: Vector3f, yawDegrees: Float): List<ScriptEntity>` | Entities touching a box (center, halfExtents, yaw degrees), nearest first. |
 | `raycast` | `fun raycast(from: Vector3f, to: Vector3f): Float?` | Distance to the closest hit along from->to, or null. |
 | `raycastHit` | `fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit?` | Closest hit along from->to (entity, point, normal, distance), or null. |
+
+## `ScriptRagdoll`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `bonesBuilt` | `val bonesBuilt: Boolean` | True once the physics system built the bones (first physics step of Play). |
+| `goLimp` | `fun goLimp(): Boolean` | Goes limp (RAGDOLL): the bones fall with their current motion; false when already limp. |
+| `limp` | `val limp: Boolean` | True in RAGDOLL and POWERED. |
+| `power` | `fun power(): Boolean` | Goes limp with motors (POWERED) reaching for the animation pose; false when already powered. |
+| `recover` | `fun recover(): Boolean` | Back to ANIMATED at the entity's own position (teleport its body first); false when already animated. |
+| `state` | `val state: String` | ANIMATED (animation drives the bones), RAGDOLL (limp) or POWERED (limp, motors pull toward the animation pose). |
 
 ## `ScriptRandom`
 

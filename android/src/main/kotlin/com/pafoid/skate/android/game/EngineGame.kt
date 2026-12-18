@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.render.rhi.gles.GlesDevice
 import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.PauseSource
 
 /**
  * The exported game: the engine runtime on the host's GL ES context, playing the pack's default scene, as the
@@ -56,6 +57,8 @@ class EngineGame(
 
     private fun play(host: AndroidPlatformHost, files: PlayerFiles, pack: PackSource) {
         val engine = Engine()
+        // The UI keeps clear of the cutout and system bars, and scales physical-size canvases by the density
+        host.display = engine.uiDisplay
         // Not a lambda over this game: a static that keeps the engine's logger must not reach onFrame
         engine.logger.consoleSink = ::logToLogcat
         val session = Session(engine)
@@ -179,6 +182,8 @@ class EngineGame(
 
         // The swap paces frames (EGL swap interval 1)
         override fun frameDone() = Unit
+
+        override fun pauseRequested(source: PauseSource) = engine.requestPause(source)
 
         override var pauseMenuOpen: Boolean
             get() = engine.systemManager.getSystem<PauseMenuSystem>()?.isOpen == true

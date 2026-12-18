@@ -1,6 +1,6 @@
 id: AST-95
 title: Export writes .meta files beside non-asset files (docs/*.md, game.settings.json)
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: 

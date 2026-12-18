@@ -111,7 +111,7 @@ completes later.
 | `entity_create` | edit | Creates an empty object (with a Transform) in a scene | `scene`* (string): Scene name<br>`name` (string): Object name; default GameObject<br>`parent` (string): Parent object path; default the scene root<br>`position` (string): x,y,z |
 | `entity_createLight` | edit | Creates a light object in a scene | `scene`* (string): Scene name<br>`type`* (string): DIRECTIONAL, POINT, SPOT<br>`name` (string): Object name; default <Type> Light |
 | `entity_createPrimitive` | edit | Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default) | `scene`* (string): Scene name<br>`type`* (string): PLANE, CUBE, CYLINDER, SPHERE<br>`name` (string): Object name; default the type<br>`halfExtents` (string): x,y,z: the Transform's scale, mesh and collider follow it; default 0.5,0.5,0.5<br>`body` (string): Rigid body type: STATIC\|DYNAMIC\|KINEMATIC\|NONE (collider only); default STATIC |
-| `entity_createUi` | edit | Creates a UI element (and a canvas when the scene has none) | `scene`* (string): Scene name<br>`kind`* (string): CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER<br>`parent` (string): Parent UI object path |
+| `entity_createUi` | edit | Creates a UI element (and a canvas when the scene has none) | `scene`* (string): Scene name<br>`kind`* (string): CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER, PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN<br>`parent` (string): Parent UI object path |
 | `entity_delete` | edit | Deletes an object and its children | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child |
 | `entity_duplicate` | edit | Duplicates an object next to the original | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child |
 | `entity_get` | query | One entity with all its components, as saved in the scene file | `scene`* (string): Scene name<br>`path`* (string): Entity path, Parent/Child |
@@ -188,7 +188,9 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
+| `physics_applyVehiclePreset` | edit | Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials and anti-roll bars, and the body's mass, as one undo step | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`preset`* (string): CAR\|KART\|SLED<br>`mass` (number): Rigid Body mass in kg (default: the preset's)<br>`keepMass` (boolean): Leave the Rigid Body mass as it is |
 | `physics_editJoint` | edit | A joint's type, connected body, anchors, axes and limits, as one undo step | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`joint` (string): The joint's component name, when the entity has several (default: the first)<br>`fields`* (object): Field values to change, as entity.get shows them; other fields keep their value |
+| `physics_fitWheels` | edit | Lays out a vehicle's wheels on its chassis collider: axles of two (front first), at the chassis bottom, inset one wheel width from its sides; radii and every other wheel setting are kept. One undo step | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`wheelbaseFraction` (number): Front to rear axle distance over the chassis length, 0 to 1 (default 0.65) |
 
 ### postprocess
 
@@ -221,6 +223,7 @@ completes later.
 | `project_setAndroidSettings` | edit | Android export: package id, keystore and key alias (passwords are never saved) | `settings`* (object): The whole android block, as in the .skateproject file |
 | `project_setCollisionLayers` | edit | Collision layer names and which layers collide | `table`* (object): The whole table, as in the .skateproject file |
 | `project_setDefaultScene` | edit | Scene the game starts with | `scene`* (string): Scene file path, as listed in the project |
+| `project_setDisplayAspect` | edit | How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars | `mode`* (string): ADAPTIVE\|FIXED<br>`aspect` (string): FIXED ratio as 16:9, 21:9, 4:3 or a decimal (default: the current one, 16:9)<br>`barColor` (string): Colour of the bars as #RRGGBB (default: the current one, #000000) |
 | `project_setGameLanguage` | edit | Language the game's UI starts in (game.settings.json) | `locale`* (string): Locale code, e.g. en or fr |
 | `project_setGraphicsBackend` | edit | Rendering backend of the exported game | `backend`* (string): OPENGL\|VULKAN |
 | `project_setGraphicsQuality` | edit | Overall graphics quality preset | `quality`* (string): LOW\|MEDIUM\|HIGH\|ULTRA |
@@ -228,7 +231,7 @@ completes later.
 | `project_setLanguages` | edit | Languages the exported game offers (supportedLanguages) and the one it starts in | `languages`* (string): Comma-separated locale codes, e.g. en,fr<br>`startup` (string): Start language, one of 'languages'; default: the current one when still offered, else the first |
 | `project_setLod` | edit | Terrain and water LOD overrides; a missing value follows the graphics quality | `errorScale` (number): LOD error scale<br>`bias` (integer): LOD bias |
 | `project_setMsaaSamples` | edit | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) | `samples`* (integer): Sample count |
-| `project_setNetConfig` | edit | Multiplayer settings: tick rate, snapshots, interpolation, players | `config`* (object): The whole network block, as in the .skateproject file |
+| `project_setNetConfig` | edit | Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions | `config`* (object): The whole network block, as in the .skateproject file |
 | `project_setPauseMenuEntryShown` | edit | Shows or hides a built-in pause menu row (game.settings.json) | `entry`* (string): Restart\|SaveLoad\|Language\|Volume<br>`shown`* (boolean): false hides the row |
 | `project_setPhysicsBackend` | edit | Physics engine of the project | `backend`* (string): BULLET\|SIMPLE\|JOLT |
 | `project_setPhysicsRate` | edit | Fixed physics steps per second | `stepsPerSecond`* (integer): One of 30, 50, 60, 90, 120, 144, 240 |

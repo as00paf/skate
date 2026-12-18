@@ -245,6 +245,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | INP-12, EDT-119 | Input action picker on action reference fields | **Showcase** `[Camera] Cycle` (`actionId`; C cycles the cameras in Play) |
 | INP-10 | Input contexts, scripts read actions | **Showcase** `InputLabel` script (`wasActionPressed`) |
 | GUI-07, GUI-12, GUI-14, GUI-15, GUI-17, GUI-20 | Widgets, pause menu, window/runtime settings, frame-rate option | **Showcase** UI widget panel; Esc menu in Play and in the exported game |
+| GUI-44 | The pause menu, inventory and container screens are scene content (UI > Pause Menu / Inventory Screen / Container Screen); a scene without them has none | **Showcase** top-level `[UI] PauseMenu`, `[UI] InventoryScreen`, `[UI] ContainerScreen` (Esc, B on the items player, F at the chest); every template scene has a `PauseMenu`, Skate's `MainScene` an `InventoryScreen` (`TemplateScreensTest`, `GameScreensTest`) |
 | GUI-13 | Map view | **Showcase** minimap and full map |
 | AST-34, AST-53 | OSM city generator, bundled MACBA tile with its ODbL attribution | **Showcase** `City` (TLG-42; solid in Play since PHY-49, TLG-43) |
 | AST-13..AST-29, AST-35, AST-37, AST-39, AST-49, AST-50 | Asset browser, typed folders, export settings, packing fixes | **Editor** / export |

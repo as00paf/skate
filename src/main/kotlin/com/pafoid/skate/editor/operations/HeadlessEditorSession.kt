@@ -5,6 +5,8 @@ import com.pafoid.skate.editor.capture.ProcessGamePlayer
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.engine.assets.Assets.Strings.GAME_STRINGS
+import com.pafoid.skate.engine.assets.defaults.EngineRoot
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EngineWiring
@@ -53,6 +55,7 @@ fun emptyHeadlessEditorSession(
 ): EditorSession {
     val engine = Engine(referenceOnlyAssets = true)
     console?.let { engine.logger.consoleSink = it }
+    loadGameStrings(engine)
     val projects = ProjectManager(engine)
     val undoRedo = UndoRedoManager(engine.eventSystem, engine.logger)
     // Before a project opens, so opening applies the project's bindings and loads its actions into it.
@@ -63,6 +66,16 @@ fun emptyHeadlessEditorSession(
         attachCodeModule(it)
     }
 }
+
+/** The engine's game string tables (HUD, showcase, binding names), from [EngineRoot], not the working directory. */
+internal fun gameStringsDir(): File = File(EngineRoot.dir, GAME_STRINGS)
+
+/**
+ * Loads the engine's game text into [engine]'s game strings, as the editor does for its viewport, so runtime UI shows
+ * text, not raw keys, from any working directory (an installed `skate`, a project folder; CLI-31). Opening a project
+ * then layers its own `Assets/strings.properties` over them.
+ */
+internal fun loadGameStrings(engine: Engine): Boolean = engine.gameStrings.addStrings(gameStringsDir().path)
 
 /** One compiler per process: its warm-up (seconds) and classpath fingerprint are paid once by a long-lived MCP server. */
 internal val sharedCodeCompiler: ProjectCodeCompiler by lazy { ProjectCodeCompiler() }
