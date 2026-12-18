@@ -1,0 +1,108 @@
+package com.pafoid.skate.engine.scripting.api
+
+/**
+ * Facade of an entity's ragdoll (name "Ragdoll"): crash a character, then stand it back up. Its bones are built on the
+ * first physics step of Play; switching before that applies once they exist.
+ */
+interface ScriptRagdoll {
+    /**
+     * `ANIMATED` (animation drives the bones), `RAGDOLL` (limp: physics drives them) or `POWERED` (limp, with joint
+     * motors pulling toward the animation pose; plain limp on a physics backend without motors).
+     */
+    val state: String
+
+    /** True in `RAGDOLL` and `POWERED`. */
+    val limp: Boolean
+
+    /** True once the physics system built the bones (first physics step of Play). */
+    val bonesBuilt: Boolean
+
+    /** Goes limp (`RAGDOLL`): the bones fall with their current motion. False when already limp. */
+    fun goLimp(): Boolean
+
+    /**
+     * Goes limp with motors (`POWERED`): the body keeps reaching for its animation pose. False when already powered.
+     */
+    fun power(): Boolean
+
+    /**
+     * Back to `ANIMATED`: the animation drives the bones again, at the entity's own position (teleport its body first
+     * to stand up where it fell). False when already animated.
+     */
+    fun recover(): Boolean
+}
+
+/**
+ * Facade of a particle emitter (name "ParticleEmitter"). Particles are simulated only while the scene runs (Play, an
+ * exported game); they live in world space.
+ */
+interface ScriptParticleEmitter {
+    /** True while the emitter emits (its burst and its rate); live particles may outlast it. */
+    val isPlaying: Boolean
+
+    /** Particles alive now. */
+    val particleCount: Int
+
+    /** Particles emitted per second while playing; negative, NaN or infinite values are ignored. */
+    var emissionRate: Float
+
+    /** Starts emitting from the beginning (its own burst, then its rate), clearing live particles. */
+    fun play()
+
+    /** Stops emitting; live particles finish their lives. */
+    fun stop()
+
+    /** Removes every live particle at once. */
+    fun clear()
+
+    /**
+     * Spawns [count] particles at once on the next particle update (a snow puff, sparks), without starting or
+     * restarting emission. Capped by the emitter's max particles. False for a count under 1.
+     */
+    fun burst(count: Int): Boolean
+}
+
+/** Facade of a follow camera (name "FollowCamera"): the third-person camera orbiting a target. */
+interface ScriptFollowCamera {
+    /**
+     * The entity it follows (looked up by name, so give it a unique name); null when none is found. Setting it eases
+     * the camera over to the new target; setting null keeps the camera where it is.
+     */
+    var target: ScriptEntity?
+
+    /** Orbit distance from the target (m); negative, NaN or infinite values are ignored. */
+    var distance: Float
+
+    /** Shake left to play, 0 (none) to 1; it decays over time. */
+    val trauma: Float
+
+    /**
+     * Adds [amount] (0 to 1) of shake trauma: 0.2 a bump, 0.5 a crash, 1 an explosion. Trauma is capped at 1. False
+     * for a NaN, infinite or non-positive amount.
+     */
+    fun shake(amount: Float): Boolean
+}
+
+/** Facade of a mount rider (name "MountRider"): a character that gets on and off a mount (a board, a sled). */
+interface ScriptMountRider {
+    /** True while riding. A [mount] or [dismount] shows here after the next gameplay update. */
+    val mounted: Boolean
+
+    /** True while the mount is recalled and carried in hand. */
+    val carried: Boolean
+
+    /** The mount (the board, the sled) in the scene; null when the scene has none by that name. */
+    val mountObject: ScriptEntity?
+
+    /** Distance to the mount (m) as of the last gameplay update; NaN without a mount. */
+    val distance: Float
+
+    /**
+     * Gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is dropped
+     * under the feet first). False when already riding or the scene has no mount.
+     */
+    fun mount(): Boolean
+
+    /** Gets off at the next gameplay update; the mount is left where it is. False when not riding. */
+    fun dismount(): Boolean
+}

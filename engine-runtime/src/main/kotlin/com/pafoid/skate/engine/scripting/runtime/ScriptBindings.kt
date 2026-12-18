@@ -8,8 +8,12 @@ import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentComponent
+import com.pafoid.skate.engine.ecs.components.ParticleEmitter
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScatterItem
@@ -33,14 +37,18 @@ import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
+import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptGame
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptMaterial
+import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
+import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
@@ -170,6 +178,24 @@ object ScriptFacades {
 
         register(ScriptAnimator::class) { go -> go.getComponent<Animator>()?.let { AnimatorFacade(it) } }
         registerName("Animator", ScriptAnimator::class)
+
+        register(ScriptRagdoll::class) { go -> go.getComponent<RagdollComponent>()?.let { RagdollFacade(it) } }
+        registerName("Ragdoll", ScriptRagdoll::class)
+
+        register(ScriptParticleEmitter::class) { go ->
+            go.getComponent<ParticleEmitter>()?.let { ParticleEmitterFacade(it) }
+        }
+        registerName("ParticleEmitter", ScriptParticleEmitter::class)
+
+        registerWithEnv(ScriptFollowCamera::class) { go, env ->
+            go.getComponent<FollowCameraComponent>()?.let { FollowCameraFacade(it, go, env) }
+        }
+        registerName("FollowCamera", ScriptFollowCamera::class)
+
+        registerWithEnv(ScriptMountRider::class) { go, env ->
+            go.getComponent<MountRiderComponent>()?.let { MountRiderFacade(it, go, env) }
+        }
+        registerName("MountRider", ScriptMountRider::class)
     }
 
     fun <T : Any> register(type: KClass<T>, factory: (GameObject) -> T?) {
