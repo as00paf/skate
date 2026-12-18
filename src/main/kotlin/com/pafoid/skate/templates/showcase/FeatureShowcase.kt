@@ -235,6 +235,8 @@ object FeatureShowcase {
     private const val COOP_Z = -19.5f
     private const val RATIOS_X = 22f
     private const val RATIOS_Z = -19.5f
+    private const val ONLINE_X = 7.5f
+    private const val ONLINE_Z = -19.5f
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -266,6 +268,11 @@ object FeatureShowcase {
         Area(
             "ratios", "Ratios", Vector3f(RATIOS_X, 0f, RATIOS_Z), Vector3f(3f, 0f, 2f),
             Vector4f(0.3f, 0.38f, 0.42f, 1f),
+        ),
+        // In the same strip, between Materials (z >= -17) and Terrain (z <= -22), from Co-op's east edge to Items.
+        Area(
+            "online", "Online", Vector3f(ONLINE_X, 0f, ONLINE_Z), Vector3f(6f, 0f, 2f),
+            Vector4f(0.28f, 0.34f, 0.48f, 1f),
         ),
     )
 
@@ -990,6 +997,56 @@ object FeatureShowcase {
     val RATIOS_BOARD_AT = Vector3f(0f, 1.2f, -1.2f)
     val RATIOS_CAMERA_AT = Vector3f(0f, 1.2f, 1.8f)
 
+    /**
+     * Online play: [ONLINE_SCRIPT] on [ONLINE_STATION] races [ONLINE_RACERS] down two lanes. The host
+     * shares the phase and the countdown (`ctx.net.shared`), moves each racer from its player's input
+     * (`ctx.net.input(id)`, the project's net actions: [ONLINE_RUN_ACTION]) and sets the replicated `Racer` fields
+     * ([ONLINE_RACER_TYPE], registered by `Code/OnlineRacer.lua`); every game submits its own player's time to
+     * [ONLINE_BOARD] (`ctx.leaderboards`), which is the local board offline or without the online service. Alone,
+     * lane 2 is a pacer. The legend's Online button opens [ONLINE_CANVAS] (Host, Join, Leave, Start race, the board).
+     */
+    const val ONLINE_SCRIPT = "ShowcaseOnline.kts"
+    const val ONLINE_RACER_SCRIPT = "OnlineRacer.lua"
+    const val ONLINE_STATION = "[Online] Station"
+    val ONLINE_RACERS = listOf("[Online] Racer 1 (host)", "[Online] Racer 2 (player 2 or pacer)")
+    const val ONLINE_RACER_TYPE = "Racer"
+    const val ONLINE_SIGN = "[Online] Sign: open Online in the area list (Host, Join, Start race)"
+    const val ONLINE_START_ACTION = "showcase.online.start"
+    const val ONLINE_RUN_ACTION = "showcase.online.run"
+    const val ONLINE_BOARD = "showcase.online.race"
+
+    /**
+     * Half the lane length in metres: the start line is at the area's local x = -[ONLINE_TRACK_HALF], the finish at
+     * +[ONLINE_TRACK_HALF]. 8 m stays clear of the area list and the widget panel in the area's camera view.
+     */
+    const val ONLINE_TRACK_HALF = 4f
+    val ONLINE_LANE_Z = listOf(-0.8f, 0.8f)
+    const val ONLINE_RACER_HALF = 0.3f
+    const val ONLINE_CANVAS = "[Online] Panel canvas"
+    const val ONLINE_PANEL = "OnlinePanel"
+    const val ONLINE_HOST = "OnlineHost"
+    const val ONLINE_JOIN = "OnlineJoin"
+    const val ONLINE_LEAVE = "OnlineLeave"
+    const val ONLINE_START = "OnlineStart"
+    const val ONLINE_CLOSE = "OnlineClose"
+    const val ONLINE_ADDRESS = "OnlineAddress"
+    const val ONLINE_STATUS = "OnlineStatus"
+    const val ONLINE_PHASE = "OnlinePhase"
+    const val ONLINE_BOARD_TITLE = "OnlineBoardTitle"
+    val ONLINE_ROWS = (1..5).map { "OnlineRow$it" }
+
+    /** Top centre, between the area list (right edge 580) and the toolbar's Screen ratios button (left edge 1370). */
+    const val ONLINE_PANEL_WIDTH = 720f
+    const val ONLINE_PANEL_HEIGHT = 400f
+
+    /** The panel's game strings, `showcase.online.<suffix>`. */
+    val ONLINE_STRING_SUFFIXES = listOf(
+        "title", "address", "host", "join", "leave", "start", "close",
+        "status.offline", "status.hosting", "status.joining", "status.connected", "status.failed",
+        "phase.lobby", "phase.countdown", "phase.race", "phase.done",
+        "board.local", "board.online", "row", "row.empty",
+    )
+
     /** Game UI that [HUD_SCRIPT] drives from the `swim.breath` and `interaction.focus` gameplay events. */
     const val HUD_SCRIPT = "ShowcaseHud.kts"
     const val HUD_CONTROLLER = "[UI] HudController"
@@ -1021,6 +1078,8 @@ object FeatureShowcase {
     private const val KEY_J = 74
     private const val KEY_K = 75
     private const val KEY_L = 76
+    private const val KEY_O = 79
+    private const val KEY_U = 85
 
     fun inputActions(): ProjectActionSet = ProjectActionSet(
         actions = listOf(
@@ -1049,6 +1108,15 @@ object FeatureShowcase {
                 id = COOP_Y_ACTION, name = "Co-op move Y", category = "Showcase", kind = ActionKind.AXIS,
                 defaults = listOf(ActionBinding.GamepadAxis(GAMEPAD_LEFT_Y, -1f)),
             ),
+            // The Online station: the host starts the race, each player holds Run (sent to the host as a net action).
+            ProjectAction(
+                id = ONLINE_START_ACTION, name = "Online: start race", category = "Showcase",
+                defaults = listOf(ActionBinding.Key(KEY_O)),
+            ),
+            ProjectAction(
+                id = ONLINE_RUN_ACTION, name = "Online: run", category = "Showcase",
+                defaults = listOf(ActionBinding.Key(KEY_U)),
+            ),
         ),
     )
 
@@ -1056,7 +1124,7 @@ object FeatureShowcase {
         val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
         listOf(
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
-            RATIOS_SCRIPT,
+            RATIOS_SCRIPT, ONLINE_SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1064,10 +1132,13 @@ object FeatureShowcase {
         }
     }
 
-    /** The project's `Code/` files: game code ([CODE_MODULE_FILES]) and a Lua project script ([COINS_SCRIPT]). */
+    /**
+     * The project's `Code/` files: game code ([CODE_MODULE_FILES]) and the Lua project scripts [COINS_SCRIPT] and
+     * [ONLINE_RACER_SCRIPT].
+     */
     val CODE_MODULE_FILES = listOf("Spinner.kt", "ShowcaseGame.kt")
     const val COINS_SCRIPT = "Coins.lua"
-    val CODE_FILES = CODE_MODULE_FILES + COINS_SCRIPT
+    val CODE_FILES = CODE_MODULE_FILES + COINS_SCRIPT + ONLINE_RACER_SCRIPT
 
     /** The component `Code/Spinner.kt` declares; the scene saves it by this name before the code is compiled. */
     const val SPINNER_TYPE = "showcase.Spinner"
@@ -1133,16 +1204,17 @@ object FeatureShowcase {
     /** They live in the bundled game and editor string tables. */
     val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.coop", "showcase.font", "showcase.city.attribution") +
         listOf("toggle", "panel", "hint1", "hint2", "hint3", "tl", "tr", "bl", "br").map { "showcase.ratios.$it" } +
+        ONLINE_STRING_SUFFIXES.map { "showcase.online.$it" } +
         AREAS.map { "showcase.area.${it.key}" } +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
 
-    /** 24 rows (overview + 23 areas) stay above the minimap at 1080p: 210 + 24 x 25 = 810 <= 1080 - 20 - 240. */
-    const val LEGEND_ROW = 25f
+    /** 25 rows (overview + 24 areas) stay above the minimap at 1080p: 210 + 25 x 24 = 810 <= 1080 - 20 - 240. */
+    const val LEGEND_ROW = 24f
     /** Fits a [LEGEND_ROW] - 6 high button. */
-    const val LEGEND_FONT = 19f
+    const val LEGEND_FONT = 18f
     private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
     private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, 0f)
 
@@ -1199,6 +1271,7 @@ object FeatureShowcase {
             prefabLibrary(); netcode(); animation(); fog()
             nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); swimArea(); aiArea(); coopArea(); ui()
             ratiosArea(); ratiosUi()
+            onlineArea(); onlineUi()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1956,6 +2029,80 @@ object FeatureShowcase {
                     }
                 })
             add(panelCanvas)
+        }
+
+        /** Two lanes with a start and a finish line, a racer on each; [onlineUi] adds the panel. */
+        private fun onlineArea() {
+            val station = add(node(ONLINE_STATION, at("online", 0f, 0f, 0f)))
+            if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + ONLINE_SCRIPT))
+            val half = ONLINE_TRACK_HALF
+            val laneColor = Vector4f(0.2f, 0.22f, 0.28f, 1f)
+            val racerColors = listOf(Vector4f(0.95f, 0.55f, 0.15f, 1f), Vector4f(0.3f, 0.8f, 0.85f, 1f))
+            ONLINE_LANE_Z.forEachIndexed { lane, z ->
+                add(mesh("[Online] Lane ${lane + 1}", EngineDefaults.Models.CUBE, at("online", 0f, 0.02f, z),
+                    Vector3f(half + 0.4f, 0.01f, 0.55f), Material(baseColor = laneColor), castShadow = false))
+                // Server authority: the host moves it, every client sees the host's Transform and Racer fields.
+                add(mesh(ONLINE_RACERS[lane], EngineDefaults.Models.CUBE,
+                    at("online", -half, ONLINE_RACER_HALF + 0.03f, z), Vector3f(ONLINE_RACER_HALF),
+                    Material(baseColor = racerColors[lane]))
+                    .addComponent(NetworkIdentity())
+                    .addComponent(ScriptDataComponent(ONLINE_RACER_TYPE,
+                        mapOf("lane" to (lane + 1).toDouble(), "progress" to 0.0, "finishMs" to 0.0))))
+            }
+            listOf("Start line" to -half, "Finish line" to half).forEach { (line, x) ->
+                add(mesh("[Online] $line", EngineDefaults.Models.CUBE, at("online", x, 0.035f, 0f),
+                    Vector3f(0.06f, 0.01f, 1.4f), Material(baseColor = Vector4f(0.95f, 0.95f, 0.95f, 1f)),
+                    castShadow = false))
+            }
+            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
+            add(mesh("[Online] Sign post", EngineDefaults.Models.CUBE, at("online", half + 0.6f, 0.6f, -1.6f),
+                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
+            add(mesh(ONLINE_SIGN, EngineDefaults.Models.CUBE, at("online", half + 0.6f, 1.35f, -1.6f),
+                Vector3f(0.5f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+        }
+
+        /**
+         * Hidden until the legend's Online button: status, address field, Host / Join / Leave, Start race, the race
+         * phase and the best times. An Expand canvas, so the panel stays whole on every screen ratio.
+         */
+        private fun onlineUi() {
+            val canvas = GameObject(ONLINE_CANVAS)
+                .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
+                    screenMatch = UiScreenMatch.EXPAND
+                })
+            val w = ONLINE_PANEL_WIDTH
+            val textColor = Vector4f(0.85f, 0.9f, 1f, 1f)
+            fun text(
+                name: String, key: String, x: Float, y: Float, width: Float, size: Float, color: Vector4f = textColor,
+            ) =
+                uiNode(name, 0f, 0f, x, y, width, size + 8f)
+                    .addComponent(UITextComponent(key, color = color, fontSize = size))
+            fun button(name: String, key: String, x: Float, y: Float, width: Float) =
+                uiNode(name, 0f, 0f, x, y, width, 56f).addComponent(UIButtonComponent(key, fontSize = 24f))
+            // Top centre, under the header: the area's camera shows the lanes below it. It covers the how-to-play
+            // panel, which hides after 12 s.
+            canvas.addChild(uiNode(ONLINE_PANEL, 0.5f, 0f, 0f, 140f, w, ONLINE_PANEL_HEIGHT)
+                .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
+                    addChild(text("OnlineTitle", "showcase.online.title", 20f, 12f, 400f, 34f, Vector4f(1f)))
+                    addChild(button(ONLINE_CLOSE, "showcase.online.close", w - 140f, 12f, 120f))
+                    addChild(text(ONLINE_STATUS, "showcase.online.status.offline", 20f, 62f, w - 40f, 22f)
+                        .apply { getComponent<UITextComponent>()!!.args = listOf("1") })
+                    addChild(uiNode(ONLINE_ADDRESS, 0f, 0f, 20f, 104f, 290f, 56f)
+                        .addComponent(UITextInputComponent(placeholderKey = "showcase.online.address", maxLength = 46,
+                            fontSize = 22f)))
+                    addChild(button(ONLINE_HOST, "showcase.online.host", 330f, 104f, 120f))
+                    addChild(button(ONLINE_JOIN, "showcase.online.join", 460f, 104f, 120f))
+                    addChild(button(ONLINE_LEAVE, "showcase.online.leave", 590f, 104f, 110f))
+                    addChild(button(ONLINE_START, "showcase.online.start", 20f, 176f, 220f))
+                    addChild(text(ONLINE_PHASE, "showcase.online.phase.lobby", 260f, 186f, w - 280f, 26f,
+                        Vector4f(1f, 0.85f, 0.35f, 1f)))
+                    addChild(text(ONLINE_BOARD_TITLE, "showcase.online.board.local", 20f, 240f, w - 40f, 26f,
+                        Vector4f(1f)))
+                    ONLINE_ROWS.forEachIndexed { i, row ->
+                        addChild(text(row, "showcase.online.row.empty", 40f, 276f + i * 24f, w - 60f, 18f))
+                    }
+                })
+            add(canvas)
         }
 
         private fun aiArea() {

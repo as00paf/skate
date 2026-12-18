@@ -1,0 +1,46 @@
+{
+  "name": "Showcase Online: offline, showcase.online.start runs the countdown, holding showcase.online.run wins lane 1 while the lane 2 pacer is still running, no error",
+  "scene": "FeatureShowcase",
+  "frames": 330,
+  "input": [
+    {
+      "frame": 5,
+      "action": "showcase.online.start",
+      "tap": true
+    },
+    {
+      "frame": 10,
+      "action": "showcase.online.run",
+      "value": 1
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Online] Racer 1 (host)": {
+        "min": [
+          11.4,
+          0.2,
+          -20.5
+        ],
+        "max": [
+          11.6,
+          0.5,
+          -20.1
+        ]
+      },
+      "[Online] Racer 2 (player 2 or pacer)": {
+        "min": [
+          8.8,
+          0.2,
+          -18.9
+        ],
+        "max": [
+          10.4,
+          0.5,
+          -18.5
+        ]
+      }
+    }
+  }
+}

@@ -113,11 +113,15 @@ object AiKitManifest {
         AiSkill("skate-audio", areas = listOf("audio"), ops = listOf("asset.setSoundImport"), components = listOf(ComponentCategory.AUDIO)),
         AiSkill(
             "skate-ship",
-            areas = listOf("online"),
             ops = listOf(
                 "project.export", "project.pack", "project.installAndroid", "project.setAndroidSettings", "project.setIcon",
-                "project.setSplash", "project.setSteamSettings", "project.setNetConfig", "project.setOnlineSettings",
+                "project.setSplash", "project.setSteamSettings",
             ),
+        ),
+        AiSkill(
+            "skate-online",
+            areas = listOf("online"),
+            ops = listOf("project.setNetConfig", "project.setOnlineSettings", "scene.run"),
             components = listOf(ComponentCategory.NETWORK),
         ),
         AiSkill(
@@ -133,7 +137,9 @@ object AiKitManifest {
         AiAgent(
             "skate-gameplay-programmer",
             "Game rules and behaviour in scripts: player and vehicle control, game modes, scoring, timers, AI opponents, saves, input actions. Delegate gameplay code to it.",
-            listOf("skate-scripting", "skate-scenes", "skate-physics", "skate-project", "skate-testing"),
+            listOf(
+                "skate-scripting", "skate-scenes", "skate-physics", "skate-project", "skate-online", "skate-testing",
+            ),
             all,
         ),
         AiAgent(
@@ -163,7 +169,7 @@ object AiKitManifest {
         AiAgent(
             "skate-release-engineer",
             "Ships the game: exports for each target, Android APK and App Bundle, Steam settings, multiplayer server build, icons and splash. Delegate builds and releases to it.",
-            listOf("skate-ship", "skate-project", "skate-testing"),
+            listOf("skate-ship", "skate-online", "skate-project", "skate-testing"),
             listOf(AiCapability.READ, AiCapability.SHELL, AiCapability.MCP),
         ),
     )

@@ -56,6 +56,8 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
+import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
@@ -92,6 +94,7 @@ import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
+import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysics3D
@@ -458,6 +461,28 @@ open class FeatureShowcaseSmokeTest {
         obj(FeatureShowcase.COOP_SIGN)
         val script = obj(FeatureShowcase.COOP_STATION).getComponent<ScriptComponent>()!!
         assertEquals(FeatureShowcase.COOP_SCRIPT, File(script.path).name, script.path)
+    }
+
+    /**
+     * The saved scene keeps both racers replicated with their Racer fields; with no Start press they wait on the start
+     * line and the panel stays hidden. The race runs in `areas/online` and FeatureShowcaseOnlineTest.
+     */
+    @Test
+    @Order(4)
+    fun Showcase_Online_RacersWaitOnTheStartLine_UntilARaceStarts() {
+        FeatureShowcase.ONLINE_RACERS.forEach { name ->
+            val racer = obj(name)
+            assertNotNull(racer.getComponent<NetworkIdentity>(), "$name replicates")
+            val data = racer.getComponent<ScriptDataComponent>()!!
+            assertEquals(FeatureShowcase.ONLINE_RACER_TYPE, ScriptDataTypes.nameOf(data.typeId), name)
+            assertEquals(0.0, (data.values["finishMs"] as Number).toDouble(), name)
+            assertEquals(start.getValue(name), racer.getComponent<Transform>()!!.pos(), "$name moved without a race")
+        }
+        obj(FeatureShowcase.ONLINE_SIGN)
+        val panel = obj(FeatureShowcase.ONLINE_CANVAS).getComponent<UICanvasComponent>()!!
+        assertTrue(!panel.visible, "the panel opened by itself")
+        val script = obj(FeatureShowcase.ONLINE_STATION).getComponent<ScriptComponent>()!!
+        assertEquals(FeatureShowcase.ONLINE_SCRIPT, File(script.path).name, script.path)
     }
 
     @Test

@@ -12,6 +12,7 @@ areas/lights.scenario.json
 areas/materials.scenario.json
 areas/nature.scenario.json
 areas/netcode.scenario.json
+areas/online.scenario.json
 areas/particles.scenario.json
 areas/physics.scenario.json
 areas/postfx.scenario.json
