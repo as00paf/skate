@@ -53,6 +53,8 @@ dependencies {
     // and talk to it with the engine's client. Tests only: OnlineServiceTestOnlyGuardTest keeps it off main.
     testImplementation("com.pafoid.skate.online:online")
     testImplementation(libs.ktor.server.netty)
+    // MainSources: the runtime tests that also scan the engine's sources
+    testImplementation(testFixtures(project(":guards")))
     // testFixtures: GpuTest, GlobalStateGuard (auto-registered through its META-INF/services entry and
     // junit-platform.properties) and the fakes and builders tests in several modules use
     testFixturesApi(libs.junit.jupiter)

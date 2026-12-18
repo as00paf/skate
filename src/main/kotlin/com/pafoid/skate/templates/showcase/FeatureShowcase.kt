@@ -181,6 +181,8 @@ import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UITextInputComponent
+import com.pafoid.skate.engine.ui.UiFactory
 import com.pafoid.skate.engine.ui.UiKind
 import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.utils.WORLD_UP
@@ -2160,9 +2162,11 @@ object FeatureShowcase {
 
             // Placed from the panel's bottom-right corner: each offset is the item's BOTTOM edge, so the rows stack
             // upwards: Slider -54..-24, Progress -104..-74, Button -200..-124, FormattedText -264..-220,
-            // FontSample -318..-278, List -444..-336.
-            canvas.addChild(uiNode(WIDGET_PANEL, 1f, 1f, -20f, -20f, 480f, 470f)
+            // FontSample -318..-278, List -444..-336, TextInput -506..-456.
+            canvas.addChild(uiNode(WIDGET_PANEL, 1f, 1f, -20f, -20f, 480f, 530f)
                 .addComponent(UIImageComponent(tint = Vector4f(0.1f, 0.2f, 0.4f, 0.8f))).apply {
+                    addChild(uiNode("TextInput", 1f, 1f, -40f, -456f, 400f, 50f)
+                        .addComponent(UITextInputComponent(placeholderKey = UiFactory.DEFAULT_TEXT_INPUT_KEY, fontSize = 28f)))
                     addChild(uiNode("List", 1f, 1f, -40f, -336f, 400f, 108f)
                         .addComponent(UIListComponent(List(3) { UiListItem("showcase.list.row", listOf("${it + 1}")) }, itemHeight = 36f)))
                     addChild(uiNode("FormattedText", 1f, 1f, -20f, -220f, 440f, 44f)

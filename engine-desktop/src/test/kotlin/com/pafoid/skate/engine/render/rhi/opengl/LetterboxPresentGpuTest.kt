@@ -30,10 +30,10 @@ import java.nio.ByteOrder
 import kotlin.math.abs
 
 /**
- * A FIXED 16:9 game in a 21:9 window: the back buffer is cleared to the bar colour over the whole
- * window, then the frame is blitted into [GameView.letterbox]'s rect, as `GameMain.presentFrame(window, view, bars)`
- * does. The back buffer starts magenta, so only the bar clear decides the bars, and the frame (left half blue, right
- * half green) shows the blit lands in the rect, the right way round. Writes `build/ren122/present.png`.
+ * A FIXED 16:9 game in a 21:9 window: the back buffer is cleared to the bar colour over the whole window, then the
+ * frame is blitted into [GameView.letterbox]'s rect, by the game's own present ([GameView.presentLetterboxed], which
+ * `GameMain` calls). The back buffer starts magenta, so only the bar clear decides the bars, and the frame (left half
+ * blue, right half green) shows the blit lands in the rect, the right way round. Writes `build/ren122/present.png`.
  */
 @GpuTest
 class LetterboxPresentGpuTest {
@@ -69,10 +69,8 @@ class LetterboxPresentGpuTest {
             commands.beginPass(null, clear = ClearValues(color = MAGENTA), viewport = window)
             commands.endPass()
 
-            // The present: bars over the window, then the frame in the view
-            commands.beginPass(null, clear = ClearValues(color = BAR), viewport = window)
-            commands.endPass()
-            commands.blit(frame, null, dstRect = view, filter = Filter.LINEAR)
+            // The game's present (GameMain): bars over the window, then the frame in the view
+            GameView.presentLetterboxed(commands, frame, window, view, ClearValues(color = BAR))
 
             val pixels = readBackBuffer(device, window)
             png(pixels, window)

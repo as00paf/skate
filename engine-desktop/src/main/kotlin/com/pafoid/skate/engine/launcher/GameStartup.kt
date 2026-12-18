@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.settings.GraphicsSettings
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
+import com.pafoid.skate.engine.ui.FullscreenOption
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.GameSettingsStore
 
@@ -26,6 +27,22 @@ object GameStartup {
         val option = FrameRateOption.option(limiter, Project.normalizedTargetFps(project.targetFps))
         option.apply(FrameRateOption.saved(settings.settings))
         options.register(option)
+    }
+
+    /**
+     * Registers the pause menu's Display row ([FullscreenOption]) driving [switch]; not when the automation forces a
+     * window (a size or a hidden window), where fullscreen cannot apply. True when it registered the row. The window
+     * already starts in the saved state, so nothing is applied here.
+     */
+    fun installFullscreen(
+        options: GameOptions,
+        project: Project,
+        switch: GameFullscreen,
+        automation: GameAutomationConfig?,
+    ): Boolean {
+        if (automation?.forcesWindow == true) return false
+        options.register(FullscreenOption.option(project.fullscreen, { switch.enabled }, switch::set))
+        return true
     }
 
     /** The engine shuts them down when the window closes. */

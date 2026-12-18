@@ -400,6 +400,18 @@ interface ScriptUiElement {
     fun focus()
 }
 
+/** Facade of a UI text input (name "UiTextInput"): what the player typed into it. */
+interface ScriptUiTextInput {
+    /** The typed text; a script may set it (a default name), clipped to [maxLength] characters. */
+    var text: String
+
+    /** Most characters the field takes. */
+    val maxLength: Int
+
+    /** True while the field's on-screen keyboard is open. */
+    val keyboardOpen: Boolean
+}
+
 interface ScriptInput : ScriptLocalPlayers {
     fun isKeyDown(key: Int): Boolean
     fun isKeyPressed(key: Int): Boolean
@@ -588,6 +600,17 @@ object ScriptUiEvents {
     const val CLICKED = "ui.clicked"
     /** The focused widget changed (navigation or pointer); the payload is a [ScriptUiFocusChange]. */
     const val FOCUS_CHANGED = "ui.focus_changed"
+
+    /** A text input was submitted (Enter, or Done on its on-screen keyboard); the payload is a [ScriptUiTextSubmit]. */
+    const val TEXT_SUBMITTED = "ui.text_submitted"
+}
+
+interface ScriptUiTextSubmit {
+    /** The text input's entity. */
+    val entity: ScriptEntity
+
+    /** The text it holds. */
+    val text: String
 }
 
 interface ScriptUiClick {

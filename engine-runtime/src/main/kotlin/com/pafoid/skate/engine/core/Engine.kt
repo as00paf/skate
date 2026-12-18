@@ -82,6 +82,7 @@ import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
@@ -116,6 +117,7 @@ import com.pafoid.skate.engine.ui.PauseRequested
 import com.pafoid.skate.engine.ui.PauseSource
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
+import com.pafoid.skate.engine.ui.UI_KEY_BACKSPACE
 import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiDisplay
 import com.pafoid.skate.engine.ui.UiInputSystem
@@ -566,13 +568,28 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 dpiScale = { uiDisplay.dpiScale },
             ),
             UiInputSystem(
-                ReaderUiInputSource(inputSystem.reader)
+                uiInputSource(inputSystem)
             ).also {
                 it.events = eventSystem
                 it.authoring = { uiAuthoring && !runtimePlaying }
                 it.onPause = { requestPause(PauseSource.KEY) }
             },
         ) + if (headless) emptyList() else uiRenderSystems(inputSystem)
+    }
+
+    /** Typed text and Backspace reach game text inputs unless an editor overlay (ImGui) owns the keyboard. */
+    private fun uiInputSource(inputSystem: InputSystem): ReaderUiInputSource {
+        val provider = inputSystem.inputProvider
+        val keys = provider.keyListener
+        return ReaderUiInputSource(
+            inputSystem.reader,
+            typed = { provider.consumeTypedText().takeUnless { keys.captureKeyboard() }.orEmpty() },
+            erase = {
+                !keys.captureKeyboard() &&
+                    (provider.keyBeginPress(UI_KEY_BACKSPACE) || provider.isKeyRepeated(UI_KEY_BACKSPACE))
+            },
+            gamepad = { inputSystem.schemes.active == InputScheme.GAMEPAD },
+        )
     }
 
     /** The UI and overlay drawing, which a headless engine has none of. */

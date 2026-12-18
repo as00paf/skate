@@ -106,7 +106,10 @@ class UIElementComponent(
     }
 }
 
-/** Text drawn from a [StringManager] key; never holds user-visible literals. */
+/**
+ * Text drawn from a [StringManager] key; never holds user-visible literals. [args] fill the key's placeholders in
+ * order; an arg written `@some.key` is that key's text in the current locale ([UiTextArgs]).
+ */
 @Serializable
 class UITextComponent(
     var key: String = "",
@@ -132,7 +135,7 @@ class UIImageComponent(
     @Transient @JvmTransient var texture: Texture? = null
 }
 
-/** Clickable element: draws its background per state and a centered label from [labelKey]. */
+/** Clickable element: draws its background per state and a centered label from [labelKey] and [labelArgs]. */
 @Serializable
 class UIButtonComponent(
     var labelKey: String = "",
@@ -145,7 +148,16 @@ class UIButtonComponent(
     @Contextual var labelColor: Vector4f = Vector4f(1f, 1f, 1f, 1f),
     @Range(min = 1.0) var fontSize: Float = 32f,
 ) : Component() {
+    /** Fill [labelKey]'s placeholders like [UITextComponent.args]: `@some.key` args are localized too. */
+    var labelArgs: List<String> = emptyList()
+
     @Transient @JvmTransient var hovered = false
+
+    /** Changes the label at runtime (a script, a menu): it is drawn from the next frame. */
+    fun setLabel(key: String, args: List<String> = emptyList()) {
+        labelKey = key
+        labelArgs = args.toList()
+    }
     @Transient @JvmTransient var pressed = false
     @Transient @JvmTransient var onClick: (() -> Unit)? = null
 }
