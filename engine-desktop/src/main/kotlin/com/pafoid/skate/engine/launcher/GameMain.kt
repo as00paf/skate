@@ -16,11 +16,13 @@ import com.pafoid.skate.engine.fileExtension
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.host.PlatformHost
+import com.pafoid.skate.engine.project.DisplaySettings
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.project.ProjectRuntime
 import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQualityPreset
+import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
@@ -122,7 +124,7 @@ private fun runGame(automation: GameAutomation?) {
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         val host = DesktopPlatformHost(window)
         installGameUi(host, settings)
-        GameStartup.runWithSplash(project, engine.renderer::showSplash) { host.run(GameLoop(host, gameLoopTarget(host, automation))) }
+        GameStartup.runWithSplash(project, engine.renderer::showSplash) { host.run(GameLoop(host, gameLoopTarget(host, automation, project.display), project.display)) }
     }
 }
 
@@ -134,9 +136,13 @@ private fun automationScene(name: String, header: Atlas): String {
     )
 }
 
-private fun gameLoopTarget(host: PlatformHost, automation: GameAutomation?) = object : GameLoop.Target {
+private fun gameLoopTarget(host: PlatformHost, automation: GameAutomation?, display: DisplaySettings) = object : GameLoop.Target {
+    private val barColor = ClearValues(color = display.barRgba())
+
     override fun setPointerArea(width: Int, height: Int) =
         engine.inputProvider.mouseListener.setViewRect(ViewRect(0f, 0f, width.toFloat(), height.toFloat()))
+
+    override fun setPointerRect(rect: ViewRect) = engine.inputProvider.mouseListener.setViewRect(rect)
 
     override fun framebufferSize() = engine.renderer.frameBuffer.let { it.width to it.height }
 
@@ -157,6 +163,8 @@ private fun gameLoopTarget(host: PlatformHost, automation: GameAutomation?) = ob
     }
 
     override fun present() = presentFrame()
+
+    override fun present(window: IntRect, view: IntRect) = presentFrame(window, view, barColor)
 
     override fun frameDone() {
         frameLimiter.endFrame()
@@ -211,6 +219,18 @@ private fun presentFrame() {
     val frameBuffer = engine.renderer.frameBuffer
     presentRect = GameView.presentRect(frameBuffer.width, frameBuffer.height, presentRect)
     engine.device.commandList().blit(frameBuffer.target, null, dstRect = presentRect, filter = Filter.LINEAR)
+}
+
+/**
+ * A FIXED aspect ([view] smaller than [window]): the back buffer is cleared to the bar colour, then the frame goes in
+ * [view]. An empty [view] (minimised window) presents as [presentFrame] does.
+ */
+private fun presentFrame(window: IntRect, view: IntRect, bars: ClearValues) {
+    if (view.isEmpty || view == window) return presentFrame()
+    val commands = engine.device.commandList()
+    commands.beginPass(null, clear = bars, viewport = window)
+    commands.endPass()
+    commands.blit(engine.renderer.frameBuffer.target, null, dstRect = view, filter = Filter.LINEAR)
 }
 
 private var presentRect = IntRect(0, 0, 0, 0)

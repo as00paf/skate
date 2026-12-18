@@ -66,6 +66,8 @@ data class Project(
     var network: NetConfig = NetConfig(),
     var steam: SteamSettings = SteamSettings(),
     var android: AndroidSettings = AndroidSettings(),
+    /** Adaptive (default) or a fixed letterboxed aspect for the exported game. */
+    var display: DisplaySettings = DisplaySettings(),
     /** A scene overrides single fields with its `PostProcessComponent`; the editor copies edits back here. */
     var postProcess: PostProcessProfile = PostProcessProfile(),
 ) {

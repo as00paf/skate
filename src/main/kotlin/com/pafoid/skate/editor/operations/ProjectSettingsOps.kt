@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.commands.project.SetAndroidSettingsCommand
 import com.pafoid.skate.editor.commands.project.SetCollisionLayersCommand
 import com.pafoid.skate.editor.commands.project.SetDefaultSceneCommand
+import com.pafoid.skate.editor.commands.project.SetDisplaySettingsCommand
 import com.pafoid.skate.editor.commands.project.SetGameLanguageCommand
 import com.pafoid.skate.editor.commands.project.SetGraphicsBackendCommand
 import com.pafoid.skate.editor.commands.project.SetNetConfigCommand
@@ -35,6 +36,8 @@ import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.project.AndroidSettings
+import com.pafoid.skate.engine.project.AspectMode
+import com.pafoid.skate.engine.project.DisplaySettings
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.settings.ShadowQuality
@@ -276,6 +279,37 @@ object ProjectSettingsOps {
             session.edit(SetSteamSettingsCommand(session.project, args).takeUnless { it.isNoOp })
     }
 
+    /** A null [aspect] or [barColor] keeps the project's current value. */
+    data class DisplayAspect(val mode: AspectMode, val aspect: Float?, val barColor: String?)
+
+    val setDisplayAspect = object : Operation<DisplayAspect>(
+        "project.setDisplayAspect", "How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars", OpKind.EDIT,
+        listOf(
+            required("mode", OpParamType.STRING, enumDoc(AspectMode.entries.toTypedArray())),
+            OpParam("aspect", OpParamType.STRING, required = false, doc = "FIXED ratio as 16:9, 21:9, 4:3 or a decimal (default: the current one, 16:9)"),
+            OpParam("barColor", OpParamType.STRING, required = false, doc = "Colour of the bars as #RRGGBB (default: the current one, #000000)"),
+        ),
+    ) {
+        override fun parse(args: OpArgs) = DisplayAspect(
+            mode = args.enum<AspectMode>("mode"),
+            aspect = args.optString("aspect")?.let {
+                DisplaySettings.parseAspect(it) ?: throw OpFailure("'aspect' must be a positive ratio such as 16:9 or 1.7778")
+            },
+            barColor = args.optString("barColor")?.let {
+                DisplaySettings.normalizeColor(it) ?: throw OpFailure("'barColor' must be a colour as #RRGGBB")
+            },
+        )
+        override fun run(session: EditorSession, args: DisplayAspect): OpResult {
+            val project = session.project
+            val after = DisplaySettings(
+                aspectMode = args.mode,
+                fixedAspect = args.aspect ?: project.display.fixedAspect,
+                barColor = args.barColor ?: project.display.barColor,
+            )
+            return session.edit(SetDisplaySettingsCommand(project, after).takeUnless { it.isNoOp })
+        }
+    }
+
     val setAndroidSettings = object : Operation<AndroidSettings>(
         "project.setAndroidSettings", "Android export: package id, keystore and key alias (passwords are never saved)", OpKind.EDIT,
         listOf(required("settings", OpParamType.JSON, "The whole android block, as in the .skateproject file")),
@@ -395,7 +429,8 @@ object ProjectSettingsOps {
     val all: List<Operation<*>> = listOf(
         setGraphicsBackend, setIcon, setSplash, setTargetFps, setPhysicsBackend, setRandomSeed, setDefaultScene,
         addScene,
-        setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setAndroidSettings, setPauseMenuEntryShown,
+        setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setAndroidSettings, setDisplayAspect,
+        setPauseMenuEntryShown,
         setGameLanguage, setLanguages, setGraphicsQuality, setMsaaSamples, setTextureQuality, setShadowQuality, setLod,
     )
 }

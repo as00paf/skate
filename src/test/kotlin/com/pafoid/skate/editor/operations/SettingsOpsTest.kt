@@ -12,6 +12,8 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.DeadZoneSettings
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
+import com.pafoid.skate.engine.project.AspectMode
+import com.pafoid.skate.engine.project.DisplaySettings
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenu
@@ -64,6 +66,27 @@ class SettingsOpsTest {
         val result = call(op, args)
         assertTrue(result is OpResult.Failed, "${op.id} $args: $result")
         return (result as OpResult.Failed).message
+    }
+
+    @Test
+    fun DisplayAspect_SetsAFixedLetterbox_KeepsWhatIsLeftOut_UndoRestores() {
+        val before = project.display
+        val undoCount = session.undoRedo.getUndoCount()
+
+        assertTrue(ok(ProjectSettingsOps.setDisplayAspect, """{"mode":"fixed","aspect":"21:9","barColor":"102030"}"""))
+        assertEquals(DisplaySettings(AspectMode.FIXED, 21f / 9f, "#102030"), project.display)
+        assertTrue(ok(ProjectSettingsOps.setDisplayAspect, """{"mode":"ADAPTIVE"}"""))
+        assertEquals(DisplaySettings(AspectMode.ADAPTIVE, 21f / 9f, "#102030"), project.display, "aspect and colour kept")
+        assertFalse(ok(ProjectSettingsOps.setDisplayAspect, """{"mode":"ADAPTIVE"}"""), "already set")
+
+        assertTrue(failed(ProjectSettingsOps.setDisplayAspect, """{"mode":"FIXED","aspect":"16:0"}""").contains("'aspect'"))
+        assertTrue(failed(ProjectSettingsOps.setDisplayAspect, """{"mode":"FIXED","barColor":"blue"}""").contains("'barColor'"))
+        assertTrue(failed(ProjectSettingsOps.setDisplayAspect, """{"mode":"STRETCH"}""").contains("ADAPTIVE"))
+
+        assertTrue(session.undo())
+        assertTrue(session.undo())
+        assertEquals(before, project.display)
+        assertEquals(undoCount, session.undoRedo.getUndoCount())
     }
 
     @Test
