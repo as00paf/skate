@@ -110,7 +110,10 @@ class OperationRunner(
                 return 2
             }
         }
-        return withSession(project, dryRun) { session -> calls.all { (id, args) -> invoke(session, id, args) } }
+        // A batch that fails saves nothing either: the files its first lines wrote go back too.
+        return withSession(project, dryRun, rollback = true) { session ->
+            calls.all { (id, args) -> invoke(session, id, args) }
+        }
     }
 
     /** The result's `errors`, one line each: a string as it is, a `{path, line, column, message}` as `path:line:column: message`. */
@@ -141,25 +144,62 @@ class OperationRunner(
         }
     }
 
-    private fun withSession(project: String?, dryRun: Boolean, body: (EditorSession) -> Boolean): Int {
+    /**
+     * Runs [body] on a session of [project] and saves its edits when it succeeds, unless [dryRun]. A dry run, and a
+     * failed run when [rollback], also puts back the files operations wrote themselves ([ProjectRollback]).
+     */
+    private fun withSession(
+        project: String?,
+        dryRun: Boolean,
+        rollback: Boolean = false,
+        body: (EditorSession) -> Boolean,
+    ): Int {
         val session = try {
             project?.let { openSession(File(it)) } ?: newSession()
         } catch (e: OpFailure) {
             err("skate: ${e.message}")
             return 1
         }
+        // After the open: files the open itself writes are not the operations'.
+        val snapshot =
+            ProjectRollback.takeIf(project != null && (dryRun || rollback)) { session.projectFile.parentFile }
+        var code = 1
         try {
-            if (!body(session)) return 1
+            code = runAndSave(session, dryRun, body)
+        } finally {
+            // Scene files are written on a background thread: all of them must be on disk before the rollback.
+            if (snapshot != null) runCatching { session.engine.sceneManager.flushSaves() }
+            session.close()
+            if (snapshot != null) {
+                if (dryRun || code != 0) reportRollback(snapshot.restore(), dryRun) else snapshot.discard()
+            }
+        }
+        return code
+    }
+
+    /** Runs [body], then saves the session's edits unless [dryRun]; the exit code. */
+    private fun runAndSave(session: EditorSession, dryRun: Boolean, body: (EditorSession) -> Boolean): Int = try {
+        if (!body(session)) {
+            1
+        } else {
             if (session.hasChanges && !dryRun) {
                 session.save()
                 out(buildJsonObject { put("saved", session.projectFile.path) }.toString())
             }
-            return 0
-        } catch (e: OpFailure) {
-            err("skate: ${e.message}")
-            return 1
-        } finally {
-            session.close()
+            0
         }
+    } catch (e: OpFailure) {
+        err("skate: ${e.message}")
+        1
+    }
+
+    private fun reportRollback(result: ProjectRollback.Result, dryRun: Boolean) {
+        if (result.isEmpty) return
+        val why = if (dryRun) "dry run" else "the run failed"
+        if (result.deleted.isNotEmpty() || result.restored.isNotEmpty()) {
+            val counts = "removed ${result.deleted.size} new and put back ${result.restored.size} changed"
+            log("skate: $why: $counts project file(s)")
+        }
+        if (result.notRestored.isNotEmpty()) err("skate: $why: could not put back ${result.notRestored.joinToString()}")
     }
 }

@@ -9,7 +9,26 @@ import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 
-data class UiScreenSize(val width: Int, val height: Int)
+/** Screen pixels the UI keeps clear of on each edge: display cutouts, rounded corners, system bars. */
+data class UiInsets(val left: Int = 0, val top: Int = 0, val right: Int = 0, val bottom: Int = 0) {
+    companion object {
+        val NONE = UiInsets()
+    }
+}
+
+/** The UI's render target in pixels, with the [safe] area a canvas with `useSafeArea` keeps its root inside. */
+data class UiScreenSize(val width: Int, val height: Int, val safe: UiInsets = UiInsets.NONE)
+
+/**
+ * What the host knows about its display besides the size. Hosts write it (Android from its UI thread), the layout
+ * reads it each frame.
+ */
+class UiDisplay {
+    @Volatile var safeArea: UiInsets = UiInsets.NONE
+
+    /** Monitor scale (1 on standard DPI, 2 on HiDPI), used by [UiScaleMode.CONSTANT_PHYSICAL]. */
+    @Volatile var dpiScale: Float = 1f
+}
 
 /** Everything the UI needs from the input devices for one frame. Pointer is in screen pixels. */
 class UiInputFrame(

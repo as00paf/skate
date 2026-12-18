@@ -92,7 +92,7 @@ class WheelGizmo(
     }
 
     private fun handleSize(position: Vector3f, camera: CameraComponent, cameraPosition: Vector3f): Float =
-        GizmoMath.gizmoSize(camera.isOrthographic, cameraPosition.distance(position), camera.fov, camera.zoom, camera.viewportHeight, HANDLE_SCREEN_FRACTION)
+        GizmoMath.gizmoSize(camera, cameraPosition.distance(position), HANDLE_SCREEN_FRACTION)
 
     private fun pick(vehicle: VehicleComponent, pose: Pose, ray: Ray, camera: CameraComponent, cameraPosition: Vector3f): Int {
         var best = -1

@@ -172,7 +172,7 @@ class WaterRenderer(
     }
 
     fun projectionScale(camera: CameraComponent): Float =
-        ScreenErrorLod.projectionScale(camera.viewportHeight.coerceAtLeast(1), camera.fov)
+        ScreenErrorLod.projectionScale(camera)
 
     fun destroy() {
         meshes.values.forEach { it.mesh.close() }

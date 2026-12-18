@@ -80,7 +80,7 @@ class TerrainPass(
         sceneFrame.prepare(program)
         renderer.setFrustum(camera.projection, camera.view)
         renderer.resetCounters()
-        val scale = renderer.projectionScale(camera.viewportHeight, camera.fov)
+        val scale = renderer.projectionScale(camera)
         renderer.snowCover = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }?.snowCover ?: 0f
         for (draw in draws) {
             val chunks = renderer.sync(draw)
@@ -191,7 +191,7 @@ class TerrainPass(
             val program = depthShader() ?: return
             cameraManager.transform.worldMatrix.getTranslation(camera)
             val cam = cameraManager.camera
-            val scale = renderer.projectionScale(cam.viewportHeight, cam.fov)
+            val scale = renderer.projectionScale(cam)
             program.start()
             program.uploadMat4f(Uniforms.LIGHT_SPACE_MATRIX, lightMatrix)
             renderer.setFrustum(lightMatrix)

@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.events.GameplayEvent
+import com.pafoid.skate.engine.events.PhysicsEvent
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionDefinition
@@ -289,6 +290,13 @@ class ProjectScripts(
                         if (name == event) guarded(payload)
                     }
                 }
+                PhysicsEventBindings.types.forEach { type ->
+                    @Suppress("UNCHECKED_CAST")
+                    ledger.on(type as KClass<PhysicsEvent>) { e ->
+                        val (name, payload) = PhysicsEventBindings.scriptEventOf(e, services.facadeEnv) ?: return@on
+                        if (name == event) guarded(payload)
+                    }
+                }
             }
         }
     }
@@ -360,7 +368,10 @@ internal class ProjectScriptSystem(
         time.elapsed += dt
         val env = services.facadeEnv
         val matching = scene.getAllChildren().filter(::matches).map { ScriptEntityImpl(it, env) }
-        val context = Context(matching, ScriptSceneImpl({ scene }, services.scenes, destroyQueue::request, env), time, services.input, log, events)
+        val sceneApi = ScriptSceneImpl(
+            { scene }, services.scenes, destroyQueue::request, env, services.spawner, log::warn,
+        )
+        val context = Context(matching, sceneApi, time, services.input, log, events)
         try {
             body(context, dt)
         } catch (t: Throwable) {

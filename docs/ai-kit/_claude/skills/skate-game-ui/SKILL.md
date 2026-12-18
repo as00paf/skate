@@ -63,11 +63,29 @@ onUpdate { ctx, dt ->
 }
 ```
 
+Any element or canvas is a `ScriptUiElement` (`getComponent("UiElement")` in Lua and TypeScript): `visible`
+shows or hides it with everything below it (a hidden panel's buttons cannot be clicked or focused),
+`interactable` greys it out, `focused` tells whether it has the focus and `focus()` gives it the focus.
+
+```kotlin
+fun ui(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiElement::class)
+fun showOptions(ctx: ScriptContext) {
+    ui(ctx, "MainPanel")?.visible = false
+    ui(ctx, "OptionsPanel")?.visible = true
+    ui(ctx, "VolumeUpButton")?.focus()
+}
+```
+
 ## Menus: options and Continue
 
-Buttons talk to scripts: a click, a tap, or `ui.confirm` (Enter, gamepad A) on the focused button sends the
-`ui.clicked` event with the button's entity; arrows and the gamepad move the focus between buttons. Build the menu
-from `BUTTON` elements, name each one, set its `UIButtonComponent` `labelKey` to a string key, and react by name.
+UI reads only these project actions (rebind them in the project's input actions, never read raw keys):
+`ui.up`/`ui.down`/`ui.left`/`ui.right` (arrows, d-pad, left stick), `ui.confirm` (Enter, A), `ui.cancel`
+(Esc, B), `ui.next`/`ui.prev` (Tab or RB, LB) and `ui.pause` (Esc, Start).
+
+Buttons talk to scripts: a click, a tap, or `ui.confirm` on the focused button sends the `ui.clicked` event with
+the button's entity; the arrows move the focus between buttons. Build the menu from `BUTTON` elements, name each
+one, set its `UIButtonComponent` `labelKey` to a string key, and react by name. Tick `UIElementComponent`
+`initialFocus` on the menu's first button: it takes the focus each time the menu shows, so `ui.confirm` alone works.
 `ctx.game` changes what the built-in pause menu changes: `masterVolume` (0 to 1, clamped), `setLanguage("fr")` (the
 text switches at once and the choice is kept for the next run; false for a bad code) and `quit()` (the exported
 game closes, editor Play stops).
@@ -171,6 +189,7 @@ Then add the French strings, offer both languages and build the UI in one batch 
   with `entity.reparent` out of the canvas breaks it.
 - Continue that loads the slot and stays in the menu: a slot holds the data, not the scene. Load the level named
   in the data, and read the data in the level's `onCreate` (its `saves.loaded` handler does not exist yet).
+- A menu with no `initialFocus` button: nothing is focused, so Enter and gamepad A do nothing until an arrow is pressed.
 - Fixed pixel positions from the centre for HUD items: they drift off screen on other aspect ratios.
 
 ## References

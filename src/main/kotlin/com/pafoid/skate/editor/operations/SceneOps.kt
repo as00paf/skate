@@ -90,13 +90,21 @@ object SceneOps {
         "Writes an open scene to another .scene file and renames the scene after it; " +
             "a file in the scenes folder joins the project's scene list",
         OpKind.FILE,
-        listOf(sceneParam, OpParam("path", OpParamType.PATH, required = true, doc = "Target .scene file")),
+        listOf(
+            sceneParam,
+            OpParam(
+                "path", OpParamType.PATH, required = true,
+                doc = "Target .scene file; a relative path is in the project folder",
+            ),
+        ),
     ) {
         override fun parse(args: OpArgs) = SaveAs(args.string("scene"), args.string("path"))
         override fun run(session: EditorSession, args: SaveAs): OpResult {
             val scene = args.scene ?: session.scene(args.name)
             if (scene.prefabSource != null) throw OpFailure("Save As is not available for a prefab: Save writes its .prefab")
-            val file = File(args.path).let { if (it.extension == "scene") it else File(it.path + ".scene") }
+            val target = File(args.path)
+                .let { if (it.isAbsolute) it else File(session.projectFile.parentFile, it.path) }.normalize()
+            val file = if (target.extension == "scene") target else File(target.path + ".scene")
             file.absoluteFile.parentFile?.mkdirs()
             session.execute(SaveSceneAsCommand(scene, file.path, session.engine.serializer, session.engine.logger))
             // The editor writes scenes to the scenes folder: a copy elsewhere is not a scene of the project.

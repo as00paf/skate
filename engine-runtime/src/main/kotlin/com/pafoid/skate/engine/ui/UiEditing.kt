@@ -143,11 +143,14 @@ object UiEditing {
     fun pivotPoint(e: UIElementComponent, rect: UiRectF): Pair<Float, Float> =
         rect.x + e.pivotX * rect.w to rect.y + e.pivotY * rect.h
 
-    /** The whole canvas for a direct child of a canvas without its own rect, and for the canvas object itself. */
+    /**
+     * The canvas root area (the safe, aspect-bounded part of the screen) for a direct child of a canvas without its
+     * own rect, and for the canvas object itself.
+     */
     fun parentRect(go: GameObject): UiRectF? {
         val canvasGo = canvasOf(go) ?: return null
         val canvas = canvasGo.getComponent<UICanvasComponent>() ?: return null
-        val full = UiRectF(0f, 0f, canvas.width, canvas.height)
+        val full = canvas.rootRect.takeIf { it.w > 0f && it.h > 0f } ?: UiRectF(0f, 0f, canvas.width, canvas.height)
         if (go === canvasGo) return full
         return go.parent?.getComponent<UIElementComponent>()?.rect ?: full
     }
@@ -196,9 +199,12 @@ object UiFactory {
     const val DEFAULT_TEXT_KEY = "ui.default.text"
     const val DEFAULT_BUTTON_KEY = "ui.default.button"
 
+    /** A canvas the editor creates: [UiScreenMatch.EXPAND], so a reference-sized panel fits any screen ratio. */
+    fun canvas(): UICanvasComponent = UICanvasComponent().apply { screenMatch = UiScreenMatch.EXPAND }
+
     fun create(kind: UiKind): GameObject = when (kind) {
         UiKind.CANVAS -> GameObject("Canvas").apply {
-            addComponent(UICanvasComponent())
+            addComponent(canvas())
         }
         UiKind.PANEL -> element("Panel", 400f, 300f).apply { addComponent(UIImageComponent(tint = org.joml.Vector4f(0.1f, 0.1f, 0.14f, 0.9f))) }
         UiKind.TEXT -> element("Text", 300f, 48f).apply { addComponent(UITextComponent(key = DEFAULT_TEXT_KEY)) }

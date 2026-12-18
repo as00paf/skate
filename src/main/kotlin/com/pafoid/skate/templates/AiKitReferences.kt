@@ -7,8 +7,23 @@ import com.pafoid.skate.editor.systems.EditorResources
 import com.pafoid.skate.editor.ui.windows.scene.ComponentCategory
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.procedural.NoiseSettings
 import com.pafoid.skate.engine.scripting.completion.ApiIndex
 import com.pafoid.skate.engine.scripting.completion.apiIndexFromReflection
+import com.pafoid.skate.engine.terrain.TerrainStamp
+import com.pafoid.skate.engine.terrain.TerrainStep
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.SerialKind
+import kotlinx.serialization.descriptors.StructureKind
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.joml.Quaternionf
 import org.joml.Vector2f
 import org.joml.Vector3f
@@ -91,11 +106,151 @@ object AiKitReferences {
         fields.forEach { f ->
             val first = value(f.get(a))
             val default = if (first == value(f.get(b))) first else "-"
-            val doc = strings["component.$name.${f.name}.tooltip"] ?: strings["component.$name.${f.name}"] ?: ""
+            val doc = strings["component.$name.${f.name}.tooltip"] ?: strings["component.$name.${f.name}"]
+                ?: uiTooltip(entry.type, f.name) ?: ""
             appendLine()
             append("| `${f.name}` | ${typeName(f)} | ${default.let { if (it.isEmpty()) "" else "`$it`" }} | ${OperationDocs.cell(doc)} |")
         }
+        allowedValues[name]?.forEach { (field, values) ->
+            appendLine()
+            appendLine()
+            append("`$field` values: $values")
+        }
+        nestedTables[name]?.let { append(it()) }
     }
+
+    /** Tables of nested value types a component field holds, per component, read from their serializers. */
+    private val nestedTables: Map<String, () -> String> =
+        mapOf(TerrainComponent::class.java.simpleName to ::terrainRecipeAndStamps)
+
+    /**
+     * What each recipe step does, by its `type`. Rendering fails on a step type missing here, so a new step cannot
+     * ship undocumented.
+     */
+    val stepPurposes = mapOf(
+        "noise" to "Adds `offset` plus noise times `amplitude` to the height.",
+        "domainWarp" to
+            "Pushes the sample position of the steps after it along two noise fields, so shapes bend naturally.",
+        "falloff" to "Pulls the height down to `floor` between `inner` and `outer` (fractions of the half size " +
+            "from the centre): islands and basins.",
+        "terrace" to "Rounds heights between 0 and 1 into `steps` flat levels.",
+        "curve" to "Remaps the height through the `points` curve (input `x` to output `y`, linear between points).",
+        "clamp" to "Keeps the height between `min` and `max`.",
+    )
+
+    private val nestedJson = Json { encodeDefaults = true }
+    private const val TERRAIN_STRINGS = "component.TerrainComponent"
+    private val UPPER_SNAKE = Regex("(?<=[a-z])([A-Z])")
+
+    /** `recipe.steps[]` by step type, the noise settings of noise and warp steps, and `stamps[]`, with defaults. */
+    @OptIn(ExperimentalSerializationApi::class)
+    fun terrainRecipeAndStamps(): String = buildString {
+        val serializer = TerrainStep.serializer()
+        val sealed = serializer.descriptor.getElementDescriptor(1)
+        appendLine()
+        appendLine()
+        appendLine("#### Recipe steps (`recipe.steps[]`)")
+        appendLine()
+        appendLine("Set the whole recipe with")
+        appendLine("`component.set --component TerrainComponent --fields '{\"recipe\": {\"steps\": [...]}}'`.")
+        appendLine("Steps run in order for every point, in units of `heightScaleMetres`; each step is an object whose")
+        append("`type` is one of the types below. Omitted fields take the default shown.")
+        for (i in 0 until sealed.elementsCount) {
+            val step = sealed.getElementDescriptor(i)
+            val type = step.serialName
+            val purpose = stepPurposes[type]
+                ?: error("No purpose for terrain recipe step '$type': add it to AiKitReferences.stepPurposes")
+            val default = nestedJson.decodeFromString(serializer, "{\"type\": \"$type\"}")
+            val sample = nestedJson.encodeToJsonElement(serializer, default).jsonObject
+            val title = strings["enum.StepKind.${UPPER_SNAKE.replace(type, "_$1").uppercase()}"]
+            appendLine()
+            appendLine()
+            append("##### `\"type\": \"$type\"`${title?.let { " ($it)" }.orEmpty()}: $purpose")
+            append(nestedTable(step, sample, "$TERRAIN_STRINGS.step", mapOf("settings" to "See Noise settings.")))
+        }
+        val noise = NoiseSettings.serializer()
+        appendLine()
+        appendLine()
+        appendLine("#### Noise settings (`settings` of `noise` and `domainWarp` steps)")
+        appendLine()
+        append("Noise output ranges from -1 to 1 before `amplitude` and `bias`.")
+        val noiseSample = nestedJson.encodeToJsonElement(noise, NoiseSettings()).jsonObject
+        append(nestedTable(noise.descriptor, noiseSample, "$TERRAIN_STRINGS.noise"))
+        val stamp = TerrainStamp.serializer()
+        appendLine()
+        appendLine()
+        appendLine("#### Stamps (`stamps[]`)")
+        appendLine()
+        appendLine("Set the whole list with `terrain.setStamps --stamps '{\"stamps\": [...]}'`. Stamps apply after the")
+        appendLine("recipe, in terrain-local metres, in ascending `priority`, then list order. Omitted fields take the")
+        append("default shown.")
+        val stampSample = nestedJson.encodeToJsonElement(stamp, TerrainStamp()).jsonObject
+        append(nestedTable(stamp.descriptor, stampSample, "$TERRAIN_STRINGS.stamp"))
+    }
+
+    /** One row per serialized field: type, default as the scene file writes it, tooltip, and the values of an enum. */
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun nestedTable(
+        descriptor: SerialDescriptor,
+        sample: JsonObject,
+        tooltips: String,
+        extra: Map<String, String> = emptyMap(),
+    ): String = buildString {
+        appendLine()
+        appendLine()
+        appendLine("| Field | Type | Default | Description |")
+        append("|-------|------|---------|-------------|")
+        for (i in 0 until descriptor.elementsCount) {
+            val name = descriptor.getElementName(i)
+            val field = descriptor.getElementDescriptor(i)
+            val values = field.takeIf { it.kind == SerialKind.ENUM }?.let { e ->
+                "Values: " + (0 until e.elementsCount).joinToString(", ") { "`${e.getElementName(it)}`" } + "."
+            }
+            val tooltip = strings["$tooltips.$name.tooltip"] ?: strings["$tooltips.$name"]
+            val doc = listOfNotNull(tooltip, extra[name], values).joinToString(" ")
+            val default = jsonDefault(sample[name]).let { if (it.isEmpty()) "" else "`$it`" }
+            appendLine()
+            append("| `$name` | ${serialType(field)} | $default | ${OperationDocs.cell(doc)} |")
+        }
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun serialType(d: SerialDescriptor): String {
+        val base = when (d.kind) {
+            StructureKind.LIST -> "List<${serialType(d.getElementDescriptor(0))}>"
+            else -> d.serialName.removeSuffix("?").substringAfterLast('.')
+        }
+        return if (d.isNullable) "$base?" else base
+    }
+
+    private fun jsonDefault(v: JsonElement?): String = when (v) {
+        null -> ""
+        is JsonPrimitive -> when {
+            v.isString -> "\"${v.content}\""
+            else -> v.content.toDoubleOrNull()?.let { num(it.toFloat()) } ?: v.content
+        }
+        is JsonArray -> v.toString().takeIf { it.length <= 60 } ?: ""
+        else -> ""
+    }.replace("|", "\\|")
+
+    /** Allowed values of nested string fields the table cannot show, per component, read from the engine registry. */
+    private val allowedValues: Map<String, List<Pair<String, String>>> by lazy {
+        val roles = (0..4).map { SurfaceTypes.forLayerRole(it).id }
+        mapOf(
+            TerrainComponent::class.java.simpleName to listOf(
+                "layers[].surface" to SurfaceTypes.BUILT_IN.joinToString(", ") { "`\"${it.id}\"`" } +
+                    ", or the id of a project `.sksurface`. Empty (`\"\"`) uses the layer's default by index: " +
+                    roles.dropLast(1).joinToString(", ") + ", then ${roles.last()} for the rest. " +
+                    "Unknown ids read as concrete.",
+            ),
+        )
+    }
+
+    /** The game UI inspector shares one tooltip per field name: `ui.inspector.<field>.tooltip`. */
+    private fun uiTooltip(type: Class<*>, field: String): String? =
+        strings["ui.inspector.$field.tooltip"]?.takeIf { type.name.startsWith(UI_PACKAGE) }
+
+    private const val UI_PACKAGE = "com.pafoid.skate.engine.ui."
 
     private val PACKAGE = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z0-9])")
     private val PRIMITIVES = mapOf(
