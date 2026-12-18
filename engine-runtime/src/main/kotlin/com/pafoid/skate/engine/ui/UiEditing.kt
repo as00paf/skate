@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.getComponent
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -247,9 +248,22 @@ object UiFactory {
 
     fun isMap(go: GameObject) = go.getComponent<UIMapComponent>() != null
 
+    /** The marker component [create] puts on the root of each game screen that has one. */
+    private val screenMarkers: Map<UiKind, Class<out Component>> = mapOf(
+        UiKind.PAUSE_MENU to PauseMenuComponent::class.java,
+        UiKind.INVENTORY_SCREEN to InventoryScreenComponent::class.java,
+        UiKind.CONTAINER_SCREEN to ContainerScreenComponent::class.java,
+    )
+
+    /** The screens [kindOf] can tell apart: those with a marker component on their root. */
+    val MARKED_SCREENS: Set<UiKind> = screenMarkers.keys
+
+    /** The game screen [go] is the root of, by its marker component, or null when it is not one. */
+    fun kindOf(go: GameObject): UiKind? =
+        screenMarkers.entries.firstOrNull { (_, marker) -> go.components.any { marker.isInstance(it) } }?.key
+
     /** The root of a pause menu, inventory or container screen: a canvas of its own, never a default parent. */
-    fun isScreen(go: GameObject) = go.getComponent<PauseMenuComponent>() != null ||
-        go.getComponent<InventoryScreenComponent>() != null || go.getComponent<ContainerScreenComponent>() != null
+    fun isScreen(go: GameObject) = kindOf(go) != null
 
     fun isUi(go: GameObject) = go.getComponent<UICanvasComponent>() != null || go.getComponent<UIElementComponent>() != null
 
