@@ -77,4 +77,3 @@ Not covered by the manual steps (headless tests only):
   field for it yet.
 - Replicated fields.
 - Steam lobbies, codes and invites: these need two Steam accounts. See `docs/testing/NET-29.md`.
-- Service join codes: the engine's session does not use the online service for codes yet.

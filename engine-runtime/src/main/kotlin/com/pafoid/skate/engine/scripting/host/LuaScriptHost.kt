@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
+import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
@@ -483,7 +484,25 @@ internal object LuaContextWrapper {
         is ScriptUiText -> uiText(comp)
         is ScriptUiElement -> uiElement(comp)
         is ScriptUiTextInput -> uiTextInput(comp)
+        is ScriptUiButton -> uiButton(comp)
         else -> gameplayFacades.wrap(comp) ?: LuaValue.NIL
+    }
+
+    /** `labelKey` and `labelArgs` (a 1-based list of strings, `@key` args localized) read and write the label. */
+    private fun uiButton(b: ScriptUiButton): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "labelKey" -> LuaValue.valueOf(b.labelKey)
+            "labelArgs" -> list(b.labelArgs.map { LuaValue.valueOf(it) })
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "labelKey" -> b.labelKey = value.checkjstring()
+                "labelArgs" -> b.labelArgs = (1..value.checktable().length()).map { value.get(it).tojstring() }
+                else -> super.set(key, value)
+            }
+        }
     }
 
     /** `text` reads and writes what the player typed; `maxLength` and `keyboardOpen` read. */

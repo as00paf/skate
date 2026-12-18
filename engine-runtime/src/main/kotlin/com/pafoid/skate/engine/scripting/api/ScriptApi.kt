@@ -416,6 +416,16 @@ interface ScriptUiText {
 }
 
 /**
+ * Facade of an entity's UI button label (name "UiButton"). [labelKey] is a string-table key; [labelArgs] fill its
+ * format placeholders, and an arg written `@some.key` is that key's text in the current language. The label is drawn
+ * with the new text from the next frame.
+ */
+interface ScriptUiButton {
+    var labelKey: String
+    var labelArgs: List<String>
+}
+
+/**
  * Facade of any UI element or canvas (name "UiElement"): a panel, a button, a text. Hiding a panel hides and
  * disables everything below it; a hidden widget loses the focus.
  */

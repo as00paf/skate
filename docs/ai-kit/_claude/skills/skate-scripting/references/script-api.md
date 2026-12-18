@@ -494,6 +494,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `rotation` | `val rotation: Vector3f` | Euler angles in degrees. |
 | `scale` | `val scale: Vector3f` | Scale per axis. |
 
+## `ScriptUiButton`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `labelArgs` | `var labelArgs: List<String>` | Values filling the label's placeholders; an @some.key arg is that key's text. |
+| `labelKey` | `var labelKey: String` | String-table key of the button's label, translated in the current language. |
+
 ## `ScriptUiClick`
 
 | Member | Signature | Description |

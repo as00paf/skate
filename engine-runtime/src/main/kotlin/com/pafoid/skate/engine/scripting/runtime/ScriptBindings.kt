@@ -65,10 +65,12 @@ import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
+import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
@@ -177,6 +179,11 @@ object ScriptFacades {
             go.getComponent<UITextComponent>()?.let { UiTextFacade(it) }
         }
         registerName("UiText", ScriptUiText::class)
+
+        register(ScriptUiButton::class) { go ->
+            go.getComponent<UIButtonComponent>()?.let { UiButtonFacade(it) }
+        }
+        registerName("UiButton", ScriptUiButton::class)
 
         register(ScriptUiElement::class) { go ->
             val element = go.getComponent<UIElementComponent>()
@@ -342,6 +349,16 @@ private class UiTextFacade(private val text: UITextComponent) : ScriptUiText {
     override var visible: Boolean
         get() = text.gameObject?.getComponent<UIElementComponent>()?.visible ?: true
         set(value) { text.gameObject?.getComponent<UIElementComponent>()?.visible = value }
+}
+
+/** Both setters go through [UIButtonComponent.setLabel], which copies the args. */
+private class UiButtonFacade(private val button: UIButtonComponent) : ScriptUiButton {
+    override var labelKey: String
+        get() = button.labelKey
+        set(value) { button.setLabel(value, button.labelArgs) }
+    override var labelArgs: List<String>
+        get() = button.labelArgs
+        set(value) { button.setLabel(button.labelKey, value) }
 }
 
 /** A script's write goes through [UITextInputComponent.setTextFromUser]'s clipping but does not call `onChanged`. */

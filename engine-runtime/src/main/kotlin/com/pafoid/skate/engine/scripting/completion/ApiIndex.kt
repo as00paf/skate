@@ -43,6 +43,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
+import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
@@ -91,8 +92,8 @@ private val API: List<KClass<*>> = listOf(
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
-    ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiTextInput::class,
-    ScriptUiTextSubmit::class, ScriptAudioSource::class,
+    ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
+    ScriptUiTextInput::class, ScriptUiTextSubmit::class, ScriptAudioSource::class,
     ScriptCollision::class, ScriptContact::class,
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
@@ -243,6 +244,8 @@ internal object Docs {
         "ScriptUiText.args" to "Values filling the key's format placeholders, in order.",
         "ScriptUiText.color" to "Text color, RGBA in [0, 1]; reads a copy, assign to change it.",
         "ScriptUiText.visible" to "Whether the UI element is shown.",
+        "ScriptUiButton.labelKey" to "String-table key of the button's label, translated in the current language.",
+        "ScriptUiButton.labelArgs" to "Values filling the label's placeholders; an @some.key arg is that key's text.",
         "ScriptUiElement.visible" to "Whether the element and its children are shown; on a canvas, the whole canvas.",
         "ScriptUiElement.interactable" to "When false, the element and its children ignore clicks and focus.",
         "ScriptUiElement.focused" to "True while this button, slider or list has the keyboard/gamepad focus.",

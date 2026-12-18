@@ -113,6 +113,16 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // UI button label (SCR-53): labelKey and labelArgs (strings; an '@some.key' arg is that key's localized text).
+    function uiButton(b) {
+        return {
+            get labelKey() { return b.getLabelKey(); },
+            set labelKey(v) { b.setLabelKey(String(v)); },
+            get labelArgs() { return Array.from(b.getLabelArgs()); },
+            set labelArgs(v) { b.setLabelArgs(Array.from(v, String)); },
+        };
+    }
+
     // UI text (SCR-38): key, args (strings), color ({ x, y, z, w }; a field write stores it) and visible.
     function uiText(u) {
         function color() {
@@ -275,6 +285,7 @@ globalThis.__skateHandler = function (name) {
                     case 'UiText': return uiText(comp);
                     case 'UiElement': return uiElement(comp);
                     case 'UiTextInput': return uiTextInput(comp);
+                    case 'UiButton': return uiButton(comp);
                     case 'Ragdoll': return ragdoll(comp);
                     case 'ParticleEmitter': return particleEmitter(comp);
                     case 'FollowCamera': return followCamera(comp);
