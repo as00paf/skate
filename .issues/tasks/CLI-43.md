@@ -1,8 +1,8 @@
 id: CLI-43
 title: Kit skill skate-game-ui: no built-in pause menu; template .gitignore ignores .skate/play
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-18
