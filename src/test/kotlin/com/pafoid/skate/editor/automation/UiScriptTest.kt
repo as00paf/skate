@@ -11,7 +11,9 @@ class UiScriptTest {
 
     @Test
     fun UiScript_LogStepParsesTextAndErrorFlag() {
-        val s = UiScript.parse("{\"op\":\"log\",\"text\":\"boom\",\"error\":true}\n{\"op\":\"log\",\"text\":\"hi\"}").steps
+        val s = UiScript.parse(
+            "{\"op\":\"log\",\"text\":\"boom\",\"error\":true}\n{\"op\":\"log\",\"text\":\"hi\"}",
+        ).steps
         assertEquals(UiStep.Log("boom", true, 1), s[0])
         assertEquals(false, (s[1] as UiStep.Log).error)
     }

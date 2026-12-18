@@ -186,8 +186,13 @@ private object StepBuilder {
         "drag" -> drag(f)
         "key" -> UiStep.Key(chord(f), f.line)
         "wait" -> waitStep(f)
-        "log" -> UiStep.Log(f.string("text") ?: f.fail("missing 'text'"), f.bool("error") ?: false, f.line)
+        "log" -> log(f)
         else -> UiStep.Expect(f.path(), f.string("text"), f.bool("visible") ?: true, f.timeout, f.line)
+    }
+
+    private fun log(f: Fields): UiStep.Log {
+        val text = f.string("text") ?: f.fail("missing 'text'")
+        return UiStep.Log(text, f.bool("error") ?: false, f.line)
     }
 
     private fun button(f: Fields): UiStep.Button = when (val b = f.string("button") ?: "left") {
