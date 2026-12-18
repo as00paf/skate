@@ -1,0 +1,21 @@
+// EDT-211 acceptance: cycle the viewport's Game UI view with the HUD canvas selected; the run lane screenshots each view.
+{"op":"wait","seconds":6}
+{"op":"expect","path":"window.game_viewport/toolbar.game_ui","text":"all"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.game_ui"}
+{"op":"expect","path":"window.game_viewport/toolbar.game_ui","text":"selected_canvas"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/Canvas"}
+{"op":"expect","path":"window.hierarchy/Canvas","text":"selected"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.game_ui"}
+{"op":"expect","path":"window.game_viewport/toolbar.game_ui","text":"hidden"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"expect","path":"window.game_viewport/toolbar.play_pause","text":"pause"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.stop"}
+{"op":"expect","path":"window.game_viewport/toolbar.play_pause","text":"play"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.game_ui"}
+{"op":"expect","path":"window.game_viewport/toolbar.game_ui","text":"all"}
