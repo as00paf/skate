@@ -231,6 +231,7 @@ internal object LuaContextWrapper {
         ctx.set("saves", savesTable(c.saves))
         ctx.set("game", gameTable(c.game))
         ctx.set("leaderboards", LuaLeaderboards.table(c.leaderboards))
+        ctx.set("net", luaNet.table(c.net))
         return ctx
     }
 
@@ -258,7 +259,10 @@ internal object LuaContextWrapper {
     fun value(v: Any?): LuaValue = toLua(v)
 
     fun hooks(h: ScriptHooks, guard: (() -> Unit) -> Unit): LuaTable = LuaTable().apply {
-        fn("component") { a -> bool(h.component(a.checkjstring(1), fields(a.checktable(2)))) }
+        fn("component") { a ->
+            val replicated = if (a.arg(3).istable()) strings(a.checktable(3)) else emptyList()
+            bool(h.component(a.checkjstring(1), fields(a.checktable(2)), replicated))
+        }
         fn("system") { a ->
             val name = a.checkjstring(1)
             val requires = strings(a.checktable(2))
@@ -436,6 +440,15 @@ internal object LuaContextWrapper {
             }
         }
     }
+
+    /** `ctx.net`: entities, inputs, vectors and payloads as everywhere else in the Lua API. */
+    private val luaNet = LuaNet(
+        entity = { entity(it) },
+        unwrap = { (it as? EntityTable)?.entity },
+        input = { inputTable(it) },
+        vector = ::optVector,
+        value = ::toLua,
+    )
 
     /** Ragdoll, particle emitter, follow camera and mount rider tables. */
     private val gameplayFacades = LuaGameplayFacades({ entity(it) }, { (it as? EntityTable)?.entity })

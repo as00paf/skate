@@ -15,6 +15,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `leaderboards` | `val leaderboards: ScriptLeaderboards` | Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name. |
 | `log` | `val log: ScriptLog` | Writes to the editor console (Engine tab). |
 | `navigation` | `val navigation: ScriptNavigation` | Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable. |
+| `net` | `val net: ScriptNet` | The online session: host, join, players, shared state, messages, per-player input, spawning; offline one local host. |
 | `physics` | `val physics: ScriptPhysics` | Physics queries such as gravity and raycasts. |
 | `properties` | `val properties: Map<String, String>` | Inspector-exposed string values stored on the script component. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
@@ -183,7 +184,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `action` | `fun action(id: String, keys: List<Int>, buttons: List<Int>, axes: List<Int>): ScriptAction` | Builds an action for actionPreset from key codes, gamepad buttons and gamepad axes. |
 | `actionPreset` | `fun actionPreset(id: String, actions: List<ScriptAction>): Boolean` | Registers input actions under a preset id; actions the project already defines keep their bindings. |
-| `component` | `fun component(type: String, fields: Map<String, Any?>): Boolean` | Registers a data-only component type (script:Name) whose fields and types come from the defaults map. |
+| `component` | `fun component(type: String, fields: Map<String, Any?>, replicated: List<String>): Boolean` | Registers a data-only component type (script:Name) whose fields and types come from the defaults map; replicated fields sync online. |
 | `itemSet` | `fun itemSet(id: String, paths: List<String>): Boolean` | Registers an item set: item definition files by project-relative path. |
 | `on` | `fun on(event: String, handler: (Any?) -> Unit): Unit` | Calls the handler with the payload of each engine or project event of that name. |
 | `option` | `fun option(id: String, values: List<String>, default: String, labelKey: String, onChange: (String) -> Unit): Boolean` | Registers a pause menu option cycling through values; onChange gets the chosen value. |
@@ -300,6 +301,64 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `findPath` | `fun findPath(from: Vector3f, to: Vector3f): ScriptNavPath` | Path from one point to another over the baked floor (searched now); no points when off the floor. |
 | `isWalkable` | `fun isWalkable(position: Vector3f): Boolean` | True when the position stands on walkable floor. |
 | `nearestWalkable` | `fun nearestWalkable(position: Vector3f, maxDistance: Float): Vector3f?` | Walkable point nearest a position within maxDistance (default 2 m), or null. |
+
+## `ScriptNet`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `acceptingPlayers` | `var acceptingPlayers: Boolean` | Host: false refuses new players. |
+| `addresses` | `val addresses: List<String>` | Host: the local and public addresses players can join by. |
+| `code` | `val code: String?` | The hosted game's join code, null when there is none. |
+| `despawn` | `fun despawn(entity: ScriptEntity): Boolean` | Host or offline: removes the entity for everyone. |
+| `failure` | `val failure: String?` | Why the last join failed or the game ended; null after a clean leave. |
+| `findGames` | `fun findGames(tags: Map<String, String>, onResult: (List<ScriptNetGame>) -> Unit): Unit` | Lists public Steam games whose tags include the given ones, to the callback; empty without Steam. |
+| `host` | `fun host(options: Map<String, Any?>): Boolean` | Starts hosting; options maxPlayers, visibility (public, friends, code), name, tags. Then net.hosted or net.failed. |
+| `input` | `fun input(playerId: Int): ScriptInput?` | A player's actions on the host (any player); elsewhere only the local player's. Null otherwise. |
+| `invite` | `fun invite(): Boolean` | Opens Steam's invite-friends dialog for the game in progress; false offline or without Steam. |
+| `isHost` | `val isHost: Boolean` | True on the host, and offline (the local game is its own host). |
+| `isMine` | `fun isMine(entity: ScriptEntity): Boolean` | True when the local player owns the entity; offline always true. |
+| `isOnline` | `val isOnline: Boolean` | True while hosting or connected; false offline and while joining. |
+| `join` | `fun join(code: String): Boolean` | Joins by join code (Steam or the online service). Then net.connected or net.failed. |
+| `joinAddress` | `fun joinAddress(address: String): Boolean` | Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016. |
+| `joinGame` | `fun joinGame(game: ScriptNetGame): Boolean` | Joins a game from findGames. |
+| `joinLobby` | `fun joinLobby(lobbyId: String): Boolean` | Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first). |
+| `leave` | `fun leave(): Unit` | Ends the session (the host's leaving ends it for everyone) and goes back offline. |
+| `loadScene` | `fun loadScene(name: String): Boolean` | Host: every player loads the scene; net.sceneReady once all did. Offline: a plain load. |
+| `localPlayer` | `val localPlayer: ScriptNetPlayer` | This game's player. |
+| `on` | `fun on(name: String, handler: (from: Int, payload: Any?) -> Unit): Unit` | Handles a message by name: the handler gets the sender's player id and the payload. |
+| `owner` | `fun owner(entity: ScriptEntity): Int?` | The id of the player who owns the entity; null when it is not replicated. |
+| `player` | `fun player(id: Int): ScriptNetPlayer?` | The player with this id, or null. |
+| `players` | `val players: List<ScriptNetPlayer>` | The players in join order, the host first; offline only the local player. |
+| `send` | `fun send(name: String, payload: Any?, to: Int?): Boolean` | Sends a reliable message: a client to the host; the host to one player id, or everyone for null. |
+| `setOwner` | `fun setOwner(entity: ScriptEntity, playerId: Int): Boolean` | Host: gives the entity to another player (a steal). |
+| `setPlayerData` | `fun setPlayerData(key: String, value: Any?): Boolean` | Sets a key of the local player's data (team, cosmetics), seen by everyone; null removes it. |
+| `setReady` | `fun setReady(ready: Boolean): Unit` | Sets the local player's ready flag, seen by everyone. |
+| `shared` | `val shared: MutableMap<String, Any?>` | Match state the host writes and everyone reads; net.shared {key} on change. Assign new lists or maps to change them. |
+| `spawn` | `fun spawn(prefab: String, owner: Int, position: Vector3f?, rotation: Vector3f?): ScriptEntity?` | Host: spawns a prefab for everyone, owned by a player (0 the host), at a position and rotation. |
+| `status` | `val status: String` | offline, hosting, joining, connected or failed. |
+| `time` | `val time: Double` | Match clock in seconds: the host's tick; clients use their estimate of it. |
+
+## `ScriptNetGame`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `hostName` | `val hostName: String` | The host's name. |
+| `id` | `val id: String` | The Steam lobby id, as text. |
+| `maxPlayers` | `val maxPlayers: Int` | Most players the game takes. |
+| `players` | `val players: Int` | Players in the game. |
+| `tags` | `val tags: Map<String, String>` | The host's tags (mode, map). |
+
+## `ScriptNetPlayer`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `data` | `val data: Map<String, Any?>` | What the player set with setPlayerData. |
+| `id` | `val id: Int` | The player's id: 0 for the host. |
+| `isHost` | `val isHost: Boolean` | True for the host. |
+| `isLocal` | `val isLocal: Boolean` | True for this game's player. |
+| `name` | `val name: String` | The player's name (Steam persona or the name option). |
+| `pingMs` | `val pingMs: Int` | Round trip to the host in milliseconds. |
+| `ready` | `val ready: Boolean` | The player's ready flag. |
 
 ## `ScriptParticleEmitter`
 

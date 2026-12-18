@@ -27,6 +27,9 @@ import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
+import com.pafoid.skate.engine.scripting.api.ScriptNet
+import com.pafoid.skate.engine.scripting.api.ScriptNetGame
+import com.pafoid.skate.engine.scripting.api.ScriptNetPlayer
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
@@ -90,7 +93,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptCollision::class, ScriptContact::class,
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
-    ScriptLeaderboardSubmit::class,
+    ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class, ScriptNetGame::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -191,7 +194,9 @@ internal object Docs {
         "ScriptEntity.children" to "The entities directly under this one, in hierarchy order; empty without children.",
         "ScriptEntity.setParent" to "Moves the entity under parent (null: the top of the scene), keeping its world " +
             "position unless keepWorldPosition is false; false for a cycle or an entity outside the scene.",
-        "ScriptHooks.component" to "Registers a data-only component type (script:Name) whose fields and types come from the defaults map.",
+        "ScriptHooks.component" to
+            "Registers a data-only component type (script:Name) whose fields and types come from the defaults map; " +
+            "replicated fields sync online.",
         "ScriptHooks.system" to "Registers a system run each frame (update, fixedUpdate or lateUpdate) with the entities having every required component.",
         "ScriptHooks.actionPreset" to "Registers input actions under a preset id; actions the project already defines keep their bindings.",
         "ScriptHooks.action" to "Builds an action for actionPreset from key codes, gamepad buttons and gamepad axes.",
@@ -355,6 +360,63 @@ internal object Docs {
             "False when the score was kept locally, to be sent when the service answers.",
         "ScriptLeaderboardSubmit.rank" to "The player's rank on the board (the local board when offline).",
         "ScriptLeaderboardSubmit.improved" to "True when the score beat the player's previous best.",
+        "ScriptContext.net" to
+            "The online session: host, join, players, shared state, messages, per-player input, spawning; " +
+            "offline one local host.",
+        "ScriptNet.status" to "offline, hosting, joining, connected or failed.",
+        "ScriptNet.failure" to "Why the last join failed or the game ended; null after a clean leave.",
+        "ScriptNet.isOnline" to "True while hosting or connected; false offline and while joining.",
+        "ScriptNet.isHost" to "True on the host, and offline (the local game is its own host).",
+        "ScriptNet.code" to "The hosted game's join code, null when there is none.",
+        "ScriptNet.time" to "Match clock in seconds: the host's tick; clients use their estimate of it.",
+        "ScriptNet.addresses" to "Host: the local and public addresses players can join by.",
+        "ScriptNet.acceptingPlayers" to "Host: false refuses new players.",
+        "ScriptNet.host" to
+            "Starts hosting; options maxPlayers, visibility (public, friends, code), name, tags. " +
+            "Then net.hosted or net.failed.",
+        "ScriptNet.join" to "Joins by join code (Steam or the online service). Then net.connected or net.failed.",
+        "ScriptNet.joinAddress" to "Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016.",
+        "ScriptNet.findGames" to
+            "Lists public Steam games whose tags include the given ones, to the callback; empty without Steam.",
+        "ScriptNet.joinGame" to "Joins a game from findGames.",
+        "ScriptNet.joinLobby" to "Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first).",
+        "ScriptNet.invite" to
+            "Opens Steam's invite-friends dialog for the game in progress; false offline or without Steam.",
+        "ScriptNet.leave" to "Ends the session (the host's leaving ends it for everyone) and goes back offline.",
+        "ScriptNet.loadScene" to
+            "Host: every player loads the scene; net.sceneReady once all did. Offline: a plain load.",
+        "ScriptNet.players" to "The players in join order, the host first; offline only the local player.",
+        "ScriptNet.localPlayer" to "This game's player.",
+        "ScriptNet.player" to "The player with this id, or null.",
+        "ScriptNet.setReady" to "Sets the local player's ready flag, seen by everyone.",
+        "ScriptNet.setPlayerData" to
+            "Sets a key of the local player's data (team, cosmetics), seen by everyone; null removes it.",
+        "ScriptNet.shared" to
+            "Match state the host writes and everyone reads; net.shared {key} on change. " +
+            "Assign new lists or maps to change them.",
+        "ScriptNet.send" to
+            "Sends a reliable message: a client to the host; the host to one player id, or everyone for null.",
+        "ScriptNet.on" to "Handles a message by name: the handler gets the sender's player id and the payload.",
+        "ScriptNet.input" to
+            "A player's actions on the host (any player); elsewhere only the local player's. Null otherwise.",
+        "ScriptNet.spawn" to
+            "Host: spawns a prefab for everyone, owned by a player (0 the host), at a position and rotation.",
+        "ScriptNet.despawn" to "Host or offline: removes the entity for everyone.",
+        "ScriptNet.owner" to "The id of the player who owns the entity; null when it is not replicated.",
+        "ScriptNet.isMine" to "True when the local player owns the entity; offline always true.",
+        "ScriptNet.setOwner" to "Host: gives the entity to another player (a steal).",
+        "ScriptNetPlayer.id" to "The player's id: 0 for the host.",
+        "ScriptNetPlayer.name" to "The player's name (Steam persona or the name option).",
+        "ScriptNetPlayer.isLocal" to "True for this game's player.",
+        "ScriptNetPlayer.isHost" to "True for the host.",
+        "ScriptNetPlayer.pingMs" to "Round trip to the host in milliseconds.",
+        "ScriptNetPlayer.ready" to "The player's ready flag.",
+        "ScriptNetPlayer.data" to "What the player set with setPlayerData.",
+        "ScriptNetGame.id" to "The Steam lobby id, as text.",
+        "ScriptNetGame.hostName" to "The host's name.",
+        "ScriptNetGame.players" to "Players in the game.",
+        "ScriptNetGame.maxPlayers" to "Most players the game takes.",
+        "ScriptNetGame.tags" to "The host's tags (mode, map).",
         "ScriptContext.navigation" to "Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable.",
         "ScriptEvents.publishNoise" to "Makes a noise at a position that AIs hear within loudness (m) times their hearing range.",
         "ScriptNavigation.findPath" to "Path from one point to another over the baked floor (searched now); no points when off the floor.",

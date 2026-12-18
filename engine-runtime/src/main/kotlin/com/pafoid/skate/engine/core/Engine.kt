@@ -84,7 +84,11 @@ import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
+import com.pafoid.skate.engine.net.session.NetSession
+import com.pafoid.skate.engine.net.session.NetWorld
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.engine.platform.Platform
+import com.pafoid.skate.engine.platform.PlatformServices
 import com.pafoid.skate.engine.render.RenderResourcesFactory
 import com.pafoid.skate.engine.render.renderer.Renderer
 import com.pafoid.skate.engine.render.renderer.SkinningUbo
@@ -102,6 +106,7 @@ import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptSpawner
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
+import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
 import com.pafoid.skate.engine.scripting.runtime.ScriptPauseControl
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
@@ -352,15 +357,39 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             pause = ScriptPauseControl({ paused }, ::setPaused),
         ),
         saveData = scriptSaveData,
-        // Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id.
-        spawner = SceneScriptSpawner(
+        spawner = scriptSpawner,
+        // The run's session, started with the platform services (PlatformRuntime with newNetSession).
+        net = { Platform.session },
+    )
+
+    /** Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id. */
+    private val scriptSpawner: SceneScriptSpawner by lazy {
+        SceneScriptSpawner(
             PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
                 logger.logError("Prefab '$ref' could not be loaded", e)
             },
             enginePrefab = { type -> PrefabsGenerator(this).spawn(type) },
             resolveAssets = { go -> sceneManager.resolveReferences(go) },
-        ),
-    )
+        )
+    }
+
+    /**
+     * A run's online session (`ctx.net`) over [platform]: the host's scene loads go through the scripts' scene loading,
+     * replicated prefabs spawn like `ctx.scene.spawn` into the current scene, and the local player's input is the
+     * input system's. Pass it to `PlatformRuntime(net = ...)`, which steps it while the run lasts.
+     */
+    fun newNetSession(platform: PlatformServices): NetSession {
+        val warn: (String) -> Unit = { logger.log(it, LogLevel.WARN) }
+        return NetSession(
+            platform,
+            NetWorld(
+                loadScene = { name -> systemManager.getSystem<ScriptingSystem>()?.requestScene?.invoke(name) ?: false },
+                entities = ScriptNetEntities(scriptSpawner, { sceneManager.currentScene }, warn),
+                input = { systemManager.getSystem<InputSystem>()?.reader },
+            ),
+            log = { logger.logGame("Online: $it", LogLevel.WARN) },
+        )
+    }
 
     private fun initializeSystems() {
         val debugRenderer = if (headless) null else renderer.renderResources.renderers.debug

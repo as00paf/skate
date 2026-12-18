@@ -26,6 +26,9 @@ import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
+import com.pafoid.skate.engine.scripting.api.ScriptNet
+import com.pafoid.skate.engine.scripting.api.ScriptNetGame
+import com.pafoid.skate.engine.scripting.api.ScriptNetPlayer
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
@@ -249,7 +252,8 @@ private fun buildHostAccess(): HostAccess {
         ScriptUiFocusChange::class, ScriptUiText::class, ScriptUiElement::class, Vector4f::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
         ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,
         ScriptFollowCamera::class, ScriptMountRider::class, ScriptLeaderboards::class, ScriptLeaderboardResult::class,
-        ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class,
+        ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class,
+        ScriptNetGame::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }
@@ -278,6 +282,10 @@ private fun buildHostAccess(): HostAccess {
     )
     builder.allowAccess(Map::class.java.getMethod("get", Any::class.java))
     builder.allowAccess(Map::class.java.getMethod("put", Any::class.java, Any::class.java))
+    // ctx.net: shared state and received maps are read whole (keys) and edited (remove).
+    builder.allowAccess(Map::class.java.getMethod("keySet"))
+    builder.allowAccess(Map::class.java.getMethod("remove", Any::class.java))
+    builder.allowAccess(Map::class.java.getMethod("containsKey", Any::class.java))
     return builder.build()
 }
 

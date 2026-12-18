@@ -23,6 +23,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.saves.data` (Lua and TypeScript: `ctx.saves.get(key)`, `set(key, value)`, `remove(key)`) | The game's own values (coins, unlocked levels, the player's position), shared by every script across scenes, kept in every slot `save` writes and put back by `load` and the pause menu's Load; event `saves.loaded` follows each load. Values: null, booleans, numbers, text, `Vector3f` (Lua: a table with `x`, `y`, `z`), lists and string-keyed maps of these; another type is left out of the save with a warning. Emptied when Play starts (SCR-40) |
 | `ctx.game` (`masterVolume`, `language`, `setLanguage(code)`, `paused`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40); `paused = true` freezes the game as the pause menu does (physics, animation and script updates stop) and `false` resumes it; while paused, scripts still get their events (`game.pause_requested` with `source` `key`, `back` or `background`, `ui.clicked`) but not `onUpdate`, so a script's own pause screen can resume; outside Play it stays false (SCR-49) |
 | `ctx.leaderboards` (`submit(board, score, details, onDone)`, `top(board, count, onResult)`, `aroundMe(board, range, onResult)`, `setName(name, onDone)`, `isOnline`, `name`) | The game's online leaderboards on the Skate online service, declared in the project's Online settings; a local board on the player's computer answers (`online = false`) when the service is unreachable or not configured, and offline scores are sent when it answers again. Calls return at once; the callback runs later on the game's thread, and is dropped if the script was destroyed or reloaded meanwhile. Undeclared boards and out-of-bounds scores answer `ok = false` with a console line (SCR-46) |
+| `ctx.net` (`host(options)`, `join(code)`, `joinAddress(address)`, `leave()`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
 ## Snippets (also offered by completion: type `onUpdate`, `if`, `for`)
@@ -397,6 +398,66 @@ export function onCreate(ctx: any) {
 }
 ```
 
+## Online games (SCR-47)
+
+`ctx.net` is the game's online session (docs/design/NET-22.md §3). The host hosts, players join by code or by address
+(`joinAddress("203.0.113.5")`, UDP 27015 by default), and every game gets the same events on `ctx.events`:
+`net.hosted`, `net.connected`, `net.failed {reason}`, `net.disconnected {reason}`, `net.code {code}`,
+`net.playerJoined {id}`, `net.playerLeft {id, reason}`, `net.playerChanged {id}`, `net.shared {key}`,
+`net.sceneReady` and `net.inviteAccepted {id, joined}`. An accepted Steam invite joins at once when the game is offline
+(`joined` true). In a game it only reports, and the script may `leave()` then `joinLobby(id)`. A game started from a
+Steam invite joins its lobby by itself.
+
+- **Shared match state** `ctx.net.shared`: the host writes and every player reads (phase, countdown, standings). A
+  client's writes are refused. Assign a new list or map to change one.
+- **Messages** `send(name, payload, to)` and `on(name) { from, payload -> }`: reliable and ordered. A client sends to
+  the host only. The host sends to one player, or to everyone (itself included) when `to` is null.
+- **Per-player input** `ctx.net.input(id)`: on the host, each player's actions listed in the project's net actions;
+  `input(localPlayer.id)` is `ctx.input`.
+- **Spawning** `ctx.net.spawn(prefab, owner, position, rotation)` (host): the prefab appears for everyone, owned by
+  `owner`. `isMine(entity)` tells the owner's game apart (offline always true).
+- **Replicated fields**: a project script declares which fields of its component replicate,
+  `hooks.component("Racer", mapOf("lap" to 0, "alive" to true), replicated = listOf("lap", "alive"))` (Lua and
+  TypeScript: a list as the third argument). On entities with a NetworkIdentity, the host's values reach every player
+  (the owner's, with owner authority), only when they change and also for late joiners.
+
+Values sent over the network are null, booleans, numbers, text, vectors (sent as `{x, y, z}` maps) and lists or
+string-keyed maps of those, at most 1000 bytes each. In Lua, `ctx.net.shared` is a live table that cannot be
+iterated. In TypeScript, payloads and event data are plain objects.
+
+```kotlin
+onCreate { ctx ->
+    ctx.events.on("net.playerJoined") { p ->
+        val id = ((p as Map<*, *>)["id"] as Number).toInt()
+        ctx.net.spawn("Prefabs/racer.prefab", owner = id)
+        if (ctx.net.players.size == 2) ctx.net.shared["phase"] = "countdown"
+    }
+    ctx.net.on("throw") { from, payload -> ctx.net.send("hit", mapOf("by" to from, "at" to payload)) }
+    ctx.net.host(mapOf("maxPlayers" to 4, "visibility" to "code"))
+}
+onUpdate { ctx, _ ->
+    ctx.net.players.forEach { p -> if (ctx.net.input(p.id)?.wasActionPressed("cb.throw") == true) ctx.log.info("${p.name} threw") }
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.events.on("net.connected", function() ctx.net.send("hello", { team = "red" }) end)
+  ctx.events.on("net.shared", function(p)
+    if p.key == "phase" then ctx.log.info("phase " .. ctx.net.shared.phase) end
+  end)
+  ctx.net.joinAddress("192.168.1.20")
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.net.on("hit", (from: number, p: any) => ctx.log.info(`hit by ${p.by}`));
+  ctx.events.on("net.failed", (e: any) => ctx.log.warn(`could not join: ${e.reason}`));
+  ctx.net.join("K7Q2XD");
+}
+```
+
 ## Exported games (SCR-19)
 
 The export compiles every packed `.kts` script to classes (`skate/scripts/` in `game.bin`: one jar per script source and an index keyed by the source's SHA-256), so the game runs Kotlin scripts without the Kotlin compiler. That is what Android needs (TLG-12), and desktop games use it too. The editor still compiles at run time and hot reloads. An exported game whose script has no precompiled class (an export made before SCR-19) compiles it at run time on desktop. A script that does not compile at export is logged as a warning and fails the same way in the game. Lua scripts are packed as source and interpreted. TypeScript and JavaScript scripts cannot run on Android: the Android export stops with a message naming them (`androidUnsupportedScripts`).
@@ -420,6 +481,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `leaderboards` | `val leaderboards: ScriptLeaderboards` | Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name. |
 | `log` | `val log: ScriptLog` | Writes to the editor console (Engine tab). |
 | `navigation` | `val navigation: ScriptNavigation` | Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable. |
+| `net` | `val net: ScriptNet` | The online session: host, join, players, shared state, messages, per-player input, spawning; offline one local host. |
 | `physics` | `val physics: ScriptPhysics` | Physics queries such as gravity and raycasts. |
 | `properties` | `val properties: Map<String, String>` | Inspector-exposed string values stored on the script component. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
@@ -588,7 +650,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `action` | `fun action(id: String, keys: List<Int>, buttons: List<Int>, axes: List<Int>): ScriptAction` | Builds an action for actionPreset from key codes, gamepad buttons and gamepad axes. |
 | `actionPreset` | `fun actionPreset(id: String, actions: List<ScriptAction>): Boolean` | Registers input actions under a preset id; actions the project already defines keep their bindings. |
-| `component` | `fun component(type: String, fields: Map<String, Any?>): Boolean` | Registers a data-only component type (script:Name) whose fields and types come from the defaults map. |
+| `component` | `fun component(type: String, fields: Map<String, Any?>, replicated: List<String>): Boolean` | Registers a data-only component type (script:Name) whose fields and types come from the defaults map; replicated fields sync online. |
 | `itemSet` | `fun itemSet(id: String, paths: List<String>): Boolean` | Registers an item set: item definition files by project-relative path. |
 | `on` | `fun on(event: String, handler: (Any?) -> Unit): Unit` | Calls the handler with the payload of each engine or project event of that name. |
 | `option` | `fun option(id: String, values: List<String>, default: String, labelKey: String, onChange: (String) -> Unit): Boolean` | Registers a pause menu option cycling through values; onChange gets the chosen value. |
@@ -705,6 +767,64 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `findPath` | `fun findPath(from: Vector3f, to: Vector3f): ScriptNavPath` | Path from one point to another over the baked floor (searched now); no points when off the floor. |
 | `isWalkable` | `fun isWalkable(position: Vector3f): Boolean` | True when the position stands on walkable floor. |
 | `nearestWalkable` | `fun nearestWalkable(position: Vector3f, maxDistance: Float): Vector3f?` | Walkable point nearest a position within maxDistance (default 2 m), or null. |
+
+## `ScriptNet`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `acceptingPlayers` | `var acceptingPlayers: Boolean` | Host: false refuses new players. |
+| `addresses` | `val addresses: List<String>` | Host: the local and public addresses players can join by. |
+| `code` | `val code: String?` | The hosted game's join code, null when there is none. |
+| `despawn` | `fun despawn(entity: ScriptEntity): Boolean` | Host or offline: removes the entity for everyone. |
+| `failure` | `val failure: String?` | Why the last join failed or the game ended; null after a clean leave. |
+| `findGames` | `fun findGames(tags: Map<String, String>, onResult: (List<ScriptNetGame>) -> Unit): Unit` | Lists public Steam games whose tags include the given ones, to the callback; empty without Steam. |
+| `host` | `fun host(options: Map<String, Any?>): Boolean` | Starts hosting; options maxPlayers, visibility (public, friends, code), name, tags. Then net.hosted or net.failed. |
+| `input` | `fun input(playerId: Int): ScriptInput?` | A player's actions on the host (any player); elsewhere only the local player's. Null otherwise. |
+| `invite` | `fun invite(): Boolean` | Opens Steam's invite-friends dialog for the game in progress; false offline or without Steam. |
+| `isHost` | `val isHost: Boolean` | True on the host, and offline (the local game is its own host). |
+| `isMine` | `fun isMine(entity: ScriptEntity): Boolean` | True when the local player owns the entity; offline always true. |
+| `isOnline` | `val isOnline: Boolean` | True while hosting or connected; false offline and while joining. |
+| `join` | `fun join(code: String): Boolean` | Joins by join code (Steam or the online service). Then net.connected or net.failed. |
+| `joinAddress` | `fun joinAddress(address: String): Boolean` | Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016. |
+| `joinGame` | `fun joinGame(game: ScriptNetGame): Boolean` | Joins a game from findGames. |
+| `joinLobby` | `fun joinLobby(lobbyId: String): Boolean` | Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first). |
+| `leave` | `fun leave(): Unit` | Ends the session (the host's leaving ends it for everyone) and goes back offline. |
+| `loadScene` | `fun loadScene(name: String): Boolean` | Host: every player loads the scene; net.sceneReady once all did. Offline: a plain load. |
+| `localPlayer` | `val localPlayer: ScriptNetPlayer` | This game's player. |
+| `on` | `fun on(name: String, handler: (from: Int, payload: Any?) -> Unit): Unit` | Handles a message by name: the handler gets the sender's player id and the payload. |
+| `owner` | `fun owner(entity: ScriptEntity): Int?` | The id of the player who owns the entity; null when it is not replicated. |
+| `player` | `fun player(id: Int): ScriptNetPlayer?` | The player with this id, or null. |
+| `players` | `val players: List<ScriptNetPlayer>` | The players in join order, the host first; offline only the local player. |
+| `send` | `fun send(name: String, payload: Any?, to: Int?): Boolean` | Sends a reliable message: a client to the host; the host to one player id, or everyone for null. |
+| `setOwner` | `fun setOwner(entity: ScriptEntity, playerId: Int): Boolean` | Host: gives the entity to another player (a steal). |
+| `setPlayerData` | `fun setPlayerData(key: String, value: Any?): Boolean` | Sets a key of the local player's data (team, cosmetics), seen by everyone; null removes it. |
+| `setReady` | `fun setReady(ready: Boolean): Unit` | Sets the local player's ready flag, seen by everyone. |
+| `shared` | `val shared: MutableMap<String, Any?>` | Match state the host writes and everyone reads; net.shared {key} on change. Assign new lists or maps to change them. |
+| `spawn` | `fun spawn(prefab: String, owner: Int, position: Vector3f?, rotation: Vector3f?): ScriptEntity?` | Host: spawns a prefab for everyone, owned by a player (0 the host), at a position and rotation. |
+| `status` | `val status: String` | offline, hosting, joining, connected or failed. |
+| `time` | `val time: Double` | Match clock in seconds: the host's tick; clients use their estimate of it. |
+
+## `ScriptNetGame`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `hostName` | `val hostName: String` | The host's name. |
+| `id` | `val id: String` | The Steam lobby id, as text. |
+| `maxPlayers` | `val maxPlayers: Int` | Most players the game takes. |
+| `players` | `val players: Int` | Players in the game. |
+| `tags` | `val tags: Map<String, String>` | The host's tags (mode, map). |
+
+## `ScriptNetPlayer`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `data` | `val data: Map<String, Any?>` | What the player set with setPlayerData. |
+| `id` | `val id: Int` | The player's id: 0 for the host. |
+| `isHost` | `val isHost: Boolean` | True for the host. |
+| `isLocal` | `val isLocal: Boolean` | True for this game's player. |
+| `name` | `val name: String` | The player's name (Steam persona or the name option). |
+| `pingMs` | `val pingMs: Int` | Round trip to the host in milliseconds. |
+| `ready` | `val ready: Boolean` | The player's ready flag. |
 
 ## `ScriptParticleEmitter`
 

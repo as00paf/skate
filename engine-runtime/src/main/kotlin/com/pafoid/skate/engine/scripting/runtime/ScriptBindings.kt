@@ -29,11 +29,13 @@ import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.ProjectContext
 import com.pafoid.skate.engine.net.online.GameLeaderboards
 import com.pafoid.skate.engine.net.online.Online
+import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.physics3d.BodyDescription
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.scripting.api.NoScriptGame
 import com.pafoid.skate.engine.scripting.api.NoScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
+import com.pafoid.skate.engine.scripting.api.NoScriptNet
 import com.pafoid.skate.engine.scripting.api.NoScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
@@ -51,6 +53,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptMaterial
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
+import com.pafoid.skate.engine.scripting.api.ScriptNet
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
@@ -97,6 +100,8 @@ class ScriptServices(
     val spawner: ScriptSpawner = NoScriptSpawner,
     /** `ctx.leaderboards`, read at each call: the game's [Online] leaderboards, local only until a run starts them. */
     val leaderboards: () -> GameLeaderboards = { Online.leaderboards },
+    /** `ctx.net`, read at each call: the run's online session; null without one (tools, tests). */
+    val net: () -> NetSession? = { null },
 ) {
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
 }
@@ -555,6 +560,7 @@ class ScriptContextImpl(
     override val navigation: ScriptNavigation = NoScriptNavigation,
     override val game: ScriptGame = NoScriptGame,
     override val leaderboards: ScriptLeaderboards = NoScriptLeaderboards,
+    override val net: ScriptNet = NoScriptNet,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {

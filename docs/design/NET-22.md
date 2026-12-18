@@ -203,6 +203,32 @@ the replication event channel (engine types 8..17); clients gained `ReplicationC
 order (host 0). `findGames`/`joinGame`, Steam codes (22b), spawning (22c) and input (22d) are not in this slice. The
 wiring into the editor's Play mode, the exported game and `ctx.net` belongs to 22h.
 
+### 3.7 Built in 22h part 2 (SCR-47)
+
+`ctx.net` (`engine/scripting/api/ScriptNet.kt`) as in §3.1-§3.5, over `NetSession` (`runtime/NetBindings.kt`
+`GameScriptNet`), in Kotlin, Lua (`host/LuaNet.kt`) and TypeScript (`ts-prelude.js`). Changes from §3:
+
+- **Wiring.** `PlatformRuntime(net = engine::newNetSession)` creates a session with each run (editor Play, exported
+  game), registers `NetSessionSystem`/`NetSessionFrameSystem` and publishes it as `Platform.session`; `stop` leaves it.
+  `Engine.newNetSession` builds the `NetWorld`: scene loads go through `ScriptingSystem.requestScene` (the
+  `ctx.scene.load` path), replicated prefabs spawn through the scripts' spawner (`ScriptNetEntities`), and the input is
+  the input system's reader. `ScriptingSystem` forwards the session's events to `ctx.events`. Project scripts
+  (`hooks.on`) do not receive them yet.
+- **Invites.** `GameStartup.startPlatform(project, runtime, args)` joins `PlatformLaunch.connectLobby(args)`.
+  `net.inviteAccepted`'s `id` is text, and so are `ScriptNetGame.id` and `joinLobby(id)`: Lua and JavaScript numbers
+  cannot hold a Steam id exactly. `ctx.net.joinLobby(id)` and `invite()` are new script members (§3.1 lists
+  `findGames`/`joinGame` only).
+- **Replicated fields** ride the session's own tools, so `engine/net` did not change. The authority (the host; the
+  owner with `NetAuthority.OWNER`) writes a component's changed fields to the shared state under
+  `skate.fields/<netId>/<Type>` (host) or uploads them in a `skate.fields` message that the host accepts only from
+  the entity's owner. Every other peer writes the received values into its copy (`NetFieldSync`, once per frame in
+  `ScriptingSystem`). Shared keys and message names starting with `skate.` are hidden from scripts and refused.
+- **Values**: vectors are sent as `{x, y, z}` maps; Lua tables and JavaScript objects become lists or string-keyed
+  maps. Without a session (tools, tests) `ctx.net` is `NoScriptNet`: offline, its own host, online calls refused.
+- **Not in this slice**: service join codes in the engine's session (`joinCodes` is null: hosting with
+  `visibility = "code"` works with Steam lobbies only; LAN and address joins work everywhere); `net.*` events for
+  project scripts.
+
 ## 4. Authority: owner-authoritative movement (decision Q1)
 
 Bullet is not deterministic across machines (NET-01 §2), so a vehicle cannot be predicted with NET-03. Proposal:

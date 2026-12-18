@@ -224,14 +224,25 @@ class ProjectScripts(
             false
         }
 
-        override fun component(type: String, fields: Map<String, Any?>): Boolean = attempt("component '$type'") {
-            val typeId = ScriptDataTypes.typeIdOf(type)
-            ledger.claimExternal(
-                "component", typeId, null, ScriptDataTypes.isRegistered(type),
-                apply = { require(ScriptDataTypes.register(type, fields.toMap())) { "already registered" } },
-                undo = { ScriptDataTypes.unregister(type) },
-            )
-        }
+        override fun component(type: String, fields: Map<String, Any?>, replicated: List<String>): Boolean =
+            attempt("component '$type'") {
+                val typeId = ScriptDataTypes.typeIdOf(type)
+                val synced = replicated.map { it.toString() }
+                require(synced.all { it in fields.keys }) {
+                    "replicated fields ${synced.filter { it !in fields.keys }} are not fields of '$type'"
+                }
+                ledger.claimExternal(
+                    "component", typeId, null, ScriptDataTypes.isRegistered(type),
+                    apply = {
+                        require(ScriptDataTypes.register(type, fields.toMap())) { "already registered" }
+                        ReplicatedFields.register(type, fields.keys, synced)
+                    },
+                    undo = {
+                        ScriptDataTypes.unregister(type)
+                        ReplicatedFields.unregister(type)
+                    },
+                )
+            }
 
         override fun system(name: String, requires: List<String>, phase: String, update: (ScriptSystemContext, Float) -> Unit) =
             attempt("system '$name'") {

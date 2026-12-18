@@ -450,13 +450,16 @@ class ScriptRuntime(
             navigation = services.navigation,
             game = GameScriptGame(services.game, log::warn),
             leaderboards = leaderboards,
+            net = GameScriptNet(
+                services.net, input, services.facadeEnv, { block -> callback(owner, built, block) }, log::warn,
+            ),
         )
         return built
     }
 
     /**
-     * Runs a late callback (a leaderboard answer) of [owner] made through [context]; dropped once the script was
-     * destroyed, failed or reloaded since. An exception it throws fails the script with its file and line.
+     * Runs a late callback (a leaderboard answer, a net message) of [owner] made through [context]; dropped once the
+     * script was destroyed, failed or reloaded since. An exception it throws fails the script with its file and line.
      */
     private fun callback(owner: Instance, context: ScriptContext, block: () -> Unit) {
         if (!owner.live || owner.context !== context) return

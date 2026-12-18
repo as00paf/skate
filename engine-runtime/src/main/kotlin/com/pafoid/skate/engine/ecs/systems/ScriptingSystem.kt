@@ -21,6 +21,8 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptModule
 import com.pafoid.skate.engine.scripting.runtime.GameplayEventBindings
+import com.pafoid.skate.engine.scripting.runtime.NetFieldSync
+import com.pafoid.skate.engine.scripting.runtime.NetScriptEvents
 import com.pafoid.skate.engine.scripting.runtime.PhysicsEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
@@ -126,6 +128,8 @@ class ScriptingSystem(
             game = gameControls,
             saveData = services.saveData,
             spawner = services.spawner,
+            leaderboards = services.leaderboards,
+            net = services.net,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
@@ -145,6 +149,20 @@ class ScriptingSystem(
             if (old?.key == value?.key && old?.classLoader === value?.classLoader) return
             runtime.recompile { path -> hosts.hostFor(path)?.language == ScriptLanguage.KOTLIN }
         }
+
+    /** The run's online session ([ScriptServices.net]): its events reach the scripts, replicated fields go out. */
+    private val netEvents = NetScriptEvents(services.net, { scene.isRunning }) { name, data ->
+        runtime.postScriptEvent(name, data)
+    }
+    private val fieldSync = NetFieldSync(services.net, { scene }) {
+        logger?.log(it, LoggerService.LogLevel.WARN, source = "engine")
+    }
+
+    /**
+     * Loads a scene by name as `ctx.scene.load` does (after this frame): an open scene, or one of the exported game's
+     * pack. False when there is no such scene. The online session loads the host's scenes through it.
+     */
+    val requestScene: (name: String) -> Boolean = { name -> switcher.request(name) }
 
     /** True while Play waits for scripts to compile; the editor shows "Compiling scripts…". */
     val isCompiling: Boolean get() = runtime.isCompiling
@@ -210,6 +228,8 @@ class ScriptingSystem(
 
         // Source scripts only run in play mode; leaving play mode destroys them.
         if (scene.isRunning) {
+            netEvents.listen()
+            fieldSync.step()
             val components = mutableListOf<ScriptComponent>()
             sourceScripts.forEach { go -> go.getComponent<ScriptComponent>()?.let { components.add(it) } }
             runtime.update(components, dt)

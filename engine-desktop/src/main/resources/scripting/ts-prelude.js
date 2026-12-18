@@ -213,7 +213,8 @@ globalThis.__skateHandler = function (name) {
             case 'physics.trigger_exited':
                 return has('getSelf', 'getOther') ? { self: entity(p.getSelf()), other: entity(p.getOther()) } : p;
             default:
-                return p;
+                // ctx.net's events (SCR-47): {id}, {key}, {reason} maps as plain objects.
+                return name.startsWith('net.') ? fromHost(p) : p;
         }
     }
 
@@ -345,7 +346,7 @@ globalThis.__skateHandler = function (name) {
         const scene = c.getScene(), input = c.getInput(), physics = c.getPhysics();
         const events = c.getEvents(), time = c.getTime(), log = c.getLog(), random = c.getRandom();
         const props = c.getProperties(), state = c.getState(), saves = c.getSaves(), navigation = c.getNavigation();
-        const game = c.getGame(), leaderboards = c.getLeaderboards();
+        const game = c.getGame(), leaderboards = c.getLeaderboards(), net = c.getNet();
 
         return {
             entity: entity(c.getEntity()),
@@ -410,8 +411,85 @@ globalThis.__skateHandler = function (name) {
                 quit: () => game.quit(),
             },
             leaderboards: leaderboardsOf(leaderboards),
+            net: netOf(net),
         };
     };
+
+    // Maps and lists received from the network (payloads, shared values, player data) as plain objects and arrays.
+    function fromHost(v) {
+        if (v === null || v === undefined || typeof v !== 'object') return v;
+        if (typeof v.keySet === 'function') {
+            const out = {};
+            for (const k of Array.from(v.keySet())) out[String(k)] = fromHost(v.get(k));
+            return out;
+        }
+        if (typeof v.length === 'number') return Array.from(v).map(fromHost);
+        return v;
+    }
+
+    // ctx.net (SCR-47): the Kotlin names; shared is a live object (assign to write on the host, delete to remove).
+    function netOf(n) {
+        const player = (p) => ({
+            id: p.getId(), name: p.getName(), isLocal: p.isLocal(), isHost: p.isHost(), pingMs: p.getPingMs(),
+            ready: p.getReady(), data: fromHost(p.getData()),
+        });
+        const game = (g) => ({
+            id: g.getId(), hostName: g.getHostName(), players: g.getPlayers(), maxPlayers: g.getMaxPlayers(),
+            tags: fromHost(g.getTags()),
+        });
+        const opt = (v) => (v === undefined ? null : v);
+        const target = (e) => (e && e[host] ? e[host] : null);
+        return {
+            get status() { return n.getStatus(); },
+            get failure() { return n.getFailure(); },
+            get isOnline() { return n.isOnline(); },
+            get isHost() { return n.isHost(); },
+            get code() { return n.getCode(); },
+            get time() { return n.getTime(); },
+            get addresses() { return Array.from(n.getAddresses()); },
+            get acceptingPlayers() { return n.getAcceptingPlayers(); },
+            set acceptingPlayers(v) { n.setAcceptingPlayers(!!v); },
+            get players() { return Array.from(n.getPlayers()).map(player); },
+            get localPlayer() { return player(n.getLocalPlayer()); },
+            get shared() {
+                const m = n.getShared();
+                return new Proxy({}, {
+                    get: (_, k) => (typeof k === 'string' ? fromHost(m.get(k)) : undefined),
+                    set: (_, k, v) => { m.put(String(k), opt(v)); return true; },
+                    deleteProperty: (_, k) => { m.remove(String(k)); return true; },
+                    has: (_, k) => m.containsKey(String(k)),
+                });
+            },
+            host: (options) => n.host(options || {}),
+            join: (code) => n.join(String(code)),
+            joinAddress: (address) => n.joinAddress(String(address)),
+            // findGames(tags?, onResult)
+            findGames: (tags, onResult) => {
+                if (typeof tags === 'function') { onResult = tags; tags = {}; }
+                n.findGames(tags || {}, (games) => { onResult(Array.from(games).map(game)); });
+            },
+            joinGame: (g) => n.joinLobby(String(g.id)),
+            joinLobby: (id) => n.joinLobby(String(id)),
+            invite: () => n.invite(),
+            leave: () => n.leave(),
+            loadScene: (name) => n.loadScene(String(name)),
+            player: (id) => { const p = n.player(id); return p ? player(p) : null; },
+            setReady: (ready) => n.setReady(!!ready),
+            setPlayerData: (key, value) => n.setPlayerData(String(key), opt(value)),
+            send: (name, payload, to) => n.send(String(name), opt(payload), to === undefined || to === null ? null : to),
+            on: (name, handler) => n.on(String(name), (from, payload) => { handler(from, fromHost(payload)); }),
+            input: (id) => { const i = n.input(id); return i ? inputOf(i) : null; },
+            // spawn(prefab, owner = 0, position?, rotation?)
+            spawn: (prefab, owner, position, rotation) => {
+                const e = n.spawn(String(prefab), owner === undefined || owner === null ? 0 : owner, opt(position), opt(rotation));
+                return e ? entity(e) : null;
+            },
+            despawn: (e) => (target(e) ? n.despawn(target(e)) : false),
+            owner: (e) => (target(e) ? n.owner(target(e)) : null),
+            isMine: (e) => (target(e) ? n.isMine(target(e)) : false),
+            setOwner: (e, id) => (target(e) ? n.setOwner(target(e), id) : false),
+        };
+    }
 
     // ctx.leaderboards (SCR-46): optional arguments may be left out before the callback; results are plain objects.
     function leaderboardsOf(lb) {
@@ -453,7 +531,8 @@ globalThis.__skateHandler = function (name) {
 
     globalThis.__skateHooks = function (h) {
         return {
-            component: (type, fields) => h.component(String(type), fields),
+            component: (type, fields, replicated) =>
+                h.component(String(type), fields, Array.from(replicated || []).map(String)),
             system: (name, requires, phase, update) => {
                 if (typeof phase === 'function') { update = phase; phase = 'update'; }
                 return h.system(String(name), Array.from(requires), String(phase === undefined ? 'update' : phase),
