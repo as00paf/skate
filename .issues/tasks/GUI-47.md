@@ -1,8 +1,8 @@
 id: GUI-47
 title: Pause Menu kind: strings shipped with the UI kit, no stray Frame rate row
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: GUI-44
 note: 
 created: 2026-12-18
