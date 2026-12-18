@@ -291,6 +291,14 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem)
             .also { it.surfaceQueries = physicsSystem.surfaceQueries }
 
+    /**
+     * This engine's online session for the scripts (`ctx.net`), read at each call: the run's global session
+     * ([Platform.session]) by default. A tool running several engines in one process (`scene.run --clients`) gives each
+     * its own.
+     */
+    @Volatile
+    var netSession: () -> NetSession? = { Platform.session }
+
     /** Shared by scripts (`ctx.saves`) and the pause menu; null while no project is open. */
     @Volatile
     var gameSaves: GameSaves? = null
@@ -361,8 +369,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         ),
         saveData = scriptSaveData,
         spawner = scriptSpawner,
-        // The run's session, started with the platform services (PlatformRuntime with newNetSession).
-        net = { Platform.session },
+        // The run's session, started with the platform services (PlatformRuntime with newNetSession), or this
+        // engine's own (netSession).
+        net = { netSession() },
     )
 
     /** Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id. */

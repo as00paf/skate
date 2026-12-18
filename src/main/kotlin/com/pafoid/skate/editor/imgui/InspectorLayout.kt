@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.imgui
 
+import kotlin.math.floor
+
 object InspectorLayout {
     const val LABEL_FRACTION = 0.4f
     const val MIN_LABEL_EMS = 4f
@@ -20,15 +22,37 @@ object InspectorLayout {
     }
 
     /**
+     * A row whose control needs [control] pixels on one line (a vector's axes): the label column gives way, down to
+     * [MIN_LABEL_EMS], before the row stacks, so the control keeps its single line at the default dock width.
+     */
+    fun row(available: Float, fontSize: Float, control: Float): Row {
+        val normal = row(available, fontSize)
+        val need = maxOf(control, fontSize * MIN_CONTROL_EMS)
+        if (!normal.stacked && available - normal.labelWidth >= need) return normal
+        // ImGui snaps the value column's start to a whole pixel: a pixel of slack keeps the control its [need].
+        val compact = floor(available - need - SNAP_SLACK)
+        return if (compact >= fontSize * MIN_LABEL_EMS) Row(false, compact) else Row(true, 0f)
+    }
+
+    private const val SNAP_SLACK = 1f
+
+    /** The narrowest [count] axes fit on one line: a reset button and a [minField] number field each. */
+    fun axesWidth(count: Int, buttonWidth: Float, spacing: Float, minField: Float): Float =
+        count * (buttonWidth + minField) + (count - 1) * spacing
+
+    /** An axis reset button's width, in ems: room for its letter, narrow enough to leave the numbers their space. */
+    const val AXIS_BUTTON_EMS = 1.2f
+
+    /**
      * [count] axis fields (a reset button then a number field each, [spacing] between axes) in [available] pixels:
-     * on one line when each field gets at least [MIN_FIELD_EMS], else one axis per line.
+     * on one line when each field gets at least [minField] (at least [MIN_FIELD_EMS]), else one axis per line.
      */
     data class Axes(val oneLine: Boolean, val fieldWidth: Float)
 
-    fun axes(available: Float, count: Int, buttonWidth: Float, spacing: Float, fontSize: Float): Axes {
-        val minField = fontSize * MIN_FIELD_EMS
+    fun axes(available: Float, count: Int, buttonWidth: Float, spacing: Float, minField: Float): Axes {
         val oneLine = (available - count * buttonWidth - (count - 1) * spacing) / count
-        return if (oneLine >= minField) Axes(true, oneLine) else Axes(false, (available - buttonWidth).coerceAtLeast(minField))
+        if (oneLine >= minField - SNAP_SLACK) return Axes(true, oneLine)
+        return Axes(false, (available - buttonWidth).coerceAtLeast(minField))
     }
 
     fun fit(label: String, maxWidth: Float, width: (String) -> Float): String {
@@ -40,7 +64,14 @@ object InspectorLayout {
 
     const val ELLIPSIS = "..."
 
-    data class Field(val id: String, val minX: Float, val maxX: Float, val areaMinX: Float, val areaMaxX: Float)
+    data class Field(
+        val id: String,
+        val minX: Float,
+        val maxX: Float,
+        val areaMinX: Float,
+        val areaMaxX: Float,
+        val minY: Float = 0f,
+    )
 
     /** Test hook: when set, every row and axis field reports where it was drawn (the layout guard tests). */
     @Volatile

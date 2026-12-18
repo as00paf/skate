@@ -3,7 +3,9 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.automation.uiNumber
 import com.pafoid.skate.editor.imgui.components.FieldRange
+import com.pafoid.skate.editor.imgui.components.PlayChangeMarkers
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.theme.ThemeColors
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.StringManager
@@ -30,22 +32,41 @@ object MImGui {
      * A labelled value row: label and [control] side by side, the label column sized by [InspectorLayout] from the
      * width the row has, or stacked (label above, [control] full width) when the window is too narrow.
      */
-    fun row(label: String, id: String = label, labelExtra: () -> Unit = {}, key: String? = null, control: () -> Unit) {
+    fun row(label: String, id: String = label, labelExtra: () -> Unit = {}, key: String? = null, control: () -> Unit) =
+        drawRow(RowHead(label, id, key, labelExtra), null, control)
+
+    /** A row's label side: its text, ImGui [id], UI-script [key] and what follows the label ([labelExtra]). */
+    private class RowHead(val label: String, val id: String, val key: String?, val labelExtra: () -> Unit = {})
+
+    /** [row]; a [controlWidth] (the pixels the control needs on one line) narrows the label column before it stacks. */
+    private fun drawRow(head: RowHead, controlWidth: Float?, control: () -> Unit) {
+        val label = head.label
+        val id = head.id
+        val key = head.key
         ImGui.pushID(id)
         UiProbe.row(key, label)
         val startX = ImGui.getCursorPosX()
-        val layout = InspectorLayout.row(ImGui.getContentRegionAvailX(), ImGui.getFontSize().toFloat())
+        val available = ImGui.getContentRegionAvailX()
+        val fontSize = ImGui.getFontSize().toFloat()
+        val layout = if (controlWidth == null) {
+            InspectorLayout.row(available, fontSize)
+        } else {
+            InspectorLayout.row(available, fontSize, controlWidth)
+        }
+        val changedInPlay = PlayChangeMarkers.isMarked(key ?: id)
+        if (changedInPlay) ThemeColors.accent.let { ImGui.pushStyleColor(ImGuiCol.Text, it.x, it.y, it.z, it.w) }
         if (layout.stacked) {
             ImGui.pushTextWrapPos(0f)
             ImGui.textUnformatted(label)
             ImGui.popTextWrapPos()
-            labelExtra()
+            if (changedInPlay) playChangeMarker(label)
+            head.labelExtra()
         } else {
             ImGui.alignTextToFramePadding()
             val shown = InspectorLayout.fit(label, layout.labelWidth - ImGui.getStyle().itemSpacingX) { ImGui.calcTextSize(it).x }
             ImGui.textUnformatted(shown)
-            if (shown != label) Tooltips.always(label)
-            labelExtra()
+            if (changedInPlay) playChangeMarker(label) else if (shown != label) Tooltips.always(label)
+            head.labelExtra()
             ImGui.sameLine(startX + layout.labelWidth)
         }
         ImGui.pushItemWidth(-1f)
@@ -54,6 +75,11 @@ object MImGui {
         ImGui.popItemWidth()
         report(id)
         ImGui.popID()
+    }
+
+    private fun playChangeMarker(label: String) {
+        ImGui.popStyleColor()
+        Tooltips.always(label + "\n" + tr("play_changes.marker.tooltip", ""))
     }
 
     /**
@@ -102,8 +128,22 @@ object MImGui {
         val probe = InspectorLayout.probe ?: return
         val clip = ImGui.getWindowDrawList()
         probe(InspectorLayout.Field(id, ImGui.getItemRectMinX(), ImGui.getItemRectMaxX(), clip.clipRectMinX,
-            ImGui.getWindowPosX() + ImGui.getWindowContentRegionMaxX()))
+            ImGui.getWindowPosX() + ImGui.getWindowContentRegionMaxX(), ImGui.getItemRectMinY()))
     }
+
+    private fun axisButtonWidth(): Float = ImGui.getFontSize() * InspectorLayout.AXIS_BUTTON_EMS
+
+    /** The narrowest number field that still shows a value such as `-22.000` whole. */
+    private fun axisMinField(): Float = max(
+        ImGui.getFontSize() * InspectorLayout.MIN_FIELD_EMS,
+        ImGui.calcTextSize(AXIS_SAMPLE).x + ImGui.getStyle().itemInnerSpacingX * 2f,
+    )
+
+    private const val AXIS_SAMPLE = "-00.000"
+
+    /** The width [count] axes need on one line ([InspectorLayout.axesWidth]), for [row]'s `controlWidth`. */
+    private fun axesWidth(count: Int): Float =
+        InspectorLayout.axesWidth(count, axisButtonWidth(), ImGui.getStyle().itemInnerSpacingX, axisMinField())
 
     /**
      * [count] axis fields (X, Y, Z, W): a coloured reset button and a number field each, on one line when they fit,
@@ -111,9 +151,9 @@ object MImGui {
      */
     private fun axisFields(count: Int, get: (Int) -> Float, set: (Int, Float) -> Unit, reset: (Int) -> Unit, sens: Float): Boolean {
         val height = ImGui.getFrameHeight()
-        val button = height + 3f
+        val button = axisButtonWidth()
         val spacing = ImGui.getStyle().itemInnerSpacingX
-        val layout = InspectorLayout.axes(ImGui.getContentRegionAvailX(), count, button, spacing, ImGui.getFontSize().toFloat())
+        val layout = InspectorLayout.axes(ImGui.getContentRegionAvailX(), count, button, spacing, axisMinField())
         var changed = false
         for (i in 0 until count) {
             if (i > 0 && layout.oneLine) ImGui.sameLine(0f, spacing)
@@ -145,7 +185,7 @@ object MImGui {
         sens: Float = SENSIBILITY,
         key: String? = null,
     ) {
-        row(label, key = key) {
+        drawRow(RowHead(label, label, key), axesWidth(2)) {
             axisFields(2, { values[it] }, { i, v -> values.setComponent(i, v) }, { values.setComponent(it, resetValue) }, sens)
         }
     }
@@ -157,7 +197,7 @@ object MImGui {
         sens: Float = SENSIBILITY,
         key: String? = null,
     ) {
-        row(label, key = key) {
+        drawRow(RowHead(label, label, key), axesWidth(3)) {
             axisFields(3, { values[it] }, { i, v -> values.setComponent(i, v) }, { values.setComponent(it, resetValue) }, sens)
         }
     }
@@ -177,7 +217,7 @@ object MImGui {
     ) {
         val label = tr("component.Transform.$key", key)
         val uniform = { uniformScaling && scale }
-        row(label, key = key, labelExtra = {
+        val head = RowHead(label, label, key) {
             if (scale) {
                 // A small link toggle that fits the label column; its name is the tooltip.
                 ImGui.sameLine()
@@ -185,7 +225,8 @@ object MImGui {
                 if (ImGui.smallButton("$icon###uniform_scaling")) uniformScaling = !uniformScaling
                 Tooltips.always(tr("lbl.transform.uniform", "Uniform"))
             }
-        }) {
+        }
+        drawRow(head, axesWidth(3)) {
             axisFields(
                 3,
                 get = { values[it] },

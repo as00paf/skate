@@ -12,8 +12,8 @@ import com.pafoid.skate.engine.ui.PauseMenu
 import imgui.ImGui
 
 /**
- * Project Settings › Game › Pause menu options: one checkbox per built-in row ([PauseMenu.HIDEABLE_ENTRIES], through an
- * undoable command) and per registered [GameOption]; unticked ones are left out of the pause menu, in editor Play and in
+ * Project Settings › Game › Pause menu options: one checkbox per built-in row ([PauseMenu.HIDEABLE_ENTRIES]) and per
+ * registered [GameOption], each through an undoable command (`project.setPauseMenuEntryShown` / `...OptionShown`); unticked ones are left out of the pause menu, in editor Play and in
  * the exported game.
  */
 class PauseMenuOptionsPanel(
@@ -37,7 +37,9 @@ class PauseMenuOptionsPanel(
         }
         all.forEach { option ->
             val shown = option.id !in settings.settings.hiddenOptions
-            if (MImGui.checkbox(label(option), shown, option.id)) setShown(settings, option.id, !shown)
+            if (MImGui.checkbox(label(option), shown, option.id)) {
+                eventSystem.publish(ProjectEvent.SetPauseMenuOptionShownRequested(option.id, !shown))
+            }
             Tooltips.show(strings, "settings.project.game.pause_options.option.tooltip")
         }
     }
@@ -63,7 +65,5 @@ class PauseMenuOptionsPanel(
             PauseMenu.DISPLAY to "settings.project.game.pause_entries.display",
             PauseMenu.VOLUME to "settings.project.game.pause_entries.volume",
         )
-
-        fun setShown(store: GameSettingsStore, id: String, shown: Boolean) = store.update { it.withOptionShown(id, shown) }
     }
 }

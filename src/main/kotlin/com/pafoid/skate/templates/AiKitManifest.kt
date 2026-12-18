@@ -89,7 +89,7 @@ object AiKitManifest {
             "skate-scenes",
             areas = listOf(
                 "scene", "entity", "component", "prefab", "environment", "terrain", "water", "material", "postprocess",
-                "render", "navigation",
+                "render", "navigation", "editor",
             ),
             components = listOf(
                 ComponentCategory.GENERAL, ComponentCategory.RENDERING, ComponentCategory.LIGHTING, ComponentCategory.CAMERA,
@@ -108,7 +108,14 @@ object AiKitManifest {
             extraReferences = listOf(AiReference("operation-index.md", "Operation index", "{{opIndex}}")),
         ),
         AiSkill("skate-physics", areas = listOf("physics", "fracture"), components = listOf(ComponentCategory.PHYSICS)),
-        AiSkill("skate-game-ui", ops = listOf("entity.createUi", "entity.setUiRect"), components = listOf(ComponentCategory.UI)),
+        AiSkill(
+            "skate-game-ui",
+            ops = listOf(
+                "entity.createUi", "entity.setUiRect",
+                "project.setPauseMenuEntryShown", "project.setPauseMenuOptionShown",
+            ),
+            components = listOf(ComponentCategory.UI),
+        ),
         AiSkill("skate-animation", areas = listOf("animation"), components = listOf(ComponentCategory.ANIMATION)),
         AiSkill("skate-audio", areas = listOf("audio"), ops = listOf("asset.setSoundImport"), components = listOf(ComponentCategory.AUDIO)),
         AiSkill(

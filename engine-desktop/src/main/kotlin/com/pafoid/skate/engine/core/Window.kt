@@ -114,7 +114,7 @@ class Window(
         val monitorHeight = videoMode?.height() ?: 1080
         glfwSetWindowPos(glfwWindow, xPos[0] + (monitorWidth - width) / 2, yPos[0] + (monitorHeight - height) / 2)
 
-        windowController = WindowController(glfwWindow)
+        windowController = WindowController(glfwWindow, initialWidth, initialHeight)
 
         // Fullscreen overrides maximize.
         if (!fullscreen) {

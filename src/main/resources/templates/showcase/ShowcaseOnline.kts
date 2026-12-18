@@ -12,6 +12,7 @@
 // Parameters (select [Online] Station, Script component):
 // @param runSpeed: Float = 4
 // @param pacerSpeed: Float = 2.5
+import kotlin.math.ceil
 
 val racerNames = listOf("[Online] Racer 1 (host)", "[Online] Racer 2 (player 2 or pacer)")
 val board = "showcase.online.race"
@@ -163,7 +164,7 @@ onUpdate { ctx, _ ->
     text(ctx, "OnlinePhase")?.apply {
         key = "showcase.online.phase.$phase"
         args = when (phase) {
-            "countdown" -> listOf(kotlin.math.ceil(startAt - now(ctx)).toInt().coerceAtLeast(1).toString())
+            "countdown" -> listOf(ceil(startAt - now(ctx)).toInt().coerceAtLeast(1).toString())
             "done" -> listOf(winner.toString())
             else -> emptyList()
         }

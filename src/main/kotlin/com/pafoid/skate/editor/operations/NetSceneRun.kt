@@ -49,8 +49,9 @@ data class NetRunOptions(val clients: Int, val latencyMs: Long = 0L, val loss: F
 /**
  * `scene.run --clients N`: the host plays the scene on the session's [HeadlessPlayEngine] and each client
  * on one of its own, all over one [NetTestHarness] and stepped in lockstep. The input timeline plays on the host. The
- * game module (`Code/`) installs on the host only (it plays on one engine at a time); every peer runs the engine's
- * systems and the scene's scripts. What clients log reaches the session's log prefixed with `[Client n] `.
+ * game module (`Code/`) installs on every peer (the host starts the Play, each client joins it; the project scripts
+ * stay on the host); every peer runs the engine's systems and the scene's scripts, which get that peer's own session
+ * as `ctx.net`. What clients log reaches the session's log prefixed with `[Client n] `.
  */
 internal object NetSceneRun {
     const val DOC = "With 'clients' it runs a host and that many clients of the scene over an in-process network " +
@@ -62,8 +63,9 @@ internal object NetSceneRun {
         OpParam(
             "clients", OpParamType.INT, required = false,
             doc = "Online test: clients that join a host of the scene (1..${NetTestHarness.MAX_CLIENTS}, within the " +
-                "project's max players); each plays on its own headless engine in lockstep with the host. The input " +
-                "timeline and the game module (Code/) run on the host only",
+                "project's max players); each plays on its own headless engine in lockstep with the host. The game " +
+                "module (Code/) installs on every peer; the input timeline and the project scripts run on the host. " +
+                "Each peer's scripts get their own session as ctx.net (isHost true only on the host)",
         ),
         OpParam(
             "latencyMs", OpParamType.INT, required = false,
@@ -119,7 +121,7 @@ internal object NetSceneRun {
     }
 
     /**
-     * Plays [source] as a host and [options] clients; [module] installs on the host. [play] steps the peers' worlds
+     * Plays [source] as a host and [options] clients; [module] installs on every peer. [play] steps the peers' worlds
      * (`ScenePlayer.play`).
      */
     fun play(
@@ -138,11 +140,15 @@ internal object NetSceneRun {
         val engines = ArrayList<HeadlessPlayEngine>()
         val prepared = ArrayList<HeadlessPlayEngine.Prepared>()
         try {
-            prepared += session.playEngine().prepare(source.name, snapshot, module, prefix(NetTestHarness.HOST_NAME))
+            val host = session.playEngine()
+            prepared += host.prepare(source.name, snapshot, module, prefix(NetTestHarness.HOST_NAME))
             repeat(options.clients) { i ->
-                val engine = HeadlessPlayEngine(session.projectFile, session.engine.logger).also { engines += it }
+                // The host's engine owns the run's online client (one per process); the clients share it.
+                val engine = HeadlessPlayEngine(
+                    session.projectFile, session.engine.logger, host.online, ownsOnline = false,
+                ).also { engines += it }
                 val name = "${NetTestHarness.CLIENT_NAME} ${i + 1}"
-                prepared += engine.prepare(source.name, snapshot, logPrefix = prefix(name))
+                prepared += engine.prepare(source.name, snapshot, module, prefix(name), joinPlay = true)
             }
             val harness = NetTestHarness(options.clients, config, options.latencyMs, options.loss) { index ->
                 netWorld(session, prepared[index].world.engine)
@@ -220,9 +226,9 @@ internal class SceneNetEntities(private val engine: Engine) : NetEntities {
 }
 
 /**
- * Every peer's [EnginePlayWorld] as one [PlayWorld] for [ScenePlayer]: [start] starts them all, then connects;
- * [step] moves the shared clock and steps each engine in peer order (host first). The input timeline plays on the
- * host's input system.
+ * Every peer's [EnginePlayWorld] as one [PlayWorld] for [ScenePlayer]: [start] wires each peer to its engine
+ * ([attach]), starts them all, then connects; [step] moves the shared clock and steps each engine in peer order (host
+ * first). The input timeline plays on the host's input system.
  */
 internal class NetPlayWorlds(
     private val harness: NetTestHarness,
@@ -231,16 +237,13 @@ internal class NetPlayWorlds(
 ) : PlayWorld {
     private val added = ArrayList<Pair<Engine, System>>()
 
+    /** What [attach] changed on each engine, undone by [release]. */
+    private val detach = ArrayList<() -> Unit>()
+
     override val input: InputSystem? get() = worlds.first().input
 
     override fun start() {
-        harness.peers.forEachIndexed { i, peer ->
-            val engine = worlds[i].engine
-            listOf(NetSessionSystem(peer.session) { harness.nowMs }, NetSessionFrameSystem(peer.session)).forEach {
-                engine.systemManager.addSystem(it)
-                added += engine to it
-            }
-        }
+        harness.peers.forEachIndexed { i, peer -> attach(peer, worlds[i].engine) }
         worlds.forEach { it.start() }
         if (!harness.connect(sceneName)) {
             throw OpFailure("The host could not start: " + harness.host.logs.joinToString("; "))
@@ -254,10 +257,26 @@ internal class NetPlayWorlds(
 
     override fun stop() = worlds.forEach { it.stop() }
 
-    /** Removes the session systems and ends every session. */
+    /**
+     * Wires [peer] to [engine]: the session systems step its session on the harness clock, and the engine's scripts
+     * get it as `ctx.net` (each peer its own, not the process-wide `Platform.session`).
+     */
+    private fun attach(peer: NetTestHarness.Peer, engine: Engine) {
+        listOf(NetSessionSystem(peer.session) { harness.nowMs }, NetSessionFrameSystem(peer.session)).forEach {
+            engine.systemManager.addSystem(it)
+            added += engine to it
+        }
+        val previous = engine.netSession
+        engine.netSession = { peer.session }
+        detach += { engine.netSession = previous }
+    }
+
+    /** Removes the session systems, gives the engines back their `ctx.net` and ends every session. */
     fun release() {
         added.forEach { (engine, system) -> engine.systemManager.removeSystem(system) }
         added.clear()
+        detach.asReversed().forEach { it() }
+        detach.clear()
         harness.leave()
     }
 }

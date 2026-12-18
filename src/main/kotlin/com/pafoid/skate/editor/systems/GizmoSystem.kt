@@ -98,6 +98,8 @@ class GizmoSystem(
     val terrainTool by lazy { TerrainBrushTool(engine, undoRedoManager, debugRenderer) }
 
     fun update(dt: Float) {
+        // The wheel gizmo sets it again when it draws this frame; a skipped gizmo must not leave a stale label
+        wheelGizmo.frontLabel = null
         val scene = engine.sceneManager.currentScene ?: return
         // Reset all gizmos to inactive state
         translateGizmo.inUse = false
