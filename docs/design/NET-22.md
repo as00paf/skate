@@ -441,6 +441,34 @@ data class LeaderboardSubmit(val ok: Boolean, val online: Boolean, val rank: Int
 it, and CLI/MCP get `project.setOnlineSettings` through the same settings code (rule 15). Boards move here, not into
 `SteamSettings`.
 
+### 6.2.1 Built in 22f (NET-24)
+
+`engine/net/online`: `OnlineSettings` (`serviceUrl`, `gameId`, `leaderboards[]` of `OnlineBoard`, `issues()`) and
+the `OnlineConfig` holder (settings and the player's data folder), `HttpOnlineHttp` (`HttpURLConnection`, a
+`WakePolicy`: 5 s connect, 20 s read, connection failures and 502-504 retried for up to 75 s with 1-15 s pauses),
+`OnlineServiceClient` (install, rename, boards, submit, top, around; `OnlineResult` with `OnlineFailure` kinds),
+`OnlineIdentity`/`OnlineIdentityStore` (`online-identity.json`: install id, token, name, pending rename, queued
+scores), `LocalLeaderboards` (`online-local-boards.json`, 100 best per board), `OnlineLeaderboards`
+(`GameLeaderboards`), `Online` (the instance across runs) and `OnlineBoardSync` (the admin upserts behind
+`skate online sync-boards`). `PlatformRuntime.start` starts `Online` and `PlatformSystem` pumps its callbacks.
+Changes from §6.1:
+
+- **Scores are `Long`** in the engine API, as on the service (`timeMs` boards). The script facades (22h) may expose
+  `Int`.
+- **The local board is its own file**, not save data: a leaderboard is not a save slot and must not change when the
+  player loads another slot. Both files live in the game's folder for the OS user (`%APPDATA%\<game>`).
+- **A call waits at most 8 s** for the service, then the local board answers (`online = false`) and the service is
+  retried in the background (30 s, doubling up to 5 min) until the queue is sent. After a failure, calls answer
+  locally at once until the next retry, so an offline game never waits.
+- **The queue keeps the best pending score per board** (the service keeps only the best), up to 50 boards.
+- `aroundMe` on the local board pages around the latest score (every local entry is the player's).
+- A `401` (the service's database was reset) registers the install again and resends; `403`, `404` and `422` drop
+  the queued score with a log line. Scores out of the declared bounds are refused before any request.
+- Not yet wired: `Project.online` and setting `OnlineConfig` when a project opens (ECS), the editor panel (EDT),
+  `project.setOnlineSettings` and `skate online sync-boards` (CLI), `ctx.leaderboards` (SCR, 22h). The tests use an
+  in-process fake of the routes and the golden fixtures; the engine's tests cannot load the service's Ktor app
+  without a test dependency on the included build (TLG).
+
 ### 6.3 Steam leaderboards: dropped as a script backend (recommended, Q5)
 
 One board per game across Steam, DRM-free and Android builds needs one backend. Steam boards would split the
