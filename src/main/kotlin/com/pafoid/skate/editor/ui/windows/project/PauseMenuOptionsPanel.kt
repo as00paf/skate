@@ -60,6 +60,7 @@ class PauseMenuOptionsPanel(
             PauseMenu.RESTART to "settings.project.game.pause_entries.restart",
             PauseMenu.SAVE_ROW to "settings.project.game.pause_entries.save_load",
             PauseMenu.LANGUAGE to "settings.project.game.pause_entries.language",
+            PauseMenu.DISPLAY to "settings.project.game.pause_entries.display",
             PauseMenu.VOLUME to "settings.project.game.pause_entries.volume",
         )
 

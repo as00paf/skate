@@ -1,0 +1,23 @@
+// EDT-214 acceptance: Array a gate 3 times across and down the Bluebird slope, Drop to surface, look at the row from
+// the ShotMark empty (Hierarchy > Focus in viewport), then undo and redo the drop, and save. The run lane screenshots each state.
+{"op":"wait","seconds":6}
+{"op":"click","path":"window.hierarchy/Gate"}
+{"op":"expect","path":"window.hierarchy/Gate","text":"selected"}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.placement"}
+{"op":"wait","frames":10}
+{"op":"type","path":"window.placement/placement.array.count","text":"3"}
+{"op":"type","path":"window.placement/placement.array.offset/X","text":"5.66"}
+{"op":"type","path":"window.placement/placement.array.offset/Z","text":"-5.66"}
+{"op":"click","path":"window.placement/placement.array.apply"}
+{"op":"expect","path":"window.hierarchy/Gate (3)","text":"selected"}
+{"op":"click","path":"window.placement/placement.drop.apply"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/ShotMark","button":"right"}
+{"op":"click","path":"window.hierarchy/context.hierarchy.focus_in_viewport"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.edit/redo"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.file/save_scene"}
+{"op":"wait","seconds":2}

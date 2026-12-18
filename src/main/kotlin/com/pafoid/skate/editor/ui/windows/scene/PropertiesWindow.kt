@@ -15,6 +15,7 @@ import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.PlayModeIndicator
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.MultiEdit
 import com.pafoid.skate.editor.imgui.components.imgui
@@ -95,6 +96,7 @@ class PropertiesWindow(
 
         beginWindow(stringManager)
         header(stringManager)
+        PlayModeIndicator.banner(stringManager, PlayModeIndicator.mode(engine), this)
         val file = inspectedFile.current(sceneManager.currentScene?.selectedGameObject)
         val inspector = file?.let { f -> fileInspectors.firstOrNull { it.handles(f) } }
         if (file != null && inspector != null) {

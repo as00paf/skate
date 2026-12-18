@@ -76,7 +76,7 @@ Renders still frames of a scene copy as the game draws them (game camera, game U
 | `--fov` | float | no | With view: vertical field of view in degrees (default 60) |
 | `--ui` | bool | no | Draw the game UI (default true) |
 | `--width` | int | no | Image width in pixels (default 1280) |
-| `--height` | int | no | Image height in pixels (default 720) |
+| `--height` | int | no | Image height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
 | `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
 | `--sheet` | bool | no | Also write a contact sheet of the shots (default: when there are several) |
@@ -101,7 +101,7 @@ Records a video of a scene copy, rendered offline at a fixed step (the same on a
 | `--fov` | float | no | With view: vertical field of view in degrees (default 60) |
 | `--ui` | bool | no | Draw the game UI (default true) |
 | `--width` | int | no | Video width in pixels (default 1280) |
-| `--height` | int | no | Video height in pixels (default 720) |
+| `--height` | int | no | Video height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
 | `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
 | `--format` | string | no | mp4 (H.264 through ffmpeg from the PATH) or frames (the numbered PNG sequence only) (default mp4) |
@@ -120,3 +120,14 @@ Plays a copy of a scene headless for some frames as the game does (physics, game
 | `--dt` | float | no | Seconds per frame (default 1/60) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
 | `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
+
+## viewport
+
+### `viewport.setAspectPreview` (file)
+
+Previews the game at a screen ratio: the editor viewport draws the largest rect of that ratio with bars, and this session's scene.capture and scene.record images are the largest rect of that ratio in their width x height. Optionally simulates a phone notch (a 44 px safe-area inset on the long edge) for the game UI. An editor view setting: the project is not changed
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--aspect` | string | no | project\|free\|16:9\|16:10\|21:9\|32:9\|4:3\|9:16\|9:19.5 (project: the project's FIXED aspect, or the panel's own ratio when it has none; default: unchanged) |
+| `--safeArea` | bool | no | Simulate a phone notch on the phone ratios (default: unchanged) |
