@@ -33,7 +33,7 @@ class ShowcaseToyCarTest {
         val assets = blankAssets()
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }
         val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" })
-        return scene.children.single { it.name == FeatureShowcase.VEHICLE_CAR }
+        return scene.findFirstByName(FeatureShowcase.VEHICLE_CAR)!!
     }
 
     private fun drive(backend: PhysicsBackend): Drive {
