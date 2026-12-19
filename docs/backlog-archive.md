@@ -1061,6 +1061,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-64** `P1` Leaving fullscreen gives a framed window at the project size, centred
   - Do: (CB-5) WindowController.setFullscreen(false) in an exported game leaves the window borderless (popup style) at monitor size and moves it to 100,100, half off screen; it must restore a decorated window at the project's resolution (or the last windowed size), centred on the current monitor. Fullscreen->windowed->fullscreen round trip. Repro in docs/testing or the CB-5 report: export ../crashbang, pause > Display or F11, Win32 GetWindowRect 0,0-1920,1200 -> 100,100-2020,1300 style 970A0000.
   - Done when: a GPU/window test toggles fullscreen off and reads a decorated window of the project size inside the monitor's work area; on again gives monitor size.
+- [x] **ECS-65** `P2` Systems with top-level-only queries handle nested objects (triage and split)
+  - Do: (SMP-31) AnimationSystem, InputSampleSystem, CharacterMotion, Locomotion, Traversal, Swim, Ragdoll, vehicles, Skate systems, Mount/MountFollow, IkSetup, FootIk, CharacterAnimation, TrailStamp, Respawn, AudioSystem's top-level scans and findMountObject skip nested objects (topLevelOnly). Write a short design note: why each is top-level-only, the shared query change, and one task per owner (ANI, GPL, AUD, PHY, ECS); then SMP drops ROOT_ONLY_COMPONENTS in the Feature Showcase (~30 top-level rows).
+  - Done when: docs/design/ECS-65.md lists every system with its owner and the change; follow-up tasks filed by the lead.
+- [x] **ECS-66** `P2` ECS-65a: Nesting option on ComponentQuery, GameObject world accessors, indexed findMountObject, InputSampleSystem
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged), the System table row of your domain; follow-up 1. Nesting (OUTERMOST/ALL) on ComponentQuery / System.query, GameObject world-pose accessors, Scene.findByName index, findMountObject on it, InputSampleSystem OUTERMOST.
+  - Done when: tests in ComponentQueryTest; a system acts on an object nested one group deep and moved.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1355,6 +1361,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (SCR-51) JoltRigidBodyHandle.setContinuousCollision(0f, 0f) sets EMotionQuality.Discrete instead of always LinearCast, so scripts can turn CCD off on a live Jolt body.
   - Done when: a Jolt test turns CCD on then off and reads Discrete.
   - Deps: SCR-51
+- [x] **PHY-78** `P2` ECS-65d: RagdollSystem and PhysicsSystem ragdoll/vehicle queries act on nested objects
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (PHY rows): OUTERMOST nesting, world pose for bone bodies, nested body write-back rule.
+  - Done when: nested-one-group-deep tests for ragdoll and vehicle.
+  - Deps: ECS-66
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1598,6 +1608,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-66** `P3` Confirm IK presets cover feet-on-ground, look-at and hands for any humanoid
   - Do: (EDT-195h needs) check IkPreset covers feet on ground, look at target and hands on object on any humanoid rig; fix gaps.
   - Done when: a test applies each preset to two different humanoid rigs.
+- [x] **ANI-67** `P2` ECS-65b: AnimationSystem, CharacterAnimationSystem, FootIkSystem, IkSetupSystem, SkateLandingLook act on nested objects
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (ANI rows): OUTERMOST nesting, world pose via the accessors, mount via the indexed findMountObject.
+  - Done when: each system has a test that it acts on the same object nested one group deep and moved.
+  - Deps: ECS-66
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1709,6 +1723,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AUD-30** `P2` Master volume kept between runs (game.settings.json), like the language
   - Do: (SCR-40 NEEDS AUD) store the master volume in GameSettings / game.settings.json and apply it at startup, so ctx.game.masterVolume and the pause menu slider are remembered between runs like the language already is.
   - Done when: a test sets the volume, restarts the game settings load, and the AudioSystem master volume is restored; the pause menu slider shows it.
+- [x] **AUD-31** `P2` ECS-65e: AudioSystem scans emitters, reverb zones, water ambience and listener through a cached ALL query
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (AUD row): cached ComponentQuery with ALL nesting and world positions; listener is the first enabled in pre-order.
+  - Done when: emitters and listener nested one group deep work; test.
+  - Deps: ECS-66
 
 ## Input — `INP` (`skate-input`)
 
@@ -2198,6 +2216,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: review on agents/scripting at e727cec21 (do not merge): MountRiderComponent.requested hook, SkateCharacter.readIntent taking it, MountSystem.scriptedRequest for non-skater riders.
   - Done when: review in the status line; fixes reported to the lead.
   - Deps: SCR-44
+- [x] **GPL-101** `P2` ECS-65c: character, locomotion, traversal, swim, respawn, skate, surface, trail and mount systems act on nested objects
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (GPL rows): OUTERMOST nesting, velocity/pose through the world accessors, respawn point in world space, findMountObject indexed.
+  - Done when: each system has a test that it acts on the same object nested one group deep and moved.
+  - Deps: ECS-66
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2725,6 +2747,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **NET-35** `P1` render.yaml and docs: client IP from CF-Connecting-IP (checked on the live service)
   - Do: (human + lead, 2026-12-18, live https://skate-online.onrender.com) X-Forwarded-For with TRUSTED_PROXY_HOPS 1 or 2 gave internal 10.x addresses, True-Client-IP gave ::1 (not sent), CLIENT_IP_HEADER=CF-Connecting-IP with TRUSTED_PROXY_HOPS=1 gives the real public IP; a client-set CF-Connecting-IP is refused by Cloudflare (error 1000) and a forged X-Forwarded-For is ignored. Put CLIENT_IP_HEADER=CF-Connecting-IP (and TRUSTED_PROXY_HOPS=1) in render.yaml envVars as plain values; rewrite docs/online-service.md 'Client address' as verified, drop the trial-and-error list; make CF-Connecting-IP the service default only if it stays safe outside Render (otherwise keep X-Forwarded-For as code default).
   - Done when: render.yaml carries the setting, doc states the verified behaviour, service tests green.
+- [x] **NET-36** `P2` docs/online-service.md: don't export SKATE_ONLINE_URL for the live service
+  - Do: (CLI-47) headless runs take their service URL from SKATE_ONLINE_URL, so the doc's admin snippets that export it for the live service make a later skate run / skate test in that shell talk to the live service: use a different variable (e.g. SKATE_SERVICE_URL) in the admin snippets and say why.
+  - Done when: no doc snippet exports SKATE_ONLINE_URL for the live service.
+  - Deps: CLI-47
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -3534,6 +3560,21 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-243** `P2` Undo history survives Play, Stop and Reset
   - Do: (UX audit batch 2, agents/ux-reviewer until merged) scene-view.md candidate 3 (S3): keep the edit-mode command stack across Play, restore it on Stop/Reset; drop 'Clears the undo history' from both tooltips (EN, FR). Check EDT-215 (Keep/Discard) interplay.
   - Done when: a test edits, plays, stops and undoes the edit; tooltips no longer warn.
+- [x] **EDT-232** `P2` Inspector: component headers with translated names, Enabled/remove on the header, Transform first
+  - Do: (UX audit, agents/ux-reviewer until merged) inspector.md candidate 2: header shows the translated component name (as Add Component does), no repeated Name/Type lines; Enabled toggle and remove on the header (none on Transform); Transform listed first.
+  - Done when: shots of a light and a vehicle show translated headers, header controls, Transform first; tests for order.
+- [x] **EDT-241** `P2` Viewport opens on a tool and shows its state (Translate default, lit Select, hover keeps lit)
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) docs/audit/ux/scene-view.md candidate 1 (S1, S8): start on Translate or the last tool (editor user data).
+  - Done when: a run-lane shot right after selecting an object shows the translate gizmo and lit Translate; a hovered Snap still reads as on.
+- [x] **EDT-242** `P2` Gizmos drawn on top at a fixed screen size, with plane and centre handles
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) scene-view.md candidate 2 (S2).
+  - Done when: shots of the Caster box with each tool show all handles in front; tests for handle picking.
+- [x] **EDT-247** `P2` Console: error counts visible (per tab, coloured, on the hidden dock tab and status bar)
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) docs/audit/ux/console.md candidate 1 (C1).
+  - Done when: a shot with an editor error shows 'Editor (1)' and a red count on the hidden Console tab; tests for per-tab counts.
+- [x] **EDT-235** `P2` Hierarchy rows show type and state (icons, dimmed hidden, tooltips with shortcuts)
+  - Do: (UX audit, agents/ux-reviewer until merged) docs/audit/ux/hierarchy.md candidate 1.
+  - Done when: a Feature Showcase hierarchy shot shows different icons for light, camera, mesh and a dimmed hidden row; EN and FR.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4381,6 +4422,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-72** `P1` tools:cli compileTestKotlin restored from build cache with stale classes on the build host
   - Do: (60b-49 integrator, skate-tooling jobs 20261217-172319-tooling-542e and 20261217-173936-tooling-9216) 16 tools:cli tests fail with NoSuchMethodError on ScriptServices.<init> on the build host even after a clean; CI is fine. Find why the cache key misses the changed dependency (likely the composite/includeBuild classpath or a non-relocatable input) and fix it, coordinating with skate-tooling for builder.py.
   - Done when: changing ScriptServices' constructor and rebuilding tools:cli tests on the build host recompiles them (test or scripted repro).
+- [x] **QA-73** `P2` Showcase Destruction scenario is flaky in CI (crate positions outside bounds on unchanged code)
+  - Do: Scenarios/areas/destruction.scenario.json failed on master 63a77c16e (a backlog-only commit after a green run) and on integration/60b-54 with the crates at x=23.507 vs max 23.3. Find the nondeterminism (physics step timing, crate settle time) and make the scenario deterministic or its bounds honest.
+  - Done when: the scenario passes 20 runs in a row in CI-like conditions.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -4803,6 +4847,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: apply the HeadlessPlayEngine hunk in docs/design/SCR-55.md 'Headless wiring' (agents/scripting): Online.start with project settings but serviceUrl only from SKATE_ONLINE_URL (never the live service), directory savesDir/Online, ScriptingSystem.waitForOnline = true, Online.shutdown() on close; once per NetSceneRun, not per engine. Merge agents/scripting first.
   - Done when: a CLI test shows a leaderboard top list reaching the script callback through scene.run against a fake service.
   - Deps: SCR-55
+- [x] **CLI-49** `P3` editor.play and editor.shot operations; CLI-20 acceptance script
+  - Do: (CLI-20 split) editor.play enters Play from the session (headless: scene.run on the session's scenes; windowed: the editor's Play) and returns with the edit state restored; editor.shot writes the viewport or game view as PNG through RenderHost (skipped headless); an acceptance script using select, inspector.set, menu, play, shot.
+  - Done when: op tests for play (state restored) and shot (PNG written in a windowed run); the acceptance script passes.
+  - Deps: CLI-20
+- [x] **CLI-50** `P3` Subcommand --help prints that command's usage (skate online sync-boards --help)
+  - Do: (TLG-150) skate online sync-boards --help and other subcommands' --help report Unknown option '--help' and exit 2; print the subcommand usage and exit 0.
+  - Done when: a tools:cli test runs --help on every subcommand and gets usage with exit 0.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -4917,6 +4968,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-31** `P3` Feature Showcase demo objects parented under their area
   - Do: (UX audit, agents/ux-reviewer until merged) hierarchy.md candidate 3: parent each demo object under its [Area] Area object instead of name prefixes.
   - Done when: Collapse All folds the showcase hierarchy to ~30 rows and the showcase scenarios still track their objects.
+- [x] **SMP-30** `P3` Kit skate-online skill: sync-boards (human runs it) and testing leaderboards without the live service
+  - Do: (CB-4) the skate-online skill must say boards reach the service with skate online sync-boards, run by the human with his own SKATE_ONLINE_ADMIN_TOKEN (never by an agent), and how scenarios test ctx.leaderboards headless (the approach SCR-55 documents); update the Testing section once CLI-46 gives each peer its own ctx.net.
+  - Done when: AiKitSyncTest green; the skill names sync-boards and the headless leaderboard test approach.
+  - Deps: SCR-55
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

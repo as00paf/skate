@@ -18,9 +18,22 @@ object EcsChanges {
     }
 }
 
+/** Which depths of the hierarchy a [ComponentQuery] visits. */
+enum class Nesting {
+    /** Every descendant (pre-order). */
+    ALL,
+
+    /** Only the root's direct children. */
+    TOP_LEVEL,
+
+    /** A match hides the matches under it: the nearest owner wins. */
+    OUTERMOST,
+}
+
 /**
- * Cached query over every descendant of [root] (pre-order, parents before children) that has all
- * [required] component types (subtypes/interfaces match). The result is rebuilt lazily when the
+ * Cached query over the descendants of [root] (pre-order, parents before children, as [nesting] selects) that have all
+ * [required] component types (subtypes/interfaces match). [topLevelOnly] = true is the older spelling of
+ * [Nesting.TOP_LEVEL] and wins over [nesting]. The result is rebuilt lazily when the
  * root or the ECS structure version changed; dead objects (and disabled ones, unless
  * [includeDisabled]) and objects outside [layerMask] are filtered when reading.
  */
@@ -30,7 +43,10 @@ class ComponentQuery(
     private val topLevelOnly: Boolean = false,
     private val includeDisabled: Boolean = false,
     private val layerMask: Int = ALL_LAYERS_MASK,
+    nesting: Nesting = Nesting.ALL,
 ) {
+    private val nesting = if (topLevelOnly) Nesting.TOP_LEVEL else nesting
+
     private var snapshot: List<GameObject> = emptyList()
     private var builtVersion = -1L
     private var builtRoot: GameObject? = null
@@ -59,8 +75,13 @@ class ComponentQuery(
 
     private fun collect(parent: GameObject, out: MutableList<GameObject>) {
         for (child in parent.children) {
-            if (required.all { type -> child.components.any { type.java.isInstance(it) } }) out.add(child)
-            if (!topLevelOnly) collect(child, out)
+            val matches = required.all { type -> child.components.any { type.java.isInstance(it) } }
+            if (matches) out.add(child)
+            when (nesting) {
+                Nesting.ALL -> collect(child, out)
+                Nesting.TOP_LEVEL -> Unit
+                Nesting.OUTERMOST -> if (!matches) collect(child, out)
+            }
         }
     }
 

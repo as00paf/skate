@@ -110,4 +110,19 @@ class AudioDopplerTest {
         frame()
         assertTrue(pitchOf(bell) > 1.05f, "pitch ${pitchOf(bell)}")
     }
+
+    @Test
+    fun SourceAndListenerNestedOneGroupDeepUseWorldPositions() {
+        val group = GameObject("Group").addComponent(Transform(Vector3f(100f, 0f, 0f)))
+        val bell = GameObject("bell").addComponent(Transform(Vector3f(0f, 0f, -10f)))
+            .addComponent(AudioComponent(clip, is3D = true, loops = true))
+        val ears = GameObject("ears").addComponent(Transform(Vector3f(5f, 0f, 0f))).addComponent(AudioListener())
+        group.addChild(bell)
+        group.addChild(ears)
+        scene.addChild(group)
+        frame()
+        frame()
+        assertEquals(Vector3f(105f, 0f, 0f), al.listenerPosition)
+        assertEquals(Vector3f(100f, 0f, -10f), al.sources.values.single().position)
+    }
 }

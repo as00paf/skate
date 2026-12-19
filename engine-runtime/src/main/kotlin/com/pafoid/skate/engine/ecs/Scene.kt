@@ -48,6 +48,53 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
 
     fun findFirstByTag(tag: String): GameObject? = findByTag(tag).firstOrNull()
 
+    @Transient
+    private var nameIndex: Map<String, List<GameObject>> = emptyMap()
+
+    @Transient
+    private var nameIndexVersion = -1L
+
+    /**
+     * The object called [name] at any depth, the shallowest first (pre-order among equals), skipping [exclude].
+     * Backed by an index rebuilt when [EcsChanges] moved; a stale hit (renamed or removed since) falls back to a scan.
+     */
+    fun findByName(name: String, exclude: GameObject? = null): GameObject? {
+        if (nameIndexVersion != EcsChanges.version) {
+            nameIndex = buildNameIndex()
+            nameIndexVersion = EcsChanges.version
+        }
+        if (name.isEmpty()) return null
+        val hit = nameIndex[name]?.firstOrNull { it !== exclude }?.takeIf { it.isCurrent(name) }
+        return hit ?: findShallowest(name, exclude)
+    }
+
+    private fun GameObject.isCurrent(name: String) = !isDead && this.name == name && rootScene() === this@Scene
+
+    private fun GameObject.rootScene(): GameObject? {
+        var node: GameObject? = this
+        while (node != null && node !is Scene) node = node.parent
+        return node
+    }
+
+    private fun buildNameIndex(): Map<String, List<GameObject>> {
+        val index = HashMap<String, MutableList<GameObject>>()
+        var level = children.toList()
+        while (level.isNotEmpty()) {
+            level.forEach { index.getOrPut(it.name) { ArrayList(1) }.add(it) }
+            level = level.flatMap { it.children }
+        }
+        return index
+    }
+
+    private fun findShallowest(name: String, exclude: GameObject?): GameObject? {
+        var level = children.toList()
+        while (level.isNotEmpty()) {
+            level.firstOrNull { it !== exclude && it.name == name }?.let { return it }
+            level = level.flatMap { it.children }
+        }
+        return null
+    }
+
     fun findFirstByName(name: String, exclude: GameObject? = null): GameObject? {
         fun walk(node: GameObject): GameObject? {
             for (child in node.children) {

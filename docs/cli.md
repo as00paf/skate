@@ -407,6 +407,21 @@ Sets fields of a component of the selected objects, as the inspector does: the p
 | `--component` | component | yes | Component type (Transform, BoxCollider3D) or the component's name |
 | `--fields` | json | yes | {"field": value, ...} |
 
+#### `editor.play` (query)
+
+Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection and the undo history are as they were (reported under 'restored'). Edits made before it play. Reports what scene.run reports
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name (default: the project's default scene) |
+| `--frames` | int | no | Frames to run (default 60) |
+| `--dt` | float | no | Seconds per frame (default 1/60) |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed); a path may name an entity of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only when no scene current during the run held it |
+| `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The game module (Code/) installs on every peer; the input timeline and the project scripts run on the host. Each peer's scripts get their own session as ctx.net (isHost true only on the host) |
+| `--latencyMs` | int | no | With 'clients': one-way delay of every datagram in milliseconds (default 0) |
+| `--loss` | float | no | With 'clients': share of datagrams dropped, 0..1 (default 0; seeded, so a run repeats) |
+
 #### `editor.select` (query)
 
 Selects objects in a scene, as a click in the Hierarchy does; the last one is the primary (the inspector's). No entity with mode replace clears the selection. Returns the selection
@@ -417,6 +432,28 @@ Selects objects in a scene, as a click in the Hierarchy does; the last one is th
 | `--entity` | entity | no | Object path, Parent/Child |
 | `--entities` | json | no | Several object paths, ["A", "B/C"] |
 | `--mode` | string | no | replace (default), add or remove |
+
+#### `editor.shot` (file, needs display)
+
+Writes a PNG of the open scene (or 'scene') as the game draws it, edits not yet saved included: the game camera, or 'camera' / 'view'. 'frames' (default 1; 0 is the loaded state) simulates that many frames first. Needs a display; headless runs skip it. Same options and result as scene.capture, for one shot
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name (default: the project's default scene) |
+| `--frames` | int | no | Frames simulated before the shot (default 1; 0 is the loaded state) |
+| `--dt` | float | no | Seconds per simulated frame (default 1/60) |
+| `--camera` | entity | no | Draw from this entity's camera component instead of the game camera |
+| `--view` | string | no | Draw from a free camera at x,y,z; aim it with lookAt or yaw and pitch |
+| `--lookAt` | entity | no | With view: the entity the free camera looks at |
+| `--yaw` | float | no | With view: degrees, 0 looks along -Z, growing toward +X (default 0) |
+| `--pitch` | float | no | With view: degrees, above 0 looks down (default 0) |
+| `--fov` | float | no | With view: vertical field of view in degrees (default 60) |
+| `--ui` | bool | no | Draw the game UI (default true) |
+| `--width` | int | no | Image width in pixels (default 1280) |
+| `--height` | int | no | Image height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
+| `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
 
 ### entity
 

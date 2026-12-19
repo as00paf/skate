@@ -1,8 +1,8 @@
 id: SMP-32
 title: ECS-65f: drop ROOT_ONLY_COMPONENTS and the FeatureShowcase mount-target special case; showcase rows move into their area groups
-status: todo
+status: done
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: ANI-67, GPL-101, PHY-78, AUD-31
 note: 
 created: 2026-12-18

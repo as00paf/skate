@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
@@ -17,7 +18,10 @@ class SkateBailCraterSystem : System() {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(SkateStateSystem::class)
 
-    private val skaters = query(SkateStateComponent::class, TrailWriterComponent::class, Transform::class, topLevelOnly = true)
+    private val skaters = query(
+        SkateStateComponent::class, TrailWriterComponent::class, Transform::class,
+        nesting = Nesting.OUTERMOST,
+    )
     private val last = IdentityHashMap<GameObject, SkateState>()
 
     override fun init(scene: Scene) {
@@ -32,9 +36,8 @@ class SkateBailCraterSystem : System() {
             val before = last.put(go, skate.state)
             if (!SkateBailCrater.entered(before, skate.state)) return@forEach
             val c = go.getComponent<TrailWriterComponent>()?.takeIf { it.enabled } ?: return@forEach
-            val m = go.getComponent<Transform>()?.worldMatrix ?: return@forEach
             val velocity = go.getComponent<RigidBody3D>()?.linearVelocity ?: Vector3f()
-            SkateBailCrater.queue(c, m.getTranslation(Vector3f()), m.positiveZ(Vector3f()), velocity)
+            SkateBailCrater.queue(c, go.worldPosition, go.worldRotation.transform(Vector3f(0f, 0f, 1f)), velocity)
         }
     }
 }
