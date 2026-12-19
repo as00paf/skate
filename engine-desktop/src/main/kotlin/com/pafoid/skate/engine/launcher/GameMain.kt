@@ -52,7 +52,7 @@ private var launchArgs: List<String> = emptyList()
 fun main(args: Array<String>) {
     launchArgs = args.toList()
     if (DedicatedServer.requested(args)) {
-        if (!DedicatedServer.run(engine)) exitProcess(1)
+        if (!DedicatedServer.run(engine, args.toList())) exitProcess(1)
         return
     }
     val automation = startAutomation()
