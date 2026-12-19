@@ -45,16 +45,22 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
 
     private enum class ListOp { UP, DOWN, REMOVE }
 
+    private var itemTooltipKey: String? = null
+
 
     fun recipeSection(terrain: TerrainComponent) {
         if (!section("recipe")) return
+        helpCard("recipe.help", StepKind.entries.map { "component.TerrainComponent.step.help.$it" })
         if (terrain.source != TerrainSource.PROCEDURAL) hint("recipe.dataSource")
         val steps = terrain.recipe.steps
         var out = steps
         var op: Pair<Int, ListOp>? = null
         steps.forEachIndexed { i, step ->
             val title = stepTitle(i, step)
-            item(i, steps.size, title, canRemove = true) { out = TerrainInspectorEdits.set(out, i, step(step)) }?.let { op = i to it }
+            itemTooltipKey = "component.TerrainComponent.step.help.${TerrainInspectorEdits.kindOf(step)}"
+            item(i, steps.size, title, canRemove = true) { out = TerrainInspectorEdits.set(out, i, step(step)) }
+                ?.let { op = i to it }
+            itemTooltipKey = null
         }
         if (steps.isEmpty()) hint("recipe.empty")
         op?.let { (i, o) -> out = apply(out, i, o) }
@@ -312,6 +318,13 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         }
     }
 
+    /** A "(?)" marker whose card lists [lineKeys] (one entry per line) after the [introKey] text. */
+    private fun helpCard(introKey: String, lineKeys: List<String>) {
+        val lines = listOf("component.TerrainComponent.$introKey") + lineKeys
+        val text = lines.joinToString("\n\n") { strings.getString(it) }
+        MImGui.helpMarker(text)
+    }
+
     private fun hint(key: String) = wrappedHint(strings.getString("component.TerrainComponent.$key"))
 
     private fun addButton(key: String): Boolean =
@@ -473,7 +486,9 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         if (nodeBeside) ImGui.sameLine()
         val room = ImGui.getContentRegionAvailX() - ImGui.getTreeNodeToLabelSpacing()
         if (expandAll) ImGui.setNextItemOpen(true)
-        if (ImGui.treeNode("${InspectorLayout.fit(title, room) { ImGui.calcTextSize(it).x }}###item")) {
+        val open = ImGui.treeNode("${InspectorLayout.fit(title, room) { ImGui.calcTextSize(it).x }}###item")
+        itemTooltipKey?.let { Tooltips.showIfPresent(strings, it) }
+        if (open) {
             body()
             ImGui.treePop()
         }
