@@ -1,6 +1,6 @@
 id: CB-3
 title: CrashBang! full game: mountains, doubles, multiplayer modes, customization, tutorial
-status: todo
+status: doing
 priority: P2
 assignee: skate-gamedev
 deps: CB-2
