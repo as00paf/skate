@@ -9,6 +9,8 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.net.NET_INPUT_REDUNDANCY_RANGE
 import com.pafoid.skate.engine.net.NET_INTERPOLATION_DELAY_RANGE_MS
 import com.pafoid.skate.engine.net.NET_LAG_COMPENSATION_RANGE_MS
+import com.pafoid.skate.engine.net.NET_MAX_OWNER_JUMP_RANGE
+import com.pafoid.skate.engine.net.NET_MAX_OWNER_SPEED_RANGE
 import com.pafoid.skate.engine.net.NET_MAX_PLAYERS_RANGE
 import com.pafoid.skate.engine.net.NET_MAX_PREDICTION_RANGE_MS
 import com.pafoid.skate.engine.net.NET_PORT_RANGE
@@ -19,14 +21,19 @@ import com.pafoid.skate.engine.net.snapshotRateChoices
 import com.pafoid.skate.engine.net.withInputRedundancy
 import com.pafoid.skate.engine.net.withInterpolationDelayMs
 import com.pafoid.skate.engine.net.withLagCompensationMs
+import com.pafoid.skate.engine.net.withMaxOwnerJump
+import com.pafoid.skate.engine.net.withMaxOwnerSpeed
 import com.pafoid.skate.engine.net.withMaxPlayers
+import com.pafoid.skate.engine.net.withNetActions
 import com.pafoid.skate.engine.net.withMaxPredictionMs
 import com.pafoid.skate.engine.net.withPort
 import com.pafoid.skate.engine.net.withSnapshotRate
 import com.pafoid.skate.engine.net.withTickRate
 import com.pafoid.skate.engine.platform.LobbyVisibility
 import imgui.ImGui
+import imgui.type.ImFloat
 import imgui.type.ImInt
+import imgui.type.ImString
 
 class NetworkSettingsPanel(
     private val strings: StringManager,
@@ -35,6 +42,10 @@ class NetworkSettingsPanel(
 ) {
     private val drafts = NetSliderDrafts()
     private val portValue = ImInt()
+    private val floatValue = ImFloat()
+    private val actionsText = ImString(NET_ACTIONS_TEXT_LIMIT)
+    private var editingActions = false
+    private var editingFloat: NetFloatRow? = null
 
     fun render() {
         val current = config() ?: return
@@ -51,6 +62,9 @@ class NetworkSettingsPanel(
         renderSlider(current, NetSettingRow.LAG_COMPENSATION)
         renderSlider(current, NetSettingRow.INPUT_REDUNDANCY)
         renderSlider(current, NetSettingRow.MAX_PREDICTION)
+        MImGui.labeledSeparator(strings.getString("settings.project.network.authority"))
+        NetFloatRow.entries.forEach { renderFloat(current, it) }
+        renderNetActions(current)
         MImGui.labeledSeparator(strings.getString("settings.project.network.connection"))
         renderTransport(current)
         renderSlider(current, NetSettingRow.PORT)
@@ -85,6 +99,26 @@ class NetworkSettingsPanel(
             }
             drafts.track(row, ImGui.isItemActive())
             if (ImGui.isItemDeactivatedAfterEdit()) publish(row.set(current, value[0]))
+        }
+    }
+
+    private fun renderFloat(current: NetConfig, row: NetFloatRow) {
+        val key = "settings.project.network.${row.key}"
+        MImGui.propertyRow(strings.getString(key), strings.getString("$key.desc"), onReset = { publish(row.set(current, row.get(NetConfig()))) }) {
+            if (editingFloat != row) floatValue.set(row.get(current))
+            ImGui.inputFloat("##net_${row.key}", floatValue, 0f, 0f, "%.1f")
+            if (ImGui.isItemActive()) editingFloat = row else if (editingFloat == row) editingFloat = null
+            if (ImGui.isItemDeactivatedAfterEdit()) publish(row.set(current, floatValue.get()))
+        }
+    }
+
+    private fun renderNetActions(current: NetConfig) {
+        val key = "settings.project.network.net_actions"
+        MImGui.propertyRow(strings.getString(key), strings.getString("$key.desc"), onReset = { publish(current.withNetActions(NetConfig().netActions)) }) {
+            if (!editingActions) actionsText.set(formatNetActions(current.netActions))
+            ImGui.inputText("##net_actions", actionsText)
+            editingActions = ImGui.isItemActive()
+            if (ImGui.isItemDeactivatedAfterEdit()) publish(current.withNetActions(parseNetActions(actionsText.get())))
         }
     }
 
@@ -168,4 +202,21 @@ enum class NetSettingRow(
     PORT("port", NET_PORT_RANGE, NetConfig::port, NetConfig::withPort);
 
     fun reset(current: NetConfig): NetConfig = set(current, get(NetConfig()))
+}
+
+private const val NET_ACTIONS_TEXT_LIMIT = 2048
+
+internal fun formatNetActions(actions: List<String>): String = actions.joinToString(", ")
+
+internal fun parseNetActions(text: String): List<String> = text.split(',')
+
+/** The panel's decimal rows; [set] always returns a valid config. */
+enum class NetFloatRow(
+    val key: String,
+    val range: ClosedFloatingPointRange<Float>,
+    val get: (NetConfig) -> Float,
+    val set: (NetConfig, Float) -> NetConfig,
+) {
+    MAX_OWNER_SPEED("max_owner_speed", NET_MAX_OWNER_SPEED_RANGE, NetConfig::maxOwnerSpeed, NetConfig::withMaxOwnerSpeed),
+    MAX_OWNER_JUMP("max_owner_jump", NET_MAX_OWNER_JUMP_RANGE, NetConfig::maxOwnerJump, NetConfig::withMaxOwnerJump),
 }
