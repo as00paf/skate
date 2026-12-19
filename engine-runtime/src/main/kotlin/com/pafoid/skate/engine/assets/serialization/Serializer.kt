@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
+import com.pafoid.skate.engine.ecs.components.CutsceneComponent
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
@@ -135,6 +136,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(FollowCameraComponent::class)
             subclass(FirstPersonCameraComponent::class)
             subclass(CameraCycleComponent::class)
+            subclass(CutsceneComponent::class)
             subclass(InventoryComponent::class)
             subclass(EquipmentComponent::class)
             subclass(BoneAttachment::class)

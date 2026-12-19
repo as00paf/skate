@@ -37,9 +37,14 @@ enum class ComponentCategory(val id: String) {
             T.SKATE_STATE, T.SKATE_COMBO, T.SKATE_TRICK_INPUT -> GAMEPLAY
             T.UI_BUTTON, T.UI_CANVAS, T.UI_ELEMENT, T.UI_IMAGE, T.UI_LIST, T.UI_MAP, T.UI_MAP_MARKER, T.UI_PROGRESS_BAR, T.UI_SLIDER,
             T.UI_TEXT, T.UI_TEXT_INPUT, T.PAUSE_MENU, T.INVENTORY_SCREEN, T.CONTAINER_SCREEN -> UI
+            else -> lateCategory(type)
+        }
+
+        private fun lateCategory(type: ComponentType): ComponentCategory = when (type) {
             T.SCRIPT, T.NATIVE_SCRIPT -> SCRIPTING
             T.NETWORK_IDENTITY, T.NET_STATE, T.LOOPBACK_PREDICTION -> NETWORK
             T.ENVIRONMENT, T.SCENE_PHYSICS -> SCENE
+            else -> ANIMATION
         }
     }
 }
