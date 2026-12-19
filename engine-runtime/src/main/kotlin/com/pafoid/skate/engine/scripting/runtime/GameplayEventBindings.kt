@@ -135,10 +135,16 @@ object GameplayEventBindings {
         // Achievements and stats
         bind(AchievementProgressed::class) { e, _ -> mapOf("id" to e.id, "value" to e.value, "goal" to e.goal) },
         bind(AchievementUnlocked::class) { e, _ ->
-            mapOf("id" to e.definition.id, "titleKey" to e.definition.titleKey, "descriptionKey" to e.definition.descriptionKey)
+            mapOf(
+                "id" to e.definition.id, "titleKey" to e.definition.titleKey,
+                "descriptionKey" to e.definition.descriptionKey,
+            )
         },
         bind(StatChanged::class) { e, env ->
-            mapOf("owner" to (e.owner as? GameObject)?.let { env.entity(it) }, "stat" to e.stat, "old" to e.old, "new" to e.new)
+            mapOf(
+                "owner" to (e.owner as? GameObject)?.let { env.entity(it) },
+                "stat" to e.stat, "old" to e.old, "new" to e.new,
+            )
         },
     )
 
