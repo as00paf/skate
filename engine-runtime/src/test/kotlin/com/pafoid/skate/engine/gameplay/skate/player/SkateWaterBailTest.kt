@@ -63,7 +63,8 @@ class SkateWaterBailTest {
             spawnAt?.let { at ->
                 scene.addChild(GameObject("SpawnPoint").apply {
                     tag = PrefabsGenerator.SPAWN_POINT_TAG
-                    addComponent(Transform(Vector3f(at)).also { it.worldMatrix.translation(at).rotateY(spawnYaw) })
+                    val yaw = Math.toDegrees(spawnYaw.toDouble()).toFloat()
+                    addComponent(Transform(Vector3f(at), rotation = Vector3f(0f, yaw, 0f)))
                 })
             }
             val cameras = mockk<CameraManager>(relaxed = true)

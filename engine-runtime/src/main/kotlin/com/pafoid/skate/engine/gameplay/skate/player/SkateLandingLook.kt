@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
@@ -58,7 +59,13 @@ class SkateLandingLookSystem : System(priority = ExecutionPriority.DEFAULT) {
     override val runsAfter: List<KClass<out System>> get() = listOf(SkateStateSystem::class)
     override val runsBefore: List<KClass<out System>> get() = listOf(IkSetupSystem::class)
 
-    private val skaters = query(SkateStateComponent::class, IkSetup::class, RigidBody3D::class, Transform::class, topLevelOnly = true)
+    private val skaters = query(
+        SkateStateComponent::class,
+        IkSetup::class,
+        RigidBody3D::class,
+        Transform::class,
+        nesting = Nesting.OUTERMOST,
+    )
     private val looks = IdentityHashMap<GameObject, LandingLook>()
     private val defaultGravity = ScenePhysicsComponent().gravity
 
@@ -67,7 +74,7 @@ class SkateLandingLookSystem : System(priority = ExecutionPriority.DEFAULT) {
         val gravity = scene.getComponent<ScenePhysicsComponent>()?.gravity ?: defaultGravity
         skaters.forEach { go ->
             val setup = go.getComponent<IkSetup>() ?: return@forEach
-            val position = go.getComponent<Transform>()?.translation ?: return@forEach
+            val position = go.worldPosition
             // Kinematic through a traversal move (a swim climb-out): zero, as libbulletjme asserts on a kinematic body.
             val velocity = go.getComponent<RigidBody3D>()?.let(CharacterBodies::velocity) ?: return@forEach
             looks.getOrPut(go) { LandingLook() }.update(setup, isAirborne(go), position, velocity, gravity)

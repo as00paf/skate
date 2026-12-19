@@ -24,5 +24,6 @@ object EditorScript {
         return UiScriptRunner(script, { UiProbe.lastFrame }, input) { line -> log(line, isFailure(line)) }
     }
 
-    private fun isFailure(line: String) = line.startsWith("FAIL") || line.startsWith("failed")
+    private fun isFailure(line: String) = line.startsWith("FAIL") || line.startsWith("failed") ||
+        line.startsWith(UiScriptRunner.ERROR_PREFIX)
 }

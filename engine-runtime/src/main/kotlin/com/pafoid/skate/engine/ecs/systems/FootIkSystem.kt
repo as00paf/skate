@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
@@ -41,7 +42,12 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
     /** World space; wired by the engine. */
     var debugSink: IkDebugSink? = null
 
-    private val characters = query(FootIkComponent::class, Animator::class, SkeletonComponent::class, topLevelOnly = true)
+    private val characters = query(
+        FootIkComponent::class,
+        Animator::class,
+        SkeletonComponent::class,
+        nesting = Nesting.OUTERMOST,
+    )
     private val binders = IdentityHashMap<FootIkComponent, Pair<FootIkBinder, Animator>>()
     private val tmp = Matrix4f()
     private val boardFrame = Quaternionf()

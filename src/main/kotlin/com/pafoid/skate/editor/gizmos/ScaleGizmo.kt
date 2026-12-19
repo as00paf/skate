@@ -104,7 +104,7 @@ class ScaleGizmo(
 
     private fun drawHandle(origin: Vector3f, direction: Vector3f, color: Vector3f, length: Float, size: Float) {
         val end = Vector3f(origin).add(Vector3f(direction).mul(length))
-        debugRenderer.addLine3D(origin, end, color)
+        debugRenderer.addOverlayLine3D(origin, end, color)
         drawCube(end, size, color)
     }
 
@@ -118,12 +118,12 @@ class ScaleGizmo(
         val v6 = Vector3f(center).add(h, -h, h)
         val v7 = Vector3f(center).add(h, h, h)
         val v8 = Vector3f(center).add(-h, h, h)
-        debugRenderer.addTriangle3D(v5, v6, v7, color); debugRenderer.addTriangle3D(v5, v7, v8, color)
-        debugRenderer.addTriangle3D(v1, v3, v2, color); debugRenderer.addTriangle3D(v1, v4, v3, color)
-        debugRenderer.addTriangle3D(v4, v7, v3, color); debugRenderer.addTriangle3D(v4, v8, v7, color)
-        debugRenderer.addTriangle3D(v1, v2, v6, color); debugRenderer.addTriangle3D(v1, v6, v5, color)
-        debugRenderer.addTriangle3D(v1, v5, v8, color); debugRenderer.addTriangle3D(v1, v8, v4, color)
-        debugRenderer.addTriangle3D(v2, v3, v7, color); debugRenderer.addTriangle3D(v2, v7, v6, color)
+        debugRenderer.addOverlayTriangle3D(v5, v6, v7, color); debugRenderer.addOverlayTriangle3D(v5, v7, v8, color)
+        debugRenderer.addOverlayTriangle3D(v1, v3, v2, color); debugRenderer.addOverlayTriangle3D(v1, v4, v3, color)
+        debugRenderer.addOverlayTriangle3D(v4, v7, v3, color); debugRenderer.addOverlayTriangle3D(v4, v8, v7, color)
+        debugRenderer.addOverlayTriangle3D(v1, v2, v6, color); debugRenderer.addOverlayTriangle3D(v1, v6, v5, color)
+        debugRenderer.addOverlayTriangle3D(v1, v5, v8, color); debugRenderer.addOverlayTriangle3D(v1, v8, v4, color)
+        debugRenderer.addOverlayTriangle3D(v2, v3, v7, color); debugRenderer.addOverlayTriangle3D(v2, v7, v6, color)
     }
 }
 

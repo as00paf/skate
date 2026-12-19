@@ -121,11 +121,11 @@ class ViewportToolbar(
             }
             ToolbarButton.SNAP -> {
                 val on = gizmoSystem.snapEnabled
-                if (on) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
+                if (on) pushLit()
                 if (stringManager.tippedWith(ImGui.button(stringManager.getString("lbl.viewport_toolbar.snap") + "##gizmoSnap"), "tooltip.viewport_toolbar.snap")) {
                     gizmoSystem.toggleSnap()
                 }
-                if (on) ImGui.popStyleColor()
+                if (on) ImGui.popStyleColor(LIT_COLORS)
             }
             ToolbarButton.MEASURE -> {
                 gizmoButton(GizmoTool.MEASURE_GIZMO, Icons.RULER, "tooltip.viewport_toolbar.measure_tool", EditorShortcuts.MEASURE)
@@ -206,11 +206,11 @@ class ViewportToolbar(
 
     private fun gizmoButton(gizmoId: Int, icon: String, tooltipKey: String, shortcut: EditorShortcut) {
         val isActive = gizmoSystem.usingGizmo == gizmoId
-        if (isActive) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
+        if (isActive) pushLit()
         if (stringManager.tippedWith(ImGui.button(icon, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_HEIGHT), tooltipKey, shortcut)) {
             eventSystem.publish(ToggleGizmo(gizmoId))
         }
-        if (isActive) ImGui.popStyleColor()
+        if (isActive) ImGui.popStyleColor(LIT_COLORS)
     }
 
     private fun renderMeasurement() {
@@ -291,3 +291,11 @@ class ViewportToolbarState(
     /** The project's FIXED aspect, or 0. */
     val projectAspect: () -> Float = { 0f },
 )
+
+private const val LIT_COLORS = 3
+
+private fun pushLit() {
+    ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
+    ImGui.pushStyleColor(ImGuiCol.ButtonHovered, 0.3f, 0.75f, 0.3f, 1f)
+    ImGui.pushStyleColor(ImGuiCol.ButtonActive, 0.35f, 0.85f, 0.35f, 1f)
+}

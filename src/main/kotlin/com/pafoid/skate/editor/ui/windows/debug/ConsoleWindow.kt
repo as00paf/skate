@@ -54,6 +54,12 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             isOpen.set(true)
         }
     }
+    private var activeSource: String? = ConsoleCounts.ENGINE
+
+    override fun titleBadge(): String = ConsoleCounts.errors(logger.logs).let { if (it > 0) " ($it)" else "" }
+
+    override fun tabTint(): FloatArray? = if (ConsoleCounts.errors(logger.logs) > 0) ERROR_TAB else null
+
     override val relatedWindows = listOf("window.shell", "window.profiler")
 
     override fun imgui() {
@@ -66,22 +72,32 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         renderFilterRow()
 
         if (ImGui.beginTabBar("ConsoleTabs")) {
-            if (ImGui.beginTabItem(stringManager.label("tab.console.engine", "${Icons.GEAR} "))) {
+            var shown: String? = null
+            if (sourceTab("engine", ConsoleCounts.ENGINE, Icons.GEAR)) {
+                shown = ConsoleCounts.ENGINE
                 renderLogList(logger.logs.filter { it.source == "engine" }.toList(), "Engine")
                 ImGui.endTabItem()
             }
-            if (ImGui.beginTabItem(stringManager.label("tab.console.editor", "${Icons.USER} "))) {
+            if (sourceTab("editor", ConsoleCounts.EDITOR, Icons.USER)) {
+                shown = ConsoleCounts.EDITOR
                 renderLogList(logger.logs.filter { it.source == "editor" }.toList(), "Editor")
                 ImGui.endTabItem()
             }
             val codeFlags = if (selectCodeTab) ImGuiTabItemFlags.SetSelected else ImGuiTabItemFlags.None
             selectCodeTab = false
             val codeLabel = stringManager.getString("tab.console.code", codeRows.size)
-            if (ImGui.beginTabItem("${Icons.FILE_CODE} $codeLabel###console_code", codeFlags)) {
+            if (codeRows.isNotEmpty()) {
+                ImGui.pushStyleColor(ImGuiCol.Text, ERROR_COLOR[0], ERROR_COLOR[1], ERROR_COLOR[2], 1f)
+            }
+            val codeOpen = ImGui.beginTabItem("${Icons.FILE_CODE} $codeLabel###console_code", codeFlags)
+            if (codeRows.isNotEmpty()) ImGui.popStyleColor()
+            if (codeOpen) {
+                shown = null
                 renderCodeErrors()
                 ImGui.endTabItem()
             }
             Tooltips.showIfPresent(stringManager, "tab.console.code.tooltip")
+            activeSource = shown
             ImGui.endTabBar()
         }
 
@@ -92,6 +108,16 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         }
 
         ImGui.end()
+    }
+
+    /** A source tab labelled with its error count, red above 0. */
+    private fun sourceTab(key: String, source: String, icon: String): Boolean {
+        val errors = ConsoleCounts(logger.logs.toList(), source)[LogLevel.ERROR]
+        val label = "$icon ${stringManager.getString("tab.console.$key")} ($errors)###console_$key"
+        if (errors > 0) ImGui.pushStyleColor(ImGuiCol.Text, ERROR_COLOR[0], ERROR_COLOR[1], ERROR_COLOR[2], 1f)
+        val open = ImGui.beginTabItem(label)
+        if (errors > 0) ImGui.popStyleColor()
+        return open
     }
 
     private fun publishCopySelected() {
@@ -136,11 +162,11 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
     }
 
     private fun renderFilterRow() {
-        val allLogs = logger.logs.toList()
-        val infoCount = allLogs.count { it.level == LogLevel.INFO }
-        val warnCount = allLogs.count { it.level == LogLevel.WARN }
-        val errorCount = allLogs.count { it.level == LogLevel.ERROR }
-        val actionCount = allLogs.count { it.level == LogLevel.ACTION }
+        val counts = ConsoleCounts(logger.logs.toList(), activeSource)
+        val infoCount = counts[LogLevel.INFO]
+        val warnCount = counts[LogLevel.WARN]
+        val errorCount = counts[LogLevel.ERROR]
+        val actionCount = counts[LogLevel.ACTION]
 
         renderFilterButton(null,
             stringManager.getString("btn.console.filter.all"),
@@ -150,10 +176,12 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             stringManager.getString("tooltip.console.filter.info"))
         renderFilterButton(LogLevel.WARN,
             stringManager.getString("lbl.console.count.warn", warnCount),
-            stringManager.getString("tooltip.console.filter.warn"))
+            stringManager.getString("tooltip.console.filter.warn"),
+            if (warnCount > 0) WARN_COLOR else null)
         renderFilterButton(LogLevel.ERROR,
             stringManager.getString("lbl.console.count.error", errorCount),
-            stringManager.getString("tooltip.console.filter.error"))
+            stringManager.getString("tooltip.console.filter.error"),
+            if (errorCount > 0) ERROR_COLOR else null)
         renderFilterButton(LogLevel.ACTION,
             stringManager.getString("lbl.console.count.action", actionCount),
             stringManager.getString("tooltip.console.filter.action"))
@@ -161,7 +189,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         ImGui.separator()
     }
 
-    private fun renderFilterButton(level: LogLevel?, label: String, tooltip: String) {
+    private fun renderFilterButton(level: LogLevel?, label: String, tooltip: String, textColor: FloatArray? = null) {
         // The buttons flow onto the next line in a narrow window ("All" is always first on its line).
         if (level != null) MImGui.sameLineIfFits(MImGui.buttonWidth(label))
         val isActive = logLevelFilter == level
@@ -169,9 +197,11 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.5f, 0.8f, 1f)
             ImGui.pushStyleColor(ImGuiCol.ButtonHovered, 0.3f, 0.6f, 0.9f, 1f)
         }
+        if (textColor != null) ImGui.pushStyleColor(ImGuiCol.Text, textColor[0], textColor[1], textColor[2], 1f)
         if (MImGui.fitButton(label)) {
             logLevelFilter = level
         }
+        if (textColor != null) ImGui.popStyleColor()
         if (isActive) {
             ImGui.popStyleColor(2)
         }
@@ -307,5 +337,8 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
     private companion object {
         /** Below this width (in font sizes) the search box gets a line of its own. */
         const val MIN_SEARCH_EMS = 8f
+        val ERROR_COLOR = floatArrayOf(1f, 0.35f, 0.35f)
+        val WARN_COLOR = floatArrayOf(1f, 0.8f, 0f)
+        val ERROR_TAB = floatArrayOf(0.55f, 0.15f, 0.15f)
     }
 }

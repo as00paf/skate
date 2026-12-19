@@ -5,12 +5,14 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.InputContextRequest
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.engine.gameplay.LookTuning
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
@@ -68,6 +70,19 @@ class InputSampleSystemTest {
         frame()
         assertEquals(0f, s.moveDirection.length())
         assertFalse(s.sprintPressed || s.crouchPressed)
+    }
+
+    @Test
+    fun Fields_FilledForAStateNestedOneGroupDeepAndMoved() {
+        val s = InputStateComponent()
+        val group = GameObject("Area").addComponent(Transform())
+        val player = GameObject("Player").addComponent(s)
+        scene.addChild(group)
+        group.addChild(player)
+        group.getComponent<Transform>()!!.translation.set(50f, 0f, 20f)
+        start()
+        frame(Keys.W)
+        assertEquals(1f, s.moveDirection.y)
     }
 
     @Test

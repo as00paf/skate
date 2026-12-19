@@ -93,4 +93,24 @@ class CliArgumentsTest {
         assertFailsWith<CliParseException> { CliArguments.parse(listOf("run", "p", "--frames", "0")) }
         assertFailsWith<CliParseException> { CliArguments.parse(listOf("run", "p", "--dt", "abc")) }
     }
+
+    @Test
+    fun CliArguments_HelpOnEverySubcommandPrintsItsUsageAndExitsZero() {
+        val commands = listOf(
+            listOf("create"), listOf("validate"), listOf("pack"), listOf("export"), listOf("run"), listOf("test"),
+            listOf("sample"), listOf("ops"), listOf("op"), listOf("batch"), listOf("ai", "update"),
+            listOf("online", "sync-boards"), listOf("version"),
+        )
+        commands.forEach { words ->
+            val parsed = CliArguments.parse(words + "--help")
+            assertTrue(parsed is CliCommand.CommandHelp, "$words --help should print usage")
+            assertTrue(parsed.text.startsWith("Usage: skate ${words.first()}"), parsed.text)
+            val out = java.io.ByteArrayOutputStream()
+            val old = System.out
+            System.setOut(java.io.PrintStream(out))
+            val code = try { runCli(words + "--help") } finally { System.setOut(old) }
+            assertEquals(0, code)
+            assertTrue(out.toString().contains("Usage: skate"), "$words --help output")
+        }
+    }
 }

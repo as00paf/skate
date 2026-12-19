@@ -152,6 +152,7 @@ class UiScriptRunner(
             is UiStep.Key -> chord(step.chord)
             is UiStep.Wait -> wait(step)
             is UiStep.Expect -> expect(step)
+            is UiStep.Log -> log(if (step.error) "$ERROR_PREFIX ${step.text}" else step.text)
         }
     }
 
@@ -221,6 +222,7 @@ class UiScriptRunner(
     companion object {
         /** The tag at the start of every script line in the log, which the run lane collects. */
         const val LOG_TAG = "[editor-script]"
+        const val ERROR_PREFIX = "ERROR"
 
         private const val MENU_SETTLE_FRAMES = 4
         private const val CLICK_FRAMES = 3
