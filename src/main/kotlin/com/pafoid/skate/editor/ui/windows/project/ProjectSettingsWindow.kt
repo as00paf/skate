@@ -77,7 +77,7 @@ class ProjectSettingsWindow(
     override val relatedWindows = listOf("window.editor_settings", "window.export_wizard")
 
 
-    private val panes = SettingsCategoryPanes(stringManager) { categories }
+    private val panes = SettingsCategoryPanes(stringManager, initialId = "game") { categories }
 
     private val categories: List<SettingsCategory> by lazy {
         listOf(
@@ -438,13 +438,33 @@ class ProjectSettingsWindow(
         }
     }
 
+    private val nameBuffer = ImString("", 128)
+    private val versionBuffer = ImString("", 32)
+    private val descriptionBuffer = ImString("", 512)
+
+    private fun metadataField(key: String, current: String, buffer: ImString) {
+        if (!ImGui.isAnyItemActive() && buffer.get() != current) buffer.set(current)
+        MImGui.helpedRow(
+            label = stringManager.getString("settings.project.$key"),
+            helpTooltip = stringManager.getString("settings.project.$key.tooltip"),
+        ) {
+            ImGui.setNextItemWidth(-1f)
+            ImGui.inputText("##project_$key", buffer)
+            if (ImGui.isItemDeactivatedAfterEdit()) {
+                val project = projectManager.currentProject ?: return@helpedRow
+                val name = nameBuffer.get().trim().ifEmpty { project.name }
+                val version = versionBuffer.get()
+                eventSystem.publish(ProjectEvent.SetProjectMetadataRequested(name, version, descriptionBuffer.get()))
+            }
+        }
+    }
+
     private fun renderGeneral() {
         val project = projectManager.currentProject ?: return
-        MImGui.propertyRowReadOnly(stringManager.getString("settings.project.name"), project.name)
-        MImGui.propertyRowReadOnly(stringManager.getString("settings.project.version"), project.version)
+        metadataField("name", project.name, nameBuffer)
+        metadataField("version", project.version, versionBuffer)
         MImGui.propertyRowReadOnly(stringManager.getString("settings.project.path"), truncatePath(project.projectPath))
-        val desc = project.description.ifBlank { stringManager.getString("settings.project.description.none") }
-        MImGui.propertyRowReadOnly(stringManager.getString("settings.project.description"), desc)
+        metadataField("description", project.description, descriptionBuffer)
         renderDefaultScene()
 
         ImGui.spacing()
