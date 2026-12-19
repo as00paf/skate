@@ -541,6 +541,10 @@ class ExportWizardWindow(
                 ImGui.sameLine()
                 MImGui.textDisabled(strings.getString("lbl.export.scenes.default"))
             }
+            if (wizard.isTestScene(scene)) {
+                ImGui.sameLine()
+                MImGui.textDisabled("${Icons.FLASK} ${strings.getString("lbl.export.scenes.test")}")
+            }
         }
         ImGui.endChild()
     }

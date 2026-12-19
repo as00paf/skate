@@ -3,8 +3,11 @@ package com.pafoid.skate.editor.ui.handlers
 import com.pafoid.skate.editor.commands.project.CloseAllScenesCommand
 import com.pafoid.skate.editor.commands.project.CloseOtherScenesCommand
 import com.pafoid.skate.editor.commands.project.CloseSceneCommand
+import com.pafoid.skate.editor.commands.project.DuplicateSceneAsTestCommand
 import com.pafoid.skate.editor.commands.project.OpenSceneFileCommand
+import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.commands.project.ReopenAllScenesCommand
+import com.pafoid.skate.editor.commands.project.SetSceneTestFlagCommand
 import com.pafoid.skate.editor.commands.scene.SwitchSceneCommand
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.PlayModeAction
@@ -78,6 +81,12 @@ class SceneActionHandler(
         }
         eventSystem.subscribe<SaveAsRequested> { event ->
             handleSaveAsRequested(event.scene)
+        }
+        eventSystem.subscribe<SceneAction.SetTestRequested> { event ->
+            handleSetTestRequested(event.scene, event.test)
+        }
+        eventSystem.subscribe<SceneAction.DuplicateAsTestRequested> { event ->
+            handleDuplicateAsTestRequested(event.scene)
         }
         eventSystem.subscribe<CloseRequested> { event ->
             handleCloseRequested(event.scene)
@@ -206,6 +215,29 @@ class SceneActionHandler(
         val path = pickSceneFile(scene) ?: return
         SceneOps.saveAs.runInEditor(session, SceneOps.SaveAs(scene.name, path, scene))
         logger.logEditor("Scene save-as requested: ${scene.name}")
+    }
+
+    private fun handleSetTestRequested(scene: Scene, test: Boolean) {
+        val project = projectManager.currentProject ?: return
+        val file = ProjectSceneList.sceneFile(project, scene.name)
+        if (!ProjectSceneList.lists(project, file)) return
+        undoRedoManager.executeCommand(SetSceneTestFlagCommand(project, file, test))
+        projectManager.isProjectDirty = true
+        logger.logEditor("Scene ${scene.name} test flag: $test")
+    }
+
+    private fun handleDuplicateAsTestRequested(scene: Scene) {
+        val project = projectManager.currentProject
+        if (project == null || !PlayModeGuards.canSaveScene(engine.runtimePlaying)) {
+            logger.logEditor("Scene duplicate skipped: no project, or stop Play first", LogLevel.WARN)
+            return
+        }
+        val file = ProjectSceneList.sceneFile(project, scene.name)
+        SaveOps.saveScene.runInEditor(session, SaveOps.SceneTarget(scene.name, scene))
+        if (!file.exists()) return
+        undoRedoManager.executeCommand(DuplicateSceneAsTestCommand(project, file))
+        projectManager.isProjectDirty = true
+        logger.logEditor("Scene ${scene.name} duplicated as a test scene")
     }
 
     private fun handleCloseRequested(scene: Scene) {

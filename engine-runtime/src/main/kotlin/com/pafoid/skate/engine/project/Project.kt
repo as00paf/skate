@@ -74,6 +74,8 @@ data class Project(
     var online: OnlineSettings = OnlineSettings(),
     /** A scene overrides single fields with its `PostProcessComponent`; the editor copies edits back here. */
     var postProcess: PostProcessProfile = PostProcessProfile(),
+    /** Scene files of [scenesPath] flagged as test scenes: the export wizard leaves them out by default. */
+    var testScenes: List<String> = emptyList(),
 ) {
     companion object {
         const val DEFAULT_SPLASH_SECONDS = 2f
