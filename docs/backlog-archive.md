@@ -3608,6 +3608,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-225** `P2` UI-script key steps reach editor shortcuts or fail when nothing receives the key
   - Do: (EDT-210) EDT-205 UI-script key steps (Home, F, Shift+F) report ok and do nothing (jobs 20261217-191957-editor-dd0d, 20261217-200427-editor-1d54): route them to the editor's shortcut handling, and fail the step when nothing consumed the key.
   - Done when: a run-lane UI script presses Shift+F and the camera moves; a key nothing handles fails the step.
+- [x] **EDT-227** `P2` Editor font draws the ellipsis (U+2026) instead of ?
+  - Do: (UX audit docs/audit/ux/project-settings.md U1, on agents/tooling until merged) add U+2026 to the editor font glyph ranges, or replace it where the font has no glyph; truncated paths use it.
+  - Done when: a run-lane shot of the status bar during a script compile and of Project Settings > Project Metadata > Project Path shows the ellipsis, not ?.
+  - Deps: TLG-142
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
