@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Swim] Basin water": {
+      "[Swim] Area/[Swim] Basin water": {
         "at": [
           -35,
           -0.3,
