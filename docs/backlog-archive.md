@@ -3637,6 +3637,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-233** `P3` Inspector: Sun shadow bounds greyed under Auto-Calculate; shadow internals under Advanced
   - Do: (UX audit, agents/ux-reviewer until merged) inspector.md candidate 3 (ShadowPass ignores ortho bounds when Auto-Calculate is on).
   - Done when: a shot shows the bounds disabled with Auto-Calculate on and an Advanced fold.
+- [x] **EDT-234** `P3` Inspector value polish: asset names not paths, one colour format, number-field error, Remove Override only with a material
+  - Do: (UX audit, agents/ux-reviewer until merged) inspector.md candidate 4.
+  - Done when: shots show the model asset name, one colour field format; typing letters in a number field shows a message; tests.
+- [x] **EDT-236** `P3` Hierarchy row menu and delete polish (state labels, Flatten only with a footprint, singular title, columns when maximized)
+  - Do: (UX audit, agents/ux-reviewer until merged) hierarchy.md candidate 2.
+  - Done when: shots of the row menu on a light (no Flatten) and of the maximized hierarchy.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
