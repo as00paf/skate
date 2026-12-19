@@ -3596,6 +3596,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: EDT-195.md 195j via ScenarioOps off the UI thread.
   - Done when: tests cover listing and a run result; a capture shows a FAIL with side-by-side images.
   - Deps: EDT-209
+- [x] **EDT-220** `P2` EDT-195k: Asset Browser Engine/Project filter and cached model thumbnails
+  - Do: EDT-195.md 195k.
+  - Done when: tests cover the filter and the thumbnail cache; a capture shows project models with thumbnails.
+  - Deps: EDT-209
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
