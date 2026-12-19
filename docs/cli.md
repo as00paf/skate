@@ -1122,6 +1122,16 @@ Terrain and water LOD overrides; a missing value follows the graphics quality
 | `--errorScale` | float | no | LOD error scale |
 | `--bias` | int | no | LOD bias |
 
+#### `project.setMetadata` (edit)
+
+Name, version and description of the project
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--name` | string | no | Project name (not blank) |
+| `--version` | string | no | Project version |
+| `--description` | string | no | Project description |
+
 #### `project.setMsaaSamples` (edit)
 
 Anti-aliasing samples (0 = window default, 1, 2, 4, 8)

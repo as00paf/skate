@@ -18,9 +18,13 @@ class SettingsCategory(val id: String, val labelKey: String, val searchTerms: Li
  * The layout shared by Project Settings and Editor Settings: a search box over the category list on the left, the
  * selected category on the right, both ending [footerHeight] above the bottom.
  */
-class SettingsCategoryPanes(private val strings: StringManager, private val categories: () -> List<SettingsCategory>) {
+class SettingsCategoryPanes(
+    private val strings: StringManager,
+    initialId: String = "general",
+    private val categories: () -> List<SettingsCategory>,
+) {
     private val searchBuffer = ImString("", 128)
-    private var selectedId = "general"
+    private var selectedId = initialId
 
     fun render(footerHeight: Float) {
         val avail = ImVec2()
