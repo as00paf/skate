@@ -1612,6 +1612,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (ANI rows): OUTERMOST nesting, world pose via the accessors, mount via the indexed findMountObject.
   - Done when: each system has a test that it acts on the same object nested one group deep and moved.
   - Deps: ECS-66
+- [x] **ANI-62** `P2` Cutscenes: sequencer and demo
+  - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: a timeline for camera, animation, audio and events, skippable playback, editor support, a demo in the Showcase.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2615,6 +2619,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-55** `P2` ctx.leaderboards works in headless runs (scene.run, skate test) and has a documented test double
   - Do: (CB-4) in scene.run / skate test, ctx.leaderboards never sends a request nor runs its callback, even against a local fake service URL (game shows 'Leaderboard: loading...'); make the online client run in headless play, and document how scenarios test leaderboards without the live service (a test-only service URL or a built-in fake), in docs/scripting-api.md and the kit.
   - Done when: a headless scene.run test against a fake service gets the top list in the script callback; the doc names the test approach.
+- [x] **SCR-56** `P2` GPL-86b: ctx.achievements script API
+  - Do: expose ctx.achievements report/unlock/progress/isUnlocked/onUnlocked to scripts (docs/design/GPL-86.md).
+  - Done when: a Kotlin script test unlocks an achievement and observes onUnlocked.
+  - Deps: GPL-86
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -2755,6 +2763,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (CLI-47) headless runs take their service URL from SKATE_ONLINE_URL, so the doc's admin snippets that export it for the live service make a later skate run / skate test in that shell talk to the live service: use a different variable (e.g. SKATE_SERVICE_URL) in the admin snippets and say why.
   - Done when: no doc snippet exports SKATE_ONLINE_URL for the live service.
   - Deps: CLI-47
+- [x] **NET-20** `P2` Multiplayer export: dedicated server build and client-to-client join codes
+  - Do: (phase 61, docs/plans/phase-61.md) exporting a multiplayer game also exports a server build; support peer-to-peer games joined with a code. Design note first.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -3654,6 +3666,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (CLI-20 split) expose the Create/Hierarchy menu entries as ids mapped to the commands they already run, as one table the CLI reads (no second list in the CLI).
   - Done when: a test lists every Create/Hierarchy entry id with its command; the menus build from the same table.
   - Deps: CLI-20
+- [x] **EDT-244** `P3` Viewport toolbar tooltips and keys (W/E/R defaults, shortcut in every tooltip, Snap steps, Reset icon, Paused tint)
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) scene-view.md candidate 4 (S4-S6, S9, S10). Default keys: W translate, E rotate, R scale, Q select (Unity convention; lead decision, human may override).
+  - Done when: shots of the Snap, Pause and Reset tooltips and of the Paused frame; EN and FR.
+- [x] **EDT-245** `P3` Visible way out of viewport full screen (Exit full screen (F12) button, Esc)
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) scene-view.md candidate 5 (S7); report the button to UiProbe.
+  - Done when: a script enters and leaves full screen by clicking; a shot shows the label.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4936,6 +4954,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-50** `P3` Subcommand --help prints that command's usage (skate online sync-boards --help)
   - Do: (TLG-150) skate online sync-boards --help and other subcommands' --help report Unknown option '--help' and exit 2; print the subcommand usage and exit 0.
   - Done when: a tools:cli test runs --help on every subcommand and gets usage with exit 0.
+- [x] **CLI-35** `P2` Test-scene flag in project.addScene / scene.saveAs, export honours it
+  - Do: rule 15 parity for EDT-195i through the same project code; export excludes flagged scenes by default (AST review if the pack does it).
+  - Done when: op tests cover the flag and an export without --excludedScenes skips test scenes.
+  - Deps: EDT-218
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
