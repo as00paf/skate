@@ -1,6 +1,6 @@
 # GPL-86: Achievements system
 
-Status: **proposed**, awaiting lead approval (GameEngine.md rule 3). No code is written before approval.
+Status: **approved** 2026-12-19: Q1 per save slot, Q2 one `.achievements` asset per game, Q3 each owner does their slice. Slice 86a is done (GPL-86).
 
 ## 1. Goal
 
