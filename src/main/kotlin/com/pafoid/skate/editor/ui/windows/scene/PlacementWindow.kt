@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.windows.scene
 import com.pafoid.skate.editor.commands.scene.ArrayStep
 import com.pafoid.skate.editor.commands.scene.placement.PlacementSpace
 import com.pafoid.skate.editor.events.PlacementAction
+import com.pafoid.skate.editor.events.PlacementResult
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
@@ -24,6 +25,7 @@ class PlacementToolState {
     val rotation = Vector3f()
     val scale = Vector3f(1f)
     var faceAlong = true
+    var result: PlacementResult? = null
 
     /** World positions, in the order the objects were selected. */
     var path: List<Vector3f> = emptyList()
@@ -53,6 +55,10 @@ class PlacementWindow(
     private val strings = engine.stringManager
     private val state = PlacementToolState()
 
+    init {
+        engine.eventSystem.subscribe<PlacementResult> { state.result = it }
+    }
+
     override val icon: String = Icons.RULER
     override val relatedWindows: List<String> = listOf("window.hierarchy", "window.game_viewport")
 
@@ -60,8 +66,8 @@ class PlacementWindow(
         // Floating on first open in a layout saved before this window existed: a usable size, not a sliver.
         ImGui.setNextWindowSize(FIRST_WIDTH, FIRST_HEIGHT, ImGuiCond.FirstUseEver)
         if (beginWindow(strings)) {
-            header(strings)
             val scene = engine.sceneManager.currentScene
+            header(strings) { if (hasProject() && scene != null) selectionText(scene.selectedGameObjects) }
             when {
                 !hasProject() -> EmptyState.noProject(strings, engine.eventSystem)
                 scene == null -> EmptyState.noScene(strings)
@@ -71,8 +77,7 @@ class PlacementWindow(
         ImGui.end()
     }
 
-    private fun tools(selection: List<GameObject>) {
-        val none = selection.isEmpty()
+    private fun selectionText(selection: List<GameObject>) {
         ImGui.textWrapped(
             when (selection.size) {
                 0 -> strings.getString("placement.selection.none")
@@ -80,11 +85,20 @@ class PlacementWindow(
                 else -> strings.getString("placement.selection.count", selection.size)
             },
         )
+    }
 
+    private fun resultLine() {
+        val result = state.result ?: return
+        if (result.warning) ImGui.textColored(1f, 0.6f, 0.2f, 1f, result.message) else ImGui.textWrapped(result.message)
+    }
+
+    private fun tools(selection: List<GameObject>) {
+        val none = selection.isEmpty()
         ImGui.separatorText(strings.getString("placement.array"))
         // Inspector-style rows, so UI scripts reach each axis (`window.placement/placement.array.offset/Z`).
         val countKey = "placement.array.count"
         state.count = MImGui.dragInt(strings.getString(countKey), state.count, COUNT_RANGE, key = countKey)
+            .coerceIn(1, ArrayStep.MAX_COUNT)
         Tooltips.show(strings, Tooltips.keyFor(countKey))
         vector("placement.array.offset", state.offset, 0f, 0.05f)
         vector("placement.array.rotation", state.rotation, 0f, 0.5f)
@@ -92,6 +106,7 @@ class PlacementWindow(
         if (button("${Icons.CLONE} ", "placement.array.apply", none)) {
             engine.eventSystem.publish(PlacementAction.Array(selection, state.arrayStep()))
         }
+        resultLine()
 
         ImGui.separatorText(strings.getString("placement.drop"))
         if (button("${Icons.ARROW_DOWN} ", "placement.drop.apply", none)) {
