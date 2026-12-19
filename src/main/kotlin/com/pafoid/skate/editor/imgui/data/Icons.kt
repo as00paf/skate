@@ -6,6 +6,7 @@ object Icons {
     const val STOP = "\uf04d"
     const val CIRCLE = "\uf111"
     const val SAVE = "\uf0c7"
+    const val FLASK = "\uf0c3"
     const val FOLDER_OPEN = "\uf07c"
     const val PLUS = "\uf067"
     const val TRASH = "\uf1f8"
