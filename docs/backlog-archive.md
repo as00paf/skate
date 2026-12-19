@@ -3623,6 +3623,20 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (UX audit project-settings U6, U8) default category Game; Name, Version, Description editable through Commands (or a hint to where they are set); 'Physics FPS' renamed 'Physics rate' (EN, FR).
   - Done when: opening the window shows Game; editing the name is undoable; the Physics row reads 'Physics rate'.
   - Deps: TLG-142
+- [x] **EDT-221** `P3` EDT-195l: text and toolbar polish at the default layout (en, fr)
+  - Do: EDT-195.md 195l: wrap inspector info lines, labels beside toolbar icons when wide, clipped-text audit.
+  - Done when: captures in en and fr show no clipped text at the default layout.
+  - Deps: EDT-209
+- [x] **EDT-222** `P3` EDT-195n: terrain recipe and stamp help (tooltips, ? card)
+  - Do: EDT-195.md 195n; reuse the kit reference from SMP-22 (components reference) as the source of truth.
+  - Done when: every recipe step type and stamp field has a tooltip key in en and fr (test).
+  - Deps: EDT-209
+- [x] **EDT-226** `P3` Editor.kt:171 reads game strings from File(EngineRoot.dir, GAME_STRINGS)
+  - Do: (CLI-31) switch Editor.kt:171 to File(EngineRoot.dir, GAME_STRINGS) so captures resolve string keys wherever the editor starts from.
+  - Done when: a test or capture shows translated text when the editor starts outside the repo root.
+- [x] **EDT-233** `P3` Inspector: Sun shadow bounds greyed under Auto-Calculate; shadow internals under Advanced
+  - Do: (UX audit, agents/ux-reviewer until merged) inspector.md candidate 3 (ShadowPass ignores ortho bounds when Auto-Calculate is on).
+  - Done when: a shot shows the bounds disabled with Auto-Calculate on and an Advanced fold.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
