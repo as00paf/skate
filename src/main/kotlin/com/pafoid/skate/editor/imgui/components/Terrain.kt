@@ -290,6 +290,7 @@ internal object TerrainStampDraft {
 private fun TerrainComponent.stampsSection(engine: Engine, state: TerrainToolState) {
     val strings = engine.stringManager
     val events = engine.eventSystem
+    MImGui.helpMarker(strings.getString("component.TerrainComponent.stamps.help"))
     if (state.selectedStamp !in stamps.indices) state.selectedStamp = -1
     stamps.forEachIndexed { i, s ->
         val text = strings.getString("component.TerrainComponent.stamp.row", i + 1, EnumLabels.of(strings, s.mode), EnumLabels.of(strings, s.footprint))
