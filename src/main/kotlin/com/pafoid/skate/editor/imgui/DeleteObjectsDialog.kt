@@ -67,7 +67,8 @@ class DeleteObjectsDialog(
         }
     }
 
-    override val titleKey: String = "dialog.delete_objects.title"
+    override val titleKey: String
+        get() = if (confirmation.pending.size == 1) "dialog.delete_objects.title_one" else "dialog.delete_objects.title"
 
     override val wantsOpen: Boolean get() = confirmation.pending.isNotEmpty()
 
