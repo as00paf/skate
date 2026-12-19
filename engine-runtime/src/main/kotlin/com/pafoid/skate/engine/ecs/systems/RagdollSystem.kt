@@ -36,7 +36,8 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
     /** Parent matrices for bones without an index (non-bone nodes like an armature root), one per depth. */
     private val nodeStack = ArrayList<Matrix4f>()
 
-    private val ragdolls = query(SkeletonComponent::class, RagdollComponent::class, Transform::class, nesting = Nesting.OUTERMOST)
+    private val ragdolls =
+        query(SkeletonComponent::class, RagdollComponent::class, Transform::class, nesting = Nesting.OUTERMOST)
 
     /** Resolves bone names to indices; redone only when the skeleton or the set of bone bodies changes. */
     private fun bindingsFor(ragdoll: RagdollComponent, skeleton: Skeleton): Array<RagdollComponent.BoneBinding> {
