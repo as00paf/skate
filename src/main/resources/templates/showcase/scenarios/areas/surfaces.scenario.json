@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Surfaces] Skater": {
+      "[Surfaces] Area/[Surfaces] Skater": {
         "at": [
           14.5,
           0,
@@ -17,7 +17,7 @@
           0.05
         ]
       },
-      "[Surfaces] Skateboard": {
+      "[Surfaces] Area/[Surfaces] Skateboard": {
         "at": [
           14.5,
           0.05,

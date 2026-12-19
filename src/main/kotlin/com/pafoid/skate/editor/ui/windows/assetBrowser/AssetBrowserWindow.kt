@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.assets.ProjectShaders
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.EngineAssetAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.WindowAction
@@ -85,7 +86,10 @@ class AssetBrowserWindow(
             if (ImGui.beginTabBar("AssetBrowserTabs")) {
                 tabs.forEach { (folder, tab) ->
                     val label = stringManager.label(AssetBrowserTabs.labelKey(folder), "${AssetBrowserTabs.icon(folder)} ")
-                    if (ImGui.beginTabItem(label)) {
+                    val selected = ImGui.beginTabItem(label)
+                    val key = AssetBrowserTabs.labelKey(folder)
+                    UiProbe.item(key, stringManager.getString(key), folder.dirName, if (selected) "selected" else null)
+                    if (selected) {
                         tab.imgui(folder.name.lowercase(), searchText)
                         ImGui.endTabItem()
                     }
@@ -132,6 +136,7 @@ class AssetBrowserWindow(
         val refresh = "${Icons.ARROW_ROTATE}##asset_browser_refresh"
         ImGui.setNextItemWidth((ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(refresh)).coerceAtLeast(80f))
         ImGui.inputTextWithHint("##asset_browser_search", "${Icons.SEARCH} ${stringManager.getString("lbl.search")}...", searchText)
+        UiProbe.item("lbl.search", stringManager.getString("lbl.search"), value = searchText.get())
         Tooltips.show(stringManager, "tooltip.search_assets")
         ImGui.sameLine()
         if (stringManager.tippedWith(ImGui.button(refresh), "tooltip.refresh_assets")) {

@@ -7,6 +7,13 @@ object UiKeys {
     /** [key] pressed with the [modifiers] (GLFW key codes, held first and let go last); [mods] is GLFW's bit mask. */
     data class Chord(val text: String, val key: Int, val modifiers: List<Int>, val mods: Int)
 
+    /** Modifier keys held during a click (`"ctrl"`, `"ctrl+shift"`): GLFW key codes and the bit mask. */
+    data class Modifiers(val text: String, val keys: List<Int>, val mods: Int) {
+        companion object {
+            val NONE = Modifiers("", emptyList(), 0)
+        }
+    }
+
     private val MODIFIERS = mapOf(
         "ctrl" to (GLFW.GLFW_KEY_LEFT_CONTROL to GLFW.GLFW_MOD_CONTROL),
         "shift" to (GLFW.GLFW_KEY_LEFT_SHIFT to GLFW.GLFW_MOD_SHIFT),
@@ -31,6 +38,14 @@ object UiKeys {
         val name = parts.last()
         val key = key(name) ?: throw IllegalArgumentException("unknown key '$name' in '$text' ($known)")
         return Chord(text, key, mods.map { it.first }, mods.fold(0) { acc, m -> acc or m.second })
+    }
+
+    fun parseModifiers(text: String): Modifiers {
+        val parts = text.lowercase().split('+').map { it.trim() }
+        val found = parts.map {
+            MODIFIERS[it] ?: throw IllegalArgumentException("unknown modifier '$it' in '$text' (ctrl, shift, alt)")
+        }
+        return Modifiers(text, found.map { it.first }, found.fold(0) { acc, m -> acc or m.second })
     }
 
     private fun key(name: String): Int? {

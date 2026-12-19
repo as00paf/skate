@@ -207,10 +207,9 @@ class SceneHierarchyWindow(
         ImGui.popItemWidth()
 
         ImGui.sameLine()
-        if (ImGui.button(Icons.PLUS)) {
+        if (stringManager.tippedWith(ImGui.button(Icons.PLUS), "tooltip.hierarchy.add_gameobject")) {
             eventSystem.publish(CreateEmpty(scene))
         }
-        Tooltips.text(stringManager.getString("tooltip.hierarchy.add_gameobject"))
 
         ImGui.sameLine()
         val canReveal = HierarchyReveal.ancestorsToOpen(scene, scene.selectedGameObject) != null
@@ -226,13 +225,13 @@ class SceneHierarchyWindow(
         if (isLinked) {
             ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive))
         }
-        if (ImGui.button(Icons.LINK)) {
+        val linkClicked = stringManager.tippedWith(ImGui.button(Icons.LINK), "tooltip.hierarchy.link_selection")
+        if (linkClicked) {
             isLinked = !isLinked
         }
         if (isLinked) {
             ImGui.popStyleColor()
         }
-        Tooltips.text(stringManager.getString("tooltip.hierarchy.link_selection"))
     }
 
     private fun emptySpaceMenu(scene: Scene) {

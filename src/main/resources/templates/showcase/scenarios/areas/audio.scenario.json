@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Audio] Emitter3D": {
+      "[Audio] Area/[Audio] Emitter3D": {
         "at": [
           22,
           1,
@@ -13,7 +13,7 @@
         ],
         "within": 0.02
       },
-      "[Audio] Reverb zone": {
+      "[Audio] Area/[Audio] Reverb zone": {
         "at": [
           22,
           1,

@@ -66,7 +66,7 @@ class WindowManager(
             if (!MaximizeSession.drawsWhileMaximized(window, full)) return@forEach
             UiProbe.scope(window.name, window.title(stringManager)) { window.imgui() }
             // A docked window's corner buttons are painted over its content.
-            WindowHeader.drawCornerOverlay(window)
+            UiProbe.scope(window.name, window.title(stringManager)) { WindowHeader.drawCornerOverlay(window) }
         }
         if (activateDefaultTabs) {
             // After the windows' first begin of the new layout, so they exist in their dock nodes.

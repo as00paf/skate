@@ -80,4 +80,19 @@ class UiScriptTest {
         assertThrows<IllegalArgumentException> { UiKeys.parse("f13") }
         assertThrows<IllegalArgumentException> { UiKeys.parse("ctrl+") }
     }
+
+    @Test
+    fun Parse_ClickPointModsAndTab() {
+        val steps = UiScript.parse(
+            """
+            {"op":"click","path":"window.a/viewport.image","x":0.25,"y":0.75,"mods":"ctrl+shift"}
+            {"op":"tab","window":"window.console"}
+            """.trimIndent(),
+        ).steps
+        val click = steps[0] as UiStep.Click
+        assertEquals(UiStep.Point(0.25f, 0.75f), click.at)
+        assertEquals(listOf(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_LEFT_SHIFT), click.mods.keys)
+        assertEquals("window.console", (steps[1] as UiStep.Tab).window)
+        assertTrue(error("{\"op\":\"click\",\"path\":\"a\",\"x\":2}").contains("fraction"))
+    }
 }

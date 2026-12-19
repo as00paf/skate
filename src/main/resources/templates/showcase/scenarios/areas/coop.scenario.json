@@ -24,7 +24,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Co-op] Cube: player 1 (red)": {
+      "[Co-op] Area/[Co-op] Cube: player 1 (red)": {
         "at": [
           -9.6,
           0.4,
@@ -32,7 +32,7 @@
         ],
         "within": 0.02
       },
-      "[Co-op] Cube: player 2 (blue)": {
+      "[Co-op] Area/[Co-op] Cube: player 2 (blue)": {
         "at": [
           -5.5,
           0.4,
