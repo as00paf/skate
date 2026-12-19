@@ -3575,6 +3575,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-235** `P2` Hierarchy rows show type and state (icons, dimmed hidden, tooltips with shortcuts)
   - Do: (UX audit, agents/ux-reviewer until merged) docs/audit/ux/hierarchy.md candidate 1.
   - Done when: a Feature Showcase hierarchy shot shows different icons for light, camera, mesh and a dimmed hidden row; EN and FR.
+- [x] **EDT-237** `P2` Asset Browser tiles fill the width, readable names, city chunks folded
+  - Do: (UX audit, agents/ux-reviewer until merged) docs/audit/ux/asset-browser.md candidate 1; coordinate with EDT-220 (same tiles: do after it or fold together).
+  - Done when: a docked Models shot reaches the right edge, no name cut inside a word, one city tile instead of ~30 chunks.
+- [x] **EDT-239** `P2` UI-script driver reaches Inspector, Hierarchy and Asset Browser controls
+  - Do: (UX audit, agents/ux-reviewer until merged) driver gaps in inspector.md 5, hierarchy.md 4, asset-browser.md 3: report corner buttons, search fields, + / Add Component popup, header buttons, Asset Browser tabs, refresh and tiles with menus; scroll a row into view before a step; fail a click under a modal.
+  - Done when: scripts search the hierarchy and select a row below the fold, add a component, switch Asset Browser to Prefabs and open a tile menu; a click under a modal fails.
+  - Also (batch 2): Console tabs, filters, search, Clear, Auto-Scroll, rows and a select-dock-tab step (console.md 4); corner buttons of tabbed windows and a ctrl+click step (placement.md 4); viewport full-screen exit button and a step clicking a viewport-image point (scene-view.md 7).
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4972,6 +4979,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (CB-4) the skate-online skill must say boards reach the service with skate online sync-boards, run by the human with his own SKATE_ONLINE_ADMIN_TOKEN (never by an agent), and how scenarios test ctx.leaderboards headless (the approach SCR-55 documents); update the Testing section once CLI-46 gives each peer its own ctx.net.
   - Done when: AiKitSyncTest green; the skill names sync-boards and the headless leaderboard test approach.
   - Deps: SCR-55
+- [x] **SMP-32** `P3` ECS-65f: drop ROOT_ONLY_COMPONENTS and the FeatureShowcase mount-target special case; showcase rows move into their area groups
+  - Do: docs/design/ECS-65.md follow-up 6: after the system migrations, remove ROOT_ONLY_COMPONENTS and the mount-target special case so all ~30 rows sit in their area groups.
+  - Done when: Feature Showcase demos still work with every row nested in its area group; showcase tests pass.
+  - Deps: ANI-67, GPL-101, PHY-78, AUD-31
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
@@ -4995,3 +5006,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (human, 2026-12-18) turn on Fullscreen in Project Settings (or project.set op), re-export, check the exported game launches fullscreen.
   - Done when: CrashBang.skateproject has fullscreen true; exported build launches fullscreen; local commit.
   - Deps: CLI-44
+- [x] **CB-3** `P2` CrashBang! full game: mountains, doubles, multiplayer modes, customization, tutorial
+  - Do: (phase 61, docs/plans/phase-61.md) grow the game per the CB design note: more mountains unlocked in order, doubles mode, multiplayer time trial and last-one-standing infinite race (solo or duos), player and GT customization, tutorial, leaderboard.
+  - Done when: every mode in the design note is playable and exported; game repo tests pass.
+  - GUI-44 (human, 2026-12-17): the engine no longer adds a pause menu; CrashBang! adds its own Pause Menu to its scenes (Create > UI > Pause Menu / create_ui --kind PAUSE_MENU) once GUI-44 is on master. No migration.
+  - Milestone 2 done 2026-12-18 (crashbang f5340e4): own pause menus, kick/tackle/steal, Bunny Hill tutorial, mountains 3-5 in order, Time Trial with ghost; 15/15 scenarios. Next: online modes + leaderboard (SCR-46/47, NET service), customization rest.
+  - Deps: CB-2

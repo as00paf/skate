@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.templates.showcase.descendants
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -83,7 +84,7 @@ class AudioSystemShowcaseTest {
         return serializer.decodeFile<Scene>(FileKind.SCENE, file.readText())
     }
 
-    private fun Scene.named(name: String): GameObject = children.single { it.name == name }
+    private fun Scene.named(name: String): GameObject = findFirstByName(name)!!
 
     /** `engine:` sounds resolve in the repo's assets/, or nowhere when [engineMissing] (an install without the music). */
     private fun localPath(engineMissing: Boolean = false): (String) -> String =
@@ -102,15 +103,16 @@ class AudioSystemShowcaseTest {
 
     private fun frame(system: AudioSystem, scene: Scene) {
         // The showcase camera object carries the explicit AudioListener: it stands for the moving camera here.
-        scene.children.firstOrNull { it.getComponent<AudioListener>() != null }?.getComponent<Transform>()?.translation?.set(camera.translation)
-        scene.children.forEach { go -> go.getComponent<Transform>()?.let { transforms.updateTransform(it) } }
+        scene.descendants().firstOrNull { it.getComponent<AudioListener>() != null }
+            ?.getComponent<Transform>()?.translation?.set(camera.translation)
+        scene.descendants().forEach { go -> go.getComponent<Transform>()?.let { transforms.updateTransform(it) } }
         transforms.updateTransform(camera)
         system.update(1f / 60f)
     }
 
     @Test
     fun Showcase_Audio_TheOnlySourceIsThePositionalBundledMp3() {
-        val sources = loadShowcaseFromDisk().children.filter { it.getComponent<AudioComponent>() != null }
+        val sources = loadShowcaseFromDisk().descendants().filter { it.getComponent<AudioComponent>() != null }
         assertEquals(listOf("[Audio] Emitter3D"), sources.map { it.name })
         val emitter = sources.single().getComponent<AudioComponent>()!!
         assertEquals(EngineDefaults.Sounds.MUSIC, emitter.soundFilePath)
