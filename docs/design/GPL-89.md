@@ -1,6 +1,6 @@
 # GPL-89: Currency system
 
-Status: **proposed**. Slices are not started until the lead answers section 5.
+Status: **approved** 2026-12-19: Q1 per save slot, Q2 `Long` balances, Q3 one asset, Q4 shop in GPL, Q5 the lead files 89c/89e/89f. Slices 89a and 89b are done, except `WalletComponent` (moved to 89e with the inspector). Shop stock has its own `shops` save section and a `.shops` asset (`ShopSet`).
 
 ## 1. Goal
 
