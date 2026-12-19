@@ -29,7 +29,9 @@ import com.pafoid.skate.editor.commands.project.SetProjectSplashCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTargetFpsCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTextureQualityCommand
 import com.pafoid.skate.editor.commands.project.SetRandomSeedCommand
+import com.pafoid.skate.editor.commands.project.SetSceneTestFlagCommand
 import com.pafoid.skate.editor.commands.project.SetSteamSettingsCommand
+import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.project.ProjectImages
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -226,23 +228,29 @@ object ProjectSettingsOps {
         }
     }
 
-    val addScene = object : Operation<String>(
+    data class AddScene(val scene: String, val test: Boolean? = null)
+
+    val addScene = object : Operation<AddScene>(
         "project.addScene",
         "Adds a scene file to the project's scene list, which the project opens " +
-            "(the default scene if the list was empty)",
+            "(the default scene if the list was empty); test flags it as a test scene, which exports leave out",
         OpKind.EDIT,
         listOf(
             required(
                 "scene", OpParamType.PATH,
                 "Scene file path (absolute or in the project), or the name of a scene in the scenes folder",
             ),
+            OpParam(
+                "test", OpParamType.BOOL, required = false,
+                doc = "Flag (true) or unflag (false) the scene as a test scene",
+            ),
         ),
     ) {
-        override fun parse(args: OpArgs) = args.string("scene")
-        override fun run(session: EditorSession, args: String): OpResult {
+        override fun parse(args: OpArgs) = AddScene(args.string("scene"), args.optBool("test"))
+        override fun run(session: EditorSession, args: AddScene): OpResult {
             val project = session.project
-            val file = sceneFileArgument(project.getProjectDirectory(), args)
-            if (file.extension != "scene") throw OpFailure("'$args' is not a .scene file")
+            val file = sceneFileArgument(project.getProjectDirectory(), args.scene)
+            if (file.extension != "scene") throw OpFailure("'${args.scene}' is not a .scene file")
             if (!file.isFile) throw OpFailure("Scene file not found: ${file.path}")
             if (!file.startsWith(project.getProjectDirectory().absoluteFile.normalize())) {
                 throw OpFailure("${file.path} is outside the project: copy it into ${ProjectLayout.SCENES_DIR}/ first")
@@ -250,9 +258,36 @@ object ProjectSettingsOps {
             runCatching { session.engine.serializer.decodeFile<Scene?>(FileKind.SCENE, file.readText()) }.onFailure {
                 throw OpFailure("${file.name} is not a valid scene: ${it.message?.lineSequence()?.firstOrNull()}")
             }
-            if (ProjectSceneList.lists(project, file)) return edited(false)
-            val after = project.copy().also { ProjectSceneList.add(it, file) }.let { ProjectSceneList.State.of(it) }
+            val after = project.copy().also {
+                ProjectSceneList.add(it, file)
+                args.test?.let { test -> TestScenes.setTest(it, file, test) }
+            }.let { ProjectSceneList.State.of(it) }
+            if (after == ProjectSceneList.State.of(project)) return edited(false)
             return session.edit(SetProjectScenesCommand(project, after))
+        }
+    }
+
+    data class SetSceneTest(val scene: String, val test: Boolean)
+
+    val setSceneTest = object : Operation<SetSceneTest>(
+        "project.setSceneTest",
+        "Flags (or unflags) a scene of the project's scene list as a test scene: " +
+            "exports leave it out unless excludedScenes says otherwise",
+        OpKind.EDIT,
+        listOf(
+            required("scene", OpParamType.PATH, "Scene name or file path, as listed in the project"),
+            required("test", OpParamType.BOOL, "true flags the scene, false unflags it"),
+        ),
+    ) {
+        override fun parse(args: OpArgs) = SetSceneTest(args.string("scene"), args.bool("test", true))
+        override fun run(session: EditorSession, args: SetSceneTest): OpResult {
+            val project = session.project
+            val dir = project.getProjectDirectory()
+            val file = project.scenesPath.map { ProjectSceneList.resolve(it, dir) }
+                .firstOrNull { it.path == args.scene || it.nameWithoutExtension == args.scene || it.name == args.scene }
+                ?: throw OpFailure("Scene '${args.scene}' is not in the project (${project.scenesPath.joinToString()})")
+            if (TestScenes.isTest(project, file) == args.test) return edited(false)
+            return session.edit(SetSceneTestFlagCommand(project, file, args.test))
         }
     }
 
@@ -555,7 +590,7 @@ object ProjectSettingsOps {
     val all: List<Operation<*>> = listOf(
         setGraphicsBackend, setIcon, setSplash, setMetadata, setTargetFps, setPhysicsBackend, setRandomSeed,
         setDefaultScene,
-        addScene,
+        addScene, setSceneTest,
         setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setOnlineSettings,
         setAndroidSettings, setDisplayAspect, setDisplay, setPauseMenuEntryShown, setPauseMenuOptionShown,
         setGameLanguage, setLanguages, setGraphicsQuality, setMsaaSamples, setTextureQuality, setShadowQuality, setLod,
