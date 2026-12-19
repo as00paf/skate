@@ -150,4 +150,25 @@ class SkateLandingLookTest {
             physics.destroy()
         }
     }
+
+    @Test
+    fun LandingLookSystem_SkaterNestedInAMovedGroup_LandsInWorldSpace() {
+        val skater = GameObject("Skater").withSkateComponents()
+            .addComponent(Transform(Vector3f(0f, 2f, 0f)))
+            .addComponent(IkSetup())
+            .addComponent(RigidBody3D(70f))
+        skater.skater.rider.mounted = true
+        skater.skater.skate.state = SkateState.AIR
+        val group = GameObject("Group").addComponent(Transform(Vector3f(10f, 0f, 0f))).apply { addChild(skater) }
+        val scene = Scene("Nested").apply { addChild(group) }
+        val systems = SystemManager()
+        systems.addSystem(SkateLandingLookSystem())
+        systems.start()
+        systems.loadScene(scene)
+        scene.isRunning = true
+        repeat(3) { systems.update(1f / 60f) }
+        systems.destroy()
+
+        assertEquals(10f, skater.getComponent<IkSetup>()!!.goals.getValue(LANDING_GOAL).position.x, 1e-3f)
+    }
 }

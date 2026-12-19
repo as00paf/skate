@@ -15,6 +15,8 @@ import com.pafoid.skate.engine.animation.ik.IkDebugDraw
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -23,6 +25,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
+import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.utils.SkeletonMath
@@ -41,7 +44,7 @@ class AnimationSystem(
     var ikDebugSink: IkDebugSink? = null
     var drawIkDebug: Boolean = false
 
-    private val animated = query(Animator::class, SkeletonComponent::class, topLevelOnly = true)
+    private val animated = query(Animator::class, SkeletonComponent::class, nesting = Nesting.OUTERMOST)
     private val gates = IdentityHashMap<SkeletonComponent, AnimationUpdateGate>()
     private val maskPoses = IdentityHashMap<SkeletonComponent, Pair<Pose, Pose>>()
     private val tmpCenter = Vector3f()
@@ -303,23 +306,27 @@ class AnimationSystem(
             if (target.window.isBlank() || target.window in animator.landedWarps || animator.warpTarget(target.window) != null) return@forEach
             if (target.character.isNotBlank() && target.character != owner.name) return@forEach
             val transform = go.getComponent<Transform>() ?: return@forEach
-            animator.setWarpTarget(target.window, worldPosition(transform), Math.toRadians(transform.rotation.y.toDouble()).toFloat())
+            animator.setWarpTarget(target.window, go.worldPosition, worldYaw(go, transform))
         }
     }
 
     /** Yaw is radians (`rotation.y`). */
     private fun objectPose(ago: AnimatedGameObject): Triple<Vector3f, Float, Vector3f> {
-        val transform = ago.skeleton.gameObject?.getComponent<Transform>() ?: return Triple(Vector3f(), 0f, Vector3f(1f))
-        return Triple(worldPosition(transform), Math.toRadians(transform.rotation.y.toDouble()).toFloat(), Vector3f(transform.scale))
+        val owner = ago.skeleton.gameObject
+        val transform = owner?.getComponent<Transform>()
+        return if (owner == null || transform == null) {
+            Triple(Vector3f(), 0f, Vector3f(1f))
+        } else {
+            Triple(owner.worldPosition, worldYaw(owner, transform), Vector3f(transform.scale))
+        }
     }
 
-    /**
-     * A top-level object's translation is read directly: the world matrix is only rebuilt late in the frame, so it lags
-     * on the first frame and after root motion moved the object.
-     */
-    private fun worldPosition(transform: Transform): Vector3f =
-        if (transform.gameObject?.parent?.getComponent<Transform>() == null) Vector3f(transform.translation)
-        else transform.worldMatrix.getTranslation(Vector3f())
+    private fun worldYaw(go: GameObject, transform: Transform): Float =
+        if (go.isTopLevel) {
+            Math.toRadians(transform.rotation.y.toDouble()).toFloat()
+        } else {
+            MotionMath.yawOfRotation(go.worldRotation)
+        }
 
     /** The object is assumed upright: only its yaw turns the movement. */
     private fun applyRootMotion(ago: AnimatedGameObject) {
@@ -327,10 +334,15 @@ class AnimationSystem(
         val transform = ago.skeleton.gameObject?.getComponent<Transform>() ?: return
         val delta = ago.animator.consumeRootMotion(tmpRootDelta)
         if (delta.isZero) return
-        val move = tmpMove.set(delta.translation).mul(transform.scale)
-        move.rotateY(Math.toRadians(transform.rotation.y.toDouble()).toFloat())
-        transform.translation.add(move)
-        transform.rotation.y += Math.toDegrees(delta.yaw.toDouble()).toFloat()
+        val owner = ago.skeleton.gameObject ?: return
+        val yaw = worldYaw(owner, transform)
+        val move = tmpMove.set(delta.translation).mul(transform.scale).rotateY(yaw)
+        if (owner.isTopLevel) {
+            transform.translation.add(move)
+            transform.rotation.y += Math.toDegrees(delta.yaw.toDouble()).toFloat()
+        } else {
+            owner.setWorldPose(owner.worldPosition.add(move), Quaternionf().rotateY(yaw + delta.yaw))
+        }
     }
 
     private fun blendTransforms(
