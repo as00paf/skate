@@ -4,7 +4,7 @@ status: todo
 priority: P2
 assignee: 
 deps: CB-3
-note: 
+note: design note docs/design/NET-20.md awaiting approval; join codes already delivered by NET-22
 created: 2026-12-14
 updated: 2026-12-14
 ---
