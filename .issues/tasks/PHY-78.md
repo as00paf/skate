@@ -1,6 +1,6 @@
 id: PHY-78
 title: ECS-65d: RagdollSystem and PhysicsSystem ragdoll/vehicle queries act on nested objects
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: ECS-66

@@ -1,6 +1,6 @@
 id: AUD-31
 title: ECS-65e: AudioSystem scans emitters, reverb zones, water ambience and listener through a cached ALL query
-status: doing
+status: done
 priority: P2
 assignee: skate-audio
 deps: ECS-66
