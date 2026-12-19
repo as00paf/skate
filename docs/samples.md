@@ -119,6 +119,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | NET-28 | Per-player input on the host (`netActions`, `ctx.net.input(id)`) | **Showcase** `Online` (lane 2 runs from the client's input) |
 | NET-27 | Server and owner authority, scene object adoption, `ctx.net.spawn` / `setOwner` | **Showcase** `Online` (server authority: the racers' Transform); owner authority and spawning: **missing** in the showcase (one machine shows no difference; CrashBang uses them) |
 | SCR-47 | Replicated script fields (`hooks.component(..., replicated)`) | **Showcase** `Online` (`Code/OnlineRacer.lua`: `progress`, `finishMs`) |
+| NET-20 | Dedicated server export (`ExportOptions.server`, `server/` start scripts, `docs/online-join-codes.md`) | **Showcase** exports a server like any project (**Also write a dedicated server**); a two-machine run is manual |
 | NET-26, NET-33 | Join codes over the online service, port forwarding | **Showcase** `Online` (**Host** hosts by code; `docs/testing/NET-22.md` part 4, `docs/online-join-codes.md`) |
 | NET-29 | Steam lobby codes, `findGames`, invites | `docs/testing/NET-22.md` part 6, `docs/testing/NET-29.md` (needs two Steam accounts) |
 | NET-24, SCR-46 | `ctx.leaderboards` with the local fallback, Online settings | **Showcase** `Online` (board `showcase.online.race`, **Best times (Local)** / **(Online)**) |
