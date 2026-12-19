@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
@@ -35,7 +36,7 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
     /** Parent matrices for bones without an index (non-bone nodes like an armature root), one per depth. */
     private val nodeStack = ArrayList<Matrix4f>()
 
-    private val ragdolls = query(SkeletonComponent::class, RagdollComponent::class, Transform::class, topLevelOnly = true)
+    private val ragdolls = query(SkeletonComponent::class, RagdollComponent::class, Transform::class, nesting = Nesting.OUTERMOST)
 
     /** Resolves bone names to indices; redone only when the skeleton or the set of bone bodies changes. */
     private fun bindingsFor(ragdoll: RagdollComponent, skeleton: Skeleton): Array<RagdollComponent.BoneBinding> {
@@ -60,7 +61,8 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
         ragdolls.forEach { go ->
             val ragdoll = go.getComponent<RagdollComponent>() ?: return@forEach
             val skeletonComp = go.getComponent<SkeletonComponent>() ?: return@forEach
-            val goTransform = go.getComponent<Transform>() ?: return@forEach
+            if (go.getComponent<Transform>() == null) return@forEach
+            val goWorld = go.worldMatrix()
 
             val pose = skeletonComp.pose
             val skeleton = pose.skeleton
@@ -70,8 +72,8 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
                     // Motor targets from the animation pose (applied by the physics system), then the skin as limp
                     bindingsFor(ragdoll, skeleton)
                     updateMotorTargets(ragdoll, pose)
-                    goTransform.worldMatrix.invert(invGoMat)
-                    poseFromBodies(ragdoll, pose, skeleton.rootBone, null, goTransform.worldMatrix, 0)
+                    goWorld.invert(invGoMat)
+                    poseFromBodies(ragdoll, pose, skeleton.rootBone, null, goWorld, 0)
                     SkeletonMath.buildSkinMatricesFromGlobal(pose, skeletonComp.matrixPalette)
                     skeletonComp.markPaletteDirty()
                 }
@@ -79,8 +81,8 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
                 RagdollState.RAGDOLL -> {
                     // Physics drives bones: rebuild the GameObject-space globals top-down, then the skin matrices.
                     bindingsFor(ragdoll, skeleton)
-                    goTransform.worldMatrix.invert(invGoMat)
-                    poseFromBodies(ragdoll, pose, skeleton.rootBone, null, goTransform.worldMatrix, 0)
+                    goWorld.invert(invGoMat)
+                    poseFromBodies(ragdoll, pose, skeleton.rootBone, null, goWorld, 0)
                     SkeletonMath.buildSkinMatricesFromGlobal(pose, skeletonComp.matrixPalette)
                     skeletonComp.markPaletteDirty()
                 }
@@ -94,7 +96,7 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
                         if (binding.boneIndex !in pose.globalTransforms.indices) continue
 
                         // Bone in world space, unscaled, then the body's offset along it
-                        goTransform.worldMatrix.mul(pose.globalTransforms[binding.boneIndex], tempWorldMat)
+                        goWorld.mul(pose.globalTransforms[binding.boneIndex], tempWorldMat)
                         tempWorldMat.getTranslation(tempVec)
                         tempWorldMat.getUnnormalizedRotation(tempQuat).normalize()
                         tempMat.translationRotate(tempVec, tempQuat).mul(binding.bodyFromBone)

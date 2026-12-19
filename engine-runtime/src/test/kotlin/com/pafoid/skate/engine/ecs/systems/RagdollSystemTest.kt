@@ -107,4 +107,28 @@ class RagdollSystemTest {
         assertEquals(5f, capturedLoc.captured.z, 0.001f)
         verify { mockBody.isKinematic = true }
     }
+
+    @Test
+    fun update_RagdollNestedUnderMovedGroup_UsesTheWorldPoseForBoneBodies() {
+        val ragdollComponent = RagdollComponent().apply { state = RagdollState.RAGDOLL }
+        val pose = SkeletonPose(Skeleton(Bone(0, "Root", Matrix4f()), 1))
+        val mockBody = object : IRigidBodyHandle by mockk(relaxed = true) {
+            override fun getLocation(out: Vector3f): Vector3f = out.set(12f, 2f, 3f)
+            override fun getRotation(out: Quaternionf): Quaternionf = out.set(0f, 0f, 0f, 1f)
+        }
+        ragdollComponent.boneBodies["Root"] = mockBody
+        val rig = GameObject("Rig")
+        rig.addComponent(ragdollComponent)
+        rig.addComponent(SkeletonComponent(pose))
+        rig.addComponent(Transform().apply { translation.set(1f, 0f, 0f) })
+        val group = GameObject("Group")
+        group.addComponent(Transform().apply { translation.set(10f, 0f, 0f) })
+        group.addChild(rig)
+        every { scene.children } returns mutableListOf(group)
+
+        ragdollSystem.update(0.016f)
+
+        val translation = pose.globalTransforms[0].getTranslation(Vector3f())
+        assertEquals(Vector3f(1f, 2f, 3f), translation)
+    }
 }
