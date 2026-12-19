@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.settings
 
 import com.pafoid.skate.editor.automation.UiProbe
+import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.ImVec2
@@ -8,7 +9,6 @@ import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiSelectableFlags
 import imgui.internal.ImGui.beginChild
 import imgui.internal.ImGui.endChild
-import imgui.internal.ImGui.inputText
 import imgui.internal.ImGui.sameLine
 import imgui.type.ImString
 
@@ -32,7 +32,8 @@ class SettingsCategoryPanes(private val strings: StringManager, private val cate
 
         beginChild("leftPane", leftW, contentH)
         ImGui.pushItemWidth(-1f)
-        inputText(strings.getString("settings.search.placeholder"), searchBuffer)
+        val hint = "${Icons.SEARCH} ${strings.getString("settings.search.placeholder")}"
+        ImGui.inputTextWithHint("##settings_search", hint, searchBuffer)
         ImGui.popItemWidth()
         ImGui.spacing()
         val query = searchBuffer.get().lowercase()
