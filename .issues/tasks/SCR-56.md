@@ -1,8 +1,8 @@
 id: SCR-56
 title: GPL-86b: ctx.achievements script API
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: GPL-86
 note: 
 created: 2026-12-19

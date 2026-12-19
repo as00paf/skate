@@ -2220,6 +2220,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (GPL rows): OUTERMOST nesting, velocity/pose through the world accessors, respawn point in world space, findMountObject indexed.
   - Done when: each system has a test that it acts on the same object nested one group deep and moved.
   - Deps: ECS-66
+- [x] **GPL-86** `P2` Achievements system
+  - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: definitions, progress, unlock events, UI toast, persistence, script API, editor support.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3646,6 +3650,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-238** `P3` Window corner buttons the same when maximized; distinct restore glyph
   - Do: (UX audit, agents/ux-reviewer until merged) asset-browser.md candidate 2 and hierarchy.md U7: every window.
   - Done when: shots of a docked and a maximized window show the same buttons and a restore glyph.
+- [x] **EDT-240** `P3` Menu entry-to-command table for editor.menu
+  - Do: (CLI-20 split) expose the Create/Hierarchy menu entries as ids mapped to the commands they already run, as one table the CLI reads (no second list in the CLI).
+  - Done when: a test lists every Create/Hierarchy entry id with its command; the menus build from the same table.
+  - Deps: CLI-20
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
