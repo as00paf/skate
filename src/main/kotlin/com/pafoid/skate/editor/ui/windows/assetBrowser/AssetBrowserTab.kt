@@ -25,6 +25,9 @@ abstract class AssetBrowserTab(
     /** Set by the window: asks for one rescan of every tab (several requests in a frame make one scan). */
     var requestRefresh: () -> Unit = {}
 
+    /** Set by the window: which of the Project / Engine views is showing. */
+    var sourceState = AssetSourceState()
+
     protected open fun visible(entries: List<BrowserEntry>): List<BrowserEntry> = entries
 
     private var scannedProject: File? = null
@@ -34,6 +37,7 @@ abstract class AssetBrowserTab(
         refreshOnProjectChange()
         pumpPreviews()
         content(label) {
+            renderSourceNote()
             renderToolbar()
             val listed = visible(entries)
             val shown = listed.filter { it.name.contains(searchText.get(), ignoreCase = true) }
@@ -46,7 +50,7 @@ abstract class AssetBrowserTab(
                 for (entry in shown) {
                     ImGui.tableNextColumn()
                     renderFileItem(entry)
-                    EngineBadges.render(stringManager, entry)
+                    EngineBadges.render(stringManager, entry, groupedAsEngine())
                 }
                 ImGui.endTable()
             }
@@ -103,6 +107,14 @@ abstract class AssetBrowserTab(
     protected open fun onProjectChanged() {}
 
     protected open fun renderToolbar() {}
+
+    private fun groupedAsEngine() = sourceState.source == AssetSource.ENGINE && assetsManager.paths.projectRoot != null
+
+    /** The Engine view says once that its files are the engine's, instead of badging every tile. */
+    private fun renderSourceNote() {
+        if (!groupedAsEngine()) return
+        ImGui.textDisabled(stringManager.getString("lbl.asset_browser.source.engine_note"))
+    }
 
     /**
      * Empty state when the tab has no assets, or none matching the search; true when it was shown and the tab has
