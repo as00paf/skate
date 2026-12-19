@@ -688,6 +688,16 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         if (!headless) assetsManager.pollShaderChanges()
     }
 
+    /** One simulation frame of the current scene without drawing it, for an operation that plays inside the editor. */
+    fun stepSimulation(dt: Float) {
+        val scene = sceneManager.currentScene ?: return
+        systemManager.update(dt)
+        scene.isRunning = runtimePlaying
+        if (runtimePlaying && !systemManager.paused) scene.update(dt)
+        inputProvider.endFrame()
+        while (afterFrame.isNotEmpty()) afterFrame.removeFirst().invoke()
+    }
+
     private fun updateRunningState(dt: Float) {
         if (dt < 0f) return
 

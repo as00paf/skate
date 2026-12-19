@@ -83,9 +83,17 @@ Sets fields of a component of the selected objects, as the inspector does: the p
 | `--component` | component | yes | Component type (Transform, BoxCollider3D) or the component's name |
 | `--fields` | json | yes | {"field": value, ...} |
 
+### `editor.menu` (edit)
+
+Clicks a menu item of the editor window, as a user does: the same event the menu sends. 'item' is menu/item: play/play_pause, play/stop, play/reset, edit/undo, edit/redo, edit/copy, edit/paste, edit/duplicate, edit/delete (the selection), file/save_scene, file/save_project, file/new_scene, create/empty, create/cube, create/sphere, create/cylinder, create/plane, create/camera, create/directional_light, create/point_light, create/spot_light. Needs the editor window: a CLI or MCP session has none and fails
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--item` | string | yes | menu/item, e.g. create/cube |
+
 ### `editor.play` (query)
 
-Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection and the undo history are as they were (reported under 'restored'). Edits made before it play. Reports what scene.run reports
+Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection and the undo history are as they were (reported under 'restored'). Edits made before it play. In the editor window it plays through the editor's own Play ('player' editor; only scene, frames and dt apply); otherwise it reports what scene.run reports
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

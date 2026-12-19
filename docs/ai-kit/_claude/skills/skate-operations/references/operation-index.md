@@ -37,6 +37,7 @@
 | `component.set` | edit | skate-scenes | Sets component fields; each value is decoded as the scene file stores it |
 | `component.setEnabled` | edit | skate-scenes | Enables or disables a component |
 | `editor.inspector.set` | edit | skate-scenes | Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step |
+| `editor.menu` | edit | skate-scenes | Clicks a menu item of the editor window, as a user does: the same event the menu sends |
 | `editor.play` | query | skate-scenes | Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection and the undo history are as they were (reported under 'restored') |
 | `editor.select` | query | skate-scenes | Selects objects in a scene, as a click in the Hierarchy does; the last one is the primary (the inspector's) |
 | `editor.shot` | file, needs display | skate-scenes | Writes a PNG of the open scene (or 'scene') as the game draws it, edits not yet saved included: the game camera, or 'camera' / 'view' |

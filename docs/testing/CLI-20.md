@@ -1,7 +1,6 @@
 # CLI-20: testing `editor.select` and `editor.inspector.set` (CLI and MCP)
 
-First slice of CLI-20: selecting objects and editing the selection as the inspector does. `editor.menu`,
-`editor.play` and `editor.shot` are not in this slice.
+First slice of CLI-20: selecting objects and editing the selection as the inspector does. `editor.play`, `editor.shot` and `editor.menu` came later (CLI-49, CLI-51); `editor.menu` and the editor-driven `editor.play` need the editor window.
 
 Build the tools first: `gradlew.bat :tools:cli:installDist :tools:mcp:installDist`. Run each command from the
 repository root with `tools\cli\build\install\skate\bin\skate.bat` (written `skate` below). Use a scratch folder such
