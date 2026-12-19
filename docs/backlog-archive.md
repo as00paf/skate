@@ -3605,6 +3605,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: an inspector test edits both and they save.
   - Also (NET-28): NetConfig.netActions list (setter NetConfig.withNetActions: trims, drops blanks/duplicates, caps at 32).
   - Deps: NET-27
+- [x] **EDT-225** `P2` UI-script key steps reach editor shortcuts or fail when nothing receives the key
+  - Do: (EDT-210) EDT-205 UI-script key steps (Home, F, Shift+F) report ok and do nothing (jobs 20261217-191957-editor-dd0d, 20261217-200427-editor-1d54): route them to the editor's shortcut handling, and fail the step when nothing consumed the key.
+  - Done when: a run-lane UI script presses Shift+F and the camera moves; a key nothing handles fails the step.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
