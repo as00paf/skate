@@ -4,7 +4,7 @@ status: todo
 priority: P2
 assignee: 
 deps: CB-3
-note: design note docs/design/NET-20.md awaiting approval; join codes already delivered by NET-22
+note: design note docs/design/NET-20.md approved; slices 1-4 implemented (dedicated server loop, config, export, docs); join codes delivered by NET-22; two-machine run is manual
 created: 2026-12-14
 updated: 2026-12-14
 ---
