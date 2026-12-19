@@ -125,6 +125,9 @@ class ProjectActionHandler(
         // Export dialog, Game section. An image picked outside the project is copied into Assets/Textures.
         eventSystem.subscribe<ProjectEvent.SetProjectIconRequested> { edit(ops.setIcon, it.iconPath) }
         eventSystem.subscribe<ProjectEvent.SetProjectSplashRequested> { edit(ops.setSplash, ProjectSettingsOps.Splash(it.splashPath, it.seconds)) }
+        eventSystem.subscribe<ProjectEvent.SetProjectMetadataRequested> {
+            edit(ops.setMetadata, ProjectSettingsOps.Metadata(it.name, it.version, it.description))
+        }
         eventSystem.subscribe<ProjectEvent.SetProjectTargetFpsRequested> { edit(ops.setTargetFps, it.fps) }
         eventSystem.subscribe<ProjectEvent.SetProjectPhysicsBackendRequested> { edit(ops.setPhysicsBackend, it.backend) }
         eventSystem.subscribe<ProjectEvent.SetRandomSeedRequested> { edit(ops.setRandomSeed, it.seed) }
