@@ -10,3 +10,5 @@ internal fun GameObject.demoObjects(): List<GameObject> {
     val groups = FeatureShowcase.AREAS.map(FeatureShowcase::areaName).toSet()
     return children.flatMap { if (it.name in groups) it.children else listOf(it) }
 }
+
+internal fun GameObject.descendants(): List<GameObject> = children.flatMap { listOf(it) + it.descendants() }
