@@ -1,10 +1,10 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
-import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
@@ -66,7 +66,7 @@ class SkateSurfaceAudioSystem(
     override val phase = SystemPhase.FIXED_UPDATE
     override val runsAfter: List<KClass<out System>> get() = listOf(GroundProbeSystem::class)
 
-    private val skaters = query(SkateStateComponent::class, RigidBody3D::class, topLevelOnly = true)
+    private val skaters = query(SkateStateComponent::class, RigidBody3D::class, nesting = Nesting.OUTERMOST)
 
     /** By identity. */
     private val last = IdentityHashMap<GameObject, Pair<SkateState, GameObject>>()
@@ -78,7 +78,7 @@ class SkateSurfaceAudioSystem(
             val skater = SkateCharacter.of(go)?.takeIf { it.skate.enabled && it.mounted } ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
             val board = findMountObject(scene, skater.rider.mountTargetName, go) ?: return@forEach
-            val origin = board.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: return@forEach
+            val origin = board.worldPosition
             riding += go
             val hit = queries.raycast(Vector3f(origin).add(0f, PROBE_UP, 0f), Vector3f(origin).sub(0f, PROBE_DOWN, 0f), body.collisionMask, body)
             val state = skater.skate.state
