@@ -19,7 +19,9 @@ case "$1 $2" in
   "agent prompt")
     if [[ $4 == /clear ]]; then echo idle >"$d/state"
     else printf '> %s\n' "$4" >>"$d/screen"; cat "$d/reply" >>"$d/screen"; cat "$d/final" >"$d/state"; fi ;;
-  "agent wait") [[ -e $d/wait_times_out && $* == *"until done"* ]] && exit 1; exit 0 ;;
+  "agent send-keys") exit 0 ;;
+  "agent wait") [[ -e $d/wait_never_working && $* == *"until working"* ]] && exit 1
+    [[ -e $d/wait_times_out && $* == *"until done"* ]] && exit 1; exit 0 ;;
   "agent read") cat "$d/screen" ;;
   *) echo "unexpected: $*" >&2; exit 9 ;;
 esac
@@ -31,7 +33,7 @@ fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
 reset() { # $1 start state, $2 final state, $3 reply text
-  : >"$work/calls.log"; rm -f "$work/wait_times_out"
+  : >"$work/calls.log"; rm -f "$work/wait_times_out" "$work/wait_never_working"
   echo "$1" >"$work/state"; echo "$2" >"$work/final"; printf '%b' "$3" >"$work/reply"
   # Older scrollback: a previous task's status lines and an older echo of the same prompt.
   printf '> Work on **TLG-80** now\n● DONE TLG-1: old task\n' >"$work/screen"
@@ -97,6 +99,15 @@ check "default timeout is 3 h" 'grep -q "until idle --timeout 10800000" "$work/c
 
 reset idle done 'DONE TLG-80: x\n'
 run skate-x "Work on **TLG-80** now"
-check "without --await: no wait" '[[ $code == 0 ]] && ! grep -q "agent wait" "$work/calls.log"'
+check "without --await: no wait for completion" '[[ $code == 0 ]] && ! grep -q "until done" "$work/calls.log"'
+
+reset idle done 'DONE TLG-80: submitted\n'
+touch "$work/wait_never_working"
+run skate-x "Work on **TLG-80** now"
+check "prompt left unsubmitted: Enter pressed once" '[[ $code == 0 && $(grep -c "send-keys skate-x enter" "$work/calls.log") == 1 ]]'
+
+reset idle done 'DONE TLG-80: fine\n'
+run skate-x "Work on **TLG-80** now"
+check "prompt submitted normally: no Enter" '! grep -q send-keys "$work/calls.log"'
 
 exit $fail

@@ -383,6 +383,10 @@ tools/herdr/graph.sh status   # age of the graph and which worktrees are linked
 - Claude Code also gets graphify's PreToolUse nudge hooks in `.claude/settings.json` (`graphify hook-guard`; they never block a tool call).
 - Do not run `graphify <platform> install`: its generated rules tell every agent to run `graphify update .` after each edit, which would make 15 agents rebuild one shared graph at the same time.
 
+## Copilot CLI as the lead
+
+A Copilot turn that ends is final, unlike Claude Code's harness, which keeps waking the lead: only a finished async shell does. The lead dispatches with `dispatch.sh --await` in an async shell and keeps it (or `herdr agent wait`) running until the agent reports. `dispatch.sh` also presses Enter once when the agent never starts working, because Copilot sometimes leaves the pasted prompt unsubmitted.
+
 ## Copilot status detection
 
 herdr only classifies Copilot CLI as working when its footer shows "esc to cancel"; Copilot CLI 1.0.117 shows "ctrl+c interrupt", so agents read as `idle` mid-task and `agent wait` returns early. Install the local override (it wins over the remote manifest and does not affect other agents), then reload:
