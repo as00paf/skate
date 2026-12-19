@@ -55,7 +55,7 @@ fi
 # Without --await nobody waits for the result, so the agent pushes its status line to the lead (an idle or busy
 # Copilot lead receives it as a new message). NOTIFY_LEAD=0 turns this off.
 if (( ! await )) && [[ "${NOTIFY_LEAD:-1}" != 0 && "$agent" != skate-lead ]]; then
-  prompt+=" When you finish, after your status line, run: herdr agent prompt skate-lead \"<your final DONE/BLOCKED/NEEDS line>\" (one short line, so the lead hears back without polling)."
+  prompt+=" When you finish: commit first, then end your reply with the status line (include the commit sha), then run: herdr agent prompt skate-lead \"<your final DONE/BLOCKED/NEEDS line>\" (one short line, so the lead hears back without polling)."
 fi
 
 "$herdr" agent prompt "$agent" "$prompt" >/dev/null
