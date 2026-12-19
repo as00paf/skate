@@ -147,6 +147,12 @@ object EditorShortcuts {
 
     val all: List<EditorShortcut> = fixedShortcuts + rebindable
 
+    private val TOOL_KEYS = setOf(GIZMO_SELECT, GIZMO_TRANSLATE, GIZMO_ROTATE, GIZMO_SCALE)
+
+    /** A tool key and a camera key may share a key: the camera keys only act while the right button is held. */
+    private fun toolOverCamera(a: EditorShortcut, b: EditorShortcut) =
+        (a in TOOL_KEYS && b.scope == ShortcutScope.CAMERA) || (b in TOOL_KEYS && a.scope == ShortcutScope.CAMERA)
+
     fun conflicts(mappings: EditorInputMappings = mappings()): List<Pair<EditorShortcut, EditorShortcut>> {
         fun bucket(s: EditorShortcut) = if (s.scope == ShortcutScope.HIERARCHY) 1 else 0
         val result = mutableListOf<Pair<EditorShortcut, EditorShortcut>>()
@@ -154,7 +160,8 @@ object EditorShortcuts {
             val a = all[i]
             val b = all[j]
             val combo = a.combo(mappings)
-            if (combo.isBound && bucket(a) == bucket(b) && combo == b.combo(mappings)) result += a to b
+            val clash = combo.isBound && bucket(a) == bucket(b) && combo == b.combo(mappings)
+            if (clash && !toolOverCamera(a, b)) result += a to b
         }
         return result
     }

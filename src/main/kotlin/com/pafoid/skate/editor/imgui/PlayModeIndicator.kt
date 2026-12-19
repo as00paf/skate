@@ -32,8 +32,9 @@ object PlayModeIndicator {
 
     fun showsFrame(mode: PlayMode): Boolean = mode != PlayMode.EDIT
 
-    /** The tint: the theme's warning colour, so it follows the theme and reads as "careful". */
-    fun tint(): Vector4f = ThemeColors.warning
+    /** Follows the theme: the warning colour while playing, the accent while paused. */
+    fun tint(mode: PlayMode = PlayMode.PLAYING): Vector4f =
+        if (mode == PlayMode.PAUSED) ThemeColors.accent else ThemeColors.warning
 
     data class Band(val y: Float, val width: Float)
 
@@ -57,14 +58,31 @@ object PlayModeIndicator {
     }
 
     /** Frame in screen coordinates around the rectangle ([x], [y], [width], [height]), drawn inside it. */
-    fun drawFrame(mode: PlayMode, x: Float, y: Float, width: Float, height: Float) {
+    @Suppress("LongParameterList") // A rectangle and its mode; the strings are only for the paused label.
+    fun drawFrame(mode: PlayMode, x: Float, y: Float, width: Float, height: Float, strings: StringManager? = null) {
         if (!showsFrame(mode) || width <= 0f || height <= 0f) return
-        val c = tint()
+        val c = tint(mode)
         val half = FRAME_THICKNESS / 2f
         ImGui.getWindowDrawList().addRect(
             x + half, y + half, x + width - half, y + height - half,
             ImGui.getColorU32(c.x, c.y, c.z, 1f), 0f, 0, FRAME_THICKNESS,
         )
+        if (strings != null) drawPausedLabel(strings, mode, x, y)
+    }
+
+    /** "Paused" in the frame's top-left corner, so a paused game does not look frozen. */
+    private fun drawPausedLabel(strings: StringManager, mode: PlayMode, x: Float, y: Float) {
+        if (mode != PlayMode.PAUSED) return
+        val c = tint(mode)
+        val text = strings.getString("play_mode.frame.paused")
+        val pad = ImGui.getStyle().framePaddingX
+        val size = ImGui.calcTextSize(text)
+        val list = ImGui.getWindowDrawList()
+        val left = x + FRAME_THICKNESS
+        val top = y + FRAME_THICKNESS
+        val fill = ImGui.getColorU32(c.x, c.y, c.z, 1f)
+        list.addRectFilled(left, top, left + size.x + pad * 2f, top + size.y + pad, fill)
+        list.addText(left + pad, top + pad / 2f, ImGui.getColorU32(0f, 0f, 0f, 1f), text)
     }
 
     /**
@@ -73,7 +91,7 @@ object PlayModeIndicator {
      */
     fun banner(strings: StringManager, mode: PlayMode, window: EditorWindow? = null) {
         val key = bannerKey(mode) ?: return
-        val c = tint()
+        val c = tint(mode)
         val text = strings.getString(key)
         val style = ImGui.getStyle()
         val x = ImGui.getCursorScreenPosX()
