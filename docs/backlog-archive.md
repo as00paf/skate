@@ -3585,6 +3585,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-248** `P2` Console: Game tab for script/game logs; asset-load lines at debug level
   - Do: (UX audit batch 2, agents/ux-reviewer until merged) console.md candidate 2 (C2); SoundBuffer lines are skate-audio's logging (NEEDS AUD if needed).
   - Done when: a Feature Showcase Play shot shows 'Random seed' in Game and no SoundBuffer lines by default.
+- [x] **EDT-250** `P2` Placement: feedback and limits (empty state, result line, Copies 1-1000, 'Offset step')
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) docs/audit/ux/placement.md candidate 1 (P1-P3, P6).
+  - Done when: shots show the full empty-state text, 'Made 3 copies' under Make Array, Copies back at 1000 after typing 5000; EN and FR.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
