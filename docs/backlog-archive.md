@@ -3588,6 +3588,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-250** `P2` Placement: feedback and limits (empty state, result line, Copies 1-1000, 'Offset step')
   - Do: (UX audit batch 2, agents/ux-reviewer until merged) docs/audit/ux/placement.md candidate 1 (P1-P3, P6).
   - Done when: shots show the full empty-state text, 'Made 3 copies' under Make Array, Copies back at 1000 after typing 5000; EN and FR.
+- [x] **EDT-218** `P2` EDT-195i: test scenes flag (never exported)
+  - Do: EDT-195.md 195i: per-scene 'Test scene' flag in the project, flask icon/grey tab, export wizard unticks it, 'Duplicate scene as test'.
+  - Done when: tests cover the flag, the wizard default and duplicate-as-test.
+  - Deps: EDT-209
+- [x] **EDT-219** `P2` EDT-195j: Tests window for scenarios (run, PASS/FAIL, capture vs baseline)
+  - Do: EDT-195.md 195j via ScenarioOps off the UI thread.
+  - Done when: tests cover listing and a run result; a capture shows a FAIL with side-by-side images.
+  - Deps: EDT-209
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
