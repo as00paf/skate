@@ -14,6 +14,7 @@ class ConsoleCounts(logs: Collection<LogEntry>, source: String? = null) {
     companion object {
         const val ENGINE = "engine"
         const val EDITOR = "editor"
+        const val GAME = "game"
 
         fun errors(logs: Collection<LogEntry>): Int = ConsoleCounts(logs)[LogLevel.ERROR]
     }

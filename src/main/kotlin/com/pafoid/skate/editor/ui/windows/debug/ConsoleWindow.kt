@@ -79,6 +79,11 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
                 renderLogList(logger.logs.filter { it.source == "engine" }.toList(), "Engine")
                 ImGui.endTabItem()
             }
+            if (sourceTab("game", ConsoleCounts.GAME, Icons.PLAY)) {
+                shown = ConsoleCounts.GAME
+                renderLogList(logger.logs.filter { it.source == "game" }.toList(), "Game")
+                ImGui.endTabItem()
+            }
             if (sourceTab("editor", ConsoleCounts.EDITOR, Icons.USER)) {
                 shown = ConsoleCounts.EDITOR
                 renderLogList(logger.logs.filter { it.source == "editor" }.toList(), "Editor")
@@ -174,6 +179,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         val warnCount = counts[LogLevel.WARN]
         val errorCount = counts[LogLevel.ERROR]
         val actionCount = counts[LogLevel.ACTION]
+        val debugCount = counts[LogLevel.DEBUG]
 
         renderFilterButton(null,
             stringManager.getString("btn.console.filter.all"),
@@ -192,6 +198,9 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         renderFilterButton(LogLevel.ACTION,
             stringManager.getString("lbl.console.count.action", actionCount),
             stringManager.getString("tooltip.console.filter.action"))
+        renderFilterButton(LogLevel.DEBUG,
+            stringManager.getString("lbl.console.count.debug", debugCount),
+            stringManager.getString("tooltip.console.filter.debug"))
 
         ImGui.separator()
     }
@@ -245,7 +254,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         val levelFiltered = if (logLevelFilter != null) {
             logs.filter { it.level == logLevelFilter }
         } else {
-            logs
+            logs.filter { it.level != LogLevel.DEBUG }
         }
         val filteredLogs = if (searchFilter.isEmpty()) {
             levelFiltered
@@ -270,6 +279,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         } else {
             filteredLogs.forEachIndexed { index, entry ->
                 val color = when (entry.level) {
+                    LogLevel.DEBUG -> floatArrayOf(0.6f, 0.6f, 0.6f, 1f)
                     LogLevel.INFO -> floatArrayOf(1f, 1f, 1f, 1f)
                     LogLevel.WARN -> floatArrayOf(1f, 0.8f, 0f, 1f)
                     LogLevel.ERROR -> floatArrayOf(1f, 0.2f, 0.2f, 1f)
