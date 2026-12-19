@@ -538,6 +538,14 @@ Moves each object straight down (or up, when sunk in) until its bottom rests on 
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
 
+### `scene.duplicateAsTest` (file)
+
+Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene (exports leave it out); returns the copy's file
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+
 ### `scene.entities` (query)
 
 A scene's entity tree with each entity's path and component types
@@ -611,12 +619,13 @@ Writes one open scene (or prefab) to its file
 
 ### `scene.saveAs` (file)
 
-Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list
+Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list; test flags it as a test scene, which exports leave out
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--path` | path | yes | Target .scene file; a relative path is in the project folder |
+| `--test` | bool | no | Flag the new scene file as a test scene (needs a file in the scenes folder) |
 
 ## terrain
 

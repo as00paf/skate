@@ -158,11 +158,12 @@ The project's rumble profiles (the whole list)
 
 ### `project.addScene` (edit)
 
-Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty)
+Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty); test flags it as a test scene, which exports leave out
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | path | yes | Scene file path (absolute or in the project), or the name of a scene in the scenes folder |
+| `--test` | bool | no | Flag (true) or unflag (false) the scene as a test scene |
 
 ### `project.create` (file)
 
@@ -194,7 +195,7 @@ Saves, validates, packs and exports the game
 | `--compress` | bool | no | Compress the pack (default true) |
 | `--onlyReferenced` | bool | no | Pack only referenced assets (default true) |
 | `--embedPack` | bool | no | Put the pack inside the game jar |
-| `--excludedScenes` | string | no | Comma-separated scene paths left out |
+| `--excludedScenes` | string | no | Comma-separated scene paths left out (default: the test scenes; empty leaves none out) |
 | `--androidSdk` | path | no | Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk) |
 | `--androidFormat` | string | no | Android target only: APK\|AAB (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore) |
 
@@ -422,6 +423,15 @@ Seed of the project's random streams (procedural content, gameplay)
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--seed` | string | yes | 64-bit integer (a string, so large seeds survive) |
+
+### `project.setSceneTest` (edit)
+
+Flags (or unflags) a scene of the project's scene list as a test scene: exports leave it out unless excludedScenes says otherwise
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | path | yes | Scene name or file path, as listed in the project |
+| `--test` | bool | yes | true flags the scene, false unflags it |
 
 ### `project.setShadowQuality` (edit)
 
