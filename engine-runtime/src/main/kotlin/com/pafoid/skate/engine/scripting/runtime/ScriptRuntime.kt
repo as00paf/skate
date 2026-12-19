@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.events.PhysicsEvent
+import com.pafoid.skate.engine.scripting.api.NoScriptAchievements
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvents
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -492,6 +493,8 @@ class ScriptRuntime(
             navigation = services.navigation,
             game = GameScriptGame(services.game, log::warn),
             leaderboards = leaderboards,
+            achievements = services.achievements?.let { GameScriptAchievements(it, events::on) }
+                ?: NoScriptAchievements,
             net = GameScriptNet(
                 services.net, input, services.facadeEnv, { block -> callback(owner, built, block) }, log::warn,
             ),

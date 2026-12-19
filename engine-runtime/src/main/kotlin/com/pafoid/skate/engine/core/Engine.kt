@@ -367,6 +367,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             pause = ScriptPauseControl({ paused }, ::setPaused),
         ),
         saveData = scriptSaveData,
+        achievements = achievements,
         spawner = scriptSpawner,
         // The run's session, started with the platform services (PlatformRuntime with newNetSession).
         net = { Platform.session },
