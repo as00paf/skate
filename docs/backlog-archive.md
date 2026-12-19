@@ -3643,6 +3643,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-236** `P3` Hierarchy row menu and delete polish (state labels, Flatten only with a footprint, singular title, columns when maximized)
   - Do: (UX audit, agents/ux-reviewer until merged) hierarchy.md candidate 2.
   - Done when: shots of the row menu on a light (no Flatten) and of the maximized hierarchy.
+- [x] **EDT-238** `P3` Window corner buttons the same when maximized; distinct restore glyph
+  - Do: (UX audit, agents/ux-reviewer until merged) asset-browser.md candidate 2 and hierarchy.md U7: every window.
+  - Done when: shots of a docked and a maximized window show the same buttons and a restore glyph.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
