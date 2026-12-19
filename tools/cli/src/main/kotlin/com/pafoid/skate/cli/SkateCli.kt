@@ -17,6 +17,7 @@ fun runCli(args: List<String>, runner: OperationRunner = OperationRunner()): Int
     }
     return when (command) {
         CliCommand.Help -> 0.also { println(CliArguments.usage) }
+        is CliCommand.CommandHelp -> 0.also { println(command.text) }
         CliCommand.Version -> 0.also { println(BuildConfig.ENGINE_VERSION) }
         is CliCommand.Validate -> runner.validate(command.project)
         is CliCommand.Ops -> runner.list(command.area, command.grep)

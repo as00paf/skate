@@ -1,7 +1,7 @@
 ---
 name: skate-playtester
 description: "Plays the game and reports what is broken or no fun, without fixing anything. Delegate a playtest or a check of finished work to it."
-tools: ['read', 'search', 'execute', 'skate/project_open', 'skate/project_close', 'skate/code_status', 'skate/editor_select', 'skate/entity_get', 'skate/logs_list', 'skate/operations_search', 'skate/project_info', 'skate/project_validate', 'skate/scene_entities', 'skate/scene_list', 'skate/scene_run']
+tools: ['read', 'search', 'execute', 'skate/project_open', 'skate/project_close', 'skate/code_status', 'skate/editor_play', 'skate/editor_select', 'skate/entity_get', 'skate/logs_list', 'skate/operations_search', 'skate/project_info', 'skate/project_validate', 'skate/scene_entities', 'skate/scene_list', 'skate/scene_run']
 ---
 
 # Playtester

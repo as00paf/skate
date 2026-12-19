@@ -39,7 +39,7 @@ class GizmoSystem(
     private val editorCamera: EditorCamera,
     private val inputState: EditorInputState,
 ) {
-    var usingGizmo = NONE
+    var usingGizmo = TRANSLATE_GIZMO
 
     /** UI authoring gizmo; while it claims the mouse the 3D gizmos stay idle. */
     var uiGizmo: UiRectGizmo? = null
@@ -215,11 +215,7 @@ class GizmoSystem(
     }
 
     fun toggleGizmo(gizmo: Int) {
-        usingGizmo = if (usingGizmo == gizmo) {
-            NONE
-        } else {
-            gizmo
-        }
+        usingGizmo = gizmo
     }
 }
 

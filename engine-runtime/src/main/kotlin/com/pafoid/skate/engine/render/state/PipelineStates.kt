@@ -58,6 +58,10 @@ object PipelineStates {
     val DEBUG_TRIANGLES = PipelineState(depth = DepthState(func = CompareFunc.LESS_EQUAL), cull = CullMode.NONE)
     val DEBUG_LINES = DEBUG_TRIANGLES.copy(topology = Topology.LINES, lineWidth = 4f)
 
+    /** Editor gizmo handles: drawn over the scene whatever is in front. */
+    val DEBUG_TRIANGLES_OVERLAY = DEBUG_TRIANGLES.copy(depth = DepthState(test = false, write = false))
+    val DEBUG_LINES_OVERLAY = DEBUG_TRIANGLES_OVERLAY.copy(topology = Topology.LINES, lineWidth = 4f)
+
     /**
      * A full-screen quad writing its own fragment depth on the grid plane; depth not written, so debug lines drawn
      * after it are not hidden.
