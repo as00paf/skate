@@ -14,14 +14,27 @@ interface UiInput {
     fun key(key: Int, down: Boolean, mods: Int)
 
     fun text(text: String)
+
+    /** Brings the dock tab of the window with the ImGui ID part [key] to the front. */
+    fun focusWindow(key: String) {}
 }
 
 /** The input phases of a step, each on its own frame (ImGui's trickled event queue spreads them anyway). */
 class UiGestures(private val input: UiInput) {
-    suspend fun SequenceScope<Unit>.click(item: UiItem, button: Int) {
-        input.mouseMove(item.centerX, item.centerY)
+    suspend fun SequenceScope<Unit>.click(
+        item: UiItem,
+        button: Int,
+        at: UiStep.Point = UiStep.Point.CENTER,
+        mods: UiKeys.Modifiers = UiKeys.Modifiers.NONE,
+    ) {
+        input.mouseMove(item.minX + (item.maxX - item.minX) * at.x, item.minY + (item.maxY - item.minY) * at.y)
+        mods.keys.forEach { input.key(it, true, mods.mods) }
         yield(Unit)
         press(button)
+        if (mods.keys.isNotEmpty()) {
+            mods.keys.asReversed().forEach { input.key(it, false, 0) }
+            yield(Unit)
+        }
     }
 
     suspend fun SequenceScope<Unit>.press(button: Int) {
@@ -31,8 +44,10 @@ class UiGestures(private val input: UiInput) {
         yield(Unit)
     }
 
-    suspend fun SequenceScope<Unit>.hover(item: UiItem) {
-        input.mouseMove(item.centerX, item.centerY)
+    fun focus(key: String) = input.focusWindow(key)
+
+    suspend fun SequenceScope<Unit>.hover(item: UiItem, at: UiStep.Point = UiStep.Point.CENTER) {
+        input.mouseMove(item.minX + (item.maxX - item.minX) * at.x, item.minY + (item.maxY - item.minY) * at.y)
         yield(Unit)
     }
 
@@ -87,6 +102,7 @@ class UiScriptRunner(
     private val script: UiScript,
     private val items: () -> List<UiItem>,
     input: UiInput,
+    private val reveal: (UiPath?) -> Unit = {},
     private val log: (String) -> Unit,
 ) {
     enum class State { RUNNING, DONE, FAILED }
@@ -143,12 +159,13 @@ class UiScriptRunner(
         when (step) {
             is UiStep.Click -> {
                 val button = if (step.button == UiStep.Button.RIGHT) 1 else 0
-                click(await(step.path, step.timeout), button)
+                click(await(step.path, step.timeout, covered = true), button, step.at, step.mods)
                 if (step.double) press(button)
             }
-            is UiStep.Hover -> hover(await(step.path, step.timeout))
-            is UiStep.Type -> type(await(step.path, step.timeout), step)
-            is UiStep.Drag -> drag(await(step.path, step.timeout), step)
+            is UiStep.Hover -> hover(await(step.path, step.timeout, covered = true), step.at)
+            is UiStep.Type -> type(await(step.path, step.timeout, covered = true), step)
+            is UiStep.Drag -> drag(await(step.path, step.timeout, covered = true), step)
+            is UiStep.Tab -> focus(step.window)
             is UiStep.Key -> chord(step.chord)
             is UiStep.Wait -> wait(step)
             is UiStep.Expect -> expect(step)
@@ -184,22 +201,39 @@ class UiScriptRunner(
         if (!item.shows(text)) fail("shows '${item.value ?: item.node.plainText}', not '$text'")
     }
 
-    /** The one visible item [path] names, waiting up to [timeout] frames for it. */
-    private suspend fun SequenceScope<Unit>.await(path: UiPath, timeout: Int): UiItem {
+    /**
+     * The one visible item [path] names, waiting up to [timeout] frames for it. An item drawn but clipped (below the
+     * fold of a scrolling list) is scrolled into view; with [covered], an item under an open modal fails the step.
+     */
+    private suspend fun SequenceScope<Unit>.await(path: UiPath, timeout: Int, covered: Boolean = false): UiItem {
         var waited = 0
         var cooldown = 0
-        while (true) {
-            val found = path.shown(items())
-            if (found.size == 1) return found.single()
-            if (found.size > 1) fail("matches ${found.size} items: ${found.joinToString { it.describe() }}")
-            if (waited >= timeout) fail(path.notFound(items(), timeout))
-            if (path.root == UiPath.MENU && cooldown <= 0) {
-                waited += openToward(path)
-                cooldown = MENU_SETTLE_FRAMES
+        try {
+            while (true) {
+                val found = path.shown(items())
+                if (found.size == 1) return found.single().also { if (covered) checkNotCovered(it) }
+                if (found.size > 1) fail("matches ${found.size} items: ${found.joinToString { it.describe() }}")
+                reveal(path.takeIf { path.find(items()).size == 1 })
+                if (waited >= timeout) fail(path.notFound(items(), timeout))
+                if (path.root == UiPath.MENU && cooldown <= 0) {
+                    waited += openToward(path)
+                    cooldown = MENU_SETTLE_FRAMES
+                }
+                yield(Unit)
+                waited++
+                cooldown--
             }
-            yield(Unit)
-            waited++
-            cooldown--
+        } finally {
+            reveal(null)
+        }
+    }
+
+    private fun checkNotCovered(item: UiItem) {
+        val modalKey = items().firstOrNull { it.node.keys.contains(UiNode.MODAL) }?.scope?.first()?.keys?.first()
+        val root = item.scope.firstOrNull()
+        val outside = root != null && !root.matches(modalKey.orEmpty()) && root.keys != listOf(UiPath.POPUP)
+        if (modalKey != null && outside) {
+            fail("${item.describe()} is covered by the open modal '$modalKey'; close it first")
         }
     }
 

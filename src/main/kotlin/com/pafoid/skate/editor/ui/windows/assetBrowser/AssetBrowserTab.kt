@@ -2,15 +2,14 @@ package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.data.UiConstants.ASSET_BROWSER_ITEM_WIDTH
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
+import imgui.flag.ImGuiTableColumnFlags
 import imgui.flag.ImGuiTableFlags
 import imgui.type.ImString
 import java.awt.Desktop
 import java.io.File
-import kotlin.math.max
 
 abstract class AssetBrowserTab(
     protected val assetsManager: AssetsManager,
@@ -39,8 +38,11 @@ abstract class AssetBrowserTab(
             val listed = visible(entries)
             val shown = listed.filter { it.name.contains(searchText.get(), ignoreCase = true) }
             if (renderEmptyState(listed.size, shown.size, searchText)) return@content
-            val numColumns = max(1, (ImGui.getContentRegionAvailX() / ASSET_BROWSER_ITEM_WIDTH).toInt())
+            val available = ImGui.getContentRegionAvailX()
+            val numColumns = TileGrid.columns(available, TILE_SIZE + 2 * ImGui.getStyle().cellPaddingX)
             if (ImGui.beginTable("##${label}_table", numColumns, ImGuiTableFlags.SizingFixedFit)) {
+                val columnWidth = available / numColumns
+                repeat(numColumns) { ImGui.tableSetupColumn("##c$it", ImGuiTableColumnFlags.WidthFixed, columnWidth) }
                 for (entry in shown) {
                     ImGui.tableNextColumn()
                     renderFileItem(entry)
@@ -116,4 +118,7 @@ abstract class AssetBrowserTab(
 
     open fun refreshAssets() = requestRefresh()
 
+    companion object {
+        const val TILE_SIZE = 80f
+    }
 }

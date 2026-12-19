@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.CityImportAction
 import com.pafoid.skate.editor.events.FractureAction
 import com.pafoid.skate.editor.events.WindowAction
@@ -28,7 +29,7 @@ class FileListTab(
 
     override fun renderFileItem(entry: BrowserEntry) {
         val file = entry.file
-        val size = 80f
+        val size = TILE_SIZE
         ImGui.beginGroup()
         ImGui.pushID(file.absolutePath)
         val city = cities?.takeIf { it.isCity(file) && !entry.isEngineOnly }
@@ -36,6 +37,7 @@ class FileListTab(
         ImGui.button(icon, size, size)
         if (city != null && eventSystem != null && ImGui.isItemHovered() && ImGui.isMouseDoubleClicked(0)) open(file)
         Tooltips.always(entry.path)
+        UiProbe.item(null, file.name)
 
         if (ImGui.beginPopupContextItem(contextPopupId("asset_file"))) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.FOLDER} ${stringManager.getString("context.asset_browser.show_in_folder")}"), "context.asset_browser.show_in_folder")) {
@@ -74,7 +76,8 @@ class FileListTab(
             ImGui.endDragDropSource()
         }
 
-        ImGui.textWrapped(file.name)
+        val shownName = if (city != null) city.cityName(file) else file.name
+        TileName.lines(shownName, size) { ImGui.calcTextSize(it).x }.forEach(ImGui::text)
         if (city?.isOutdated(file) == true) {
             MImGui.warningText(stringManager.getString("lbl.asset_browser.city.outdated"))
             Tooltips.show(stringManager, "lbl.asset_browser.city.outdated.tooltip")
