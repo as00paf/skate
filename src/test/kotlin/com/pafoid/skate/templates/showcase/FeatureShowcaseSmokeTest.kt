@@ -300,7 +300,8 @@ open class FeatureShowcaseSmokeTest {
                 rotations.getOrPut(go.name) { mutableListOf() }.add(Vector3f(t.rotation))
             }
         }
-        scene.children.firstNotNullOfOrNull { it.getComponent<Animator>() }?.let { animationTimes.add(it.currentTime) }
+        scene.demoObjects().firstNotNullOfOrNull { it.getComponent<Animator>() }
+            ?.let { animationTimes.add(it.currentTime) }
         if (frame >= NETCODE_WARMUP_FRAMES) {
             val server = obj(FeatureShowcase.NETCODE_SERVER).getComponent<Transform>()!!.pos()
             netcodeErrors += obj(FeatureShowcase.NETCODE_PREDICTED).getComponent<Transform>()!!.pos().distance(server)
