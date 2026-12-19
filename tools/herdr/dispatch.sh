@@ -53,6 +53,15 @@ if (( ! keep )); then
 fi
 
 "$herdr" agent prompt "$agent" "$prompt" >/dev/null
+# Copilot CLI sometimes leaves a prompt typed in its box without submitting it (right after /clear, or when sent
+# from a background shell): an agent that never starts working gets one Enter.
+if ! "$herdr" agent wait "$agent" --until working --timeout "${SUBMIT_TIMEOUT_MS:-8000}" >/dev/null 2>&1; then
+  st="$(status)"
+  if [[ "$st" == idle || "$st" == done ]]; then
+    "$herdr" agent send-keys "$agent" enter >/dev/null
+    echo "dispatch: $agent did not start; pressed Enter to submit the prompt"
+  fi
+fi
 echo "dispatched to $agent$( (( keep )) && echo ' (same session)' || echo ' (fresh context)')"
 (( await )) || exit 0
 

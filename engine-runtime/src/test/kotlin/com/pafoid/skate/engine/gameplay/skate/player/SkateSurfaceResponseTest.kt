@@ -241,8 +241,7 @@ class SkateSurfaceResponseTest {
         val sand = mesh("Beach", "sand")
         val snow = mesh("Slope", "snow")
         val scene = Scene("S").apply { isRunning = true }
-        // World matrices are TransformSystem's work; set the board's here.
-        val board = GameObject("Skateboard").addComponent(Transform().apply { worldMatrix.translation(10f, 0f, 0f) })
+        val board = GameObject("Skateboard").addComponent(Transform(Vector3f(10f, 0f, 0f)))
         val go = GameObject("Skater").addComponent(Transform()).addComponent(RigidBody3D(80f)).withSkateComponents()
         scene.addChild(board)
         scene.addChild(go)

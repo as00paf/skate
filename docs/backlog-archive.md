@@ -1361,6 +1361,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (SCR-51) JoltRigidBodyHandle.setContinuousCollision(0f, 0f) sets EMotionQuality.Discrete instead of always LinearCast, so scripts can turn CCD off on a live Jolt body.
   - Done when: a Jolt test turns CCD on then off and reads Discrete.
   - Deps: SCR-51
+- [x] **PHY-78** `P2` ECS-65d: RagdollSystem and PhysicsSystem ragdoll/vehicle queries act on nested objects
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (PHY rows): OUTERMOST nesting, world pose for bone bodies, nested body write-back rule.
+  - Done when: nested-one-group-deep tests for ragdoll and vehicle.
+  - Deps: ECS-66
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1604,6 +1608,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-66** `P3` Confirm IK presets cover feet-on-ground, look-at and hands for any humanoid
   - Do: (EDT-195h needs) check IkPreset covers feet on ground, look at target and hands on object on any humanoid rig; fix gaps.
   - Done when: a test applies each preset to two different humanoid rigs.
+- [x] **ANI-67** `P2` ECS-65b: AnimationSystem, CharacterAnimationSystem, FootIkSystem, IkSetupSystem, SkateLandingLook act on nested objects
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (ANI rows): OUTERMOST nesting, world pose via the accessors, mount via the indexed findMountObject.
+  - Done when: each system has a test that it acts on the same object nested one group deep and moved.
+  - Deps: ECS-66
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1715,6 +1723,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AUD-30** `P2` Master volume kept between runs (game.settings.json), like the language
   - Do: (SCR-40 NEEDS AUD) store the master volume in GameSettings / game.settings.json and apply it at startup, so ctx.game.masterVolume and the pause menu slider are remembered between runs like the language already is.
   - Done when: a test sets the volume, restarts the game settings load, and the AudioSystem master volume is restored; the pause menu slider shows it.
+- [x] **AUD-31** `P2` ECS-65e: AudioSystem scans emitters, reverb zones, water ambience and listener through a cached ALL query
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (AUD row): cached ComponentQuery with ALL nesting and world positions; listener is the first enabled in pre-order.
+  - Done when: emitters and listener nested one group deep work; test.
+  - Deps: ECS-66
 
 ## Input — `INP` (`skate-input`)
 
@@ -2204,6 +2216,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: review on agents/scripting at e727cec21 (do not merge): MountRiderComponent.requested hook, SkateCharacter.readIntent taking it, MountSystem.scriptedRequest for non-skater riders.
   - Done when: review in the status line; fixes reported to the lead.
   - Deps: SCR-44
+- [x] **GPL-101** `P2` ECS-65c: character, locomotion, traversal, swim, respawn, skate, surface, trail and mount systems act on nested objects
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (GPL rows): OUTERMOST nesting, velocity/pose through the world accessors, respawn point in world space, findMountObject indexed.
+  - Done when: each system has a test that it acts on the same object nested one group deep and moved.
+  - Deps: ECS-66
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3556,6 +3572,34 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-247** `P2` Console: error counts visible (per tab, coloured, on the hidden dock tab and status bar)
   - Do: (UX audit batch 2, agents/ux-reviewer until merged) docs/audit/ux/console.md candidate 1 (C1).
   - Done when: a shot with an editor error shows 'Editor (1)' and a red count on the hidden Console tab; tests for per-tab counts.
+- [x] **EDT-235** `P2` Hierarchy rows show type and state (icons, dimmed hidden, tooltips with shortcuts)
+  - Do: (UX audit, agents/ux-reviewer until merged) docs/audit/ux/hierarchy.md candidate 1.
+  - Done when: a Feature Showcase hierarchy shot shows different icons for light, camera, mesh and a dimmed hidden row; EN and FR.
+- [x] **EDT-237** `P2` Asset Browser tiles fill the width, readable names, city chunks folded
+  - Do: (UX audit, agents/ux-reviewer until merged) docs/audit/ux/asset-browser.md candidate 1; coordinate with EDT-220 (same tiles: do after it or fold together).
+  - Done when: a docked Models shot reaches the right edge, no name cut inside a word, one city tile instead of ~30 chunks.
+- [x] **EDT-239** `P2` UI-script driver reaches Inspector, Hierarchy and Asset Browser controls
+  - Do: (UX audit, agents/ux-reviewer until merged) driver gaps in inspector.md 5, hierarchy.md 4, asset-browser.md 3: report corner buttons, search fields, + / Add Component popup, header buttons, Asset Browser tabs, refresh and tiles with menus; scroll a row into view before a step; fail a click under a modal.
+  - Done when: scripts search the hierarchy and select a row below the fold, add a component, switch Asset Browser to Prefabs and open a tile menu; a click under a modal fails.
+  - Also (batch 2): Console tabs, filters, search, Clear, Auto-Scroll, rows and a select-dock-tab step (console.md 4); corner buttons of tabbed windows and a ctrl+click step (placement.md 4); viewport full-screen exit button and a step clicking a viewport-image point (scene-view.md 7).
+- [x] **EDT-248** `P2` Console: Game tab for script/game logs; asset-load lines at debug level
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) console.md candidate 2 (C2); SoundBuffer lines are skate-audio's logging (NEEDS AUD if needed).
+  - Done when: a Feature Showcase Play shot shows 'Random seed' in Game and no SoundBuffer lines by default.
+- [x] **EDT-250** `P2` Placement: feedback and limits (empty state, result line, Copies 1-1000, 'Offset step')
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) docs/audit/ux/placement.md candidate 1 (P1-P3, P6).
+  - Done when: shots show the full empty-state text, 'Made 3 copies' under Make Array, Copies back at 1000 after typing 5000; EN and FR.
+- [x] **EDT-218** `P2` EDT-195i: test scenes flag (never exported)
+  - Do: EDT-195.md 195i: per-scene 'Test scene' flag in the project, flask icon/grey tab, export wizard unticks it, 'Duplicate scene as test'.
+  - Done when: tests cover the flag, the wizard default and duplicate-as-test.
+  - Deps: EDT-209
+- [x] **EDT-219** `P2` EDT-195j: Tests window for scenarios (run, PASS/FAIL, capture vs baseline)
+  - Do: EDT-195.md 195j via ScenarioOps off the UI thread.
+  - Done when: tests cover listing and a run result; a capture shows a FAIL with side-by-side images.
+  - Deps: EDT-209
+- [x] **EDT-220** `P2` EDT-195k: Asset Browser Engine/Project filter and cached model thumbnails
+  - Do: EDT-195.md 195k.
+  - Done when: tests cover the filter and the thumbnail cache; a capture shows project models with thumbnails.
+  - Deps: EDT-209
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4403,6 +4447,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-72** `P1` tools:cli compileTestKotlin restored from build cache with stale classes on the build host
   - Do: (60b-49 integrator, skate-tooling jobs 20261217-172319-tooling-542e and 20261217-173936-tooling-9216) 16 tools:cli tests fail with NoSuchMethodError on ScriptServices.<init> on the build host even after a clean; CI is fine. Find why the cache key misses the changed dependency (likely the composite/includeBuild classpath or a non-relocatable input) and fix it, coordinating with skate-tooling for builder.py.
   - Done when: changing ScriptServices' constructor and rebuilding tools:cli tests on the build host recompiles them (test or scripted repro).
+- [x] **QA-73** `P2` Showcase Destruction scenario is flaky in CI (crate positions outside bounds on unchanged code)
+  - Do: Scenarios/areas/destruction.scenario.json failed on master 63a77c16e (a backlog-only commit after a green run) and on integration/60b-54 with the crates at x=23.507 vs max 23.3. Find the nondeterminism (physics step timing, crate settle time) and make the scenario deterministic or its bounds honest.
+  - Done when: the scenario passes 20 runs in a row in CI-like conditions.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -4950,6 +4997,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (CB-4) the skate-online skill must say boards reach the service with skate online sync-boards, run by the human with his own SKATE_ONLINE_ADMIN_TOKEN (never by an agent), and how scenarios test ctx.leaderboards headless (the approach SCR-55 documents); update the Testing section once CLI-46 gives each peer its own ctx.net.
   - Done when: AiKitSyncTest green; the skill names sync-boards and the headless leaderboard test approach.
   - Deps: SCR-55
+- [x] **SMP-32** `P3` ECS-65f: drop ROOT_ONLY_COMPONENTS and the FeatureShowcase mount-target special case; showcase rows move into their area groups
+  - Do: docs/design/ECS-65.md follow-up 6: after the system migrations, remove ROOT_ONLY_COMPONENTS and the mount-target special case so all ~30 rows sit in their area groups.
+  - Done when: Feature Showcase demos still work with every row nested in its area group; showcase tests pass.
+  - Deps: ANI-67, GPL-101, PHY-78, AUD-31
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
@@ -4973,3 +5024,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (human, 2026-12-18) turn on Fullscreen in Project Settings (or project.set op), re-export, check the exported game launches fullscreen.
   - Done when: CrashBang.skateproject has fullscreen true; exported build launches fullscreen; local commit.
   - Deps: CLI-44
+- [x] **CB-3** `P2` CrashBang! full game: mountains, doubles, multiplayer modes, customization, tutorial
+  - Do: (phase 61, docs/plans/phase-61.md) grow the game per the CB design note: more mountains unlocked in order, doubles mode, multiplayer time trial and last-one-standing infinite race (solo or duos), player and GT customization, tutorial, leaderboard.
+  - Done when: every mode in the design note is playable and exported; game repo tests pass.
+  - GUI-44 (human, 2026-12-17): the engine no longer adds a pause menu; CrashBang! adds its own Pause Menu to its scenes (Create > UI > Pause Menu / create_ui --kind PAUSE_MENU) once GUI-44 is on master. No migration.
+  - Milestone 2 done 2026-12-18 (crashbang f5340e4): own pause menus, kick/tackle/steal, Bunny Hill tutorial, mountains 3-5 in order, Time Trial with ghost; 15/15 scenarios. Next: online modes + leaderboard (SCR-46/47, NET service), customization rest.
+  - Deps: CB-2

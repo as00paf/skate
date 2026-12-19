@@ -128,7 +128,6 @@ import com.pafoid.skate.templates.editorEngine
 import com.pafoid.skate.templates.pathEchoAssets
 import io.mockk.every
 import io.mockk.mockk
-import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -301,7 +300,8 @@ open class FeatureShowcaseSmokeTest {
                 rotations.getOrPut(go.name) { mutableListOf() }.add(Vector3f(t.rotation))
             }
         }
-        scene.children.firstNotNullOfOrNull { it.getComponent<Animator>() }?.let { animationTimes.add(it.currentTime) }
+        scene.demoObjects().firstNotNullOfOrNull { it.getComponent<Animator>() }
+            ?.let { animationTimes.add(it.currentTime) }
         if (frame >= NETCODE_WARMUP_FRAMES) {
             val server = obj(FeatureShowcase.NETCODE_SERVER).getComponent<Transform>()!!.pos()
             netcodeErrors += obj(FeatureShowcase.NETCODE_PREDICTED).getComponent<Transform>()!!.pos().distance(server)
@@ -1112,14 +1112,13 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(FeatureShowcase.SURFACES_CAMERA in obj(FeatureShowcase.CAMERA_CYCLE).getComponent<CameraCycleComponent>()!!.cameraNames)
     }
 
-    /** The skater and board are placed by their world matrices (what the probe reads), then put back. */
+    /** The skater and board are placed by their world poses (what the probe reads), then put back. */
     @Test
     @Order(19)
     fun Showcase_Surfaces_TheSkatersProbeReadsEachGround_OnFootAndOnTheBoard() {
         val pad = FeatureShowcase.AREAS.single { it.key == "surfaces" }.center
         val skater = obj(FeatureShowcase.SURFACES_SKATER)
-        val board = obj(FeatureShowcase.SURFACES_BOARD).getComponent<Transform>()!!
-        val feet = skater.getComponent<Transform>()!!
+        val boardObject = obj(FeatureShowcase.SURFACES_BOARD)
         val character = SkateCharacter.of(skater) ?: error("the Surfaces skater has no skate components")
         val probe = SkateSurfaceSystem(physics.groundQueries, physics.surfaceQueries).also { it.init(scene) }
         val patchZ = FeatureShowcase.SURFACE_FAR_Z + FeatureShowcase.SURFACE_PATCH_SIZE / 2f
@@ -1133,24 +1132,31 @@ open class FeatureShowcaseSmokeTest {
         ) + FeatureShowcase.SURFACE_LANES.mapIndexed { i, id ->
             Triple(FeatureShowcase.SURFACE_LANES_X + (i + 0.5f) * FeatureShowcase.SURFACE_LANE_WIDTH, -4f, FeatureShowcase.SURFACE_LIFT) to id
         }
-        val feetAt = Matrix4f(feet.worldMatrix)
-        val boardAt = Matrix4f(board.worldMatrix)
+        val feetAt = Vector3f(skater.getComponent<Transform>()!!.translation)
+        val boardAt = Vector3f(boardObject.getComponent<Transform>()!!.translation)
         try {
             grounds.forEach { (p, id) ->
                 // Two steps 0.3 m apart: a new surface counts after 0.2 m on it (border hysteresis)
-                listOf(0f, 0.3f).forEach { dx -> feet.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third, p.second)); probe.update(DT) }
+                listOf(0f, 0.3f).forEach { dx ->
+                    skater.setWorldPose(Vector3f(pad).add(p.first + dx, p.third, p.second), skater.worldRotation)
+                    probe.update(DT)
+                }
                 assertEquals(id, character.skate.groundSurface?.id, "on foot at $p")
             }
             assertEquals(FeatureShowcase.SURFACES_BOARD, character.rider.mountTargetName)
             character.mounted = true
             grounds.reversed().forEach { (p, id) ->
-                listOf(0f, 0.3f).forEach { dx -> board.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third + 0.06f, p.second)); probe.update(DT) }
+                listOf(0f, 0.3f).forEach { dx ->
+                    val at = Vector3f(pad).add(p.first + dx, p.third + 0.06f, p.second)
+                    boardObject.setWorldPose(at, boardObject.worldRotation)
+                    probe.update(DT)
+                }
                 assertEquals(id, character.skate.groundSurface?.id, "on the board at $p")
             }
         } finally {
             character.mounted = false
-            feet.worldMatrix.set(feetAt)
-            board.worldMatrix.set(boardAt)
+            skater.getComponent<Transform>()!!.translation.set(feetAt)
+            boardObject.getComponent<Transform>()!!.translation.set(boardAt)
         }
     }
 }

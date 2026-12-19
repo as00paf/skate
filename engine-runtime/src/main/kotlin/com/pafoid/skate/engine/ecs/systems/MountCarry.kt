@@ -23,12 +23,15 @@ object MountCarry {
     private val ONE = Vector3f(1f, 1f, 1f)
 
     /**
-     * [go]'s Transform is top-level, so local is world. Without a skeleton or the socket, at [FALLBACK_HAND] in the
-     * rider's heading frame.
+     * [go]'s world pose. Without a skeleton or the socket, at [FALLBACK_HAND] in the rider's heading frame.
      */
     fun handPose(go: GameObject, rider: MountRiderComponent, position: Vector3f, rotation: Quaternionf) {
         val transform = go.getComponent<Transform>()
-        val world = if (transform != null) SocketMath.trs(transform.translation, transform.rotation, transform.scale, Matrix4f()) else Matrix4f()
+        val world = if (transform != null) {
+            Matrix4f().translationRotateScale(go.worldPosition, go.worldRotation, transform.scale)
+        } else {
+            Matrix4f()
+        }
         val skeleton = go.getComponent<SkeletonComponent>()
         val model = skeleton?.let { socketMatrix(go, it, rider) }
         if (model != null) {

@@ -66,6 +66,7 @@ class SceneHierarchyWindow(
     private val stringManager = engine.stringManager
 
     internal val searchQuery = ImString(256)
+    private var hiddenAncestors = 0
     private var isLinked = false
 
     private var editingObjUid: Int? = null
@@ -206,10 +207,9 @@ class SceneHierarchyWindow(
         ImGui.popItemWidth()
 
         ImGui.sameLine()
-        if (ImGui.button(Icons.PLUS)) {
+        if (stringManager.tippedWith(ImGui.button(Icons.PLUS), "tooltip.hierarchy.add_gameobject")) {
             eventSystem.publish(CreateEmpty(scene))
         }
-        Tooltips.text(stringManager.getString("tooltip.hierarchy.add_gameobject"))
 
         ImGui.sameLine()
         val canReveal = HierarchyReveal.ancestorsToOpen(scene, scene.selectedGameObject) != null
@@ -225,13 +225,13 @@ class SceneHierarchyWindow(
         if (isLinked) {
             ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive))
         }
-        if (ImGui.button(Icons.LINK)) {
+        val linkClicked = stringManager.tippedWith(ImGui.button(Icons.LINK), "tooltip.hierarchy.link_selection")
+        if (linkClicked) {
             isLinked = !isLinked
         }
         if (isLinked) {
             ImGui.popStyleColor()
         }
-        Tooltips.text(stringManager.getString("tooltip.hierarchy.link_selection"))
     }
 
     private fun emptySpaceMenu(scene: Scene) {
@@ -408,7 +408,11 @@ class SceneHierarchyWindow(
             ImGui.popItemWidth()
             isOpen
         } else {
-            ImGui.treeNodeEx(obj.name, flags)
+            val dimmed = hiddenAncestors > 0 || !obj.isVisible
+            if (dimmed) ImGui.pushStyleColor(ImGuiCol.Text, ImGui.getColorU32(ImGuiCol.TextDisabled))
+            val isOpen = ImGui.treeNodeEx("${HierarchyRowIcon.of(obj)} ${obj.name}###row", flags)
+            if (dimmed) ImGui.popStyleColor()
+            isOpen
         }
         // Scripts find the row by its entity path: `window.hierarchy/Player/Board`; its buttons and children are in
         // its scope, until the pop at the end.
@@ -558,7 +562,12 @@ class SceneHierarchyWindow(
             eventSystem.publish(ToggleVisibility(obj, newVis))
         }
         UiProbe.item("tbl.hierarchy.visibility", value = if (obj.isVisible) "on" else "off")
-        Tooltips.text(stringManager.getString("tooltip.hierarchy.toggle_visibility"))
+        Tooltips.text(
+            stringManager.getString(
+                if (obj.isVisible) "tooltip.hierarchy.hide" else "tooltip.hierarchy.show",
+                EditorShortcuts.TOGGLE_VISIBILITY.display()
+            )
+        )
         ImGui.popStyleColor(4)
 
         ImGui.tableNextColumn()
@@ -575,14 +584,21 @@ class SceneHierarchyWindow(
             eventSystem.publish(ToggleLock(obj, newLock))
         }
         UiProbe.item("tbl.hierarchy.lock", value = if (obj.isLocked) "on" else "off")
-        Tooltips.text(stringManager.getString("tooltip.hierarchy.toggle_lock"))
+        Tooltips.text(
+            stringManager.getString(
+                if (obj.isLocked) "tooltip.hierarchy.unlock" else "tooltip.hierarchy.lock",
+                EditorShortcuts.TOGGLE_LOCK.display()
+            )
+        )
         ImGui.popStyleColor(4)
 
         if (nodeOpen) {
             expandedNodes.add(obj.uId)
+            if (!obj.isVisible) hiddenAncestors++
             obj.persistentChildren.toList().forEach { child ->
                 doTreeNode(child, filter)
             }
+            if (!obj.isVisible) hiddenAncestors--
             ImGui.treePop()
         } else if (!isEditing) {
             expandedNodes.remove(obj.uId)

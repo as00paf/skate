@@ -111,3 +111,25 @@ class AssetBrowserListingTest {
         assertEquals("cube.obj", entry.name)
     }
 }
+
+class AssetBrowserListingCityTest {
+    @TempDir
+    lateinit var dir: File
+
+    @Test
+    fun CityChunks_FoldIntoOneTile_CollisionHidden() {
+        val assets = File(dir, "Game/Assets")
+        File(assets, "Models/city_x").mkdirs()
+        File(assets, "Data").mkdirs()
+        File(assets, "Data/city_x.osm.json").writeText("{}")
+        File(assets, "Models/city_x/chunk_0_0_road.glb").writeText("a")
+        File(assets, "Models/city_x/chunk_0_0_road.collision.glb").writeText("a")
+        File(assets, "Models/city_x/chunk_0_1_road.glb").writeText("a")
+        File(assets, "Models/bush.obj").writeText("a")
+
+        val listing = AssetBrowserListing(File(dir, "engine"), emptyList())
+        val models = listing.build(File(dir, "Game"))[AssetFolder.MODELS]!!
+
+        assertEquals(listOf("bush.obj", "city_x.osm.json"), models.map { it.name })
+    }
+}

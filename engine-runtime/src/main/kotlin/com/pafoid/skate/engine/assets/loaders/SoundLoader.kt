@@ -30,7 +30,7 @@ class SoundLoader(
             val audio = decode(file.path)
             logger.log(
                 "SoundBuffer: Loaded '${file.path}' - ${audio.channels} channels, ${audio.sampleRate}Hz, ${audio.bitsPerSample} bits",
-                LogLevel.INFO
+                LogLevel.DEBUG
             )
             val soundBuffer = SoundBuffer(file.path)
             soundBuffer.durationInSeconds = audio.durationInSeconds

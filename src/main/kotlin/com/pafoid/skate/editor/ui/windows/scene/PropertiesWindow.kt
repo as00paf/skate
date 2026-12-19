@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ViewportAction.AddComponent
 import com.pafoid.skate.editor.events.ViewportAction.RemoveComponent
-import com.pafoid.skate.editor.events.ViewportAction.RenameComponent
 import com.pafoid.skate.editor.events.ViewportAction.RenameGameObject
 import com.pafoid.skate.editor.events.ViewportAction.SetComponentEnabled
 import com.pafoid.skate.editor.events.ViewportAction.SetGameObjectEnabled
@@ -31,6 +30,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
@@ -138,7 +138,7 @@ class PropertiesWindow(
                     true
                 ) || it.javaClass.simpleName.contains(searchString.get())
             }
-            components.sortedBy { it.javaClass.simpleName }.forEach { component ->
+            InspectorComponentOrder.sorted(components, ::headerTitle).forEach { component ->
                 renderComponentWithContextMenu(component)
             }
 
@@ -176,33 +176,51 @@ class PropertiesWindow(
      * A component's header, reported to the UI probe by its class (`Transform`), with `open` or `closed` as its value;
      * the fields under it are reported in its scope: `window.properties/Transform/translation/X`.
      */
-    private fun componentHeader(component: Component): Boolean {
-        val open = ImGui.collapsingHeader(component.name)
-        UiProbe.item(component.javaClass.simpleName, component.name, value = if (open) "open" else "closed")
+    private fun headerTitle(component: Component): String {
+        val key = AddableComponent.nameKey(component::class)
+        return if (stringManager.hasString(key)) stringManager.getString(key) else component.name
+    }
+
+    private fun componentHeader(component: Component, controls: Boolean = false): Boolean {
+        val type = component.javaClass.simpleName
+        val removable = controls && component !is Transform
+        if (removable) {
+            val isEnabled = ImBoolean(component.enabled)
+            val toggled = UiProbe.scope(type, component.name) {
+                val checkbox = ImGui.checkbox("##cmp_enabled_$type${component.uId}", isEnabled)
+                stringManager.tippedWith(checkbox, "tooltip.properties.component_enabled")
+            }
+            if (toggled) eventSystem.publish(SetComponentEnabled(component, isEnabled.get()))
+            ImGui.sameLine()
+        }
+        val title = headerTitle(component)
+        val label = "$title###hdr_$type"
+        val visible = ImBoolean(true)
+        val open = if (removable) ImGui.collapsingHeader(label, visible) else ImGui.collapsingHeader(label)
+        if (removable && !visible.get()) removal.request(component)
+        UiProbe.item(type, title, value = if (open) "open" else "closed")
         return open
     }
 
     private fun renderComponentWithContextMenu(component: Component) {
-        val open = componentHeader(component)
+        val open = componentHeader(component, controls = true)
+        componentMenu(component)
         UiProbe.scope(component.javaClass.simpleName, component.name) { componentBody(component, open) }
     }
 
     private fun componentBody(component: Component, open: Boolean) {
         if (open) {
-            enabledCheckbox(component)
-            ImGui.spacing()
-            componentName(component)
-            ImGui.spacing()
-            ImGui.separator()
-            ImGui.spacing()
             component.imgui(engine)
             ImGui.spacing()
             ImGui.separator()
             ImGui.spacing()
         }
+    }
 
-        // Component menu: main actions, then the destructive Remove last, behind the same confirmation as the trash
-        // button. Copy / Paste Component Values: one undo step, through the inspector's edits.
+    // Right after the header, so the right-click that opens it is the header's (the popup attaches to the last item).
+    // Component menu: main actions, then the destructive Remove last, behind the same confirmation as the trash
+    // button. Copy / Paste Component Values: one undo step, through the inspector's edits.
+    private fun componentMenu(component: Component) {
         if (ImGui.beginPopupContextItem("${component.javaClass.simpleName}_context")) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"), "context.properties.reset_to_default")) {
                 eventSystem.publish(ComponentFieldAction.Reset(component))
@@ -255,12 +273,12 @@ class PropertiesWindow(
         ImGui.pushItemWidth(ImGui.getContentRegionAvailX() - buttonSize - spacing)
         val flags = ImGuiInputTextFlags.AutoSelectAll
         ImGui.inputTextWithHint("##search_input", "${Icons.SEARCH} ${stringManager.getString("lbl.search")}...", searchString, flags)
+        UiProbe.item("lbl.search", stringManager.getString("lbl.search"), value = searchString.get())
         ImGui.popItemWidth()
         ImGui.sameLine()
-        if (ImGui.button(Icons.PLUS, buttonSize, buttonSize)) {
+        if (stringManager.tippedWith(ImGui.button(Icons.PLUS, buttonSize, buttonSize), "tooltip.properties.add_component")) {
             ImGui.openPopup("add_component_popup")
         }
-        Tooltips.text(stringManager.getString("tooltip.properties.add_component"))
         lastAddButton = itemRect()
     }
 
@@ -295,6 +313,7 @@ class PropertiesWindow(
                 if (filter.isBlank()) {
                     val open = ImGui.beginMenu("$category##add_group_${rows.first().first.category.id}")
                     lastAddGroups[category] = MenuRow(category, itemRect())
+                    UiProbe.popupItem(category, rows.first().first.category.id)
                     if (open) {
                         addComponentRows(go, rows)
                         ImGui.endMenu()
@@ -313,25 +332,11 @@ class PropertiesWindow(
             val clicked = ImGui.menuItem("$name##add_${entry.type.java.simpleName}")
             Tooltips.always(entry.type.java.simpleName)
             lastAddMenu[entry.type.java.simpleName] = MenuRow(name, itemRect())
+            UiProbe.popupItem(name, entry.type.java.simpleName)
             if (clicked) {
                 eventSystem.publish(AddComponent(go, entry.create))
                 ImGui.closeCurrentPopup()
             }
-        }
-    }
-
-    fun enabledCheckbox(cmp: Component) {
-        val isEnabled = ImBoolean(cmp.enabled)
-        if (ImGui.checkbox("##cmp_enabled_checkbox" + cmp.uId, isEnabled)) {
-            eventSystem.publish(SetComponentEnabled(cmp, isEnabled.get()))
-        }
-
-        ImGui.sameLine()
-        ImGui.text(stringManager.getString("lbl.systems.enabled"))
-        ImGui.sameLine()
-        val buttonSize = ImGui.getFrameHeight()
-        if (stringManager.tippedWith(ImGui.button(Icons.TRASH, buttonSize, buttonSize), "tooltip.properties.remove_component")) {
-            removal.request(cmp)
         }
     }
 
@@ -370,23 +375,5 @@ class PropertiesWindow(
 
     private companion object {
         const val REMOVE_TITLE_KEY = "lbl.hierarchy.remove_component_title"
-    }
-
-    fun componentName(cmp: Component) {
-        ImGui.text(stringManager.getString("lbl.name"))
-        ImGui.sameLine()
-        ImGui.pushItemWidth(ImGui.getContentRegionAvailX())
-
-        val name = ImString(cmp.name, 128)
-        val flags = ImGuiInputTextFlags.EnterReturnsTrue or ImGuiInputTextFlags.AutoSelectAll
-        if (ImGui.inputText("##name_input" + cmp.uId, name, flags)) {
-            eventSystem.publish(RenameComponent(cmp, name.get()))
-        }
-
-        ImGui.spacing()
-        ImGui.text("${stringManager.getString("lbl.type")}: ${cmp.javaClass.simpleName}")
-        ImGui.spacing()
-
-        ImGui.popItemWidth()
     }
 }

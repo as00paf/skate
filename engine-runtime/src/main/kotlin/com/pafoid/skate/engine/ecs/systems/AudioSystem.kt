@@ -252,10 +252,15 @@ class AudioSystem(
         updateEngineSounds(running)
     }
 
+    private val audioSources = query(AudioComponent::class, includeDisabled = true)
+    private val listeners = query(AudioListener::class, includeDisabled = true)
+    private val reverbZones = query(ReverbZone::class, includeDisabled = true)
+    private val waters = query(WaterComponent::class, includeDisabled = true)
+
     /** Held, not released, so Resume continues each voice where it was. */
     private fun pauseAll() {
         heldByPause.clear()
-        scene.children.forEach { go ->
+        audioSources.forEach { go ->
             val ac = go.getComponent<AudioComponent>() ?: return@forEach
             val pb = playbacks[go.uId] ?: return@forEach
             if (ac.isPaused) return@forEach
@@ -289,7 +294,7 @@ class AudioSystem(
         wasPaused = false
         playbacks.keys.toList().forEach { releasePlayback(it) }
         releaseEngineSounds()
-        scene.children.forEach { go ->
+        audioSources.forEach { go ->
             go.getComponent<AudioComponent>()?.apply {
                 awoken = false
                 isPlaying = false
@@ -303,15 +308,15 @@ class AudioSystem(
         if (!audioEngine.isInitialized) return
         audioEngine.ensureContextCurrent()
 
-        val listenerObject = scene.children.firstOrNull { it.getComponent<AudioListener>()?.enabled == true }
+        val listenerObject = listeners.entities.firstOrNull { it.getComponent<AudioListener>()?.enabled == true }
         val pos: Vector3f
         val forward: Vector3f
         val up: Vector3f
         if (listenerObject != null) {
-            val m = listenerObject.getComponent<Transform>()?.worldMatrix ?: Matrix4f()
-            pos = m.getTranslation(Vector3f())
-            forward = m.transformDirection(Vector3f(0f, 0f, -1f)).normalize()
-            up = m.transformDirection(WORLD_UP, Vector3f()).normalize()
+            val rotation = listenerObject.worldRotation
+            pos = listenerObject.worldPosition
+            forward = rotation.transform(Vector3f(0f, 0f, -1f)).normalize()
+            up = rotation.transform(Vector3f(WORLD_UP)).normalize()
         } else {
             val camera = cameraManager.camera
             pos = cameraManager.transform.worldMatrix.getTranslation(Vector3f())
@@ -343,9 +348,10 @@ class AudioSystem(
     private var zoneLowPass = 1f
 
     private fun updateReverbZone() {
-        val zones = scene.children.mapNotNull { go ->
+        val zones = reverbZones.entities.mapNotNull { go ->
             val z = go.getComponent<ReverbZone>()?.takeIf { it.enabled } ?: return@mapNotNull null
-            val pos = go.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: return@mapNotNull null
+            if (go.getComponent<Transform>() == null) return@mapNotNull null
+            val pos = go.worldPosition
             ZoneShape(go.uId, pos, z.radius, z.priority, z.preset.params, z.sendLevel, z.lowPassGainHF)
         }
         val active = ReverbZoneResolver.resolve(listenerPos, zones)
@@ -381,7 +387,7 @@ class AudioSystem(
         val base = audioEngine.mixer.sourceGain(ac.bus, ac.volume)
         val transform = gameObject.getComponent<Transform>()
         if (transform == null || !ac.is3D) return SpatialState(base, 1f, Vector3f(), Vector3f())
-        val worldPos = transform.worldMatrix.getTranslation(Vector3f())
+        val worldPos = gameObject.worldPosition
         val vel = motionVelocity(gameObject.uId, worldPos, gameObject.getComponent<RigidBody3D>())
         val attenuation = SpatialAudio.attenuation(
             ac.attenuationModel, worldPos.distance(listenerPos), ac.minDistance, ac.maxDistance, ac.rolloff
@@ -413,7 +419,7 @@ class AudioSystem(
     private fun updateAudioSources(running: Boolean) {
         val currentEntities = mutableSetOf<Int>()
 
-        scene.children.forEach { gameObject ->
+        audioSources.forEach { gameObject ->
             val ac = gameObject.getComponent<AudioComponent>() ?: return@forEach
             val id = gameObject.uId
             currentEntities.add(id)
@@ -650,11 +656,12 @@ class AudioSystem(
     /** Settings are read every frame, so an inspector edit is heard at once and an edited clip restarts the loop. */
     private fun updateAmbience(defaults: WaterAudioConfig) {
         val seen = mutableSetOf<Int>()
-        scene.children.forEach { go ->
+        waters.forEach { go ->
             val water = go.getComponent<WaterComponent>()?.takeIf { it.enabled } ?: return@forEach
             val config = defaults.forWater(water)
             if (config.ambienceClip.isBlank()) return@forEach
-            val m = go.getComponent<Transform>()?.takeIf { it.enabled }?.worldMatrix ?: return@forEach
+            if (go.getComponent<Transform>()?.enabled != true) return@forEach
+            val m = Matrix4f().translation(go.worldPosition).rotate(go.worldRotation)
             waterCenter.set(m.m30(), m.m31(), m.m32())
             val key = ambienceKey(go.uId)
             var existing = engineSounds[key]

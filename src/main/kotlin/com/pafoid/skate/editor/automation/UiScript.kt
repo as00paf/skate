@@ -17,15 +17,35 @@ sealed class UiStep {
 
     enum class Button { LEFT, RIGHT }
 
+    /** A point inside an item's rect, as fractions of its width and height (the centre is 0.5, 0.5). */
+    data class Point(val x: Float, val y: Float) {
+        companion object {
+            val CENTER = Point(0.5f, 0.5f)
+        }
+    }
+
+    /** A click on the item, or on [at] inside it (a point of the viewport image), with [mods] held. */
     data class Click(
         val path: UiPath,
         val button: Button,
         val double: Boolean,
         override val timeout: Int,
         override val line: Int,
+        val at: Point = Point.CENTER,
+        val mods: UiKeys.Modifiers = UiKeys.Modifiers.NONE,
     ) : UiStep()
 
-    data class Hover(val path: UiPath, override val timeout: Int, override val line: Int) : UiStep()
+    data class Hover(
+        val path: UiPath,
+        override val timeout: Int,
+        override val line: Int,
+        val at: Point = Point.CENTER,
+    ) : UiStep()
+
+    /** Brings the dock tab of the window [window] (its key, `window.console`) to the front. */
+    data class Tab(val window: String, override val line: Int) : UiStep() {
+        override val timeout: Int get() = 0
+    }
 
     data class Type(
         val path: UiPath,
@@ -66,6 +86,11 @@ sealed class UiStep {
         override val line: Int,
     ) : UiStep()
 
+    /** Writes [text] to the Console's Editor tab, as an error when [error], to show how the editor reports it. */
+    data class Log(val text: String, val error: Boolean, override val line: Int) : UiStep() {
+        override val timeout: Int get() = 0
+    }
+
     /** How the step reads in the log: `click popup/30 FPS`. */
     fun describe(): String = when (this) {
         is Click -> "click $path"
@@ -75,6 +100,8 @@ sealed class UiStep {
         is Key -> "key ${chord.text}"
         is Wait -> "wait " + (path?.toString() ?: frames?.let { "$it frames" } ?: "${seconds}s")
         is Expect -> "expect $path"
+        is Log -> "log"
+        is Tab -> "tab $window"
     }
 }
 
@@ -97,13 +124,15 @@ data class UiScript(val steps: List<UiStep>) {
 
         private val COMMON = setOf("op", "timeout")
         private val KEYS = mapOf(
-            "click" to setOf("path", "button", "double"),
-            "hover" to setOf("path"),
+            "click" to setOf("path", "button", "double", "x", "y", "mods"),
+            "hover" to setOf("path", "x", "y"),
+            "tab" to setOf("window"),
             "type" to setOf("path", "text", "enter"),
             "drag" to setOf("path", "dx", "dy", "frames"),
             "key" to setOf("keys"),
             "wait" to setOf("frames", "seconds", "path"),
             "expect" to setOf("path", "text", "visible"),
+            "log" to setOf("text", "error"),
         )
 
         fun parse(text: String): UiScript {
@@ -170,8 +199,9 @@ private class Fields(private val obj: JsonObject, val line: Int) {
 /** Builds each op's [UiStep] from its [Fields]. */
 private object StepBuilder {
     fun build(op: String, f: Fields): UiStep = when (op) {
-        "click" -> UiStep.Click(f.path(), button(f), f.bool("double") ?: false, f.timeout, f.line)
-        "hover" -> UiStep.Hover(f.path(), f.timeout, f.line)
+        "click" -> UiStep.Click(f.path(), button(f), f.bool("double") ?: false, f.timeout, f.line, point(f), mods(f))
+        "hover" -> UiStep.Hover(f.path(), f.timeout, f.line, point(f))
+        "tab" -> tab(f)
         "type" -> {
             val text = f.string("text") ?: f.fail("missing 'text'")
             UiStep.Type(f.path(), text, f.bool("enter") ?: true, f.timeout, f.line)
@@ -179,7 +209,30 @@ private object StepBuilder {
         "drag" -> drag(f)
         "key" -> UiStep.Key(chord(f), f.line)
         "wait" -> waitStep(f)
+        "log" -> log(f)
         else -> UiStep.Expect(f.path(), f.string("text"), f.bool("visible") ?: true, f.timeout, f.line)
+    }
+
+    private fun tab(f: Fields) = UiStep.Tab(f.string("window") ?: f.fail("missing 'window'"), f.line)
+
+    private fun point(f: Fields): UiStep.Point {
+        val x = f.float("x")
+        val y = f.float("y")
+        if (x == null && y == null) return UiStep.Point.CENTER
+        listOf("x" to x, "y" to y).forEach { (name, v) ->
+            if (v != null && v !in 0f..1f) f.fail("'$name' is a fraction of the item, 0 to 1")
+        }
+        return UiStep.Point(x ?: 0.5f, y ?: 0.5f)
+    }
+
+    private fun mods(f: Fields): UiKeys.Modifiers {
+        val text = f.string("mods") ?: return UiKeys.Modifiers.NONE
+        return runCatching { UiKeys.parseModifiers(text) }.getOrElse { f.fail(it.message ?: "bad 'mods'") }
+    }
+
+    private fun log(f: Fields): UiStep.Log {
+        val text = f.string("text") ?: f.fail("missing 'text'")
+        return UiStep.Log(text, f.bool("error") ?: false, f.line)
     }
 
     private fun button(f: Fields): UiStep.Button = when (val b = f.string("button") ?: "left") {

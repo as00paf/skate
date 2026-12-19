@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
@@ -75,7 +76,10 @@ class SkateSurfaceParticlesSystem(
 
     private class Track(var state: SkateState?, val position: Vector3f = Vector3f(), val velocity: Vector3f = Vector3f(), var moved: Int = 0, var cooldown: Float = 0f)
 
-    private val skaters = query(SkateStateComponent::class, RigidBody3D::class, Transform::class, topLevelOnly = true)
+    private val skaters = query(
+        SkateStateComponent::class, RigidBody3D::class, Transform::class,
+        nesting = Nesting.OUTERMOST,
+    )
     private val tracks = IdentityHashMap<GameObject, Track>()
     private val bursts = ParticleBurstPool("SurfaceParticles", maxLive)
     private var seed = 0
@@ -94,7 +98,7 @@ class SkateSurfaceParticlesSystem(
         if (!bursts.update(scene, dt)) { tracks.clear(); return }
         skaters.forEach { go ->
             val skater = SkateCharacter.of(go)?.takeIf { it.skate.enabled } ?: return@forEach
-            val position = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+            val position = go.worldPosition
             val track = tracks.getOrPut(go) { Track(null) }
             val velocity = if (track.moved > 0 && dt > 0f) Vector3f(position).sub(track.position).div(dt) else null
             val lateral = if (velocity != null && track.moved > 1) SkateSurfaceParticles.lateralAccel(track.velocity, velocity, dt) else 0f
@@ -126,7 +130,7 @@ class SkateSurfaceParticlesSystem(
     private fun burst(go: GameObject, skater: SkateCharacter, kind: SkateSurfaceParticles.Kind, scale: Float): Boolean {
         if (bursts.isFull) return false
         val anchor = (if (skater.mounted && kind != SkateSurfaceParticles.Kind.BAIL) findMountObject(scene, skater.rider.mountTargetName, go) else null) ?: go
-        val origin = anchor.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: return false
+        val origin = anchor.worldPosition
         val body = go.getComponent<RigidBody3D>()
         val hit = ground.raycast(Vector3f(origin).add(0f, PROBE_UP, 0f), Vector3f(origin).sub(0f, PROBE_DOWN, 0f), body?.collisionMask ?: -1, body)
             ?: return false

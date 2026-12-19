@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.viewport
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.settings.SIMULATED_NOTCH_PIXELS
 import com.pafoid.skate.editor.settings.ViewportAspect
@@ -47,6 +48,7 @@ class ViewportRenderer(
         ImGui.setCursorScreenPos(imageScreenPosX, imageScreenPosY)
         val texId = engine.renderer.frameBuffer.getTextureId()
         ImGui.image(texId.toLong(), imageSizeX, imageSizeY, 0f, 1f, 1f, 0f)
+        UiProbe.item(IMAGE_KEY)
 
         val screenImage = ViewRect(imageScreenPosX, imageScreenPosY, imageSizeX, imageSizeY)
         ViewportImageLayout.insetRects(screenImage, safeArea, dpiScale).forEach { r ->
@@ -103,6 +105,8 @@ class ViewportRenderer(
     }
 
     companion object {
+        const val IMAGE_KEY = "viewport.image"
+
         fun sanitizeDpiScale(scale: Float): Float = if (scale.isFinite() && scale > 0f) scale else 1f
 
         fun framebufferExtent(logical: Float, dpiScale: Float): Int =

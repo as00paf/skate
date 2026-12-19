@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.PrefabData
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.contextPopupId
@@ -122,6 +123,7 @@ class PrefabsTab(
         } else {
             ImGui.button(iconOf(entry.category), size, size) // placeholder while the model loads
         }
+        UiProbe.item(null, name, alsoKey = entry.type.name)
         if (clicked) {
             spawnPrefab(data)
         }

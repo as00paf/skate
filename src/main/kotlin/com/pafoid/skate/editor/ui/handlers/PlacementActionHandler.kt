@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.events.PlacementAction
+import com.pafoid.skate.editor.events.PlacementResult
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.EntityOps
 import com.pafoid.skate.editor.operations.OpResult
@@ -24,6 +25,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class PlacementActionHandler(eventSystem: EventSystem, private val session: EditorSession) {
     private val engine = session.engine
     private val strings = engine.stringManager
+    private val events = eventSystem
 
     init {
         eventSystem.subscribe<PlacementAction.Array> { event ->
@@ -70,6 +72,8 @@ class PlacementActionHandler(eventSystem: EventSystem, private val session: Edit
     }
 
     private fun report(key: String, vararg args: Any, level: LogLevel = LogLevel.INFO) {
-        engine.logger.logEditor(strings.getString(key, *args), level)
+        val message = strings.getString(key, *args)
+        engine.logger.logEditor(message, level)
+        events.publish(PlacementResult(message, warning = level == LogLevel.WARN))
     }
 }
