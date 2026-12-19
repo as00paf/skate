@@ -25,6 +25,9 @@ sealed class SceneAction(eventName: String) : Event(eventName) {
     data class SaveRequested(val scene: Scene) : SceneAction("scene.action.save_requested")
     data class SaveAsRequested(val scene: Scene) : SceneAction("scene.action.save_as_requested")
 
+    data class SetTestRequested(val scene: Scene, val test: Boolean) : SceneAction("scene.action.set_test_requested")
+    data class DuplicateAsTestRequested(val scene: Scene) : SceneAction("scene.action.duplicate_as_test_requested")
+
     data class RenameRequested(val scene: Scene, val newName: String) : SceneAction("scene.action.rename_requested")
     data class Renamed(val scene: Scene, val oldName: String, val newName: String) :
         SceneAction("scene.action.scene_renamed")

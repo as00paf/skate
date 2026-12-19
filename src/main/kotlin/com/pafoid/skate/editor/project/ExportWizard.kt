@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.project
 
+import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.engine.export.android.ApkSigning
 import com.pafoid.skate.engine.project.Project
@@ -97,6 +98,11 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     var defaultScene: String = ""
         private set
     private val excluded = mutableSetOf<String>()
+    private val seenTestScenes = mutableSetOf<String>()
+
+    /** Absolute paths of the scenes flagged as test scenes in the project. */
+    var testScenes: Set<String> = emptySet()
+        private set
     private var projectPath: String? = null
 
     var phase: Phase = Phase.EDITING
@@ -124,13 +130,27 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     fun load(project: Project, sceneFiles: List<File>) {
         if (project.projectPath != projectPath) {
             projectPath = project.projectPath
-            applyPreferences(memory.recall(project.projectPath) ?: ExportPreferences())
+            val remembered = memory.recall(project.projectPath)
+            applyPreferences(remembered ?: ExportPreferences())
+            seenTestScenes.clear()
+            if (remembered != null) seenTestScenes += testScenePaths(project)
             if (!isBusy) reset()
         }
+        testScenes = testScenePaths(project)
+        // A test scene is unticked the first time the wizard sees it; later ticks are the user's choice.
+        (testScenes - seenTestScenes).forEach { excluded.add(it) }
+        seenTestScenes += testScenes
         defaultScene = File(project.defaultScene).absolutePath
         scenes = sceneFiles.map { it.absolutePath }
         excluded.retainAll(scenes.toSet())
     }
+
+    private fun testScenePaths(project: Project): Set<String> {
+        val dir = File(project.projectPath).absoluteFile.parentFile
+        return project.testScenes.map { ProjectSceneList.resolve(it, dir).absolutePath }.toSet()
+    }
+
+    fun isTestScene(scene: String): Boolean = File(scene).absolutePath in testScenes
 
     fun isDefaultScene(scene: String): Boolean = File(scene).absolutePath == defaultScene
 
