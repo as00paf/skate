@@ -82,6 +82,7 @@ import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
@@ -335,6 +336,12 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
     /** The game's achievements; a game host gives it an [AchievementSet]. Progress is kept in every save slot. */
     val achievements = AchievementService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** The game's quests; a game host gives it a [QuestSet]. State and progress are kept in every save slot. */
+    val quests = QuestService(
         publish = { eventSystem.publish(it) },
         warn = { logger.log(it, LogLevel.WARN) },
     ).also { addSaveParticipant(it) }
