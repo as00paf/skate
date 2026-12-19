@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.launcher
 
+import java.io.InputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -11,7 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ServerStop(val requested: AtomicBoolean = AtomicBoolean(false)) {
     private val done = CountDownLatch(1)
 
-    fun listen(input: java.io.InputStream = System.`in`) {
+    fun listen(input: InputStream = System.`in`) {
         Runtime.getRuntime().addShutdownHook(
             Thread {
                 requested.set(true)

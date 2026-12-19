@@ -8,6 +8,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `achievements` | `val achievements: ScriptAchievements` | The game's achievements: report, unlock, progress, isUnlocked, onUnlocked. |
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
 | `game` | `val game: ScriptGame` | The game's player settings, pause and quitting: masterVolume, language, setLanguage, paused, quit. |
@@ -39,6 +40,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `get` | `operator fun get(key: String): Any?` | Value for the key, or null. |
 | `containsKey` | `fun containsKey(key: String): Boolean` | True when the key exists. |
 | `put` | `fun put(key: String, value: Any?): Any?` | Stores a value under the key. |
+
+## `ScriptAchievements`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `isUnlocked` | `fun isUnlocked(id: String): Boolean` | True once the achievement is unlocked. |
+| `onUnlocked` | `fun onUnlocked(handler: (id: String) -> Unit): Unit` | Calls the handler with the id of each achievement unlocked, before a script update; removed with the script. |
+| `progress` | `fun progress(id: String): Int` | The achievement's progress, from 0 to its goal. |
+| `report` | `fun report(id: String, amount: Int): Unit` | Adds an amount (default 1) to an achievement's progress; reaching its goal unlocks it. Unknown ids are logged once. |
+| `unlock` | `fun unlock(id: String): Unit` | Unlocks the achievement at once; unlocking twice does nothing. |
 
 ## `ScriptAction`
 

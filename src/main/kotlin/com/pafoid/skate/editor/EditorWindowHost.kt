@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.operations.EditorUiHost
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.ui.handlers.PlayModeHandler
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.render.data.LightType
@@ -39,7 +40,7 @@ class EditorWindowHost(
 
     private fun light(name: String, type: LightType) = { events.publish(ViewportAction.CreateLight(name, type)) }
 
-    private fun onSelection(action: (com.pafoid.skate.engine.ecs.GameObject) -> Unit) = {
+    private fun onSelection(action: (GameObject) -> Unit) = {
         action(selected() ?: throw OpFailure("Nothing is selected"))
     }
 

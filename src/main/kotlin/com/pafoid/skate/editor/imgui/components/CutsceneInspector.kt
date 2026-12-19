@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.events.ComponentFieldAction
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.engine.animation.cutscene.Cutscene
@@ -37,9 +38,7 @@ fun CutsceneComponent.imgui(engine: Engine) {
         if (strings.tippedWith(ImGui.button("${strings.getString(key)}##add.${kind.name}"), "$key.tooltip")) {
             edited = CutsceneEdit.addKey(cutscene, kind, time.coerceAtMost(cutscene.duration))
         }
-        ImGui.sameLine()
     }
-    ImGui.newLine()
     if (strings.tippedWith(ImGui.button(strings.getString("$CUTSCENE.play") + "##play"), "$CUTSCENE.play.tooltip")) {
         play()
     }
@@ -60,11 +59,15 @@ private fun CutsceneComponent.headerFields(engine: Engine): Cutscene? {
     val strings = engine.stringManager
     var edited: Cutscene? = null
     val name = ImString(cutscene.name, 128)
-    if (ImGui.inputText("${strings.getString("$CUTSCENE.name")}##name", name)) edited = cutscene.copy(name = name.get())
+    MImGui.row(strings.getString("$CUTSCENE.name"), "name") {
+        if (ImGui.inputText("##name", name)) edited = cutscene.copy(name = name.get())
+    }
     Tooltips.showIfPresent(strings, "$CUTSCENE.name.tooltip")
     val duration = floatArrayOf(cutscene.duration)
-    if (ImGui.dragFloat("${strings.getString("$CUTSCENE.duration")}##duration", duration, 0.05f, 0f, MAX_SECONDS)) {
-        edited = cutscene.copy(duration = duration[0].coerceAtLeast(0f))
+    MImGui.row(strings.getString("$CUTSCENE.duration"), "duration") {
+        if (ImGui.dragFloat("##duration", duration, 0.05f, 0f, MAX_SECONDS)) {
+            edited = cutscene.copy(duration = duration[0].coerceAtLeast(0f))
+        }
     }
     Tooltips.showIfPresent(strings, "$CUTSCENE.duration.tooltip")
     return edited
@@ -82,6 +85,7 @@ private fun CutsceneComponent.keyRow(engine: Engine, track: Int, index: Int, key
     ImGui.sameLine()
     keyFields(engine, key)?.let { edited = CutsceneEdit.replaceKey(cutscene, track, index, it) }
     ImGui.sameLine()
+    if (ImGui.getContentRegionAvailX() < MImGui.buttonWidth("-")) ImGui.newLine()
     if (strings.tippedWith(ImGui.button("-##remove"), "$CUTSCENE.key.remove.tooltip")) {
         edited = CutsceneEdit.removeKey(cutscene, track, index)
     }
@@ -93,7 +97,7 @@ private class KeyWidgets(engine: Engine) {
 
     fun edit(id: String, value: String, width: Float): String? {
         val draft = ImString(value, 256)
-        ImGui.setNextItemWidth(width)
+        ImGui.setNextItemWidth(fit(width))
         val changed = ImGui.inputText("##$id", draft)
         Tooltips.showIfPresent(strings, "$CUTSCENE.key.$id.tooltip")
         ImGui.sameLine()
@@ -102,11 +106,16 @@ private class KeyWidgets(engine: Engine) {
 
     fun number(id: String, value: Float, speed: Float = 0.05f): Float? {
         val v = floatArrayOf(value)
-        ImGui.setNextItemWidth(60f)
+        ImGui.setNextItemWidth(fit(60f))
         val changed = ImGui.dragFloat("##$id", v, speed)
         Tooltips.showIfPresent(strings, "$CUTSCENE.key.$id.tooltip")
         ImGui.sameLine()
         return v[0].takeIf { changed }
+    }
+
+    private fun fit(width: Float): Float {
+        if (ImGui.getContentRegionAvailX() < width) ImGui.newLine()
+        return width.coerceAtMost(ImGui.getContentRegionAvailX())
     }
 }
 
