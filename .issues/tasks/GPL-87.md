@@ -1,6 +1,6 @@
 id: GPL-87
 title: Stats system (attributes, modifiers)
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: CB-3
