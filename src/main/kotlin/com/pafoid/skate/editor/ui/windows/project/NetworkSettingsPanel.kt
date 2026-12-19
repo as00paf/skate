@@ -24,8 +24,8 @@ import com.pafoid.skate.engine.net.withLagCompensationMs
 import com.pafoid.skate.engine.net.withMaxOwnerJump
 import com.pafoid.skate.engine.net.withMaxOwnerSpeed
 import com.pafoid.skate.engine.net.withMaxPlayers
-import com.pafoid.skate.engine.net.withNetActions
 import com.pafoid.skate.engine.net.withMaxPredictionMs
+import com.pafoid.skate.engine.net.withNetActions
 import com.pafoid.skate.engine.net.withPort
 import com.pafoid.skate.engine.net.withSnapshotRate
 import com.pafoid.skate.engine.net.withTickRate
@@ -217,6 +217,8 @@ enum class NetFloatRow(
     val get: (NetConfig) -> Float,
     val set: (NetConfig, Float) -> NetConfig,
 ) {
-    MAX_OWNER_SPEED("max_owner_speed", NET_MAX_OWNER_SPEED_RANGE, NetConfig::maxOwnerSpeed, NetConfig::withMaxOwnerSpeed),
+    MAX_OWNER_SPEED(
+        "max_owner_speed", NET_MAX_OWNER_SPEED_RANGE, NetConfig::maxOwnerSpeed, NetConfig::withMaxOwnerSpeed,
+    ),
     MAX_OWNER_JUMP("max_owner_jump", NET_MAX_OWNER_JUMP_RANGE, NetConfig::maxOwnerJump, NetConfig::withMaxOwnerJump),
 }
