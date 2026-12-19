@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.animation.cutscene
 
-import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -13,7 +12,7 @@ class CutscenePlayerTest {
         val log = mutableListOf<String>()
         var fov = 0f
         var x = 0f
-        override fun camera(position: Vector3f, rotation: Quaternionf, fov: Float) {
+        override fun camera(position: Vector3f, rotation: Vector3f, fov: Float) {
             this.fov = fov
             x = position.x
         }
@@ -23,7 +22,7 @@ class CutscenePlayerTest {
         override fun finished(cutscene: Cutscene, skipped: Boolean) { log += "done:$skipped" }
     }
 
-    private fun cam(t: Float, x: Float, fov: Float) = CutsceneKey.Camera(t, Vector3f(x, 0f, 0f), Quaternionf(), fov)
+    private fun cam(t: Float, x: Float, fov: Float) = CutsceneKey.Camera(t, x = x, fov = fov)
 
     private fun scene(skippable: Boolean = true) = Cutscene(
         "intro",

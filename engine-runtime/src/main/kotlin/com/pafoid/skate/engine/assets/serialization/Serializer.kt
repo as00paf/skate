@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.BoneAttachment
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.ecs.components.CutsceneComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
@@ -135,6 +136,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(FollowCameraComponent::class)
             subclass(FirstPersonCameraComponent::class)
             subclass(CameraCycleComponent::class)
+            subclass(CutsceneComponent::class)
             subclass(InventoryComponent::class)
             subclass(EquipmentComponent::class)
             subclass(BoneAttachment::class)

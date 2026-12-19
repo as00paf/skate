@@ -1,20 +1,27 @@
 package com.pafoid.skate.engine.animation.cutscene
 
-import org.joml.Quaternionf
+import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 
+@Serializable
 sealed interface CutsceneKey {
     val time: Float
     val skippable: Boolean
 
+    @Serializable
     data class Camera(
         override val time: Float,
-        val position: Vector3f,
-        val rotation: Quaternionf,
-        val fov: Float,
+        val x: Float = 0f,
+        val y: Float = 0f,
+        val z: Float = 0f,
+        val rx: Float = 0f,
+        val ry: Float = 0f,
+        val rz: Float = 0f,
+        val fov: Float = 45f,
         override val skippable: Boolean = true,
     ) : CutsceneKey
 
+    @Serializable
     data class Animation(
         override val time: Float,
         val objectId: String,
@@ -22,6 +29,7 @@ sealed interface CutsceneKey {
         override val skippable: Boolean = true,
     ) : CutsceneKey
 
+    @Serializable
     data class Audio(
         override val time: Float,
         val objectId: String,
@@ -30,6 +38,7 @@ sealed interface CutsceneKey {
         override val skippable: Boolean = true,
     ) : CutsceneKey
 
+    @Serializable
     data class Event(
         override val time: Float,
         val name: String,
@@ -38,10 +47,12 @@ sealed interface CutsceneKey {
     ) : CutsceneKey
 }
 
+@Serializable
 data class CutsceneTrack(val name: String, val keys: List<CutsceneKey>) {
-    val sortedKeys: List<CutsceneKey> = keys.sortedBy { it.time }
+    val sortedKeys: List<CutsceneKey> get() = keys.sortedBy { it.time }
 }
 
+@Serializable
 data class Cutscene(
     val name: String,
     val duration: Float,
@@ -50,7 +61,8 @@ data class Cutscene(
 )
 
 interface CutsceneSink {
-    fun camera(position: Vector3f, rotation: Quaternionf, fov: Float)
+    /** [rotation] is Euler degrees, like Transform.rotation. */
+    fun camera(position: Vector3f, rotation: Vector3f, fov: Float)
     fun playAnimation(objectId: String, clip: String)
     fun playAudio(objectId: String, clip: String, volume: Float)
     fun fireEvent(name: String, payload: String)

@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.animation.FrustumVisibility
+import com.pafoid.skate.engine.animation.cutscene.CutsceneActions
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
@@ -19,6 +20,7 @@ import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.CameraControlSystem
 import com.pafoid.skate.engine.ecs.systems.CameraCycleSystem
+import com.pafoid.skate.engine.ecs.systems.CutsceneSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CameraProbe
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
@@ -525,6 +527,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
+            CutsceneSystem(inputSystem.reader, eventSystem, { cameraManager.camera }) { camera, transform ->
+                eventSystem.publish(CameraAction.SetCamera(camera, transform))
+            },
             TakeControlSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
@@ -575,6 +580,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         actionMap?.let {
             UiActions.bindDefaults(it)
             CameraCycle.bindDefaults(it)
+            CutsceneActions.bindDefaults(it)
             TakeControl.bindDefaults(it)
         }
         val pauseMenu = createPauseMenu()

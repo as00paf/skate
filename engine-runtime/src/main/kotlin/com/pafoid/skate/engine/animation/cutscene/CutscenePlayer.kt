@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.animation.cutscene
 
-import org.joml.Quaternionf
 import org.joml.Vector3f
 
 class CutscenePlayer(private val sink: CutsceneSink) {
@@ -46,7 +45,7 @@ class CutscenePlayer(private val sink: CutsceneSink) {
         }
         if (cameraKeys.isNotEmpty()) {
             val last = cameraKeys.last()
-            sink.camera(last.position, last.rotation, last.fov)
+            emit(last)
         }
         finish(skipped = true)
         return true
@@ -69,20 +68,22 @@ class CutscenePlayer(private val sink: CutsceneSink) {
         if (cameraKeys.isEmpty()) return
         val after = cameraKeys.indexOfFirst { it.time > time }
         when {
-            after == 0 -> cameraKeys.first().let { sink.camera(it.position, it.rotation, it.fov) }
-            after < 0 -> cameraKeys.last().let { sink.camera(it.position, it.rotation, it.fov) }
+            after == 0 -> emit(cameraKeys.first())
+            after < 0 -> emit(cameraKeys.last())
             else -> {
                 val a = cameraKeys[after - 1]
                 val b = cameraKeys[after]
                 val t = (time - a.time) / (b.time - a.time)
                 sink.camera(
-                    Vector3f(a.position).lerp(b.position, t),
-                    Quaternionf(a.rotation).slerp(b.rotation, t),
+                    Vector3f(a.x, a.y, a.z).lerp(Vector3f(b.x, b.y, b.z), t),
+                    Vector3f(a.rx, a.ry, a.rz).lerp(Vector3f(b.rx, b.ry, b.rz), t),
                     a.fov + (b.fov - a.fov) * t,
                 )
             }
         }
     }
+
+    private fun emit(k: CutsceneKey.Camera) = sink.camera(Vector3f(k.x, k.y, k.z), Vector3f(k.rx, k.ry, k.rz), k.fov)
 
     private fun finish(skipped: Boolean) {
         val done = cutscene ?: return
