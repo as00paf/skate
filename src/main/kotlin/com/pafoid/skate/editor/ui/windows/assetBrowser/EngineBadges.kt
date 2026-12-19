@@ -5,8 +5,9 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
 object EngineBadges {
-    fun render(strings: StringManager, entry: BrowserEntry) {
+    fun render(strings: StringManager, entry: BrowserEntry, skipEngine: Boolean = false) {
         for (badge in entry.badges) {
+            if (skipEngine && badge == EngineBadge.ENGINE) continue
             val (r, g, b) = color(badge)
             ImGui.textColored(r, g, b, 1f, strings.getString(badge.labelKey))
             Tooltips.always(strings.getString(badge.tooltipKey))
