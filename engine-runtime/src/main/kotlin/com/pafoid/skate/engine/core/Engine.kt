@@ -82,6 +82,7 @@ import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.gameplay.stats.StatsSaves
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
@@ -337,6 +338,10 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         publish = { eventSystem.publish(it) },
         warn = { logger.log(it, LogLevel.WARN) },
     ).also { addSaveParticipant(it) }
+
+    /** Base values and timed modifiers of the active scene's `StatsComponent`s, kept in every save slot. */
+    val statsSaves = StatsSaves({ sceneManager.currentScene }) { logger.log(it, LogLevel.WARN) }
+        .also { addSaveParticipant(it) }
 
     /** The scripts' `ctx.saves.data`, kept in every save slot. */
     val scriptSaveData = ScriptSaveData { logger.log(it, LogLevel.WARN) }.also { addSaveParticipant(it) }
