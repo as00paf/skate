@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
@@ -51,8 +52,6 @@ import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.utils.toDegreesF
-import com.pafoid.skate.engine.utils.toRadiansF
-import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.Collections
@@ -90,7 +89,7 @@ class PhysicsSystem(
     private val activeJoints = IdentityHashMap<JointComponent, IPhysicsConstraint>()
     /** Static world anchors created for joints with no connected body; removed with their joint. */
     private val jointAnchors = IdentityHashMap<JointComponent, IRigidBodyHandle>()
-    private val ragdolls = query(RagdollComponent::class, topLevelOnly = true, includeDisabled = true)
+    private val ragdolls = query(RagdollComponent::class, includeDisabled = true, nesting = Nesting.OUTERMOST)
 
     private val characters = query(CharacterBody3D::class, topLevelOnly = false, includeDisabled = true)
     private val characterSync = CharacterSync { world }
@@ -101,7 +100,7 @@ class PhysicsSystem(
         characters.forEach { characterList += it }
         return characterList
     }
-    private val vehicles = query(VehicleComponent::class, RigidBody3D::class, topLevelOnly = true)
+    private val vehicles = query(VehicleComponent::class, RigidBody3D::class, nesting = Nesting.OUTERMOST)
     private var vehicleSolver = RaycastVehicleSolver(world)
 
     /** Chassis objects whose vehicle the backend simulates natively, for read-back and removal. */
@@ -623,15 +622,7 @@ class PhysicsSystem(
     private fun buildRagdoll(go: GameObject, ragdoll: RagdollComponent): Boolean {
         if (ragdoll.boneBodies.isEmpty()) {
             val skeletonComponent = go.getComponent<SkeletonComponent>() ?: return false
-            // Ragdolls are top-level, so the local TRS is the world matrix (worldMatrix may not be computed yet)
-            val rootMatrix = Matrix4f()
-            go.getComponent<Transform>()?.let { t ->
-                rootMatrix.translate(t.translation)
-                    .rotate(t.rotation.x.toRadiansF(), 1f, 0f, 0f)
-                    .rotate(t.rotation.y.toRadiansF(), 0f, 1f, 0f)
-                    .rotate(t.rotation.z.toRadiansF(), 0f, 0f, 1f)
-                    .scale(t.scale)
-            }
+            val rootMatrix = go.worldMatrix()
             // Laid out from the bind pose: the pose's globals are not computed until animation runs
             if (!RagdollBuilder.buildInto(world, skeletonComponent.pose.skeleton, ragdoll, ragdoll.totalMass, rootMatrix)) return false
         }
