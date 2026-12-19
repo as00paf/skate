@@ -18,6 +18,7 @@ import com.pafoid.skate.editor.imgui.PlayModeIndicator
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.MultiEdit
 import com.pafoid.skate.editor.imgui.components.imgui
+import com.pafoid.skate.editor.imgui.components.wrappedHint
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
@@ -123,7 +124,7 @@ class PropertiesWindow(
             }
             objectName(go)
             // No selection: the inspector shows the scene itself; say so.
-            if (go is Scene) MImGui.textDisabled("${Icons.INFO} ${stringManager.getString("empty.no_selection")}")
+            if (go is Scene) wrappedHint("${Icons.INFO} ${stringManager.getString("empty.no_selection")}")
             ImGui.spacing()
             ImGui.separator()
             ImGui.spacing()
