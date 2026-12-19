@@ -196,6 +196,7 @@ import org.joml.Vector4f
 import java.awt.image.BufferedImage
 import java.io.File
 import java.util.Locale
+import java.util.UUID
 import javax.imageio.ImageIO
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -2234,6 +2235,11 @@ object FeatureShowcase {
         }
 
         private fun destructionArea() {
+            // A runtime break draws its seed from the GUID: a random one cut the props differently in every project.
+            fun add(go: GameObject): GameObject {
+                go.guid = UUID.nameUUIDFromBytes("showcase:${go.name}".toByteArray()).toString().replace("-", "")
+                return this.add(go)
+            }
             val block = assets + DESTRUCTION_BLOCK_FILE
             fun shatter(integrity: Float, threshold: Float, surface: String, pieces: Int = 12) = DestructibleComponent(
                 mode = DestructionMode.SHATTER, fractureSource = FractureSource.RUNTIME, integrity = integrity,

@@ -78,6 +78,18 @@ class FeatureShowcaseDestructionTest {
     }
 
     @Test
+    fun Props_HaveTheSameGuidsInEveryProject_SoTheirRuntimeCutsAreTheSame() {
+        val again = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine))
+        val guids = { s: Scene ->
+            s.demoObjects()
+                .filter { it.name.startsWith("[Destruction]") && it.getComponent<DestructibleComponent>() != null }
+                .associate { it.name to it.guid }
+        }
+        assertEquals(guids(scene), guids(again))
+        assertTrue(guids(scene).isNotEmpty() && guids(scene).values.toSet().size == guids(scene).size)
+    }
+
+    @Test
     fun Crates_AreWeakMediumAndStrong_AndFallFromTheirDropHeight() {
         val crates = FeatureShowcase.DESTRUCTION_CRATE_STRENGTHS.map { obj(it.first) }
         val strengths = crates.map { it.destructible() }
