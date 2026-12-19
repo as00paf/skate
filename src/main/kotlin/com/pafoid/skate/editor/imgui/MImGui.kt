@@ -259,6 +259,18 @@ object MImGui {
         return clicked
     }
 
+    /** A checkbox whose label takes the row's full width, for long labels that a label column would cut. */
+    fun checkboxWide(label: String, value: Boolean, id: String = label, key: String? = null): Boolean {
+        ImGui.pushID(id)
+        UiProbe.row(key, label)
+        val clicked = ImGui.checkbox("$label##value", value)
+        UiProbe.rowControl()
+        if (UiProbe.active) UiProbe.rowValue((value != clicked).toString())
+        report(id)
+        ImGui.popID()
+        return clicked
+    }
+
     fun <T> field(label: String, id: String = label, control: () -> T): T {
         var result: T? = null
         row(label, id) { result = control() }
@@ -470,10 +482,21 @@ object MImGui {
         helpTooltip: String? = null,
         onReset: (() -> Unit)? = null,
         key: String? = null,
-        widget: () -> Unit
-    ) {
+        widget: () -> Unit,
+    ) = labelledRow(label, { helpTooltip?.let(Tooltips::always) }, onReset, key, widget)
+
+    /** [propertyRow] with a visible (?) marker after the label when [helpTooltip] is set. */
+    fun helpedRow(
+        label: String,
+        helpTooltip: String? = null,
+        onReset: (() -> Unit)? = null,
+        key: String? = null,
+        widget: () -> Unit,
+    ) = labelledRow(label, { helpTooltip?.let(::helpMarker) }, onReset, key, widget)
+
+    private fun labelledRow(label: String, labelExtra: () -> Unit, onReset: (() -> Unit)?, key: String?, widget: () -> Unit) {
         val resetLabel = "↺##reset_$label"
-        row(label, labelExtra = { if (helpTooltip != null) Tooltips.always(helpTooltip) }, key = key) {
+        row(label, labelExtra = labelExtra, key = key) {
             // A reset button gets its room first; the widget takes the rest instead of pushing it out.
             val trailing = onReset?.let { TrailingButtons.begin(resetLabel) }
             trailing?.let { ImGui.pushItemWidth(it.layout.fieldWidth) }
@@ -485,6 +508,12 @@ object MImGui {
                 if (ImGui.button(resetLabel)) onReset()
             }
         }
+    }
+
+    fun helpMarker(text: String) {
+        ImGui.sameLine()
+        textDisabled("(?)")
+        Tooltips.always(text)
     }
 
     /** A combo entry ([ImGui.selectable] between `beginCombo` and `endCombo`); scripts find it as `popup/<text>`. */
