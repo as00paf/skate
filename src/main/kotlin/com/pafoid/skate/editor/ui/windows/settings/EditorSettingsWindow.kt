@@ -61,7 +61,7 @@ class EditorSettingsWindow(
     private var tempShowOverlay = true
     private var tempShowFps = true
     private var tempShowFrameTime = true
-    private var tempOverlaySize = 0.225f
+    private var tempOverlaySize = EditorSettings().gamepadOverlaySize
     private var tempAutoSaveEnabled = true
     private var tempAutoSaveInterval = 5
     private var tempCompletionAuto = true
