@@ -1,6 +1,6 @@
 # GPL-88: Quest system
 
-Status: **proposed** 2026-12-19. Slice 88a is implemented alongside this note; the other slices wait for approval of the questions in section 5.
+Status: **approved** 2026-12-19: Q1 per save slot, Q2 one `.quests` asset per game, Q3 rewards as data read by game code through events, Q4 the lead files the other-domain slices. Slice 88a and the core of 88c (`QuestJournal`) are done.
 
 ## 1. Goal
 
