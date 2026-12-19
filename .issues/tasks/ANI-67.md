@@ -1,8 +1,8 @@
 id: ANI-67
 title: ECS-65b: AnimationSystem, CharacterAnimationSystem, FootIkSystem, IkSetupSystem, SkateLandingLook act on nested objects
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-animation
 deps: ECS-66
 note: 
 created: 2026-12-18
