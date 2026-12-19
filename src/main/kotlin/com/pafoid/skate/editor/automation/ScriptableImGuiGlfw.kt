@@ -53,6 +53,10 @@ class ImGuiUiInput(
 
     override fun text(text: String) = ImGui.getIO().addInputCharactersUTF8(text)
 
+    override fun watchKeys() = UiKeyTrace.reset()
+
+    override fun keysConsumed(): Boolean = UiKeyTrace.consumed || ImGui.getIO().wantCaptureKeyboard
+
     // A window's ImGui ID is the hash of its `###` part alone, so the key finds it whatever its translated title.
     override fun focusWindow(key: String) = ImGui.setWindowFocus("###$key")
 

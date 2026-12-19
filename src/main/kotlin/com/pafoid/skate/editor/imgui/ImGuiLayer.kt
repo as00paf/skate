@@ -267,7 +267,6 @@ class ImGuiLayer(
         // A theme switch (settings window or saved setting) applies between frames.
         ImGuiStyleManager.sync(settingsManager.editorSettings.theme)
         imGuiGlfw.newFrame()
-        stepScript()
         imGuiGl3.newFrame()
         newFrame()
     }
@@ -284,8 +283,11 @@ class ImGuiLayer(
         }
     }
 
-    /** One frame of the running script, with the items of the frame just drawn; before ImGui's new frame. */
-    private fun stepScript() {
+    /**
+     * One frame of the running script, with the items of the frame just drawn. Runs before the editor's shortcuts read
+     * the keys (the engine clears a key's press at the frame's end) and before ImGui's new frame.
+     */
+    fun stepScript() {
         val runner = script ?: return
         UiProbe.endFrame()
         runner.frame(getIO().deltaTime)
