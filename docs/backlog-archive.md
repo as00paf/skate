@@ -1361,6 +1361,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (SCR-51) JoltRigidBodyHandle.setContinuousCollision(0f, 0f) sets EMotionQuality.Discrete instead of always LinearCast, so scripts can turn CCD off on a live Jolt body.
   - Done when: a Jolt test turns CCD on then off and reads Discrete.
   - Deps: SCR-51
+- [x] **PHY-78** `P2` ECS-65d: RagdollSystem and PhysicsSystem ragdoll/vehicle queries act on nested objects
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (PHY rows): OUTERMOST nesting, world pose for bone bodies, nested body write-back rule.
+  - Done when: nested-one-group-deep tests for ragdoll and vehicle.
+  - Deps: ECS-66
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1604,6 +1608,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-66** `P3` Confirm IK presets cover feet-on-ground, look-at and hands for any humanoid
   - Do: (EDT-195h needs) check IkPreset covers feet on ground, look at target and hands on object on any humanoid rig; fix gaps.
   - Done when: a test applies each preset to two different humanoid rigs.
+- [x] **ANI-67** `P2` ECS-65b: AnimationSystem, CharacterAnimationSystem, FootIkSystem, IkSetupSystem, SkateLandingLook act on nested objects
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (ANI rows): OUTERMOST nesting, world pose via the accessors, mount via the indexed findMountObject.
+  - Done when: each system has a test that it acts on the same object nested one group deep and moved.
+  - Deps: ECS-66
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1715,6 +1723,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AUD-30** `P2` Master volume kept between runs (game.settings.json), like the language
   - Do: (SCR-40 NEEDS AUD) store the master volume in GameSettings / game.settings.json and apply it at startup, so ctx.game.masterVolume and the pause menu slider are remembered between runs like the language already is.
   - Done when: a test sets the volume, restarts the game settings load, and the AudioSystem master volume is restored; the pause menu slider shows it.
+- [x] **AUD-31** `P2` ECS-65e: AudioSystem scans emitters, reverb zones, water ambience and listener through a cached ALL query
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (AUD row): cached ComponentQuery with ALL nesting and world positions; listener is the first enabled in pre-order.
+  - Done when: emitters and listener nested one group deep work; test.
+  - Deps: ECS-66
 
 ## Input — `INP` (`skate-input`)
 
@@ -2204,6 +2216,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: review on agents/scripting at e727cec21 (do not merge): MountRiderComponent.requested hook, SkateCharacter.readIntent taking it, MountSystem.scriptedRequest for non-skater riders.
   - Done when: review in the status line; fixes reported to the lead.
   - Deps: SCR-44
+- [x] **GPL-101** `P2` ECS-65c: character, locomotion, traversal, swim, respawn, skate, surface, trail and mount systems act on nested objects
+  - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (GPL rows): OUTERMOST nesting, velocity/pose through the world accessors, respawn point in world space, findMountObject indexed.
+  - Done when: each system has a test that it acts on the same object nested one group deep and moved.
+  - Deps: ECS-66
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3556,6 +3572,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-247** `P2` Console: error counts visible (per tab, coloured, on the hidden dock tab and status bar)
   - Do: (UX audit batch 2, agents/ux-reviewer until merged) docs/audit/ux/console.md candidate 1 (C1).
   - Done when: a shot with an editor error shows 'Editor (1)' and a red count on the hidden Console tab; tests for per-tab counts.
+- [x] **EDT-235** `P2` Hierarchy rows show type and state (icons, dimmed hidden, tooltips with shortcuts)
+  - Do: (UX audit, agents/ux-reviewer until merged) docs/audit/ux/hierarchy.md candidate 1.
+  - Done when: a Feature Showcase hierarchy shot shows different icons for light, camera, mesh and a dimmed hidden row; EN and FR.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4403,6 +4422,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-72** `P1` tools:cli compileTestKotlin restored from build cache with stale classes on the build host
   - Do: (60b-49 integrator, skate-tooling jobs 20261217-172319-tooling-542e and 20261217-173936-tooling-9216) 16 tools:cli tests fail with NoSuchMethodError on ScriptServices.<init> on the build host even after a clean; CI is fine. Find why the cache key misses the changed dependency (likely the composite/includeBuild classpath or a non-relocatable input) and fix it, coordinating with skate-tooling for builder.py.
   - Done when: changing ScriptServices' constructor and rebuilding tools:cli tests on the build host recompiles them (test or scripted repro).
+- [x] **QA-73** `P2` Showcase Destruction scenario is flaky in CI (crate positions outside bounds on unchanged code)
+  - Do: Scenarios/areas/destruction.scenario.json failed on master 63a77c16e (a backlog-only commit after a green run) and on integration/60b-54 with the crates at x=23.507 vs max 23.3. Find the nondeterminism (physics step timing, crate settle time) and make the scenario deterministic or its bounds honest.
+  - Done when: the scenario passes 20 runs in a row in CI-like conditions.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
