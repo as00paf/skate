@@ -166,6 +166,13 @@ object GizmoMath {
         return best
     }
 
+    /** True when the ray passes within [radius] of [center]: the centre (free move) handle. */
+    fun pickCentre(rayOrigin: Vector3f, rayDir: Vector3f, center: Vector3f, radius: Float): Boolean {
+        val t = Vector3f(center).sub(rayOrigin).dot(rayDir)
+        if (t < 0f) return false
+        return Vector3f(rayDir).mul(t).add(rayOrigin).distance(center) <= radius
+    }
+
     const val PLANE_MIN = 0.2f
     const val PLANE_MAX = 0.5f
 

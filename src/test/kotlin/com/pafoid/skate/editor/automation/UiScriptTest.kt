@@ -10,6 +10,15 @@ class UiScriptTest {
     private fun error(text: String): String = assertThrows<UiScriptException> { UiScript.parse(text) }.message!!
 
     @Test
+    fun UiScript_LogStepParsesTextAndErrorFlag() {
+        val s = UiScript.parse(
+            "{\"op\":\"log\",\"text\":\"boom\",\"error\":true}\n{\"op\":\"log\",\"text\":\"hi\"}",
+        ).steps
+        assertEquals(UiStep.Log("boom", true, 1), s[0])
+        assertEquals(false, (s[1] as UiStep.Log).error)
+    }
+
+    @Test
     fun Parse_EveryOp_WithDefaults() {
         val script = UiScript.parse(
             """
@@ -70,5 +79,20 @@ class UiScriptTest {
         assertEquals(GLFW.GLFW_KEY_ESCAPE, UiKeys.parse("escape").key)
         assertThrows<IllegalArgumentException> { UiKeys.parse("f13") }
         assertThrows<IllegalArgumentException> { UiKeys.parse("ctrl+") }
+    }
+
+    @Test
+    fun Parse_ClickPointModsAndTab() {
+        val steps = UiScript.parse(
+            """
+            {"op":"click","path":"window.a/viewport.image","x":0.25,"y":0.75,"mods":"ctrl+shift"}
+            {"op":"tab","window":"window.console"}
+            """.trimIndent(),
+        ).steps
+        val click = steps[0] as UiStep.Click
+        assertEquals(UiStep.Point(0.25f, 0.75f), click.at)
+        assertEquals(listOf(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_LEFT_SHIFT), click.mods.keys)
+        assertEquals("window.console", (steps[1] as UiStep.Tab).window)
+        assertTrue(error("{\"op\":\"click\",\"path\":\"a\",\"x\":2}").contains("fraction"))
     }
 }

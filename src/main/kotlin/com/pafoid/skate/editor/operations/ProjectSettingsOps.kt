@@ -20,6 +20,7 @@ import com.pafoid.skate.editor.commands.project.SetProjectGraphicsQualityCommand
 import com.pafoid.skate.editor.commands.project.SetProjectIconCommand
 import com.pafoid.skate.editor.commands.project.SetProjectLanguagesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectLodCommand
+import com.pafoid.skate.editor.commands.project.SetProjectMetadataCommand
 import com.pafoid.skate.editor.commands.project.SetProjectMsaaSamplesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectPhysicsBackendCommand
 import com.pafoid.skate.editor.commands.project.SetProjectScenesCommand
@@ -155,6 +156,30 @@ object ProjectSettingsOps {
             val project = session.project
             val splash = ProjectImages.inProject(project.getProjectDirectory(), args.path)
             return session.edit(SetProjectSplashCommand(project, splash, args.seconds).takeUnless { it.isNoOp })
+        }
+    }
+
+    data class Metadata(val name: String?, val version: String?, val description: String?)
+
+    val setMetadata = object : Operation<Metadata>(
+        "project.setMetadata", "Name, version and description of the project", OpKind.EDIT,
+        listOf(
+            OpParam("name", OpParamType.STRING, required = false, doc = "Project name (not blank)"),
+            OpParam("version", OpParamType.STRING, required = false, doc = "Project version"),
+            OpParam("description", OpParamType.STRING, required = false, doc = "Project description"),
+        ),
+    ) {
+        override fun parse(args: OpArgs) = Metadata(args.optString("name"), args.optString("version"), args.optString("description"))
+        override fun run(session: EditorSession, args: Metadata): OpResult {
+            val project = session.project
+            if (args.name != null && args.name.isBlank()) throw OpFailure("'name' must not be blank")
+            val command = SetProjectMetadataCommand(
+                project,
+                args.name ?: project.name,
+                args.version ?: project.version,
+                args.description ?: project.description,
+            )
+            return session.edit(command.takeUnless { it.isNoOp })
         }
     }
 
@@ -528,7 +553,8 @@ object ProjectSettingsOps {
     private val MSAA_CHOICES = listOf(0, 1, 2, 4, 8)
 
     val all: List<Operation<*>> = listOf(
-        setGraphicsBackend, setIcon, setSplash, setTargetFps, setPhysicsBackend, setRandomSeed, setDefaultScene,
+        setGraphicsBackend, setIcon, setSplash, setMetadata, setTargetFps, setPhysicsBackend, setRandomSeed,
+        setDefaultScene,
         addScene,
         setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setOnlineSettings,
         setAndroidSettings, setDisplayAspect, setDisplay, setPauseMenuEntryShown, setPauseMenuOptionShown,

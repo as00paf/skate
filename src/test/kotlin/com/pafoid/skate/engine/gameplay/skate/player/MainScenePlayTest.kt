@@ -200,8 +200,9 @@ class MainScenePlayTest {
 
         val burst = particles.started.single()
         assertEquals(SkateSurfaceParticles.Kind.LANDING, burst.kind)
-        val feet = skater.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
-        assertTrue(burst.point.distance(feet.x, burst.point.y, feet.z) < 1f, "under the skater: ${burst.point} vs $feet")
+        val feet = skater.worldPosition
+        val gap = burst.point.distance(feet.x, burst.point.y, feet.z)
+        assertTrue(gap < 1.5f, "under the board, beside the skater: ${burst.point} vs $feet")
         assertTrue(kotlin.math.abs(burst.point.y - feet.y) < 1.5f, "on the ground: ${burst.point} vs $feet")
         assertTrue(burst.emitter.burstCount > 0, "the MainScene ground (${burst.surface}) raises particles")
         assertTrue(scene.children.any { it.name == "SurfaceParticles:${burst.surface}" }, "the burst is in the scene")

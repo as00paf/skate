@@ -1,6 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
 import com.pafoid.skate.editor.Editor
+import com.pafoid.skate.editor.commands.project.ProjectSceneList
+import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.gizmos.GizmoTool
 import com.pafoid.skate.editor.gizmos.UiRectGizmo
 import com.pafoid.skate.editor.gizmos.WheelGizmo
@@ -22,6 +24,7 @@ import com.pafoid.skate.editor.ui.windows.viewport.ViewportToolbar
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportToolbarState
 import com.pafoid.skate.editor.ui.windows.viewport.WorldLabel
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.input.ViewRect
 import imgui.ImGui
 import imgui.ImVec2
@@ -108,7 +111,7 @@ class GameViewWindow(
             return
         }
 
-        scenesTabBar.render(sceneManager)
+        scenesTabBar.render(sceneManager, ::isTestScene)
 
         val windowSize = getLargestSizeForViewport()
         val windowPos = ImVec2(0f, 25f)
@@ -187,6 +190,11 @@ class GameViewWindow(
             else EmptyState.noProject(stringManager, engine.eventSystem)
         }
         ImGui.endChild()
+    }
+
+    private fun isTestScene(scene: Scene): Boolean {
+        val project = editor.editorSession.projects.currentProject ?: return false
+        return TestScenes.isTest(project, ProjectSceneList.sceneFile(project, scene.name))
     }
 
     private fun projectAspect(): Float = editor.editorSession.projects.currentProject?.display?.lockedAspect ?: 0f

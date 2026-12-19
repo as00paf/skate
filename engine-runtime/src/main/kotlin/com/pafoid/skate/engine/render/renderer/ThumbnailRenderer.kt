@@ -45,7 +45,10 @@ class ThumbnailRenderer(
         fbo.initialize()
     }
 
-    fun renderThumbnail(model: `3dModel`): RhiTexture {
+    fun renderThumbnail(model: `3dModel`): RhiTexture = textureFromPixels(renderPixels(model))
+
+    /** RGBA8 rows bottom-up, [SIZE]×[SIZE]: the framebuffer as read back. */
+    fun renderPixels(model: `3dModel`): ByteBuffer {
         // Called from the editor UI, possibly after ImGui drew: start from a clean slate like a frame does.
         val device = RhiContext.require()
         device.beginFrame()
@@ -85,16 +88,20 @@ class ThumbnailRenderer(
         )
         cmd.endPass()
 
-        return createTextureFromFbo(device, fbo)
+        return readFbo(device, fbo)
     }
 
     /** Synchronous readback. */
-    private fun createTextureFromFbo(device: RhiDevice, fbo: FrameBuffer): RhiTexture {
-        // Bottom-up rows, as the texture expects
+    private fun readFbo(device: RhiDevice, fbo: FrameBuffer): ByteBuffer {
         val pixelBuffer = ByteBuffer.allocateDirect(THUMBNAIL_SIZE * THUMBNAIL_SIZE * 4)
         device.readPixels(fbo.target, 0, IntRect(0, 0, THUMBNAIL_SIZE, THUMBNAIL_SIZE), PixelFormat.RGBA8, pixelBuffer)
         pixelBuffer.rewind()
+        return pixelBuffer
+    }
 
+    /** Bottom-up rows, as [renderPixels] returns them. */
+    private fun textureFromPixels(pixelBuffer: ByteBuffer): RhiTexture {
+        val device = RhiContext.require()
         val texture = device.createTexture(TextureDesc(
             TextureType.TEXTURE_2D, PixelFormat.RGBA8, THUMBNAIL_SIZE, THUMBNAIL_SIZE,
             sampler = SamplerDesc(minFilter = Filter.LINEAR, magFilter = Filter.LINEAR, wrap = Wrap.CLAMP_TO_EDGE),
@@ -149,6 +156,10 @@ class ThumbnailRenderer(
         val cameraPos = Vector3f(center).add(Vector3f(distance * 0.5f, distance * 0.5f, distance * 0.5f))
 
         return Pair(cameraPos, center)
+    }
+
+    companion object {
+        const val SIZE = THUMBNAIL_SIZE
     }
 
     /** Thumbnail textures are owned and deleted by ThumbnailCache. */

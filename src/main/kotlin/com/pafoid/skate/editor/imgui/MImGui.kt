@@ -170,6 +170,7 @@ object MImGui {
                 set(i, v[0])
                 changed = true
             }
+            NumberFieldFeedback.afterField()
             if (UiProbe.active) UiProbe.item(AXES[i], value = uiNumber(v[0]), inRow = true)
             report("axis_${AXES[i]}")
         }
@@ -259,6 +260,18 @@ object MImGui {
         return clicked
     }
 
+    /** A checkbox whose label takes the row's full width, for long labels that a label column would cut. */
+    fun checkboxWide(label: String, value: Boolean, id: String = label, key: String? = null): Boolean {
+        ImGui.pushID(id)
+        UiProbe.row(key, label)
+        val clicked = ImGui.checkbox("$label##value", value)
+        UiProbe.rowControl()
+        if (UiProbe.active) UiProbe.rowValue((value != clicked).toString())
+        report(id)
+        ImGui.popID()
+        return clicked
+    }
+
     fun <T> field(label: String, id: String = label, control: () -> T): T {
         var result: T? = null
         row(label, id) { result = control() }
@@ -276,8 +289,14 @@ object MImGui {
     }
 
     fun dragFloatRanged(id: String, values: FloatArray, defaultSpeed: Float, range: FieldRange): Boolean {
-        if (!range.bounded) return ImGui.dragFloat(id, values, range.floatSpeed(defaultSpeed))
-        return ImGui.dragFloat(id, values, range.floatSpeed(defaultSpeed), range.clamp(-Float.MAX_VALUE), range.clamp(Float.MAX_VALUE))
+        val changed = if (!range.bounded) {
+            ImGui.dragFloat(id, values, range.floatSpeed(defaultSpeed))
+        } else {
+            val speed = range.floatSpeed(defaultSpeed)
+            ImGui.dragFloat(id, values, speed, range.clamp(-Float.MAX_VALUE), range.clamp(Float.MAX_VALUE))
+        }
+        NumberFieldFeedback.afterField()
+        return changed
     }
 
     fun dragIntRanged(id: String, values: IntArray, defaultSpeed: Float, range: FieldRange): Boolean {
@@ -470,10 +489,21 @@ object MImGui {
         helpTooltip: String? = null,
         onReset: (() -> Unit)? = null,
         key: String? = null,
-        widget: () -> Unit
-    ) {
+        widget: () -> Unit,
+    ) = labelledRow(label, { helpTooltip?.let(Tooltips::always) }, onReset, key, widget)
+
+    /** [propertyRow] with a visible (?) marker after the label when [helpTooltip] is set. */
+    fun helpedRow(
+        label: String,
+        helpTooltip: String? = null,
+        onReset: (() -> Unit)? = null,
+        key: String? = null,
+        widget: () -> Unit,
+    ) = labelledRow(label, { helpTooltip?.let(::helpMarker) }, onReset, key, widget)
+
+    private fun labelledRow(label: String, labelExtra: () -> Unit, onReset: (() -> Unit)?, key: String?, widget: () -> Unit) {
         val resetLabel = "↺##reset_$label"
-        row(label, labelExtra = { if (helpTooltip != null) Tooltips.always(helpTooltip) }, key = key) {
+        row(label, labelExtra = labelExtra, key = key) {
             // A reset button gets its room first; the widget takes the rest instead of pushing it out.
             val trailing = onReset?.let { TrailingButtons.begin(resetLabel) }
             trailing?.let { ImGui.pushItemWidth(it.layout.fieldWidth) }
@@ -485,6 +515,12 @@ object MImGui {
                 if (ImGui.button(resetLabel)) onReset()
             }
         }
+    }
+
+    fun helpMarker(text: String) {
+        ImGui.sameLine()
+        textDisabled("(?)")
+        Tooltips.always(text)
     }
 
     /** A combo entry ([ImGui.selectable] between `beginCombo` and `endCombo`); scripts find it as `popup/<text>`. */

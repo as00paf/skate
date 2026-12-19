@@ -15,6 +15,7 @@ import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.systems.EditorResources
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
@@ -239,8 +240,11 @@ class ImGuiLayer(
 
             val size = UiConstants.TOOLBAR_BUTTON_HEIGHT
             val margin = UiConstants.TOOLBAR_BUTTON_SPACING
-            ImGui.setCursorPos(ImGui.getWindowContentRegionMaxX() - size - margin, ImGui.getWindowContentRegionMinY() + margin)
-            FullScreenButton.render(stringManager, eventSystem, on = true, size)
+            UiProbe.scope("window.game_viewport") {
+                UiProbe.item(ViewportRenderer.IMAGE_KEY)
+                ImGui.setCursorPos(ImGui.getWindowContentRegionMaxX() - size - margin, ImGui.getWindowContentRegionMinY() + margin)
+                FullScreenButton.render(stringManager, eventSystem, on = true, size)
+            }
 
             end()
         } else {
@@ -263,7 +267,6 @@ class ImGuiLayer(
         // A theme switch (settings window or saved setting) applies between frames.
         ImGuiStyleManager.sync(settingsManager.editorSettings.theme)
         imGuiGlfw.newFrame()
-        stepScript()
         imGuiGl3.newFrame()
         newFrame()
     }
@@ -280,8 +283,11 @@ class ImGuiLayer(
         }
     }
 
-    /** One frame of the running script, with the items of the frame just drawn; before ImGui's new frame. */
-    private fun stepScript() {
+    /**
+     * One frame of the running script, with the items of the frame just drawn. Runs before the editor's shortcuts read
+     * the keys (the engine clears a key's press at the frame's end) and before ImGui's new frame.
+     */
+    fun stepScript() {
         val runner = script ?: return
         UiProbe.endFrame()
         runner.frame(getIO().deltaTime)

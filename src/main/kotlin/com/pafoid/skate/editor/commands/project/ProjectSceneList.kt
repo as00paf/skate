@@ -10,14 +10,15 @@ import java.io.File
  */
 object ProjectSceneList {
     /** The list and default scene of a project at one moment, to restore on undo. */
-    data class State(val scenes: List<String>, val defaultScene: String) {
+    data class State(val scenes: List<String>, val defaultScene: String, val testScenes: List<String> = emptyList()) {
         fun restore(project: Project) {
             project.scenesPath = scenes
             project.defaultScene = defaultScene
+            project.testScenes = testScenes
         }
 
         companion object {
-            fun of(project: Project) = State(project.scenesPath, project.defaultScene)
+            fun of(project: Project) = State(project.scenesPath, project.defaultScene, project.testScenes)
         }
     }
 
@@ -52,7 +53,10 @@ object ProjectSceneList {
         val index = indexOf(project, from)
         if (index < 0) return add(project, to)
         val path = to.absoluteFile.normalize().path
+        val wasTest = TestScenes.isTest(project, from)
         project.scenesPath = project.scenesPath.toMutableList().apply { set(index, path) }.distinct()
+        TestScenes.setTest(project, from, false)
+        if (wasTest) TestScenes.setTest(project, to, true)
         if (isDefault(project, from)) project.defaultScene = path
     }
 
@@ -61,6 +65,7 @@ object ProjectSceneList {
         val index = indexOf(project, file)
         if (index < 0) return
         project.scenesPath = project.scenesPath.toMutableList().apply { removeAt(index) }
+        TestScenes.setTest(project, file, false)
         if (isDefault(project, file)) project.defaultScene = project.scenesPath.firstOrNull().orEmpty()
     }
 

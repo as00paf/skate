@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.automation.UiKeyTrace
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.data.EditorInputState
@@ -53,7 +54,7 @@ class EditorInputHandler(
         if (!combo.isBound) return false
         if (combo.ctrl != inputProvider.isControlKeyDown() || combo.shift != shiftDown() || combo.alt != altDown()) return false
         if (EditorFocus.isClaimed(combo)) return false
-        return inputProvider.keyBeginPress(combo.key)
+        return inputProvider.keyBeginPress(combo.key).also { if (it) UiKeyTrace.shortcutFired() }
     }
 
     /** Shortcuts that also work while the game runs (Play/Stop). Called every frame. */

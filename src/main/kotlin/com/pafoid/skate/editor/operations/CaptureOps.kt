@@ -456,5 +456,5 @@ object CaptureOps {
 
     const val CAPTURES_DIR = "Captures"
 
-    private fun safeName(name: String) = name.replace(Regex("""[^A-Za-z0-9._-]"""), "_").ifEmpty { "scene" }
+    internal fun safeName(name: String) = name.replace(Regex("""[^A-Za-z0-9._-]"""), "_").ifEmpty { "scene" }
 }

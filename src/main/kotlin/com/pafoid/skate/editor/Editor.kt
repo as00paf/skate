@@ -41,6 +41,7 @@ import com.pafoid.skate.editor.vcs.VcsSession
 import com.pafoid.skate.editor.vcs.auth.CredentialStores
 import com.pafoid.skate.editor.vcs.auth.GitCredentials
 import com.pafoid.skate.engine.assets.Assets.Strings.GAME_STRINGS
+import com.pafoid.skate.engine.assets.defaults.EngineRoot
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.Window
@@ -49,6 +50,7 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.input.PointerSource
 import com.pafoid.skate.engine.render.renderer.passes.SelectionOutline
+import java.io.File
 
 class Editor(
     private val engine: Engine,
@@ -195,7 +197,7 @@ class Editor(
             }
             engine.stringManager.loadStrings(EditorResources.path("strings")) // jar or src/main/resources (AST-26 NQ1)
             // Runtime UI in the viewport (HUD, showcase, pause menu) has its own strings and locale.
-            engine.gameStrings.addStrings(GAME_STRINGS)
+            engine.gameStrings.addStrings(File(EngineRoot.dir, GAME_STRINGS).path)
             engine.stringManager.setLocale(settingsManager.editorSettings.language)
         }
 
@@ -203,6 +205,7 @@ class Editor(
     }
 
     fun update(dt: Float) {
+        imGuiLayer.stepScript()
         editorInputHandler.updateAlways()
         // The foliage system reads the open scene's density masks and placement caches beside its file.
         foliageScenes.sync()
