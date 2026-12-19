@@ -3616,6 +3616,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (UX audit project-settings U2-U5, U7) wrap the Graphics description, Graphics backend as a normal property row, one help affordance on every row with a .desc, the standard search widget above the categories, full-width labels in Pause menu options.
   - Done when: shots of Game, Physics and Graphics show no truncated text, all rows label-left, the same help marker on each described row.
   - Deps: TLG-142
+- [x] **EDT-213** `P3` EDT-195d: gamepad overlay smaller by default
+  - Do: EDT-195.md 195d per the human (2026-12-17): keep the overlay on by default; reduce its default size (size stays configurable).
+  - Done when: the new default size is tested and visible in a capture.
+- [x] **EDT-229** `P2` Project Settings opens on Game; Metadata editable; 'Physics rate'
+  - Do: (UX audit project-settings U6, U8) default category Game; Name, Version, Description editable through Commands (or a hint to where they are set); 'Physics FPS' renamed 'Physics rate' (EN, FR).
+  - Done when: opening the window shows Game; editing the name is undoable; the Physics row reads 'Physics rate'.
+  - Deps: TLG-142
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
