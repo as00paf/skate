@@ -69,6 +69,7 @@ import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
+import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
@@ -139,6 +140,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(EquipmentComponent::class)
             subclass(BoneAttachment::class)
             subclass(HealthComponent::class)
+            subclass(StatsComponent::class)
             subclass(InteractableComponent::class)
             subclass(PickupComponent::class)
 

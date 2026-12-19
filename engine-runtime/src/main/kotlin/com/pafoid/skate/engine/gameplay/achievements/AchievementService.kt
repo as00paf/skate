@@ -9,6 +9,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.IOException
 
 data class AchievementProgressed(val id: String, val value: Int, val goal: Int) :
     GameplayEvent("achievement.progressed")
@@ -122,7 +123,7 @@ class AchievementService(
                 }
                 repeat(input.readInt()) { stats[input.readUTF()] = input.readInt() }
             }
-        } catch (e: java.io.IOException) {
+        } catch (e: IOException) {
             reset()
             warn("The save's achievements are unreadable and were not loaded: ${e.message}")
         }
