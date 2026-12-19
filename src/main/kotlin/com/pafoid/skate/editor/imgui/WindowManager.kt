@@ -30,11 +30,12 @@ class WindowManager(
         eventSystem.subscribe<WindowAction.HideAll> { windowRegistry.hideAllWindows() }
     }
 
-    fun dockWindows(mainBodyId: ImInt, leftId: Int, rightId: Int, bottomId: Int) {
+    fun dockWindows(mainBodyId: ImInt, leftId: Int, rightId: Int, rightLowerId: Int, bottomId: Int) {
         windowRegistry.windows.forEach { window ->
             val dockId = when (DefaultDockLayout.zoneOf(window.name)) {
                 DefaultDockLayout.Zone.LEFT -> leftId
                 DefaultDockLayout.Zone.RIGHT -> rightId
+                DefaultDockLayout.Zone.RIGHT_LOWER -> rightLowerId
                 DefaultDockLayout.Zone.BOTTOM -> bottomId
                 DefaultDockLayout.Zone.CENTER -> mainBodyId.get()
                 null -> return@forEach
