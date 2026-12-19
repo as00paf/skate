@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.engine.assets.Assets
+import imgui.ImFontAtlas
 import imgui.ImFontConfig
 import imgui.ImGuiIO
 import imgui.ImGuiStyle
@@ -23,6 +25,7 @@ fun ImGuiIO.loadFonts(fontsFile:String) {
 
     val iconRanges = shortArrayOf(0xe000.toShort(), 0xf8ff.toShort(), 0)
     fontAtlas.addFontFromFileTTF(fontsFile, ICON_FONT_SIZE, fontConfig, iconRanges)
+    mergeTextGlyphs(fontAtlas, fontConfig)
 
     fontAtlas.build()
     fontConfig.destroy()
@@ -40,9 +43,17 @@ fun ImGuiIO.loadFonts(fontsByteArray: ByteArray) {
 
     val iconRanges = shortArrayOf(0xe000.toShort(), 0xf8ff.toShort(), 0)
     fontAtlas.addFontFromMemoryTTF(fontsByteArray, ICON_FONT_SIZE, fontConfig, iconRanges)
+    mergeTextGlyphs(fontAtlas, fontConfig)
 
     fontAtlas.build()
     fontConfig.destroy()
+}
+
+/** ImGui's default font has no U+2026 and draws `?` for it; truncated paths and "Open…" labels use it. */
+private fun mergeTextGlyphs(fontAtlas: ImFontAtlas, fontConfig: ImFontConfig) {
+    val bytes = ImFontConfig::class.java.getResourceAsStream(Assets.Fonts.TEXT_GLYPHS_FILE)?.readAllBytes() ?: return
+    fontConfig.glyphMinAdvanceX = 0f
+    fontAtlas.addFontFromMemoryTTF(bytes, BASE_FONT_SIZE, fontConfig, shortArrayOf(0x2026, 0x2026, 0))
 }
 
 fun ImGuiStyle.setColor(imGuiColor: Int, color: Vector4f) {
