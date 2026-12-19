@@ -58,7 +58,8 @@ private fun RenderComponent.modelPicker(engine: Engine) {
     ImGui.pushID("model_${System.identityHashCode(this)}")
     ImGui.pushTextWrapPos(0f)
     ImGui.textUnformatted(strings.getString("component.RenderComponent.model"))
-    ImGui.textDisabled(current ?: strings.getString("inspector.asset_ref.none"))
+    ImGui.textDisabled(current?.let { File(it).name } ?: strings.getString("inspector.asset_ref.none"))
+    current?.let { Tooltips.always(it) }
     ImGui.popTextWrapPos()
     Tooltips.showIfPresent(strings, "component.RenderComponent.model.tooltip")
     AssetRefPicker.dropTarget(kind, ::pick)
@@ -134,7 +135,24 @@ private fun RenderComponent.materialInspector(engine: Engine) {
         return
     }
 
-    materialAssetRow(engine)
+    materialAssetButtons(engine, ::s, ::publish)
+
+    materialFields(mat, engine, gameObject?.name, ::s)
+    ImGui.popID()
+}
+
+private fun RenderComponent.materialAssetButtons(
+    engine: Engine,
+    s: (String) -> String,
+    publish: (MaterialAction) -> Unit,
+) {
+    if (materialPath == null) {
+        ImGui.pushTextWrapPos(0f)
+        ImGui.textDisabled(s("override.inline"))
+        ImGui.popTextWrapPos()
+    } else {
+        materialAssetRow(engine)
+    }
     if (materialPath != null) {
         if (MImGui.fitButton("${s("asset.save")}##asset_save")) publish(MaterialAction.Save(this))
         tooltip(s("asset.save.tooltip"))
@@ -153,9 +171,6 @@ private fun RenderComponent.materialInspector(engine: Engine) {
     MImGui.sameLineIfFits(MImGui.buttonWidth(s("override.remove")))
     if (MImGui.fitButton("${s("override.remove")}##override_remove")) publish(MaterialAction.RemoveOverride(this))
     tooltip(s("override.remove.tooltip"))
-
-    materialFields(mat, engine, gameObject?.name, ::s)
-    ImGui.popID()
 }
 
 /** Once per frame after every window drew: turns finished material gestures into commands. */
@@ -217,7 +232,7 @@ internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Eng
     row("emissive", s("emissiveFactor"), "material.emissiveFactor.tooltip") {
         // HDR: emissive above 1 feeds bloom
         val e = floatArrayOf(d.emissive.x, d.emissive.y, d.emissive.z)
-        val flags = ImGuiColorEditFlags.HDR or ImGuiColorEditFlags.Float
+        val flags = ImGuiColorEditFlags.HDR
         if (ImGui.colorEdit3("##value", e, flags)) preview(d.copy(emissive = Vector3f(e[0], e[1], e[2])))
     }
     row("alphaMode", s("alphaMode"), "material.alphaMode.tooltip") {

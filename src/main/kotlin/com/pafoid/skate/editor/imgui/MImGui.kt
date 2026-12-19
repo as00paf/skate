@@ -170,6 +170,7 @@ object MImGui {
                 set(i, v[0])
                 changed = true
             }
+            NumberFieldFeedback.afterField()
             if (UiProbe.active) UiProbe.item(AXES[i], value = uiNumber(v[0]), inRow = true)
             report("axis_${AXES[i]}")
         }
@@ -288,8 +289,14 @@ object MImGui {
     }
 
     fun dragFloatRanged(id: String, values: FloatArray, defaultSpeed: Float, range: FieldRange): Boolean {
-        if (!range.bounded) return ImGui.dragFloat(id, values, range.floatSpeed(defaultSpeed))
-        return ImGui.dragFloat(id, values, range.floatSpeed(defaultSpeed), range.clamp(-Float.MAX_VALUE), range.clamp(Float.MAX_VALUE))
+        val changed = if (!range.bounded) {
+            ImGui.dragFloat(id, values, range.floatSpeed(defaultSpeed))
+        } else {
+            val speed = range.floatSpeed(defaultSpeed)
+            ImGui.dragFloat(id, values, speed, range.clamp(-Float.MAX_VALUE), range.clamp(Float.MAX_VALUE))
+        }
+        NumberFieldFeedback.afterField()
+        return changed
     }
 
     fun dragIntRanged(id: String, values: IntArray, defaultSpeed: Float, range: FieldRange): Boolean {
