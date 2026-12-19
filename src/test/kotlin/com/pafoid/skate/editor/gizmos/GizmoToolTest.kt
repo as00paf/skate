@@ -15,13 +15,13 @@ class GizmoToolTest {
 
     @Test
     fun ToolKey_PicksItsTool() {
-        assertEquals(GizmoTool.ROTATION_GIZMO, GizmoTool.pressed(mappings, false) { it == GLFW.GLFW_KEY_3 })
+        assertEquals(GizmoTool.ROTATION_GIZMO, GizmoTool.pressed(mappings, false) { it == GLFW.GLFW_KEY_E })
         assertEquals(GizmoTool.MEASURE_GIZMO, GizmoTool.pressed(mappings, false) { it == GLFW.GLFW_KEY_M })
     }
 
     @Test
     fun ControlHeld_PicksNoTool() {
-        assertEquals(GizmoTool.NONE, GizmoTool.pressed(mappings, true) { it == GLFW.GLFW_KEY_2 })
+        assertEquals(GizmoTool.NONE, GizmoTool.pressed(mappings, true) { it == GLFW.GLFW_KEY_W })
     }
 
     @Test

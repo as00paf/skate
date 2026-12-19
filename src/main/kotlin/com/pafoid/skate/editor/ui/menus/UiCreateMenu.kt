@@ -1,24 +1,17 @@
 package com.pafoid.skate.editor.ui.menus
 
-import com.pafoid.skate.editor.events.ViewportAction.CreateUi
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ui.UiKind
 import imgui.ImGui
 
 object UiCreateMenu {
     fun render(stringManager: StringManager, eventSystem: EventSystem, parent: GameObject?) {
         if (!ImGui.beginMenu(stringManager.label("context.create_ui", "${Icons.WINDOW_MAXIMIZE} "))) return
-        UiKind.entries.forEach { kind ->
-            val key = "context.create_ui.${kind.name.lowercase()}"
-            if (stringManager.tipped(ImGui.menuItem(stringManager.getString(key)), key)) {
-                eventSystem.publish(CreateUi(kind, parent))
-            }
-        }
+        val target = MenuTarget(null, parent)
+        MenuEntries.group(MenuEntries.GROUP_UI).forEach { MenuItems.render(stringManager, eventSystem, it, target) }
         ImGui.endMenu()
     }
 }

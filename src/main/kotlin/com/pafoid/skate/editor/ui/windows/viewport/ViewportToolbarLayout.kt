@@ -77,7 +77,7 @@ object ViewportToolbarLayout {
     private val ICONS: Map<ToolbarButton, String> = mapOf(
         ToolbarButton.SELECT to Icons.MOUSE_POINTER, ToolbarButton.TRANSLATE to Icons.MOVE,
         ToolbarButton.ROTATE to Icons.ROTATE, ToolbarButton.SCALE to Icons.SCALE, ToolbarButton.MEASURE to Icons.RULER,
-        ToolbarButton.STOP to Icons.STOP, ToolbarButton.RESET to Icons.UNDO, ToolbarButton.PHYSICS_DEBUG to Icons.ATOM,
+        ToolbarButton.STOP to Icons.STOP, ToolbarButton.RESET to Icons.REDO, ToolbarButton.PHYSICS_DEBUG to Icons.ATOM,
         ToolbarButton.IK_DEBUG to Icons.USER, ToolbarButton.NAVIGATION_DEBUG to Icons.ROUTE,
         ToolbarButton.SCREENSHOT to Icons.CAMERA,
     )

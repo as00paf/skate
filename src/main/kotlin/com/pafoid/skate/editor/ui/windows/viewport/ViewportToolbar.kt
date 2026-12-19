@@ -159,9 +159,16 @@ class ViewportToolbar(
             ToolbarButton.SNAP -> {
                 val on = gizmoSystem.snapEnabled
                 if (on) pushLit()
-                if (stringManager.tippedWith(ImGui.button(stringManager.getString("lbl.viewport_toolbar.snap") + "##gizmoSnap"), "tooltip.viewport_toolbar.snap")) {
-                    gizmoSystem.toggleSnap()
-                }
+                val steps = gizmoSystem.snapSteps
+                val clicked = ImGui.button(stringManager.getString("lbl.viewport_toolbar.snap") + "##gizmoSnap")
+                Tooltips.text(
+                    stringManager.getString(
+                        "tooltip.viewport_toolbar.snap",
+                        stepText(steps.translate), stepText(steps.rotateDegrees), stepText(steps.scale),
+                    ),
+                )
+                UiProbe.item("tooltip.viewport_toolbar.snap")
+                if (clicked) gizmoSystem.toggleSnap()
                 if (on) ImGui.popStyleColor(LIT_COLORS)
             }
             ToolbarButton.MEASURE -> {
@@ -244,6 +251,8 @@ class ViewportToolbar(
         }
     }
 
+    private fun stepText(value: Float): String = value.toString().removeSuffix(".0")
+
     private fun gizmoButton(button: ToolbarButton, gizmoId: Int, tooltipKey: String, shortcut: EditorShortcut) {
         val isActive = gizmoSystem.usingGizmo == gizmoId
         if (isActive) pushLit()
@@ -266,7 +275,7 @@ class ViewportToolbar(
     private fun renderPlayPause(mode: PlayMode) {
         if (ViewportToolbarLayout.showsPause(mode)) {
             ImGui.pushStyleColor(ImGuiCol.Button, 0.6f, 0.4f, 0.1f, 1f)
-            if (stringManager.tippedWith(iconButton(ToolbarButton.PLAY_PAUSE), "tooltip.viewport_toolbar.pause_simulation")) {
+            if (stringManager.tippedWith(iconButton(ToolbarButton.PLAY_PAUSE), "tooltip.viewport_toolbar.pause_simulation", EditorShortcuts.PLAY_TOGGLE)) {
                 eventSystem.publish(PlayModeAction.Pause)
                 logger.logEditor("Simulation paused")
             }

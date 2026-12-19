@@ -25,6 +25,7 @@ import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiConfigFlags
 import imgui.flag.ImGuiDir
 import imgui.flag.ImGuiDockNodeFlags
+import imgui.flag.ImGuiKey
 import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiWindowFlags
 import imgui.gl3.ImGuiImplGl3
@@ -238,12 +239,19 @@ class ImGuiLayer(
             val texId = renderer.frameBuffer.getTextureId()
             image(texId.toLong(), tempVec2.x, tempVec2.y, 0f, 1f, 1f, 0f)
 
-            val size = UiConstants.TOOLBAR_BUTTON_HEIGHT
             val margin = UiConstants.TOOLBAR_BUTTON_SPACING
             UiProbe.scope("window.game_viewport") {
                 UiProbe.item(ViewportRenderer.IMAGE_KEY)
-                ImGui.setCursorPos(ImGui.getWindowContentRegionMaxX() - size - margin, ImGui.getWindowContentRegionMinY() + margin)
-                FullScreenButton.render(stringManager, eventSystem, on = true, size)
+                val exitText = stringManager.getString(FullScreenButton.EXIT_LABEL_KEY)
+                val exitWidth = ImGui.calcTextSize(exitText).x + ImGui.getStyle().framePaddingX * 2
+                ImGui.setCursorPos(
+                    ImGui.getWindowContentRegionMaxX() - exitWidth - margin,
+                    ImGui.getWindowContentRegionMinY() + margin,
+                )
+                FullScreenButton.renderExit(stringManager, eventSystem)
+                if (!engine.runtimePlaying && ImGui.isKeyPressed(ImGuiKey.Escape, false)) {
+                    eventSystem.publish(ViewportAction.ToggleFullScreen)
+                }
             }
 
             end()
