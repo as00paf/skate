@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.gameplay
 
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
@@ -57,9 +56,8 @@ object CharacterBodies {
     fun positionOf(go: GameObject): Vector3f {
         val body = of(go)?.takeIf { inWorld(it) }
         if (body != null) return feet(body, go.getComponent<GroundStateComponent>()?.footOffset ?: 0f)
-        val transform = go.getComponent<Transform>() ?: return Vector3f()
-        // A top-level object's translation is its world position now; the world matrix waits for TransformSystem.
-        return if (go.parent == null || go.parent is Scene) Vector3f(transform.translation) else transform.worldMatrix.getTranslation(Vector3f())
+        if (go.getComponent<Transform>() == null) return Vector3f()
+        return go.worldPosition
     }
 
     fun place(body: IPhysicsBody3D, position: Vector3f, rotation: Quaternionf?, velocity: Vector3f, stop: Boolean = false) {

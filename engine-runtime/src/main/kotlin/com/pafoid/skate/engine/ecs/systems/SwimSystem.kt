@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
@@ -63,7 +64,7 @@ class SwimSystem(
 
     private val swimmers = query(
         SwimComponent::class, PlayerController::class, InputStateComponent::class, GroundStateComponent::class,
-        IPhysicsBody3D::class, topLevelOnly = true,
+        IPhysicsBody3D::class, nesting = Nesting.OUTERMOST,
     )
     private val submersion = Submersion()
     private val sample = WaterSample()
