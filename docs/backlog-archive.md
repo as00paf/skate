@@ -3582,6 +3582,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (UX audit, agents/ux-reviewer until merged) driver gaps in inspector.md 5, hierarchy.md 4, asset-browser.md 3: report corner buttons, search fields, + / Add Component popup, header buttons, Asset Browser tabs, refresh and tiles with menus; scroll a row into view before a step; fail a click under a modal.
   - Done when: scripts search the hierarchy and select a row below the fold, add a component, switch Asset Browser to Prefabs and open a tile menu; a click under a modal fails.
   - Also (batch 2): Console tabs, filters, search, Clear, Auto-Scroll, rows and a select-dock-tab step (console.md 4); corner buttons of tabbed windows and a ctrl+click step (placement.md 4); viewport full-screen exit button and a step clicking a viewport-image point (scene-view.md 7).
+- [x] **EDT-248** `P2` Console: Game tab for script/game logs; asset-load lines at debug level
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) console.md candidate 2 (C2); SoundBuffer lines are skate-audio's logging (NEEDS AUD if needed).
+  - Done when: a Feature Showcase Play shot shows 'Random seed' in Game and no SoundBuffer lines by default.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
