@@ -3600,6 +3600,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: EDT-195.md 195k.
   - Done when: tests cover the filter and the thumbnail cache; a capture shows project models with thumbnails.
   - Deps: EDT-209
+- [x] **EDT-224** `P2` Project Settings > Network: maxOwnerSpeed and maxOwnerJump
+  - Do: (NET-27 NEEDS EDT) NetConfig.maxOwnerSpeed (1 to 1000 m/s) and maxOwnerJump (0.5 to 1000 m) through withMaxOwnerSpeed/withMaxOwnerJump, en and fr.
+  - Done when: an inspector test edits both and they save.
+  - Also (NET-28): NetConfig.netActions list (setter NetConfig.withNetActions: trims, drops blanks/duplicates, caps at 32).
+  - Deps: NET-27
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4450,6 +4455,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-73** `P2` Showcase Destruction scenario is flaky in CI (crate positions outside bounds on unchanged code)
   - Do: Scenarios/areas/destruction.scenario.json failed on master 63a77c16e (a backlog-only commit after a green run) and on integration/60b-54 with the crates at x=23.507 vs max 23.3. Find the nondeterminism (physics step timing, crate settle time) and make the scenario deterministic or its bounds honest.
   - Done when: the scenario passes 20 runs in a row in CI-like conditions.
+- [x] **QA-74** `P1` Showcase Destruction scenario still flaky on master after QA-73 (about half of runs fail)
+  - Do: master CI scenarios fails the Destruction scenario in ~3 of the last 6 runs (crates outside min/max on x) even after the RuntimeBreaker fixed-step change (399f8dd1a). Find the remaining nondeterminism (scenario step timing vs wall clock, async job, physics solver ordering) and fix it at the source; do not widen the bounds unless the scenario's intent allows it.
+  - Done when: the Destruction scenario passes 20 consecutive CI-like runs (loop it in the scenario runner on a loaded machine).
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
