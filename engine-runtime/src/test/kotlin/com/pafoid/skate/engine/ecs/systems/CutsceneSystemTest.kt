@@ -28,7 +28,10 @@ class CutsceneSystemTest {
             "intro",
             2f,
             listOf(
-                CutsceneTrack("cam", listOf(CutsceneKey.Camera(0f, x = 0f, fov = 40f), CutsceneKey.Camera(2f, x = 8f, fov = 60f))),
+                CutsceneTrack(
+                    "cam",
+                    listOf(CutsceneKey.Camera(0f, x = 0f, fov = 40f), CutsceneKey.Camera(2f, x = 8f, fov = 60f)),
+                ),
                 CutsceneTrack("fx", listOf(CutsceneKey.Event(1f, "boom", "p"))),
             ),
         ),

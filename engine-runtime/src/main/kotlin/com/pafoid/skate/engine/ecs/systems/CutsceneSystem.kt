@@ -30,11 +30,9 @@ class CutsceneSystem(
     override val phase = SystemPhase.LATE_UPDATE
     override val runsBefore = listOf(TransformSystem::class)
 
-    private class Run(val player: CutscenePlayer, val previous: CameraComponent?, val previousTransform: Transform?)
-
     private val components = query(CutsceneComponent::class)
     private val cameras = query(CameraComponent::class)
-    private val runs = IdentityHashMap<CutsceneComponent, Run>()
+    private val runs = IdentityHashMap<CutsceneComponent, CutscenePlayer>()
 
     override fun update(dt: Float) {
         if (!scene.isRunning) {
@@ -44,23 +42,36 @@ class CutsceneSystem(
         }
         if (scene.isPaused) return
         components.forEach { go ->
-            val c = go.getComponent<CutsceneComponent>()?.takeIf { it.enabled } ?: return@forEach
-            if (c.autoPlay && !c.autoPlayed) { c.autoPlayed = true; c.playRequested = true }
-            if (c.playRequested) { c.playRequested = false; start(go, c) }
-            val run = runs[c] ?: return@forEach
-            val skipPressed = c.skipActionId.isNotEmpty() && reader?.wasActionPressed(c.skipActionId) == true
-            if (c.skipRequested || skipPressed) run.player.skip()
-            c.skipRequested = false
-            if (run.player.isPlaying) {
-                run.player.update(dt)
-                c.time = run.player.time
-            }
+            go.getComponent<CutsceneComponent>()?.takeIf { it.enabled }?.let { step(go, it, dt) }
+        }
+    }
+
+    private fun pressed(action: String) = action.isNotEmpty() && reader?.wasActionPressed(action) == true
+
+    private fun step(go: GameObject, c: CutsceneComponent, dt: Float) {
+        if (c.autoPlay && !c.autoPlayed) {
+            c.autoPlayed = true
+            c.playRequested = true
+        }
+        if (pressed(c.playActionId)) c.playRequested = true
+        if (c.playRequested) {
+            c.playRequested = false
+            start(go, c)
+        }
+        val player = runs[c] ?: return
+        if (c.skipRequested || pressed(c.skipActionId)) player.skip()
+        c.skipRequested = false
+        if (player.isPlaying) {
+            player.update(dt)
+            c.time = player.time
         }
     }
 
     private fun transformOf(camera: CameraComponent?): Transform? {
         var found: Transform? = null
-        if (camera != null) cameras.forEach { if (it.getComponent<CameraComponent>() === camera) found = it.getComponent<Transform>() }
+        if (camera != null) {
+            cameras.forEach { if (it.getComponent<CameraComponent>() === camera) found = it.getComponent<Transform>() }
+        }
         return found
     }
 
@@ -73,17 +84,17 @@ class CutsceneSystem(
     }
 
     private fun start(go: GameObject, c: CutsceneComponent) {
-        runs[c]?.takeIf { it.player.isPlaying }?.let { return }
+        if (runs[c]?.isPlaying == true) return
         val camera = c.cameraName.takeIf { it.isNotEmpty() }?.let { scene.findFirstByName(it, exclude = go) }
         val cameraComponent = camera?.getComponent<CameraComponent>()
         val cameraTransform = camera?.getComponent<Transform>()
         val previous = activeCamera()
-        val previousTransform = transformOf(previous)
-        val run = Run(CutscenePlayer(Sink(c, cameraComponent, cameraTransform, previous, previousTransform)), previous, previousTransform)
-        runs[c] = run
+        val sink = Sink(c, cameraComponent, cameraTransform, previous, transformOf(previous))
+        val player = CutscenePlayer(sink)
+        runs[c] = player
         c.playing = true
         if (cameraComponent != null) switchTo(cameraComponent, cameraTransform)
-        run.player.play(c.cutscene)
+        player.play(c.cutscene)
     }
 
     private inner class Sink(

@@ -12,22 +12,37 @@ class CutsceneComponent(
     var cutscene: Cutscene = Cutscene("Cutscene", 5f, emptyList()),
     @GameObjectRef var cameraName: String = "",
     var autoPlay: Boolean = false,
+    @InputActionRef var playActionId: String = "",
     @InputActionRef var skipActionId: String = CutsceneActions.SKIP,
 ) : Component() {
     /** True while the cutscene plays; scripts read it to hold gameplay input. */
-    @Transient @JvmTransient var playing = false
+    @Transient
+    @JvmTransient
+    var playing = false
         internal set
 
-    @Transient @JvmTransient var time = 0f
+    @Transient
+    @JvmTransient
+    var time = 0f
         internal set
 
-    @Transient @JvmTransient internal var playRequested = false
+    @Transient
+    @JvmTransient
+    internal var playRequested = false
 
-    @Transient @JvmTransient internal var skipRequested = false
+    @Transient
+    @JvmTransient
+    internal var skipRequested = false
 
-    @Transient @JvmTransient internal var autoPlayed = false
+    @Transient
+    @JvmTransient
+    internal var autoPlayed = false
 
-    fun play() { playRequested = true }
+    fun play() {
+        playRequested = true
+    }
 
-    fun skip() { skipRequested = true }
+    fun skip() {
+        skipRequested = true
+    }
 }

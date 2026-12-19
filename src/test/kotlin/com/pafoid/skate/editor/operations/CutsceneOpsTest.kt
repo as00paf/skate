@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.cutscene.CutsceneKey
+import com.pafoid.skate.engine.animation.cutscene.CutsceneTrack
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -32,7 +33,10 @@ class CutsceneOpsTest {
     @Test
     fun Cutscene_InspectorSetEditsTheTimeline() {
         scene.setSelection(listOf(director))
-        val fields = """{"component": "CutsceneComponent", "fields": {"autoPlay": true, "cutscene": {"name": "intro", "duration": 3.0, "tracks": [{"name": "Events", "keys": [{"type": "com.pafoid.skate.engine.animation.cutscene.CutsceneKey.Event", "time": 1.0, "name": "boom"}]}]}}}"""
+        val type = "com.pafoid.skate.engine.animation.cutscene.CutsceneKey.Event"
+        val event = """{"type": "$type", "time": 1.0, "name": "boom"}"""
+        val cutscene = """{"name": "intro", "duration": 3.0, "tracks": [{"name": "Events", "keys": [$event]}]}"""
+        val fields = """{"component": "CutsceneComponent", "fields": {"autoPlay": true, "cutscene": $cutscene}}"""
         val result = EditorAutomationOps.inspectorSet.invoke(session, Json.parseToJsonElement(fields).jsonObject)
         assertTrue(result is OpResult.Ok, result.toString())
         val component = director.getComponent<CutsceneComponent>()!!
@@ -46,7 +50,7 @@ class CutsceneOpsTest {
         val component = director.getComponent<CutsceneComponent>()!!
         component.cutscene = component.cutscene.copy(
             name = "c",
-            tracks = listOf(com.pafoid.skate.engine.animation.cutscene.CutsceneTrack("Camera", listOf(CutsceneKey.Camera(0f, x = 2f, fov = 50f)))),
+            tracks = listOf(CutsceneTrack("Camera", listOf(CutsceneKey.Camera(0f, x = 2f, fov = 50f)))),
         )
         val serializer = Serializer()
         val back = serializer.decode<Component>(serializer.encode<Component>(component)) as CutsceneComponent

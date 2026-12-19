@@ -1,6 +1,6 @@
 # ANI-62: Cutscenes (sequencer)
 
-Design note. **Status: proposed** (needs lead approval). Slice **a** (the runtime core) lands with this note.
+Design note. **Status: approved.** Slices a–e landed.
 
 ## 1. Goal
 
@@ -29,7 +29,7 @@ exported game.
 | a | Model, `CutscenePlayer`, skip semantics, unit tests (this commit) |
 | b | `CutsceneComponent` (ECS, serialised in the scene, `autoPlay`, `skippable`), `CutsceneSystem` binding `CutsceneSink` to the Animator, AudioSystem, camera and EventSystem; input blocking while playing, skip action |
 | c | Editor: timeline window (tracks, key add/move/delete via `Command`s, scrub preview), strings EN+FR, tooltips |
-| d | CLI/MCP operations (`cutscene.play`, `cutscene.skip`, add key) for parity (rule 15) |
+| d | CLI/MCP parity (rule 15): a cutscene is authored with `editor.inspector.set` (field `cutscene`) and played with `editor.play` using `autoPlay` or the `cutscene.play` / `cutscene.skip` actions in the input timeline; no operation of its own |
 | e | Feature Showcase entry (rule 9): a short camera fly-by with an animation, a sound and an event, skippable |
 
 ## 4. Decisions
@@ -37,3 +37,8 @@ exported game.
 - Keys are seconds, not frames, so playback is frame-rate independent.
 - Event payloads are strings; games parse them.
 - A large `dt` fires all crossed keys in one update, in time order across tracks (ties: track order).
+
+## 5. Notes
+
+- Input blocking is left to games: `CutsceneComponent.playing` is readable by scripts, and `CutsceneEvents.Finished` signals the end.
+- Rotation keys are Euler degrees lerped linearly, like `Transform.rotation`.

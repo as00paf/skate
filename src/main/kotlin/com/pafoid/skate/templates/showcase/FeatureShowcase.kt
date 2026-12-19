@@ -3,6 +3,10 @@ package com.pafoid.skate.templates.showcase
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.RootMotionSettings
+import com.pafoid.skate.engine.animation.cutscene.Cutscene
+import com.pafoid.skate.engine.animation.cutscene.CutsceneActions
+import com.pafoid.skate.engine.animation.cutscene.CutsceneKey
+import com.pafoid.skate.engine.animation.cutscene.CutsceneTrack
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.Blend1DChild
@@ -70,6 +74,7 @@ import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
+import com.pafoid.skate.engine.ecs.components.CutsceneComponent
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
@@ -697,6 +702,8 @@ object FeatureShowcase {
     const val FIRST_PERSON_TARGET = "[Animation] Character"
 
     const val CAMERA_CYCLE = "[Camera] Cycle"
+    const val CUTSCENE = "[Cutscene] Fly-by"
+    const val CUTSCENE_CAMERA = "[Cutscene] Camera"
     val CAMERA_CYCLE_CAMERAS = listOf("Camera", FIRST_PERSON_CAMERA, SURFACES_CAMERA, RATIOS_CAMERA)
 
     /** Parameters start at 0, so it jogs half-and-half until one is set. */
@@ -1709,6 +1716,29 @@ object FeatureShowcase {
             ikExample()
             walker()
             stairs()
+            cutscene()
+        }
+
+        /** A skippable camera fly-by of the walking character: press V in Play, Enter skips. */
+        private fun cutscene() {
+            val o = at("animation", 0f, 0f, 0f)
+            add(GameObject(CUTSCENE_CAMERA)
+                .addComponent(CameraComponent(fov = 50f))
+                .addComponent(Transform(Vector3f(o).add(-4f, 1.8f, 5f), rotation = Vector3f(-8f, -30f, 0f))))
+            val camera = CutsceneTrack("Camera", listOf(
+                CutsceneKey.Camera(0f, o.x - 4f, o.y + 1.8f, o.z + 5f, -8f, -30f, 0f, 50f),
+                CutsceneKey.Camera(3f, o.x, o.y + 1.2f, o.z + 4f, -5f, 0f, 0f, 40f),
+                CutsceneKey.Camera(6f, o.x + 4f, o.y + 1.8f, o.z + 5f, -8f, 30f, 0f, 50f),
+            ))
+            val walk = CutsceneKey.Animation(0.5f, "[Animation] Character", EngineDefaults.Animations.WALKING)
+            val end = CutsceneKey.Event(6f, "showcase.cutscene.end")
+            val tracks = listOf(camera, CutsceneTrack("Animation", listOf(walk)), CutsceneTrack("Events", listOf(end)))
+            val timeline = Cutscene("Fly-by", 6f, tracks)
+            add(GameObject(CUTSCENE)
+                .addComponent(Transform(Vector3f(o)))
+                .addComponent(CutsceneComponent(
+                    timeline, cameraName = CUTSCENE_CAMERA, playActionId = CutsceneActions.PLAY,
+                )))
         }
 
         /**

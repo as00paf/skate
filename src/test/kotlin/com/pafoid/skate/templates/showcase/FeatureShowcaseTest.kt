@@ -201,6 +201,7 @@ class FeatureShowcaseTest {
         val cameras = listOf(
             "Camera", FeatureShowcase.ITEMS_PLAYER_CAMERA, FeatureShowcase.SURFACES_CAMERA,
             FeatureShowcase.RATIOS_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA, FeatureShowcase.WALKER_CAMERA,
+            FeatureShowcase.CUTSCENE_CAMERA,
         )
         // The area groups (SMP-31) set the hierarchy order, not the generation order.
         assertEquals(cameras.sorted(), withComponent<CameraComponent>().map { it.name }.sorted())

@@ -36,8 +36,7 @@ class CutscenePlayer(private val sink: CutsceneSink) {
     }
 
     fun skip(): Boolean {
-        val current = cutscene ?: return false
-        if (!current.skippable) return false
+        val current = cutscene?.takeIf { it.skippable } ?: return false
         time = current.duration
         while (next < pending.size) {
             val key = pending[next++].key
