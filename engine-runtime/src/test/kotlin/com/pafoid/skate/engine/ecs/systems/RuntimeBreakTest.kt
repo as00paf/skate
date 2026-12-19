@@ -43,9 +43,15 @@ import org.junit.jupiter.params.provider.MethodSource
 import java.util.concurrent.Executor
 
 class RuntimeBreakTest {
-    private class Jobs(var sync: Boolean = true) : Executor {
+    private class Jobs(var sync: Boolean = true, var slowThread: Boolean = false) : Executor {
         val waiting = ArrayList<Runnable>()
-        override fun execute(command: Runnable) { if (sync) command.run() else waiting += command }
+        override fun execute(command: Runnable) {
+            when {
+                slowThread -> Thread { Thread.sleep(60); command.run() }.apply { isDaemon = true }.start()
+                sync -> command.run()
+                else -> waiting += command
+            }
+        }
         fun runAll() { val now = waiting.toList(); waiting.clear(); now.forEach { it.run() } }
     }
 
@@ -161,6 +167,20 @@ class RuntimeBreakTest {
         manager.update(dt)
         assertTrue(crate.isDead)
         assertEquals(DestructionMode.SHATTER, fractured.single().mode)
+    }
+
+    @Test
+    fun SlowWorker_PiecesStillArriveAtTheFirstStep() {
+        jobs.slowThread = true
+        val crate = crate()
+        start()
+
+        destruction.breakNow(crate, Vector3f(0.5f, 5f, 0f))
+        manager.update(dt)
+
+        assertTrue(crate.isDead, "the step waited for the worker instead of racing it")
+        assertEquals(DestructionMode.SHATTER, fractured.single().mode)
+        assertTrue(warnings.isEmpty(), "$warnings")
     }
 
     @Test
