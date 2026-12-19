@@ -98,10 +98,18 @@ class PlayModeHandler(
     /** Runs the queued actions; called once per frame before the UI is drawn. */
     fun update() {
         while (pending.isNotEmpty()) run(pending.removeFirst())
+        val inPlay = controller.mode != PlayMode.EDIT
+        if (inPlay != wasInPlay) {
+            wasInPlay = inPlay
+            val key = if (inPlay) "msg.console.play_started" else "msg.console.play_stopped"
+            engine.logger.log(engine.stringManager.getString(key), LogLevel.ACTION)
+        }
         // Play ended some other way (a scene change, a script quitting): the take ends with it.
         if (inputRecorder.isRecording && controller.mode == PlayMode.EDIT) finishInputTake()
         updateLaunchTimeline()
     }
+
+    private var wasInPlay = false
 
     private fun updateLaunchTimeline() {
         val input = { engine.systemManager.getSystem<InputSystem>() }
