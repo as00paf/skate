@@ -170,6 +170,10 @@ class ExportWizardWindow(
             launcherSection()
             gameJarSection()
         }
+        if (wizard.target.gameJar != null) {
+            if (ImGui.checkbox(strings.label("lbl.export.server"), wizard.server)) wizard.server = !wizard.server
+            Tooltips.always(strings.getString("tip.export.server"))
+        }
         if (wizard.target == ExportTarget.ANDROID) androidSection(project)
 
         gameSection(project)
@@ -558,6 +562,10 @@ class ExportWizardWindow(
                     strings.getString("lbl.export.succeeded", result.assetCount, formatBytes(result.packedBytes, strings), result.outputDir.path)
                 )
                 ImGui.progressBar(1f, -1f, 0f, "100%")
+                if (result.serverFiles.isNotEmpty()) {
+                    val serverDir = result.serverFiles.first().parentFile.path
+                    MImGui.textDisabled(strings.getString("lbl.export.server_written", serverDir))
+                }
                 wizard.exportedApk?.let { apk ->
                     MImGui.textDisabled(strings.getString("lbl.export.android.apk", apk.path))
                     installStatus()

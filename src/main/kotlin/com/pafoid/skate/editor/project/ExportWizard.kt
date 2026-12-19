@@ -30,6 +30,7 @@ data class ExportPreferences(
     val launcher: GameLauncher = GameLauncher.EXE,
     val embedPack: Boolean = false,
     val androidFormat: AndroidFormat = AndroidFormat.APK,
+    val server: Boolean = false,
 )
 
 interface ExportMemory {
@@ -88,6 +89,9 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     /** Pack the data inside the game jar; with [GameLauncher.JAR] the build is a single file. */
     var embedPack: Boolean = false
 
+    /** Also write the dedicated server (`server/`) beside the game. */
+    var server: Boolean = false
+
     /** Output folder; blank means `<project>/builds`. */
     var outputDir: String = ""
 
@@ -144,10 +148,16 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     val includedSceneCount: Int get() = scenes.count(::isIncluded)
 
     fun options(project: Project? = null): ExportOptions =
-        ExportOptions(target, excluded.toSet(), compress, onlyReferenced, resolvedOutput(project), mode, launcher, embedPack)
+        ExportOptions(
+            target, excluded.toSet(), compress, onlyReferenced, resolvedOutput(project), mode, launcher,
+            embedPack, server,
+        )
 
     fun preferences(): ExportPreferences =
-        ExportPreferences(target, mode, compress, onlyReferenced, outputDir.trim(), excluded.toSet(), launcher, embedPack, androidFormat)
+        ExportPreferences(
+            target, mode, compress, onlyReferenced, outputDir.trim(), excluded.toSet(), launcher,
+            embedPack, androidFormat, server,
+        )
 
     private fun applyPreferences(preferences: ExportPreferences) {
         target = preferences.target
@@ -157,6 +167,7 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
         outputDir = preferences.outputDir
         launcher = preferences.launcher
         embedPack = preferences.embedPack
+        server = preferences.server
         androidFormat = preferences.androidFormat
         excluded.clear()
         excluded += preferences.excludedScenes

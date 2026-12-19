@@ -25,8 +25,9 @@ data class ServerSettings(
 
     companion object {
         const val FILE_NAME = "server.properties"
+        const val CONFIG_FLAG = "--config"
         private val VISIBILITIES = setOf("public", "friends", "code")
-        private val VALUE_FLAGS = setOf("--port", "--max-players", "--scene", "--name", "--visibility")
+        private val VALUE_FLAGS = setOf("--port", "--max-players", "--scene", "--name", "--visibility", CONFIG_FLAG)
         private val PORTS = 1..65_535
 
         /** [properties] are `port`, `maxPlayers`, `visibility`, `scene`, `name` and `tags` (`key=value,key=value`). */
@@ -42,6 +43,11 @@ data class ServerSettings(
             )
         }
 
+        /** The `--config` file of [args], else `server.properties` in [dir]. */
+        fun fileFor(args: List<String>, dir: File): File =
+            args.indexOf(CONFIG_FLAG).takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }?.let(::File)
+                ?: File(dir, FILE_NAME)
+
         fun read(file: File): ServerSettings {
             if (!file.isFile) return ServerSettings()
             val properties = Properties()
@@ -49,7 +55,10 @@ data class ServerSettings(
             return fromProperties(properties)
         }
 
-        /** Flags: `--port N`, `--max-players N`, `--scene NAME`, `--name TEXT`, `--visibility V`, `--code`. */
+        /**
+         * Flags: `--port N`, `--max-players N`, `--scene NAME`, `--name TEXT`, `--visibility V`, `--code`;
+         * `--config FILE` names the properties file.
+         */
         fun withArgs(base: ServerSettings, args: List<String>): ServerSettings {
             var result = base
             var index = 0

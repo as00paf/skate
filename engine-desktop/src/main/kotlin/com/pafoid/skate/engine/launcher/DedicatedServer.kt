@@ -54,7 +54,7 @@ object DedicatedServer {
     }
 
     private fun settingsFor(engine: Engine, game: Opened, args: List<String>): ServerSettings? = try {
-        ServerSettings.withArgs(ServerSettings.read(File(game.dir, ServerSettings.FILE_NAME)), args).also {
+        ServerSettings.withArgs(ServerSettings.read(ServerSettings.fileFor(args, game.dir)), args).also {
             val scene = it.scene
             require(scene == null || scenePath(scene, game.header) != null) { "Scene '$scene' is not in the pack" }
         }
