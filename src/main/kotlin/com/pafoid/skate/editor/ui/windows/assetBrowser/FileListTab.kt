@@ -25,7 +25,16 @@ class FileListTab(
     stringManager: StringManager,
     private val eventSystem: EventSystem? = null,
     private val cities: CityEntries? = null,
+    private val modelThumbnails: ModelThumbnails? = null,
 ) : AssetBrowserTab(assetsManager, stringManager) {
+
+    override fun pumpPreviews() {
+        modelThumbnails?.beginFrame()
+    }
+
+    override fun onProjectChanged() {
+        modelThumbnails?.clear()
+    }
 
     override fun renderFileItem(entry: BrowserEntry) {
         val file = entry.file
@@ -34,7 +43,7 @@ class FileListTab(
         ImGui.pushID(file.absolutePath)
         val city = cities?.takeIf { it.isCity(file) && !entry.isEngineOnly }
         val icon = if (city != null) Icons.CITY else tileIcon(type, file)
-        ImGui.button(icon, size, size)
+        tileButton(city != null, file, icon, size)
         if (city != null && eventSystem != null && ImGui.isItemHovered() && ImGui.isMouseDoubleClicked(0)) open(file)
         Tooltips.always(entry.path)
         UiProbe.item(null, file.name)
@@ -84,6 +93,17 @@ class FileListTab(
         }
         ImGui.dummy(0f, 5f)
         ImGui.endGroup()
+    }
+
+    private fun tileButton(isCity: Boolean, file: File, icon: String, size: Float) {
+        val isModel = !isCity && type == AssetFolder.MODELS &&
+            file.extension.lowercase() in FileType.MODEL_3D.extensions
+        val thumb = if (isModel) modelThumbnails?.get(file) else null
+        if (thumb != null) {
+            ImGui.imageButton("ModelItem", thumb.texId, size, size, 0f, 0f, 1f, 1f)
+        } else {
+            ImGui.button(icon, size, size)
+        }
     }
 
     private fun open(snapshot: File) {
