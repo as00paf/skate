@@ -7,7 +7,6 @@ import com.pafoid.skate.editor.data.KeyCombo
 import com.pafoid.skate.editor.events.TerrainAction
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.ViewportAction.CreateEmpty
-import com.pafoid.skate.editor.events.ViewportAction.CreateEmptyChild
 import com.pafoid.skate.editor.events.ViewportAction.Delete
 import com.pafoid.skate.editor.events.ViewportAction.Duplicate
 import com.pafoid.skate.editor.events.ViewportAction.FocusSelected
@@ -30,6 +29,9 @@ import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.terrain.TerrainEditing
 import com.pafoid.skate.editor.ui.handlers.TerrainActionHandler
+import com.pafoid.skate.editor.ui.menus.MenuEntries
+import com.pafoid.skate.editor.ui.menus.MenuItems
+import com.pafoid.skate.editor.ui.menus.MenuTarget
 import com.pafoid.skate.editor.ui.menus.UiCreateMenu
 import com.pafoid.skate.editor.ui.menus.ViewportContextMenu
 import com.pafoid.skate.engine.core.Engine
@@ -483,9 +485,8 @@ class SceneHierarchyWindow(
         // Item menu: create, main actions, clipboard, tree, then the destructive Delete last.
         if (ImGui.beginPopupContextItem(contextPopupId("hierarchy", obj.uId))) {
             if (ImGui.beginMenu(stringManager.label("context.hierarchy.create_empty_child", "${Icons.PLUS} "))) {
-                if (stringManager.tipped(ImGui.menuItem(stringManager.getString("lbl.gameobject.empty")), "lbl.gameobject.empty")) {
-                    eventSystem.publish(CreateEmptyChild(obj))
-                }
+                val emptyChild = MenuEntries.entry(MenuEntries.CREATE_EMPTY_CHILD)
+                MenuItems.render(stringManager, eventSystem, emptyChild, MenuTarget(sceneManager.currentScene, obj))
                 ImGui.endMenu()
             }
             UiCreateMenu.render(stringManager, eventSystem, obj)
