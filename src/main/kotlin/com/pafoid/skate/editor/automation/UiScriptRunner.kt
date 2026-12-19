@@ -15,6 +15,12 @@ interface UiInput {
 
     fun text(text: String)
 
+    /** Starts watching for a consumer of the keys sent next. */
+    fun watchKeys() {}
+
+    /** True when an editor shortcut or a widget that wants the keyboard took a key since [watchKeys]. */
+    fun keysConsumed(): Boolean = true
+
     /** Brings the dock tab of the window with the ImGui ID part [key] to the front. */
     fun focusWindow(key: String) {}
 }
@@ -101,7 +107,7 @@ class UiGestures(private val input: UiInput) {
 class UiScriptRunner(
     private val script: UiScript,
     private val items: () -> List<UiItem>,
-    input: UiInput,
+    private val input: UiInput,
     private val reveal: (UiPath?) -> Unit = {},
     private val log: (String) -> Unit,
 ) {
@@ -166,10 +172,18 @@ class UiScriptRunner(
             is UiStep.Type -> type(await(step.path, step.timeout, covered = true), step)
             is UiStep.Drag -> drag(await(step.path, step.timeout, covered = true), step)
             is UiStep.Tab -> focus(step.window)
-            is UiStep.Key -> chord(step.chord)
+            is UiStep.Key -> pressKey(step)
             is UiStep.Wait -> wait(step)
             is UiStep.Expect -> expect(step)
             is UiStep.Log -> log(if (step.error) "$ERROR_PREFIX ${step.text}" else step.text)
+        }
+    }
+
+    private suspend fun SequenceScope<Unit>.pressKey(step: UiStep.Key) {
+        input.watchKeys()
+        with(gestures) { chord(step.chord) }
+        if (!input.keysConsumed()) {
+            fail("nothing handled key ${step.chord.text}: no editor shortcut or focused widget took it")
         }
     }
 

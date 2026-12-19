@@ -14,6 +14,8 @@ class UiScriptRunnerTest {
         override fun key(key: Int, down: Boolean, mods: Int) { frames.last() += "key $key ${upDown(down)}" }
         private fun upDown(down: Boolean) = if (down) "down" else "up"
         override fun text(text: String) { frames.last() += "text $text" }
+        var consumed = true
+        override fun keysConsumed() = consumed
         val focused = mutableListOf<String>()
         override fun focusWindow(key: String) { focused += key }
         fun all() = frames.flatten()
@@ -243,5 +245,21 @@ class UiScriptRunnerTest {
         r.runToEnd()
         assertEquals(UiScriptRunner.State.DONE, r.state)
         assertEquals(listOf("window.console"), input.focused)
+    }
+
+    @Test
+    fun Key_NothingConsumesIt_FailsTheStep() {
+        input.consumed = false
+        val r = runner("""{"op":"key","keys":"shift+f"}""")
+        r.runToEnd()
+        assertEquals(UiScriptRunner.State.FAILED, r.state)
+        assertTrue(log.any { it.contains("FAIL 1/1") && it.contains("nothing handled key") }, log.toString())
+    }
+
+    @Test
+    fun Key_AShortcutConsumesIt_PassesTheStep() {
+        val r = runner("""{"op":"key","keys":"shift+f"}""")
+        r.runToEnd()
+        assertEquals(UiScriptRunner.State.DONE, r.state)
     }
 }
