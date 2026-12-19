@@ -1,6 +1,6 @@
 id: GPL-86
 title: Achievements system
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: CB-3
