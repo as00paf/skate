@@ -85,7 +85,7 @@
 | `prefab.create` | file | skate-scenes | Writes an entity and its children as a project prefab (.prefab under Assets/) that ctx.scene.spawn, terrain scatter and prefab instances use; the entity itself is not changed |
 | `prefab.revertOverrides` | edit | skate-scenes | Sets an instance's overridden properties back to the prefab's values |
 | `prefab.spawn` | edit | skate-scenes | Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene |
-| `project.addScene` | edit | skate-project | Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty) |
+| `project.addScene` | edit | skate-project | Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty); test flags it as a test scene, which exports leave out |
 | `project.create` | file | skate-project | Creates a project from a template and opens it in this session |
 | `project.export` | file | skate-project, skate-ship | Saves, validates, packs and exports the game |
 | `project.info` | query | skate-project | Name, file, scenes and missing asset references of the open project |
@@ -114,6 +114,7 @@
 | `project.setPhysicsBackend` | edit | skate-project | Physics engine of the project |
 | `project.setPhysicsRate` | edit | skate-project | Fixed physics steps per second |
 | `project.setRandomSeed` | edit | skate-project | Seed of the project's random streams (procedural content, gameplay) |
+| `project.setSceneTest` | edit | skate-project | Flags (or unflags) a scene of the project's scene list as a test scene: exports leave it out unless excludedScenes says otherwise |
 | `project.setShadowQuality` | edit | skate-project | Shadow quality preset |
 | `project.setSolverIterations` | edit | skate-project | Physics constraint solver iterations per step |
 | `project.setSplash` | edit | skate-project, skate-ship | Splash image shown at game start and how long |
@@ -132,13 +133,14 @@
 | `scene.create` | edit | skate-scenes | Creates a scene file in the project's scenes folder, adds it to the project's scene list and opens it |
 | `scene.delete` | file | skate-scenes | Deletes an open scene, its file and its entry in the project's scene list (not the last open scene) |
 | `scene.dropToSurface` | edit | skate-scenes | Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable or box collider under it, keeping its rotation; one undo step |
+| `scene.duplicateAsTest` | file | skate-scenes | Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene (exports leave it out); returns the copy's file |
 | `scene.entities` | query | skate-scenes | A scene's entity tree with each entity's path and component types |
 | `scene.list` | query | skate-scenes | The project's scenes with their root entity counts |
 | `scene.record` | file, needs display | skate-scenes, skate-testing | Records a video of a scene copy, rendered offline at a fixed step (the same on any machine; no audio): a numbered PNG sequence, a contact sheet of frames spread over the clip (the MCP tool returns it as an image) and, with ffmpeg on the PATH, an H.264 mp4; without ffmpeg the frames and the sheet are kept and the result says why there is no mp4 |
 | `scene.rename` | edit | skate-scenes | Renames an open scene, its file and its entry in the project's scene list |
 | `scene.run` | query | skate-scenes, skate-online, skate-testing | Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws |
 | `scene.save` | file | skate-scenes | Writes one open scene (or prefab) to its file |
-| `scene.saveAs` | file | skate-scenes | Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list |
+| `scene.saveAs` | file | skate-scenes | Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list; test flags it as a test scene, which exports leave out |
 | `script.editProperties` | edit | skate-scripting | A Script component's parameters (the whole set; values are strings) |
 | `script.save` | edit | skate-scripting | Writes a script file (creates it and its folders when missing) |
 | `script.setPath` | edit | skate-scripting | The script file a Script component runs |
