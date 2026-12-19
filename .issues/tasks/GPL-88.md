@@ -1,6 +1,6 @@
 id: GPL-88
 title: Quest system
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: CB-3
