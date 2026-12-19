@@ -53,6 +53,9 @@ class ImGuiUiInput(
 
     override fun text(text: String) = ImGui.getIO().addInputCharactersUTF8(text)
 
+    // A window's ImGui ID is the hash of its `###` part alone, so the key finds it whatever its translated title.
+    override fun focusWindow(key: String) = ImGui.setWindowFocus("###$key")
+
     private companion object {
         val MOD_KEYS = mapOf(
             GLFW.GLFW_KEY_LEFT_CONTROL to ImGuiKey.ModCtrl,

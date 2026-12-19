@@ -14,6 +14,8 @@ class UiScriptRunnerTest {
         override fun key(key: Int, down: Boolean, mods: Int) { frames.last() += "key $key ${upDown(down)}" }
         private fun upDown(down: Boolean) = if (down) "down" else "up"
         override fun text(text: String) { frames.last() += "text $text" }
+        val focused = mutableListOf<String>()
+        override fun focusWindow(key: String) { focused += key }
         fun all() = frames.flatten()
     }
 
@@ -187,5 +189,59 @@ class UiScriptRunnerTest {
     @Test
     fun EmptyScript_IsDoneAtOnce() {
         assertEquals(UiScriptRunner.State.DONE, runner("// nothing").state)
+    }
+
+    @Test
+    fun Click_AtAPointWithModifiers_HoldsThemAroundThePress() {
+        val r = runner("""{"op":"click","path":"window.project_settings/btn.ok","x":0.25,"y":0.5,"mods":"ctrl"}""")
+        r.runToEnd()
+        assertEquals(
+            listOf(
+                "move 110,210", "key ${GLFW.GLFW_KEY_LEFT_CONTROL} down", "button 0 down", "button 0 up",
+                "key ${GLFW.GLFW_KEY_LEFT_CONTROL} up",
+            ),
+            input.all(),
+        )
+    }
+
+    @Test
+    fun Click_UnderAModal_Fails_AndAClickInsideItWorks() {
+        val modal = UiNode.of("lbl.confirm")
+        val marker = UiItem(listOf(modal), UiNode.of(UiNode.MODAL), 0f, 0f, 0f, 0f)
+        items = listOf(okButton, marker)
+        val covered = runner("""{"op":"click","path":"window.project_settings/btn.ok"}""")
+        covered.runToEnd()
+        assertEquals(UiScriptRunner.State.FAILED, covered.state)
+        assertTrue(log.any { it.contains("covered by the open modal 'lbl.confirm'") }, log.toString())
+        assertTrue(input.all().isEmpty())
+
+        val inside = okButton.copy(scope = listOf(modal), node = UiNode.of("btn.yes"))
+        items = listOf(inside, marker)
+        runner("""{"op":"click","path":"lbl.confirm/btn.yes"}""").runToEnd()
+        assertEquals(listOf("move 120,210", "button 0 down", "button 0 up"), input.all())
+    }
+
+    @Test
+    fun ClippedItem_IsRevealedUntilItShows_ThenClicked() {
+        items = listOf(okButton.copy(visible = false))
+        val reveals = mutableListOf<UiPath?>()
+        val r = UiScriptRunner(
+            UiScript.parse("""{"op":"click","path":"window.project_settings/btn.ok"}"""), { items }, input,
+            { reveals += it },
+        ) { log += it }
+        r.frames(3)
+        assertTrue(reveals.any { it?.toString() == "window.project_settings/btn.ok" })
+        items = listOf(okButton)
+        r.runToEnd()
+        assertEquals(UiScriptRunner.State.DONE, r.state)
+        assertEquals(null, reveals.last())
+    }
+
+    @Test
+    fun Tab_FocusesTheWindow() {
+        val r = runner("""{"op":"tab","window":"window.console"}""")
+        r.runToEnd()
+        assertEquals(UiScriptRunner.State.DONE, r.state)
+        assertEquals(listOf("window.console"), input.focused)
     }
 }
