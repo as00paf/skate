@@ -66,6 +66,11 @@ sealed class UiStep {
         override val line: Int,
     ) : UiStep()
 
+    /** Writes [text] to the Console's Editor tab, as an error when [error], to show how the editor reports it. */
+    data class Log(val text: String, val error: Boolean, override val line: Int) : UiStep() {
+        override val timeout: Int get() = 0
+    }
+
     /** How the step reads in the log: `click popup/30 FPS`. */
     fun describe(): String = when (this) {
         is Click -> "click $path"
@@ -75,6 +80,7 @@ sealed class UiStep {
         is Key -> "key ${chord.text}"
         is Wait -> "wait " + (path?.toString() ?: frames?.let { "$it frames" } ?: "${seconds}s")
         is Expect -> "expect $path"
+        is Log -> "log"
     }
 }
 
@@ -104,6 +110,7 @@ data class UiScript(val steps: List<UiStep>) {
             "key" to setOf("keys"),
             "wait" to setOf("frames", "seconds", "path"),
             "expect" to setOf("path", "text", "visible"),
+            "log" to setOf("text", "error"),
         )
 
         fun parse(text: String): UiScript {
@@ -179,7 +186,13 @@ private object StepBuilder {
         "drag" -> drag(f)
         "key" -> UiStep.Key(chord(f), f.line)
         "wait" -> waitStep(f)
+        "log" -> log(f)
         else -> UiStep.Expect(f.path(), f.string("text"), f.bool("visible") ?: true, f.timeout, f.line)
+    }
+
+    private fun log(f: Fields): UiStep.Log {
+        val text = f.string("text") ?: f.fail("missing 'text'")
+        return UiStep.Log(text, f.bool("error") ?: false, f.line)
     }
 
     private fun button(f: Fields): UiStep.Button = when (val b = f.string("button") ?: "left") {

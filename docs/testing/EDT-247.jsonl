@@ -1,0 +1,9 @@
+// Run: build.sh run editor --project <FeatureShowcase copy> --script docs/testing/EDT-247.jsonl --seconds 30 --shot 12 --shot 24
+// Shot 12: the Console tab is behind the Asset Browser, red with its error count, and the status bar shows it.
+// Shot 24: the Console in front, its Editor tab reads "Editor (1)".
+{"op":"wait","seconds":4}
+{"op":"log","text":"Could not save the editor settings: access denied","error":true}
+{"op":"wait","seconds":5}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.console"}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.console"}
+{"op":"wait","seconds":4}

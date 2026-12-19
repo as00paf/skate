@@ -10,6 +10,15 @@ class UiScriptTest {
     private fun error(text: String): String = assertThrows<UiScriptException> { UiScript.parse(text) }.message!!
 
     @Test
+    fun UiScript_LogStepParsesTextAndErrorFlag() {
+        val s = UiScript.parse(
+            "{\"op\":\"log\",\"text\":\"boom\",\"error\":true}\n{\"op\":\"log\",\"text\":\"hi\"}",
+        ).steps
+        assertEquals(UiStep.Log("boom", true, 1), s[0])
+        assertEquals(false, (s[1] as UiStep.Log).error)
+    }
+
+    @Test
     fun Parse_EveryOp_WithDefaults() {
         val script = UiScript.parse(
             """
