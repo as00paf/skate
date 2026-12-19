@@ -1,8 +1,8 @@
 id: GUI-51
 title: GPL-86c: achievement unlock toast and list widget
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: GPL-86
 note: 
 created: 2026-12-19
