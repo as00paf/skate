@@ -74,6 +74,7 @@ import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.gameplay.DebugLines
+import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
@@ -320,6 +321,12 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     fun addSaveParticipant(participant: SaveParticipant) {
         if (saveParticipants.addIfAbsent(participant)) gameSaves?.register(participant)
     }
+
+    /** The game's achievements; a game host gives it an [AchievementSet]. Progress is kept in every save slot. */
+    val achievements = AchievementService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
 
     /** The scripts' `ctx.saves.data`, kept in every save slot. */
     val scriptSaveData = ScriptSaveData { logger.log(it, LogLevel.WARN) }.also { addSaveParticipant(it) }
