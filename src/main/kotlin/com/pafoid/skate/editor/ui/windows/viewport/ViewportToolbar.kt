@@ -159,15 +159,15 @@ class ViewportToolbar(
             ToolbarButton.SNAP -> {
                 val on = gizmoSystem.snapEnabled
                 if (on) pushLit()
-                val clicked = ImGui.button(stringManager.getString("lbl.viewport_toolbar.snap") + "##gizmoSnap")
                 val steps = gizmoSystem.snapSteps
-                UiProbe.item("tooltip.viewport_toolbar.snap")
+                val clicked = ImGui.button(stringManager.getString("lbl.viewport_toolbar.snap") + "##gizmoSnap")
                 Tooltips.text(
                     stringManager.getString(
                         "tooltip.viewport_toolbar.snap",
                         stepText(steps.translate), stepText(steps.rotateDegrees), stepText(steps.scale),
                     ),
                 )
+                UiProbe.item("tooltip.viewport_toolbar.snap")
                 if (clicked) gizmoSystem.toggleSnap()
                 if (on) ImGui.popStyleColor(LIT_COLORS)
             }

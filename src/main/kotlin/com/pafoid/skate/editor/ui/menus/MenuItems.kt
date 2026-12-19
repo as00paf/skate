@@ -14,11 +14,11 @@ object MenuItems {
         target: MenuTarget,
         tooltipOnly: Boolean = false,
     ) {
-        val clicked = ImGui.menuItem(stringManager.getString(entry.labelKey))
+        val label = stringManager.getString(entry.labelKey)
         val fired = if (tooltipOnly) {
-            stringManager.tippedWith(clicked, entry.tooltipKey)
+            stringManager.tippedWith(ImGui.menuItem(label), entry.tooltipKey)
         } else {
-            stringManager.tipped(clicked, entry.tooltipKey)
+            stringManager.tipped(ImGui.menuItem(label), entry.tooltipKey)
         }
         if (fired) entry.event(target)?.let(eventSystem::publish)
     }
