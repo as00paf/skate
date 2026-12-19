@@ -112,9 +112,10 @@ object TitleBarLayout {
      * [count] button slots, left to right, ending left of the close button when [closeButton] (ImGui draws it at the
      * bar's right end minus the horizontal frame padding), [spacing] apart.
      */
+    @Suppress("LongParameterList") // one layout call; the geometry has no natural grouping
     fun slots(
         bar: Bar, size: Float, count: Int, closeButton: Boolean, framePaddingX: Float, spacing: Float,
-        contentMaxX: Float = Float.MAX_VALUE,
+        contentMaxX: Float = Float.MAX_VALUE, height: Float = size,
     ): List<Slot> {
         var right = bar.x + bar.width - framePaddingX
         if (closeButton) right -= size + spacing
@@ -122,7 +123,7 @@ object TitleBarLayout {
         // content wider than itself.
         right = minOf(right, contentMaxX)
         // On whole pixels, like the content-row buttons: a fractional window position must not blur them.
-        val y = floor(bar.y + (bar.height - size) / 2f)
+        val y = floor(bar.y + (bar.height - height) / 2f)
         return (0 until count).map { i -> Slot(floor(right - (count - i) * size - (count - 1 - i) * spacing), y) }
     }
 }
@@ -202,26 +203,27 @@ object WindowHeader {
      */
     fun titleBar(strings: StringManager, window: EditorWindow?, closeButton: Boolean, onHelp: () -> Unit = { window?.openHelp() }): Boolean {
         val style = ImGui.getStyle()
-        val size = TitleBarLayout.buttonSize(ImGui.getFontSize().toFloat())
+        // The same buttons as a docked window's: a maximized window has a title bar instead of a header row.
+        val docked = buttonSize()
+        val size = docked.width
         val bar = TitleBarLayout.bar(ImGui.getWindowPosX(), ImGui.getWindowPosY(), ImGui.getWindowWidth(), ImGui.getFontSize().toFloat(), style.framePaddingY)
+        val buttonHeight = minOf(docked.height, bar.height - HelpButtonLayout.MIN_CLIP_CLEARANCE * 2f)
         val slots = TitleBarLayout.slots(
             bar, size, count = if (window?.canMaximize == true) 2 else 1, closeButton, style.framePaddingX, style.itemInnerSpacingX,
-            contentMaxX = ImGui.getWindowPosX() + ImGui.getWindowContentRegionMaxX(),
+            contentMaxX = ImGui.getWindowPosX() + ImGui.getWindowContentRegionMaxX(), height = buttonHeight,
         )
         val saved = floatArrayOf(ImGui.getCursorScreenPosX(), ImGui.getCursorScreenPosY())
         ImGui.pushClipRect(bar.x, bar.y, bar.x + bar.width, bar.y + bar.height, false)
-        ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, 0f, 0f)
         var helpClicked = false
         slots.forEachIndexed { i, slot ->
             ImGui.setCursorScreenPos(slot.x, slot.y)
             val isHelp = i == slots.lastIndex
             if (isHelp) {
-                if (clicked(strings, size, size)) { helpClicked = true; onHelp() }
+                if (clicked(strings, size, buttonHeight)) { helpClicked = true; onHelp() }
             } else {
-                maximizeButton(strings, window!!, size, size)
+                maximizeButton(strings, window!!, size, buttonHeight)
             }
         }
-        ImGui.popStyleVar()
         ImGui.popClipRect()
         ImGui.setCursorScreenPos(saved[0], saved[1])
         return helpClicked
