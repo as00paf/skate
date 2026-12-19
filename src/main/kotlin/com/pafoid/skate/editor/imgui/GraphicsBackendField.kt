@@ -23,4 +23,17 @@ object GraphicsBackendField {
         if ((picked ?: current).experimental) MImGui.warningText(strings.getString(WARNING_KEY))
         return picked
     }
+
+    fun renderRow(strings: StringManager, current: GraphicsBackend, onPick: (GraphicsBackend) -> Unit) {
+        MImGui.helpedRow(strings.getString(LABEL_KEY), strings.getString(TOOLTIP_KEY)) {
+            if (ImGui.beginCombo("##graphics_backend", strings.getString(current.labelKey))) {
+                for (backend in GraphicsBackend.entries) {
+                    val selected = backend == current
+                    if (ImGui.selectable(strings.getString(backend.labelKey), selected) && !selected) onPick(backend)
+                }
+                ImGui.endCombo()
+            }
+        }
+        if (current.experimental) MImGui.warningText(strings.getString(WARNING_KEY))
+    }
 }
