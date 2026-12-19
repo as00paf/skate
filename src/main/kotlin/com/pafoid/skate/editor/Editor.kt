@@ -203,6 +203,7 @@ class Editor(
     }
 
     fun update(dt: Float) {
+        imGuiLayer.stepScript()
         editorInputHandler.updateAlways()
         // The foliage system reads the open scene's density masks and placement caches beside its file.
         foliageScenes.sync()
