@@ -3612,6 +3612,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (UX audit docs/audit/ux/project-settings.md U1, on agents/tooling until merged) add U+2026 to the editor font glyph ranges, or replace it where the font has no glyph; truncated paths use it.
   - Done when: a run-lane shot of the status bar during a script compile and of Project Settings > Project Metadata > Project Path shows the ellipsis, not ?.
   - Deps: TLG-142
+- [x] **EDT-228** `P2` Project Settings layout consistency (wrap, label-left rows, one help marker, search box)
+  - Do: (UX audit project-settings U2-U5, U7) wrap the Graphics description, Graphics backend as a normal property row, one help affordance on every row with a .desc, the standard search widget above the categories, full-width labels in Pause menu options.
+  - Done when: shots of Game, Physics and Graphics show no truncated text, all rows label-left, the same help marker on each described row.
+  - Deps: TLG-142
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
