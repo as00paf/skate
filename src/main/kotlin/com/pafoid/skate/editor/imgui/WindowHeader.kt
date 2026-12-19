@@ -112,6 +112,7 @@ object TitleBarLayout {
      * [count] button slots, left to right, ending left of the close button when [closeButton] (ImGui draws it at the
      * bar's right end minus the horizontal frame padding), [spacing] apart.
      */
+    @Suppress("LongParameterList") // one layout call; the geometry has no natural grouping
     fun slots(
         bar: Bar, size: Float, count: Int, closeButton: Boolean, framePaddingX: Float, spacing: Float,
         contentMaxX: Float = Float.MAX_VALUE, height: Float = size,
