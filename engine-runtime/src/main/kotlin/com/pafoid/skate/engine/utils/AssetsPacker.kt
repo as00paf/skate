@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.surface.SurfaceAsset
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
+import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.project.Project
@@ -138,6 +139,8 @@ class AssetsPacker(
         all.filter { it.extension.equals(SurfaceAsset.EXTENSION, ignoreCase = true) }.forEach { roots += it }
         // AI profiles are often named only by scripts.
         all.filter { it.extension.equals(AiProfile.EXTENSION, ignoreCase = true) }.forEach { roots += it }
+        // The achievements are read by file name at start up, never named by a scene.
+        all.filter { it.extension.equals(AchievementSet.EXTENSION, ignoreCase = true) }.forEach { roots += it }
         val registry = AssetRegistry(projectDir).also { it.scan() }
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
         val collector = ReferenceCollector(projectDir, registry, engineDefaults = resolver)
@@ -425,7 +428,10 @@ class AssetsPacker(
         private const val MAX_COOK_THREADS = 4
         private val COOKED_TEXTURES = CookCache<Map<TextureCooker.Format, ByteArray>>(256L shl 20) { m -> m.values.sumOf { it.size.toLong() } }
         private val DEFAULT_FONT = CookCache<ByteArray>(Long.MAX_VALUE) { it.size.toLong() }
-        private val ENGINE_DATA = setOf(FractureData.EXTENSION, SurfaceAsset.EXTENSION, FoliageType.EXTENSION, NavFormat.EXTENSION, AiProfile.EXTENSION)
+        private val ENGINE_DATA = setOf(
+            AchievementSet.EXTENSION, FractureData.EXTENSION, SurfaceAsset.EXTENSION, FoliageType.EXTENSION,
+            NavFormat.EXTENSION, AiProfile.EXTENSION,
+        )
 
         /** ODbL: never packed, referenced or not. */
         const val OSM_SNAPSHOT_SUFFIX = ".osm.json"

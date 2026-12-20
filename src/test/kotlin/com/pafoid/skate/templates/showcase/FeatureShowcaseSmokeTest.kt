@@ -86,6 +86,7 @@ import com.pafoid.skate.engine.environment.WindCycle
 import com.pafoid.skate.engine.events.DestructibleDamaged
 import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.events.WaterEntered
+import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
@@ -471,6 +472,32 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(!panel.visible, "the panel opened by itself")
         val script = obj(FeatureShowcase.ONLINE_STATION).getComponent<ScriptComponent>()!!
         assertEquals(FeatureShowcase.ONLINE_SCRIPT, File(script.path).name, script.path)
+    }
+
+    /**
+     * The room declares a counter (goal 3) and a one-shot in the project's `game.achievements`, which decodes and
+     * validates; its stars, trophy case, hidden list and script are in the scene. The actions run in
+     * `areas/achievements`.
+     */
+    @Test
+    @Order(4)
+    fun Showcase_Achievements_RoomHasACounterAOneShotAndAList() {
+        val set = AchievementSet.decode(File(dir, "Smoke/Assets/Data/${AchievementSet.FILE_NAME}").readText())
+        assertEquals(emptyList<String>(), set.validate())
+        val goals = set.achievements.associate { it.id to it.goal }
+        assertEquals(FeatureShowcase.ACHIEVEMENTS_STAR_GOAL, goals[FeatureShowcase.ACHIEVEMENTS_STARS])
+        assertEquals(1, goals[FeatureShowcase.ACHIEVEMENTS_TROPHY])
+        FeatureShowcase.ACHIEVEMENTS_STARS_NAMES.forEach { obj(it) }
+        obj(FeatureShowcase.ACHIEVEMENTS_TROPHY_CASE)
+        obj(FeatureShowcase.ACHIEVEMENTS_SIGN)
+        val canvas = obj(FeatureShowcase.ACHIEVEMENTS_CANVAS)
+        FeatureShowcase.ACHIEVEMENTS_ROWS.forEach { row ->
+            assertNotNull(canvas.getAllChildren().single { it.name == row }.getComponent<UITextComponent>(), row)
+        }
+        assertTrue(!canvas.getComponent<UICanvasComponent>()!!.visible, "the list opened by itself")
+        val script = obj(FeatureShowcase.ACHIEVEMENTS_STATION).getComponent<ScriptComponent>()!!
+        assertEquals(FeatureShowcase.ACHIEVEMENTS_SCRIPT, File(script.path).name, script.path)
+        assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.ACHIEVEMENTS_STAR_ACTION })
     }
 
     @Test
