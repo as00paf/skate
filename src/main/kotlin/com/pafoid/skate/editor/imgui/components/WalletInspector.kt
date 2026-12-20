@@ -17,7 +17,11 @@ fun WalletComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     val defined = engine.currency.all
     val ids = defined.map { it.id } + balances.keys.filter { id -> defined.none { it.id == id } }
-    if (ids.isEmpty()) ImGui.textDisabled(strings.getString("wallet.inspector.empty"))
+    if (ids.isEmpty()) {
+        ImGui.pushTextWrapPos(0f)
+        ImGui.textDisabled(strings.getString("wallet.inspector.empty"))
+        ImGui.popTextWrapPos()
+    }
     var edited: Map<String, Long>? = null
     ids.forEach { id ->
         ImGui.pushID(id)
