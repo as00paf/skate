@@ -1365,6 +1365,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (PHY rows): OUTERMOST nesting, world pose for bone bodies, nested body write-back rule.
   - Done when: nested-one-group-deep tests for ragdoll and vehicle.
   - Deps: ECS-66
+- [x] **PHY-79** `P0` Showcase Destruction scenario fails on master (crates land off by 0.04-0.35 on x)
+  - Do: master CI (since the 60b-73 merge, also PR #251) fails scenarios Scenarios/areas/destruction.scenario.json: medium crate at x=23.647 (expected 23.1-23.3), strong crate at x=24.537 (expected 24.3-24.5), deterministic across reruns. Bisect between master before 60b-73 (917ff23fb era, CI green) and now (git log, tools/herdr/build.sh) to find what moved the crates (physics step, crate placement in the showcase Destruction area, a StatsSystem/currency system ordering change, or the scenario bounds) and fix the cause; only widen bounds if the new landing is the correct behaviour. Run the scenario via the skate CLI 'skate test' locally.
+  - Done when: Scenarios/areas/destruction.scenario.json passes locally and on CI; the cause is named in the commit message.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -5156,6 +5159,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: showcase room and docs (docs/design/GPL-88.md).
   - Done when: in the Feature Showcase (rule 9) and the smoke test covers it.
   - Deps: GPL-88
+- [x] **SMP-36** `P2` GPL-89f: Feature Showcase currency and shop room
+  - Do: showcase room, docs and AI kit (docs/design/GPL-89.md).
+  - Done when: coin pickup and a merchant purchase work in the Feature Showcase.
+  - Deps: GPL-89
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
