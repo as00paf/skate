@@ -262,7 +262,8 @@ private fun buildHostAccess(): HostAccess {
         ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,
         ScriptFollowCamera::class, ScriptMountRider::class, ScriptLeaderboards::class, ScriptLeaderboardResult::class,
         ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class,
-        ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptStats::class, ScriptStatModifier::class,
+        ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptStats::class,
+        ScriptStatModifier::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }
