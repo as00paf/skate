@@ -2429,6 +2429,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: QuestJournalWidget, QuestTrackerWidget and toast rendering QuestJournal, game/hud strings EN+FR (docs/design/GPL-88.md).
   - Done when: widgets render the journal; strings tests pass.
   - Deps: GPL-88
+- [x] **GUI-53** `P2` GPL-89d: CurrencyWidget and ShopWidget
+  - Do: CurrencyWidget, ShopWidget, game/hud strings EN+FR (docs/design/GPL-89.md).
+  - Done when: the HUD shows a balance and the shop buys.
+  - Deps: GPL-89
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -2643,6 +2647,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: expose ctx.achievements report/unlock/progress/isUnlocked/onUnlocked to scripts (docs/design/GPL-86.md).
   - Done when: a Kotlin script test unlocks an achievement and observes onUnlocked.
   - Deps: GPL-86
+- [x] **SCR-57** `P2` GPL-87c: ctx.stats script API
+  - Do: ctx.stats get/setBase/addModifier/removeBySource/onChanged (docs/design/GPL-87.md).
+  - Done when: Kotlin binding and tests pass.
+  - Deps: GPL-87
+- [x] **SCR-58** `P2` GPL-88b: ctx.quests script API
+  - Do: ctx.quests API over QuestService (docs/design/GPL-88.md).
+  - Done when: Kotlin binding and tests pass.
+  - Deps: GPL-88
+- [x] **SCR-59** `P2` GPL-89c: ctx.currency and ctx.shop script bindings
+  - Do: ctx.currency/ctx.shop bindings (docs/design/GPL-89.md).
+  - Done when: a script can balance/add/spend/buy and observe onChanged.
+  - Deps: GPL-89
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -3712,6 +3728,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: dedicated stats inspector, commands, stats.list/set/modify ops (CLI/MCP parity), EN+FR strings (docs/design/GPL-87.md).
   - Done when: ops and guard tests pass.
   - Deps: GPL-87
+- [x] **EDT-255** `P2` GPL-88d: quests editor window and quests.* ops
+  - Do: editor quests window, commands, CLI/MCP ops, EN+FR (docs/design/GPL-88.md).
+  - Done when: ops and guard tests pass.
+  - Deps: GPL-88
+- [x] **EDT-256** `P2` GPL-89e: Currencies/Shops windows, WalletComponent inspector, currency.* ops
+  - Do: editor windows, WalletComponent inspector, Commands, currency.*/shop.list ops, EN+FR (docs/design/GPL-89.md).
+  - Done when: edits are undoable and CLI/MCP parity holds.
+  - Deps: GPL-89
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5124,6 +5148,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: showcase room with a counter, a one-shot and a list; docs (docs/design/GPL-86.md).
   - Done when: the showcase smoke test covers the room.
   - Deps: GPL-86
+- [x] **SMP-34** `P2` GPL-87e: Feature Showcase stats room
+  - Do: buff pads with a live readout, docs (docs/design/GPL-87.md).
+  - Done when: in the Feature Showcase (rule 9) and the smoke test covers it.
+  - Deps: GPL-87
+- [x] **SMP-35** `P2` GPL-88e: Feature Showcase quests room
+  - Do: showcase room and docs (docs/design/GPL-88.md).
+  - Done when: in the Feature Showcase (rule 9) and the smoke test covers it.
+  - Deps: GPL-88
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
