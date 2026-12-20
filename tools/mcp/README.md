@@ -47,6 +47,14 @@ folder), opened first when it is not the open project. Required arguments are ma
 reads only; `edit` is undoable; `file` writes files and cannot be undone; `async` waits for a command that
 completes later.
 
+### achievements
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `achievements_list` | query | The project's achievements (id, note) with whether each is unlocked, and the platform that holds the state |  |
+| `achievements_reset` | edit | Locks a defined achievement again, or every defined achievement when no id is given; one undo step | `id` (string): Achievement id; omit to reset all |
+| `achievements_unlock` | edit | Unlocks a defined achievement on the current platform services; one undo step | `id`* (string): Achievement id, as listed by achievements.list |
+
 ### animation
 
 | Tool | Kind | Description | Arguments |
@@ -307,6 +315,14 @@ completes later.
 | `script_editProperties` | edit | A Script component's parameters (the whole set; values are strings) | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`properties`* (object): {"name": "value", ...} |
 | `script_save` | edit | Writes a script file (creates it and its folders when missing) | `path`* (string): Script file, absolute or relative to the project folder<br>`text`* (string): The whole script source |
 | `script_setPath` | edit | The script file a Script component runs | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`path`* (string): Script asset path; empty clears it |
+
+### stats
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `stats_list` | query | An entity's stats (base, final value, bounds) and the live modifiers with their remaining time | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child |
+| `stats_modify` | edit | Adds a live modifier to a stat (op ADD\|PERCENT_ADD\|MULTIPLY, optional duration in seconds), or with no op removes every modifier of the source; one undo step. Modifiers are not saved with the scene | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`stat`* (string): Stat name, as stats.list shows it<br>`op` (string): ADD\|PERCENT_ADD\|MULTIPLY; omit to remove<br>`amount` (number): Modifier amount<br>`duration` (number): Seconds until it expires (default: never)<br>`source` (string): Who applied it (default: editor)<br>`stackKey` (string): Modifiers sharing a key stack<br>`maxStacks` (integer): Stack limit of the key (default 1) |
+| `stats_set` | edit | Defines a stat or changes its base, bounds or derivation (derivedFrom, factor); one undo step | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`stat`* (string): Stat name, as stats.list shows it<br>`base` (number): Base value (default: unchanged, 0 if new)<br>`min` (number): Lower bound<br>`max` (number): Upper bound<br>`derivedFrom` (string): Derive from this stat times factor<br>`factor` (number): Factor of a derived stat (default 1) |
 
 ### terrain
 

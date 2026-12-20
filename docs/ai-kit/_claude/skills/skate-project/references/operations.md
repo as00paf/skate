@@ -6,6 +6,28 @@ Run one with `skate op <id> <project> --<option> <value>`, or call the MCP tool 
 `.` as `_`. Kinds: `query` reads only; `edit` is undoable; `file` writes files and cannot be undone;
 `async` waits for work that completes later.
 
+## achievements
+
+### `achievements.list` (query)
+
+The project's achievements (id, note) with whether each is unlocked, and the platform that holds the state
+
+### `achievements.reset` (edit)
+
+Locks a defined achievement again, or every defined achievement when no id is given; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--id` | string | no | Achievement id; omit to reset all |
+
+### `achievements.unlock` (edit)
+
+Unlocks a defined achievement on the current platform services; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--id` | string | yes | Achievement id, as listed by achievements.list |
+
 ## asset
 
 ### `asset.copyEngineAsset` (edit)

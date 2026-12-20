@@ -119,8 +119,10 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
 import com.pafoid.skate.engine.scripting.runtime.ScriptPauseControl
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.ui.AchievementToastSystem
 import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.ContainerScreenSystem
+import com.pafoid.skate.engine.ui.CurrencyUiSystem
 import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.InventoryScreen
@@ -129,6 +131,7 @@ import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.PauseRequested
 import com.pafoid.skate.engine.ui.PauseSource
+import com.pafoid.skate.engine.ui.QuestUiSystem
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UI_KEY_BACKSPACE
@@ -405,6 +408,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         ),
         saveData = scriptSaveData,
         achievements = achievements,
+        quests = quests,
         spawner = scriptSpawner,
         // The run's session, started with the platform services (PlatformRuntime with newNetSession), or this
         // engine's own (netSession).
@@ -645,6 +649,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 prefetch = { systemManager.getSystem<TerrainStreamingSystem>()?.prefetchFocuses() },
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ),
+            AchievementToastSystem(eventSystem, achievements),
+            QuestUiSystem(eventSystem, quests),
+            CurrencyUiSystem(eventSystem, currency, shops, items, text = { gameStrings.getString(it) }),
             // Map markers are placed before layout.
             UiMapSystem(),
             UiLayoutSystem(

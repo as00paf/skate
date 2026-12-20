@@ -1,4 +1,5 @@
 # Copied into <project>/Scenarios by TemplateScenarios (SMP-12); one path per line
+areas/achievements.scenario.json
 areas/ai.scenario.json
 areas/animation.scenario.json
 areas/audio.scenario.json

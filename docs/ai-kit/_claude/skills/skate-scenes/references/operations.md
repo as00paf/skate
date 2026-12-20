@@ -635,6 +635,48 @@ Writes an open scene to another .scene file and renames the scene after it; a fi
 | `--path` | path | yes | Target .scene file; a relative path is in the project folder |
 | `--test` | bool | no | Flag the new scene file as a test scene (needs a file in the scenes folder) |
 
+## stats
+
+### `stats.list` (query)
+
+An entity's stats (base, final value, bounds) and the live modifiers with their remaining time
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+
+### `stats.modify` (edit)
+
+Adds a live modifier to a stat (op ADD|PERCENT_ADD|MULTIPLY, optional duration in seconds), or with no op removes every modifier of the source; one undo step. Modifiers are not saved with the scene
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--stat` | string | yes | Stat name, as stats.list shows it |
+| `--op` | string | no | ADD\|PERCENT_ADD\|MULTIPLY; omit to remove |
+| `--amount` | float | no | Modifier amount |
+| `--duration` | float | no | Seconds until it expires (default: never) |
+| `--source` | string | no | Who applied it (default: editor) |
+| `--stackKey` | string | no | Modifiers sharing a key stack |
+| `--maxStacks` | int | no | Stack limit of the key (default 1) |
+
+### `stats.set` (edit)
+
+Defines a stat or changes its base, bounds or derivation (derivedFrom, factor); one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--stat` | string | yes | Stat name, as stats.list shows it |
+| `--base` | float | no | Base value (default: unchanged, 0 if new) |
+| `--min` | float | no | Lower bound |
+| `--max` | float | no | Upper bound |
+| `--derivedFrom` | string | no | Derive from this stat times factor |
+| `--factor` | float | no | Factor of a derived stat (default 1) |
+
 ## terrain
 
 ### `terrain.applyPreset` (edit)

@@ -92,6 +92,28 @@ non-zero when errors were logged during the run.
 
 ## Operations
 
+### achievements
+
+#### `achievements.list` (query)
+
+The project's achievements (id, note) with whether each is unlocked, and the platform that holds the state
+
+#### `achievements.reset` (edit)
+
+Locks a defined achievement again, or every defined achievement when no id is given; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--id` | string | no | Achievement id; omit to reset all |
+
+#### `achievements.unlock` (edit)
+
+Unlocks a defined achievement on the current platform services; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--id` | string | yes | Achievement id, as listed by achievements.list |
+
 ### animation
 
 #### `animation.apply` (edit)
@@ -1507,6 +1529,48 @@ The script file a Script component runs
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Entity path, Parent/Child |
 | `--path` | path | yes | Script asset path; empty clears it |
+
+### stats
+
+#### `stats.list` (query)
+
+An entity's stats (base, final value, bounds) and the live modifiers with their remaining time
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+
+#### `stats.modify` (edit)
+
+Adds a live modifier to a stat (op ADD|PERCENT_ADD|MULTIPLY, optional duration in seconds), or with no op removes every modifier of the source; one undo step. Modifiers are not saved with the scene
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--stat` | string | yes | Stat name, as stats.list shows it |
+| `--op` | string | no | ADD\|PERCENT_ADD\|MULTIPLY; omit to remove |
+| `--amount` | float | no | Modifier amount |
+| `--duration` | float | no | Seconds until it expires (default: never) |
+| `--source` | string | no | Who applied it (default: editor) |
+| `--stackKey` | string | no | Modifiers sharing a key stack |
+| `--maxStacks` | int | no | Stack limit of the key (default 1) |
+
+#### `stats.set` (edit)
+
+Defines a stat or changes its base, bounds or derivation (derivedFrom, factor); one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--stat` | string | yes | Stat name, as stats.list shows it |
+| `--base` | float | no | Base value (default: unchanged, 0 if new) |
+| `--min` | float | no | Lower bound |
+| `--max` | float | no | Upper bound |
+| `--derivedFrom` | string | no | Derive from this stat times factor |
+| `--factor` | float | no | Factor of a derived stat (default 1) |
 
 ### terrain
 

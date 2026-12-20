@@ -19,11 +19,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `net` | `val net: ScriptNet` | The online session: host, join, players, shared state, messages, per-player input, spawning; offline one local host. |
 | `physics` | `val physics: ScriptPhysics` | Physics queries such as gravity and raycasts. |
 | `properties` | `val properties: Map<String, String>` | Inspector-exposed string values stored on the script component. |
+| `quests` | `val quests: ScriptQuests` | The game's quests: start, report, complete, fail, state, progress, onCompleted. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
 | `reloadCount` | `val reloadCount: Int` | How many times this script was hot reloaded; 0 on first creation. |
 | `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
+| `stats` | `val stats: ScriptStats` | The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged. |
 | `time` | `val time: ScriptTime` | Frame timing. |
 
 ## `Map`
@@ -392,6 +394,18 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `raycast` | `fun raycast(from: Vector3f, to: Vector3f): Float?` | Distance to the closest hit along from->to, or null. |
 | `raycastHit` | `fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit?` | Closest hit along from->to (entity, point, normal, distance), or null. |
 
+## `ScriptQuests`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `complete` | `fun complete(quest: String, objective: String): Unit` | Completes an objective of the quest at once. |
+| `fail` | `fun fail(id: String): Unit` | Fails the quest. |
+| `onCompleted` | `fun onCompleted(handler: (id: String) -> Unit): Unit` | Calls the handler with the id of each quest completed, before a script update; removed with the script. |
+| `progress` | `fun progress(quest: String, objective: String): Int` | The progress of an objective of the quest, from 0 to its goal. |
+| `report` | `fun report(quest: String, objective: String, amount: Int): Unit` | Adds to the progress of an objective of the quest; reaching its goal completes the objective. |
+| `start` | `fun start(id: String): Unit` | Starts the quest when it is available. |
+| `state` | `fun state(id: String): String` | The state of the quest: locked, available, active, completed or failed. |
+
 ## `ScriptRagdoll`
 
 | Member | Signature | Description |
@@ -477,6 +491,30 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
 | `spawn` | `fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity?` | Creates a prefab (project asset path, or engine id such as "crate") at a world position, under an optional parent; null (warned) when it cannot. |
 | `spawnPrimitive` | `fun spawnPrimitive(shape: String, position: Vector3f?, parent: ScriptEntity?, body: String): ScriptEntity?` | Creates a cube, sphere, cylinder or plane with a collider and a static, dynamic or no body; null (warned) for an unknown shape. |
+
+## `ScriptStatModifier`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `amount` | `val amount: Float` | The amount added, added as a fraction, or multiplied by. |
+| `duration` | `val duration: Float` | Seconds until it expires; 0 or less lasts until removed. |
+| `maxStacks` | `val maxStacks: Int` | How many applications of the stackKey stack; more refresh the duration. |
+| `op` | `val op: String` | The operation: add, percentAdd or multiply. |
+| `stackKey` | `val stackKey: String` | Applications sharing this key stack (and are removed by it); empty: no stacking. |
+| `stat` | `val stat: String` | The stat the modifier applies to. |
+
+## `ScriptStats`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `addModifier` | `fun addModifier(stat: String, op: String, amount: Float, source: String, duration: Float): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
+| `addModifier` | `fun addModifier(modifier: ScriptStatModifier): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
+| `base` | `fun base(stat: String): Float` | The base value of a stat, before modifiers. |
+| `get` | `fun get(stat: String): Float` | The final value of a stat: base, modifiers and limits applied; 0 for an unknown stat. |
+| `of` | `fun of(entity: ScriptEntity): ScriptStats` | The stats of another entity. |
+| `onChanged` | `fun onChanged(handler: (stat: String, old: Float, new: Float) -> Unit): Unit` | Calls the handler with the stat and its old and new values whenever one changes, before a script update; removed with the script. |
+| `removeBySource` | `fun removeBySource(source: String): Int` | Removes every modifier applied with the source; returns how many. |
+| `setBase` | `fun setBase(stat: String, value: Float): Unit` | Sets the base value of a declared stat. |
 
 ## `ScriptSystemContext`
 

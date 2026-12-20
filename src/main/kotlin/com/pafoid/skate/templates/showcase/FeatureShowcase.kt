@@ -144,6 +144,8 @@ import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.WaterResponse
+import com.pafoid.skate.engine.gameplay.achievements.AchievementDefinition
+import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
@@ -243,6 +245,8 @@ object FeatureShowcase {
     private const val RATIOS_Z = -19.5f
     private const val ONLINE_X = 7.5f
     private const val ONLINE_Z = -19.5f
+    private const val ACHIEVEMENTS_X = -22f
+    private const val ACHIEVEMENTS_Z = -19.5f
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -279,6 +283,11 @@ object FeatureShowcase {
         Area(
             "online", "Online", Vector3f(ONLINE_X, 0f, ONLINE_Z), Vector3f(6f, 0f, 2f),
             Vector4f(0.28f, 0.34f, 0.48f, 1f),
+        ),
+        // In the same strip, west of Co-op, under the Nature pool's west half.
+        Area(
+            "achievements", "Achievements", Vector3f(ACHIEVEMENTS_X, 0f, ACHIEVEMENTS_Z), Vector3f(3f, 0f, 2f),
+            Vector4f(0.45f, 0.38f, 0.2f, 1f),
         ),
     )
 
@@ -1014,6 +1023,41 @@ object FeatureShowcase {
      * lane 2 is a pacer. The legend's Online button opens [ONLINE_CANVAS] (Host, Join, Leave, Start race, the board).
      */
     const val ONLINE_SCRIPT = "ShowcaseOnline.kts"
+
+    /**
+     * Achievements: [ACHIEVEMENTS_SCRIPT] on [ACHIEVEMENTS_STATION] reports [ACHIEVEMENTS_STAR_ACTION] to the counter
+     * [ACHIEVEMENTS_STARS] (goal [ACHIEVEMENTS_STAR_GOAL], one of [ACHIEVEMENTS_STARS_NAMES] taken per press) and
+     * [ACHIEVEMENTS_TROPHY_ACTION] to the one-shot [ACHIEVEMENTS_TROPHY]. The legend's Achievements button opens
+     * [ACHIEVEMENTS_CANVAS], the list. The definitions are the project's `Assets/Data/game.achievements`
+     * ([achievementSet]).
+     */
+    const val ACHIEVEMENTS_SCRIPT = "ShowcaseAchievements.kts"
+    const val ACHIEVEMENTS_STATION = "[Achievements] Station"
+    val ACHIEVEMENTS_STARS_NAMES = (1..3).map { "[Achievements] Star $it" }
+    const val ACHIEVEMENTS_TROPHY_CASE = "[Achievements] Trophy case"
+    const val ACHIEVEMENTS_SIGN = "[Achievements] Sign: press G for a star, H for the trophy case"
+    const val ACHIEVEMENTS_STAR_ACTION = "showcase.achievements.star"
+    const val ACHIEVEMENTS_TROPHY_ACTION = "showcase.achievements.trophy"
+    const val ACHIEVEMENTS_STARS = "showcase.stars"
+    const val ACHIEVEMENTS_STAR_GOAL = 3
+    const val ACHIEVEMENTS_TROPHY = "showcase.trophy"
+    const val ACHIEVEMENTS_CANVAS = "[Achievements] Panel canvas"
+    const val ACHIEVEMENTS_CLOSE = "AchievementsClose"
+    val ACHIEVEMENTS_ROWS = listOf("AchievementsRow1", "AchievementsRow2")
+    const val ACHIEVEMENTS_LAST = "AchievementsLast"
+
+    fun achievementSet() = AchievementSet(
+        listOf(
+            AchievementDefinition(
+                id = ACHIEVEMENTS_STARS, titleKey = "showcase.achievements.stars.title",
+                descriptionKey = "showcase.achievements.stars.description", goal = ACHIEVEMENTS_STAR_GOAL, points = 10,
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENTS_TROPHY, titleKey = "showcase.achievements.trophy.title",
+                descriptionKey = "showcase.achievements.trophy.description", points = 5,
+            ),
+        ),
+    )
     const val ONLINE_RACER_SCRIPT = "OnlineRacer.lua"
     const val ONLINE_STATION = "[Online] Station"
     val ONLINE_RACERS = listOf("[Online] Racer 1 (host)", "[Online] Racer 2 (player 2 or pacer)")
@@ -1088,6 +1132,8 @@ object FeatureShowcase {
     private const val KEY_L = 76
     private const val KEY_O = 79
     private const val KEY_U = 85
+    private const val KEY_G = 71
+    private const val KEY_H = 72
 
     fun inputActions(): ProjectActionSet = ProjectActionSet(
         actions = listOf(
@@ -1125,6 +1171,14 @@ object FeatureShowcase {
                 id = ONLINE_RUN_ACTION, name = "Online: run", category = "Showcase",
                 defaults = listOf(ActionBinding.Key(KEY_U)),
             ),
+            ProjectAction(
+                id = ACHIEVEMENTS_STAR_ACTION, name = "Achievements: take a star", category = "Showcase",
+                defaults = listOf(ActionBinding.Key(KEY_G)),
+            ),
+            ProjectAction(
+                id = ACHIEVEMENTS_TROPHY_ACTION, name = "Achievements: open the trophy case", category = "Showcase",
+                defaults = listOf(ActionBinding.Key(KEY_H)),
+            ),
         ),
     )
 
@@ -1132,12 +1186,14 @@ object FeatureShowcase {
         val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
         listOf(
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
-            RATIOS_SCRIPT, ONLINE_SCRIPT,
+            RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
             source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
         }
+        val data = File(assetsDir, "Data").also { it.mkdirs() }
+        File(data, AchievementSet.FILE_NAME).writeText(achievementSet().encode())
     }
 
     /**
@@ -1213,16 +1269,20 @@ object FeatureShowcase {
     val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.coop", "showcase.font", "showcase.city.attribution") +
         listOf("toggle", "panel", "hint1", "hint2", "hint3", "tl", "tr", "bl", "br").map { "showcase.ratios.$it" } +
         ONLINE_STRING_SUFFIXES.map { "showcase.online.$it" } +
+        listOf(
+            "title", "close", "stars.title", "stars.description", "trophy.title", "trophy.description",
+            "row.locked", "row.unlocked", "none", "last",
+        ).map { "showcase.achievements.$it" } +
         AREAS.map { "showcase.area.${it.key}" } +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
 
-    /** 25 rows (overview + 24 areas) stay above the minimap at 1080p: 210 + 25 x 24 = 810 <= 1080 - 20 - 240. */
-    const val LEGEND_ROW = 24f
+    /** 26 rows (overview + 25 areas) stay above the minimap at 1080p: 210 + 26 x 23 = 808 <= 1080 - 20 - 240. */
+    const val LEGEND_ROW = 23f
     /** Fits a [LEGEND_ROW] - 6 high button. */
-    const val LEGEND_FONT = 18f
+    const val LEGEND_FONT = 17f
     private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
     private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, 0f)
 
@@ -1300,6 +1360,7 @@ object FeatureShowcase {
             nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); swimArea(); aiArea(); coopArea(); ui()
             ratiosArea(); ratiosUi()
             onlineArea(); onlineUi()
+            achievementsArea(); achievementsUi()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -2125,6 +2186,48 @@ object FeatureShowcase {
                 Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
             add(mesh(ONLINE_SIGN, EngineDefaults.Models.CUBE, at("online", half + 0.6f, 1.35f, -1.6f),
                 Vector3f(0.5f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+        }
+
+        /** Three stars to take and a trophy case to open; [achievementsUi] adds the list. */
+        private fun achievementsArea() {
+            val station = add(node(ACHIEVEMENTS_STATION, at("achievements", 0f, 0f, 0f)))
+            if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + ACHIEVEMENTS_SCRIPT))
+            ACHIEVEMENTS_STARS_NAMES.forEachIndexed { i, name ->
+                add(mesh(name, EngineDefaults.Models.CUBE, at("achievements", -1.5f + i * 0.9f, 0.7f, 0.5f),
+                    Vector3f(0.25f), Material(baseColor = Vector4f(1f, 0.85f, 0.2f, 1f))))
+            }
+            add(mesh(ACHIEVEMENTS_TROPHY_CASE, EngineDefaults.Models.CUBE, at("achievements", 1.6f, 0.5f, 0.5f),
+                Vector3f(0.5f), Material(baseColor = Vector4f(0.4f, 0.4f, 0.45f, 1f))))
+            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
+            add(mesh("[Achievements] Sign post", EngineDefaults.Models.CUBE, at("achievements", 0f, 0.6f, -1.6f),
+                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
+            add(mesh(ACHIEVEMENTS_SIGN, EngineDefaults.Models.CUBE, at("achievements", 0f, 1.35f, -1.6f),
+                Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+        }
+
+        /** Hidden until the legend's Achievements button: one row per achievement and the last one unlocked. */
+        private fun achievementsUi() {
+            val canvas = GameObject(ACHIEVEMENTS_CANVAS)
+                .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
+                    screenMatch = UiScreenMatch.EXPAND
+                })
+            val textColor = Vector4f(0.85f, 0.9f, 1f, 1f)
+            canvas.addChild(uiNode("AchievementsPanel", 0.5f, 0f, 0f, 140f, 700f, 250f)
+                .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
+                    addChild(uiNode("AchievementsTitle", 0f, 0f, 20f, 12f, 400f, 42f)
+                        .addComponent(UITextComponent("showcase.achievements.title", fontSize = 34f)))
+                    addChild(uiNode(ACHIEVEMENTS_CLOSE, 0f, 0f, 560f, 12f, 120f, 56f)
+                        .addComponent(UIButtonComponent("showcase.achievements.close", fontSize = 24f)))
+                    ACHIEVEMENTS_ROWS.forEachIndexed { i, row ->
+                        addChild(uiNode(row, 0f, 0f, 20f, 84f + i * 44f, 660f, 34f)
+                            .addComponent(UITextComponent("showcase.achievements.row.locked", listOf("", "0", "1"),
+                                textColor, 26f)))
+                    }
+                    addChild(uiNode(ACHIEVEMENTS_LAST, 0f, 0f, 20f, 190f, 660f, 34f)
+                        .addComponent(UITextComponent("showcase.achievements.none", color = Vector4f(1f, 0.85f, 0.35f, 1f),
+                            fontSize = 26f)))
+                })
+            add(canvas)
         }
 
         /**
