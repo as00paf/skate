@@ -87,10 +87,11 @@ class ComponentInspectorCoverageGuardTest {
         else -> f.type.isEnum && !isFinal(f) || structuredDraws(f)
     }
 
-    // Lists and nested objects edit in place, so a `val` counts too.
+    // Lists, string-keyed maps and nested objects edit in place, so a `val` counts too.
     private fun structuredDraws(f: Field): Boolean = when (val kind = FieldKind.of(f.genericType)) {
         is FieldKind.ListOf -> kind.element == String::class.java
         is FieldKind.Nested -> true
+        is FieldKind.MapOf -> FieldKind.of(kind.value) !is FieldKind.Unsupported
         else -> false
     }
 
