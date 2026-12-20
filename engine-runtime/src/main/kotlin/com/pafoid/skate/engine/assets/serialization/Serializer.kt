@@ -80,6 +80,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
+import com.pafoid.skate.engine.ecs.components.WalletComponent
 import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
@@ -143,6 +144,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(BoneAttachment::class)
             subclass(HealthComponent::class)
             subclass(StatsComponent::class)
+            subclass(WalletComponent::class)
             subclass(InteractableComponent::class)
             subclass(PickupComponent::class)
 

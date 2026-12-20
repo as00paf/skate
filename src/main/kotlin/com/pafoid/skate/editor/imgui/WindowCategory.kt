@@ -33,6 +33,8 @@ enum class WindowCategory(val labelKey: String) {
             "window.version_control" to PROJECT,
             "window.achievements" to PROJECT,
             "window.quests" to PROJECT,
+            "window.currencies" to PROJECT,
+            "window.shops" to PROJECT,
             "window.scenario_tests" to PROJECT,
         )
 

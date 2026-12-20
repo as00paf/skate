@@ -89,7 +89,7 @@ object AiKitManifest {
             "skate-scenes",
             areas = listOf(
                 "scene", "entity", "component", "prefab", "environment", "terrain", "water", "material", "postprocess",
-                "render", "navigation", "editor",
+                "render", "navigation", "editor", "achievements", "stats", "quests", "currency", "shop",
             ),
             components = listOf(
                 ComponentCategory.GENERAL, ComponentCategory.RENDERING, ComponentCategory.LIGHTING, ComponentCategory.CAMERA,
