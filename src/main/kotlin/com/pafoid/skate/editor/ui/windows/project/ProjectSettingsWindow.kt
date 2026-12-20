@@ -51,7 +51,7 @@ class ProjectSettingsWindow(
     engine: Engine,
     private val settingsManager: EditorSettingsManager,
     private val projectManager: ProjectManager,
-) : EditorDialog("window.project_settings", engine.stringManager, 760f, 550f) {
+) : EditorDialog("window.project_settings", engine.stringManager, 760f, 760f) {
     private val eventSystem = engine.eventSystem
     private val stringManager: StringManager = engine.stringManager
     private val gameLocale = engine.gameLocale

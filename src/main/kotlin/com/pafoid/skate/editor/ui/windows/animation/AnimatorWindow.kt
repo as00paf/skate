@@ -51,6 +51,7 @@ class AnimatorWindow(
         // with the graph's zoom and the side panels' own scrolling.
         if (beginWindow(strings, ImGuiWindowFlags.NoScrollWithMouse)) {
             // The toolbar is the header's tools row, with Maximize and `?` at its right end.
+            controller.follow(engine.sceneManager.currentScene?.selectedGameObject)
             header(strings) { toolbar() }
             controller.message?.let { ui.wrapped { MImGui.errorText(it) } }
             val doc = controller.document
@@ -128,6 +129,9 @@ class AnimatorWindow(
 
     private fun emptyPage() {
         ImGui.spacing()
+        controller.animatorWithoutController?.let {
+            ui.textWrapped(strings.getString("lbl.animator_window.no_controller_on", it.gameObject?.name ?: ""))
+        }
         ui.textWrapped(strings.getString("lbl.animator_window.empty"))
         if (strings.tipped(ImGui.button(ui.fit(strings.getString("btn.animator_window.new"))), "btn.animator_window.new")) controller.newController()
     }
