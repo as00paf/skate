@@ -54,7 +54,7 @@ A room with buff/debuff pads (timed speed boost, stacking strength) and a live s
 | 87b | `StatsComponent` + system + save section | engine, ecs |
 | 87c | Script API + tests | scripting |
 | 87d | Inspector, commands, CLI/MCP ops, strings | editor, cli |
-| 87e | Feature Showcase room + docs | samples |
+| 87e | Feature Showcase room + docs (done: SMP-34) | samples |
 
 ## 5. Questions for the lead
 

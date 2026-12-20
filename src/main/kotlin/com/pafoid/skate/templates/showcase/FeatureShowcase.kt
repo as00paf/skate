@@ -121,6 +121,7 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ShoreMask
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
+import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
@@ -247,6 +248,8 @@ object FeatureShowcase {
     private const val ONLINE_Z = -19.5f
     private const val ACHIEVEMENTS_X = -22f
     private const val ACHIEVEMENTS_Z = -19.5f
+    private const val STATS_X = 14.5f
+    private const val STATS_Z = -19.5f
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -288,6 +291,11 @@ object FeatureShowcase {
         Area(
             "achievements", "Achievements", Vector3f(ACHIEVEMENTS_X, 0f, ACHIEVEMENTS_Z), Vector3f(3f, 0f, 2f),
             Vector4f(0.45f, 0.38f, 0.2f, 1f),
+        ),
+        // In the same strip, between Online and Ratios.
+        Area(
+            "stats", "Stats", Vector3f(STATS_X, 0f, STATS_Z), Vector3f(3f, 0f, 2f),
+            Vector4f(0.4f, 0.28f, 0.3f, 1f),
         ),
     )
 
@@ -1058,6 +1066,34 @@ object FeatureShowcase {
             ),
         ),
     )
+
+    /**
+     * Stats: [STATS_SCRIPT] on [STATS_STATION], which holds the [STATS_LINES] ([StatsComponent]), applies a timed
+     * +50% [STATS_SPEED] ([STATS_SPEED_ACTION], [STATS_SPEED_SECONDS] s), a stacking +1 [STATS_STRENGTH]
+     * ([STATS_STRENGTH_ACTION], up to [STATS_STRENGTH_STACKS]) or removes both ([STATS_CLEAR_ACTION]). The derived
+     * [STATS_DAMAGE] is twice the strength. The pads sink while their buff is active; the legend's Stats button opens
+     * [STATS_CANVAS], the live readout.
+     */
+    const val STATS_SCRIPT = "ShowcaseStats.kts"
+    const val STATS_STATION = "[Stats] Station"
+    const val STATS_SPEED_PAD = "[Stats] Speed pad"
+    const val STATS_STRENGTH_PAD = "[Stats] Strength pad"
+    const val STATS_CLEAR_PAD = "[Stats] Clear pad"
+    const val STATS_SIGN = "[Stats] Sign: Z speed, X strength, V clear"
+    const val STATS_SPEED_ACTION = "showcase.stats.speed"
+    const val STATS_STRENGTH_ACTION = "showcase.stats.strength"
+    const val STATS_CLEAR_ACTION = "showcase.stats.clear"
+    const val STATS_SPEED = "speed"
+    const val STATS_STRENGTH = "strength"
+    const val STATS_DAMAGE = "damage"
+    const val STATS_SPEED_SECONDS = 5f
+    const val STATS_STRENGTH_STACKS = 3
+    val STATS_LINES = listOf("$STATS_SPEED=4:0:12", "$STATS_STRENGTH=1:0:10", "$STATS_DAMAGE=$STATS_STRENGTH*2")
+    const val STATS_CANVAS = "[Stats] Panel canvas"
+    const val STATS_CLOSE = "StatsClose"
+    val STATS_ROWS = listOf("StatsSpeedRow", "StatsStrengthRow", "StatsDamageRow")
+    const val STATS_PAD_UP = 0.15f
+
     const val ONLINE_RACER_SCRIPT = "OnlineRacer.lua"
     const val ONLINE_STATION = "[Online] Station"
     val ONLINE_RACERS = listOf("[Online] Racer 1 (host)", "[Online] Racer 2 (player 2 or pacer)")
@@ -1134,6 +1170,9 @@ object FeatureShowcase {
     private const val KEY_U = 85
     private const val KEY_G = 71
     private const val KEY_H = 72
+    private const val KEY_Z = 90
+    private const val KEY_X = 88
+    private const val KEY_V = 86
 
     fun inputActions(): ProjectActionSet = ProjectActionSet(
         actions = listOf(
@@ -1179,6 +1218,18 @@ object FeatureShowcase {
                 id = ACHIEVEMENTS_TROPHY_ACTION, name = "Achievements: open the trophy case", category = "Showcase",
                 defaults = listOf(ActionBinding.Key(KEY_H)),
             ),
+            ProjectAction(
+                id = STATS_SPEED_ACTION, name = "Stats: speed boost", category = "Showcase",
+                defaults = listOf(ActionBinding.Key(KEY_Z)),
+            ),
+            ProjectAction(
+                id = STATS_STRENGTH_ACTION, name = "Stats: strength stack", category = "Showcase",
+                defaults = listOf(ActionBinding.Key(KEY_X)),
+            ),
+            ProjectAction(
+                id = STATS_CLEAR_ACTION, name = "Stats: clear the buffs", category = "Showcase",
+                defaults = listOf(ActionBinding.Key(KEY_V)),
+            ),
         ),
     )
 
@@ -1186,7 +1237,7 @@ object FeatureShowcase {
         val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
         listOf(
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
-            RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT,
+            RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1273,16 +1324,17 @@ object FeatureShowcase {
             "title", "close", "stars.title", "stars.description", "trophy.title", "trophy.description",
             "row.locked", "row.unlocked", "none", "last",
         ).map { "showcase.achievements.$it" } +
+        listOf("title", "close", "speed", "strength", "damage").map { "showcase.stats.$it" } +
         AREAS.map { "showcase.area.${it.key}" } +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
 
-    /** 26 rows (overview + 25 areas) stay above the minimap at 1080p: 210 + 26 x 23 = 808 <= 1080 - 20 - 240. */
-    const val LEGEND_ROW = 23f
+    /** 27 rows (overview + 26 areas) stay above the minimap at 1080p: 210 + 27 x 22 = 804 <= 1080 - 20 - 240. */
+    const val LEGEND_ROW = 22f
     /** Fits a [LEGEND_ROW] - 6 high button. */
-    const val LEGEND_FONT = 17f
+    const val LEGEND_FONT = 16f
     private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
     private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, 0f)
 
@@ -1361,6 +1413,7 @@ object FeatureShowcase {
             ratiosArea(); ratiosUi()
             onlineArea(); onlineUi()
             achievementsArea(); achievementsUi()
+            statsArea(); statsUi()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -2203,6 +2256,48 @@ object FeatureShowcase {
                 Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
             add(mesh(ACHIEVEMENTS_SIGN, EngineDefaults.Models.CUBE, at("achievements", 0f, 1.35f, -1.6f),
                 Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+        }
+
+        /** Three pads that buff, stack and clear the station's stats; [statsUi] adds the readout. */
+        private fun statsArea() {
+            val station = add(node(STATS_STATION, at("stats", 0f, 0f, 0f))
+                .addComponent(StatsComponent(STATS_LINES.toMutableList())))
+            if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + STATS_SCRIPT))
+            listOf(
+                Triple(STATS_SPEED_PAD, -1.6f, Vector4f(0.2f, 0.8f, 0.3f, 1f)),
+                Triple(STATS_STRENGTH_PAD, 0f, Vector4f(0.85f, 0.25f, 0.2f, 1f)),
+                Triple(STATS_CLEAR_PAD, 1.6f, Vector4f(0.5f, 0.5f, 0.55f, 1f)),
+            ).forEach { (name, x, color) ->
+                add(mesh(name, EngineDefaults.Models.CUBE, at("stats", x, STATS_PAD_UP, 0.5f),
+                    Vector3f(0.6f, 0.1f, 0.6f), Material(baseColor = color)))
+            }
+            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
+            add(mesh("[Stats] Sign post", EngineDefaults.Models.CUBE, at("stats", 0f, 0.6f, -1.6f),
+                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
+            add(mesh(STATS_SIGN, EngineDefaults.Models.CUBE, at("stats", 0f, 1.35f, -1.6f),
+                Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+        }
+
+        /** Hidden until the legend's Stats button: the final value of each stat, updated as modifiers come and go. */
+        private fun statsUi() {
+            val canvas = GameObject(STATS_CANVAS)
+                .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
+                    screenMatch = UiScreenMatch.EXPAND
+                })
+            val textColor = Vector4f(0.85f, 0.9f, 1f, 1f)
+            canvas.addChild(uiNode("StatsPanel", 0.5f, 0f, 0f, 140f, 700f, 230f)
+                .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
+                    addChild(uiNode("StatsTitle", 0f, 0f, 20f, 12f, 400f, 42f)
+                        .addComponent(UITextComponent("showcase.stats.title", fontSize = 34f)))
+                    addChild(uiNode(STATS_CLOSE, 0f, 0f, 560f, 12f, 120f, 56f)
+                        .addComponent(UIButtonComponent("showcase.stats.close", fontSize = 24f)))
+                    STATS_ROWS.forEachIndexed { i, row ->
+                        addChild(uiNode(row, 0f, 0f, 20f, 84f + i * 44f, 660f, 34f)
+                            .addComponent(UITextComponent("showcase.stats.${listOf(STATS_SPEED, STATS_STRENGTH, STATS_DAMAGE)[i]}",
+                                listOf("", ""), textColor, 26f)))
+                    }
+                })
+            add(canvas)
         }
 
         /** Hidden until the legend's Achievements button: one row per achievement and the last one unlocked. */

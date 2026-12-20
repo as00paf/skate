@@ -77,6 +77,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/Scripts/${FeatureShowcase.ONLINE_SCRIPT}",
         "Assets/Data/${AchievementSet.FILE_NAME}",
         "Assets/Scripts/${FeatureShowcase.ACHIEVEMENTS_SCRIPT}",
+        "Assets/Scripts/${FeatureShowcase.STATS_SCRIPT}",
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",
         "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,

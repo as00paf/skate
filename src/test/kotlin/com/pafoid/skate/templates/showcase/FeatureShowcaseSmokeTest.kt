@@ -58,6 +58,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
+import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
@@ -498,6 +499,25 @@ open class FeatureShowcaseSmokeTest {
         val script = obj(FeatureShowcase.ACHIEVEMENTS_STATION).getComponent<ScriptComponent>()!!
         assertEquals(FeatureShowcase.ACHIEVEMENTS_SCRIPT, File(script.path).name, script.path)
         assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.ACHIEVEMENTS_STAR_ACTION })
+    }
+
+    /** The station declares stats, pads, the hidden readout and the script; the actions run in `areas/stats`. */
+    @Test
+    @Order(4)
+    fun Showcase_Stats_StationHasStatsPadsAndAReadout() {
+        val stats = obj(FeatureShowcase.STATS_STATION).getComponent<StatsComponent>()!!
+        assertEquals(FeatureShowcase.STATS_LINES, stats.stats)
+        assertEquals(2f, stats.set.value(FeatureShowcase.STATS_DAMAGE))
+        listOf(FeatureShowcase.STATS_SPEED_PAD, FeatureShowcase.STATS_STRENGTH_PAD, FeatureShowcase.STATS_CLEAR_PAD,
+            FeatureShowcase.STATS_SIGN).forEach { obj(it) }
+        val canvas = obj(FeatureShowcase.STATS_CANVAS)
+        FeatureShowcase.STATS_ROWS.forEach { row ->
+            assertNotNull(canvas.getAllChildren().single { it.name == row }.getComponent<UITextComponent>(), row)
+        }
+        assertTrue(!canvas.getComponent<UICanvasComponent>()!!.visible, "the readout opened by itself")
+        val script = obj(FeatureShowcase.STATS_STATION).getComponent<ScriptComponent>()!!
+        assertEquals(FeatureShowcase.STATS_SCRIPT, File(script.path).name, script.path)
+        assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.STATS_SPEED_ACTION })
     }
 
     @Test
