@@ -1,0 +1,9 @@
+// EDT-223 Terrain: select [Terrain] Hills, open its Terrain component, then its Tools and Recipe sections; shots only
+// (the sub-headers and tool rows are raw ImGui, so the script clicks them if reported, else the shots show the first step).
+// Run: --seconds 40 --shot 14 --shot 22 --shot 30.
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/[Terrain] Hills"}
+{"op":"click","path":"window.properties/Terrain"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.properties/Tools"}
+{"op":"wait","seconds":5}

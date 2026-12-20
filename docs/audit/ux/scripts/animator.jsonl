@@ -1,0 +1,11 @@
+// EDT-223 Animator: select the animated character, open the Animator window (View > Windows), then open the Animator
+// component in Properties. The controller combo in the window is raw ImGui (not reported to UiProbe: driver gap), so the
+// graph itself is reached through the component's Edit button when the script can find it.
+// Run: --seconds 45 --shot 14 --shot 24 --shot 36.
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/[Animation] Character"}
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.animator"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"window.properties/Animator"}
+{"op":"wait","seconds":5}
