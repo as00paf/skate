@@ -147,6 +147,7 @@ import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiMapSystem
 import com.pafoid.skate.engine.ui.UiRenderSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
+import com.pafoid.skate.engine.ui.WeaponUiSystem
 import com.pafoid.skate.engine.ui.readFontImportSettings
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
@@ -420,6 +421,8 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         currency = currency,
         shops = shops,
         items = items,
+        weapons = weapons,
+        publish = eventSystem::publish,
         spawner = scriptSpawner,
         // The run's session, started with the platform services (PlatformRuntime with newNetSession), or this
         // engine's own (netSession).
@@ -674,6 +677,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             AchievementToastSystem(eventSystem, achievements),
             QuestUiSystem(eventSystem, quests),
             CurrencyUiSystem(eventSystem, currency, shops, items, text = { gameStrings.getString(it) }),
+            WeaponUiSystem(eventSystem),
             // Map markers are placed before layout.
             UiMapSystem(),
             UiLayoutSystem(

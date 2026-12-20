@@ -38,7 +38,7 @@ class ToolWindowBarsTest {
             setOf(
                 "window.console", "window.profiler", "window.command_history", "window.render_graph", "window.shell",
                 "window.version_control", "window.scenario_tests", "window.achievements", "window.quests",
-                "window.currencies", "window.shops", "window.help",
+                "window.currencies", "window.shops", "window.weapons", "window.help",
             ),
             bars.windows(BarSection.RIGHT_BOTTOM).toSet(),
         )

@@ -38,6 +38,7 @@ class EditorActionHandler(
     val achievementActionHandler = AchievementActionHandler(engine.eventSystem, session)
     val questActionHandler = QuestActionHandler(engine.eventSystem, session)
     val currencyActionHandler = CurrencyActionHandler(engine.eventSystem, session)
+    val weaponActionHandler = WeaponActionHandler(engine.eventSystem, session)
     val placementActionHandler = PlacementActionHandler(engine.eventSystem, session)
     val playChangesActionHandler = PlayChangesActionHandler(engine.eventSystem, undoRedoManager)
     val prefabActionHandler = PrefabActionHandler(engine.eventSystem, session)
