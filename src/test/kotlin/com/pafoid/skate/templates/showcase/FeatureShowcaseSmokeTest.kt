@@ -253,7 +253,6 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(File(dir, "Smoke/Scenes/${FeatureShowcase.SCENE_NAME}.scene").exists())
         scene = sceneManager.openScenes.single { it.name == FeatureShowcase.SCENE_NAME }
         sceneManager.switchScene(scene)
-        pinDestructionSeeds()
 
         scene.demoObjects().forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
         // The editor reads models' CPU meshes from the open project; a loaded scene's absolute model paths resolve
@@ -263,17 +262,6 @@ open class FeatureShowcaseSmokeTest {
         events.subscribe<DestructibleDamaged> { damaged += it }
         events.subscribe<WaterEntered> { watersEntered += it.water.name to it.body.name }
         repeat(PLAY_FRAMES) { i -> frame(); sample(i) }
-    }
-
-    /**
-     * A runtime break draws its seed from the object's GUID, and a created project gives every object a new random
-     * GUID, so each run cut the props differently: about 1 seed in 50 cuts the statue into 3 pieces, which failed CI
-     * once. Fixed, name-based GUIDs make every break, and its piece count, the same on every run and machine.
-     */
-    private fun pinDestructionSeeds() {
-        scene.demoObjects().filter { it.getComponent<DestructibleComponent>() != null }.forEach { go ->
-            go.guid = java.util.UUID.nameUUIDFromBytes("showcase-smoke:${go.name}".toByteArray()).toString()
-        }
     }
 
     @AfterAll

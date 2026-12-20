@@ -18,6 +18,7 @@ import com.pafoid.skate.editor.imgui.PlayModeIndicator
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.MultiEdit
 import com.pafoid.skate.editor.imgui.components.imgui
+import com.pafoid.skate.editor.imgui.components.wrappedHint
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
@@ -123,7 +124,7 @@ class PropertiesWindow(
             }
             objectName(go)
             // No selection: the inspector shows the scene itself; say so.
-            if (go is Scene) MImGui.textDisabled("${Icons.INFO} ${stringManager.getString("empty.no_selection")}")
+            if (go is Scene) wrappedHint("${Icons.INFO} ${stringManager.getString("empty.no_selection")}")
             ImGui.spacing()
             ImGui.separator()
             ImGui.spacing()
@@ -186,9 +187,11 @@ class PropertiesWindow(
         val removable = controls && component !is Transform
         if (removable) {
             val isEnabled = ImBoolean(component.enabled)
-            if (stringManager.tippedWith(ImGui.checkbox("##cmp_enabled_$type${component.uId}", isEnabled), "tooltip.properties.component_enabled")) {
-                eventSystem.publish(SetComponentEnabled(component, isEnabled.get()))
+            val toggled = UiProbe.scope(type, component.name) {
+                val checkbox = ImGui.checkbox("##cmp_enabled_$type${component.uId}", isEnabled)
+                stringManager.tippedWith(checkbox, "tooltip.properties.component_enabled")
             }
+            if (toggled) eventSystem.publish(SetComponentEnabled(component, isEnabled.get()))
             ImGui.sameLine()
         }
         val title = headerTitle(component)
@@ -202,6 +205,7 @@ class PropertiesWindow(
 
     private fun renderComponentWithContextMenu(component: Component) {
         val open = componentHeader(component, controls = true)
+        componentMenu(component)
         UiProbe.scope(component.javaClass.simpleName, component.name) { componentBody(component, open) }
     }
 
@@ -212,9 +216,12 @@ class PropertiesWindow(
             ImGui.separator()
             ImGui.spacing()
         }
+    }
 
-        // Component menu: main actions, then the destructive Remove last, behind the same confirmation as the trash
-        // button. Copy / Paste Component Values: one undo step, through the inspector's edits.
+    // Right after the header, so the right-click that opens it is the header's (the popup attaches to the last item).
+    // Component menu: main actions, then the destructive Remove last, behind the same confirmation as the trash
+    // button. Copy / Paste Component Values: one undo step, through the inspector's edits.
+    private fun componentMenu(component: Component) {
         if (ImGui.beginPopupContextItem("${component.javaClass.simpleName}_context")) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"), "context.properties.reset_to_default")) {
                 eventSystem.publish(ComponentFieldAction.Reset(component))
@@ -267,12 +274,12 @@ class PropertiesWindow(
         ImGui.pushItemWidth(ImGui.getContentRegionAvailX() - buttonSize - spacing)
         val flags = ImGuiInputTextFlags.AutoSelectAll
         ImGui.inputTextWithHint("##search_input", "${Icons.SEARCH} ${stringManager.getString("lbl.search")}...", searchString, flags)
+        UiProbe.item("lbl.search", stringManager.getString("lbl.search"), value = searchString.get())
         ImGui.popItemWidth()
         ImGui.sameLine()
-        if (ImGui.button(Icons.PLUS, buttonSize, buttonSize)) {
+        if (stringManager.tippedWith(ImGui.button(Icons.PLUS, buttonSize, buttonSize), "tooltip.properties.add_component")) {
             ImGui.openPopup("add_component_popup")
         }
-        Tooltips.text(stringManager.getString("tooltip.properties.add_component"))
         lastAddButton = itemRect()
     }
 
@@ -307,6 +314,7 @@ class PropertiesWindow(
                 if (filter.isBlank()) {
                     val open = ImGui.beginMenu("$category##add_group_${rows.first().first.category.id}")
                     lastAddGroups[category] = MenuRow(category, itemRect())
+                    UiProbe.popupItem(category, rows.first().first.category.id)
                     if (open) {
                         addComponentRows(go, rows)
                         ImGui.endMenu()
@@ -325,6 +333,7 @@ class PropertiesWindow(
             val clicked = ImGui.menuItem("$name##add_${entry.type.java.simpleName}")
             Tooltips.always(entry.type.java.simpleName)
             lastAddMenu[entry.type.java.simpleName] = MenuRow(name, itemRect())
+            UiProbe.popupItem(name, entry.type.java.simpleName)
             if (clicked) {
                 eventSystem.publish(AddComponent(go, entry.create))
                 ImGui.closeCurrentPopup()

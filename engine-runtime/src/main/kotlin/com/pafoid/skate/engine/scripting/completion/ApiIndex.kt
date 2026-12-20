@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.scripting.completion
 
+import com.pafoid.skate.engine.scripting.api.ScriptAchievements
 import com.pafoid.skate.engine.scripting.api.ScriptAction
 import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
@@ -98,6 +99,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
     ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class, ScriptNetGame::class,
+    ScriptAchievements::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -347,6 +349,17 @@ internal object Docs {
             "Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable.",
         "ScriptGame.paused" to
             "Freezes (true) or resumes (false) the game like the pause menu; paused scripts get events, not onUpdate.",
+        "ScriptContext.achievements" to
+            "The game's achievements: report, unlock, progress, isUnlocked, onUnlocked.",
+        "ScriptAchievements.report" to
+            "Adds an amount (default 1) to an achievement's progress; reaching its goal unlocks it. " +
+            "Unknown ids are logged once.",
+        "ScriptAchievements.unlock" to "Unlocks the achievement at once; unlocking twice does nothing.",
+        "ScriptAchievements.progress" to "The achievement's progress, from 0 to its goal.",
+        "ScriptAchievements.isUnlocked" to "True once the achievement is unlocked.",
+        "ScriptAchievements.onUnlocked" to
+            "Calls the handler with the id of each achievement unlocked, before a script update; " +
+            "removed with the script.",
         "ScriptContext.leaderboards" to
             "Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name.",
         "ScriptLeaderboards.isOnline" to

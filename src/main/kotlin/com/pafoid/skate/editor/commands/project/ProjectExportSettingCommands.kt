@@ -23,6 +23,15 @@ class SetProjectSplashCommand(project: Project, splashPath: String, seconds: Flo
     { (path, time) -> this.splashPath = path; splashSeconds = time },
 )
 
+/** Sets [project]'s name, version and description together. */
+class SetProjectMetadataCommand(project: Project, name: String, version: String, description: String) :
+    ProjectSettingCommand<Triple<String, String, String>>(
+        project,
+        Triple(project.name, project.version, project.description),
+        Triple(name, version, description),
+        { (n, v, d) -> this.name = n; this.version = v; this.description = d },
+    )
+
 /** Sets the exported game's frame cap: 0 is uncapped, else clamped to 15..240. */
 class SetProjectTargetFpsCommand(project: Project, fps: Int) :
     ProjectSettingCommand<Int>(project, project.targetFps, Project.normalizedTargetFps(fps), { targetFps = it })

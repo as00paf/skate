@@ -14,6 +14,7 @@ enum class ComponentType {
     BOX_COLLIDER_3D,
     CAMERA,
     CAMERA_CYCLE,
+    CUTSCENE,
     CAMERA_FOCUS,
     CAPSULE_COLLIDER,
     CHARACTER_ANIMATION,
@@ -110,6 +111,7 @@ enum class ComponentType {
             BOX_COLLIDER_3D -> BoxCollider3D()
             CAMERA -> CameraComponent.editorDefault()
             CAMERA_CYCLE -> CameraCycleComponent()
+            CUTSCENE -> CutsceneComponent()
             CAMERA_FOCUS -> CameraFocusComponent()
             INVENTORY -> InventoryComponent()
             BONE_ATTACHMENT -> BoneAttachment()

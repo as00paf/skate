@@ -64,6 +64,7 @@ fun StringManager.tipped(clicked: Boolean, labelKey: String, shortcut: EditorSho
 }
 
 fun StringManager.tippedWith(clicked: Boolean, tooltipKey: String, shortcut: EditorShortcut? = null): Boolean {
+    UiProbe.item(tooltipKey, getString(tooltipKey))
     Tooltips.show(this, tooltipKey, shortcut)
     return clicked
 }

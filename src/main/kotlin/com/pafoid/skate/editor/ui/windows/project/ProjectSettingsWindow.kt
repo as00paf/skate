@@ -77,7 +77,7 @@ class ProjectSettingsWindow(
     override val relatedWindows = listOf("window.editor_settings", "window.export_wizard")
 
 
-    private val panes = SettingsCategoryPanes(stringManager) { categories }
+    private val panes = SettingsCategoryPanes(stringManager, initialId = "game") { categories }
 
     private val categories: List<SettingsCategory> by lazy {
         listOf(
@@ -125,7 +125,7 @@ class ProjectSettingsWindow(
         if (scenes.isEmpty()) return
         val names = scenes.map { File(it).nameWithoutExtension }.toTypedArray()
         val current = ImInt(ProjectSettingsChoices.sceneIndex(scenes, project.defaultScene).coerceAtLeast(0))
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             label = stringManager.getString("settings.project.default_scene"),
             helpTooltip = stringManager.getString("settings.project.default_scene.desc"),
         ) {
@@ -138,7 +138,7 @@ class ProjectSettingsWindow(
     private fun renderGame() {
         val labels = ProjectSettingsChoices.LANGUAGES.map { stringManager.getString(it.second) }.toTypedArray()
         val current = ImInt(ProjectSettingsChoices.languageIndex(gameLocale.strings.locale))
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             label = stringManager.getString("settings.project.game.language"),
             helpTooltip = stringManager.getString("settings.project.game.language.desc"),
         ) {
@@ -158,7 +158,7 @@ class ProjectSettingsWindow(
 
     private fun renderTargetFps(project: Project) {
         val tooltip = stringManager.getString("lbl.export.target_fps.tooltip")
-        MImGui.propertyRow(stringManager.getString("lbl.export.target_fps"), tooltip, key = "lbl.export.target_fps") {
+        MImGui.helpedRow(stringManager.getString("lbl.export.target_fps"), tooltip, key = "lbl.export.target_fps") {
             val custom = !TargetFpsChoices.isPreset(project.targetFps)
             val shown = if (custom) stringManager.getString("lbl.export.target_fps.custom") else fpsLabel(project.targetFps)
             UiProbe.rowValue(shown)
@@ -186,7 +186,7 @@ class ProjectSettingsWindow(
     private fun renderSplash(project: Project) {
         val change = stringManager.label("btn.export.splash_change")
         val default = stringManager.label("btn.export.splash_default")
-        MImGui.propertyRow(stringManager.getString("lbl.export.splash"), stringManager.getString("lbl.export.splash.tooltip")) {
+        MImGui.helpedRow(stringManager.getString("lbl.export.splash"), stringManager.getString("lbl.export.splash.tooltip")) {
             val shown = project.splashPath.ifBlank { stringManager.getString("lbl.export.splash.engine_default") }
             ImGui.textDisabled(shown)
             if (stringManager.tipped(ImGui.button(change), "btn.export.splash_change")) {
@@ -208,7 +208,7 @@ class ProjectSettingsWindow(
         val rates = PhysicsRates.CHOICES
         val labels = rates.map { stringManager.getString("settings.project.physics.rate_value", it) }.toTypedArray()
         val current = ImInt(ProjectSettingsChoices.rateIndex(project.physicsFPS))
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             label = stringManager.getString("settings.project.gameplay.physics_fps"),
             helpTooltip = stringManager.getString("settings.project.gameplay.physics_fps.desc"),
         ) {
@@ -216,7 +216,7 @@ class ProjectSettingsWindow(
                 eventSystem.publish(ProjectEvent.SetPhysicsRateRequested(rates[current.get()]))
             }
         }
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             stringManager.getString("lbl.export.physics_backend"),
             stringManager.getString("lbl.export.physics_backend.tooltip"),
         ) {
@@ -239,7 +239,7 @@ class ProjectSettingsWindow(
 
     private fun renderSolverIterations(project: Project) {
         if (!editingSolverIterations) solverIterations[0] = project.physicsSolverIterations
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             stringManager.getString("settings.project.physics.solver_iterations"),
             stringManager.getString("settings.project.physics.solver_iterations.desc"),
         ) {
@@ -259,9 +259,11 @@ class ProjectSettingsWindow(
 
     private fun renderGraphics() {
         val project = projectManager.currentProject ?: return
+        ImGui.pushTextWrapPos(0f)
         MImGui.textDisabled(stringManager.getString("settings.project.graphics.description"))
+        ImGui.popTextWrapPos()
         ImGui.spacing()
-        GraphicsBackendField.render(stringManager, project.graphicsBackend)?.let {
+        GraphicsBackendField.renderRow(stringManager, project.graphicsBackend) {
             eventSystem.publish(ProjectEvent.SetGraphicsBackendRequested(it))
         }
 
@@ -274,7 +276,7 @@ class ProjectSettingsWindow(
         }.toTypedArray()
         val presetIdx = GraphicsQuality.entries.indexOf(project.graphicsQuality).coerceAtLeast(0)
         val presetSel = ImInt(presetIdx)
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.quality_preset"),
             helpTooltip = stringManager.getString("settings.project.graphics.quality_preset.desc"),
             onReset = { eventSystem.publish(ProjectEvent.SetGraphicsQualityRequested(GraphicsQuality.HIGH)) }
@@ -288,7 +290,7 @@ class ProjectSettingsWindow(
         val msaaLabels = msaaOptions.map { if (it == 1) stringManager.getString("settings.graphics.msaa.off") else "$it×" }.toTypedArray()
         val msaaIdx = msaaOptions.indexOf(project.msaaSamples).coerceAtLeast(0)
         val msaaSel = ImInt(msaaIdx)
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.msaa_samples"),
             helpTooltip = stringManager.getString("settings.project.graphics.msaa_samples.desc"),
             onReset = { eventSystem.publish(ProjectEvent.SetMsaaSamplesRequested(4)) }
@@ -303,7 +305,7 @@ class ProjectSettingsWindow(
         }.toTypedArray()
         val texIdx = TextureQuality.entries.indexOf(project.textureQuality).coerceAtLeast(0)
         val texSel = ImInt(texIdx)
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.texture_quality"),
             helpTooltip = stringManager.getString("settings.project.graphics.texture_quality.desc"),
             onReset = { eventSystem.publish(ProjectEvent.SetTextureQualityRequested(TextureQuality.HIGH)) }
@@ -315,7 +317,7 @@ class ProjectSettingsWindow(
 
         val shadowLabels = ShadowQuality.entries.map { stringManager.getString("settings.graphics.shadow_quality.${it.name.lowercase()}") }.toTypedArray()
         val shadowSel = ImInt(project.shadowQuality.ordinal)
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.shadow_quality"),
             helpTooltip = stringManager.getString("settings.project.graphics.shadow_quality.desc"),
             onReset = { eventSystem.publish(ProjectEvent.SetShadowQualityRequested(ShadowQuality.MEDIUM)) }
@@ -334,7 +336,7 @@ class ProjectSettingsWindow(
         val fullscreenLabels = arrayOf("Off", "On")
         val fullscreenIdx = if (project.fullscreen) 1 else 0
         val fullscreenSel = ImInt(fullscreenIdx)
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             label = stringManager.getString("settings.project.display.fullscreen"),
             helpTooltip = stringManager.getString("settings.project.display.fullscreen.desc")
         ) {
@@ -348,7 +350,7 @@ class ProjectSettingsWindow(
         val vsyncLabels = arrayOf("Off", "On")
         val vsyncIdx = if (project.vsync) 1 else 0
         val vsyncSel = ImInt(vsyncIdx)
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             label = stringManager.getString("settings.project.display.vsync"),
             helpTooltip = stringManager.getString("settings.project.display.vsync.desc")
         ) {
@@ -365,7 +367,7 @@ class ProjectSettingsWindow(
     private fun renderLod(project: Project) {
         val tier = GraphicsSettings.lodDefaults(project.graphicsQuality)
         val fromQuality = stringManager.getString("settings.project.graphics.lod.from_quality")
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.lod_error_scale"),
             helpTooltip = stringManager.getString("settings.project.graphics.lod_error_scale.desc"),
             onReset = { eventSystem.publish(ProjectEvent.SetLodRequested(null, project.lodBias)) },
@@ -376,7 +378,7 @@ class ProjectSettingsWindow(
             lodScaleActive = ImGui.isItemActive()
             if (ImGui.isItemDeactivatedAfterEdit()) eventSystem.publish(ProjectEvent.SetLodRequested(lodScaleDrag[0], project.lodBias))
         }
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.lod_bias"),
             helpTooltip = stringManager.getString("settings.project.graphics.lod_bias.desc"),
             onReset = { eventSystem.publish(ProjectEvent.SetLodRequested(project.lodErrorScale, null)) },
@@ -398,13 +400,15 @@ class ProjectSettingsWindow(
         val project = projectManager.currentProject ?: return
         // Wrap at the content edge: plain text lines would otherwise run past a narrow dialog.
         ImGui.pushTextWrapPos(0f)
+        ImGui.pushTextWrapPos(0f)
         MImGui.textDisabled(stringManager.getString("settings.project.random.description"))
+        ImGui.popTextWrapPos()
         ImGui.popTextWrapPos()
         ImGui.spacing()
         val shown = project.randomSeed.toString()
         if (!ImGui.isAnyItemActive() && seedBuffer.get() != shown) seedBuffer.set(shown)
         // Same label/control row as the other settings; the field fills what Randomize leaves.
-        MImGui.propertyRow(
+        MImGui.helpedRow(
             label = stringManager.getString("settings.project.random.seed"),
             helpTooltip = stringManager.getString("settings.project.random.seed.tooltip"),
         ) {
@@ -434,13 +438,33 @@ class ProjectSettingsWindow(
         }
     }
 
+    private val nameBuffer = ImString("", 128)
+    private val versionBuffer = ImString("", 32)
+    private val descriptionBuffer = ImString("", 512)
+
+    private fun metadataField(key: String, current: String, buffer: ImString) {
+        if (!ImGui.isAnyItemActive() && buffer.get() != current) buffer.set(current)
+        MImGui.helpedRow(
+            label = stringManager.getString("settings.project.$key"),
+            helpTooltip = stringManager.getString("settings.project.$key.tooltip"),
+        ) {
+            ImGui.setNextItemWidth(-1f)
+            ImGui.inputText("##project_$key", buffer)
+            if (ImGui.isItemDeactivatedAfterEdit()) {
+                val project = projectManager.currentProject ?: return@helpedRow
+                val name = nameBuffer.get().trim().ifEmpty { project.name }
+                val version = versionBuffer.get()
+                eventSystem.publish(ProjectEvent.SetProjectMetadataRequested(name, version, descriptionBuffer.get()))
+            }
+        }
+    }
+
     private fun renderGeneral() {
         val project = projectManager.currentProject ?: return
-        MImGui.propertyRowReadOnly(stringManager.getString("settings.project.name"), project.name)
-        MImGui.propertyRowReadOnly(stringManager.getString("settings.project.version"), project.version)
+        metadataField("name", project.name, nameBuffer)
+        metadataField("version", project.version, versionBuffer)
         MImGui.propertyRowReadOnly(stringManager.getString("settings.project.path"), truncatePath(project.projectPath))
-        val desc = project.description.ifBlank { stringManager.getString("settings.project.description.none") }
-        MImGui.propertyRowReadOnly(stringManager.getString("settings.project.description"), desc)
+        metadataField("description", project.description, descriptionBuffer)
         renderDefaultScene()
 
         ImGui.spacing()

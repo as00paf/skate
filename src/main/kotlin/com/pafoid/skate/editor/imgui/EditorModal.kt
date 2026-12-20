@@ -191,10 +191,10 @@ object ModalPopup {
      * dialog's Cancel does). Returns whether the popup is showing; call `endPopup` only when true.
      */
     fun begin(title: String, flags: Int, onClose: (() -> Unit)?): Boolean {
-        if (onClose == null) return ImGui.beginPopupModal(title, null, flags)
         val open = ImBoolean(true)
-        val shown = ImGui.beginPopupModal(title, open, flags)
-        if (!open.get()) onClose()
+        val shown = ImGui.beginPopupModal(title, if (onClose == null) null else open, flags)
+        if (onClose != null && !open.get()) onClose()
+        if (shown) UiProbe.modal(title.substringAfter(ImGuiIds.STABLE))
         return shown
     }
 }

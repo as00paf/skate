@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.animation.FrustumVisibility
+import com.pafoid.skate.engine.animation.cutscene.CutsceneActions
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
@@ -23,6 +24,7 @@ import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CameraProbe
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
+import com.pafoid.skate.engine.ecs.systems.CutsceneSystem
 import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionDustSystem
 import com.pafoid.skate.engine.ecs.systems.DirectionalLightSystem
@@ -74,6 +76,7 @@ import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.gameplay.DebugLines
+import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
@@ -329,6 +332,12 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         if (saveParticipants.addIfAbsent(participant)) gameSaves?.register(participant)
     }
 
+    /** The game's achievements; a game host gives it an [AchievementSet]. Progress is kept in every save slot. */
+    val achievements = AchievementService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
     /** The scripts' `ctx.saves.data`, kept in every save slot. */
     val scriptSaveData = ScriptSaveData { logger.log(it, LogLevel.WARN) }.also { addSaveParticipant(it) }
 
@@ -368,6 +377,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             pause = ScriptPauseControl({ paused }, ::setPaused),
         ),
         saveData = scriptSaveData,
+        achievements = achievements,
         spawner = scriptSpawner,
         // The run's session, started with the platform services (PlatformRuntime with newNetSession), or this
         // engine's own (netSession).
@@ -525,6 +535,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
+            CutsceneSystem(inputSystem.reader, eventSystem, { cameraManager.camera }) { camera, transform ->
+                eventSystem.publish(CameraAction.SetCamera(camera, transform))
+            },
             TakeControlSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
@@ -575,6 +588,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         actionMap?.let {
             UiActions.bindDefaults(it)
             CameraCycle.bindDefaults(it)
+            CutsceneActions.bindDefaults(it)
             TakeControl.bindDefaults(it)
         }
         val pauseMenu = createPauseMenu()
@@ -672,6 +686,16 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         jobSystem.update()
         assetsManager.pollHotReload()
         if (!headless) assetsManager.pollShaderChanges()
+    }
+
+    /** One simulation frame of the current scene without drawing it, for an operation that plays inside the editor. */
+    fun stepSimulation(dt: Float) {
+        val scene = sceneManager.currentScene ?: return
+        systemManager.update(dt)
+        scene.isRunning = runtimePlaying
+        if (runtimePlaying && !systemManager.paused) scene.update(dt)
+        inputProvider.endFrame()
+        while (afterFrame.isNotEmpty()) afterFrame.removeFirst().invoke()
     }
 
     private fun updateRunningState(dt: Float) {

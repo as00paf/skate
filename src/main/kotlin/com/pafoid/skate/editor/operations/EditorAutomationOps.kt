@@ -186,8 +186,9 @@ object EditorAutomationOps {
         "editor.play",
         "Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed " +
             "frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection " +
-            "and the undo history are as they were (reported under 'restored'). Edits made before it play. " +
-            "Reports what scene.run reports",
+            "and the undo history are as they were (reported under 'restored'). Edits made before it play. In the " +
+            "editor window it plays through the editor's own Play ('player' editor; only scene, frames and dt " +
+            "apply); otherwise it reports what scene.run reports",
         OpKind.QUERY,
         QueryOps.sceneRun.params,
     ) {
@@ -195,14 +196,24 @@ object EditorAutomationOps {
 
         override fun run(session: EditorSession, args: Play): OpResult {
             val scene = session.sceneOrCurrent(args.run.scene)
-            val selection = scene.selectedGameObjects.toList()
-            val dirty = scene.isDirty
-            val undoCount = session.undoRedo.getUndoCount()
-            val result = QueryOps.sceneRun.run(session, args.run.copy(scene = scene.name))
+            val before = EditState.of(session, scene)
+            val host = session.uiHost
+            val result = if (host == null) {
+                QueryOps.sceneRun.run(session, args.run.copy(scene = scene.name))
+            } else {
+                if (scene !== session.engine.sceneManager.currentScene) {
+                    throw OpFailure("The editor plays its current scene: '${scene.name}' is not the current one")
+                }
+                host.play(args.run.frames, args.run.dt)
+                OpResult.Ok(buildJsonObject {
+                    put("frames", args.run.frames)
+                    put("dt", args.run.dt)
+                    put("player", "editor")
+                })
+            }
             if (result !is OpResult.Ok) return result
-            val restored = scene.selectedGameObjects.toList() == selection && scene.isDirty == dirty &&
-                session.undoRedo.getUndoCount() == undoCount
-            if (!restored) throw OpFailure("Play changed the edit state of '${scene.name}'")
+            val after = EditState.of(session, session.scene(scene.name))
+            if (after != before) throw OpFailure("Play changed the edit state of '${scene.name}'")
             return OpResult.Ok(
                 buildJsonObject {
                     put("scene", scene.name)
@@ -212,6 +223,38 @@ object EditorAutomationOps {
                 result.attachments,
                 result.hasErrors,
             )
+        }
+    }
+
+    /** What Play gives back: the selection (by path: Stop may rebuild the objects), dirty flag and history. */
+    private data class EditState(val selection: List<String>, val dirty: Boolean, val undoCount: Int) {
+        companion object {
+            fun of(session: EditorSession, scene: Scene) = EditState(
+                scene.selectedGameObjects.map(session::pathOf), scene.isDirty, session.undoRedo.getUndoCount(),
+            )
+        }
+    }
+
+    data class Menu(val item: String)
+
+    val menu = object : Operation<Menu>(
+        "editor.menu",
+        "Clicks a menu item of the editor window, as a user does: the same event the menu sends. 'item' is " +
+            "menu/item: play/play_pause, play/stop, play/reset, edit/undo, edit/redo, edit/copy, edit/paste, " +
+            "edit/duplicate, edit/delete (the selection), file/save_scene, file/save_project, file/new_scene, " +
+            "create/empty, create/cube, create/sphere, create/cylinder, create/plane, create/camera, " +
+            "create/directional_light, create/point_light, create/spot_light. Needs the editor window: a CLI or " +
+            "MCP session has none and fails",
+        OpKind.EDIT,
+        listOf(OpParam("item", OpParamType.STRING, required = true, doc = "menu/item, e.g. create/cube")),
+    ) {
+        override fun parse(args: OpArgs) = Menu(args.string("item").trim().lowercase())
+
+        override fun run(session: EditorSession, args: Menu): OpResult {
+            val host = session.uiHost
+                ?: throw OpFailure("$id needs the editor window; this session is headless (use entity.*)")
+            host.menu(args.item)
+            return OpResult.Ok(buildJsonObject { put("item", args.item) })
         }
     }
 
@@ -231,5 +274,5 @@ object EditorAutomationOps {
             CaptureOps.capture.run(session, args.copy(scene = session.sceneOrCurrent(args.scene).name))
     }
 
-    val all: List<Operation<*>> = listOf(select, inspectorSet, play, shot)
+    val all: List<Operation<*>> = listOf(select, inspectorSet, menu, play, shot)
 }

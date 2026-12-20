@@ -25,7 +25,10 @@ import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.events.SwimDived
 import com.pafoid.skate.engine.events.SwimSurfaced
 import com.pafoid.skate.engine.events.TrickCompleted
+import com.pafoid.skate.engine.gameplay.achievements.AchievementProgressed
+import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.stats.StatChanged
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.ui.PauseRequested
 import org.joml.Vector3f
@@ -129,6 +132,20 @@ object GameplayEventBindings {
         },
         bind(AiStateChanged::class) { e, env -> AiStateChange(env.entity(e.ai), e.from.name, e.to.name) },
         bind(AiTargetSpotted::class) { e, env -> AiTargetSpottedPayload(env.entity(e.ai), env.entity(e.target)) },
+        // Achievements and stats
+        bind(AchievementProgressed::class) { e, _ -> mapOf("id" to e.id, "value" to e.value, "goal" to e.goal) },
+        bind(AchievementUnlocked::class) { e, _ ->
+            mapOf(
+                "id" to e.definition.id, "titleKey" to e.definition.titleKey,
+                "descriptionKey" to e.definition.descriptionKey,
+            )
+        },
+        bind(StatChanged::class) { e, env ->
+            mapOf(
+                "owner" to (e.owner as? GameObject)?.let { env.entity(it) },
+                "stat" to e.stat, "old" to e.old, "new" to e.new,
+            )
+        },
     )
 
     private val byType: Map<KClass<out GameplayEvent>, GameplayEventBinding<*>> = all.associateBy { it.type }

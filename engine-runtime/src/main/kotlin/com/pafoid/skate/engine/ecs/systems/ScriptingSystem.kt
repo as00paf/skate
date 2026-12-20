@@ -10,7 +10,9 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.scripting.api.ScriptAchievementEvents
 import com.pafoid.skate.engine.scripting.api.ScriptSaveEvents
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LazyScriptHost
@@ -145,10 +147,11 @@ class ScriptingSystem(
             spawner = services.spawner,
             leaderboards = services.leaderboards,
             net = services.net,
+            achievements = services.achievements,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
-        logSink = { level, message -> logger?.log(message, level, source = "engine") },
+        logSink = { level, message -> logger?.log(message, level, source = "game") },
         compileExecutor = compileExecutor,
         readSource = { path -> readBytes(path)?.toString(Charsets.UTF_8) },
     )
@@ -198,6 +201,9 @@ class ScriptingSystem(
             eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) }
         }
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
+        eventSystem?.subscribe<AchievementUnlocked> {
+            if (scene.isRunning) runtime.postScriptEvent(ScriptAchievementEvents.UNLOCKED, it.definition.id)
+        }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
         // `ui.text_submitted` reaches the scripts before their next update; ignored outside Play.

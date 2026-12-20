@@ -407,9 +407,17 @@ Sets fields of a component of the selected objects, as the inspector does: the p
 | `--component` | component | yes | Component type (Transform, BoxCollider3D) or the component's name |
 | `--fields` | json | yes | {"field": value, ...} |
 
+#### `editor.menu` (edit)
+
+Clicks a menu item of the editor window, as a user does: the same event the menu sends. 'item' is menu/item: play/play_pause, play/stop, play/reset, edit/undo, edit/redo, edit/copy, edit/paste, edit/duplicate, edit/delete (the selection), file/save_scene, file/save_project, file/new_scene, create/empty, create/cube, create/sphere, create/cylinder, create/plane, create/camera, create/directional_light, create/point_light, create/spot_light. Needs the editor window: a CLI or MCP session has none and fails
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--item` | string | yes | menu/item, e.g. create/cube |
+
 #### `editor.play` (query)
 
-Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection and the undo history are as they were (reported under 'restored'). Edits made before it play. Reports what scene.run reports
+Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection and the undo history are as they were (reported under 'restored'). Edits made before it play. In the editor window it plays through the editor's own Play ('player' editor; only scene, frames and dt apply); otherwise it reports what scene.run reports
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -933,11 +941,12 @@ Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene
 
 #### `project.addScene` (edit)
 
-Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty)
+Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty); test flags it as a test scene, which exports leave out
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | path | yes | Scene file path (absolute or in the project), or the name of a scene in the scenes folder |
+| `--test` | bool | no | Flag (true) or unflag (false) the scene as a test scene |
 
 #### `project.create` (file)
 
@@ -969,7 +978,8 @@ Saves, validates, packs and exports the game
 | `--compress` | bool | no | Compress the pack (default true) |
 | `--onlyReferenced` | bool | no | Pack only referenced assets (default true) |
 | `--embedPack` | bool | no | Put the pack inside the game jar |
-| `--excludedScenes` | string | no | Comma-separated scene paths left out |
+| `--server` | bool | no | Also write server/ (dedicated server jar, start scripts, server.properties); desktop targets |
+| `--excludedScenes` | string | no | Comma-separated scene paths left out (default: the test scenes; empty leaves none out) |
 | `--androidSdk` | path | no | Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk) |
 | `--androidFormat` | string | no | Android target only: APK\|AAB (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore) |
 
@@ -1122,6 +1132,16 @@ Terrain and water LOD overrides; a missing value follows the graphics quality
 | `--errorScale` | float | no | LOD error scale |
 | `--bias` | int | no | LOD bias |
 
+#### `project.setMetadata` (edit)
+
+Name, version and description of the project
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--name` | string | no | Project name (not blank) |
+| `--version` | string | no | Project version |
+| `--description` | string | no | Project description |
+
 #### `project.setMsaaSamples` (edit)
 
 Anti-aliasing samples (0 = window default, 1, 2, 4, 8)
@@ -1187,6 +1207,15 @@ Seed of the project's random streams (procedural content, gameplay)
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--seed` | string | yes | 64-bit integer (a string, so large seeds survive) |
+
+#### `project.setSceneTest` (edit)
+
+Flags (or unflags) a scene of the project's scene list as a test scene: exports leave it out unless excludedScenes says otherwise
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | path | yes | Scene name or file path, as listed in the project |
+| `--test` | bool | yes | true flags the scene, false unflags it |
 
 #### `project.setShadowQuality` (edit)
 
@@ -1359,6 +1388,14 @@ Moves each object straight down (or up, when sunk in) until its bottom rests on 
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
 
+#### `scene.duplicateAsTest` (file)
+
+Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene (exports leave it out); returns the copy's file
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+
 #### `scene.entities` (query)
 
 A scene's entity tree with each entity's path and component types
@@ -1432,12 +1469,13 @@ Writes one open scene (or prefab) to its file
 
 #### `scene.saveAs` (file)
 
-Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list
+Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list; test flags it as a test scene, which exports leave out
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--path` | path | yes | Target .scene file; a relative path is in the project folder |
+| `--test` | bool | no | Flag the new scene file as a test scene (needs a file in the scenes folder) |
 
 ### script
 
