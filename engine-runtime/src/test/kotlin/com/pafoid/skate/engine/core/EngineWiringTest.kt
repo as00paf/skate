@@ -88,7 +88,14 @@ class EngineWiringTest {
         val systems = itemSystems(items)
 
         assertEquals(
-            listOf(InventorySystem::class, AppearanceSystem::class, BoneAttachmentSystem::class, HealthSystem::class, StatsSystem::class, InteractionSystem::class),
+            listOf(
+                InventorySystem::class,
+                AppearanceSystem::class,
+                BoneAttachmentSystem::class,
+                HealthSystem::class,
+                StatsSystem::class,
+                InteractionSystem::class,
+            ),
             systems.map { it::class },
         )
         assertSame(items, (systems[0] as InventorySystem).items, "one database for every item system")

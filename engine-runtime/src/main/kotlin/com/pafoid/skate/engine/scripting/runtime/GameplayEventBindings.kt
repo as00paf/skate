@@ -159,7 +159,9 @@ object GameplayEventBindings {
         bind(CurrencyChanged::class) { e, _ ->
             mapOf("currency" to e.currency, "old" to e.old, "new" to e.new, "delta" to e.delta, "reason" to e.reason)
         },
-        bind(CurrencySpendFailed::class) { e, _ -> mapOf("currency" to e.currency, "needed" to e.needed, "have" to e.have) },
+        bind(CurrencySpendFailed::class) { e, _ ->
+            mapOf("currency" to e.currency, "needed" to e.needed, "have" to e.have)
+        },
         bind(ShopPurchased::class) { e, _ ->
             mapOf("shop" to e.shop, "itemId" to e.itemId, "quantity" to e.quantity, "cost" to HashMap(e.cost))
         },

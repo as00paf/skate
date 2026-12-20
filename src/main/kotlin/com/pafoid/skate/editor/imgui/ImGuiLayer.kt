@@ -209,7 +209,8 @@ class ImGuiLayer(
         val leftId = dockBuilderSplitNode(dockspaceId, ImGuiDir.Left, DefaultDockLayout.LEFT_RATIO, null, mainBodyId)
         val rightId = dockBuilderSplitNode(mainBodyId.get(), ImGuiDir.Right, DefaultDockLayout.RIGHT_RATIO, null, mainBodyId)
         val rightTopId = ImInt(0)
-        val rightLowerId = dockBuilderSplitNode(rightId, ImGuiDir.Down, DefaultDockLayout.RIGHT_LOWER_RATIO, null, rightTopId)
+        val rightLowerId =
+            dockBuilderSplitNode(rightId, ImGuiDir.Down, DefaultDockLayout.RIGHT_LOWER_RATIO, null, rightTopId)
         val bottomId = dockBuilderSplitNode(mainBodyId.get(), ImGuiDir.Down, DefaultDockLayout.BOTTOM_RATIO, null, mainBodyId)
 
         // The viewport's node shows a tab bar only when another window is docked over it.
