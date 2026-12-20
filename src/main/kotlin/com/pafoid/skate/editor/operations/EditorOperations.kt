@@ -10,7 +10,8 @@ object EditorOperations {
         ComponentOps.all + PrefabOps.all + MaterialOps.all + LookOps.all + TerrainOps.all + AnimationOps.all +
         AudioOps.all + PhysicsOps.all + ScriptOps.all + AssetOps.all + NavigationOps.all + ProjectAiFilesOps.all +
         OperationSearch.all + CaptureOps.all + PlayOps.all + CodeOps.all + ScenarioOps.all + OnlineOps.all +
-        PlacementOps.all + ViewportOps.all + EditorAutomationOps.all
+        PlacementOps.all + AchievementOps.all + StatsOps.all + QuestOps.all + CurrencyOps.all + ShopOps.all +
+        ViewportOps.all + EditorAutomationOps.all
 
     init {
         val duplicates = all.groupBy { it.id }.filterValues { it.size > 1 }.keys

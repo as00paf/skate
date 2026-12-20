@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.editor.assetimport.osm.CityGenerator
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
@@ -66,7 +67,7 @@ class AssetBrowserListing(
     fun build(projectRoot: File?): Map<AssetFolder, List<BrowserEntry>> {
         val root = AssetDiscovery.root(projectRoot, engineRoot)
         val resolver = EngineDefaultResolver(engineRoot) { projectRoot }
-        val entries = AssetDiscovery.discover(root).mapValues { (folder, files) ->
+        val entries = foldCities(root, AssetDiscovery.discover(root)).mapValues { (folder, files) ->
             files.map { file ->
                 val copy = if (projectRoot != null) copyBadges(file, resolver) else null
                 BrowserEntry(
@@ -83,6 +84,26 @@ class AssetBrowserListing(
             }
         }
         return entries
+    }
+
+    /**
+     * A generated city's chunk files (`Models/<slug>/`) fold into one tile for its snapshot (`Data/<slug>.osm.json`);
+     * the physics meshes (`.collision.glb`) are not listed in Models.
+     */
+    private fun foldCities(root: File, found: Map<AssetFolder, List<File>>): Map<AssetFolder, List<File>> {
+        val models = found[AssetFolder.MODELS] ?: return found
+        val snapshots = found[AssetFolder.DATA].orEmpty()
+            .filter { it.name.endsWith(CityGenerator.SNAPSHOT_SUFFIX) }
+            .associateBy { it.name.removeSuffix(CityGenerator.SNAPSHOT_SUFFIX) }
+        val folded = HashSet<String>()
+        val kept = models.filter { file ->
+            if (file.name.endsWith(CityGenerator.COLLISION_SUFFIX)) return@filter false
+            val parts = runCatching { file.relativeTo(root).invariantSeparatorsPath }.getOrNull()?.split('/')
+            val slug = parts?.getOrNull(1)?.takeIf { parts.size == 3 && parts[0] == AssetFolder.MODELS.dirName }
+            if (slug != null && slug in snapshots) { folded += slug; false } else true
+        }
+        val tiles = folded.map { snapshots.getValue(it) }
+        return found + (AssetFolder.MODELS to (kept + tiles).sortedWith(AssetDiscovery.byName))
     }
 
     private fun copyBadges(file: File, resolver: EngineDefaultResolver): Pair<String, List<EngineBadge>>? {

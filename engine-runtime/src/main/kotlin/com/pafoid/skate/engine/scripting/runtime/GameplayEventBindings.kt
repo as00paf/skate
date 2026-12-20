@@ -25,7 +25,19 @@ import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.events.SwimDived
 import com.pafoid.skate.engine.events.SwimSurfaced
 import com.pafoid.skate.engine.events.TrickCompleted
+import com.pafoid.skate.engine.gameplay.achievements.AchievementProgressed
+import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
+import com.pafoid.skate.engine.gameplay.currency.CurrencyChanged
+import com.pafoid.skate.engine.gameplay.currency.CurrencySpendFailed
+import com.pafoid.skate.engine.gameplay.currency.ShopPurchased
+import com.pafoid.skate.engine.gameplay.currency.ShopSold
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.quests.QuestCompleted
+import com.pafoid.skate.engine.gameplay.quests.QuestFailed
+import com.pafoid.skate.engine.gameplay.quests.QuestObjectiveCompleted
+import com.pafoid.skate.engine.gameplay.quests.QuestObjectiveProgressed
+import com.pafoid.skate.engine.gameplay.quests.QuestStarted
+import com.pafoid.skate.engine.gameplay.stats.StatChanged
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.ui.PauseRequested
 import org.joml.Vector3f
@@ -129,6 +141,40 @@ object GameplayEventBindings {
         },
         bind(AiStateChanged::class) { e, env -> AiStateChange(env.entity(e.ai), e.from.name, e.to.name) },
         bind(AiTargetSpotted::class) { e, env -> AiTargetSpottedPayload(env.entity(e.ai), env.entity(e.target)) },
+        // Achievements and stats
+        bind(AchievementProgressed::class) { e, _ -> mapOf("id" to e.id, "value" to e.value, "goal" to e.goal) },
+        bind(AchievementUnlocked::class) { e, _ ->
+            mapOf(
+                "id" to e.definition.id, "titleKey" to e.definition.titleKey,
+                "descriptionKey" to e.definition.descriptionKey,
+            )
+        },
+        bind(StatChanged::class) { e, env ->
+            mapOf(
+                "owner" to (e.owner as? GameObject)?.let { env.entity(it) },
+                "stat" to e.stat, "old" to e.old, "new" to e.new,
+            )
+        },
+        // Currency, shops and quests
+        bind(CurrencyChanged::class) { e, _ ->
+            mapOf("currency" to e.currency, "old" to e.old, "new" to e.new, "delta" to e.delta, "reason" to e.reason)
+        },
+        bind(CurrencySpendFailed::class) { e, _ ->
+            mapOf("currency" to e.currency, "needed" to e.needed, "have" to e.have)
+        },
+        bind(ShopPurchased::class) { e, _ ->
+            mapOf("shop" to e.shop, "itemId" to e.itemId, "quantity" to e.quantity, "cost" to HashMap(e.cost))
+        },
+        bind(ShopSold::class) { e, _ ->
+            mapOf("shop" to e.shop, "itemId" to e.itemId, "quantity" to e.quantity, "gain" to HashMap(e.gain))
+        },
+        bind(QuestStarted::class) { e, _ -> mapOf("quest" to e.quest.id) },
+        bind(QuestCompleted::class) { e, _ -> mapOf("quest" to e.quest.id) },
+        bind(QuestFailed::class) { e, _ -> mapOf("quest" to e.quest.id) },
+        bind(QuestObjectiveCompleted::class) { e, _ -> mapOf("quest" to e.quest, "objective" to e.objective) },
+        bind(QuestObjectiveProgressed::class) { e, _ ->
+            mapOf("quest" to e.quest, "objective" to e.objective, "value" to e.value, "goal" to e.goal)
+        },
     )
 
     private val byType: Map<KClass<out GameplayEvent>, GameplayEventBinding<*>> = all.associateBy { it.type }

@@ -31,6 +31,11 @@ enum class WindowCategory(val labelKey: String) {
             "window.audio_inspector" to AUDIO,
             "window.help" to HELP,
             "window.version_control" to PROJECT,
+            "window.achievements" to PROJECT,
+            "window.quests" to PROJECT,
+            "window.currencies" to PROJECT,
+            "window.shops" to PROJECT,
+            "window.scenario_tests" to PROJECT,
         )
 
         val windows: Set<String> get() = byWindow.keys

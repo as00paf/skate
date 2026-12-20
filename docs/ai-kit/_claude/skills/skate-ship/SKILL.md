@@ -37,7 +37,7 @@ WINDOWS` runs the operation itself, with the options the alias does not expose:
   needs Java 17 on the player's machine.
 - `--onlyReferenced` (default true): packs only assets a scene, prefab or script references. An asset loaded only by
   a name built at run time is then missing: reference it from a scene, or export with `--onlyReferenced false`.
-- `--compress` (default true), `--embedPack` (pack inside the game jar), `--excludedScenes` (test scenes out).
+- `--compress` (default true), `--embedPack` (pack inside the game jar), `--excludedScenes` (test scenes out), `--server` (desktop: also write a dedicated multiplayer server in `server/`, see the online docs).
 - The default output folder is the project's `Builds/`.
 
 The export validates first and stops on errors, so a failed export usually means `skate validate .` fails too.

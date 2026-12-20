@@ -4,6 +4,9 @@
 
 | Operation | Kind | Skill | Description |
 |-----------|------|-------|-------------|
+| `achievements.list` | query | skate-project | The project's achievements (id, note) with whether each is unlocked, and the platform that holds the state |
+| `achievements.reset` | edit | skate-project | Locks a defined achievement again, or every defined achievement when no id is given; one undo step |
+| `achievements.unlock` | edit | skate-project | Unlocks a defined achievement on the current platform services; one undo step |
 | `animation.apply` | edit | skate-animation | Adds an animation to an entity's Animator (and the Animator if it has none); the entity needs a skeleton |
 | `animation.createClip` | file | skate-animation | Writes a new .skanim clip, from its JSON or converted from another animation file |
 | `animation.createController` | file | skate-animation | Writes a new animator controller asset (.controller.json) |
@@ -36,7 +39,14 @@
 | `component.reset` | edit | skate-scenes | Resets every field of a component to its default |
 | `component.set` | edit | skate-scenes | Sets component fields; each value is decoded as the scene file stores it |
 | `component.setEnabled` | edit | skate-scenes | Enables or disables a component |
+| `currency.add` | edit | skate-scenes | Adds to the player's balance, up to the currency's max; one undo step |
+| `currency.define` | edit | skate-scenes | Replaces the game's currency definitions with a whole set ({"currencies": [...]}, as the .currencies file holds it) and writes the file; refused when invalid; one undo step |
+| `currency.list` | query | skate-scenes | The game's currencies with the player's balance of each |
+| `currency.reset` | edit | skate-scenes | Puts every balance back to its initial value; one undo step |
+| `currency.set` | edit | skate-scenes | Sets the player's balance, clamped to the currency's bounds; one undo step |
+| `currency.spend` | edit | skate-scenes | Takes from the player's balance; refused when it would go under the currency's min; one undo step |
 | `editor.inspector.set` | edit | skate-scenes | Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step |
+| `editor.menu` | edit | skate-scenes | Clicks a menu item of the editor window, as a user does: the same event the menu sends |
 | `editor.play` | query | skate-scenes | Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection and the undo history are as they were (reported under 'restored') |
 | `editor.select` | query | skate-scenes | Selects objects in a scene, as a click in the Hierarchy does; the last one is the primary (the inspector's) |
 | `editor.shot` | file, needs display | skate-scenes | Writes a PNG of the open scene (or 'scene') as the game draws it, edits not yet saved included: the game camera, or 'camera' / 'view' |
@@ -85,7 +95,7 @@
 | `prefab.create` | file | skate-scenes | Writes an entity and its children as a project prefab (.prefab under Assets/) that ctx.scene.spawn, terrain scatter and prefab instances use; the entity itself is not changed |
 | `prefab.revertOverrides` | edit | skate-scenes | Sets an instance's overridden properties back to the prefab's values |
 | `prefab.spawn` | edit | skate-scenes | Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene |
-| `project.addScene` | edit | skate-project | Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty) |
+| `project.addScene` | edit | skate-project | Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty); test flags it as a test scene, which exports leave out |
 | `project.create` | file | skate-project | Creates a project from a template and opens it in this session |
 | `project.export` | file | skate-project, skate-ship | Saves, validates, packs and exports the game |
 | `project.info` | query | skate-project | Name, file, scenes and missing asset references of the open project |
@@ -105,6 +115,7 @@
 | `project.setIcon` | edit | skate-project, skate-ship | Window and executable icon; an image outside the project is copied into Assets/Textures |
 | `project.setLanguages` | edit | skate-project | Languages the exported game offers (supportedLanguages) and the one it starts in |
 | `project.setLod` | edit | skate-project | Terrain and water LOD overrides; a missing value follows the graphics quality |
+| `project.setMetadata` | edit | skate-project | Name, version and description of the project |
 | `project.setMsaaSamples` | edit | skate-project | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) |
 | `project.setNetConfig` | edit | skate-project, skate-online | Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions |
 | `project.setOnlineSettings` | edit | skate-project, skate-online | Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable |
@@ -113,6 +124,7 @@
 | `project.setPhysicsBackend` | edit | skate-project | Physics engine of the project |
 | `project.setPhysicsRate` | edit | skate-project | Fixed physics steps per second |
 | `project.setRandomSeed` | edit | skate-project | Seed of the project's random streams (procedural content, gameplay) |
+| `project.setSceneTest` | edit | skate-project | Flags (or unflags) a scene of the project's scene list as a test scene: exports leave it out unless excludedScenes says otherwise |
 | `project.setShadowQuality` | edit | skate-project | Shadow quality preset |
 | `project.setSolverIterations` | edit | skate-project | Physics constraint solver iterations per step |
 | `project.setSplash` | edit | skate-project, skate-ship | Splash image shown at game start and how long |
@@ -122,6 +134,12 @@
 | `project.unload` | file | skate-project | Closes the session's project; unsaved changes are lost |
 | `project.updateAiFiles` | file | skate-project | Updates the project's AI files (AGENTS.md, skills, agents, MCP config) to this engine's kit; files you changed are kept, with the new version beside each as a .new file |
 | `project.validate` | query | skate-project, skate-testing | Checks the project file, its scenes and assets folders; missing asset references are warnings |
+| `quests.complete` | edit | skate-scenes | Completes an objective of an active quest; the quest completes with its last required objective; one undo step |
+| `quests.define` | edit | skate-scenes | Replaces the game's quest definitions with a whole quest set ({"quests": [...]}, as the .quests file holds it) and writes the file; refused when invalid; one undo step |
+| `quests.fail` | edit | skate-scenes | Fails an active quest; one undo step |
+| `quests.list` | query | skate-scenes | The game's quests with their state (LOCKED\|AVAILABLE\|ACTIVE\|COMPLETED\|FAILED) and objective progress |
+| `quests.reset` | edit | skate-scenes | Clears the state and progress of a quest, or of every quest when no id is given; one undo step |
+| `quests.start` | edit | skate-scenes | Starts an available quest; one undo step |
 | `render.raiseFarPlane` | edit | skate-scenes | Raises the scene camera's far plane to 4000 m (ocean, streamed terrain) |
 | `scenario.run` | file | skate-testing | Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate, shots against baseline images (expect.images: needs a display, writes a diff PNG and a compare sheet per failed shot) |
 | `scene.addCity` | edit | skate-scenes | Adds an instance of a generated OpenStreetMap city prefab to a scene |
@@ -131,16 +149,22 @@
 | `scene.create` | edit | skate-scenes | Creates a scene file in the project's scenes folder, adds it to the project's scene list and opens it |
 | `scene.delete` | file | skate-scenes | Deletes an open scene, its file and its entry in the project's scene list (not the last open scene) |
 | `scene.dropToSurface` | edit | skate-scenes | Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable or box collider under it, keeping its rotation; one undo step |
+| `scene.duplicateAsTest` | file | skate-scenes | Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene (exports leave it out); returns the copy's file |
 | `scene.entities` | query | skate-scenes | A scene's entity tree with each entity's path and component types |
 | `scene.list` | query | skate-scenes | The project's scenes with their root entity counts |
 | `scene.record` | file, needs display | skate-scenes, skate-testing | Records a video of a scene copy, rendered offline at a fixed step (the same on any machine; no audio): a numbered PNG sequence, a contact sheet of frames spread over the clip (the MCP tool returns it as an image) and, with ffmpeg on the PATH, an H.264 mp4; without ffmpeg the frames and the sheet are kept and the result says why there is no mp4 |
 | `scene.rename` | edit | skate-scenes | Renames an open scene, its file and its entry in the project's scene list |
 | `scene.run` | query | skate-scenes, skate-online, skate-testing | Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws |
 | `scene.save` | file | skate-scenes | Writes one open scene (or prefab) to its file |
-| `scene.saveAs` | file | skate-scenes | Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list |
+| `scene.saveAs` | file | skate-scenes | Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list; test flags it as a test scene, which exports leave out |
 | `script.editProperties` | edit | skate-scripting | A Script component's parameters (the whole set; values are strings) |
 | `script.save` | edit | skate-scripting | Writes a script file (creates it and its folders when missing) |
 | `script.setPath` | edit | skate-scripting | The script file a Script component runs |
+| `shop.define` | edit | skate-scenes | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step |
+| `shop.list` | query | skate-scenes | The game's shops with their entries: item, price, stock left and sell-back share |
+| `stats.list` | query | skate-scenes | An entity's stats (base, final value, bounds) and the live modifiers with their remaining time |
+| `stats.modify` | edit | skate-scenes | Adds a live modifier to a stat (op ADD\|PERCENT_ADD\|MULTIPLY, optional duration in seconds), or with no op removes every modifier of the source; one undo step |
+| `stats.set` | edit | skate-scenes | Defines a stat or changes its base, bounds or derivation (derivedFrom, factor); one undo step |
 | `terrain.applyPreset` | edit | skate-scenes | Replaces a terrain's recipe with a preset's |
 | `terrain.clearTrails` | edit | skate-scenes | Clears a terrain's trails (ruts, footprints) |
 | `terrain.createAsset` | file | skate-scenes | Creates the terrain's .skterrain asset under Assets/Data (needed to keep sculpted or painted data) |

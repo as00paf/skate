@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
+import com.pafoid.skate.engine.ecs.components.CutsceneComponent
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
@@ -69,6 +70,7 @@ import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
+import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
@@ -78,6 +80,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
+import com.pafoid.skate.engine.ecs.components.WalletComponent
 import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
@@ -135,10 +138,13 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(FollowCameraComponent::class)
             subclass(FirstPersonCameraComponent::class)
             subclass(CameraCycleComponent::class)
+            subclass(CutsceneComponent::class)
             subclass(InventoryComponent::class)
             subclass(EquipmentComponent::class)
             subclass(BoneAttachment::class)
             subclass(HealthComponent::class)
+            subclass(StatsComponent::class)
+            subclass(WalletComponent::class)
             subclass(InteractableComponent::class)
             subclass(PickupComponent::class)
 

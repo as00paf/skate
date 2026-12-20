@@ -14,6 +14,7 @@ enum class ComponentType {
     BOX_COLLIDER_3D,
     CAMERA,
     CAMERA_CYCLE,
+    CUTSCENE,
     CAMERA_FOCUS,
     CAPSULE_COLLIDER,
     CHARACTER_ANIMATION,
@@ -35,6 +36,7 @@ enum class ComponentType {
     GRID_LINES,
     GROUND_STATE,
     HEALTH,
+    STATS,
     IK_SETUP,
     IK_TARGET,
     WARP_TARGET,
@@ -97,6 +99,7 @@ enum class ComponentType {
     CONTAINER_SCREEN,
     VEHICLE,
     VEHICLE_WHEEL,
+    WALLET,
     WATER;
 
     /** False for code-only components: the systems own them, so the editor never offers them in Add Component. */
@@ -110,10 +113,13 @@ enum class ComponentType {
             BOX_COLLIDER_3D -> BoxCollider3D()
             CAMERA -> CameraComponent.editorDefault()
             CAMERA_CYCLE -> CameraCycleComponent()
+            CUTSCENE -> CutsceneComponent()
             CAMERA_FOCUS -> CameraFocusComponent()
             INVENTORY -> InventoryComponent()
             BONE_ATTACHMENT -> BoneAttachment()
             HEALTH -> HealthComponent()
+            STATS -> StatsComponent()
+            WALLET -> WalletComponent()
             INTERACTABLE -> InteractableComponent()
             PICKUP -> PickupComponent()
             EQUIPMENT -> EquipmentComponent()
@@ -201,5 +207,10 @@ enum class ComponentType {
 
 /**
  * The input state is written by the input system every frame, and a native script's callbacks are code, never saved.
+ * Stats get an inspector with the editor slice.
  */
-val CODE_ONLY_COMPONENT_TYPES: Set<ComponentType> = setOf(ComponentType.INPUT_STATE, ComponentType.NATIVE_SCRIPT)
+val CODE_ONLY_COMPONENT_TYPES: Set<ComponentType> = setOf(
+    ComponentType.INPUT_STATE,
+    ComponentType.NATIVE_SCRIPT,
+    ComponentType.STATS,
+)

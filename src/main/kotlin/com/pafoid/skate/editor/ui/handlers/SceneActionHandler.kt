@@ -20,6 +20,7 @@ import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.loading.uploadPrefetched
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.operations.SaveOps
 import com.pafoid.skate.editor.operations.SceneOps
 import com.pafoid.skate.editor.operations.runInEditor
@@ -78,6 +79,12 @@ class SceneActionHandler(
         }
         eventSystem.subscribe<SaveAsRequested> { event ->
             handleSaveAsRequested(event.scene)
+        }
+        eventSystem.subscribe<SceneAction.SetTestRequested> { event ->
+            handleSetTestRequested(event.scene, event.test)
+        }
+        eventSystem.subscribe<SceneAction.DuplicateAsTestRequested> { event ->
+            handleDuplicateAsTestRequested(event.scene)
         }
         eventSystem.subscribe<CloseRequested> { event ->
             handleCloseRequested(event.scene)
@@ -206,6 +213,21 @@ class SceneActionHandler(
         val path = pickSceneFile(scene) ?: return
         SceneOps.saveAs.runInEditor(session, SceneOps.SaveAs(scene.name, path, scene))
         logger.logEditor("Scene save-as requested: ${scene.name}")
+    }
+
+    private fun handleSetTestRequested(scene: Scene, test: Boolean) {
+        val args = ProjectSettingsOps.SetSceneTest(scene.name, test)
+        val result = ProjectSettingsOps.setSceneTest.runInEditor(session, args)
+        if (result is OpResult.Ok) logger.logEditor("Scene ${scene.name} test flag: $test")
+    }
+
+    private fun handleDuplicateAsTestRequested(scene: Scene) {
+        if (!PlayModeGuards.canSaveScene(engine.runtimePlaying)) {
+            logger.logEditor("Scene duplicate skipped: stop Play first", LogLevel.WARN)
+            return
+        }
+        val result = SceneOps.duplicateAsTest.runInEditor(session, SceneOps.DuplicateAsTest(scene.name, scene))
+        if (result is OpResult.Ok) logger.logEditor("Scene ${scene.name} duplicated as a test scene")
     }
 
     private fun handleCloseRequested(scene: Scene) {

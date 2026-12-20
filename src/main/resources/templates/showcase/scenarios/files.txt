@@ -1,4 +1,5 @@
 # Copied into <project>/Scenarios by TemplateScenarios (SMP-12); one path per line
+areas/achievements.scenario.json
 areas/ai.scenario.json
 areas/animation.scenario.json
 areas/audio.scenario.json
@@ -17,8 +18,10 @@ areas/particles.scenario.json
 areas/physics.scenario.json
 areas/postfx.scenario.json
 areas/prefabs.scenario.json
+areas/quests.scenario.json
 areas/ratios.scenario.json
 areas/shadows.scenario.json
+areas/stats.scenario.json
 areas/surfaces.scenario.json
 areas/swim.scenario.json
 areas/terrain.scenario.json

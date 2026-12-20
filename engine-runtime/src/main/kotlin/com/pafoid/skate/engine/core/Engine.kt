@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.animation.FrustumVisibility
+import com.pafoid.skate.engine.animation.cutscene.CutsceneActions
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
@@ -23,6 +24,7 @@ import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CameraProbe
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
+import com.pafoid.skate.engine.ecs.systems.CutsceneSystem
 import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionDustSystem
 import com.pafoid.skate.engine.ecs.systems.DirectionalLightSystem
@@ -74,11 +76,16 @@ import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.gameplay.DebugLines
+import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
+import com.pafoid.skate.engine.gameplay.currency.CurrencyService
+import com.pafoid.skate.engine.gameplay.currency.ShopService
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.gameplay.quests.QuestService
+import com.pafoid.skate.engine.gameplay.stats.StatsSaves
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
@@ -112,8 +119,10 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
 import com.pafoid.skate.engine.scripting.runtime.ScriptPauseControl
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.ui.AchievementToastSystem
 import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.ContainerScreenSystem
+import com.pafoid.skate.engine.ui.CurrencyUiSystem
 import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.InventoryScreen
@@ -122,6 +131,7 @@ import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.PauseRequested
 import com.pafoid.skate.engine.ui.PauseSource
+import com.pafoid.skate.engine.ui.QuestUiSystem
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UI_KEY_BACKSPACE
@@ -329,6 +339,35 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         if (saveParticipants.addIfAbsent(participant)) gameSaves?.register(participant)
     }
 
+    /** The game's achievements; a game host gives it an [AchievementSet]. Progress is kept in every save slot. */
+    val achievements = AchievementService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** Base values and timed modifiers of the active scene's `StatsComponent`s, kept in every save slot. */
+    val statsSaves = StatsSaves({ sceneManager.currentScene }) { logger.log(it, LogLevel.WARN) }
+        .also { addSaveParticipant(it) }
+
+    /** The game's quests; a game host gives it a [QuestSet]. State and progress are kept in every save slot. */
+    val quests = QuestService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** The game's currencies; a game host gives it a `CurrencySet`. Balances are kept in every save slot. */
+    val currency = CurrencyService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** The game's shops; a game host gives it a `ShopSet`. Remaining stock is kept in every save slot. */
+    val shops = ShopService(
+        currency,
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
     /** The scripts' `ctx.saves.data`, kept in every save slot. */
     val scriptSaveData = ScriptSaveData { logger.log(it, LogLevel.WARN) }.also { addSaveParticipant(it) }
 
@@ -368,6 +407,11 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             pause = ScriptPauseControl({ paused }, ::setPaused),
         ),
         saveData = scriptSaveData,
+        achievements = achievements,
+        quests = quests,
+        currency = currency,
+        shops = shops,
+        items = items,
         spawner = scriptSpawner,
         // The run's session, started with the platform services (PlatformRuntime with newNetSession), or this
         // engine's own (netSession).
@@ -525,6 +569,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
+            CutsceneSystem(inputSystem.reader, eventSystem, { cameraManager.camera }) { camera, transform ->
+                eventSystem.publish(CameraAction.SetCamera(camera, transform))
+            },
             TakeControlSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
@@ -575,6 +622,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         actionMap?.let {
             UiActions.bindDefaults(it)
             CameraCycle.bindDefaults(it)
+            CutsceneActions.bindDefaults(it)
             TakeControl.bindDefaults(it)
         }
         val pauseMenu = createPauseMenu()
@@ -604,6 +652,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 prefetch = { systemManager.getSystem<TerrainStreamingSystem>()?.prefetchFocuses() },
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ),
+            AchievementToastSystem(eventSystem, achievements),
+            QuestUiSystem(eventSystem, quests),
+            CurrencyUiSystem(eventSystem, currency, shops, items, text = { gameStrings.getString(it) }),
             // Map markers are placed before layout.
             UiMapSystem(),
             UiLayoutSystem(
@@ -672,6 +723,16 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         jobSystem.update()
         assetsManager.pollHotReload()
         if (!headless) assetsManager.pollShaderChanges()
+    }
+
+    /** One simulation frame of the current scene without drawing it, for an operation that plays inside the editor. */
+    fun stepSimulation(dt: Float) {
+        val scene = sceneManager.currentScene ?: return
+        systemManager.update(dt)
+        scene.isRunning = runtimePlaying
+        if (runtimePlaying && !systemManager.paused) scene.update(dt)
+        inputProvider.endFrame()
+        while (afterFrame.isNotEmpty()) afterFrame.removeFirst().invoke()
     }
 
     private fun updateRunningState(dt: Float) {

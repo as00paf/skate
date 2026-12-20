@@ -122,4 +122,29 @@ class UiProbeTest {
         assertEquals("1.500", uiNumber(1.5f))
         assertEquals("-0.250", uiNumber(-0.25f))
     }
+
+    @Test
+    fun Reveal_ScrollsOnlyTheClippedItemItNames() {
+        var scrolls = 0
+        UiProbe.scroller = Runnable { scrolls++ }
+        UiProbe.rect = UiProbe.ItemRect { UiItem(emptyList(), UiNode.of(null), 0f, 0f, 1f, 1f, visible = false) }
+        UiProbe.active = true
+        UiProbe.reveal = UiPath.parse("window.a/Car")
+        UiProbe.scope("window.a") {
+            UiProbe.item(null, "Car")
+            UiProbe.item(null, "Bike")
+        }
+        assertEquals(1, scrolls)
+        UiProbe.scroller = Runnable { }
+    }
+
+    @Test
+    fun Modal_ReportsAMarkerUnderItsKey() {
+        UiProbe.active = true
+        UiProbe.modal("lbl.confirm")
+        UiProbe.endFrame()
+        val marker = UiProbe.lastFrame.single()
+        assertEquals(UiNode.MODAL, marker.node.keys.single())
+        assertEquals("lbl.confirm", marker.scope.single().keys.single())
+    }
 }

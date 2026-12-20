@@ -94,4 +94,41 @@ class EditorPlayShotOpsTest {
         assertTrue(EditorAutomationOps.shot.needsDisplay)
         assertTrue(call("editor.play", """{"scene":"Nope"}""") is OpResult.Failed)
     }
+
+    private class FakeHost : EditorUiHost {
+        val played = mutableListOf<Int>()
+        val clicked = mutableListOf<String>()
+
+        override fun play(frames: Int, dt: Float) {
+            played += frames
+        }
+
+        override fun menu(path: String) {
+            if (path != "create/cube") throw OpFailure("No menu item '$path'")
+            clicked += path
+        }
+    }
+
+    @Test
+    fun EditorPlayAndMenu_InTheEditorWindow_UseTheHost() {
+        val host = FakeHost()
+        session.uiHost = host
+        try {
+            val played = call("editor.play", """{"frames":12}""") as OpResult.Ok
+            assertEquals(listOf(12), host.played)
+            assertEquals("editor", played.data.jsonObject["player"]!!.jsonPrimitive.content)
+            assertTrue(played.data.jsonObject["restored"]!!.jsonPrimitive.boolean)
+            assertTrue(call("editor.menu", """{"item":"Create/Cube"}""") is OpResult.Ok)
+            assertEquals(listOf("create/cube"), host.clicked)
+            assertTrue(call("editor.menu", """{"item":"nope/x"}""") is OpResult.Failed)
+        } finally {
+            session.uiHost = null
+        }
+    }
+
+    @Test
+    fun EditorMenu_Headless_FailsNamingTheEditorWindow() {
+        val failed = call("editor.menu", """{"item":"create/cube"}""") as OpResult.Failed
+        assertTrue(failed.message.contains("editor window"), failed.message)
+    }
 }

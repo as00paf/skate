@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.debug
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.CodeEvent
@@ -25,6 +26,9 @@ import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
 import imgui.type.ImString
 import org.lwjgl.glfw.GLFW
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
 
@@ -54,6 +58,12 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             isOpen.set(true)
         }
     }
+    private var activeSource: String? = ConsoleCounts.ENGINE
+
+    override fun titleBadge(): String = ConsoleCounts.errors(logger.logs).let { if (it > 0) " ($it)" else "" }
+
+    override fun tabTint(): FloatArray? = if (ConsoleCounts.errors(logger.logs) > 0) ERROR_TAB else null
+
     override val relatedWindows = listOf("window.shell", "window.profiler")
 
     override fun imgui() {
@@ -66,22 +76,38 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         renderFilterRow()
 
         if (ImGui.beginTabBar("ConsoleTabs")) {
-            if (ImGui.beginTabItem(stringManager.label("tab.console.engine", "${Icons.GEAR} "))) {
+            var shown: String? = null
+            if (sourceTab("engine", ConsoleCounts.ENGINE, Icons.GEAR)) {
+                shown = ConsoleCounts.ENGINE
                 renderLogList(logger.logs.filter { it.source == "engine" }.toList(), "Engine")
                 ImGui.endTabItem()
             }
-            if (ImGui.beginTabItem(stringManager.label("tab.console.editor", "${Icons.USER} "))) {
+            if (sourceTab("game", ConsoleCounts.GAME, Icons.PLAY)) {
+                shown = ConsoleCounts.GAME
+                renderLogList(logger.logs.filter { it.source == "game" }.toList(), "Game")
+                ImGui.endTabItem()
+            }
+            if (sourceTab("editor", ConsoleCounts.EDITOR, Icons.USER)) {
+                shown = ConsoleCounts.EDITOR
                 renderLogList(logger.logs.filter { it.source == "editor" }.toList(), "Editor")
                 ImGui.endTabItem()
             }
             val codeFlags = if (selectCodeTab) ImGuiTabItemFlags.SetSelected else ImGuiTabItemFlags.None
             selectCodeTab = false
             val codeLabel = stringManager.getString("tab.console.code", codeRows.size)
-            if (ImGui.beginTabItem("${Icons.FILE_CODE} $codeLabel###console_code", codeFlags)) {
+            if (codeRows.isNotEmpty()) {
+                ImGui.pushStyleColor(ImGuiCol.Text, ERROR_COLOR[0], ERROR_COLOR[1], ERROR_COLOR[2], 1f)
+            }
+            val codeOpen = ImGui.beginTabItem("${Icons.FILE_CODE} $codeLabel###console_code", codeFlags)
+            UiProbe.item("tab.console.code", codeLabel, value = if (codeOpen) "selected" else null)
+            if (codeRows.isNotEmpty()) ImGui.popStyleColor()
+            if (codeOpen) {
+                shown = null
                 renderCodeErrors()
                 ImGui.endTabItem()
             }
             Tooltips.showIfPresent(stringManager, "tab.console.code.tooltip")
+            activeSource = shown
             ImGui.endTabBar()
         }
 
@@ -94,11 +120,23 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         ImGui.end()
     }
 
+    /** A source tab labelled with its error count, red above 0. */
+    private fun sourceTab(key: String, source: String, icon: String): Boolean {
+        val errors = ConsoleCounts(logger.logs.toList(), source)[LogLevel.ERROR]
+        val label = "$icon ${stringManager.getString("tab.console.$key")} ($errors)###console_$key"
+        if (errors > 0) ImGui.pushStyleColor(ImGuiCol.Text, ERROR_COLOR[0], ERROR_COLOR[1], ERROR_COLOR[2], 1f)
+        val open = ImGui.beginTabItem(label)
+        val tabKey = "tab.console.$key"
+        UiProbe.item(tabKey, stringManager.getString(tabKey), value = if (open) "selected" else null)
+        if (errors > 0) ImGui.popStyleColor()
+        return open
+    }
+
     private fun publishCopySelected() {
         if (selectedLogs.isEmpty()) return
         val sb = StringBuilder()
         selectedLogs.sortedBy { it.timestamp }.forEach { entry ->
-            sb.append("[${entry.level}] ${entry.message}\n")
+            sb.append(consoleRowText(entry)).append('\n')
         }
         eventSystem.publish(ConsoleAction.CopyToClipboard(sb.toString()))
     }
@@ -116,6 +154,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
 
         ImGui.pushItemWidth(searchWidth)
         ImGui.inputTextWithHint("##ConsoleSearch", "${Icons.SEARCH} ${stringManager.getString("lbl.search")}...", searchText)
+        UiProbe.item("lbl.search", stringManager.getString("lbl.search"), value = searchText.get())
         Tooltips.text(stringManager.getString("tooltip.search_console"))
         ImGui.popItemWidth()
 
@@ -125,6 +164,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             selectedLogs.clear()
             lastSelectedIndex = -1
         }
+        UiProbe.item("lbl.clear", stringManager.getString("lbl.clear"))
         Tooltips.text(stringManager.getString("tooltip.clear_console"))
 
         MImGui.sameLineIfFits(autoScrollWidth)
@@ -132,15 +172,17 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         if (ImGui.checkbox(autoScrollLabel, autoScrollCheckbox)) {
             autoScroll.setEnabled(autoScrollCheckbox.get())
         }
+        UiProbe.item("lbl.console.auto_scroll", autoScrollLabel, value = if (autoScroll.enabled) "on" else "off")
         Tooltips.text(stringManager.getString("tooltip.console.auto_scroll"))
     }
 
     private fun renderFilterRow() {
-        val allLogs = logger.logs.toList()
-        val infoCount = allLogs.count { it.level == LogLevel.INFO }
-        val warnCount = allLogs.count { it.level == LogLevel.WARN }
-        val errorCount = allLogs.count { it.level == LogLevel.ERROR }
-        val actionCount = allLogs.count { it.level == LogLevel.ACTION }
+        val counts = ConsoleCounts(logger.logs.toList(), activeSource)
+        val infoCount = counts[LogLevel.INFO]
+        val warnCount = counts[LogLevel.WARN]
+        val errorCount = counts[LogLevel.ERROR]
+        val actionCount = counts[LogLevel.ACTION]
+        val debugCount = counts[LogLevel.DEBUG]
 
         renderFilterButton(null,
             stringManager.getString("btn.console.filter.all"),
@@ -150,18 +192,23 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             stringManager.getString("tooltip.console.filter.info"))
         renderFilterButton(LogLevel.WARN,
             stringManager.getString("lbl.console.count.warn", warnCount),
-            stringManager.getString("tooltip.console.filter.warn"))
+            stringManager.getString("tooltip.console.filter.warn"),
+            if (warnCount > 0) WARN_COLOR else null)
         renderFilterButton(LogLevel.ERROR,
             stringManager.getString("lbl.console.count.error", errorCount),
-            stringManager.getString("tooltip.console.filter.error"))
+            stringManager.getString("tooltip.console.filter.error"),
+            if (errorCount > 0) ERROR_COLOR else null)
         renderFilterButton(LogLevel.ACTION,
             stringManager.getString("lbl.console.count.action", actionCount),
             stringManager.getString("tooltip.console.filter.action"))
+        renderFilterButton(LogLevel.DEBUG,
+            stringManager.getString("lbl.console.count.debug", debugCount),
+            stringManager.getString("tooltip.console.filter.debug"))
 
         ImGui.separator()
     }
 
-    private fun renderFilterButton(level: LogLevel?, label: String, tooltip: String) {
+    private fun renderFilterButton(level: LogLevel?, label: String, tooltip: String, textColor: FloatArray? = null) {
         // The buttons flow onto the next line in a narrow window ("All" is always first on its line).
         if (level != null) MImGui.sameLineIfFits(MImGui.buttonWidth(label))
         val isActive = logLevelFilter == level
@@ -169,9 +216,13 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.5f, 0.8f, 1f)
             ImGui.pushStyleColor(ImGuiCol.ButtonHovered, 0.3f, 0.6f, 0.9f, 1f)
         }
+        if (textColor != null) ImGui.pushStyleColor(ImGuiCol.Text, textColor[0], textColor[1], textColor[2], 1f)
         if (MImGui.fitButton(label)) {
             logLevelFilter = level
         }
+        val filterKey = "btn.console.filter.${level?.name?.lowercase() ?: "all"}"
+        UiProbe.item(filterKey, label, value = if (isActive) "active" else null)
+        if (textColor != null) ImGui.popStyleColor()
         if (isActive) {
             ImGui.popStyleColor(2)
         }
@@ -187,6 +238,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             codeRows.forEachIndexed { index, row ->
                 ImGui.pushStyleColor(ImGuiCol.Text, 1f, 0.35f, 0.35f, 1f)
                 val clicked = ImGui.selectable("${Icons.WINDOW_CLOSE} ${row.text}##code_error_$index", false)
+                UiProbe.item("row.$index", row.text)
                 ImGui.popStyleColor()
                 if (row.file != null) Tooltips.showIfPresent(stringManager, "lbl.console.code.open.tooltip")
                 if (clicked && row.file != null) {
@@ -205,7 +257,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         val levelFiltered = if (logLevelFilter != null) {
             logs.filter { it.level == logLevelFilter }
         } else {
-            logs
+            logs.filter { it.level != LogLevel.DEBUG }
         }
         val filteredLogs = if (searchFilter.isEmpty()) {
             levelFiltered
@@ -216,7 +268,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             }
         }
 
-        ImGui.beginChild("LogScrollingRegion$label", 0f, 0f, false, ImGuiWindowFlags.HorizontalScrollbar)
+        ImGui.beginChild("LogScrollingRegion$label", 0f, 0f, false)
 
         if (filteredLogs.isEmpty()) {
             if (logs.isEmpty()) {
@@ -230,6 +282,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         } else {
             filteredLogs.forEachIndexed { index, entry ->
                 val color = when (entry.level) {
+                    LogLevel.DEBUG -> floatArrayOf(0.6f, 0.6f, 0.6f, 1f)
                     LogLevel.INFO -> floatArrayOf(1f, 1f, 1f, 1f)
                     LogLevel.WARN -> floatArrayOf(1f, 0.8f, 0f, 1f)
                     LogLevel.ERROR -> floatArrayOf(1f, 0.2f, 0.2f, 1f)
@@ -240,9 +293,21 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
 
                 val isSelected = selectedLogs.contains(entry)
                 // Unique ID per entry to avoid selection conflicts with identical messages
-                val logText = "[${entry.level}] ${entry.message}##${entry.timestamp}_$index"
+                val rowId = "##${entry.timestamp}_$index"
+                val logText = consoleRowText(entry)
+                val wrapWidth = ImGui.getContentRegionAvailX()
+                val rowHeight = ImGui.calcTextSize(logText, false, wrapWidth).y
+                val rowX = ImGui.getCursorScreenPosX()
+                val rowY = ImGui.getCursorScreenPosY()
 
-                if (ImGui.selectable(logText, isSelected)) {
+                val clicked = ImGui.selectable(rowId, isSelected, 0, 0f, rowHeight)
+                val afterRowY = rowY + rowHeight + ImGui.getStyle().itemSpacingY
+                ImGui.setCursorScreenPos(rowX, rowY)
+                ImGui.pushTextWrapPos(ImGui.getCursorPosX() + wrapWidth)
+                ImGui.textUnformatted(logText)
+                ImGui.popTextWrapPos()
+                ImGui.setCursorScreenPos(rowX, afterRowY)
+                if (clicked) {
                     val io = ImGui.getIO()
                     when {
                         io.keyCtrl -> {
@@ -263,6 +328,10 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
                     }
                     lastSelectedIndex = index
                 }
+                if (UiProbe.active) {
+                    val state = if (selectedLogs.contains(entry)) "selected" else null
+                    UiProbe.item("row.$index", entry.message, value = state)
+                }
 
                 ImGui.popStyleColor()
             }
@@ -279,7 +348,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.COPY} ${stringManager.getString("context.console.copy_all")}", "", false, logs.isNotEmpty()), "context.console.copy_all")) {
                 val sb = StringBuilder()
-                logs.forEach { sb.append("[${it.level}] ${it.message}\n") }
+                logs.forEach { sb.append(consoleRowText(it)).append('\n') }
                 eventSystem.publish(ConsoleAction.CopyToClipboard(sb.toString()))
             }
             ImGui.separator()
@@ -307,5 +376,13 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
     private companion object {
         /** Below this width (in font sizes) the search box gets a line of its own. */
         const val MIN_SEARCH_EMS = 8f
+        val ERROR_COLOR = floatArrayOf(1f, 0.35f, 0.35f)
+        val WARN_COLOR = floatArrayOf(1f, 0.8f, 0f)
+        val ERROR_TAB = floatArrayOf(0.55f, 0.15f, 0.15f)
     }
 }
+
+private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault())
+
+private fun consoleRowText(entry: LogEntry): String =
+    "${TIME_FORMAT.format(Instant.ofEpochMilli(entry.timestamp))} [${entry.level}] ${entry.message}"

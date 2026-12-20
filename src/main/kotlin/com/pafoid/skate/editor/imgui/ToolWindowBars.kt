@@ -49,7 +49,7 @@ class ToolWindowBars(private val windows: List<String> = ToolWindowShortcuts.WIN
         /** The window's default dock zone gives its side; bottom-zone windows split by category. */
         fun defaultSection(window: String): BarSection? = when (DefaultDockLayout.zoneOf(window)) {
             DefaultDockLayout.Zone.LEFT -> BarSection.LEFT_TOP
-            DefaultDockLayout.Zone.RIGHT -> BarSection.RIGHT_TOP
+            DefaultDockLayout.Zone.RIGHT, DefaultDockLayout.Zone.RIGHT_LOWER -> BarSection.RIGHT_TOP
             DefaultDockLayout.Zone.BOTTOM -> when (WindowCategory.of(window)) {
                 WindowCategory.ASSETS, WindowCategory.SCRIPTING -> BarSection.LEFT_BOTTOM
                 else -> BarSection.RIGHT_BOTTOM

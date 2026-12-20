@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.animation.ik.IkSetupBinder
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
@@ -25,7 +26,12 @@ import java.util.IdentityHashMap
  * another object to a name that is already resolved does not take the target over until the structure changes.
  */
 class IkSetupSystem : System(priority = ExecutionPriority.DEFAULT) {
-    private val characters = query(IkSetup::class, Animator::class, SkeletonComponent::class, topLevelOnly = true)
+    private val characters = query(
+        IkSetup::class,
+        Animator::class,
+        SkeletonComponent::class,
+        nesting = Nesting.OUTERMOST,
+    )
     private val bindings = IdentityHashMap<IkSetup, Binding>()
     private var frame = 0L
 

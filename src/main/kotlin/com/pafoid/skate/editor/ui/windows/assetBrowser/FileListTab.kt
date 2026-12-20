@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.CityImportAction
 import com.pafoid.skate.editor.events.FractureAction
 import com.pafoid.skate.editor.events.WindowAction
@@ -24,18 +25,28 @@ class FileListTab(
     stringManager: StringManager,
     private val eventSystem: EventSystem? = null,
     private val cities: CityEntries? = null,
+    private val modelThumbnails: ModelThumbnails? = null,
 ) : AssetBrowserTab(assetsManager, stringManager) {
+
+    override fun pumpPreviews() {
+        modelThumbnails?.beginFrame()
+    }
+
+    override fun onProjectChanged() {
+        modelThumbnails?.clear()
+    }
 
     override fun renderFileItem(entry: BrowserEntry) {
         val file = entry.file
-        val size = 80f
+        val size = TILE_SIZE
         ImGui.beginGroup()
         ImGui.pushID(file.absolutePath)
         val city = cities?.takeIf { it.isCity(file) && !entry.isEngineOnly }
         val icon = if (city != null) Icons.CITY else tileIcon(type, file)
-        ImGui.button(icon, size, size)
+        tileButton(city != null, file, icon, size)
         if (city != null && eventSystem != null && ImGui.isItemHovered() && ImGui.isMouseDoubleClicked(0)) open(file)
         Tooltips.always(entry.path)
+        UiProbe.item(null, file.name)
 
         if (ImGui.beginPopupContextItem(contextPopupId("asset_file"))) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.FOLDER} ${stringManager.getString("context.asset_browser.show_in_folder")}"), "context.asset_browser.show_in_folder")) {
@@ -74,13 +85,25 @@ class FileListTab(
             ImGui.endDragDropSource()
         }
 
-        ImGui.textWrapped(file.name)
+        val shownName = if (city != null) city.cityName(file) else file.name
+        TileName.lines(shownName, size) { ImGui.calcTextSize(it).x }.forEach(ImGui::text)
         if (city?.isOutdated(file) == true) {
             MImGui.warningText(stringManager.getString("lbl.asset_browser.city.outdated"))
             Tooltips.show(stringManager, "lbl.asset_browser.city.outdated.tooltip")
         }
         ImGui.dummy(0f, 5f)
         ImGui.endGroup()
+    }
+
+    private fun tileButton(isCity: Boolean, file: File, icon: String, size: Float) {
+        val isModel = !isCity && type == AssetFolder.MODELS &&
+            file.extension.lowercase() in FileType.MODEL_3D.extensions
+        val thumb = if (isModel) modelThumbnails?.get(file) else null
+        if (thumb != null) {
+            ImGui.imageButton("ModelItem", thumb.texId, size, size, 0f, 0f, 1f, 1f)
+        } else {
+            ImGui.button(icon, size, size)
+        }
     }
 
     private fun open(snapshot: File) {
