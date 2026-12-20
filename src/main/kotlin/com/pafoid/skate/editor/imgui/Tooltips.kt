@@ -38,11 +38,15 @@ object Tooltips {
      * and UI elements; `StringTablesTest` requires one for every `component.<Type>.<field>` and `ui.inspector.*`).
      */
     fun showIfPresent(strings: StringManager, tooltipKey: String) {
-        if (shows(Kind.ALWAYS) && ImGui.isItemHovered() && strings.hasString(tooltipKey)) wrapped(strings.getString(tooltipKey))
+        if (shows(Kind.ALWAYS) && ImGui.isItemHovered() && strings.hasString(tooltipKey)) {
+            wrapped(strings.getString(tooltipKey))
+        }
     }
 
     fun show(strings: StringManager, tooltipKey: String, shortcut: EditorShortcut? = null) {
-        if (shows(Kind.HELP) && ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) wrapped(withShortcut(strings, strings.getString(tooltipKey), shortcut))
+        if (shows(Kind.HELP) && ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
+            wrapped(withShortcut(strings, strings.getString(tooltipKey), shortcut))
+        }
     }
 
     fun text(text: String) {
