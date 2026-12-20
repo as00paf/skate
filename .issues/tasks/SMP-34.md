@@ -1,10 +1,10 @@
 id: SMP-34
 title: GPL-87e: Feature Showcase stats room
-status: todo
+status: blocked
 priority: P2
-assignee: 
+assignee: skate-samples
 deps: GPL-87
-note: 
+note: waits for GPL-87b on master (round 60b-72) and SCR-57
 created: 2026-12-19
 updated: 2026-12-19
 ---

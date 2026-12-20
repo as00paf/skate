@@ -96,7 +96,7 @@ class StatSet(
         }
     }
 
-    fun addModifier(modifier: StatModifier): StatModifierHandle {
+    fun addModifier(modifier: StatModifier, remaining: Float? = modifier.duration): StatModifierHandle {
         val key = modifier.stackKey
         if (key != null) {
             val same = active.filter { it.modifier.stat == modifier.stat && it.modifier.stackKey == key }
@@ -105,7 +105,7 @@ class StatSet(
                 return StatModifierHandle(same.first().id)
             }
         }
-        val entry = Active(nextId++, modifier, modifier.duration)
+        val entry = Active(nextId++, modifier, remaining)
         active.add(entry)
         refresh()
         return StatModifierHandle(entry.id)
@@ -124,7 +124,13 @@ class StatSet(
         return before - active.size
     }
 
-    fun modifiers(stat: String): List<StatModifier> = active.filter { it.modifier.stat == stat }.map { it.modifier }
+    /** The modifiers that will expire, with their remaining seconds. */
+    val timedModifiers: List<Pair<StatModifier, Float>>
+        get() = active.mapNotNull { e -> e.remaining?.let { e.modifier to it } }
+
+    fun clearTimedModifiers() {
+        if (active.removeAll { it.remaining != null }) refresh()
+    }
 
     fun update(dt: Float) {
         var expired = false
