@@ -35,6 +35,7 @@ object DefaultDockLayout {
         "window.help" to Zone.BOTTOM,
         "window.version_control" to Zone.BOTTOM,
         "window.scenario_tests" to Zone.BOTTOM,
+        "window.achievements" to Zone.BOTTOM,
     )
 
     val ACTIVE_TABS = listOf("window.console")

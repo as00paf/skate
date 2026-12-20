@@ -36,6 +36,7 @@ import com.pafoid.skate.editor.ui.windows.help.HelpWindow
 import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.editor.ui.windows.play.PlayChangesDialog
+import com.pafoid.skate.editor.ui.windows.project.AchievementsWindow
 import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectSettingsWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
@@ -99,6 +100,7 @@ class WindowRegistry(
         RenderGraphWindow(engine),
         PostProcessWindow(engine, hasProject = projectManager::hasProject),
         PlacementWindow(engine, hasProject = projectManager::hasProject),
+        AchievementsWindow(engine, hasProject = projectManager::hasProject),
         PlayChangesDialog(engine, editor.playModeHandler.playChangesReview),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
