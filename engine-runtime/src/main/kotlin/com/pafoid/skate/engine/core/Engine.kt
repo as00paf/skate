@@ -122,6 +122,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.AchievementToastSystem
 import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.ContainerScreenSystem
+import com.pafoid.skate.engine.ui.CurrencyUiSystem
 import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.InventoryScreen
@@ -649,6 +650,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             ),
             AchievementToastSystem(eventSystem, achievements),
             QuestUiSystem(eventSystem, quests),
+            CurrencyUiSystem(eventSystem, currency, shops, items, text = { gameStrings.getString(it) }),
             // Map markers are placed before layout.
             UiMapSystem(),
             UiLayoutSystem(
