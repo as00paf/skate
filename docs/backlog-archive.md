@@ -2228,6 +2228,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: definitions, progress, unlock events, UI toast, persistence, script API, editor support.
   - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
   - Deps: CB-3
+- [x] **GPL-87** `P2` Stats system (attributes, modifiers)
+  - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: a stats system: numeric attributes (health, speed, strength...), base values, timed and stacking modifiers, derived stats, change events, script API, editor support. Skills are a separate system (human, 2026-12-15).
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
+- [x] **GPL-88** `P2` Quest system
+  - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: quests, objectives, events, journal UI, persistence, script API, editor support.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
+- [x] **GPL-89** `P2` Currency system
+  - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: currencies, wallets, shops hook, persistence, script API, editor support.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3672,6 +3684,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-245** `P3` Visible way out of viewport full screen (Exit full screen (F12) button, Esc)
   - Do: (UX audit batch 2, agents/ux-reviewer until merged) scene-view.md candidate 5 (S7); report the button to UiProbe.
   - Done when: a script enters and leaves full screen by clicking; a shot shows the label.
+- [x] **EDT-246** `P3` Tooltips wrap at about 45 em
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) scene-view.md candidate 6 and placement.md P7: wrap in the shared tooltip helper.
+  - Done when: shots of the Game UI and Make Array tooltips show at most ~45 em per line.
+- [x] **EDT-249** `P3` Console: Play started/stopped markers, time per row, wrapped rows, user wording
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) console.md candidate 3 (C3, C4).
+  - Done when: a shot after Play and Stop shows both markers and no row cut at the right edge; EN and FR.
+- [x] **EDT-251** `P3` Placement docks below Properties, not over it
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) placement.md candidate 2 (P4): first open and default layout.
+  - Done when: a shot with Placement open shows the selected object's Transform too.
+- [x] **EDT-252** `P3` Placement: array preview outlines before Make Array
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) placement.md candidate 3 (P5).
+  - Done when: a shot shows outlines before the click and none after a cancel.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
