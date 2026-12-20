@@ -41,6 +41,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
+import com.pafoid.skate.engine.scripting.api.ScriptStatModifier
+import com.pafoid.skate.engine.scripting.api.ScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
@@ -99,7 +101,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
     ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class, ScriptNetGame::class,
-    ScriptAchievements::class,
+    ScriptAchievements::class, ScriptStats::class, ScriptStatModifier::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -360,6 +362,26 @@ internal object Docs {
         "ScriptAchievements.onUnlocked" to
             "Calls the handler with the id of each achievement unlocked, before a script update; " +
             "removed with the script.",
+        "ScriptContext.stats" to
+            "The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged.",
+        "ScriptStats.get" to "The final value of a stat: base, modifiers and limits applied; 0 for an unknown stat.",
+        "ScriptStats.base" to "The base value of a stat, before modifiers.",
+        "ScriptStats.setBase" to "Sets the base value of a declared stat.",
+        "ScriptStats.addModifier" to
+            "Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. " +
+            "The source names who applied it. Pass a ScriptStatModifier for a buff that stacks.",
+        "ScriptStatModifier.stat" to "The stat the modifier applies to.",
+        "ScriptStatModifier.op" to "The operation: add, percentAdd or multiply.",
+        "ScriptStatModifier.amount" to "The amount added, added as a fraction, or multiplied by.",
+        "ScriptStatModifier.duration" to "Seconds until it expires; 0 or less lasts until removed.",
+        "ScriptStatModifier.stackKey" to
+            "Applications sharing this key stack (and are removed by it); empty: no stacking.",
+        "ScriptStatModifier.maxStacks" to "How many applications of the stackKey stack; more refresh the duration.",
+        "ScriptStats.removeBySource" to "Removes every modifier applied with the source; returns how many.",
+        "ScriptStats.of" to "The stats of another entity.",
+        "ScriptStats.onChanged" to
+            "Calls the handler with the stat and its old and new values whenever one changes, before a script " +
+            "update; removed with the script.",
         "ScriptContext.leaderboards" to
             "Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name.",
         "ScriptLeaderboards.isOnline" to

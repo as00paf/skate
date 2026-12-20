@@ -39,6 +39,7 @@ import com.pafoid.skate.engine.scripting.api.NoScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
 import com.pafoid.skate.engine.scripting.api.NoScriptNet
 import com.pafoid.skate.engine.scripting.api.NoScriptSaves
+import com.pafoid.skate.engine.scripting.api.NoScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptAchievements
 import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
@@ -66,6 +67,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
+import com.pafoid.skate.engine.scripting.api.ScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.scripting.api.ScriptUiButton
@@ -601,6 +603,7 @@ class ScriptContextImpl(
     override val leaderboards: ScriptLeaderboards = NoScriptLeaderboards,
     override val net: ScriptNet = NoScriptNet,
     override val achievements: ScriptAchievements = NoScriptAchievements,
+    override val stats: ScriptStats = NoScriptStats,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {
