@@ -174,3 +174,6 @@
 | `terrain.usePaintedBiomes` | edit | skate-scenes | Switches a terrain to painted biomes, starting from the biomes it shows now |
 | `viewport.setAspectPreview` | file | skate-testing | Previews the game at a screen ratio: the editor viewport draws the largest rect of that ratio with bars, and this session's scene.capture and scene.record images are the largest rect of that ratio in their width x height |
 | `water.editWaves` | edit | skate-scenes | A water body's waves, flow and material |
+| `weapon.ammo.set` | edit | skate-scenes | Sets the rounds loaded in one of the entity's weapons (magazine) and/or its reserve ammo (the weapon's ammo item in the entity's Inventory); one undo step |
+| `weapon.give` | edit | skate-scenes | Adds a defined weapon to the entity's WeaponHolder (its magazine starts full); no change when it already has it; one undo step |
+| `weapon.list` | query | skate-scenes | The game's weapons; with scene and entity, also the weapons that entity carries with the rounds loaded and the reserve ammo of each |
