@@ -60,6 +60,12 @@ interface ScriptContext {
     /** The game's achievements: report progress, unlock, read, and observe unlocks. */
     val achievements: ScriptAchievements get() = NoScriptAchievements
 
+    /** The game's quests: start, report, complete, fail, state, progress, and observe completions. */
+    val quests: ScriptQuests get() = NoScriptQuests
+
+    /** The attributes of this entity: get, setBase, addModifier, removeBySource, onChanged. */
+    val stats: ScriptStats get() = NoScriptStats
+
     /** The game's online session: host, join, players, shared state, messages, per-player input, spawning. */
     val net: ScriptNet get() = NoScriptNet
 }
