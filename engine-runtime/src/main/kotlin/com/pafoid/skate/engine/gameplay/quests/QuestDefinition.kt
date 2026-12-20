@@ -81,6 +81,9 @@ data class QuestSet(val quests: List<QuestDefinition> = emptyList()) {
     companion object {
         const val EXTENSION = "quests"
 
+        /** Where a game keeps it: `Assets/Data/<FILE_NAME>`. */
+        const val FILE_NAME = "game.$EXTENSION"
+
         private val JSON = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
 
         fun decode(text: String): QuestSet = JSON.decodeFromString(serializer(), text)

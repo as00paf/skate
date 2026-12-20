@@ -19,6 +19,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `net` | `val net: ScriptNet` | The online session: host, join, players, shared state, messages, per-player input, spawning; offline one local host. |
 | `physics` | `val physics: ScriptPhysics` | Physics queries such as gravity and raycasts. |
 | `properties` | `val properties: Map<String, String>` | Inspector-exposed string values stored on the script component. |
+| `quests` | `val quests: ScriptQuests` | The game's quests: start, report, complete, fail, state, progress, onCompleted. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
 | `reloadCount` | `val reloadCount: Int` | How many times this script was hot reloaded; 0 on first creation. |
 | `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
@@ -392,6 +393,18 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `overlapBox` | `fun overlapBox(center: Vector3f, halfExtents: Vector3f, yawDegrees: Float): List<ScriptEntity>` | Entities touching a box (center, halfExtents, yaw degrees), nearest first. |
 | `raycast` | `fun raycast(from: Vector3f, to: Vector3f): Float?` | Distance to the closest hit along from->to, or null. |
 | `raycastHit` | `fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit?` | Closest hit along from->to (entity, point, normal, distance), or null. |
+
+## `ScriptQuests`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `complete` | `fun complete(quest: String, objective: String): Unit` | Completes an objective of the quest at once. |
+| `fail` | `fun fail(id: String): Unit` | Fails the quest. |
+| `onCompleted` | `fun onCompleted(handler: (id: String) -> Unit): Unit` | Calls the handler with the id of each quest completed, before a script update; removed with the script. |
+| `progress` | `fun progress(quest: String, objective: String): Int` | The progress of an objective of the quest, from 0 to its goal. |
+| `report` | `fun report(quest: String, objective: String, amount: Int): Unit` | Adds to the progress of an objective of the quest; reaching its goal completes the objective. |
+| `start` | `fun start(id: String): Unit` | Starts the quest when it is available. |
+| `state` | `fun state(id: String): String` | The state of the quest: locked, available, active, completed or failed. |
 
 ## `ScriptRagdoll`
 

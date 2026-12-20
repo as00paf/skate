@@ -32,6 +32,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
 import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.ui.SdfFont
@@ -141,6 +142,8 @@ class AssetsPacker(
         all.filter { it.extension.equals(AiProfile.EXTENSION, ignoreCase = true) }.forEach { roots += it }
         // The achievements are read by file name at start up, never named by a scene.
         all.filter { it.extension.equals(AchievementSet.EXTENSION, ignoreCase = true) }.forEach { roots += it }
+        // The quests are read by file name at start up, never named by a scene.
+        all.filter { it.extension.equals(QuestSet.EXTENSION, ignoreCase = true) }.forEach { roots += it }
         val registry = AssetRegistry(projectDir).also { it.scan() }
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
         val collector = ReferenceCollector(projectDir, registry, engineDefaults = resolver)
@@ -429,8 +432,8 @@ class AssetsPacker(
         private val COOKED_TEXTURES = CookCache<Map<TextureCooker.Format, ByteArray>>(256L shl 20) { m -> m.values.sumOf { it.size.toLong() } }
         private val DEFAULT_FONT = CookCache<ByteArray>(Long.MAX_VALUE) { it.size.toLong() }
         private val ENGINE_DATA = setOf(
-            AchievementSet.EXTENSION, FractureData.EXTENSION, SurfaceAsset.EXTENSION, FoliageType.EXTENSION,
-            NavFormat.EXTENSION, AiProfile.EXTENSION,
+            AchievementSet.EXTENSION, QuestSet.EXTENSION, FractureData.EXTENSION, SurfaceAsset.EXTENSION,
+            FoliageType.EXTENSION, NavFormat.EXTENSION, AiProfile.EXTENSION,
         )
 
         /** ODbL: never packed, referenced or not. */
