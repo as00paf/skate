@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -57,7 +58,6 @@ class SoundsTab(
     private fun renderSoundRow(entry: BrowserEntry) {
         val file = entry.file
         ImGui.pushID(file.absolutePath)
-
         // Length comes from a worker; the sound itself loads only when played
         val duration = durations.get(file)
         val durationText = duration?.let { "%.2fs".format(it) } ?: "..."
@@ -69,7 +69,7 @@ class SoundsTab(
         ImGui.tableNextColumn()
         // The context menu and drag source attach to the last item, so they must follow the selectable directly: the
         // engine badge is text with no ID, and a drag source on it is an ImGui assert, which aborts the editor.
-        ImGui.selectable(file.name, false)
+        ImGui.selectable(file.name, false).also { UiProbe.item(null, file.name) }
 
         if (ImGui.beginPopupContextItem(contextPopupId("sound"))) {
             val playStopLabel = if (isPlaying) 

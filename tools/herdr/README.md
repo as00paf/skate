@@ -19,6 +19,7 @@
 | `tools/herdr/sync-agents.sh` | Regenerates the OpenCode and Claude Code agents from the Copilot ones; refuses agents without the question rule or the task-observer section |
 | `tools/herdr/session-start.sh`, `.claude/settings.json` | Claude Code `SessionStart` hook: in herdr panes (`HERDR_ENV=1`) tells the session to load `task-observer` first; silent otherwise |
 | `tools/herdr/herd-setup.test.sh` | Offline test of the hook and the sync guard (bash, git, jq) |
+| `src/launcher/wsl-delegate.sh` | Block the build inserts into the install's Unix launchers (`bin/skate`, `skate-mcp`, `skate-editor`, TLG-150): under WSL they run their `.bat` through `cmd.exe` (Windows natives only), with absolute WSL paths turned into Windows paths and a Linux working folder mapped by `pushd`; `SKATE_NO_WSL_DELEGATE=1` keeps Linux Java. Test: `tools/herdr/wsl-launcher.test.sh` |
 | `tools/herdr/pgrep-loop-guard.py`, `.claude/settings.json` | Claude Code `PreToolUse` Bash hook: refuses an `until`/`while` loop on `pgrep -f` (`-af`, `--full`) whose pattern is not bracket-escaped (the loop's own `bash -c` command line holds the pattern, so the wait never ends) and says to wait on state instead (`build.sh wait <id>`, `MERGE_HEAD`, a background task's notification); `pgrep -f '[g]it merge'` passes. Loaded at session start, so running sessions pick it up on restart. Test: `tools/herdr/pgrep-loop-guard.test.sh` |
 | `tools/herdr/hooks/pre-commit`, `install-hooks.sh`, `comment_rules.py` | Rule 13 pre-commit hook: rejects added `.kt`/`.kts` comment lines naming a task ID or design section, banners and commented-out code (patterns shared with `comment-scan.sh`); `herd.sh` sets `core.hooksPath` for the main checkout and every worktree. Test: `tools/herdr/pre-commit.test.sh` |
 | `tools/herdr/skate-move.py` | Source moves. `tests --to engine-runtime\|engine-desktop\|engine-runtime:fixtures [--dry-run] PATH...` (TLG-106): `git mv` root test files or folders (paths relative to `com/pafoid/skate/`) into that module's `src/test` (or `src/testFixtures`), packages unchanged; deletes their lines from `src/test/resources/architecture/root-engine-tests.txt` and moves their detekt baseline IDs to the module's baseline (copied, with a warning, when a root file keeps the same file name). `plan`/`mv`/`rewrite`: the TLG-90 skate package move. Test: `tools/herdr/skate-move.test.sh` |
@@ -381,6 +382,16 @@ tools/herdr/graph.sh status   # age of the graph and which worktrees are linked
 - Every agent definition has a `## Code navigation: graphify` section (`sync-agents.sh` refuses one without it), so the rule reaches Copilot, Claude Code, OpenCode, Kiro and agy alike: `graphify explain "Symbol"`, `graphify affected "Symbol"`, `graphify path "A" "B"`, `graphify query "..." --seed Symbol`, then read only the lines named. Only the lead rebuilds the graph.
 - Claude Code also gets graphify's PreToolUse nudge hooks in `.claude/settings.json` (`graphify hook-guard`; they never block a tool call).
 - Do not run `graphify <platform> install`: its generated rules tell every agent to run `graphify update .` after each edit, which would make 15 agents rebuild one shared graph at the same time.
+
+## Disk pruning
+
+`tools/herdr/prune.sh [--dry-run] [--days N] [--dist-days N] [--daemon-days N]` frees disk: Windows Gradle build-cache files not used for `--days` (2), per-worktree dists not installed for `--dist-days` (1; the lead's `skate` dist is kept, a dist Windows holds open is kept), and Gradle daemon `.out.log` files older than `--daemon-days` (7). The lead runs it after each merged round, when no build is running.
+
+## Copilot CLI as the lead
+
+A Copilot turn that ends is final, unlike Claude Code's harness, which keeps waking the lead: only a finished async shell does. The lead dispatches with `dispatch.sh --await` in an async shell and keeps it (or `herdr agent wait`) running until the agent reports. `dispatch.sh` also presses Enter once when the agent never starts working, because Copilot sometimes leaves the pasted prompt unsubmitted.
+
+A dispatch without `--await` appends an instruction telling the agent to run `herdr agent prompt skate-lead "<status line>"` when it finishes. The prompt reaches the lead as a new message, even mid-turn, and wakes an idle Copilot lead, so no waiter is needed (`NOTIFY_LEAD=0` turns it off). `--await` stays the choice when the lead wants the status lines back in the shell.
 
 ## Copilot status detection
 

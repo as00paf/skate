@@ -132,7 +132,7 @@ object PhysicsOps {
         }
     }
 
-    private const val DEFAULT_WHEELBASE = 0.65f
+    const val DEFAULT_WHEELBASE = 0.65f
     private const val COMPOSITE_KEY = "command.CompositeCommand.edit"
 
     /** The chassis bounds a vehicle's wheels are fitted to, in chassis space; [fromColliders] false: none found. */

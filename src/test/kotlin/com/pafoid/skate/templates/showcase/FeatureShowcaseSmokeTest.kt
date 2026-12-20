@@ -56,6 +56,8 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
+import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
@@ -92,6 +94,7 @@ import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
+import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysics3D
@@ -125,7 +128,6 @@ import com.pafoid.skate.templates.editorEngine
 import com.pafoid.skate.templates.pathEchoAssets
 import io.mockk.every
 import io.mockk.mockk
-import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -201,10 +203,10 @@ open class FeatureShowcaseSmokeTest {
     /** `AudioSystem` splashes on `WaterEntered`. */
     private val watersEntered = mutableListOf<Pair<String, String>>()
 
-    private fun obj(name: String): GameObject = scene.children.singleOrNull { it.name == name }
-        ?: error("'$name' missing from the showcase: ${scene.children.map { it.name }}")
+    private fun obj(name: String): GameObject = scene.demoObjects().singleOrNull { it.name == name }
+        ?: error("'$name' missing from the showcase: ${scene.demoObjects().map { it.name }}")
 
-    private fun area(label: String) = scene.children.filter { it.name.startsWith("[$label] ") && it.name != "[$label] Area" }
+    private fun area(label: String) = scene.demoObjects().filter { it.name.startsWith("[$label] ") && it.name != "[$label] Pad" }
 
     // Demo objects are top-level, so local is world.
     private fun Transform.pos() = Vector3f(translation)
@@ -251,9 +253,8 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(File(dir, "Smoke/Scenes/${FeatureShowcase.SCENE_NAME}.scene").exists())
         scene = sceneManager.openScenes.single { it.name == FeatureShowcase.SCENE_NAME }
         sceneManager.switchScene(scene)
-        pinDestructionSeeds()
 
-        scene.children.forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
+        scene.demoObjects().forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
         // The editor reads models' CPU meshes from the open project; a loaded scene's absolute model paths resolve
         // through it.
         ModelCpuMeshes.source = CpuMeshSource.forRegistry(AssetRegistry(File(dir, "Smoke")))
@@ -261,17 +262,6 @@ open class FeatureShowcaseSmokeTest {
         events.subscribe<DestructibleDamaged> { damaged += it }
         events.subscribe<WaterEntered> { watersEntered += it.water.name to it.body.name }
         repeat(PLAY_FRAMES) { i -> frame(); sample(i) }
-    }
-
-    /**
-     * A runtime break draws its seed from the object's GUID, and a created project gives every object a new random
-     * GUID, so each run cut the props differently: about 1 seed in 50 cuts the statue into 3 pieces, which failed CI
-     * once. Fixed, name-based GUIDs make every break, and its piece count, the same on every run and machine.
-     */
-    private fun pinDestructionSeeds() {
-        scene.children.filter { it.getComponent<DestructibleComponent>() != null }.forEach { go ->
-            go.guid = java.util.UUID.nameUUIDFromBytes("showcase-smoke:${go.name}".toByteArray()).toString()
-        }
     }
 
     @AfterAll
@@ -291,14 +281,15 @@ open class FeatureShowcaseSmokeTest {
     }
 
     private fun sample(frame: Int) {
-        scene.children.forEach { go ->
+        scene.demoObjects().forEach { go ->
             val t = go.getComponent<Transform>() ?: return@forEach
             if (go.getComponent<RigidBody3D>() != null) {
                 heights.getOrPut(go.name) { mutableListOf() }.add(t.pos().y)
                 rotations.getOrPut(go.name) { mutableListOf() }.add(Vector3f(t.rotation))
             }
         }
-        scene.children.firstNotNullOfOrNull { it.getComponent<Animator>() }?.let { animationTimes.add(it.currentTime) }
+        scene.demoObjects().firstNotNullOfOrNull { it.getComponent<Animator>() }
+            ?.let { animationTimes.add(it.currentTime) }
         if (frame >= NETCODE_WARMUP_FRAMES) {
             val server = obj(FeatureShowcase.NETCODE_SERVER).getComponent<Transform>()!!.pos()
             netcodeErrors += obj(FeatureShowcase.NETCODE_PREDICTED).getComponent<Transform>()!!.pos().distance(server)
@@ -460,6 +451,28 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(FeatureShowcase.COOP_SCRIPT, File(script.path).name, script.path)
     }
 
+    /**
+     * The saved scene keeps both racers replicated with their Racer fields; with no Start press they wait on the start
+     * line and the panel stays hidden. The race runs in `areas/online` and FeatureShowcaseOnlineTest.
+     */
+    @Test
+    @Order(4)
+    fun Showcase_Online_RacersWaitOnTheStartLine_UntilARaceStarts() {
+        FeatureShowcase.ONLINE_RACERS.forEach { name ->
+            val racer = obj(name)
+            assertNotNull(racer.getComponent<NetworkIdentity>(), "$name replicates")
+            val data = racer.getComponent<ScriptDataComponent>()!!
+            assertEquals(FeatureShowcase.ONLINE_RACER_TYPE, ScriptDataTypes.nameOf(data.typeId), name)
+            assertEquals(0.0, (data.values["finishMs"] as Number).toDouble(), name)
+            assertEquals(start.getValue(name), racer.getComponent<Transform>()!!.pos(), "$name moved without a race")
+        }
+        obj(FeatureShowcase.ONLINE_SIGN)
+        val panel = obj(FeatureShowcase.ONLINE_CANVAS).getComponent<UICanvasComponent>()!!
+        assertTrue(!panel.visible, "the panel opened by itself")
+        val script = obj(FeatureShowcase.ONLINE_STATION).getComponent<ScriptComponent>()!!
+        assertEquals(FeatureShowcase.ONLINE_SCRIPT, File(script.path).name, script.path)
+    }
+
     @Test
     @Order(5)
     fun Showcase_Animation_CharacterClipTimeAdvancesInPlay() {
@@ -502,7 +515,7 @@ open class FeatureShowcaseSmokeTest {
         repeat(30) { frame() }
 
         assertEquals(DestructionMode.REMOVE, fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_BARREL }.mode)
-        assertTrue(scene.children.none { it.name == FeatureShowcase.DESTRUCTION_BARREL }, "the barrel is gone")
+        assertTrue(scene.demoObjects().none { it.name == FeatureShowcase.DESTRUCTION_BARREL }, "the barrel is gone")
         val hits = damaged.drop(damagedBefore)
         val onStrong = hits.filter { it.target === strong }
         assertTrue(onStrong.isNotEmpty() && onStrong.all { it.type == "explosion" }, "the blast dents the strong crate: $hits")
@@ -530,8 +543,8 @@ open class FeatureShowcaseSmokeTest {
         }
         val statue = fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_STATUE }
         assertTrue(statue.pieces >= 4, "the statue is cut into at least 4 pieces: ${statue.pieces} (seed ${statue.seed})")
-        assertTrue(scene.children.any { it.name.startsWith(FeatureShowcase.DESTRUCTION_STATUE) && it.name.endsWith("(remains)") },
-            "the statue's base stays: ${scene.children.map { it.name }.filter { it.startsWith("[Destruction]") }}")
+        assertTrue(scene.demoObjects().any { it.name.startsWith(FeatureShowcase.DESTRUCTION_STATUE) && it.name.endsWith("(remains)") },
+            "the statue's base stays: ${scene.demoObjects().map { it.name }.filter { it.startsWith("[Destruction]") }}")
     }
 
     @Test
@@ -743,7 +756,7 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(label.getComponent<UIElementComponent>()!!.visible)
     }
 
-    private fun overlay() = scene.children.single {
+    private fun overlay() = scene.demoObjects().single {
         it.name == FeatureShowcase.OVERLAY_CANVAS && it.getComponent<UICanvasComponent>() != null &&
             !UiFactory.isScreen(it)
     }
@@ -1087,14 +1100,13 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(FeatureShowcase.SURFACES_CAMERA in obj(FeatureShowcase.CAMERA_CYCLE).getComponent<CameraCycleComponent>()!!.cameraNames)
     }
 
-    /** The skater and board are placed by their world matrices (what the probe reads), then put back. */
+    /** The skater and board are placed by their world poses (what the probe reads), then put back. */
     @Test
     @Order(19)
     fun Showcase_Surfaces_TheSkatersProbeReadsEachGround_OnFootAndOnTheBoard() {
         val pad = FeatureShowcase.AREAS.single { it.key == "surfaces" }.center
         val skater = obj(FeatureShowcase.SURFACES_SKATER)
-        val board = obj(FeatureShowcase.SURFACES_BOARD).getComponent<Transform>()!!
-        val feet = skater.getComponent<Transform>()!!
+        val boardObject = obj(FeatureShowcase.SURFACES_BOARD)
         val character = SkateCharacter.of(skater) ?: error("the Surfaces skater has no skate components")
         val probe = SkateSurfaceSystem(physics.groundQueries, physics.surfaceQueries).also { it.init(scene) }
         val patchZ = FeatureShowcase.SURFACE_FAR_Z + FeatureShowcase.SURFACE_PATCH_SIZE / 2f
@@ -1108,24 +1120,31 @@ open class FeatureShowcaseSmokeTest {
         ) + FeatureShowcase.SURFACE_LANES.mapIndexed { i, id ->
             Triple(FeatureShowcase.SURFACE_LANES_X + (i + 0.5f) * FeatureShowcase.SURFACE_LANE_WIDTH, -4f, FeatureShowcase.SURFACE_LIFT) to id
         }
-        val feetAt = Matrix4f(feet.worldMatrix)
-        val boardAt = Matrix4f(board.worldMatrix)
+        val feetAt = Vector3f(skater.getComponent<Transform>()!!.translation)
+        val boardAt = Vector3f(boardObject.getComponent<Transform>()!!.translation)
         try {
             grounds.forEach { (p, id) ->
                 // Two steps 0.3 m apart: a new surface counts after 0.2 m on it (border hysteresis)
-                listOf(0f, 0.3f).forEach { dx -> feet.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third, p.second)); probe.update(DT) }
+                listOf(0f, 0.3f).forEach { dx ->
+                    skater.setWorldPose(Vector3f(pad).add(p.first + dx, p.third, p.second), skater.worldRotation)
+                    probe.update(DT)
+                }
                 assertEquals(id, character.skate.groundSurface?.id, "on foot at $p")
             }
             assertEquals(FeatureShowcase.SURFACES_BOARD, character.rider.mountTargetName)
             character.mounted = true
             grounds.reversed().forEach { (p, id) ->
-                listOf(0f, 0.3f).forEach { dx -> board.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third + 0.06f, p.second)); probe.update(DT) }
+                listOf(0f, 0.3f).forEach { dx ->
+                    val at = Vector3f(pad).add(p.first + dx, p.third + 0.06f, p.second)
+                    boardObject.setWorldPose(at, boardObject.worldRotation)
+                    probe.update(DT)
+                }
                 assertEquals(id, character.skate.groundSurface?.id, "on the board at $p")
             }
         } finally {
             character.mounted = false
-            feet.worldMatrix.set(feetAt)
-            board.worldMatrix.set(boardAt)
+            skater.getComponent<Transform>()!!.translation.set(feetAt)
+            boardObject.getComponent<Transform>()!!.translation.set(boardAt)
         }
     }
 }

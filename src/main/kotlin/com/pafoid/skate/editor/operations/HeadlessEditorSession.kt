@@ -63,6 +63,8 @@ fun emptyHeadlessEditorSession(
     val host = renderHost ?: { GlRenderHost(console) }
     return EditorSession(engine, projects, undoRedo, host, savesOnlyChanges = true).also {
         it.gamePlayer = ProcessGamePlayer()
+        // ctx.leaderboards in scene.run: the local board, or the test service SKATE_ONLINE_URL names.
+        it.online = HeadlessOnline()
         attachCodeModule(it)
     }
 }

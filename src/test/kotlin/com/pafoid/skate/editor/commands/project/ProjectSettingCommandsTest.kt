@@ -24,6 +24,17 @@ class ProjectSettingCommandsTest {
     }
 
     @Test
+    fun Metadata_SetAndUndo() {
+        val p = project()
+        val command = SetProjectMetadataCommand(p, "Renamed", "2.0.0", "About")
+        command.execute()
+        assertEquals(Triple("Renamed", "2.0.0", "About"), Triple(p.name, p.version, p.description))
+        command.undo()
+        assertEquals(Triple("P", "1.0.0", ""), Triple(p.name, p.version, p.description))
+        assertTrue(SetProjectMetadataCommand(p, p.name, p.version, p.description).isNoOp)
+    }
+
+    @Test
     fun PhysicsRate_SetsAppliesAndUndoes() {
         val p = project()
         val applied = mutableListOf<Int>()

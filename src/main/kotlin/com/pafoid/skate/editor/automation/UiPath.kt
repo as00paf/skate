@@ -14,6 +14,9 @@ data class UiNode(val keys: List<String>, val text: String) {
     fun matches(segment: String): Boolean = matchesKey(segment) || (plainText.isNotEmpty() && segment == plainText)
 
     companion object {
+        /** The key of the marker item an open modal reports; see [UiProbe.modal]. */
+        const val MODAL = "@modal"
+
         fun of(key: String?, text: String = key.orEmpty()): UiNode = UiNode(listOfNotNull(key), text)
 
         private fun isIcon(c: Char) = c in '\uE000'..'\uF8FF' || Character.isSurrogate(c)

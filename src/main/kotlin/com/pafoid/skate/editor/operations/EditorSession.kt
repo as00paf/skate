@@ -67,6 +67,11 @@ class EditorSession(
         node.children.firstOrNull { it.name == name } ?: throw OpFailure("Entity '$path' not found in scene '${scene.name}'")
     }
 
+    /** [go]'s `Parent/Child` path from its scene, as [entity] and `--entity` take it. */
+    fun pathOf(go: GameObject): String =
+        generateSequence(go) { it.parent }.takeWhile { it !is Scene }.map { it.name }.toList().asReversed()
+            .joinToString("/")
+
     /** Runs [command] on the history; a command that reports failure becomes an [OpFailure]. */
     fun execute(command: Command) {
         if (savesOnlyChanges) trackOpened()
@@ -235,7 +240,17 @@ class EditorSession(
         }
     }
 
+    /** The running editor's Play and menus; null (CLI and MCP sessions): operations use the headless equivalents. */
+    var uiHost: EditorUiHost? = null
+
     private var playEngine: HeadlessPlayEngine? = null
+
+    /**
+     * The online client of [playEngine]'s runs (`ctx.leaderboards`); null (the editor's own session): runs
+     * start none and leave the editor's Play client alone. The CLI and MCP sessions set it; a change takes effect
+     * with the next run.
+     */
+    var online: HeadlessOnline? = null
 
     /**
      * The headless engine `scene.run` plays on, opened on first use with the session's project file and kept until
@@ -243,8 +258,8 @@ class EditorSession(
      */
     fun playEngine(): HeadlessPlayEngine {
         val file = projectFile
-        playEngine?.let { if (it.projectFile == file) return it else closePlayEngine() }
-        return HeadlessPlayEngine(file, engine.logger).also { playEngine = it }
+        playEngine?.let { if (it.projectFile == file && it.online == online) return it else closePlayEngine() }
+        return HeadlessPlayEngine(file, engine.logger, online).also { playEngine = it }
     }
 
     private fun closePlayEngine() {

@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.scripting.api.Script
+import com.pafoid.skate.engine.scripting.api.ScriptAchievements
 import com.pafoid.skate.engine.scripting.api.ScriptAction
 import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
@@ -258,7 +259,7 @@ private fun buildHostAccess(): HostAccess {
         ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,
         ScriptFollowCamera::class, ScriptMountRider::class, ScriptLeaderboards::class, ScriptLeaderboardResult::class,
         ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class,
-        ScriptNetGame::class,
+        ScriptNetGame::class, ScriptAchievements::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }

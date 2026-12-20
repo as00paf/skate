@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Gameplay] Walker (engine components only)": {
+      "[Animation] Area/[Gameplay] Walker (engine components only)": {
         "at": [
           11.7,
           0,

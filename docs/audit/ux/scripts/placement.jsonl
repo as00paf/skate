@@ -1,0 +1,28 @@
+// EDT-223 Placement: open with nothing selected, select one object, Array 3 copies, Drop to surface, select the copy
+// (and the copies), hover Set Path and the disabled Align, type 0 then 5000 in Copies, undo the drop. The script starts ~6 s after the window opens.
+// Run: --seconds 70 --shot 13 17 21 27 31 35 39 45 51 60.
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.placement"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/[Shadows] Caster"}
+{"op":"wait","seconds":4}
+{"op":"hover","path":"window.placement/placement.array.offset/X"}
+{"op":"wait","seconds":2}
+{"op":"type","path":"window.placement/placement.array.count","text":"3"}
+{"op":"type","path":"window.placement/placement.array.offset/Y","text":"3"}
+{"op":"hover","path":"window.placement/placement.array.apply"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.placement/placement.array.apply"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.placement/placement.drop.apply"}
+{"op":"wait","seconds":4}
+{"op":"hover","path":"window.placement/placement.path.capture"}
+{"op":"wait","seconds":4}
+{"op":"hover","path":"window.placement/placement.path.apply"}
+{"op":"wait","seconds":4}
+{"op":"type","path":"window.placement/placement.array.count","text":"0"}
+{"op":"wait","seconds":2}
+{"op":"type","path":"window.placement/placement.array.count","text":"5000"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","seconds":4}

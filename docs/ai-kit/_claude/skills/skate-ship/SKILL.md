@@ -1,6 +1,6 @@
 ---
 name: skate-ship
-description: "Shipping the game: export targets (Windows, Linux, macOS, Android APK and App Bundle), packing, splash, icon, Steam settings, multiplayer settings and the release checklist. Use for exports, packing, Android builds, Steam and multiplayer settings. Not for game content (skate-scenes, skate-scripting) or testing the game itself (skate-testing)."
+description: "Shipping the game: export targets (Windows, Linux, macOS, Android APK and App Bundle), packing, splash, icon, Steam settings and the release checklist. Use for exports, packing, Android builds and Steam settings. Not for game content (skate-scenes, skate-scripting), online play and leaderboards (skate-online) or testing the game itself (skate-testing)."
 ---
 
 # Skate Ship
@@ -37,7 +37,7 @@ WINDOWS` runs the operation itself, with the options the alias does not expose:
   needs Java 17 on the player's machine.
 - `--onlyReferenced` (default true): packs only assets a scene, prefab or script references. An asset loaded only by
   a name built at run time is then missing: reference it from a scene, or export with `--onlyReferenced false`.
-- `--compress` (default true), `--embedPack` (pack inside the game jar), `--excludedScenes` (test scenes out).
+- `--compress` (default true), `--embedPack` (pack inside the game jar), `--excludedScenes` (test scenes out), `--server` (desktop: also write a dedicated multiplayer server in `server/`, see the online docs).
 - The default output folder is the project's `Builds/`.
 
 The export validates first and stops on errors, so a failed export usually means `skate validate .` fails too.
@@ -75,15 +75,11 @@ The export validates first and stops on errors, so a failed export usually means
 use your own for release. Achievement ids must match the ones set up in Steamworks. Development runs also need a
 `steam_appid.txt` in the working folder; the game writes it there when it starts with Steam on.
 
-## Multiplayer settings
+## Online games
 
-`project.setNetConfig --config '{...}'` takes the project's whole network block: `tickRate` (60), `snapshotRate`
-(20), `interpolationDelayMs` (100), `maxPlayers` (16), `lagCompensationMs` (250), `inputRedundancy` (3),
-`maxPredictionMs` (3000), `transport` (`AUTO` picks Steam when it runs, else direct UDP), `port` (27015),
-`lobbyVisibility`, the owner-authority limits `maxOwnerSpeed` (80 m/s) and `maxOwnerJump` (10 m per update), past
-which the host refuses an owner's upload, and `netActions` (input actions every client sends the host each step, the
-same list in the same order on every peer). Read the current block from the `.skateproject` file and send it back changed. Replicated
-entities carry a `NetworkIdentity` (its `prefabId` names the prefab clients spawn) and a `NetState`.
+Network and Online settings, join codes, port forwarding, leaderboards and the board sync are in skate-online. Before
+an online release: `skate op online.syncBoards .` after any board change, and test two exported builds on two
+computers (skate-online, Testing).
 
 ## Worked example
 
@@ -114,4 +110,3 @@ Then `skate export . --out Builds/windows --target windows` and start the game f
 ## References
 
 - [`references/operations.md`](references/operations.md): Operations
-- [`references/components.md`](references/components.md): Components

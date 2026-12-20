@@ -2,15 +2,14 @@ package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.data.UiConstants.ASSET_BROWSER_ITEM_WIDTH
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
+import imgui.flag.ImGuiTableColumnFlags
 import imgui.flag.ImGuiTableFlags
 import imgui.type.ImString
 import java.awt.Desktop
 import java.io.File
-import kotlin.math.max
 
 abstract class AssetBrowserTab(
     protected val assetsManager: AssetsManager,
@@ -26,6 +25,9 @@ abstract class AssetBrowserTab(
     /** Set by the window: asks for one rescan of every tab (several requests in a frame make one scan). */
     var requestRefresh: () -> Unit = {}
 
+    /** Set by the window: which of the Project / Engine views is showing. */
+    var sourceState = AssetSourceState()
+
     protected open fun visible(entries: List<BrowserEntry>): List<BrowserEntry> = entries
 
     private var scannedProject: File? = null
@@ -35,16 +37,20 @@ abstract class AssetBrowserTab(
         refreshOnProjectChange()
         pumpPreviews()
         content(label) {
+            renderSourceNote()
             renderToolbar()
             val listed = visible(entries)
             val shown = listed.filter { it.name.contains(searchText.get(), ignoreCase = true) }
             if (renderEmptyState(listed.size, shown.size, searchText)) return@content
-            val numColumns = max(1, (ImGui.getContentRegionAvailX() / ASSET_BROWSER_ITEM_WIDTH).toInt())
+            val available = ImGui.getContentRegionAvailX()
+            val numColumns = TileGrid.columns(available, TILE_SIZE + 2 * ImGui.getStyle().cellPaddingX)
             if (ImGui.beginTable("##${label}_table", numColumns, ImGuiTableFlags.SizingFixedFit)) {
+                val columnWidth = available / numColumns
+                repeat(numColumns) { ImGui.tableSetupColumn("##c$it", ImGuiTableColumnFlags.WidthFixed, columnWidth) }
                 for (entry in shown) {
                     ImGui.tableNextColumn()
                     renderFileItem(entry)
-                    EngineBadges.render(stringManager, entry)
+                    EngineBadges.render(stringManager, entry, groupedAsEngine())
                 }
                 ImGui.endTable()
             }
@@ -102,6 +108,14 @@ abstract class AssetBrowserTab(
 
     protected open fun renderToolbar() {}
 
+    private fun groupedAsEngine() = sourceState.source == AssetSource.ENGINE && assetsManager.paths.projectRoot != null
+
+    /** The Engine view says once that its files are the engine's, instead of badging every tile. */
+    private fun renderSourceNote() {
+        if (!groupedAsEngine()) return
+        ImGui.textDisabled(stringManager.getString("lbl.asset_browser.source.engine_note"))
+    }
+
     /**
      * Empty state when the tab has no assets, or none matching the search; true when it was shown and the tab has
      * nothing else to draw.
@@ -116,4 +130,7 @@ abstract class AssetBrowserTab(
 
     open fun refreshAssets() = requestRefresh()
 
+    companion object {
+        const val TILE_SIZE = 80f
+    }
 }

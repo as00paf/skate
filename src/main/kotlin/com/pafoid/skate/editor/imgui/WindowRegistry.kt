@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.help.HelpArticleLoader
 import com.pafoid.skate.editor.help.HelpArticleSource
 import com.pafoid.skate.editor.help.HelpRouter
 import com.pafoid.skate.editor.operations.AssetOps
+import com.pafoid.skate.editor.operations.ScenarioOps
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.operations.succeeded
 import com.pafoid.skate.editor.systems.ProjectManager
@@ -34,6 +35,7 @@ import com.pafoid.skate.editor.ui.windows.debug.ProfilerWindow
 import com.pafoid.skate.editor.ui.windows.help.HelpWindow
 import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
+import com.pafoid.skate.editor.ui.windows.play.PlayChangesDialog
 import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectSettingsWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
@@ -48,6 +50,8 @@ import com.pafoid.skate.editor.ui.windows.scripting.ScriptEditorWindow
 import com.pafoid.skate.editor.ui.windows.scripting.ShellWindow
 import com.pafoid.skate.editor.ui.windows.search.SearchEverywhereWindow
 import com.pafoid.skate.editor.ui.windows.settings.EditorSettingsWindow
+import com.pafoid.skate.editor.ui.windows.tests.ScenarioTests
+import com.pafoid.skate.editor.ui.windows.tests.ScenarioTestsWindow
 import com.pafoid.skate.editor.ui.windows.vcs.BranchStatusButton
 import com.pafoid.skate.editor.ui.windows.vcs.CommitDialog
 import com.pafoid.skate.editor.ui.windows.vcs.ConflictsDialog
@@ -55,7 +59,10 @@ import com.pafoid.skate.editor.ui.windows.vcs.VcsModals
 import com.pafoid.skate.editor.ui.windows.vcs.VersionControlWindow
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.io.File
+import java.util.concurrent.Executors
 
 class WindowRegistry(
     engine: Engine,
@@ -69,6 +76,12 @@ class WindowRegistry(
     private val saveConfig: (File, String) -> Boolean = { file, text ->
         AssetOps.saveConfigFile.runInEditor(session, AssetOps.ConfigFile(null, text, file)).succeeded
     }
+
+    private val scenarioTests = ScenarioTests(
+        projectManager::getProjectDirectory,
+        { path -> ScenarioOps.run.invoke(session, buildJsonObject { put("scenarios", path) }) },
+        Executors.newSingleThreadExecutor { r -> Thread(r, "scenario-tests").apply { isDaemon = true } },
+    )
 
     private val vcsModals = VcsModals(engine.stringManager, engine.eventSystem, editor.vcsSession)
 
@@ -86,6 +99,7 @@ class WindowRegistry(
         RenderGraphWindow(engine),
         PostProcessWindow(engine, hasProject = projectManager::hasProject),
         PlacementWindow(engine, hasProject = projectManager::hasProject),
+        PlayChangesDialog(engine, editor.playModeHandler.playChangesReview),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
         AudioInspectorWindow(engine, projectManager),
@@ -93,6 +107,7 @@ class WindowRegistry(
         ScriptEditorWindow(engine, projectManager, editor.settingsManager),
         ShellWindow(engine, projectManager),
         VersionControlWindow(engine, projectManager, editor.vcsSession, vcsModals),
+        ScenarioTestsWindow(engine, scenarioTests, projectManager::hasProject),
         CommitDialog(engine, editor.vcsSession, vcsModals, projectManager::hasProject),
         ConflictsDialog(engine, editor.vcsSession, vcsModals),
         ExportWizardWindow(engine, projectManager, editor.settingsManager),

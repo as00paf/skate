@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.imgui.ImGuiLayer
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.components.PlayChangeMarkers
 import com.pafoid.skate.editor.navigation.NavBakes
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.NavigationOps
@@ -40,6 +41,7 @@ import com.pafoid.skate.editor.vcs.VcsSession
 import com.pafoid.skate.editor.vcs.auth.CredentialStores
 import com.pafoid.skate.editor.vcs.auth.GitCredentials
 import com.pafoid.skate.engine.assets.Assets.Strings.GAME_STRINGS
+import com.pafoid.skate.engine.assets.defaults.EngineRoot
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.Window
@@ -48,6 +50,7 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.input.PointerSource
 import com.pafoid.skate.engine.render.renderer.passes.SelectionOutline
+import java.io.File
 
 class Editor(
     private val engine: Engine,
@@ -106,7 +109,20 @@ class Editor(
             val shown = root?.let { file.relativeToOrNull(it)?.invariantSeparatorsPath } ?: file.path
             EditorToast.show(engine.stringManager.getString("toast.play.input_recorded", shown))
         },
-    ).also { it.init() }
+    ).also {
+        it.init()
+        // Rows are named by field, or by their translated `component.<Type>.<field>` label in dedicated inspectors.
+        PlayChangeMarkers.source = { component, row ->
+            val type = component.javaClass.simpleName
+            it.playChanges.markedNames(component).any { name ->
+                name == row || engine.stringManager.getString("component.$type.$name") == row
+            }
+        }
+    }
+
+    init {
+        editorSession.uiHost = EditorWindowHost(engine.eventSystem, engine.sceneManager, playModeHandler)
+    }
 
     init {
         engine.systemManager.addSystem(
@@ -185,7 +201,7 @@ class Editor(
             }
             engine.stringManager.loadStrings(EditorResources.path("strings")) // jar or src/main/resources (AST-26 NQ1)
             // Runtime UI in the viewport (HUD, showcase, pause menu) has its own strings and locale.
-            engine.gameStrings.addStrings(GAME_STRINGS)
+            engine.gameStrings.addStrings(File(EngineRoot.dir, GAME_STRINGS).path)
             engine.stringManager.setLocale(settingsManager.editorSettings.language)
         }
 
@@ -193,6 +209,7 @@ class Editor(
     }
 
     fun update(dt: Float) {
+        imGuiLayer.stepScript()
         editorInputHandler.updateAlways()
         // The foliage system reads the open scene's density masks and placement caches beside its file.
         foliageScenes.sync()

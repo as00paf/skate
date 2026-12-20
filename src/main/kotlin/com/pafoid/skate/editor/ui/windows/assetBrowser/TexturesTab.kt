@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
@@ -45,6 +46,7 @@ class TexturesTab(
             ImGui.button(if (thumbnails.state(file) is AsyncAssetCache.State.Failed) Icons.WINDOW_CLOSE else Icons.FILE_IMAGE, size, size)
         }
         Tooltips.always(file.name)
+        UiProbe.item(null, file.name)
 
         // Context menu on right-click
         if (ImGui.beginPopupContextItem(contextPopupId("texture"))) {

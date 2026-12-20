@@ -55,6 +55,8 @@ class DebugRenderer(
     private val groundLines = mutableListOf<Line3D>()
     private val groundTriangles = mutableListOf<Triangle3D>()
     private val triangles = mutableListOf<Triangle3D>()
+    private val overlayLines = mutableListOf<Line3D>()
+    private val overlayTriangles = mutableListOf<Triangle3D>()
     
     /** Direct, so neither backend copies it again. */
     private var lineVertexData: FloatBuffer? = null
@@ -74,6 +76,8 @@ class DebugRenderer(
     private var triangleVbo: RhiBuffer? = null
     private val linePipelines = PipelineCache(PipelineStates.DEBUG_LINES)
     private val trianglePipelines = PipelineCache(PipelineStates.DEBUG_TRIANGLES)
+    private val overlayLinePipelines = PipelineCache(PipelineStates.DEBUG_LINES_OVERLAY)
+    private val overlayTrianglePipelines = PipelineCache(PipelineStates.DEBUG_TRIANGLES_OVERLAY)
     
     private var started = false
 
@@ -112,6 +116,8 @@ class DebugRenderer(
         groundLines.removeIf { it.beginFrame() < 0 }
         groundTriangles.removeIf { it.beginFrame() < 0 }
         triangles.removeIf { it.beginFrame() < 0 }
+        overlayLines.removeIf { it.beginFrame() < 0 }
+        overlayTriangles.removeIf { it.beginFrame() < 0 }
     }
 
     fun draw() {
@@ -130,6 +136,7 @@ class DebugRenderer(
         val cmd = RhiContext.require().commandList()
         drawTriangles(cmd)
         drawLines(cmd)
+        drawOverlay(cmd)
         shader.stop()
     }
 
@@ -183,6 +190,41 @@ class DebugRenderer(
         }
     }
 
+    /** Gizmo handles: no depth test, so nothing in the scene hides them; triangles first, then their outlines. */
+    private fun drawOverlay(cmd: RhiCommandList) {
+        shader.uploadInt(GROUND_UNIFORM, 0)
+        if (overlayTriangles.isNotEmpty()) {
+            val data = ensureTriangles(overlayTriangles.size)
+            data.clear()
+            for (tri in overlayTriangles) {
+                vertex(data, tri.v1, tri.color); vertex(data, tri.v2, tri.color); vertex(data, tri.v3, tri.color)
+            }
+            data.flip()
+            triangleVbo?.update(0, data)
+            val input = triangleVao
+            val pipeline = input?.let { overlayTrianglePipelines.get(shader, it.layout) }
+            if (input != null && pipeline != null) {
+                cmd.setPipeline(pipeline)
+                cmd.setVertexInput(input)
+                cmd.draw(overlayTriangles.size * 3, 0)
+            }
+        }
+        if (overlayLines.isNotEmpty()) {
+            val data = ensureLines(overlayLines.size)
+            data.clear()
+            for (line in overlayLines) { vertex(data, line.from, line.color); vertex(data, line.to, line.color) }
+            data.flip()
+            vbo?.update(0, data)
+            val input = vao
+            val pipeline = input?.let { overlayLinePipelines.get(shader, it.layout) }
+            if (input != null && pipeline != null) {
+                cmd.setPipeline(pipeline)
+                cmd.setVertexInput(input)
+                cmd.draw(overlayLines.size * 2, 0)
+            }
+        }
+    }
+
     private fun vertex(data: FloatBuffer, p: Vector3f, color: Vector3f) {
         data.put(p.x).put(p.y).put(p.z).put(color.x).put(color.y).put(color.z)
     }
@@ -215,13 +257,13 @@ class DebugRenderer(
     }
 
     private fun roomForLine(): Boolean {
-        if (lines.size + groundLines.size < maxLines) return true
+        if (lines.size + groundLines.size + overlayLines.size < maxLines) return true
         if (!warnedLines) { warnedLines = true; log.warning("DebugRenderer: over $maxLines lines queued; further lines are dropped") }
         return false
     }
 
     private fun roomForTriangles(n: Int): Boolean {
-        if (triangles.size + groundTriangles.size + n <= maxTriangles) return true
+        if (triangles.size + groundTriangles.size + overlayTriangles.size + n <= maxTriangles) return true
         if (!warnedTriangles) { warnedTriangles = true; log.warning("DebugRenderer: over $maxTriangles triangles queued; further triangles are dropped") }
         return false
     }
@@ -285,12 +327,30 @@ class DebugRenderer(
         target.add(Triangle3D(v2, v4, v3, Vector3f(color), lifetime))
     }
 
+    fun addOverlayLine3D(from: Vector3f, to: Vector3f, color: Vector3f, lifetime: Int = 1) {
+        if (!roomForLine()) return
+        overlayLines.add(Line3D(Vector3f(from), Vector3f(to), Vector3f(color), lifetime))
+    }
+
+    fun addOverlayTriangle3D(v1: Vector3f, v2: Vector3f, v3: Vector3f, color: Vector3f, lifetime: Int = 1) {
+        if (!roomForTriangles(1)) return
+        overlayTriangles.add(Triangle3D(Vector3f(v1), Vector3f(v2), Vector3f(v3), Vector3f(color), lifetime))
+    }
+
     fun addTriangle3D(v1: Vector3f, v2: Vector3f, v3: Vector3f, color: Vector3f, lifetime: Int = 1) {
         if (!roomForTriangles(1)) return
         triangles.add(Triangle3D(Vector3f(v1), Vector3f(v2), Vector3f(v3), Vector3f(color), lifetime))
     }
 
-    fun drawCircle(center: Vector3f, radius: Float, axis: Vector3f, color: Vector3f, segments: Int = 32) {
+    fun drawCircle(center: Vector3f, radius: Float, axis: Vector3f, color: Vector3f, segments: Int = 32) =
+        circle(center, radius, axis, segments) { a, b -> addLine3D(a, b, color) }
+
+    fun drawOverlayCircle(center: Vector3f, radius: Float, axis: Vector3f, color: Vector3f, segments: Int = 32) =
+        circle(center, radius, axis, segments) { a, b -> addOverlayLine3D(a, b, color) }
+
+    private fun circle(
+        center: Vector3f, radius: Float, axis: Vector3f, segments: Int, line: (Vector3f, Vector3f) -> Unit,
+    ) {
         val ortho1 = if (abs(axis.x) > 0.9f) WORLD_UP else UNIT_X
         val v1 = Vector3f(axis).cross(ortho1).normalize().mul(radius)
         val v2 = Vector3f(axis).cross(v1).normalize().mul(radius)
@@ -302,7 +362,7 @@ class DebugRenderer(
                 .add(Vector3f(v1).mul(cos(angle.toDouble()).toFloat()))
                 .add(Vector3f(v2).mul(sin(angle.toDouble()).toFloat()))
 
-            addLine3D(lastPt, nextPt, color)
+            line(lastPt, nextPt)
             lastPt = nextPt
         }
     }

@@ -10,7 +10,9 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.scripting.api.ScriptAchievementEvents
 import com.pafoid.skate.engine.scripting.api.ScriptSaveEvents
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LazyScriptHost
@@ -23,6 +25,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptModule
 import com.pafoid.skate.engine.scripting.runtime.GameplayEventBindings
 import com.pafoid.skate.engine.scripting.runtime.NetFieldSync
 import com.pafoid.skate.engine.scripting.runtime.NetScriptEvents
+import com.pafoid.skate.engine.scripting.runtime.OnlineAnswers
 import com.pafoid.skate.engine.scripting.runtime.PhysicsEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
@@ -118,6 +121,19 @@ class ScriptingSystem(
         }
     }
 
+    /** `ctx.leaderboards`' engine client; [onlinePump] runs its answers. */
+    private val leaderboards = services.leaderboards
+
+    /**
+     * Headless runs (`scene.run`, `skate test`): before the scripts update, wait (at most [onlineWaitMillis]) until
+     * the engine has answered every `ctx.leaderboards` call of the scripts, so each answer reaches its script the
+     * frame after the call however fast the frames run. Off in Play and the game, where the answer comes when it comes.
+     */
+    var waitForOnline: Boolean = false
+
+    /** How long [waitForOnline] waits for the answers of one frame before giving up on them. */
+    var onlineWaitMillis: Long = OnlineAnswers.WAIT_MS
+
     private val runtime = ScriptRuntime(
         hosts = this.hosts,
         services = ScriptServices(
@@ -131,13 +147,22 @@ class ScriptingSystem(
             spawner = services.spawner,
             leaderboards = services.leaderboards,
             net = services.net,
+            achievements = services.achievements,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
-        logSink = { level, message -> logger?.log(message, level, source = "engine") },
+        logSink = { level, message -> logger?.log(message, level, source = "game") },
         compileExecutor = compileExecutor,
         readSource = { path -> readBytes(path)?.toString(Charsets.UTF_8) },
     )
+
+    private val onlinePump = OnlineAnswers(runtime.pendingOnline, leaderboards) { message, error ->
+        if (error == null) {
+            logger?.log(message, LoggerService.LogLevel.WARN, source = "engine")
+        } else {
+            logger?.logError(message, error)
+        }
+    }
 
     /**
      * The project's game module (`ProjectModuleHost.scriptModule`), set after every module load. A change recompiles
@@ -176,6 +201,9 @@ class ScriptingSystem(
             eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) }
         }
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
+        eventSystem?.subscribe<AchievementUnlocked> {
+            if (scene.isRunning) runtime.postScriptEvent(ScriptAchievementEvents.UNLOCKED, it.definition.id)
+        }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
         // `ui.text_submitted` reaches the scripts before their next update; ignored outside Play.
@@ -231,6 +259,7 @@ class ScriptingSystem(
 
         // Source scripts only run in play mode; leaving play mode destroys them.
         if (scene.isRunning) {
+            onlinePump.run(waitForOnline, onlineWaitMillis)
             netEvents.listen()
             fieldSync.step()
             val components = mutableListOf<ScriptComponent>()

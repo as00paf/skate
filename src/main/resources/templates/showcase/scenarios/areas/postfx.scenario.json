@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[PostFX] CornerSphere": {
+      "[PostFX] Area/[PostFX] CornerSphere": {
         "at": [
           23.3,
           0.5,
@@ -13,7 +13,7 @@
         ],
         "within": 0.02
       },
-      "[PostFX] Glow_0": {
+      "[PostFX] Area/[PostFX] Glow_0": {
         "at": [
           26,
           0.3,

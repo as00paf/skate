@@ -58,7 +58,7 @@ class FeatureShowcaseWalkerTest {
         every { it.logger } returns LoggerService()
     }
     private val showcase = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine))
-    private val walker = showcase.children.single { it.name == FeatureShowcase.WALKER }
+    private val walker = showcase.demoObjects().single { it.name == FeatureShowcase.WALKER }
 
     @Test
     fun Walker_HasTheEngineCharacterComponentsAndNoGameComponent() {

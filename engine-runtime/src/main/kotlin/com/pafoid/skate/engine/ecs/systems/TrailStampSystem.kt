@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -17,6 +18,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
+import org.joml.Matrix4f
 import org.joml.Vector3f
 import kotlin.reflect.KClass
 
@@ -33,7 +35,7 @@ class TrailStampSystem(
     override val phase = SystemPhase.FIXED_UPDATE
     override val runsAfter: List<KClass<out System>> get() = listOf(PhysicsSystem::class)
 
-    private val writers = query(TrailWriterComponent::class, Transform::class, topLevelOnly = true)
+    private val writers = query(TrailWriterComponent::class, Transform::class, nesting = Nesting.OUTERMOST)
     private var time = 0f
     private val feet = Vector3f()
     private val forward = Vector3f()
@@ -47,8 +49,7 @@ class TrailStampSystem(
         if (!isFootstep(marker)) return
         val c = go.getComponent<TrailWriterComponent>()?.takeIf { it.enabled && it.feet } ?: return
         if (go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.mounted == true) return
-        val m = go.getComponent<Transform>()?.worldMatrix ?: return
-        TrailWriters.footstep(c, marker, m.getTranslation(Vector3f()), m.positiveZ(Vector3f()), time)
+        TrailWriters.footstep(c, marker, go.worldPosition, go.worldRotation.transform(Vector3f(0f, 0f, 1f)), time)
     }
 
     override fun fixedUpdate(fixedDt: Float) {
@@ -56,14 +57,18 @@ class TrailStampSystem(
         time += fixedDt
         writers.forEach { go ->
             val c = go.getComponent<TrailWriterComponent>()?.takeIf { it.enabled } ?: return@forEach
-            val m = go.getComponent<Transform>()?.worldMatrix ?: return@forEach
+            val scale = go.getComponent<Transform>()?.scale ?: return@forEach
+            val position = go.worldPosition
+            val rotation = go.worldRotation
+            val m = Matrix4f().translationRotateScale(position, rotation, scale)
             val body = CharacterBodies.of(go)
             val ground = groundFor(body)
             if (c.wheels) TrailWriters.wheels(c, m, ground)
             val mounted = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.mounted == true
             if (c.feet && !mounted) {
                 val standing = go.getComponent<GroundStateComponent>()?.isGrounded ?: true
-                TrailWriters.stride(c, m.getTranslation(feet), m.positiveZ(forward), standing, fixedDt, time)
+                val heading = rotation.transform(forward.set(0f, 0f, 1f))
+                TrailWriters.stride(c, feet.set(position), heading, standing, fixedDt, time)
             } else {
                 c.lastFeet = null
             }

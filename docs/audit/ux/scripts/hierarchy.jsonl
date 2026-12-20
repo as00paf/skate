@@ -1,0 +1,26 @@
+// EDT-223 Scene Hierarchy: default view, select a row, row context menu, collapse all, hide/lock with the row buttons,
+// delete through the menu + confirm, undo, maximize. Run: --seconds 60, shots every 4 s from 12 s.
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/Sun"}
+{"op":"expect","path":"window.hierarchy/Sun","text":"selected"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/Sun","button":"right"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/Sun/context.hierarchy.collapse_all"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/Camera/tbl.hierarchy.visibility"}
+{"op":"expect","path":"window.hierarchy/Camera/tbl.hierarchy.visibility","text":"off"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/Camera/tbl.hierarchy.lock"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/Sun","button":"right"}
+{"op":"click","path":"window.hierarchy/Sun/context.hierarchy.delete"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"dialog.delete_objects.title/dialog.delete_objects.delete"}
+{"op":"wait","seconds":4}
+// Ctrl+Z from a script does not reach the editor shortcuts yet (EDT-225): Sun stays deleted in this run.
+{"op":"key","keys":"ctrl+z"}
+{"op":"wait","seconds":2}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.hierarchy/btn.window.maximize"}
+{"op":"wait","seconds":5}

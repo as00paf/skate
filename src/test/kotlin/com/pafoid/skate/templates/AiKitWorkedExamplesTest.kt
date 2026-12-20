@@ -65,7 +65,9 @@ class AiKitWorkedExamplesTest {
 
     companion object {
         /** Slice SMP-b of docs/design/CLI-5.md; slice SMP-a's skills can join this list. */
-        val SKILLS = listOf("skate-game-ui", "skate-animation", "skate-audio", "skate-ship", "skate-testing")
+        val SKILLS = listOf(
+            "skate-game-ui", "skate-animation", "skate-audio", "skate-ship", "skate-online", "skate-testing",
+        )
 
         /** Files the examples say must exist first (sounds and images an agent copies in). */
         val FIXTURES = listOf(
@@ -81,6 +83,11 @@ class AiKitWorkedExamplesTest {
 
         /** What each example promises to leave behind, beyond every line succeeding. */
         private val CHECKS: Map<String, (List<OpResult.Ok>) -> Unit> = mapOf(
+            // The host and the client connected and loaded the scene (NetTestHarness's checks).
+            "skate-online" to { results ->
+                val net = results.last().data.jsonObject.getValue("net").jsonObject
+                assertEquals("true", net.getValue("passed").jsonPrimitive.content, "online run: $net")
+            },
             "skate-testing" to { results ->
                 val logs = results.last().data.jsonObject.getValue("logs").jsonArray.map { it.jsonObject }
                 assertTrue(logs.none { it.getValue("level").jsonPrimitive.content == "ERROR" }, "errors in the smoke run: $logs")

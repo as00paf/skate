@@ -5,6 +5,8 @@ import com.pafoid.skate.engine.core.MainThread
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.utils.toDegreesF
+import com.pafoid.skate.engine.utils.toRadiansF
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -12,8 +14,13 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import org.joml.Matrix4f
+import org.joml.Quaternionf
+import org.joml.Vector3f
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.asin
+import kotlin.math.atan2
 
 @Serializable
 open class GameObject(
@@ -77,6 +84,43 @@ open class GameObject(
     val persistentChildren: List<GameObject> get() = children.filterNot { it.isRuntimeOnly }
 
     val isTopLevel: Boolean get() = parent is Scene
+
+    /** World position from the local TRS chain, so it is current even before the frame's world-matrix rebuild. */
+    val worldPosition: Vector3f get() = worldMatrix().getTranslation(Vector3f())
+
+    /** World rotation, computed like [worldPosition]. */
+    val worldRotation: Quaternionf get() = worldMatrix().getUnnormalizedRotation(Quaternionf()).normalize()
+
+    /**
+     * Places this object at the world [position] and [rotation] by setting its local translation and rotation
+     * (degrees) from its parent's world pose; at the root it is a plain set. Scale is left alone.
+     */
+    fun setWorldPose(position: Vector3f, rotation: Quaternionf) {
+        val transform = getComponent<Transform>() ?: return
+        val parentWorld = parent?.takeIf { it !is Scene }?.worldMatrix() ?: Matrix4f()
+        val inverse = parentWorld.invert(Matrix4f())
+        transform.translation.set(inverse.transformPosition(Vector3f(position)))
+        val local = Matrix4f().rotation(inverse.getUnnormalizedRotation(Quaternionf()).normalize().mul(rotation))
+        // Matches TransformSystem: R = Rx * Ry * Rz.
+        val x = atan2(-local.m21(), local.m22())
+        val y = asin(local.m20().coerceIn(-1f, 1f))
+        val z = atan2(-local.m10(), local.m00())
+        transform.rotation.set(x.toDegreesF(), y.toDegreesF(), z.toDegreesF())
+    }
+
+    /** World matrix from the local TRS chain, current even before the frame's world-matrix rebuild. */
+    fun worldMatrix(): Matrix4f {
+        val local = Matrix4f()
+        getComponent<Transform>()?.let {
+            local.translate(it.translation)
+                .rotate(it.rotation.x.toRadiansF(), 1f, 0f, 0f)
+                .rotate(it.rotation.y.toRadiansF(), 0f, 1f, 0f)
+                .rotate(it.rotation.z.toRadiansF(), 0f, 0f, 1f)
+                .scale(it.scale)
+        }
+        val up = parent?.takeIf { it !is Scene } ?: return local
+        return up.worldMatrix().mul(local)
+    }
 
     fun ancestors(): Sequence<GameObject> = generateSequence(parent) { it.parent }.takeWhile { it !is Scene }
 

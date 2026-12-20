@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Joints] SliderBlock": {
+      "[Joints] Area/[Joints] SliderBlock": {
         "at": [
           -7,
           1.5,
@@ -17,7 +17,7 @@
           0.05
         ]
       },
-      "[Joints] HingePendulum": {
+      "[Joints] Area/[Joints] HingePendulum": {
         "min": [
           -5,
           1.5,
@@ -29,7 +29,7 @@
           3
         ]
       },
-      "[Joints] ConeTwistLamp": {
+      "[Joints] Area/[Joints] ConeTwistLamp": {
         "min": [
           -12,
           1.8,

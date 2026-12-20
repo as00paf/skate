@@ -50,7 +50,8 @@ You need a Render account connected to the GitHub repository, and the NET-23 cha
    page in the dashboard). It shows `ok`.
 6. **Check the client address.** Open `https://<your service>.onrender.com/v1/ip`. It shows
    `{"yourAddress":"..."}` with your own public IP (compare with [ifconfig.me](https://ifconfig.me)). The rate limits
-   and join codes depend on it. If it shows another address, see [Client address](#client-address).
+   and join codes depend on it. `render.yaml` already sets the right header; if it shows another address, see
+   [Client address](#client-address).
 7. **Declare the game and its boards** (below). The service accepts scores only for declared boards.
 8. **Give the service URL to the game**: the project's Online settings (also read by
    `skate online sync-boards`). The URL is public, not a secret.
@@ -97,11 +98,13 @@ Game and board ids use letters, digits and `. _ -`, at most 64 characters.
 Ban a cheating install (its scores leave every board at once) or an IP address (every request from it gets `403`):
 
 ```bash
-export SKATE_ONLINE_URL=https://<your service>.onrender.com
-curl -X POST "$SKATE_ONLINE_URL/v1/admin/bans" \
+export SKATE_SERVICE_URL=https://<your service>.onrender.com
+curl -X POST "$SKATE_SERVICE_URL/v1/admin/bans" \
   -H "Authorization: Bearer $SKATE_ONLINE_ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"installId":"<install id>","ip":"203.0.113.66"}'
 ```
+
+The snippet uses `SKATE_SERVICE_URL`, not `SKATE_ONLINE_URL`: headless runs (`skate run`, `skate test`) read their service URL from `SKATE_ONLINE_URL`, so exporting it for the live service would make a later run in the same shell talk to the live service.
 
 Send `"banned":false` with the same ids to lift a ban. Install ids are not shown on the boards; find them in the
 database (Render dashboard > `skate-online-db` > Connect, `SELECT id, name FROM installs WHERE name = '...'`).
@@ -174,22 +177,27 @@ score first; a tie ranks the earlier score first. An install submits only to the
 | `PORT` | Render | Port to listen on (8080 when unset) |
 | `DATABASE_URL` | Render, from the database | `postgresql://user:password@host/db`. Unset: everything stays in memory (local runs only) |
 | `ADMIN_TOKEN` | the human, in the dashboard | At least 24 characters. Unset or shorter: the admin routes answer `403` |
-| `TRUSTED_PROXY_HOPS` | `render.yaml` | How many proxies append to the client address header (1 on Render) |
-| `CLIENT_IP_HEADER` | optional | The header holding the client address (`X-Forwarded-For` when unset) |
+| `TRUSTED_PROXY_HOPS` | `render.yaml` | Which entry of the client address header to take, counted from the right (1 on Render) |
+| `CLIENT_IP_HEADER` | `render.yaml` | The header holding the client address: `CF-Connecting-IP` on Render (`X-Forwarded-For` when unset) |
 
 ## Client address
 
-Behind Render, the service sees Render's proxy, not the player. Render's proxy appends the player's address to the
-`X-Forwarded-For` header, and the service takes the **last** entry (with `TRUSTED_PROXY_HOPS=1`), never one a client
-could forge. This was not checked on a real Render deployment yet: step 6 of the setup checks it. If `/v1/ip` shows
-another address than yours:
+Behind Render, the service sees Render's proxy, not the player. Render's edge is Cloudflare, which puts the player's
+public address in the `CF-Connecting-IP` header, so `render.yaml` sets `CLIENT_IP_HEADER=CF-Connecting-IP` and
+`TRUSTED_PROXY_HOPS=1`. Checked on the live service (2026-12-18) with `/v1/ip`:
 
-- It shows a Render or Cloudflare address: set `TRUSTED_PROXY_HOPS` to `2` in the service's **Environment** page
-  and check again.
-- Or set `CLIENT_IP_HEADER` to `True-Client-IP` or `CF-Connecting-IP` with `TRUSTED_PROXY_HOPS` at `1`, if Render
-  sends one of those.
+- It shows the player's real public address.
+- A client cannot set `CF-Connecting-IP` itself: Cloudflare refuses such a request (error 1000) before it reaches the
+  service.
+- A forged `X-Forwarded-For` sent by the client changes nothing.
 
-Then tell the lead which setting worked, so `render.yaml` gets it.
+`X-Forwarded-For` does not work on Render: its last entries are Render's internal `10.x` addresses, with
+`TRUSTED_PROXY_HOPS` at 1 or 2.
+
+Without `CLIENT_IP_HEADER` the service reads `X-Forwarded-For` (the last entry with `TRUSTED_PROXY_HOPS=1`, never one
+a client could write). It keeps that default because outside Cloudflare any client can send a `CF-Connecting-IP`
+header: set `CLIENT_IP_HEADER=CF-Connecting-IP` only behind Cloudflare. A local run with `TRUSTED_PROXY_HOPS=0` uses
+the TCP peer.
 
 ## Leaving the free tier
 

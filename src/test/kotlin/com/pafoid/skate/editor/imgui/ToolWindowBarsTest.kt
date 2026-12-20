@@ -35,7 +35,10 @@ class ToolWindowBarsTest {
             bars.windows(BarSection.LEFT_BOTTOM).toSet(),
         )
         assertEquals(
-            setOf("window.console", "window.profiler", "window.command_history", "window.render_graph", "window.shell", "window.version_control", "window.help"),
+            setOf(
+                "window.console", "window.profiler", "window.command_history", "window.render_graph", "window.shell",
+                "window.version_control", "window.scenario_tests", "window.help",
+            ),
             bars.windows(BarSection.RIGHT_BOTTOM).toSet(),
         )
     }
