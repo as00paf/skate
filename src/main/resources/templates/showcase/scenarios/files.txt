@@ -6,6 +6,7 @@ areas/audio.scenario.json
 areas/city.scenario.json
 areas/coop.scenario.json
 areas/currency.scenario.json
+areas/weapons.scenario.json
 areas/destruction.scenario.json
 areas/fog.scenario.json
 areas/items.scenario.json
