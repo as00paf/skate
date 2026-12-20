@@ -56,6 +56,7 @@ import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
+import com.pafoid.skate.engine.ecs.components.ProjectileComponent
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
@@ -83,6 +84,8 @@ import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WalletComponent
 import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
+import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
@@ -145,6 +148,9 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(HealthComponent::class)
             subclass(StatsComponent::class)
             subclass(WalletComponent::class)
+            subclass(WeaponHolderComponent::class)
+            subclass(WeaponPickupComponent::class)
+            subclass(ProjectileComponent::class)
             subclass(InteractableComponent::class)
             subclass(PickupComponent::class)
 

@@ -1,6 +1,6 @@
 # GPL-90: Guns and ammo, in the FPS template
 
-Status: **awaiting approval**.
+Status: **approved** (Q1-Q5 answered as recommended).
 
 ## 1. Goal
 

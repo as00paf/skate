@@ -1,0 +1,37 @@
+package com.pafoid.skate.engine.gameplay.weapons
+
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.events.GameplayEvent
+import org.joml.Vector3f
+
+data class WeaponFired(val holder: GameObject, val weaponId: String, val origin: Vector3f, val direction: Vector3f) :
+    GameplayEvent("weapon.fired")
+
+data class WeaponDryFire(val holder: GameObject, val weaponId: String) : GameplayEvent("weapon.dryFire")
+
+data class WeaponReloadStarted(val holder: GameObject, val weaponId: String, val seconds: Float) :
+    GameplayEvent("weapon.reloadStarted")
+
+data class WeaponReloadFinished(val holder: GameObject, val weaponId: String, val magazine: Int) :
+    GameplayEvent("weapon.reloadFinished")
+
+data class WeaponSwitched(
+    val holder: GameObject,
+    val weaponId: String,
+    val slot: Int,
+) : GameplayEvent("weapon.switched")
+
+/** [reserve] is the ammo item's count in the holder's inventory. */
+data class AmmoChanged(val holder: GameObject, val weaponId: String, val magazine: Int, val reserve: Int) :
+    GameplayEvent("weapon.ammoChanged")
+
+data class WeaponHit(
+    val holder: GameObject,
+    val weaponId: String,
+    val target: GameObject,
+    val point: Vector3f,
+    val damage: Float,
+) : GameplayEvent("weapon.hit")
+
+data class WeaponPickedUp(val holder: GameObject, val weaponId: String, val ammoItem: String, val ammo: Int) :
+    GameplayEvent("weapon.pickedUp")

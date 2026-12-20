@@ -106,6 +106,9 @@ abstract class Component {
                 is HealthComponent -> ComponentType.HEALTH
                 is StatsComponent -> ComponentType.STATS
                 is WalletComponent -> ComponentType.WALLET
+                is WeaponHolderComponent -> ComponentType.WEAPON_HOLDER
+                is WeaponPickupComponent -> ComponentType.WEAPON_PICKUP
+                is ProjectileComponent -> ComponentType.PROJECTILE
                 is InteractableComponent -> ComponentType.INTERACTABLE
                 is PickupComponent -> ComponentType.PICKUP
                 is GridLines -> ComponentType.GRID_LINES
