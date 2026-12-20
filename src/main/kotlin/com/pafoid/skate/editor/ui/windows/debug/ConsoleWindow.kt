@@ -26,6 +26,9 @@ import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
 import imgui.type.ImString
 import org.lwjgl.glfw.GLFW
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
 
@@ -133,7 +136,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         if (selectedLogs.isEmpty()) return
         val sb = StringBuilder()
         selectedLogs.sortedBy { it.timestamp }.forEach { entry ->
-            sb.append("[${entry.level}] ${entry.message}\n")
+            sb.append(consoleRowText(entry)).append('\n')
         }
         eventSystem.publish(ConsoleAction.CopyToClipboard(sb.toString()))
     }
@@ -265,7 +268,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             }
         }
 
-        ImGui.beginChild("LogScrollingRegion$label", 0f, 0f, false, ImGuiWindowFlags.HorizontalScrollbar)
+        ImGui.beginChild("LogScrollingRegion$label", 0f, 0f, false)
 
         if (filteredLogs.isEmpty()) {
             if (logs.isEmpty()) {
@@ -290,9 +293,21 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
 
                 val isSelected = selectedLogs.contains(entry)
                 // Unique ID per entry to avoid selection conflicts with identical messages
-                val logText = "[${entry.level}] ${entry.message}##${entry.timestamp}_$index"
+                val rowId = "##${entry.timestamp}_$index"
+                val logText = consoleRowText(entry)
+                val wrapWidth = ImGui.getContentRegionAvailX()
+                val rowHeight = ImGui.calcTextSize(logText, false, wrapWidth).y
+                val rowX = ImGui.getCursorScreenPosX()
+                val rowY = ImGui.getCursorScreenPosY()
 
-                if (ImGui.selectable(logText, isSelected)) {
+                val clicked = ImGui.selectable(rowId, isSelected, 0, 0f, rowHeight)
+                val afterRowY = rowY + rowHeight + ImGui.getStyle().itemSpacingY
+                ImGui.setCursorScreenPos(rowX, rowY)
+                ImGui.pushTextWrapPos(ImGui.getCursorPosX() + wrapWidth)
+                ImGui.textUnformatted(logText)
+                ImGui.popTextWrapPos()
+                ImGui.setCursorScreenPos(rowX, afterRowY)
+                if (clicked) {
                     val io = ImGui.getIO()
                     when {
                         io.keyCtrl -> {
@@ -333,7 +348,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.COPY} ${stringManager.getString("context.console.copy_all")}", "", false, logs.isNotEmpty()), "context.console.copy_all")) {
                 val sb = StringBuilder()
-                logs.forEach { sb.append("[${it.level}] ${it.message}\n") }
+                logs.forEach { sb.append(consoleRowText(it)).append('\n') }
                 eventSystem.publish(ConsoleAction.CopyToClipboard(sb.toString()))
             }
             ImGui.separator()
@@ -366,3 +381,8 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         val ERROR_TAB = floatArrayOf(0.55f, 0.15f, 0.15f)
     }
 }
+
+private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault())
+
+private fun consoleRowText(entry: LogEntry): String =
+    "${TIME_FORMAT.format(Instant.ofEpochMilli(entry.timestamp))} [${entry.level}] ${entry.message}"
