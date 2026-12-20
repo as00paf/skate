@@ -79,9 +79,13 @@ import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
+import com.pafoid.skate.engine.gameplay.currency.CurrencyService
+import com.pafoid.skate.engine.gameplay.currency.ShopService
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.gameplay.quests.QuestService
+import com.pafoid.skate.engine.gameplay.stats.StatsSaves
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
@@ -334,6 +338,29 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
     /** The game's achievements; a game host gives it an [AchievementSet]. Progress is kept in every save slot. */
     val achievements = AchievementService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** Base values and timed modifiers of the active scene's `StatsComponent`s, kept in every save slot. */
+    val statsSaves = StatsSaves({ sceneManager.currentScene }) { logger.log(it, LogLevel.WARN) }
+        .also { addSaveParticipant(it) }
+
+    /** The game's quests; a game host gives it a [QuestSet]. State and progress are kept in every save slot. */
+    val quests = QuestService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** The game's currencies; a game host gives it a `CurrencySet`. Balances are kept in every save slot. */
+    val currency = CurrencyService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** The game's shops; a game host gives it a `ShopSet`. Remaining stock is kept in every save slot. */
+    val shops = ShopService(
+        currency,
         publish = { eventSystem.publish(it) },
         warn = { logger.log(it, LogLevel.WARN) },
     ).also { addSaveParticipant(it) }

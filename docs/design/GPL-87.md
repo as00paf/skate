@@ -1,6 +1,6 @@
 # GPL-87: Stats system
 
-Status: **proposed** 2026-12-19. Slice 87a is implemented alongside this note.
+Status: **approved** 2026-12-19 (modifier formula accepted; 87c-87e filed by the lead). Slices 87a and 87b are done (GPL-87). `StatsComponent.stats` is a list of `name=base[:min:max]` or `name=other*factor` lines so the generic inspector edits it until the editor slice.
 
 ## 1. Goal
 
