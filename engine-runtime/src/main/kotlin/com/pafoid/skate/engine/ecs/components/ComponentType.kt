@@ -100,6 +100,9 @@ enum class ComponentType {
     VEHICLE,
     VEHICLE_WHEEL,
     WALLET,
+    WEAPON_HOLDER,
+    WEAPON_PICKUP,
+    PROJECTILE,
     WATER;
 
     /** False for code-only components: the systems own them, so the editor never offers them in Add Component. */
@@ -120,6 +123,9 @@ enum class ComponentType {
             HEALTH -> HealthComponent()
             STATS -> StatsComponent()
             WALLET -> WalletComponent()
+            WEAPON_HOLDER -> WeaponHolderComponent()
+            WEAPON_PICKUP -> WeaponPickupComponent()
+            PROJECTILE -> ProjectileComponent()
             INTERACTABLE -> InteractableComponent()
             PICKUP -> PickupComponent()
             EQUIPMENT -> EquipmentComponent()
@@ -213,4 +219,5 @@ val CODE_ONLY_COMPONENT_TYPES: Set<ComponentType> = setOf(
     ComponentType.INPUT_STATE,
     ComponentType.NATIVE_SCRIPT,
     ComponentType.STATS,
+    ComponentType.PROJECTILE,
 )

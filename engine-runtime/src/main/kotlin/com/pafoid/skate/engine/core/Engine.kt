@@ -51,6 +51,7 @@ import com.pafoid.skate.engine.ecs.systems.ParticleSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.PrefabFileResolver
+import com.pafoid.skate.engine.ecs.systems.ProjectileSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.ReaderFlyInputSource
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
@@ -66,6 +67,8 @@ import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.ecs.systems.TrailStampSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.ecs.systems.TraversalSystem
+import com.pafoid.skate.engine.ecs.systems.WeaponPickupSystem
+import com.pafoid.skate.engine.ecs.systems.WeaponSystem
 import com.pafoid.skate.engine.ecs.systems.compileThread
 import com.pafoid.skate.engine.ecs.systems.storedChunks
 import com.pafoid.skate.engine.events.CameraAction
@@ -86,6 +89,8 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.gameplay.stats.StatsSaves
+import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
+import com.pafoid.skate.engine.gameplay.weapons.Weapons
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
@@ -361,6 +366,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         warn = { logger.log(it, LogLevel.WARN) },
     ).also { addSaveParticipant(it) }
 
+    /** The game's weapons; a game host gives it a `WeaponSet`. */
+    val weapons = WeaponLibrary { logger.log(it, LogLevel.WARN) }
+
     /** The game's shops; a game host gives it a `ShopSet`. Remaining stock is kept in every save slot. */
     val shops = ShopService(
         currency,
@@ -470,6 +478,14 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         )
         val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
         val combatSystem = EngineWiring.combat(eventSystem, physicsSystem)
+        Weapons.register()
+        val projectilePrefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
+            logger.logError("Projectile prefab '$ref' could not be loaded", e)
+        }
+        val weaponSystem = WeaponSystem(eventSystem, { physicsSystem.queries }, weapons, combatSystem) {
+            projectilePrefabs.instantiate(it)
+        }
+            .also(::addSaveParticipant)
         val debugLines = DebugDrawSettings.sink(DebugLines { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
         val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
         val destructionSystem = EngineWiring.destruction(
@@ -510,6 +526,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             destructionSystem,
             debrisSystem,
             combatSystem,
+            weaponSystem,
+            ProjectileSystem(eventSystem) { physicsSystem.queries },
+            WeaponPickupSystem(eventSystem, weapons, items),
             navigationSystem,
             AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines),
             GroundProbeSystem(physicsSystem.groundQueries),

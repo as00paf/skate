@@ -35,6 +35,7 @@ import com.pafoid.skate.engine.gameplay.currency.CurrencySet
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
+import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.ui.SdfFont
@@ -432,7 +433,7 @@ class AssetsPacker(
         private val COOKED_TEXTURES = CookCache<Map<TextureCooker.Format, ByteArray>>(256L shl 20) { m -> m.values.sumOf { it.size.toLong() } }
         private val DEFAULT_FONT = CookCache<ByteArray>(Long.MAX_VALUE) { it.size.toLong() }
         private val LOADED_BY_NAME = setOf(
-            AchievementSet.EXTENSION, QuestSet.EXTENSION, CurrencySet.EXTENSION, ShopSet.EXTENSION,
+            AchievementSet.EXTENSION, QuestSet.EXTENSION, CurrencySet.EXTENSION, ShopSet.EXTENSION, WeaponSet.EXTENSION,
         )
         private val ENGINE_DATA = setOf(
             AchievementSet.EXTENSION, QuestSet.EXTENSION, FractureData.EXTENSION, SurfaceAsset.EXTENSION,
