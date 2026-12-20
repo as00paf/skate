@@ -887,6 +887,14 @@ Sets the rounds loaded in one of the entity's weapons (magazine) and/or its rese
 | `--magazine` | int | no | Rounds loaded, up to the magazine size |
 | `--reserve` | int | no | Reserve rounds in the inventory |
 
+### `weapon.define` (edit)
+
+Replaces the game's weapon definitions with a whole set ({"weapons": [...]}, as the .weapons file holds it) and writes the file; refused when invalid; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole weapon set |
+
 ### `weapon.give` (edit)
 
 Adds a defined weapon to the entity's WeaponHolder (its magazine starts full); no change when it already has it; one undo step
