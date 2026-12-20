@@ -11,9 +11,11 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
+import com.pafoid.skate.engine.gameplay.quests.QuestCompleted
 import com.pafoid.skate.engine.gameplay.stats.StatChanged
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.scripting.api.ScriptAchievementEvents
+import com.pafoid.skate.engine.scripting.api.ScriptQuestEvents
 import com.pafoid.skate.engine.scripting.api.ScriptSaveEvents
 import com.pafoid.skate.engine.scripting.api.ScriptStatChange
 import com.pafoid.skate.engine.scripting.api.ScriptStatEvents
@@ -151,6 +153,7 @@ class ScriptingSystem(
             leaderboards = services.leaderboards,
             net = services.net,
             achievements = services.achievements,
+            quests = services.quests,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
@@ -206,6 +209,9 @@ class ScriptingSystem(
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
         eventSystem?.subscribe<AchievementUnlocked> {
             if (scene.isRunning) runtime.postScriptEvent(ScriptAchievementEvents.UNLOCKED, it.definition.id)
+        }
+        eventSystem?.subscribe<QuestCompleted> {
+            if (scene.isRunning) runtime.postScriptEvent(ScriptQuestEvents.COMPLETED, it.quest.id)
         }
         eventSystem?.subscribe<StatChanged> {
             val owner = it.owner as? GameObject
