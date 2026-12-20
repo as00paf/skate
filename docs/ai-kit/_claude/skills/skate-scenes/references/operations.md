@@ -6,6 +6,28 @@ Run one with `skate op <id> <project> --<option> <value>`, or call the MCP tool 
 `.` as `_`. Kinds: `query` reads only; `edit` is undoable; `file` writes files and cannot be undone;
 `async` waits for work that completes later.
 
+## achievements
+
+### `achievements.list` (query)
+
+The project's achievements (id, note) with whether each is unlocked, and the platform that holds the state
+
+### `achievements.reset` (edit)
+
+Locks a defined achievement again, or every defined achievement when no id is given; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--id` | string | no | Achievement id; omit to reset all |
+
+### `achievements.unlock` (edit)
+
+Unlocks a defined achievement on the current platform services; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--id` | string | yes | Achievement id, as listed by achievements.list |
+
 ## component
 
 ### `component.add` (edit)
@@ -70,6 +92,51 @@ Enables or disables a component
 | `--entity` | entity | no | Entity path, Parent/Child; omit for the scene's own components |
 | `--component` | component | yes | Component type (BoxCollider3D) or the component's name |
 | `--enabled` | bool | yes | true or false |
+
+## currency
+
+### `currency.add` (edit)
+
+Adds to the player's balance, up to the currency's max; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--currency` | string | yes | Currency id, as currency.list shows it |
+| `--amount` | string | yes | Whole amount, in minor units |
+
+### `currency.define` (edit)
+
+Replaces the game's currency definitions with a whole set ({"currencies": [...]}, as the .currencies file holds it) and writes the file; refused when invalid; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole currency set |
+
+### `currency.list` (query)
+
+The game's currencies with the player's balance of each
+
+### `currency.reset` (edit)
+
+Puts every balance back to its initial value; one undo step
+
+### `currency.set` (edit)
+
+Sets the player's balance, clamped to the currency's bounds; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--currency` | string | yes | Currency id, as currency.list shows it |
+| `--amount` | string | yes | Whole amount, in minor units |
+
+### `currency.spend` (edit)
+
+Takes from the player's balance; refused when it would go under the currency's min; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--currency` | string | yes | Currency id, as currency.list shows it |
+| `--amount` | string | yes | Whole amount, in minor units |
 
 ## editor
 
@@ -452,6 +519,53 @@ Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene
 | `--position` | json | no | World position, as a scene file stores a vector; omit for the prefab's default |
 | `--material` | string | no | CONCRETE\|WOOD_BROWN\|WOOD_LIGHT\|WOOD_TAN\|WOOD_DARK\|METAL |
 
+## quests
+
+### `quests.complete` (edit)
+
+Completes an objective of an active quest; the quest completes with its last required objective; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--quest` | string | yes | Quest id, as quests.list shows it |
+| `--objective` | string | yes | Objective id of the quest |
+
+### `quests.define` (edit)
+
+Replaces the game's quest definitions with a whole quest set ({"quests": [...]}, as the .quests file holds it) and writes the file; refused when invalid; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole quest set |
+
+### `quests.fail` (edit)
+
+Fails an active quest; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--quest` | string | yes | Quest id, as quests.list shows it |
+
+### `quests.list` (query)
+
+The game's quests with their state (LOCKED|AVAILABLE|ACTIVE|COMPLETED|FAILED) and objective progress
+
+### `quests.reset` (edit)
+
+Clears the state and progress of a quest, or of every quest when no id is given; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--quest` | string | no | Quest id; omit to reset all |
+
+### `quests.start` (edit)
+
+Starts an available quest; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--quest` | string | yes | Quest id, as quests.list shows it |
+
 ## render
 
 ### `render.raiseFarPlane` (edit)
@@ -634,6 +748,20 @@ Writes an open scene to another .scene file and renames the scene after it; a fi
 | `--scene` | string | yes | Scene name |
 | `--path` | path | yes | Target .scene file; a relative path is in the project folder |
 | `--test` | bool | no | Flag the new scene file as a test scene (needs a file in the scenes folder) |
+
+## shop
+
+### `shop.define` (edit)
+
+Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole shop set |
+
+### `shop.list` (query)
+
+The game's shops with their entries: item, price, stock left and sell-back share
 
 ## stats
 

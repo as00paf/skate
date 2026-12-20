@@ -105,6 +105,7 @@ abstract class Component {
                 is BoneAttachment -> ComponentType.BONE_ATTACHMENT
                 is HealthComponent -> ComponentType.HEALTH
                 is StatsComponent -> ComponentType.STATS
+                is WalletComponent -> ComponentType.WALLET
                 is InteractableComponent -> ComponentType.INTERACTABLE
                 is PickupComponent -> ComponentType.PICKUP
                 is GridLines -> ComponentType.GRID_LINES

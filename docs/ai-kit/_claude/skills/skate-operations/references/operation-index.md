@@ -39,6 +39,12 @@
 | `component.reset` | edit | skate-scenes | Resets every field of a component to its default |
 | `component.set` | edit | skate-scenes | Sets component fields; each value is decoded as the scene file stores it |
 | `component.setEnabled` | edit | skate-scenes | Enables or disables a component |
+| `currency.add` | edit | skate-scenes | Adds to the player's balance, up to the currency's max; one undo step |
+| `currency.define` | edit | skate-scenes | Replaces the game's currency definitions with a whole set ({"currencies": [...]}, as the .currencies file holds it) and writes the file; refused when invalid; one undo step |
+| `currency.list` | query | skate-scenes | The game's currencies with the player's balance of each |
+| `currency.reset` | edit | skate-scenes | Puts every balance back to its initial value; one undo step |
+| `currency.set` | edit | skate-scenes | Sets the player's balance, clamped to the currency's bounds; one undo step |
+| `currency.spend` | edit | skate-scenes | Takes from the player's balance; refused when it would go under the currency's min; one undo step |
 | `editor.inspector.set` | edit | skate-scenes | Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step |
 | `editor.menu` | edit | skate-scenes | Clicks a menu item of the editor window, as a user does: the same event the menu sends |
 | `editor.play` | query | skate-scenes | Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection and the undo history are as they were (reported under 'restored') |
@@ -128,6 +134,12 @@
 | `project.unload` | file | skate-project | Closes the session's project; unsaved changes are lost |
 | `project.updateAiFiles` | file | skate-project | Updates the project's AI files (AGENTS.md, skills, agents, MCP config) to this engine's kit; files you changed are kept, with the new version beside each as a .new file |
 | `project.validate` | query | skate-project, skate-testing | Checks the project file, its scenes and assets folders; missing asset references are warnings |
+| `quests.complete` | edit | skate-scenes | Completes an objective of an active quest; the quest completes with its last required objective; one undo step |
+| `quests.define` | edit | skate-scenes | Replaces the game's quest definitions with a whole quest set ({"quests": [...]}, as the .quests file holds it) and writes the file; refused when invalid; one undo step |
+| `quests.fail` | edit | skate-scenes | Fails an active quest; one undo step |
+| `quests.list` | query | skate-scenes | The game's quests with their state (LOCKED\|AVAILABLE\|ACTIVE\|COMPLETED\|FAILED) and objective progress |
+| `quests.reset` | edit | skate-scenes | Clears the state and progress of a quest, or of every quest when no id is given; one undo step |
+| `quests.start` | edit | skate-scenes | Starts an available quest; one undo step |
 | `render.raiseFarPlane` | edit | skate-scenes | Raises the scene camera's far plane to 4000 m (ocean, streamed terrain) |
 | `scenario.run` | file | skate-testing | Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate, shots against baseline images (expect.images: needs a display, writes a diff PNG and a compare sheet per failed shot) |
 | `scene.addCity` | edit | skate-scenes | Adds an instance of a generated OpenStreetMap city prefab to a scene |
@@ -148,6 +160,8 @@
 | `script.editProperties` | edit | skate-scripting | A Script component's parameters (the whole set; values are strings) |
 | `script.save` | edit | skate-scripting | Writes a script file (creates it and its folders when missing) |
 | `script.setPath` | edit | skate-scripting | The script file a Script component runs |
+| `shop.define` | edit | skate-scenes | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step |
+| `shop.list` | query | skate-scenes | The game's shops with their entries: item, price, stock left and sell-back share |
 | `stats.list` | query | skate-scenes | An entity's stats (base, final value, bounds) and the live modifiers with their remaining time |
 | `stats.modify` | edit | skate-scenes | Adds a live modifier to a stat (op ADD\|PERCENT_ADD\|MULTIPLY, optional duration in seconds), or with no op removes every modifier of the source; one undo step |
 | `stats.set` | edit | skate-scenes | Defines a stat or changes its base, bounds or derivation (derivedFrom, factor); one undo step |

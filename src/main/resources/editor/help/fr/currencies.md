@@ -1,0 +1,19 @@
+# Monnaies
+
+La fenêtre Monnaies modifie les monnaies du jeu, enregistrées dans `Assets/Data/game.currencies` (un fichier par jeu). Ouvrez-la depuis **Vue > Fenêtres > Projet > Monnaies**.
+
+## Modifier les monnaies
+
+**Ajouter une monnaie** en crée une. Ouvrez une monnaie pour régler les clés de son nom et de son symbole (clés de textes, traduites par votre jeu), son solde **Initial**, **Min** et **Max**, ses **Décimales** et si elle est **Persistante** (conservée dans les sauvegardes). **Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les monnaies. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Un ensemble invalide (identifiants vides ou répétés, solde initial hors du min et du max) est refusé et la raison est écrite dans la console.
+
+## Essayer un solde
+
+**+10**, **-10** et **Réinitialiser** changent le solde du joueur comme le ferait le code du jeu ; **Tout réinitialiser** remet chaque solde à sa valeur initiale. Ces actions sont aussi annulables.
+
+## Portefeuilles
+
+Un composant **Portefeuille** sur un objet, comme un marchand ou un coffre, contient le solde de cet objet pour chaque monnaie. Modifiez-le dans la fenêtre Propriétés.
+
+## En ligne de commande
+
+Les mêmes actions existent comme opérations pour la CLI et le MCP : `currency.list`, `currency.define`, `currency.add`, `currency.spend`, `currency.set` et `currency.reset`.
