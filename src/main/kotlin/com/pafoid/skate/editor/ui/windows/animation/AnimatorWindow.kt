@@ -89,7 +89,8 @@ class AnimatorWindow(
         val buttons = if (doc == null) listOf(newLabel) else listOf(newLabel, saveLabel)
         val comboLabel = strings.label("lbl.animator_window.controller")
         val row = ui.trailing(buttons.map(ui::buttonWidth), strings.getString("lbl.animator_window.controller"), maxField = ui.em(14f))
-        MImGui.combo("lbl.animator_window.controller", comboLabel, current) {
+        val comboKey = "lbl.animator_window.controller"
+        MImGui.combo(comboKey, comboLabel, current) {
             for (path in AnimatorControllerCatalog.shared.options(doc?.path)) {
                 val entry = "${AnimatorControllerCatalog.displayName(path)}###animator_open:$path"
                 if (MImGui.comboItem(entry, path == doc?.path)) controller.open(path)

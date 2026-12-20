@@ -177,7 +177,8 @@ class VideoToAnimationWindow(
     }
 
     private fun optionsStep() {
-        if (!MImGui.collapsingHeader("lbl.mocap.options", strings.label("lbl.mocap.options"))) return
+        val key = "lbl.mocap.options"
+        if (!MImGui.collapsingHeader(key, strings.label(key))) return
         var o = controller.options
         val targets = TargetRig.entries
         val targetKeys = mapOf(TargetRig.SKATER to "lbl.mocap.target.skater", TargetRig.SELECTED to "lbl.mocap.target.selected")
@@ -235,7 +236,8 @@ class VideoToAnimationWindow(
             modelPath.set(s.modelPath ?: "")
             settingsLoaded = true
         }
-        if (!MImGui.collapsingHeader("lbl.mocap.setup", strings.label("lbl.mocap.setup"))) return
+        val key = "lbl.mocap.setup"
+        if (!MImGui.collapsingHeader(key, strings.label(key))) return
         MImGui.textDisabled(strings.getString("lbl.mocap.setup_doc"))
         var changed = ImGui.inputText(strings.label("lbl.mocap.python_path"), pythonPath)
         tooltip("lbl.mocap.python_path")
