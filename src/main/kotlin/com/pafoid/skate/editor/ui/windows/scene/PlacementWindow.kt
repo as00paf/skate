@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
 import com.pafoid.skate.editor.commands.scene.ArrayStep
+import com.pafoid.skate.editor.commands.scene.placement.ArrayPreview
 import com.pafoid.skate.editor.commands.scene.placement.PlacementSpace
 import com.pafoid.skate.editor.events.PlacementAction
 import com.pafoid.skate.editor.events.PlacementResult
@@ -54,6 +55,8 @@ class PlacementWindow(
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
     private val state = PlacementToolState()
+    private val preview = ArrayPreview()
+    private val debugRenderer by lazy { engine.renderer.renderResources.renderers.debug }
 
     init {
         engine.eventSystem.subscribe<PlacementResult> { state.result = it }
@@ -96,15 +99,19 @@ class PlacementWindow(
         val none = selection.isEmpty()
         ImGui.separatorText(strings.getString("placement.array"))
         // Inspector-style rows, so UI scripts reach each axis (`window.placement/placement.array.offset/Z`).
+        var previewing = false
         val countKey = "placement.array.count"
         state.count = MImGui.dragInt(strings.getString(countKey), state.count, COUNT_RANGE, key = countKey)
             .coerceIn(1, ArrayStep.MAX_COUNT)
+        previewing = ImGui.isItemActive()
         Tooltips.show(strings, Tooltips.keyFor(countKey))
-        vector("placement.array.offset", state.offset, 0f, 0.05f)
-        vector("placement.array.rotation", state.rotation, 0f, 0.5f)
-        vector("placement.array.scale", state.scale, 1f, 0.01f)
+        previewing = vector("placement.array.offset", state.offset, 0f, 0.05f) or previewing
+        previewing = vector("placement.array.rotation", state.rotation, 0f, 0.5f) or previewing
+        previewing = vector("placement.array.scale", state.scale, 1f, 0.01f) or previewing
         if (button("${Icons.CLONE} ", "placement.array.apply", none)) {
             engine.eventSystem.publish(PlacementAction.Array(selection, state.arrayStep()))
+        } else if (!none && (previewing || ImGui.isItemHovered())) {
+            drawPreview(selection)
         }
         resultLine()
 
@@ -127,9 +134,19 @@ class PlacementWindow(
         }
     }
 
-    private fun vector(key: String, values: Vector3f, reset: Float, speed: Float) {
+    private fun drawPreview(selection: List<GameObject>) {
+        for (outline in preview.outlines(selection, state.arrayStep())) {
+            val c = outline.corners()
+            for ((a, b) in BOX_EDGES) debugRenderer.addOverlayLine3D(c[a], c[b], PREVIEW_COLOR)
+        }
+    }
+
+    /** True while the row is being edited or hovered, so the preview follows the step as it changes. */
+    private fun vector(key: String, values: Vector3f, reset: Float, speed: Float): Boolean {
         MImGui.drawVec3Control(strings.getString(key), values, reset, speed, key = key)
+        val hot = ImGui.isAnyItemActive() || ImGui.isItemHovered()
         Tooltips.show(strings, Tooltips.keyFor(key))
+        return hot
     }
 
     private fun button(icon: String, key: String, disabled: Boolean): Boolean {
@@ -141,6 +158,10 @@ class PlacementWindow(
 
     companion object {
         const val NAME = "window.placement"
+        private val PREVIEW_COLOR = Vector3f(0.3f, 0.9f, 1f)
+        private val BOX_EDGES = listOf(
+            0 to 1, 2 to 3, 4 to 5, 6 to 7, 0 to 2, 1 to 3, 4 to 6, 5 to 7, 0 to 4, 1 to 5, 2 to 6, 3 to 7,
+        )
         private const val FIRST_WIDTH = 420f
         private const val FIRST_HEIGHT = 480f
         private val COUNT_RANGE = FieldRange(1.0, ArrayStep.MAX_COUNT.toDouble(), 0.1)

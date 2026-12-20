@@ -1,10 +1,11 @@
 package com.pafoid.skate.editor.imgui
 
 object DefaultDockLayout {
-    enum class Zone { LEFT, CENTER, RIGHT, BOTTOM }
+    enum class Zone { LEFT, CENTER, RIGHT, RIGHT_LOWER, BOTTOM }
 
     const val LEFT_RATIO = 0.18f
     const val RIGHT_RATIO = 0.22f
+    const val RIGHT_LOWER_RATIO = 0.4f
     const val BOTTOM_RATIO = 0.28f
 
     private val zones: Map<String, Zone> = linkedMapOf(
@@ -15,7 +16,8 @@ object DefaultDockLayout {
         "window.audio_inspector" to Zone.RIGHT,
         // Next to the Properties panel, like the Audio Inspector
         "window.post_process" to Zone.RIGHT,
-        "window.placement" to Zone.RIGHT,
+        // Below Properties, so the selected object's Transform stays visible while placing.
+        "window.placement" to Zone.RIGHT_LOWER,
         "window.asset_browser" to Zone.BOTTOM,
         "window.asset_store" to Zone.BOTTOM,
         "window.video_to_animation" to Zone.BOTTOM,
