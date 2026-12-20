@@ -503,7 +503,7 @@ object MImGui {
     ) = labelledRow(label, { helpTooltip?.let(::helpMarker) }, onReset, key, widget)
 
     private fun labelledRow(label: String, labelExtra: () -> Unit, onReset: (() -> Unit)?, key: String?, widget: () -> Unit) {
-        val resetLabel = "↺##reset_$label"
+        val resetLabel = "${Icons.ARROW_ROTATE}##reset_$label"
         row(label, labelExtra = labelExtra, key = key) {
             // A reset button gets its room first; the widget takes the rest instead of pushing it out.
             val trailing = onReset?.let { TrailingButtons.begin(resetLabel) }

@@ -51,6 +51,7 @@ class AnimatorWindow(
         // with the graph's zoom and the side panels' own scrolling.
         if (beginWindow(strings, ImGuiWindowFlags.NoScrollWithMouse)) {
             // The toolbar is the header's tools row, with Maximize and `?` at its right end.
+            controller.follow(engine.sceneManager.currentScene?.selectedGameObject)
             header(strings) { toolbar() }
             controller.message?.let { ui.wrapped { MImGui.errorText(it) } }
             val doc = controller.document
@@ -88,7 +89,8 @@ class AnimatorWindow(
         val buttons = if (doc == null) listOf(newLabel) else listOf(newLabel, saveLabel)
         val comboLabel = strings.label("lbl.animator_window.controller")
         val row = ui.trailing(buttons.map(ui::buttonWidth), strings.getString("lbl.animator_window.controller"), maxField = ui.em(14f))
-        MImGui.combo("lbl.animator_window.controller", comboLabel, current) {
+        val comboKey = "lbl.animator_window.controller"
+        MImGui.combo(comboKey, comboLabel, current) {
             for (path in AnimatorControllerCatalog.shared.options(doc?.path)) {
                 val entry = "${AnimatorControllerCatalog.displayName(path)}###animator_open:$path"
                 if (MImGui.comboItem(entry, path == doc?.path)) controller.open(path)
@@ -128,6 +130,9 @@ class AnimatorWindow(
 
     private fun emptyPage() {
         ImGui.spacing()
+        controller.animatorWithoutController?.let {
+            ui.textWrapped(strings.getString("lbl.animator_window.no_controller_on", it.gameObject?.name ?: ""))
+        }
         ui.textWrapped(strings.getString("lbl.animator_window.empty"))
         if (strings.tipped(ImGui.button(ui.fit(strings.getString("btn.animator_window.new"))), "btn.animator_window.new")) controller.newController()
     }
