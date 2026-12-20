@@ -127,6 +127,7 @@ import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.PauseRequested
 import com.pafoid.skate.engine.ui.PauseSource
+import com.pafoid.skate.engine.ui.QuestUiSystem
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UI_KEY_BACKSPACE
@@ -627,6 +628,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ),
             AchievementToastSystem(eventSystem, achievements),
+            QuestUiSystem(eventSystem, quests),
             // Map markers are placed before layout.
             UiMapSystem(),
             UiLayoutSystem(
