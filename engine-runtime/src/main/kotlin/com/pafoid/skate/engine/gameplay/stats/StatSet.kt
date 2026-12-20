@@ -124,6 +124,9 @@ class StatSet(
         return before - active.size
     }
 
+    val modifiers: List<StatModifier>
+        get() = active.map { it.modifier }
+
     /** The modifiers that will expire, with their remaining seconds. */
     val timedModifiers: List<Pair<StatModifier, Float>>
         get() = active.mapNotNull { e -> e.remaining?.let { e.modifier to it } }

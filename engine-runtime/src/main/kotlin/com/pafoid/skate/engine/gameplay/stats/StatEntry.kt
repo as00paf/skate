@@ -10,6 +10,16 @@ data class StatEntry(
     val factor: Float = 1f,
 ) {
     companion object {
+        /** The line [parse] reads back as [entry]. */
+        fun format(entry: StatEntry): String {
+            val derived = "${entry.derivedFrom}*${entry.factor}"
+            val head = if (entry.derivedFrom.isEmpty()) entry.base.toString() else derived
+            val min = entry.min.takeIf { it.isFinite() }?.toString().orEmpty()
+            val max = entry.max.takeIf { it.isFinite() }?.toString().orEmpty()
+            val bounds = if (min.isEmpty() && max.isEmpty()) "" else ":$min:$max"
+            return "${entry.name}=$head$bounds"
+        }
+
         /**
          * `name=base`, `name=base:min:max` or, derived, `name=other*factor` (`damage=strength*2`); an empty min or max
          * is unbounded. Null when the text is not that.
