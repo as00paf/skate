@@ -825,6 +825,14 @@ default shown.
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"TraversalComponent"` |  |
 
+### `WalletComponent` (Wallet)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `balances` | Map<String, Long> | `{}` | What this object holds of each currency, in minor units. Spent or earned through transfers by game code. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"WalletComponent"` |  |
+
 ## Scene
 
 ### `EnvironmentComponent` (Environment)

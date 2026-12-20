@@ -409,6 +409,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         saveData = scriptSaveData,
         achievements = achievements,
         quests = quests,
+        currency = currency,
+        shops = shops,
+        items = items,
         spawner = scriptSpawner,
         // The run's session, started with the platform services (PlatformRuntime with newNetSession), or this
         // engine's own (netSession).

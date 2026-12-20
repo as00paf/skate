@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
+import com.pafoid.skate.engine.scripting.api.ScriptCurrency
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
@@ -41,6 +42,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
+import com.pafoid.skate.engine.scripting.api.ScriptShop
 import com.pafoid.skate.engine.scripting.api.ScriptStatModifier
 import com.pafoid.skate.engine.scripting.api.ScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
@@ -262,8 +264,8 @@ private fun buildHostAccess(): HostAccess {
         ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,
         ScriptFollowCamera::class, ScriptMountRider::class, ScriptLeaderboards::class, ScriptLeaderboardResult::class,
         ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class,
-        ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptStats::class,
-        ScriptStatModifier::class,
+        ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class,
+        ScriptShop::class, ScriptStats::class, ScriptStatModifier::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }

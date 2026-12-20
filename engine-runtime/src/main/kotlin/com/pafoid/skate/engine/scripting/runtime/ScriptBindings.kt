@@ -24,6 +24,9 @@ import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ecs.random.RandomStream
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.achievements.AchievementService
+import com.pafoid.skate.engine.gameplay.currency.CurrencyService
+import com.pafoid.skate.engine.gameplay.currency.ShopService
+import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
@@ -35,18 +38,21 @@ import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.physics3d.BodyDescription
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.scripting.api.NoScriptAchievements
+import com.pafoid.skate.engine.scripting.api.NoScriptCurrency
 import com.pafoid.skate.engine.scripting.api.NoScriptGame
 import com.pafoid.skate.engine.scripting.api.NoScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
 import com.pafoid.skate.engine.scripting.api.NoScriptNet
 import com.pafoid.skate.engine.scripting.api.NoScriptQuests
 import com.pafoid.skate.engine.scripting.api.NoScriptSaves
+import com.pafoid.skate.engine.scripting.api.NoScriptShop
 import com.pafoid.skate.engine.scripting.api.NoScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptAchievements
 import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptContext
+import com.pafoid.skate.engine.scripting.api.ScriptCurrency
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
@@ -70,6 +76,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
+import com.pafoid.skate.engine.scripting.api.ScriptShop
 import com.pafoid.skate.engine.scripting.api.ScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
@@ -119,6 +126,12 @@ class ScriptServices(
     val achievements: AchievementService? = null,
     /** `ctx.quests`; the engine's service, null without one (tools, tests). */
     val quests: QuestService? = null,
+    /** `ctx.currency`; the engine's service, null without one (tools, tests). */
+    val currency: CurrencyService? = null,
+    /** `ctx.shop`; the engine's service, null without one (tools, tests). */
+    val shops: ShopService? = null,
+    /** The items `ctx.shop` sells; null without a database (tools, tests). */
+    val items: ItemDatabase? = null,
 ) {
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
 }
@@ -610,6 +623,8 @@ class ScriptContextImpl(
     override val achievements: ScriptAchievements = NoScriptAchievements,
     override val stats: ScriptStats = NoScriptStats,
     override val quests: ScriptQuests = NoScriptQuests,
+    override val currency: ScriptCurrency = NoScriptCurrency,
+    override val shop: ScriptShop = NoScriptShop,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {

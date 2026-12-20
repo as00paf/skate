@@ -99,6 +99,7 @@ enum class ComponentType {
     CONTAINER_SCREEN,
     VEHICLE,
     VEHICLE_WHEEL,
+    WALLET,
     WATER;
 
     /** False for code-only components: the systems own them, so the editor never offers them in Add Component. */
@@ -118,6 +119,7 @@ enum class ComponentType {
             BONE_ATTACHMENT -> BoneAttachment()
             HEALTH -> HealthComponent()
             STATS -> StatsComponent()
+            WALLET -> WalletComponent()
             INTERACTABLE -> InteractableComponent()
             PICKUP -> PickupComponent()
             EQUIPMENT -> EquipmentComponent()

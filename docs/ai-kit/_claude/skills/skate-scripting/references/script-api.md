@@ -9,6 +9,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `achievements` | `val achievements: ScriptAchievements` | The game's achievements: report, unlock, progress, isUnlocked, onUnlocked. |
+| `currency` | `val currency: ScriptCurrency` | The player's wallet: balance, add, spend, canAfford, onChanged. |
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
 | `game` | `val game: ScriptGame` | The game's player settings, pause and quitting: masterVolume, language, setLanguage, paused, quit. |
@@ -24,6 +25,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `reloadCount` | `val reloadCount: Int` | How many times this script was hot reloaded; 0 on first creation. |
 | `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
+| `shop` | `val shop: ScriptShop` | The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. |
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
 | `stats` | `val stats: ScriptStats` | The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged. |
 | `time` | `val time: ScriptTime` | Frame timing. |
@@ -138,6 +140,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `other` | `val other: ScriptEntity` | The other entity. |
 | `self` | `val self: ScriptEntity` | The entity this report is for; for trigger events, the trigger. |
+
+## `ScriptCurrency`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `add` | `fun add(id: String, amount: Long): Long` | Adds to a currency, limited by its maximum; returns the amount added. |
+| `balance` | `fun balance(id: String): Long` | The balance of a currency; 0 for an unknown one. |
+| `canAfford` | `fun canAfford(cost: Map<String, Number>): Boolean` | Whether the wallet holds every amount of the cost (currency id to amount). |
+| `onChanged` | `fun onChanged(handler: (currency: String, old: Long, new: Long) -> Unit): Unit` | Calls the handler with the currency, its old and new balance, before a script update; removed with the script. |
+| `spend` | `fun spend(id: String, amount: Long): Boolean` | Takes an amount of a currency; false, with no change, when the balance is short. |
 
 ## `ScriptEntity`
 
@@ -491,6 +503,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
 | `spawn` | `fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity?` | Creates a prefab (project asset path, or engine id such as "crate") at a world position, under an optional parent; null (warned) when it cannot. |
 | `spawnPrimitive` | `fun spawnPrimitive(shape: String, position: Vector3f?, parent: ScriptEntity?, body: String): ScriptEntity?` | Creates a cube, sphere, cylinder or plane with a collider and a static, dynamic or no body; null (warned) for an unknown shape. |
+
+## `ScriptShop`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `buy` | `fun buy(shop: String, item: String, quantity: Int): Boolean` | Buys items from a shop into this entity's inventory; false, with no change, when it cannot. |
+| `onPurchased` | `fun onPurchased(handler: (shop: String, item: String, quantity: Int) -> Unit): Unit` | Calls the handler with the shop, item and quantity of each purchase, before a script update; removed with the script. |
+| `sell` | `fun sell(shop: String, item: String, quantity: Int): Boolean` | Sells items from this entity's inventory back to a shop. |
+| `stock` | `fun stock(shop: String, item: String): Int` | What is left of an item in a shop: -1 when unlimited. |
 
 ## `ScriptStatModifier`
 

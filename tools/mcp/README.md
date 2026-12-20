@@ -112,6 +112,17 @@ completes later.
 | `component_set` | edit | Sets component fields; each value is decoded as the scene file stores it | `scene`* (string): Scene name<br>`entity` (string): Entity path, Parent/Child; omit for the scene's own components<br>`component`* (string): Component type (BoxCollider3D) or the component's name<br>`fields`* (object): {"field": value, ...}, as entity.get shows them |
 | `component_setEnabled` | edit | Enables or disables a component | `scene`* (string): Scene name<br>`entity` (string): Entity path, Parent/Child; omit for the scene's own components<br>`component`* (string): Component type (BoxCollider3D) or the component's name<br>`enabled`* (boolean): true or false |
 
+### currency
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `currency_add` | edit | Adds to the player's balance, up to the currency's max; one undo step | `currency`* (string): Currency id, as currency.list shows it<br>`amount`* (string): Whole amount, in minor units |
+| `currency_define` | edit | Replaces the game's currency definitions with a whole set ({"currencies": [...]}, as the .currencies file holds it) and writes the file; refused when invalid; one undo step | `set`* (object): The whole currency set |
+| `currency_list` | query | The game's currencies with the player's balance of each |  |
+| `currency_reset` | edit | Puts every balance back to its initial value; one undo step |  |
+| `currency_set` | edit | Sets the player's balance, clamped to the currency's bounds; one undo step | `currency`* (string): Currency id, as currency.list shows it<br>`amount`* (string): Whole amount, in minor units |
+| `currency_spend` | edit | Takes from the player's balance; refused when it would go under the currency's min; one undo step | `currency`* (string): Currency id, as currency.list shows it<br>`amount`* (string): Whole amount, in minor units |
+
 ### editor
 
 | Tool | Kind | Description | Arguments |
@@ -276,6 +287,17 @@ completes later.
 | `project_updateAiFiles` | file | Updates the project's AI files (AGENTS.md, skills, agents, MCP config) to this engine's kit; files you changed are kept, with the new version beside each as a .new file | `force` (boolean): Overwrite files you changed too (default false) |
 | `project_validate` | query | Checks the project file, its scenes and assets folders; missing asset references are warnings |  |
 
+### quests
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `quests_complete` | edit | Completes an objective of an active quest; the quest completes with its last required objective; one undo step | `quest`* (string): Quest id, as quests.list shows it<br>`objective`* (string): Objective id of the quest |
+| `quests_define` | edit | Replaces the game's quest definitions with a whole quest set ({"quests": [...]}, as the .quests file holds it) and writes the file; refused when invalid; one undo step | `set`* (object): The whole quest set |
+| `quests_fail` | edit | Fails an active quest; one undo step | `quest`* (string): Quest id, as quests.list shows it |
+| `quests_list` | query | The game's quests with their state (LOCKED\|AVAILABLE\|ACTIVE\|COMPLETED\|FAILED) and objective progress |  |
+| `quests_reset` | edit | Clears the state and progress of a quest, or of every quest when no id is given; one undo step | `quest` (string): Quest id; omit to reset all |
+| `quests_start` | edit | Starts an available quest; one undo step | `quest`* (string): Quest id, as quests.list shows it |
+
 ### render
 
 | Tool | Kind | Description | Arguments |
@@ -315,6 +337,13 @@ completes later.
 | `script_editProperties` | edit | A Script component's parameters (the whole set; values are strings) | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`properties`* (object): {"name": "value", ...} |
 | `script_save` | edit | Writes a script file (creates it and its folders when missing) | `path`* (string): Script file, absolute or relative to the project folder<br>`text`* (string): The whole script source |
 | `script_setPath` | edit | The script file a Script component runs | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`path`* (string): Script asset path; empty clears it |
+
+### shop
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `shop_define` | edit | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step | `set`* (object): The whole shop set |
+| `shop_list` | query | The game's shops with their entries: item, price, stock left and sell-back share |  |
 
 ### stats
 

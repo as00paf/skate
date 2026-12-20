@@ -7,7 +7,10 @@ import com.pafoid.skate.editor.help.HelpArticleLoader
 import com.pafoid.skate.editor.help.HelpArticleSource
 import com.pafoid.skate.editor.help.HelpRouter
 import com.pafoid.skate.editor.operations.AssetOps
+import com.pafoid.skate.editor.operations.CurrencyOps
+import com.pafoid.skate.editor.operations.QuestOps
 import com.pafoid.skate.editor.operations.ScenarioOps
+import com.pafoid.skate.editor.operations.ShopOps
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.operations.succeeded
 import com.pafoid.skate.editor.systems.ProjectManager
@@ -37,10 +40,13 @@ import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.editor.ui.windows.play.PlayChangesDialog
 import com.pafoid.skate.editor.ui.windows.project.AchievementsWindow
+import com.pafoid.skate.editor.ui.windows.project.CurrenciesWindow
 import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectSettingsWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectWizardWindow
+import com.pafoid.skate.editor.ui.windows.project.QuestsWindow
+import com.pafoid.skate.editor.ui.windows.project.ShopsWindow
 import com.pafoid.skate.editor.ui.windows.rendergraph.RenderGraphWindow
 import com.pafoid.skate.editor.ui.windows.scene.GameViewWindow
 import com.pafoid.skate.editor.ui.windows.scene.PlacementWindow
@@ -101,6 +107,9 @@ class WindowRegistry(
         PostProcessWindow(engine, hasProject = projectManager::hasProject),
         PlacementWindow(engine, hasProject = projectManager::hasProject),
         AchievementsWindow(engine, hasProject = projectManager::hasProject),
+        QuestsWindow(engine, hasProject = projectManager::hasProject) { QuestOps.service(session) },
+        CurrenciesWindow(engine, hasProject = projectManager::hasProject) { CurrencyOps.service(session) },
+        ShopsWindow(engine, hasProject = projectManager::hasProject) { ShopOps.service(session) },
         PlayChangesDialog(engine, editor.playModeHandler.playChangesReview),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },

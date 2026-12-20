@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
+import com.pafoid.skate.engine.scripting.api.ScriptCurrency
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
@@ -42,6 +43,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
+import com.pafoid.skate.engine.scripting.api.ScriptShop
 import com.pafoid.skate.engine.scripting.api.ScriptStatModifier
 import com.pafoid.skate.engine.scripting.api.ScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
@@ -102,7 +104,8 @@ private val API: List<KClass<*>> = listOf(
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
     ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class, ScriptNetGame::class,
-    ScriptAchievements::class, ScriptQuests::class, ScriptStats::class, ScriptStatModifier::class,
+    ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class, ScriptShop::class,
+    ScriptStats::class, ScriptStatModifier::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -374,6 +377,23 @@ internal object Docs {
         "ScriptQuests.progress" to "The progress of an objective of the quest, from 0 to its goal.",
         "ScriptQuests.onCompleted" to
             "Calls the handler with the id of each quest completed, before a script update; removed with the script.",
+        "ScriptContext.currency" to "The player's wallet: balance, add, spend, canAfford, onChanged.",
+        "ScriptCurrency.balance" to "The balance of a currency; 0 for an unknown one.",
+        "ScriptCurrency.add" to "Adds to a currency, limited by its maximum; returns the amount added.",
+        "ScriptCurrency.spend" to "Takes an amount of a currency; false, with no change, when the balance is short.",
+        "ScriptCurrency.canAfford" to "Whether the wallet holds every amount of the cost (currency id to amount).",
+        "ScriptCurrency.onChanged" to
+            "Calls the handler with the currency, its old and new balance, before a script update; " +
+            "removed with the script.",
+        "ScriptContext.shop" to
+            "The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased.",
+        "ScriptShop.buy" to
+            "Buys items from a shop into this entity's inventory; false, with no change, when it cannot.",
+        "ScriptShop.sell" to "Sells items from this entity's inventory back to a shop.",
+        "ScriptShop.stock" to "What is left of an item in a shop: -1 when unlimited.",
+        "ScriptShop.onPurchased" to
+            "Calls the handler with the shop, item and quantity of each purchase, before a script update; " +
+            "removed with the script.",
         "ScriptContext.stats" to
             "The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged.",
         "ScriptStats.get" to "The final value of a stat: base, modifiers and limits applied; 0 for an unknown stat.",

@@ -63,6 +63,12 @@ interface ScriptContext {
     /** The game's quests: start, report, complete, fail, state, progress, and observe completions. */
     val quests: ScriptQuests get() = NoScriptQuests
 
+    /** The player's wallet: balance, add, spend, canAfford, onChanged. */
+    val currency: ScriptCurrency get() = NoScriptCurrency
+
+    /** The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. */
+    val shop: ScriptShop get() = NoScriptShop
+
     /** The attributes of this entity: get, setBase, addModifier, removeBySource, onChanged. */
     val stats: ScriptStats get() = NoScriptStats
 
