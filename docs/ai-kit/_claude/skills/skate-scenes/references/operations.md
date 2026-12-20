@@ -872,3 +872,36 @@ A water body's waves, flow and material
 | `--waves` | json | no | The whole wave list, as in the scene file |
 | `--flow` | json | no | [x, z] in m/s |
 | `--material` | string | no | Water material preset |
+
+## weapon
+
+### `weapon.ammo.set` (edit)
+
+Sets the rounds loaded in one of the entity's weapons (magazine) and/or its reserve ammo (the weapon's ammo item in the entity's Inventory); one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--weapon` | string | yes | Weapon id, as weapon.list shows it |
+| `--magazine` | int | no | Rounds loaded, up to the magazine size |
+| `--reserve` | int | no | Reserve rounds in the inventory |
+
+### `weapon.give` (edit)
+
+Adds a defined weapon to the entity's WeaponHolder (its magazine starts full); no change when it already has it; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--weapon` | string | yes | Weapon id, as weapon.list shows it |
+
+### `weapon.list` (query)
+
+The game's weapons; with scene and entity, also the weapons that entity carries with the rounds loaded and the reserve ammo of each
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name |
+| `--entity` | entity | no | Entity path; with scene, adds its loadout |
