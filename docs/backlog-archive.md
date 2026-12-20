@@ -2421,6 +2421,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-50** `P2` Pause Menu panel fits its rows; game string keys override engine ones without a warning
   - Do: (CB-5) (1) the stock PAUSE_MENU panel is a fixed 760 px but runtime rows (Display, Frame rate) push Volume below it: size the panel to its rows (layout) or reserve room; (2) a game's own pause.* / frameRate.* keys in strings.properties warn 'defined in several tables' on every run although the kit says the game's key wins: a game table overriding an engine table is not a duplicate warning.
   - Done when: a test with every row shown keeps all rows inside the panel; a test with a game override logs no duplicate warning.
+- [x] **GUI-51** `P2` GPL-86c: achievement unlock toast and list widget
+  - Do: toast on AchievementUnlocked, an achievement list widget, game/hud strings EN+FR (docs/design/GPL-86.md).
+  - Done when: the toast queue test passes.
+  - Deps: GPL-86
+- [x] **GUI-52** `P2` GPL-88c-ui: quest journal and tracker widgets
+  - Do: QuestJournalWidget, QuestTrackerWidget and toast rendering QuestJournal, game/hud strings EN+FR (docs/design/GPL-88.md).
+  - Done when: widgets render the journal; strings tests pass.
+  - Deps: GPL-88
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -3696,6 +3704,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-252** `P3` Placement: array preview outlines before Make Array
   - Do: (UX audit batch 2, agents/ux-reviewer until merged) placement.md candidate 3 (P5).
   - Done when: a shot shows outlines before the click and none after a cancel.
+- [x] **EDT-253** `P2` GPL-86d: Achievements window and achievements.* operations
+  - Do: editor Achievements window with Commands, ops achievements.list/unlock/reset (CLI/MCP parity), tooltips EN+FR (docs/design/GPL-86.md).
+  - Done when: command and op tests pass.
+  - Deps: GPL-86
+- [x] **EDT-254** `P2` GPL-87d: stats inspector, commands and stats.* ops
+  - Do: dedicated stats inspector, commands, stats.list/set/modify ops (CLI/MCP parity), EN+FR strings (docs/design/GPL-87.md).
+  - Done when: ops and guard tests pass.
+  - Deps: GPL-87
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5104,6 +5120,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/ECS-65.md follow-up 6: after the system migrations, remove ROOT_ONLY_COMPONENTS and the mount-target special case so all ~30 rows sit in their area groups.
   - Done when: Feature Showcase demos still work with every row nested in its area group; showcase tests pass.
   - Deps: ANI-67, GPL-101, PHY-78, AUD-31
+- [x] **SMP-33** `P2` GPL-86e: Feature Showcase achievements room
+  - Do: showcase room with a counter, a one-shot and a list; docs (docs/design/GPL-86.md).
+  - Done when: the showcase smoke test covers the room.
+  - Deps: GPL-86
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

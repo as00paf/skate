@@ -1,8 +1,8 @@
 id: SCR-57
 title: GPL-87c: ctx.stats script API
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: GPL-87
 note: 
 created: 2026-12-19
