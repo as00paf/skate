@@ -120,12 +120,13 @@ class DeadZonePanel(
 
         val modes = arrayOf(s("lbl.deadzone.mode.axial"), s("lbl.deadzone.mode.radial"))
         val mode = ImInt(zone.mode.ordinal)
-        if (ImGui.combo("${s("lbl.deadzone.mode")}###$id", mode, modes)) {
-            val before = zones.snapshot()
-            zone.mode = DeadZoneMode.entries[mode.get()]
-            session.commit(before, zones, s("lbl.deadzone.$id"))
+        row(s("lbl.deadzone.mode"), "$id.mode", "tip.deadzone.mode") {
+            if (ImGui.combo("##$id.mode", mode, modes)) {
+                val before = zones.snapshot()
+                zone.mode = DeadZoneMode.entries[mode.get()]
+                session.commit(before, zones, s("lbl.deadzone.$id"))
+            }
         }
-        tip("tip.deadzone.mode")
         zone.inner = slider(zones, id, "inner", zone.inner, 0f, 0.9f)
         zone.outer = slider(zones, id, "outer", zone.outer, 0f, 0.5f)
         zone.curve = slider(zones, id, "curve", zone.curve, 0.1f, 4f)
@@ -147,18 +148,22 @@ class DeadZonePanel(
     private fun slider(zones: DeadZoneSettings, id: String, field: String, value: Float, min: Float, max: Float): Float {
         val v = floatArrayOf(value)
         val key = if (field == "press") "lbl.deadzone.press_threshold" else "lbl.deadzone.$field"
-        ImGui.sliderFloat("${s(key)}##$id.$field", v, min, max)
-        if (ImGui.isItemActivated()) session.begin(zones)
-        if (ImGui.isItemDeactivated()) {
-            // The value of this frame is part of the edit, so apply it before the snapshot is taken.
-            val edited = ImGui.isItemDeactivatedAfterEdit()
-            val result = v[0]
-            if (edited) assign(zones, id, field, result)
-            session.end(zones, edited, s("lbl.deadzone.$id"))
+        row(s(key), "$id.$field", "tip.deadzone.$field") {
+            ImGui.sliderFloat("##$id.$field", v, min, max)
+            if (ImGui.isItemActivated()) session.begin(zones)
+            if (ImGui.isItemDeactivated()) {
+                // The value of this frame is part of the edit, so apply it before the snapshot is taken.
+                val edited = ImGui.isItemDeactivatedAfterEdit()
+                val result = v[0]
+                if (edited) assign(zones, id, field, result)
+                session.end(zones, edited, s("lbl.deadzone.$id"))
+            }
         }
-        tip("tip.deadzone.$field")
         return v[0]
     }
+
+    private fun row(label: String, id: String, tipKey: String, control: () -> Unit) =
+        MImGui.row(label, id, labelExtra = { tip(tipKey) }, control = control)
 
     private fun assign(zones: DeadZoneSettings, id: String, field: String, value: Float) {
         when (id) {
