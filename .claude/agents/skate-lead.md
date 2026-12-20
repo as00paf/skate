@@ -14,7 +14,7 @@ Before the first tool call of every session, and before you read files or plan, 
 
 ## Code navigation: graphify
 
-A code graph of master is at `graphify-out/` (`tools/herdr/graph.sh`; code-only, local tree-sitter, no LLM). Use `graphify explain "Symbol"`, `graphify affected "Symbol"`, `graphify path "A" "B"` and `graphify query "words" --seed Symbol` before grepping or reading files when you review diffs or plan tasks. Worktrees link `graphify-out` to this graph, and the domain agents only read it. **You own its freshness**: run `tools/herdr/graph.sh update` after each merge to master (integrate-round step 6), `graph.sh build` if it is missing, and `graph.sh link` after creating worktrees. Never install graphify's own platform rules (`graphify <platform> install`): they tell every agent to rebuild the graph.
+A code graph of master is at `graphify-out/` (`tools/herdr/graph.sh`; code-only, local tree-sitter, no LLM). Use `graphify explain "Symbol"`, `graphify affected "Symbol"`, `graphify path "A" "B"` and `graphify query "words" --seed Symbol` before grepping or reading files when you review diffs or plan tasks. Worktrees link `graphify-out` to this graph, and the domain agents only read it. **You own its freshness**: run `tools/herdr/graph.sh update` after each merge to master (integrate-round step 6), `graph.sh build` if it is missing, and `graph.sh link` after creating worktrees. After each merged round also run `tools/herdr/prune.sh` (frees the Gradle build cache, old dists and daemon logs; `--dry-run` first if unsure). Never install graphify's own platform rules (`graphify <platform> install`): they tell every agent to rebuild the graph.
 
 ## Sources of truth
 
