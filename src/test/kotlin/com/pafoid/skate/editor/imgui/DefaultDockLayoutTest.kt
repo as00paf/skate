@@ -9,6 +9,11 @@ import java.io.File
 
 class DefaultDockLayoutTest {
     @Test
+    fun DockLayout_Placement_DocksBelowProperties() {
+        assertEquals(Zone.RIGHT_LOWER, DefaultDockLayout.zoneOf("window.placement"))
+    }
+
+    @Test
     fun DockLayout_CoreWindows_AreInExpectedZones() {
         assertEquals(Zone.LEFT, DefaultDockLayout.zoneOf("window.hierarchy"))
         assertEquals(Zone.CENTER, DefaultDockLayout.zoneOf("window.game_viewport"))

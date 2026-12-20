@@ -91,12 +91,15 @@ class HeadlessDock(
         val body = ImInt(0)
         val left = Internal.dockBuilderSplitNode(dockspaceId, ImGuiDir.Left, DefaultDockLayout.LEFT_RATIO, null, body)
         val right = Internal.dockBuilderSplitNode(body.get(), ImGuiDir.Right, DefaultDockLayout.RIGHT_RATIO, null, body)
+        val rightTop = ImInt(0)
+        val rightLower = Internal.dockBuilderSplitNode(right, ImGuiDir.Down, DefaultDockLayout.RIGHT_LOWER_RATIO, null, rightTop)
         val bottom = Internal.dockBuilderSplitNode(body.get(), ImGuiDir.Down, DefaultDockLayout.BOTTOM_RATIO, null, body)
         centralFlags(Internal.dockBuilderGetNode(body.get()))
         for ((name, zone) in zones) {
             val id = when (zone) {
                 DefaultDockLayout.Zone.LEFT -> left
-                DefaultDockLayout.Zone.RIGHT -> right
+                DefaultDockLayout.Zone.RIGHT -> rightTop.get()
+                DefaultDockLayout.Zone.RIGHT_LOWER -> rightLower
                 DefaultDockLayout.Zone.BOTTOM -> bottom
                 DefaultDockLayout.Zone.CENTER -> body.get()
             }
