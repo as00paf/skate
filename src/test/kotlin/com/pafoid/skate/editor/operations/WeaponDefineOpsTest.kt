@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.templates.WeaponSamples
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterAll
@@ -43,7 +44,7 @@ class WeaponDefineOpsTest {
         assertEquals(listOf("rifle"), session.engine.weapons.all.map { it.id })
         assertEquals(1, WeaponSet.decode(WeaponOps.weaponsFile(session).readText()).weapons.size)
         assertTrue(session.undo())
-        assertTrue(session.engine.weapons.all.isEmpty())
+        assertEquals(WeaponSamples.weaponSet().weapons.map { it.id }, session.engine.weapons.all.map { it.id })
     }
 
     @Test

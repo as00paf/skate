@@ -87,10 +87,11 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",
         "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,
-    ) + FeatureShowcase.CODE_FILES.map { "$CODE_DIR/$it" }
+    ) + WeaponSamples.OWNED_FILES + FeatureShowcase.CODE_FILES.map { "$CODE_DIR/$it" }
 
     override fun writeFiles(ctx: TemplateContext) {
         FeatureShowcase.writeScripts(ctx.assetsDir)
+        WeaponSamples.writeFiles(ctx.projectDir)
         FeatureShowcase.writeInputActions(ctx.projectDir)
         FeatureShowcase.writeCode(ctx.projectDir)
         TemplateScenarios.write(SCENARIOS, ctx.projectDir)
