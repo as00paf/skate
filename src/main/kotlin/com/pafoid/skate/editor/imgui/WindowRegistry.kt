@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.help.HelpArticleLoader
 import com.pafoid.skate.editor.help.HelpArticleSource
 import com.pafoid.skate.editor.help.HelpRouter
 import com.pafoid.skate.editor.operations.AssetOps
+import com.pafoid.skate.editor.operations.QuestOps
 import com.pafoid.skate.editor.operations.ScenarioOps
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.operations.succeeded
@@ -41,6 +42,7 @@ import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectSettingsWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectWizardWindow
+import com.pafoid.skate.editor.ui.windows.project.QuestsWindow
 import com.pafoid.skate.editor.ui.windows.rendergraph.RenderGraphWindow
 import com.pafoid.skate.editor.ui.windows.scene.GameViewWindow
 import com.pafoid.skate.editor.ui.windows.scene.PlacementWindow
@@ -101,6 +103,7 @@ class WindowRegistry(
         PostProcessWindow(engine, hasProject = projectManager::hasProject),
         PlacementWindow(engine, hasProject = projectManager::hasProject),
         AchievementsWindow(engine, hasProject = projectManager::hasProject),
+        QuestsWindow(engine, hasProject = projectManager::hasProject) { QuestOps.service(session) },
         PlayChangesDialog(engine, editor.playModeHandler.playChangesReview),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
