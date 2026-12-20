@@ -25,7 +25,8 @@ class AnimationCleanupTools(private val controller: AnimationEditorController, p
     private val seamFrames = ImFloat(5f)
 
     fun render(clip: SkClip) {
-        if (!ImGui.collapsingHeader(strings.label("lbl.animation_editor.cleanup"), ImGuiTreeNodeFlags.DefaultOpen)) return
+        val header = strings.label("lbl.animation_editor.cleanup")
+        if (!MImGui.collapsingHeader("lbl.animation_editor.cleanup", header, ImGuiTreeNodeFlags.DefaultOpen)) return
         val fps = clip.fps
         val r = controller.toolRange()
         ImGui.text(strings.getString("lbl.animation_editor.range", Math.round(r.start * fps), Math.round(r.endInclusive * fps)))

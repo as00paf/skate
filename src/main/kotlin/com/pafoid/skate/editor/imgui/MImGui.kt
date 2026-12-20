@@ -107,6 +107,7 @@ object MImGui {
      */
     fun treeHeader(label: String, id: String, flags: Int = 0): Boolean {
         val open = ImGui.treeNodeEx("##$id", flags or imgui.flag.ImGuiTreeNodeFlags.Framed)
+        UiProbe.item(id, label, value = if (open) "open" else "closed")
         val style = ImGui.getStyle()
         val textX = ImGui.getItemRectMinX() + ImGui.getFontSize() + style.framePaddingX * 2f
         val right = ImGui.getItemRectMaxX() - style.framePaddingX
@@ -521,6 +522,26 @@ object MImGui {
         ImGui.sameLine()
         textDisabled("(?)")
         Tooltips.always(text)
+    }
+
+    /** A collapsing header that scripts find by [key], with its `open`/`closed` state. */
+    fun collapsingHeader(key: String, label: String, flags: Int = 0): Boolean {
+        val open = ImGui.collapsingHeader(label, flags)
+        UiProbe.item(key, label, value = if (open) "open" else "closed")
+        return open
+    }
+
+    /**
+     * A combo whose closed box is reported under [key] with its [preview] as value (while open, ImGui's last item is
+     * the list); build its entries with [comboItem] in [entries].
+     */
+    fun combo(key: String, label: String, preview: String, entries: () -> Unit) {
+        if (ImGui.beginCombo(label, preview)) {
+            entries()
+            ImGui.endCombo()
+        } else {
+            UiProbe.item(key, label.substringBefore("##"), value = preview)
+        }
     }
 
     /** A combo entry ([ImGui.selectable] between `beginCombo` and `endCombo`); scripts find it as `popup/<text>`. */
