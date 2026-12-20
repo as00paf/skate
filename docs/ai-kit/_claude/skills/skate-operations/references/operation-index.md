@@ -4,6 +4,9 @@
 
 | Operation | Kind | Skill | Description |
 |-----------|------|-------|-------------|
+| `achievements.list` | query | skate-project | The project's achievements (id, note) with whether each is unlocked, and the platform that holds the state |
+| `achievements.reset` | edit | skate-project | Locks a defined achievement again, or every defined achievement when no id is given; one undo step |
+| `achievements.unlock` | edit | skate-project | Unlocks a defined achievement on the current platform services; one undo step |
 | `animation.apply` | edit | skate-animation | Adds an animation to an entity's Animator (and the Animator if it has none); the entity needs a skeleton |
 | `animation.createClip` | file | skate-animation | Writes a new .skanim clip, from its JSON or converted from another animation file |
 | `animation.createController` | file | skate-animation | Writes a new animator controller asset (.controller.json) |
@@ -145,6 +148,9 @@
 | `script.editProperties` | edit | skate-scripting | A Script component's parameters (the whole set; values are strings) |
 | `script.save` | edit | skate-scripting | Writes a script file (creates it and its folders when missing) |
 | `script.setPath` | edit | skate-scripting | The script file a Script component runs |
+| `stats.list` | query | skate-scenes | An entity's stats (base, final value, bounds) and the live modifiers with their remaining time |
+| `stats.modify` | edit | skate-scenes | Adds a live modifier to a stat (op ADD\|PERCENT_ADD\|MULTIPLY, optional duration in seconds), or with no op removes every modifier of the source; one undo step |
+| `stats.set` | edit | skate-scenes | Defines a stat or changes its base, bounds or derivation (derivedFrom, factor); one undo step |
 | `terrain.applyPreset` | edit | skate-scenes | Replaces a terrain's recipe with a preset's |
 | `terrain.clearTrails` | edit | skate-scenes | Clears a terrain's trails (ruts, footprints) |
 | `terrain.createAsset` | file | skate-scenes | Creates the terrain's .skterrain asset under Assets/Data (needed to keep sculpted or painted data) |
