@@ -11,6 +11,7 @@ import com.pafoid.skate.editor.operations.CurrencyOps
 import com.pafoid.skate.editor.operations.QuestOps
 import com.pafoid.skate.editor.operations.ScenarioOps
 import com.pafoid.skate.editor.operations.ShopOps
+import com.pafoid.skate.editor.operations.WeaponOps
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.operations.succeeded
 import com.pafoid.skate.editor.systems.ProjectManager
@@ -47,6 +48,7 @@ import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectWizardWindow
 import com.pafoid.skate.editor.ui.windows.project.QuestsWindow
 import com.pafoid.skate.editor.ui.windows.project.ShopsWindow
+import com.pafoid.skate.editor.ui.windows.project.WeaponsWindow
 import com.pafoid.skate.editor.ui.windows.rendergraph.RenderGraphWindow
 import com.pafoid.skate.editor.ui.windows.scene.GameViewWindow
 import com.pafoid.skate.editor.ui.windows.scene.PlacementWindow
@@ -109,6 +111,7 @@ class WindowRegistry(
         AchievementsWindow(engine, hasProject = projectManager::hasProject),
         QuestsWindow(engine, hasProject = projectManager::hasProject) { QuestOps.service(session) },
         CurrenciesWindow(engine, hasProject = projectManager::hasProject) { CurrencyOps.service(session) },
+        WeaponsWindow(engine, hasProject = projectManager::hasProject) { WeaponOps.library(session) },
         ShopsWindow(engine, hasProject = projectManager::hasProject) { ShopOps.service(session) },
         PlayChangesDialog(engine, editor.playModeHandler.playChangesReview),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
