@@ -40,6 +40,9 @@ data class AchievementSet(val achievements: List<AchievementDefinition> = emptyL
     companion object {
         const val EXTENSION = "achievements"
 
+        /** Where a game keeps it: `Assets/Data/<FILE_NAME>`. */
+        const val FILE_NAME = "game.$EXTENSION"
+
         private val JSON = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
 
         fun decode(text: String): AchievementSet = JSON.decodeFromString(serializer(), text)
