@@ -383,9 +383,15 @@ tools/herdr/graph.sh status   # age of the graph and which worktrees are linked
 - Claude Code also gets graphify's PreToolUse nudge hooks in `.claude/settings.json` (`graphify hook-guard`; they never block a tool call).
 - Do not run `graphify <platform> install`: its generated rules tell every agent to run `graphify update .` after each edit, which would make 15 agents rebuild one shared graph at the same time.
 
+## Disk pruning
+
+`tools/herdr/prune.sh [--dry-run] [--days N] [--dist-days N] [--daemon-days N]` frees disk: Windows Gradle build-cache files not used for `--days` (2), per-worktree dists not installed for `--dist-days` (1; the lead's `skate` dist is kept, a dist Windows holds open is kept), and Gradle daemon `.out.log` files older than `--daemon-days` (7). The lead runs it after each merged round, when no build is running.
+
 ## Copilot CLI as the lead
 
 A Copilot turn that ends is final, unlike Claude Code's harness, which keeps waking the lead: only a finished async shell does. The lead dispatches with `dispatch.sh --await` in an async shell and keeps it (or `herdr agent wait`) running until the agent reports. `dispatch.sh` also presses Enter once when the agent never starts working, because Copilot sometimes leaves the pasted prompt unsubmitted.
+
+A dispatch without `--await` appends an instruction telling the agent to run `herdr agent prompt skate-lead "<status line>"` when it finishes. The prompt reaches the lead as a new message, even mid-turn, and wakes an idle Copilot lead, so no waiter is needed (`NOTIFY_LEAD=0` turns it off). `--await` stays the choice when the lead wants the status lines back in the shell.
 
 ## Copilot status detection
 

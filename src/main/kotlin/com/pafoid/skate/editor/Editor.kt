@@ -121,6 +121,10 @@ class Editor(
     }
 
     init {
+        editorSession.uiHost = EditorWindowHost(engine.eventSystem, engine.sceneManager, playModeHandler)
+    }
+
+    init {
         engine.systemManager.addSystem(
             GameUiViewSystem(
                 view = { settingsManager.editorSettings.gameUiView },

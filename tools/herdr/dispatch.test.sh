@@ -100,6 +100,8 @@ check "default timeout is 3 h" 'grep -q "until idle --timeout 10800000" "$work/c
 reset idle done 'DONE TLG-80: x\n'
 run skate-x "Work on **TLG-80** now"
 check "without --await: no wait for completion" '[[ $code == 0 ]] && ! grep -q "until done" "$work/calls.log"'
+check "without --await: agent told to prompt the lead" 'grep -q "herdr agent prompt skate-lead" "$work/calls.log"'
+check "--await: no lead instruction" '! { reset idle done "DONE TLG-80: x\n"; run --await skate-x "Work on **TLG-80** now"; grep -q "prompt skate-lead" "$work/calls.log"; }'
 
 reset idle done 'DONE TLG-80: submitted\n'
 touch "$work/wait_never_working"

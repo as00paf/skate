@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ecs.random.RandomStream
 import com.pafoid.skate.engine.events.NoiseEvent
+import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputContextStack
@@ -32,11 +33,13 @@ import com.pafoid.skate.engine.net.online.Online
 import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.physics3d.BodyDescription
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.scripting.api.NoScriptAchievements
 import com.pafoid.skate.engine.scripting.api.NoScriptGame
 import com.pafoid.skate.engine.scripting.api.NoScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
 import com.pafoid.skate.engine.scripting.api.NoScriptNet
 import com.pafoid.skate.engine.scripting.api.NoScriptSaves
+import com.pafoid.skate.engine.scripting.api.ScriptAchievements
 import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
@@ -107,6 +110,8 @@ class ScriptServices(
     val leaderboards: () -> GameLeaderboards = { Online.leaderboards },
     /** `ctx.net`, read at each call: the run's online session; null without one (tools, tests). */
     val net: () -> NetSession? = { null },
+    /** `ctx.achievements`; the engine's service, null without one (tools, tests). */
+    val achievements: AchievementService? = null,
 ) {
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
 }
@@ -595,6 +600,7 @@ class ScriptContextImpl(
     override val game: ScriptGame = NoScriptGame,
     override val leaderboards: ScriptLeaderboards = NoScriptLeaderboards,
     override val net: ScriptNet = NoScriptNet,
+    override val achievements: ScriptAchievements = NoScriptAchievements,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {

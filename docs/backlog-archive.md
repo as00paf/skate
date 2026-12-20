@@ -1612,6 +1612,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (ANI rows): OUTERMOST nesting, world pose via the accessors, mount via the indexed findMountObject.
   - Done when: each system has a test that it acts on the same object nested one group deep and moved.
   - Deps: ECS-66
+- [x] **ANI-62** `P2` Cutscenes: sequencer and demo
+  - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: a timeline for camera, animation, audio and events, skippable playback, editor support, a demo in the Showcase.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2220,6 +2224,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (GPL rows): OUTERMOST nesting, velocity/pose through the world accessors, respawn point in world space, findMountObject indexed.
   - Done when: each system has a test that it acts on the same object nested one group deep and moved.
   - Deps: ECS-66
+- [x] **GPL-86** `P2` Achievements system
+  - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: definitions, progress, unlock events, UI toast, persistence, script API, editor support.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
+- [x] **GPL-87** `P2` Stats system (attributes, modifiers)
+  - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: a stats system: numeric attributes (health, speed, strength...), base values, timed and stacking modifiers, derived stats, change events, script API, editor support. Skills are a separate system (human, 2026-12-15).
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
+- [x] **GPL-88** `P2` Quest system
+  - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: quests, objectives, events, journal UI, persistence, script API, editor support.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
+- [x] **GPL-89** `P2` Currency system
+  - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: currencies, wallets, shops hook, persistence, script API, editor support.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2611,6 +2631,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-55** `P2` ctx.leaderboards works in headless runs (scene.run, skate test) and has a documented test double
   - Do: (CB-4) in scene.run / skate test, ctx.leaderboards never sends a request nor runs its callback, even against a local fake service URL (game shows 'Leaderboard: loading...'); make the online client run in headless play, and document how scenarios test leaderboards without the live service (a test-only service URL or a built-in fake), in docs/scripting-api.md and the kit.
   - Done when: a headless scene.run test against a fake service gets the top list in the script callback; the doc names the test approach.
+- [x] **SCR-56** `P2` GPL-86b: ctx.achievements script API
+  - Do: expose ctx.achievements report/unlock/progress/isUnlocked/onUnlocked to scripts (docs/design/GPL-86.md).
+  - Done when: a Kotlin script test unlocks an achievement and observes onUnlocked.
+  - Deps: GPL-86
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -2751,6 +2775,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (CLI-47) headless runs take their service URL from SKATE_ONLINE_URL, so the doc's admin snippets that export it for the live service make a later skate run / skate test in that shell talk to the live service: use a different variable (e.g. SKATE_SERVICE_URL) in the admin snippets and say why.
   - Done when: no doc snippet exports SKATE_ONLINE_URL for the live service.
   - Deps: CLI-47
+- [x] **NET-20** `P2` Multiplayer export: dedicated server build and client-to-client join codes
+  - Do: (phase 61, docs/plans/phase-61.md) exporting a multiplayer game also exports a server build; support peer-to-peer games joined with a code. Design note first.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -3600,6 +3628,74 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: EDT-195.md 195k.
   - Done when: tests cover the filter and the thumbnail cache; a capture shows project models with thumbnails.
   - Deps: EDT-209
+- [x] **EDT-224** `P2` Project Settings > Network: maxOwnerSpeed and maxOwnerJump
+  - Do: (NET-27 NEEDS EDT) NetConfig.maxOwnerSpeed (1 to 1000 m/s) and maxOwnerJump (0.5 to 1000 m) through withMaxOwnerSpeed/withMaxOwnerJump, en and fr.
+  - Done when: an inspector test edits both and they save.
+  - Also (NET-28): NetConfig.netActions list (setter NetConfig.withNetActions: trims, drops blanks/duplicates, caps at 32).
+  - Deps: NET-27
+- [x] **EDT-225** `P2` UI-script key steps reach editor shortcuts or fail when nothing receives the key
+  - Do: (EDT-210) EDT-205 UI-script key steps (Home, F, Shift+F) report ok and do nothing (jobs 20261217-191957-editor-dd0d, 20261217-200427-editor-1d54): route them to the editor's shortcut handling, and fail the step when nothing consumed the key.
+  - Done when: a run-lane UI script presses Shift+F and the camera moves; a key nothing handles fails the step.
+- [x] **EDT-227** `P2` Editor font draws the ellipsis (U+2026) instead of ?
+  - Do: (UX audit docs/audit/ux/project-settings.md U1, on agents/tooling until merged) add U+2026 to the editor font glyph ranges, or replace it where the font has no glyph; truncated paths use it.
+  - Done when: a run-lane shot of the status bar during a script compile and of Project Settings > Project Metadata > Project Path shows the ellipsis, not ?.
+  - Deps: TLG-142
+- [x] **EDT-228** `P2` Project Settings layout consistency (wrap, label-left rows, one help marker, search box)
+  - Do: (UX audit project-settings U2-U5, U7) wrap the Graphics description, Graphics backend as a normal property row, one help affordance on every row with a .desc, the standard search widget above the categories, full-width labels in Pause menu options.
+  - Done when: shots of Game, Physics and Graphics show no truncated text, all rows label-left, the same help marker on each described row.
+  - Deps: TLG-142
+- [x] **EDT-213** `P3` EDT-195d: gamepad overlay smaller by default
+  - Do: EDT-195.md 195d per the human (2026-12-17): keep the overlay on by default; reduce its default size (size stays configurable).
+  - Done when: the new default size is tested and visible in a capture.
+- [x] **EDT-229** `P2` Project Settings opens on Game; Metadata editable; 'Physics rate'
+  - Do: (UX audit project-settings U6, U8) default category Game; Name, Version, Description editable through Commands (or a hint to where they are set); 'Physics FPS' renamed 'Physics rate' (EN, FR).
+  - Done when: opening the window shows Game; editing the name is undoable; the Physics row reads 'Physics rate'.
+  - Deps: TLG-142
+- [x] **EDT-221** `P3` EDT-195l: text and toolbar polish at the default layout (en, fr)
+  - Do: EDT-195.md 195l: wrap inspector info lines, labels beside toolbar icons when wide, clipped-text audit.
+  - Done when: captures in en and fr show no clipped text at the default layout.
+  - Deps: EDT-209
+- [x] **EDT-222** `P3` EDT-195n: terrain recipe and stamp help (tooltips, ? card)
+  - Do: EDT-195.md 195n; reuse the kit reference from SMP-22 (components reference) as the source of truth.
+  - Done when: every recipe step type and stamp field has a tooltip key in en and fr (test).
+  - Deps: EDT-209
+- [x] **EDT-226** `P3` Editor.kt:171 reads game strings from File(EngineRoot.dir, GAME_STRINGS)
+  - Do: (CLI-31) switch Editor.kt:171 to File(EngineRoot.dir, GAME_STRINGS) so captures resolve string keys wherever the editor starts from.
+  - Done when: a test or capture shows translated text when the editor starts outside the repo root.
+- [x] **EDT-233** `P3` Inspector: Sun shadow bounds greyed under Auto-Calculate; shadow internals under Advanced
+  - Do: (UX audit, agents/ux-reviewer until merged) inspector.md candidate 3 (ShadowPass ignores ortho bounds when Auto-Calculate is on).
+  - Done when: a shot shows the bounds disabled with Auto-Calculate on and an Advanced fold.
+- [x] **EDT-234** `P3` Inspector value polish: asset names not paths, one colour format, number-field error, Remove Override only with a material
+  - Do: (UX audit, agents/ux-reviewer until merged) inspector.md candidate 4.
+  - Done when: shots show the model asset name, one colour field format; typing letters in a number field shows a message; tests.
+- [x] **EDT-236** `P3` Hierarchy row menu and delete polish (state labels, Flatten only with a footprint, singular title, columns when maximized)
+  - Do: (UX audit, agents/ux-reviewer until merged) hierarchy.md candidate 2.
+  - Done when: shots of the row menu on a light (no Flatten) and of the maximized hierarchy.
+- [x] **EDT-238** `P3` Window corner buttons the same when maximized; distinct restore glyph
+  - Do: (UX audit, agents/ux-reviewer until merged) asset-browser.md candidate 2 and hierarchy.md U7: every window.
+  - Done when: shots of a docked and a maximized window show the same buttons and a restore glyph.
+- [x] **EDT-240** `P3` Menu entry-to-command table for editor.menu
+  - Do: (CLI-20 split) expose the Create/Hierarchy menu entries as ids mapped to the commands they already run, as one table the CLI reads (no second list in the CLI).
+  - Done when: a test lists every Create/Hierarchy entry id with its command; the menus build from the same table.
+  - Deps: CLI-20
+- [x] **EDT-244** `P3` Viewport toolbar tooltips and keys (W/E/R defaults, shortcut in every tooltip, Snap steps, Reset icon, Paused tint)
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) scene-view.md candidate 4 (S4-S6, S9, S10). Default keys: W translate, E rotate, R scale, Q select (Unity convention; lead decision, human may override).
+  - Done when: shots of the Snap, Pause and Reset tooltips and of the Paused frame; EN and FR.
+- [x] **EDT-245** `P3` Visible way out of viewport full screen (Exit full screen (F12) button, Esc)
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) scene-view.md candidate 5 (S7); report the button to UiProbe.
+  - Done when: a script enters and leaves full screen by clicking; a shot shows the label.
+- [x] **EDT-246** `P3` Tooltips wrap at about 45 em
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) scene-view.md candidate 6 and placement.md P7: wrap in the shared tooltip helper.
+  - Done when: shots of the Game UI and Make Array tooltips show at most ~45 em per line.
+- [x] **EDT-249** `P3` Console: Play started/stopped markers, time per row, wrapped rows, user wording
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) console.md candidate 3 (C3, C4).
+  - Done when: a shot after Play and Stop shows both markers and no row cut at the right edge; EN and FR.
+- [x] **EDT-251** `P3` Placement docks below Properties, not over it
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) placement.md candidate 2 (P4): first open and default layout.
+  - Done when: a shot with Placement open shows the selected object's Transform too.
+- [x] **EDT-252** `P3` Placement: array preview outlines before Make Array
+  - Do: (UX audit batch 2, agents/ux-reviewer until merged) placement.md candidate 3 (P5).
+  - Done when: a shot shows outlines before the click and none after a cancel.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4450,6 +4546,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-73** `P2` Showcase Destruction scenario is flaky in CI (crate positions outside bounds on unchanged code)
   - Do: Scenarios/areas/destruction.scenario.json failed on master 63a77c16e (a backlog-only commit after a green run) and on integration/60b-54 with the crates at x=23.507 vs max 23.3. Find the nondeterminism (physics step timing, crate settle time) and make the scenario deterministic or its bounds honest.
   - Done when: the scenario passes 20 runs in a row in CI-like conditions.
+- [x] **QA-74** `P1` Showcase Destruction scenario still flaky on master after QA-73 (about half of runs fail)
+  - Do: master CI scenarios fails the Destruction scenario in ~3 of the last 6 runs (crates outside min/max on x) even after the RuntimeBreaker fixed-step change (399f8dd1a). Find the remaining nondeterminism (scenario step timing vs wall clock, async job, physics solver ordering) and fix it at the source; do not widen the bounds unless the scenario's intent allows it.
+  - Done when: the Destruction scenario passes 20 consecutive CI-like runs (loop it in the scenario runner on a loaded machine).
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -4879,6 +4978,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-50** `P3` Subcommand --help prints that command's usage (skate online sync-boards --help)
   - Do: (TLG-150) skate online sync-boards --help and other subcommands' --help report Unknown option '--help' and exit 2; print the subcommand usage and exit 0.
   - Done when: a tools:cli test runs --help on every subcommand and gets usage with exit 0.
+- [x] **CLI-35** `P2` Test-scene flag in project.addScene / scene.saveAs, export honours it
+  - Do: rule 15 parity for EDT-195i through the same project code; export excludes flagged scenes by default (AST review if the pack does it).
+  - Done when: op tests cover the flag and an export without --excludedScenes skips test scenes.
+  - Deps: EDT-218
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
