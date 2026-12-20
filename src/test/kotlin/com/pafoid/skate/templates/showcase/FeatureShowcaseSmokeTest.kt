@@ -58,6 +58,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
+import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
@@ -89,6 +90,7 @@ import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.getAllChildren
@@ -112,6 +114,8 @@ import com.pafoid.skate.engine.render.post.PostProcessResolver
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.ui.MapTransform
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.QuestJournalWidget
+import com.pafoid.skate.engine.ui.QuestTrackerWidget
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -498,6 +502,54 @@ open class FeatureShowcaseSmokeTest {
         val script = obj(FeatureShowcase.ACHIEVEMENTS_STATION).getComponent<ScriptComponent>()!!
         assertEquals(FeatureShowcase.ACHIEVEMENTS_SCRIPT, File(script.path).name, script.path)
         assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.ACHIEVEMENTS_STAR_ACTION })
+    }
+
+    /** The station declares stats, pads, the hidden readout and the script; the actions run in `areas/stats`. */
+    @Test
+    @Order(4)
+    fun Showcase_Stats_StationHasStatsPadsAndAReadout() {
+        val stats = obj(FeatureShowcase.STATS_STATION).getComponent<StatsComponent>()!!
+        assertEquals(FeatureShowcase.STATS_LINES, stats.stats)
+        assertEquals(2f, stats.set.value(FeatureShowcase.STATS_DAMAGE))
+        listOf(FeatureShowcase.STATS_SPEED_PAD, FeatureShowcase.STATS_STRENGTH_PAD, FeatureShowcase.STATS_CLEAR_PAD,
+            FeatureShowcase.STATS_SIGN).forEach { obj(it) }
+        val canvas = obj(FeatureShowcase.STATS_CANVAS)
+        FeatureShowcase.STATS_ROWS.forEach { row ->
+            assertNotNull(canvas.getAllChildren().single { it.name == row }.getComponent<UITextComponent>(), row)
+        }
+        assertTrue(!canvas.getComponent<UICanvasComponent>()!!.visible, "the readout opened by itself")
+        val script = obj(FeatureShowcase.STATS_STATION).getComponent<ScriptComponent>()!!
+        assertEquals(FeatureShowcase.STATS_SCRIPT, File(script.path).name, script.path)
+        assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.STATS_SPEED_ACTION })
+    }
+
+    /** The station, orbs, pads, hidden journal and tracker and the script exist; the actions run in `areas/quests`. */
+    @Test
+    @Order(4)
+    fun Showcase_Quests_StationHasOrbsPadsJournalAndTracker() {
+        obj(FeatureShowcase.QUESTS_STATION)
+        (FeatureShowcase.QUESTS_ORB_NAMES + listOf(FeatureShowcase.QUESTS_DELIVERY_PAD,
+            FeatureShowcase.QUESTS_FINALE_PAD, FeatureShowcase.QUESTS_SIGN)).forEach { obj(it) }
+        val canvas = obj(FeatureShowcase.QUESTS_CANVAS)
+        val journal = canvas.getAllChildren().single { it.tag == QuestJournalWidget.NAME }
+        assertNotNull(journal.getComponent<UIListComponent>())
+        assertTrue(!canvas.getComponent<UICanvasComponent>()!!.visible, "the journal opened by itself")
+        val tracker = obj(FeatureShowcase.QUESTS_TRACKER_CANVAS)
+        assertEquals(QuestTrackerWidget.NAME, tracker.tag)
+        assertTrue(!tracker.getComponent<UICanvasComponent>()!!.visible, "the tracker opened by itself")
+        val script = obj(FeatureShowcase.QUESTS_STATION).getComponent<ScriptComponent>()!!
+        assertEquals(FeatureShowcase.QUESTS_SCRIPT, File(script.path).name, script.path)
+        assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.QUESTS_START_ACTION })
+    }
+
+    @Test
+    fun Showcase_Quests_DefinitionsAreValidAndFinaleFollowsTheOrbHunt() {
+        val set = FeatureShowcase.questSet()
+        assertEquals(emptyList<String>(), set.validate())
+        assertEquals(set, QuestSet.decode(set.encode()))
+        val finale = set.quests.single { it.id == FeatureShowcase.QUESTS_FINALE }
+        assertEquals(listOf(FeatureShowcase.QUESTS_ORBS), finale.requires)
+        assertTrue(finale.autoStart)
     }
 
     @Test
@@ -1040,7 +1092,11 @@ open class FeatureShowcaseSmokeTest {
             assertEquals(com.pafoid.skate.engine.gameplay.interaction.Interaction.OPEN to FeatureShowcase.ITEMS_CHEST_REACH, open.actionId to open.radius, "the chest opens")
         }
         val list = scene.children.flatMap { generateSequence(listOf(it)) { l -> l.flatMap { c -> c.children }.takeIf { n -> n.isNotEmpty() } }.flatten().toList() }
-            .firstNotNullOf { it.getComponent<UIListComponent>() }
+            .first {
+                it.getComponent<UIListComponent>() != null && it.tag != QuestJournalWidget.NAME &&
+                    it.parent?.tag != QuestTrackerWidget.NAME
+            }
+            .getComponent<UIListComponent>()!!
         assertEquals(3, list.items.size)
     }
 

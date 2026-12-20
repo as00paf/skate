@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.SceneSource
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
+import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
@@ -90,6 +91,7 @@ class ProjectRuntime(
         // The project's own HUD and menu text; an exported game reads it from the pack with the engine tables.
         if (!packed) ProjectStrings.load(engine.gameStrings, project.getProjectDirectory())
         loadAchievements()
+        loadQuests()
         // Set directly so the actions work before any scene is loaded.
         engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
     }
@@ -104,6 +106,19 @@ class ProjectRuntime(
             engine.achievements.define(AchievementSet.decode(text))
         } catch (e: SerializationException) {
             engine.logger.log("Could not read ${AchievementSet.FILE_NAME}: ${e.message}", LogLevel.WARN)
+        }
+    }
+
+    private fun loadQuests() {
+        val text = assetPaths.readText(ProjectLayout.assetPath("Data/${QuestSet.FILE_NAME}"))
+        if (text == null) {
+            engine.quests.define(QuestSet())
+            return
+        }
+        try {
+            engine.quests.define(QuestSet.decode(text))
+        } catch (e: SerializationException) {
+            engine.logger.log("Could not read ${QuestSet.FILE_NAME}: ${e.message}", LogLevel.WARN)
         }
     }
 
