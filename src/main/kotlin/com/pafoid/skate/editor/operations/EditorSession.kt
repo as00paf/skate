@@ -240,6 +240,9 @@ class EditorSession(
         }
     }
 
+    /** The running editor's Play and menus; null (CLI and MCP sessions): operations use the headless equivalents. */
+    var uiHost: EditorUiHost? = null
+
     private var playEngine: HeadlessPlayEngine? = null
 
     /**

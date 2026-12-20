@@ -128,7 +128,7 @@ class GameViewWindow(
         PlayModeIndicator.drawFrame(
             PlayModeIndicator.mode(engine),
             viewportRenderer.imageScreenPosX, viewportRenderer.imageScreenPosY,
-            viewportRenderer.imageSizeX, viewportRenderer.imageSizeY,
+            viewportRenderer.imageSizeX, viewportRenderer.imageSizeY, stringManager,
         )
         if (sceneManager.currentScene == null) renderEmptyState(windowPos)
 

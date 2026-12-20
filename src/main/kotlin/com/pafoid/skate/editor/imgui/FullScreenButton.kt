@@ -15,6 +15,18 @@ object FullScreenButton {
     fun tooltipKey(on: Boolean): String =
         if (on) "tooltip.viewport_toolbar.full_screen_exit" else "tooltip.viewport_toolbar.full_screen_enter"
 
+    const val EXIT_LABEL_KEY = "lbl.viewport_toolbar.full_screen_exit"
+
+    /** The labelled way out shown over the full-screen view, which has no toolbar. */
+    fun renderExit(stringManager: StringManager, eventSystem: EventSystem) {
+        val label = ImGuiIds.stable(stringManager.getString(EXIT_LABEL_KEY), EXIT_LABEL_KEY)
+        ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
+        if (stringManager.tippedWith(ImGui.button(label), tooltipKey(true), EditorShortcuts.FULLSCREEN)) {
+            eventSystem.publish(ViewportAction.ToggleFullScreen)
+        }
+        ImGui.popStyleColor()
+    }
+
     /** Publishes the event F12 publishes, so full screen stays view state with no Undo entry. */
     fun render(stringManager: StringManager, eventSystem: EventSystem, on: Boolean, size: Float) {
         if (on) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)

@@ -55,6 +55,8 @@ class GizmoSystem(
     /** UI rect gizmo snap step in canvas units; 0 while snapping is off. */
     val uiSnap: Float get() = if (snapEnabled) settingsManager.editorSettings.gizmoSnap.ui else 0f
 
+    val snapSteps get() = settingsManager.editorSettings.gizmoSnap
+
     fun toggleSnap() {
         snapEnabled = !snapEnabled
     }
