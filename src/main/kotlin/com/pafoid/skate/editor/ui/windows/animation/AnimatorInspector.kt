@@ -39,9 +39,12 @@ class AnimatorInspector(
         ui.section(strings.getString("lbl.animator_window.controller_settings"))
         ui.textCommit("controller_name", ui.labeled("lbl.animator_window.controller_name"), asset.name)?.let { controller.setControllerName(it) }
         Tooltips.always(strings.getString("lbl.animator_window.controller_name.tooltip"))
-        if (ImGui.beginCombo(ui.labeled("lbl.animator_window.default_state"), asset.defaultState)) {
-            for (s in asset.states) if (ImGui.selectable("${s.name}###default:${s.name}", s.name == asset.defaultState)) controller.setDefault(s.name)
-            ImGui.endCombo()
+        val defaultKey = "lbl.animator_window.default_state"
+        MImGui.combo(defaultKey, ui.labeled(defaultKey), asset.defaultState) {
+            for (s in asset.states) {
+                val picked = MImGui.comboItem("${s.name}###default:${s.name}", s.name == asset.defaultState)
+                if (picked) controller.setDefault(s.name)
+            }
         }
         Tooltips.always(strings.getString("lbl.animator_window.default_state.tooltip"))
         problems()

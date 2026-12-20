@@ -51,18 +51,23 @@ class AnimatorStateInspector(
         val editPath = options.firstOrNull { it.name == state.motion }?.path
         val clipRow = if (editPath != null) ui.labeledWithButtons("lbl.animator_window.clip", listOf(ui.iconButtonWidth())) else null
         val clipCombo = if (clipRow != null) clipRow.second else ui.labeled("lbl.animator_window.clip")
-        if (ImGui.beginCombo(clipCombo, clipLabel)) {
-            if (ImGui.selectable("${strings.getString("lbl.animator_window.no_clip_rest")}###clip_none", state.motion.isEmpty())) controller.setClip(state.name, null)
+        MImGui.combo("lbl.animator_window.clip", clipCombo, clipLabel) {
+            val rest = "${strings.getString("lbl.animator_window.no_clip_rest")}###clip_none"
+            if (MImGui.comboItem(rest, state.motion.isEmpty())) controller.setClip(state.name, null)
             var group: ClipSource? = null
             for (o in options) {
                 if (o.source != group) { group = o.source; MImGui.textDisabled(strings.getString("lbl.animator_window.clip_source.${o.source.name.lowercase()}")) }
-                if (ImGui.selectable("${o.name}###clip:${o.source}:${o.name}", o.name == state.motion)) controller.setClip(state.name, o)
+                if (MImGui.comboItem("${o.name}###clip:${o.source}:${o.name}", o.name == state.motion)) {
+                    controller.setClip(state.name, o)
+                }
                 o.path?.let { Tooltips.always(it) }
             }
             for (key in asset.motions.keys) {
-                if (ImGui.selectable("${strings.getString("lbl.animator_window.blend_tree", key)}###clip_tree:$key", key == state.motion)) controller.setClip(state.name, ClipOption(key, ClipSource.CHARACTER))
+                val tree = "${strings.getString("lbl.animator_window.blend_tree", key)}###clip_tree:$key"
+                if (MImGui.comboItem(tree, key == state.motion)) {
+                    controller.setClip(state.name, ClipOption(key, ClipSource.CHARACTER))
+                }
             }
-            ImGui.endCombo()
         }
         Tooltips.always(strings.getString("lbl.animator_window.clip.tooltip"))
         if (clipRow != null && editPath != null) {
@@ -141,9 +146,11 @@ class AnimatorStateInspector(
         }
         val options = controller.ikWeights.options(state)
         if (options.size > 1) {
-            if (ImGui.beginCombo(ui.labeled("lbl.animator_window.ik_add_chain"), strings.getString("lbl.animator_window.ik_pick_chain"))) {
-                for (o in options) if (ImGui.selectable("$o###ik_add:$o", false)) controller.ikWeights.add(state.name, o)
-                ImGui.endCombo()
+            val addKey = "lbl.animator_window.ik_add_chain"
+            MImGui.combo(addKey, ui.labeled(addKey), strings.getString("lbl.animator_window.ik_pick_chain")) {
+                for (o in options) {
+                    if (MImGui.comboItem("$o###ik_add:$o", false)) controller.ikWeights.add(state.name, o)
+                }
             }
             Tooltips.always(strings.getString("btn.animator_window.add_ik_weight.tooltip"))
         } else if (strings.tipped(ui.iconLabelButton("${Icons.PLUS} ${strings.getString("btn.animator_window.add_ik_weight")}"), "btn.animator_window.add_ik_weight")) {
@@ -231,11 +238,10 @@ class AnimatorStateInspector(
     }
 
     private fun parameterCombo(key: String, current: String, pick: (String) -> Unit) {
-        if (ImGui.beginCombo(ui.labeled(key), current)) {
+        MImGui.combo(key, ui.labeled(key), current) {
             val floats = controller.blendTrees.floatParameters()
             if (floats.isEmpty()) MImGui.textDisabled(strings.getString("lbl.animator_window.blend_no_floats"))
-            for (p in floats) if (ImGui.selectable("$p###blend_param:$p", p == current)) pick(p)
-            ImGui.endCombo()
+            for (p in floats) if (MImGui.comboItem("$p###blend_param:$p", p == current)) pick(p)
         }
         Tooltips.always(strings.getString("$key.tooltip"))
     }
