@@ -11,9 +11,12 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
+import com.pafoid.skate.engine.gameplay.stats.StatChanged
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.scripting.api.ScriptAchievementEvents
 import com.pafoid.skate.engine.scripting.api.ScriptSaveEvents
+import com.pafoid.skate.engine.scripting.api.ScriptStatChange
+import com.pafoid.skate.engine.scripting.api.ScriptStatEvents
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LazyScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
@@ -203,6 +206,12 @@ class ScriptingSystem(
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
         eventSystem?.subscribe<AchievementUnlocked> {
             if (scene.isRunning) runtime.postScriptEvent(ScriptAchievementEvents.UNLOCKED, it.definition.id)
+        }
+        eventSystem?.subscribe<StatChanged> {
+            val owner = it.owner as? GameObject
+            if (scene.isRunning && owner != null) {
+                runtime.postScriptEvent(ScriptStatEvents.CHANGED, ScriptStatChange(owner.uId, it.stat, it.old, it.new))
+            }
         }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }

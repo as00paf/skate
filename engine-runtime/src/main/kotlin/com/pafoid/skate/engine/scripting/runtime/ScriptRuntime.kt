@@ -495,6 +495,7 @@ class ScriptRuntime(
             leaderboards = leaderboards,
             achievements = services.achievements?.let { GameScriptAchievements(it, events::on) }
                 ?: NoScriptAchievements,
+            stats = GameScriptStats(component.gameObject!!, events::on, log::warn),
             net = GameScriptNet(
                 services.net, input, services.facadeEnv, { block -> callback(owner, built, block) }, log::warn,
             ),
