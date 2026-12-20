@@ -14,7 +14,7 @@ object ToolWindowShortcuts {
         "window.asset_browser", "window.asset_store", "window.video_to_animation", "window.animation_editor",
         "window.animator", "window.script_editor",
         "window.console", "window.profiler", "window.command_history", "window.render_graph", "window.shell",
-        "window.version_control", "window.scenario_tests", "window.help",
+        "window.version_control", "window.scenario_tests", "window.achievements", "window.help",
     )
 
     private val DEFAULT_KEYS: Map<String, Int> = mapOf(
