@@ -33,6 +33,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptNetGame
 import com.pafoid.skate.engine.scripting.api.ScriptNetPlayer
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptQuests
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
@@ -101,7 +102,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
     ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class, ScriptNetGame::class,
-    ScriptAchievements::class, ScriptStats::class, ScriptStatModifier::class,
+    ScriptAchievements::class, ScriptQuests::class, ScriptStats::class, ScriptStatModifier::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -362,6 +363,17 @@ internal object Docs {
         "ScriptAchievements.onUnlocked" to
             "Calls the handler with the id of each achievement unlocked, before a script update; " +
             "removed with the script.",
+        "ScriptContext.quests" to
+            "The game's quests: start, report, complete, fail, state, progress, onCompleted.",
+        "ScriptQuests.start" to "Starts the quest when it is available.",
+        "ScriptQuests.report" to
+            "Adds to the progress of an objective of the quest; reaching its goal completes the objective.",
+        "ScriptQuests.complete" to "Completes an objective of the quest at once.",
+        "ScriptQuests.fail" to "Fails the quest.",
+        "ScriptQuests.state" to "The state of the quest: locked, available, active, completed or failed.",
+        "ScriptQuests.progress" to "The progress of an objective of the quest, from 0 to its goal.",
+        "ScriptQuests.onCompleted" to
+            "Calls the handler with the id of each quest completed, before a script update; removed with the script.",
         "ScriptContext.stats" to
             "The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged.",
         "ScriptStats.get" to "The final value of a stat: base, modifiers and limits applied; 0 for an unknown stat.",

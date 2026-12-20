@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ecs.random.RandomStream
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.achievements.AchievementService
+import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputContextStack
@@ -38,6 +39,7 @@ import com.pafoid.skate.engine.scripting.api.NoScriptGame
 import com.pafoid.skate.engine.scripting.api.NoScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
 import com.pafoid.skate.engine.scripting.api.NoScriptNet
+import com.pafoid.skate.engine.scripting.api.NoScriptQuests
 import com.pafoid.skate.engine.scripting.api.NoScriptSaves
 import com.pafoid.skate.engine.scripting.api.NoScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptAchievements
@@ -60,6 +62,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptNavigation
 import com.pafoid.skate.engine.scripting.api.ScriptNet
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptQuests
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
@@ -114,6 +117,8 @@ class ScriptServices(
     val net: () -> NetSession? = { null },
     /** `ctx.achievements`; the engine's service, null without one (tools, tests). */
     val achievements: AchievementService? = null,
+    /** `ctx.quests`; the engine's service, null without one (tools, tests). */
+    val quests: QuestService? = null,
 ) {
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
 }
@@ -604,6 +609,7 @@ class ScriptContextImpl(
     override val net: ScriptNet = NoScriptNet,
     override val achievements: ScriptAchievements = NoScriptAchievements,
     override val stats: ScriptStats = NoScriptStats,
+    override val quests: ScriptQuests = NoScriptQuests,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {
