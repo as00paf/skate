@@ -88,6 +88,8 @@ import com.pafoid.skate.engine.events.DestructibleDamaged
 import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
+import com.pafoid.skate.engine.gameplay.currency.CurrencySet
+import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
@@ -112,10 +114,12 @@ import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.post.PostProcessResolver
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.ui.CurrencyWidget
 import com.pafoid.skate.engine.ui.MapTransform
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.QuestJournalWidget
 import com.pafoid.skate.engine.ui.QuestTrackerWidget
+import com.pafoid.skate.engine.ui.ShopWidget
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -540,6 +544,35 @@ open class FeatureShowcaseSmokeTest {
         val script = obj(FeatureShowcase.QUESTS_STATION).getComponent<ScriptComponent>()!!
         assertEquals(FeatureShowcase.QUESTS_SCRIPT, File(script.path).name, script.path)
         assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.QUESTS_START_ACTION })
+    }
+
+    @Test
+    @Order(4)
+    fun Showcase_Currency_StationHasCoinsMerchantShopAndHud() {
+        val station = obj(FeatureShowcase.CURRENCY_STATION)
+        assertNotNull(station.getComponent<InventoryComponent>())
+        assertEquals(FeatureShowcase.CURRENCY_SCRIPT, File(station.getComponent<ScriptComponent>()!!.path).name)
+        (FeatureShowcase.CURRENCY_COIN_NAMES + listOf(FeatureShowcase.CURRENCY_MERCHANT, FeatureShowcase.CURRENCY_SIGN))
+            .forEach { obj(it) }
+        val canvas = obj(FeatureShowcase.CURRENCY_CANVAS)
+        assertTrue(canvas.getAllChildren().any { it.tag == ShopWidget.NAME })
+        assertTrue(!canvas.getComponent<UICanvasComponent>()!!.visible, "the shop opened by itself")
+        val hud = obj(FeatureShowcase.CURRENCY_HUD_CANVAS)
+        assertEquals(CurrencyWidget.NAME, hud.tag)
+        assertTrue(!hud.getComponent<UICanvasComponent>()!!.visible, "the balance opened by itself")
+        assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.CURRENCY_BUY_ACTION })
+    }
+
+    @Test
+    fun Showcase_Currency_DefinitionsAreValidAndTheHatIsAffordableFromTheCoins() {
+        val currencies = FeatureShowcase.currencySet()
+        val shops = FeatureShowcase.shopSet()
+        assertEquals(emptyList<String>(), currencies.validate())
+        assertEquals(emptyList<String>(), shops.validate())
+        assertEquals(currencies, CurrencySet.decode(currencies.encode()))
+        assertEquals(shops, ShopSet.decode(shops.encode()))
+        val price = shops.shops.single().entries.single().price.getValue(FeatureShowcase.CURRENCY_COINS)
+        assertTrue(price <= FeatureShowcase.CURRENCY_COIN_NAMES.size * FeatureShowcase.CURRENCY_COIN_VALUE)
     }
 
     @Test
@@ -1094,7 +1127,8 @@ open class FeatureShowcaseSmokeTest {
         val list = scene.children.flatMap { generateSequence(listOf(it)) { l -> l.flatMap { c -> c.children }.takeIf { n -> n.isNotEmpty() } }.flatten().toList() }
             .first {
                 it.getComponent<UIListComponent>() != null && it.tag != QuestJournalWidget.NAME &&
-                    it.parent?.tag != QuestTrackerWidget.NAME
+                    it.tag != ShopWidget.NAME && it.parent?.tag != QuestTrackerWidget.NAME &&
+                    it.parent?.tag != CurrencyWidget.NAME
             }
             .getComponent<UIListComponent>()!!
         assertEquals(3, list.items.size)

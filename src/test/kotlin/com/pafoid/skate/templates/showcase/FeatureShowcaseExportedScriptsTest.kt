@@ -61,7 +61,7 @@ class FeatureShowcaseExportedScriptsTest {
 
             val paths = AssetPaths().apply { pack = openPack(bin) }
             val index = PrecompiledScripts.decodeIndex(paths.readBytes(PrecompiledScripts.INDEX_PATH)!!)
-            assertEquals(11, index.size, "the showcase's ten .kts scripts and the instructions' one: $index")
+            assertEquals(12, index.size, "the showcase's eleven .kts scripts and the instructions' one: $index")
 
             val serializer = Serializer(paths)
             val packedProject = serializer.decodeFile<Project>(FileKind.PROJECT, paths.readText(File(project.projectPath).name)!!)
@@ -73,7 +73,7 @@ class FeatureShowcaseExportedScriptsTest {
                     FeatureShowcase.PICKER_SCRIPT, FeatureShowcase.HUD_SCRIPT, FeatureShowcase.CONTACTS_SCRIPT,
                     FeatureShowcase.COOP_SCRIPT, FeatureShowcase.RATIOS_SCRIPT, FeatureShowcase.ONLINE_SCRIPT,
                     FeatureShowcase.ACHIEVEMENTS_SCRIPT, FeatureShowcase.STATS_SCRIPT, FeatureShowcase.QUESTS_SCRIPT,
-                    Instructions.SCRIPT_FILE,
+                    FeatureShowcase.CURRENCY_SCRIPT, Instructions.SCRIPT_FILE,
                 ),
                 components.map { File(it.path).name }.toSet(),
             )
@@ -90,7 +90,7 @@ class FeatureShowcaseExportedScriptsTest {
             repeat(3) { runtime.update(components, 1f / 60f) }
 
             assertEquals(emptyList(), errors)
-            assertEquals(11, kotlin.precompiledLoads)
+            assertEquals(12, kotlin.precompiledLoads)
             assertTrue(!runtime.isCompiling)
         } finally {
             dir.deleteRecursively()
