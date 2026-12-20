@@ -417,6 +417,51 @@ Enables or disables a component
 | `--component` | component | yes | Component type (BoxCollider3D) or the component's name |
 | `--enabled` | bool | yes | true or false |
 
+### currency
+
+#### `currency.add` (edit)
+
+Adds to the player's balance, up to the currency's max; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--currency` | string | yes | Currency id, as currency.list shows it |
+| `--amount` | string | yes | Whole amount, in minor units |
+
+#### `currency.define` (edit)
+
+Replaces the game's currency definitions with a whole set ({"currencies": [...]}, as the .currencies file holds it) and writes the file; refused when invalid; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole currency set |
+
+#### `currency.list` (query)
+
+The game's currencies with the player's balance of each
+
+#### `currency.reset` (edit)
+
+Puts every balance back to its initial value; one undo step
+
+#### `currency.set` (edit)
+
+Sets the player's balance, clamped to the currency's bounds; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--currency` | string | yes | Currency id, as currency.list shows it |
+| `--amount` | string | yes | Whole amount, in minor units |
+
+#### `currency.spend` (edit)
+
+Takes from the player's balance; refused when it would go under the currency's min; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--currency` | string | yes | Currency id, as currency.list shows it |
+| `--amount` | string | yes | Whole amount, in minor units |
+
 ### editor
 
 #### `editor.inspector.set` (edit)
@@ -1304,6 +1349,53 @@ Updates the project's AI files (AGENTS.md, skills, agents, MCP config) to this e
 
 Checks the project file, its scenes and assets folders; missing asset references are warnings
 
+### quests
+
+#### `quests.complete` (edit)
+
+Completes an objective of an active quest; the quest completes with its last required objective; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--quest` | string | yes | Quest id, as quests.list shows it |
+| `--objective` | string | yes | Objective id of the quest |
+
+#### `quests.define` (edit)
+
+Replaces the game's quest definitions with a whole quest set ({"quests": [...]}, as the .quests file holds it) and writes the file; refused when invalid; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole quest set |
+
+#### `quests.fail` (edit)
+
+Fails an active quest; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--quest` | string | yes | Quest id, as quests.list shows it |
+
+#### `quests.list` (query)
+
+The game's quests with their state (LOCKED|AVAILABLE|ACTIVE|COMPLETED|FAILED) and objective progress
+
+#### `quests.reset` (edit)
+
+Clears the state and progress of a quest, or of every quest when no id is given; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--quest` | string | no | Quest id; omit to reset all |
+
+#### `quests.start` (edit)
+
+Starts an available quest; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--quest` | string | yes | Quest id, as quests.list shows it |
+
 ### render
 
 #### `render.raiseFarPlane` (edit)
@@ -1529,6 +1621,20 @@ The script file a Script component runs
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Entity path, Parent/Child |
 | `--path` | path | yes | Script asset path; empty clears it |
+
+### shop
+
+#### `shop.define` (edit)
+
+Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole shop set |
+
+#### `shop.list` (query)
+
+The game's shops with their entries: item, price, stock left and sell-back share
 
 ### stats
 
