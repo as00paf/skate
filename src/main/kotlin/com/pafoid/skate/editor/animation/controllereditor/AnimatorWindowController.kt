@@ -16,8 +16,10 @@ import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
+import com.pafoid.skate.engine.getComponent
 import java.io.File
 
 const val READ_ONLY_MESSAGE = "This controller is an engine default: make a project copy to edit it"
@@ -103,6 +105,26 @@ class AnimatorWindowController(
     fun openFor(animator: Animator): Boolean {
         preview = animator
         return animator.controllerPath?.let { open(it) } ?: false
+    }
+
+    private var followed: GameObject? = null
+
+    /** The Animator of the followed selection when it has no controller, for the window's empty state. */
+    var animatorWithoutController: Animator? = null; private set
+
+    /** Shows the newly selected object's controller; a selection without an Animator leaves the window as it is. */
+    fun follow(selected: GameObject?) {
+        if (selected === followed) return
+        followed = selected
+        animatorWithoutController = null
+        val animator = selected?.getComponent<Animator>() ?: return
+        if (animator.controllerPath == null) {
+            preview = animator
+            close()
+            animatorWithoutController = animator
+        } else {
+            openFor(animator)
+        }
     }
 
     fun close() { document = null; shownLayer = null; clearSelection(); transitions.cancelConnect() }
