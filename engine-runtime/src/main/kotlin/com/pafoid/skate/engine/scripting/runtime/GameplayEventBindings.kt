@@ -128,7 +128,10 @@ object GameplayEventBindings {
         bind(DiedEvent::class) { e, env -> mapOf("target" to env.entity(e.target), "killer" to env.entityOrNull(e.killer)) },
         // Weapons
         bind(WeaponFired::class) { e, env ->
-            mapOf("holder" to env.entity(e.holder), "weaponId" to e.weaponId, "origin" to copy(e.origin), "direction" to copy(e.direction))
+            mapOf(
+                "holder" to env.entity(e.holder), "weaponId" to e.weaponId,
+                "origin" to copy(e.origin), "direction" to copy(e.direction),
+            )
         },
         bind(WeaponDryFire::class) { e, env -> mapOf("holder" to env.entity(e.holder), "weaponId" to e.weaponId) },
         bind(WeaponReloadStarted::class) { e, env ->
@@ -137,9 +140,14 @@ object GameplayEventBindings {
         bind(WeaponReloadFinished::class) { e, env ->
             mapOf("holder" to env.entity(e.holder), "weaponId" to e.weaponId, "magazine" to e.magazine)
         },
-        bind(WeaponSwitched::class) { e, env -> mapOf("holder" to env.entity(e.holder), "weaponId" to e.weaponId, "slot" to e.slot) },
+        bind(WeaponSwitched::class) { e, env ->
+            mapOf("holder" to env.entity(e.holder), "weaponId" to e.weaponId, "slot" to e.slot)
+        },
         bind(AmmoChanged::class) { e, env ->
-            mapOf("holder" to env.entity(e.holder), "weaponId" to e.weaponId, "magazine" to e.magazine, "reserve" to e.reserve)
+            mapOf(
+                "holder" to env.entity(e.holder), "weaponId" to e.weaponId,
+                "magazine" to e.magazine, "reserve" to e.reserve,
+            )
         },
         bind(WeaponHit::class) { e, env ->
             mapOf(
@@ -148,7 +156,10 @@ object GameplayEventBindings {
             )
         },
         bind(WeaponPickedUp::class) { e, env ->
-            mapOf("holder" to env.entity(e.holder), "weaponId" to e.weaponId, "ammoItem" to e.ammoItem, "ammo" to e.ammo)
+            mapOf(
+                "holder" to env.entity(e.holder), "weaponId" to e.weaponId,
+                "ammoItem" to e.ammoItem, "ammo" to e.ammo,
+            )
         },
         // Interaction
         bind(PauseRequested::class) { e, _ -> mapOf("source" to e.source.name.lowercase()) },
