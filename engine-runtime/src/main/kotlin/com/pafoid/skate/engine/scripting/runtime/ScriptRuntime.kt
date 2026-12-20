@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.scripting.api.NoScriptAchievements
 import com.pafoid.skate.engine.scripting.api.NoScriptCurrency
 import com.pafoid.skate.engine.scripting.api.NoScriptQuests
 import com.pafoid.skate.engine.scripting.api.NoScriptShop
+import com.pafoid.skate.engine.scripting.api.NoScriptWeapons
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvents
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -503,6 +504,9 @@ class ScriptRuntime(
             shop = services.shops?.let { shops ->
                 services.items?.let { GameScriptShop(shops, it, component.gameObject!!, events::on, log::warn) }
             } ?: NoScriptShop,
+            weapons = services.weapons?.let {
+                GameScriptWeapons(component.gameObject!!, it, services.items, services.publish, events::on, log::warn)
+            } ?: NoScriptWeapons,
             stats = GameScriptStats(component.gameObject!!, events::on, log::warn),
             net = GameScriptNet(
                 services.net, input, services.facadeEnv, { block -> callback(owner, built, block) }, log::warn,

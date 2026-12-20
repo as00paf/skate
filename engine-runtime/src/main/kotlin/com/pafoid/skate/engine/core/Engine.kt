@@ -420,6 +420,8 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         currency = currency,
         shops = shops,
         items = items,
+        weapons = weapons,
+        publish = eventSystem::publish,
         spawner = scriptSpawner,
         // The run's session, started with the platform services (PlatformRuntime with newNetSession), or this
         // engine's own (netSession).
