@@ -151,6 +151,12 @@ import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.gameplay.currency.CurrencyDefinition
+import com.pafoid.skate.engine.gameplay.currency.CurrencyService
+import com.pafoid.skate.engine.gameplay.currency.CurrencySet
+import com.pafoid.skate.engine.gameplay.currency.ShopDefinition
+import com.pafoid.skate.engine.gameplay.currency.ShopEntry
+import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.gameplay.quests.ObjectiveDefinition
@@ -184,9 +190,11 @@ import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import com.pafoid.skate.engine.ui.CurrencyWidget
 import com.pafoid.skate.engine.ui.MapBounds
 import com.pafoid.skate.engine.ui.QuestJournalWidget
 import com.pafoid.skate.engine.ui.QuestTrackerWidget
+import com.pafoid.skate.engine.ui.ShopWidget
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -259,6 +267,8 @@ object FeatureShowcase {
     private const val STATS_Z = -19.5f
     private const val QUESTS_X = -14.5f
     private const val QUESTS_Z = -19.5f
+    private const val CURRENCY_X = 0f
+    private const val CURRENCY_Z = -19.5f
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -310,6 +320,11 @@ object FeatureShowcase {
         Area(
             "quests", "Quests", Vector3f(QUESTS_X, 0f, QUESTS_Z), Vector3f(3f, 0f, 2f),
             Vector4f(0.3f, 0.4f, 0.28f, 1f),
+        ),
+        // In the same strip, between Co-op and Online.
+        Area(
+            "currency", "Currency", Vector3f(CURRENCY_X, 0f, CURRENCY_Z), Vector3f(3f, 0f, 2f),
+            Vector4f(0.42f, 0.36f, 0.2f, 1f),
         ),
     )
 
@@ -1139,6 +1154,9 @@ object FeatureShowcase {
         "finale.title", "finale.description", "finale.celebrate",
     )
 
+    const val CURRENCIES_FILE = "game.${CurrencySet.EXTENSION}"
+    const val SHOPS_FILE = "game.${ShopSet.EXTENSION}"
+
     fun questSet() = QuestSet(
         listOf(
             QuestDefinition(
@@ -1156,6 +1174,47 @@ object FeatureShowcase {
                 descriptionKey = "showcase.quests.finale.description",
                 objectives = listOf(ObjectiveDefinition(QUESTS_CELEBRATE, "showcase.quests.finale.celebrate")),
                 requires = listOf(QUESTS_ORBS), autoStart = true,
+            ),
+        ),
+    )
+
+    /**
+     * Currency: the project's `Assets/Data/game.currencies` ([currencySet]) declares [CURRENCY_COINS] and
+     * `game.shops` ([shopSet]) a [CURRENCY_SHOP] selling a hat. [CURRENCY_SCRIPT] on [CURRENCY_STATION], which holds the
+     * buyer's inventory: [CURRENCY_COIN_ACTION] picks up the next coin ([CURRENCY_COIN_VALUE] coins each),
+     * [CURRENCY_BUY_ACTION] buys the hat from the merchant ([CURRENCY_HAT_PRICE] coins, [CURRENCY_HAT_STOCK] in stock).
+     * The legend's Currency button opens [CURRENCY_CANVAS] (the engine's shop widget) and [CURRENCY_HUD_CANVAS]
+     * (the HUD balance).
+     */
+    const val CURRENCY_SCRIPT = "ShowcaseCurrency.kts"
+    const val CURRENCY_STATION = "[Currency] Station"
+    val CURRENCY_COIN_NAMES = (1..3).map { "[Currency] Coin $it" }
+    const val CURRENCY_MERCHANT = "[Currency] Merchant"
+    const val CURRENCY_SIGN = "[Currency] Sign: 7 coin, 8 buy a hat"
+    const val CURRENCY_COIN_ACTION = "showcase.currency.coin"
+    const val CURRENCY_BUY_ACTION = "showcase.currency.buy"
+    const val CURRENCY_COINS = "showcase.coins"
+    const val CURRENCY_SHOP = "showcase.shop"
+    const val CURRENCY_COIN_VALUE = 2L
+    const val CURRENCY_HAT_PRICE = 5L
+    const val CURRENCY_HAT_STOCK = 2
+    const val CURRENCY_CANVAS = "[Currency] Panel canvas"
+    const val CURRENCY_HUD_CANVAS = "[Currency] HUD canvas"
+    const val CURRENCY_CLOSE = "CurrencyClose"
+    const val CURRENCY_LAST = "CurrencyLast"
+    val CURRENCY_STRING_SUFFIXES = listOf("title", "close", "coins", "none", "bought", "broke")
+
+    fun currencySet() = CurrencySet(
+        listOf(CurrencyDefinition(id = CURRENCY_COINS, nameKey = "showcase.currency.coins")),
+    )
+
+    fun shopSet() = ShopSet(
+        listOf(
+            ShopDefinition(
+                id = CURRENCY_SHOP, nameKey = "showcase.currency.title",
+                entries = listOf(
+                    ShopEntry(SkateItems.HAT, mapOf(CURRENCY_COINS to CURRENCY_HAT_PRICE), stock = CURRENCY_HAT_STOCK),
+                ),
             ),
         ),
     )
@@ -1242,6 +1301,8 @@ object FeatureShowcase {
     private const val KEY_B = 66
     private const val KEY_Y = 89
     private const val KEY_T = 84
+    private const val KEY_7 = 55
+    private const val KEY_8 = 56
 
     fun inputActions(): ProjectActionSet = ProjectActionSet(
         actions = listOf(
@@ -1299,7 +1360,18 @@ object FeatureShowcase {
                 id = STATS_CLEAR_ACTION, name = "Stats: clear the buffs", category = "Showcase",
                 defaults = listOf(ActionBinding.Key(KEY_V)),
             ),
-        ) + questActions(),
+        ) + questActions() + currencyActions(),
+    )
+
+    private fun currencyActions() = listOf(
+        ProjectAction(
+            id = CURRENCY_COIN_ACTION, name = "Currency: pick up a coin", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_7)),
+        ),
+        ProjectAction(
+            id = CURRENCY_BUY_ACTION, name = "Currency: buy a hat", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_8)),
+        ),
     )
 
     private fun questActions() = listOf(
@@ -1322,7 +1394,7 @@ object FeatureShowcase {
         listOf(
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
             RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
-            QUESTS_SCRIPT,
+            QUESTS_SCRIPT, CURRENCY_SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1331,6 +1403,8 @@ object FeatureShowcase {
         val data = File(assetsDir, "Data").also { it.mkdirs() }
         File(data, AchievementSet.FILE_NAME).writeText(achievementSet().encode())
         File(data, QuestSet.FILE_NAME).writeText(questSet().encode())
+        File(data, CURRENCIES_FILE).writeText(currencySet().encode())
+        File(data, SHOPS_FILE).writeText(shopSet().encode())
     }
 
     /**
@@ -1412,13 +1486,14 @@ object FeatureShowcase {
         ).map { "showcase.achievements.$it" } +
         listOf("title", "close", "speed", "strength", "damage").map { "showcase.stats.$it" } +
         QUESTS_STRING_SUFFIXES.map { "showcase.quests.$it" } +
+        CURRENCY_STRING_SUFFIXES.map { "showcase.currency.$it" } +
         AREAS.map { "showcase.area.${it.key}" } +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
 
-    /** 28 rows (overview + 27 areas) stay above the minimap at 1080p: 210 + 28 x 21 = 798 <= 1080 - 20 - 240. */
+    /** 29 rows (overview + 28 areas) stay above the minimap at 1080p: 210 + 29 x 21 = 819 <= 1080 - 20 - 240. */
     const val LEGEND_ROW = 21f
     /** Fits a [LEGEND_ROW] - 6 high button. */
     const val LEGEND_FONT = 15f
@@ -1502,6 +1577,7 @@ object FeatureShowcase {
             achievementsArea(); achievementsUi()
             statsArea(); statsUi()
             questsArea(); questsUi()
+            currencyArea(); currencyUi()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -2412,6 +2488,55 @@ object FeatureShowcase {
             add(canvas)
             add(QuestTrackerWidget.create(journal).apply {
                 name = QUESTS_TRACKER_CANVAS
+                getComponent<UICanvasComponent>()!!.visible = false
+            })
+        }
+
+        /** Three coins to pick up and a merchant; the station's inventory receives what is bought. */
+        private fun currencyArea() {
+            val station = add(node(CURRENCY_STATION, at("currency", 0f, 0f, 0f)))
+                .addComponent(InventoryComponent(capacity = CURRENCY_HAT_STOCK + 2))
+            if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + CURRENCY_SCRIPT))
+            CURRENCY_COIN_NAMES.forEachIndexed { i, name ->
+                add(mesh(name, EngineDefaults.Models.CYLINDER, at("currency", -1.5f + i * 0.9f, 0.5f, 0.5f),
+                    Vector3f(0.22f, 0.04f, 0.22f),
+                    Material(baseColor = Vector4f(1f, 0.82f, 0.2f, 1f), metallicFactor = 0.8f)))
+            }
+            add(mesh(CURRENCY_MERCHANT, EngineDefaults.Models.CUBE, at("currency", 1.7f, 0.4f, 0.5f),
+                Vector3f(0.45f, 0.4f, 0.3f), Material(baseColor = Vector4f(0.5f, 0.5f, 0.55f, 1f))))
+            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
+            add(mesh("[Currency] Sign post", EngineDefaults.Models.CUBE, at("currency", 0f, 0.6f, -1.6f),
+                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
+            add(mesh(CURRENCY_SIGN, EngineDefaults.Models.CUBE, at("currency", 0f, 1.35f, -1.6f),
+                Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+        }
+
+        /**
+         * Hidden until the legend's Currency button: the engine's shop widget (refreshed by the currency UI system;
+         * a click on a row buys for the controlled character) and the HUD balance in its own canvas.
+         */
+        private fun currencyUi() {
+            val canvas = GameObject(CURRENCY_CANVAS)
+                .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
+                    screenMatch = UiScreenMatch.EXPAND
+                })
+            val shop = ShopWidget.create(CURRENCY_SHOP).apply {
+                getComponent<UIElementComponent>()!!.placed(0f, 0f, 20f, 70f, 660f, 80f)
+            }
+            canvas.addChild(uiNode("CurrencyPanel", 0.5f, 0f, 0f, 140f, 700f, 240f)
+                .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
+                    addChild(uiNode("CurrencyTitle", 0f, 0f, 20f, 12f, 400f, 42f)
+                        .addComponent(UITextComponent("showcase.currency.title", fontSize = 34f)))
+                    addChild(uiNode(CURRENCY_CLOSE, 0f, 0f, 560f, 12f, 120f, 56f)
+                        .addComponent(UIButtonComponent("showcase.currency.close", fontSize = 24f)))
+                    addChild(shop)
+                    addChild(uiNode(CURRENCY_LAST, 0f, 0f, 20f, 170f, 660f, 50f)
+                        .addComponent(UITextComponent("showcase.currency.none", color = Vector4f(1f, 0.85f, 0.35f, 1f),
+                            fontSize = 24f)))
+                })
+            add(canvas)
+            add(CurrencyWidget.create(CurrencyService()).apply {
+                name = CURRENCY_HUD_CANVAS
                 getComponent<UICanvasComponent>()!!.visible = false
             })
         }

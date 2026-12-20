@@ -1,0 +1,56 @@
+{
+  "name": "Showcase Currency: three coins picked up and a hat bought with the currency actions, no error",
+  "scene": "FeatureShowcase",
+  "frames": 70,
+  "input": [
+    {
+      "frame": 10,
+      "action": "showcase.currency.coin",
+      "tap": true
+    },
+    {
+      "frame": 20,
+      "action": "showcase.currency.coin",
+      "tap": true
+    },
+    {
+      "frame": 30,
+      "action": "showcase.currency.coin",
+      "tap": true
+    },
+    {
+      "frame": 40,
+      "action": "showcase.currency.buy",
+      "tap": true
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Currency] Area/[Currency] Coin 1": {
+        "at": [
+          -1.5,
+          -2,
+          -19.0
+        ],
+        "within": 0.02
+      },
+      "[Currency] Area/[Currency] Coin 2": {
+        "at": [
+          -0.6,
+          -2,
+          -19.0
+        ],
+        "within": 0.02
+      },
+      "[Currency] Area/[Currency] Coin 3": {
+        "at": [
+          0.3,
+          -2,
+          -19.0
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

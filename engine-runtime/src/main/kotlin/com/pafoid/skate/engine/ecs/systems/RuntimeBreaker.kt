@@ -35,9 +35,9 @@ import kotlin.math.abs
 
 /**
  * - **Waiting:** the prop stays visible and solid until its pieces are ready: the first fixed step after the job
- *   starts, awaiting a slower job briefly so a run does not depend on wall time. After
- *   [DestructionSettings.fallbackSteps] steps of a running job without a result it is removed instead; the job still
- *   finishes and its result is cached.
+ *   starts, awaiting a slower job (up to 10 s, far past a loaded CI runner) so a run does not depend on wall time.
+ *   After [DestructionSettings.fallbackSteps] steps of a running job without a result it is removed instead; the job
+ *   still finishes and its result is cached.
  * - **Seed and point:** a first break draws its seed from the random stream `destruction/<GUID>/0` (or takes the one
  *   passed to `breakNow`, a server's) and snaps the impact point, in the prop's frame, to 5 cm. The seed also carries
  *   the piece count (its low 6 bits), so the saved `fractureSeed` and `fracturePoint` give the same cut again.
@@ -387,7 +387,7 @@ internal class RuntimeBreaker(
     companion object {
         /** Pieces apply at this step of a started job whatever the worker speed: no dependence on wall time. */
         private const val RESULT_STEP = 1
-        private const val AWAIT_MILLIS = 250L
+        private const val AWAIT_MILLIS = 10_000L
 
         fun makeMarker(go: GameObject) {
             go.removeComponent(RigidBody3D::class)

@@ -23,6 +23,8 @@ import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.SceneSource
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
+import com.pafoid.skate.engine.gameplay.currency.CurrencySet
+import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetConfig
@@ -92,6 +94,7 @@ class ProjectRuntime(
         if (!packed) ProjectStrings.load(engine.gameStrings, project.getProjectDirectory())
         loadAchievements()
         loadQuests()
+        loadCurrencies()
         // Set directly so the actions work before any scene is loaded.
         engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
     }
@@ -106,6 +109,17 @@ class ProjectRuntime(
             engine.achievements.define(AchievementSet.decode(text))
         } catch (e: SerializationException) {
             engine.logger.log("Could not read ${AchievementSet.FILE_NAME}: ${e.message}", LogLevel.WARN)
+        }
+    }
+
+    private fun loadCurrencies() {
+        val currencies = assetPaths.readText(ProjectLayout.assetPath("Data/game.${CurrencySet.EXTENSION}"))
+        val shops = assetPaths.readText(ProjectLayout.assetPath("Data/game.${ShopSet.EXTENSION}"))
+        try {
+            engine.currency.define(currencies?.let(CurrencySet::decode) ?: CurrencySet())
+            engine.shops.define(shops?.let(ShopSet::decode) ?: ShopSet())
+        } catch (e: SerializationException) {
+            engine.logger.log("Could not read the currencies or shops: ${e.message}", LogLevel.WARN)
         }
     }
 
