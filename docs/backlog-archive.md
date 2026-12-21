@@ -477,6 +477,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: review on agents/scripting at e727cec21 (do not merge): ParticleRuntime.pendingBurst in ParticleSimulator.kt.
   - Done when: review in the status line; fixes reported to the lead.
   - Deps: SCR-44
+- [x] **REN-126** `P2` Water reflection
+  - Do: planar or screen-space reflections on water surfaces, with quality setting.
+  - Done when: water in the Showcase reflects sky and nearby objects.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -835,6 +838,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-95** `P2` Export writes .meta files beside non-asset files (docs/*.md, game.settings.json)
   - Do: (CB-3) project.export leaves .meta beside docs/*.md and game.settings.json in the project (Scenarios/ is fixed by AST-94): scan only asset folders/types.
   - Done when: a test exports a project with docs/ and game.settings.json and git status shows no new .meta.
+- [x] **AST-96** `P2` Asset store: filter by asset type and offer fonts
+  - Do: plan then implement: asset-type filters in the store window and font assets (browse, download, import, use in game UI).
+  - Done when: user can filter by type and import a font into a project.
+- [x] **AST-97** `P2` Dedup: shared JSON helpers (lenientJson, prettyJson, JsonAccess)
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice AST-1: add lenientJson, prettyJson and public JsonObject accessors (from ProviderJson) in engine/assets/serialization (EngineJson.kt, new JsonAccess.kt); migrate own users (GltfReferences, AiProfile, AttributionLedger, AssetsPacker, PackedGuids, PackedGameModule, PrefabStore, SchemaMigrations, MissingComponent).
+  - Done when: helpers exist with tests, own files migrated, green.
 
 ## ECS — `ECS` (`skate-ecs`)
 
