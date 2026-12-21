@@ -1,6 +1,6 @@
 id: SMP-37
 title: GPL-90g: FPS Arena weapons and Feature Showcase shooting range
-status: todo
+status: done
 priority: P2
 assignee: 
 deps: GPL-90

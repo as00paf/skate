@@ -1,6 +1,6 @@
 id: GUI-54
 title: GPL-90d: AmmoWidget and crosshair
-status: todo
+status: done
 priority: P2
 assignee: 
 deps: GPL-90

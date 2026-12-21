@@ -1,6 +1,6 @@
 id: SCR-60
 title: GPL-90e: ctx.weapons script API
-status: todo
+status: done
 priority: P2
 assignee: 
 deps: GPL-90
