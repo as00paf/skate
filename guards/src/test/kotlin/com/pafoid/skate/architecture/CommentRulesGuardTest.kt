@@ -15,7 +15,9 @@ import kotlin.io.path.readText
  * GameEngine.md rule 13, for the Kotlin sources and the root build scripts: no comment names a task or a design-note
  * section, no section banners, no commented-out code. The patterns and the line classification mirror
  * tools/herdr/comment_rules.py, which the pre-commit hook uses, so the hook and this guard agree on every line. No
- * allowlist.
+ * allowlist. A second guard ratchets every other comment (config/comment-baseline.txt): only KDoc in the engine
+ * modules is allowed, and the baseline lists today's offenders per file so the counts can only shrink; regenerate it
+ * with SKATE_COMMENT_BASELINE_UPDATE=1 only after removing comments.
  */
 class CommentRulesGuardTest {
 
@@ -81,6 +83,77 @@ class CommentRulesGuardTest {
             forbidden(SourceIndex.lines(f)).map { "$rel:${it.line} [${it.kind}] ${it.text.take(140)}" }
         }
         assertTrue(offenders.isEmpty(), "Rule 13: delete or reword these comments (keep only a non-obvious why):\n" + offenders.joinToString("\n"))
+    }
+
+    private fun isEngineModule(rel: String) = rel.startsWith("engine-runtime/") || rel.startsWith("engine-desktop/")
+
+    /**
+     * Comment lines a file may not add: every `//` line and plain block comment line anywhere, and KDoc outside the
+     * engine modules. Lines inside raw strings are string content.
+     */
+    private fun disallowedCommentLines(rel: String, lines: List<String>): Int {
+        val engine = isEngineModule(rel)
+        var count = 0
+        var inBlock = false
+        var blockIsKdoc = false
+        var inRaw = false
+        for (raw in lines) {
+            val s = raw.trim()
+            val odd = s.split("\"\"\"").size % 2 == 0
+            if (inRaw) {
+                if (odd) inRaw = false
+                continue
+            }
+            when {
+                inBlock -> { if (!(blockIsKdoc && engine)) count++; if ("*/" in s) inBlock = false }
+                s.startsWith("/*") -> {
+                    blockIsKdoc = s.startsWith("/**")
+                    inBlock = "*/" !in s
+                    if (!(blockIsKdoc && engine)) count++
+                }
+                s.startsWith("//") -> count++
+                odd -> inRaw = true
+            }
+        }
+        return count
+    }
+
+    private val baselineFile = root.resolve("config/comment-baseline.txt")
+
+    private fun loadBaseline(): Map<String, Int> =
+        if (!baselineFile.isRegularFile()) emptyMap()
+        else baselineFile.readText().lines().filter { it.isNotBlank() && !it.startsWith("#") }
+            .associate { it.substringBeforeLast(' ') to it.substringAfterLast(' ').toInt() }
+
+    private fun currentCounts(): Map<String, Int> = sources().associate { f ->
+        val rel = root.relativize(f).toString().replace('\\', '/')
+        rel to disallowedCommentLines(rel, SourceIndex.lines(f))
+    }.filterValues { it > 0 }.toSortedMap()
+
+    @Test
+    fun Comments_OnlyKdocOnEngineApiAndNoNewOthers() {
+        val current = currentCounts()
+        if (System.getProperty("skate.commentBaseline.update") != null || System.getenv("SKATE_COMMENT_BASELINE_UPDATE") != null) {
+            val header = "# Rule 13 ratchet: per file, comment lines that are not KDoc in engine-runtime/engine-desktop. Counts may only shrink.\n"
+            Files.createDirectories(baselineFile.parent)
+            Files.writeString(baselineFile, header + current.entries.joinToString("\n", postfix = "\n") { "${it.key} ${it.value}" })
+            return
+        }
+        val baseline = loadBaseline()
+        val offenders = current.filter { (file, n) -> n > (baseline[file] ?: 0) }
+            .map { (file, n) -> "$file: $n comment lines, baseline ${baseline[file] ?: 0}" }
+        assertTrue(
+            offenders.isEmpty(),
+            "Rule 13: the only comments allowed are KDoc on public API in engine-runtime/engine-desktop. Remove the new comments:\n" +
+                offenders.joinToString("\n"),
+        )
+    }
+
+    @Test
+    fun InlineComments_PlainLineBlockAndNonEngineKdocAreCounted() {
+        val src = "// a\n/* b */\n/**\n * c\n */\nval x = 1\n"
+        assertEquals(5, disallowedCommentLines("src/main/kotlin/A.kt", src.lines()))
+        assertEquals(2, disallowedCommentLines("engine-runtime/src/main/kotlin/A.kt", src.lines()))
     }
 
     @Test
