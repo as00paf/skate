@@ -36,6 +36,8 @@ class TerrainStreamingSystem(
     var cpuBudgetBytes: Long = 256L * 1024 * 1024,
     private val report: (String) -> Unit = {},
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter get() = listOf(TerrainSystem::class)
     override val runsWhilePaused: Boolean get() = true
 

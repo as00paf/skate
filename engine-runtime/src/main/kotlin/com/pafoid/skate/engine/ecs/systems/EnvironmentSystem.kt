@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 
 class EnvironmentSystem : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
 
     fun getEnvironmentComponent(): EnvironmentComponent? {
         return scene.getComponent<EnvironmentComponent>()

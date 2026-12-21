@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 
 /** One pooled, runtime-only particle burst per [Fractured] event, at most [maxLive] at once; dropped when play ends. */
 class DestructionDustSystem(eventSystem: EventSystem? = null, maxLive: Int = MAX_LIVE) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     private class Request(val point: Vector3f, val surface: String, val impulse: Float, val pieces: Int)
 

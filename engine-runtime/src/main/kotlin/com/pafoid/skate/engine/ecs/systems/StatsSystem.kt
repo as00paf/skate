@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.getComponent
 
 /** Publishes `StatChanged` and expires timed modifiers. */
 class StatsSystem(private val events: EventSystem) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     private val withStats = query(StatsComponent::class)
 

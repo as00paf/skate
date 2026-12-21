@@ -26,6 +26,7 @@ class InventorySystem(
     var slotsOf: (GameObject) -> Set<String>? = { null },
     private val reload: ((ItemDatabase) -> Unit)? = null,
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override fun init(scene: Scene) {
         super.init(scene)

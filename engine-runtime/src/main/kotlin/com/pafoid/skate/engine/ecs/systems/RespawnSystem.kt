@@ -76,7 +76,6 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
     }
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         players.forEach { go ->
             val controller = go.getComponent<PlayerController>()?.takeIf { it.enabled } ?: return@forEach
             val body = CharacterBodies.of(go) ?: return@forEach

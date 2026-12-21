@@ -26,6 +26,8 @@ import java.util.IdentityHashMap
  * another object to a name that is already resolved does not take the target over until the structure changes.
  */
 class IkSetupSystem : System(priority = ExecutionPriority.DEFAULT) {
+    override val runsInEditMode: Boolean get() = true
+
     private val characters = query(
         IkSetup::class,
         Animator::class,

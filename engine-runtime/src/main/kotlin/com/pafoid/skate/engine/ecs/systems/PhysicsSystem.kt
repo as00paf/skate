@@ -67,6 +67,7 @@ class PhysicsSystem(
     private val eventSystem: EventSystem? = null,
     physics3d: IPhysics3D? = null,
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
 
     /** The backend the factory-made world was requested on; null for an injected world, which is never replaced. */
     private var worldBackend: PhysicsBackend? = if (physics3d == null) Physics3DFactory.defaultBackend else null
@@ -722,6 +723,8 @@ class PhysicsSystem(
 
 /** Per-frame companion of [PhysicsSystem], which itself only runs in the fixed-update phase. */
 class PhysicsFrameSystem(private val physicsSystem: PhysicsSystem) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter = listOf(CharacterMotionSystem::class)
 
     override fun update(dt: Float) = physicsSystem.onFrame(dt, fixedStepAlpha)

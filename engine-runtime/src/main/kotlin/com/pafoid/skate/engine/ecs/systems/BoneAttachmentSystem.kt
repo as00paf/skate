@@ -15,6 +15,7 @@ import org.joml.Matrix4f
  * while paused and in edit mode, so accessories stay on the head in the editor too.
  */
 class BoneAttachmentSystem : System(priority = ExecutionPriority.LATE) {
+    override val runsInEditMode: Boolean get() = true
 
     override val runsBefore = listOf(TransformSystem::class)
     override val runsWhilePaused get() = true

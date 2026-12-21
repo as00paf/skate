@@ -12,6 +12,7 @@ class UiLayoutSystem(
     private val screen: () -> UiScreenSize,
     private val dpiScale: () -> Float = { 1f },
 ) : System(priority = ExecutionPriority.LATE) {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsWhilePaused get() = true
@@ -64,6 +65,7 @@ private fun GameObject.isWidget() =
 
 /** Hit-testing, hover/press, focus and gamepad/keyboard navigation for the active canvases. */
 class UiInputSystem(private val source: UiInputSource) : System(priority = ExecutionPriority.LATE) {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsAfter get() = listOf(UiLayoutSystem::class)

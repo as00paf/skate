@@ -125,6 +125,7 @@ class ContainerScreenSystem(
     private val inputContexts: () -> InputContextStack? = { null },
     private val nameOf: (String) -> String = { it },
 ) : System(priority = ExecutionPriority.LATE) {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsBefore get() = listOf(UiLayoutSystem::class)

@@ -62,6 +62,7 @@ class ScriptingSystem(
     /** The hosts to run scripts with; null builds the platform's own, which [destroy] closes. The caller closes its own. */
     hosts: ScriptHostRegistry? = null,
 ) : System(priority = ExecutionPriority.DEFAULT) {
+    override val runsInEditMode: Boolean get() = true
 
     private val ownsHosts = hosts == null
     private val hosts: ScriptHostRegistry = hosts ?: ScriptHostRegistry().apply {

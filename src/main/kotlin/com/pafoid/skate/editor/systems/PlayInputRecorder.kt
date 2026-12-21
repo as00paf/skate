@@ -75,6 +75,8 @@ class PlayInputRecorder(
         private val recording: ActionRecording,
         private val isPlaying: () -> Boolean,
     ) : System(ExecutionPriority.EARLY) {
+        override val runsInEditMode: Boolean get() = true
+
         override val runsAfter = listOf(InputSystem::class)
         override val displayName: String get() = "Play input recorder"
 

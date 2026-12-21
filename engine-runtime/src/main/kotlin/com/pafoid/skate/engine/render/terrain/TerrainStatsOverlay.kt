@@ -101,6 +101,8 @@ class TerrainStatsOverlaySystem(
     /** Render systems get no `dt`: the overlay times the frames it draws. */
     private val nanoTime: () -> Long = JSystem::nanoTime,
 ) : System(priority = ExecutionPriority.LATE) {
+    override val runsInEditMode: Boolean get() = true
+
     override val phase = SystemPhase.RENDER
     override val runsAfter get() = listOf(UiRenderSystem::class)
 

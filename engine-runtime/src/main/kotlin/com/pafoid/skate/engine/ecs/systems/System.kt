@@ -24,6 +24,14 @@ abstract class System(
      */
     open val runsWhilePaused: Boolean get() = false
 
+    /**
+     * True for systems that also update while the loaded scene is not in Play (the editor's edit mode), like Unity's
+     * `[ExecuteAlways]` or Godot's `@tool`: transforms, rendering prep, animation preview, terrain, physics debug.
+     * The default, false, is a play-only system: [SystemManager] skips its update, fixed and render calls in edit
+     * mode. With no scene loaded every system runs.
+     */
+    open val runsInEditMode: Boolean get() = false
+
     /** Progress between the last two fixed steps in [0, 1]; set by [SystemManager] before the variable-rate phases. */
     var fixedStepAlpha = 0f
         internal set

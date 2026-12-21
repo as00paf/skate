@@ -134,6 +134,8 @@ class CurrencyUiSystem(
     private val text: (String) -> String = { it },
     private val deltaSeconds: Float = DELTA_SECONDS,
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsWhilePaused get() = true
 
     private val players = query(PlayerController::class, InventoryComponent::class)

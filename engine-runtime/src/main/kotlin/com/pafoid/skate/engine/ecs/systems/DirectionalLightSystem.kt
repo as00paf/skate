@@ -15,6 +15,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 class DirectionalLightSystem(private val cameraManager: CameraManager) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsAfter = listOf(CameraManager::class)

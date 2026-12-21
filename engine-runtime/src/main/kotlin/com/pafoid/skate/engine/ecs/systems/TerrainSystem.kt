@@ -26,6 +26,8 @@ class TerrainSystem(
     /** Debounce for an already built terrain. */
     private val debounceSeconds: Float = TERRAIN_DEBOUNCE_SECONDS,
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsWhilePaused: Boolean get() = true
 
     private val terrains = query(TerrainComponent::class)

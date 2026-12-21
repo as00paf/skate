@@ -52,6 +52,7 @@ class InputSystem(
     val schemes: InputSchemeTracker = InputSchemeTracker(),
     private val activeCamera: () -> CameraComponent? = { null },
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
 
     /** So the pause menu can be driven. */
     override val runsWhilePaused get() = true

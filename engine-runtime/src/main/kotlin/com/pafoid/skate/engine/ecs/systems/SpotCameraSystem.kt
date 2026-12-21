@@ -33,7 +33,7 @@ class SpotCameraSystem(
     }
 
     override fun update(dt: Float) {
-        if (!scene.isRunning || scene.isPaused) return
+        if (scene.isPaused) return
         val rider = riders.entities.firstOrNull() ?: return
         val tuning = tuningOf(rider) ?: return
         val camera = scene.findFirstByName(tuning.cameraName)?.getComponent<Transform>() ?: return
