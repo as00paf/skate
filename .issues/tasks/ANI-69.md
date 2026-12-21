@@ -1,6 +1,6 @@
 id: ANI-69
 title: Fix Mixamo jump animation (not in place) in templates; tell the human if a fresh download is needed
-status: doing
+status: done
 priority: P1
 assignee: skate-animation
 deps: 
