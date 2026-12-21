@@ -89,7 +89,7 @@ class AnimationSystemRootMotionTest {
         val transform = checkNotNull(scene.children.single().getComponent<Transform>()) { "Hero has a Transform" }
         transform.rotation.set(180f, 0f, 180f)
         playHalfASecond()
-        assertEquals(-1f, transform.translation.z, 1e-3f, "(180, 0, 180) is a half turn about Y, Euler Y 0: forward is -Z")
+        assertEquals(-1f, transform.translation.z, 1e-3f, "(180, 0, 180) faces -Z though its Euler Y is 0")
         assertEquals(0f, transform.translation.x, 1e-3f)
     }
 
