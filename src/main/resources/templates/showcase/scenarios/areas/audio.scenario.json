@@ -1,5 +1,5 @@
 {
-  "name": "Showcase Audio: the 3D emitter and reverb zone play without errors",
+  "name": "Showcase Audio: the 3D emitter and reverb zone play without errors; the surface zone walker stands at the asphalt strip's south end",
   "scene": "FeatureShowcase",
   "frames": 120,
   "expect": {
@@ -20,6 +20,26 @@
           27
         ],
         "within": 0.02
+      },
+      "[Audio] Area/[Audio] Asphalt strip": {
+        "at": [
+          59,
+          0.015,
+          27
+        ],
+        "within": 0.02
+      },
+      "[Audio] Area/[Audio] Walker (T, then W across the zones)": {
+        "at": [
+          59,
+          0,
+          31.6
+        ],
+        "within": [
+          0.05,
+          0.06,
+          0.05
+        ]
       }
     }
   }
