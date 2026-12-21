@@ -95,7 +95,6 @@ class FakeGlesApi(
     override fun getError() = error.also { error = Gl.NO_ERROR }
     override fun isEnabled(cap: Int): Boolean {
         calls += "isEnabled $cap"
-        // A GL ES 3.0 context without KHR_debug does not know GL_DEBUG_OUTPUT
         if (cap == Gles.DEBUG_OUTPUT && !version.contains("3.2") && "GL_KHR_debug" !in extensions) {
             error = Gl.INVALID_ENUM
         }
@@ -205,7 +204,6 @@ class FakeGlesApi(
         val texture = bound2D(target)
         calls += "texSubImage2D $texture $level $x $y $width $height"
         val key = listOf(texture, target, level, 0)
-        // A region into a level texImage2D never allocated, or outside it, is a GL error and writes nothing
         val size = imageSizes[listOf(texture, target, level)]
         if (key !in images || size == null) {
             error = Gl.INVALID_OPERATION
@@ -216,7 +214,6 @@ class FakeGlesApi(
             error = INVALID_VALUE
             return
         }
-        // Rows are tightly packed (UNPACK_ALIGNMENT 1), so the texel size follows from the region's byte count
         val region = bytes(data)!!
         val texel = region.size / (width * height)
         val image = images[key] ?: ByteArray(levelWidth * levelHeight * texel).also { images[key] = it }

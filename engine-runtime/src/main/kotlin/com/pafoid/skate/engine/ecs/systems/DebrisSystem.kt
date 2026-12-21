@@ -251,7 +251,6 @@ class DebrisSystem(
         val key = "${request.fractureRef}#$index"
         val pool = pools.getOrPut(key) { Pool() }
         pool.idle = 0f
-        // A returned piece keeps its body until PhysicsSystem notices it left the scene; only reuse released ones
         val reused = pool.free.indexOfFirst { it.body.rawBody == null }
         val piece = if (reused >= 0) {
             pool.free.removeAt(reused)
@@ -410,7 +409,6 @@ class DebrisSystem(
         while (iterator.hasNext()) {
             val pool = iterator.next()
             pool.idle += dt
-            // Live pieces outlive no pool: their lifetime is shorter than the idle time, and release makes a new one
             if (pool.idle >= POOL_IDLE_TIME) {
                 pool.free.forEach(::dropLook)
                 iterator.remove()

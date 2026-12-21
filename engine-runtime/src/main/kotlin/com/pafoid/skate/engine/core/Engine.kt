@@ -156,7 +156,6 @@ import java.util.concurrent.atomic.AtomicReference
 
 /** [referenceOnlyAssets]: a headless session (CLI, MCP) whose assets stay path references and never reach GL. */
 class Engine(referenceOnlyAssets: Boolean = false) {
-    // The built-in features (skate) join the component, preset and item registries before anything reads them.
     init { BuiltInFeatures.register() }
 
     private val nativeLibraryLoader = NativeLibraryLoader()
@@ -189,7 +188,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     private val cameraEye = org.joml.Vector3f()
     val systemManager = SystemManager()
     val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger).also { manager ->
-        // Scene files are written on a worker; the result comes back on the main thread.
         manager.mainThreadPoster = { block -> jobSystem.runOnMain { block() } }
     }
     val gameObjectManager = GameObjectManager()
@@ -403,16 +401,13 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         teleport = teleport,
         projectContext = { id -> inputSystem?.projectActions?.context(id) },
         navigation = navigation,
-        // As the pause menu's Restart: after the frame, since it reloads the scene and reinitializes every system.
         restart = { afterFrame.addLast { pauseActions.restart() } },
-        // As the pause menu's slider, Language and Quit.
         game = ScriptGameControls(
             masterVolume = { systemManager.getSystem<AudioSystem>()?.masterVolume ?: 1f },
             setMasterVolume = { v -> systemManager.getSystem<AudioSystem>()?.masterVolume = v },
             language = { gameStrings.locale },
             setLanguage = gameLocale::set,
             quit = { afterFrame.addLast { pauseActions.quit() } },
-            // The same freeze as the pause menu, for a game's own pause screen.
             pause = ScriptPauseControl({ paused }, ::setPaused),
         ),
         saveData = scriptSaveData,
@@ -424,8 +419,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         weapons = weapons,
         publish = eventSystem::publish,
         spawner = scriptSpawner,
-        // The run's session, started with the platform services (PlatformRuntime with newNetSession), or this
-        // engine's own (netSession).
         net = { netSession() },
     )
 
@@ -465,10 +458,8 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         val debugRenderer = if (headless) null else renderer.renderResources.renderers.debug
         val physicsSystem = PhysicsSystem(debugRenderer, eventSystem)
         val inputSystem = createInputSystem()
-        // Registered before any project loads its binding profile. InputSampleSystem applies the presets again on scene
-        // load, for presets registered later.
         CharacterActions.register(inputSystem.actionMap)
-        EngineWiring.registerInteraction() // GPL-27: the interact action, every game
+        EngineWiring.registerInteraction()
         ActionPresets.applyTo(inputSystem.actionMap)
         val destructionDust = DestructionDustSystem(eventSystem)
         val respawnSystem = EngineWiring.connectWater(RespawnSystem(), eventSystem)
@@ -499,25 +490,25 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             warn = { logger.log(it, LogLevel.WARN) },
             debris = debrisSystem,
             models = assetsManager::resolveModel,
-        ).also(::addSaveParticipant) // ECS-42: the pause menu's Save and Load keep broken props
+        ).also(::addSaveParticipant)
         val engineSystems = listOfNotNull(
-            gameObjectManager, // Core
+            gameObjectManager,
             TransformSystem(),
-            SceneCheckSystem { logger.log(it, LogLevel.WARN) }, // ECS-45: setup mistakes such as a second Ocean, in the Console
+            SceneCheckSystem { logger.log(it, LogLevel.WARN) },
             cameraManager,
             inputSystem,
             inputSampleSystem,
             InputContextSystem(inputSystem.contexts, inputSystem.projectActions::context),
             if (headless) null else createAudioSystem(physicsSystem),
             EnvironmentSystem(),
-            EnvironmentClockSystem(), // wind/water clock, before physics (REN-29 §5.3)
-            TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3)
-            FoliageSystem(physicsQueries = { physicsSystem.queries }, assetPaths = { assetsManager.paths }).also { foliageSystem = it }, // places foliage patches' cells before rendering reads them (REN-29 §4.4)
+            EnvironmentClockSystem(),
+            TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }),
+            FoliageSystem(physicsQueries = { physicsSystem.queries }, assetPaths = { assetsManager.paths }).also { foliageSystem = it },
             TerrainStreamingSystem(
                 cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) },
                 source = ::storedChunks,
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
-            ), // streams terrain chunks around the camera and StreamingFocus entities (REN-28 §15)
+            ),
             TerrainScatterEntitySystem(
                 PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
                     logger.logError("Scatter prefab '$ref' could not be loaded", e)
@@ -525,7 +516,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) },
             ),
             physicsSystem,
-            // Right after the physics step: impacts and explosions damage and break destructible props.
             destructionSystem,
             debrisSystem,
             combatSystem,
@@ -539,9 +529,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             PhysicsFrameSystem(physicsSystem),
             DayNightCycleSystem(),
             DirectionalLightSystem(cameraManager),
-            // Water bails and respawns, before the players move.
             respawnSystem,
-            // Parkour moves start before on-foot movement and place the body while they play.
             TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries, debugLines),
             SwimSystem(cameraManager, inputSampleSystem, { physicsSystem.waterQueries }, events = eventSystem,
                 outOfBreath = { respawnSystem.forceBail(it) },
@@ -554,7 +542,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             CharacterMotionSystem(),
             MountSystem(eventSystem) { point -> destructionDust.burst(point, "dirt") },
             MountFollowSystem(),
-            // Flicks go on top of the poses the systems above and the cameras set.
             FlickRestoreSystem(),
             FlickSystem(),
             FollowCameraSystem(
@@ -562,13 +549,11 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 eventSystem,
                 waterQueries = { physicsSystem.waterQueries },
             ),
-            // After gameplay sets goals, before animation solves.
             IkSetupSystem(),
             AnimationSystem(FrustumVisibility { cameraManager.camera.projection to cameraManager.camera.view }).also {
                 it.eventSystem = eventSystem
                 it.ikDebugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
             },
-            // Probes the ground under the animated feet (LATE_UPDATE) for the next solve.
             FootIkSystem(physicsSystem.groundQueries).also {
                 it.debugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
             },
@@ -584,9 +569,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             loadTexture = assetsManager::getTexture,
             clothing = EngineWiring.clothingMeshes(assetsManager.vaoLoader),
         ) + listOfNotNull(
-            // The Netcode demo runs only near the active camera.
             LoopbackPredictionSystem { cameraManager.transform.worldMatrix.getTranslation(cameraEye) },
-            // Look only while a right-button press that started in the game view is held.
             CameraControlSystem(ReaderFlyInputSource(inputSystem.reader)),
             CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
@@ -610,7 +593,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         engineSystems.forEach {
             systemManager.addSystem(it)
         }
-        // After the systems they wire to (input sample, physics, respawn); idle in scenes without their components.
         BuiltInFeatures.install(this)
         systemManager.start()
     }
@@ -659,7 +641,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
                 nameOf = { gameStrings.getString(it) },
             ).also { screen ->
-                // Only a game with an inventory screen gets its open action.
                 screen.defineAction = { actionMap?.let(InventoryScreen::bindDefaults) }
             },
             ContainerScreenSystem(
@@ -669,7 +650,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             ),
             SpawnLoadingSystem(
                 playing = { runtimePlaying },
-                // Never lifts a pause the player chose in the pause menu meanwhile.
                 setFrozen = { frozen -> if (frozen || !pauseMenu.isOpen) setPaused(frozen) },
                 prefetch = { systemManager.getSystem<TerrainStreamingSystem>()?.prefetchFocuses() },
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
@@ -678,7 +658,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             QuestUiSystem(eventSystem, quests),
             CurrencyUiSystem(eventSystem, currency, shops, items, text = { gameStrings.getString(it) }),
             WeaponUiSystem(eventSystem),
-            // Map markers are placed before layout.
             UiMapSystem(),
             UiLayoutSystem(
                 screen = {
@@ -715,7 +694,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     private fun uiRenderSystems(inputSystem: InputSystem): List<System> {
         val geometry = renderer.renderResources.renderPasses.geometry
         var font: UiFont? = null
-        val customFonts = HashMap<String, UiFont?>() // a null entry: loaded and failed, not retried each frame
+        val customFonts = HashMap<String, UiFont?>()
         return listOf(
             UiRenderSystem(
                 drawList = { geometry.renderer2D.ui },
@@ -799,14 +778,12 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         release("input") { inputProvider.detach() }
         release("events") { eventSystem.destroy() }
         release("jobs") { jobSystem.destroy() }
-        // Statics that would keep this engine and its scene reachable once it is gone (an Android player relaunched
-        // in the same process)
         release("statics") {
             if (CharacterConfigs.reader === characterReader) CharacterConfigs.reader = null
             if (MainThread.violationHandler === violationHandler) MainThread.violationHandler = {}
             SceneSun.forget()
         }
-        if (!headless) MainThread.unbind() // a headless engine never bound it: another engine may own it
+        if (!headless) MainThread.unbind()
     }
 
     private fun release(what: String, action: () -> Unit) {

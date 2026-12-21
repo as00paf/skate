@@ -5,11 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * No detekt baseline holds an entry for a rule whose key changes with unrelated edits. detekt keys an
- * `ImportOrdering` entry on the file's whole import block, so adding or removing any import revives the finding as
- * new (107 false findings in round 60b-37). Such a finding is fixed in the source, never baselined.
- */
 class DetektBaselineGuardTest {
     @Test
     fun DetektBaseline_NoUnstableRuleEntries() {
@@ -21,7 +16,6 @@ class DetektBaselineGuardTest {
 
     @Test
     fun DetektBaseline_ListingIsLive() {
-        // A broken listing (wrong working directory) would make the guard pass on nothing.
         val paths = baselineFiles().map { it.relativeTo(File(".")).invariantSeparatorsPath }
         assertTrue("detekt-baseline.xml" in paths, "the listing misses the root baseline: $paths")
         assertTrue("engine-runtime/detekt-baseline.xml" in paths, "the listing misses engine-runtime: $paths")
@@ -50,7 +44,6 @@ class DetektBaselineGuardTest {
             .toList()
 
     companion object {
-        /** Rules whose baseline key covers more than the offending line, so an unrelated edit revives them. */
         private val unstableRules = setOf("ImportOrdering")
         private val skippedDirs = setOf(".git", ".gradle", "build", "graphify-out", "node_modules", ".idea")
         private val idPattern = Regex("<ID>([A-Za-z]+):(.*?)</ID>")

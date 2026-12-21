@@ -8,10 +8,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * The engine's images (PNG, JPEG, WebP, BMP, GIF) through Android's `BitmapFactory`, which the desktop's STB decoder
- * stands for. Pixels are not premultiplied, as STB gives them. Registered in `META-INF/services`.
- */
 class AndroidImageDecoder : ImageDecoder {
     private val failure = ThreadLocal<String?>()
 
@@ -33,7 +29,6 @@ class AndroidImageDecoder : ImageDecoder {
 
     override fun failureReason(): String? = failure.get()
 
-    // Pixels are plain direct buffers: the garbage collector frees them
     override fun free(pixels: ByteBuffer) = Unit
 
     private fun decodeBytes(bytes: ByteArray, flip: Boolean, channels: Int): DecodedImage? {
@@ -51,7 +46,6 @@ class AndroidImageDecoder : ImageDecoder {
             val argb = if (bitmap.config == Bitmap.Config.ARGB_8888) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, false)
             val width = argb.width
             val height = argb.height
-            // ARGB_8888 is stored R, G, B, A in memory. One copy: a 4K texture is 64 MiB of Java heap on Android.
             val rgba = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
             argb.copyPixelsToBuffer(rgba)
             rgba.position(0)

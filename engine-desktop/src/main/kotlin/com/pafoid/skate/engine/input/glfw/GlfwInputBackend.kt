@@ -50,8 +50,6 @@ class GlfwInputBackend : InputBackend {
 
     override val joystickSlots: Int = GLFW_JOYSTICK_LAST + 1
 
-    // The GLFW callbacks reach the engine only through these, so [detach] cuts them without a GLFW call: the editor
-    // destroys its engine after GLFW is terminated, and ImGui chains the window's callbacks.
     private var keys: KeyListener? = null
     private var mouse: MouseListener? = null
     private var connection: ((jid: Int, connected: Boolean) -> Unit)? = null

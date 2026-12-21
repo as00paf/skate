@@ -157,7 +157,6 @@ class PrefabServiceTest {
             .addComponent(com.pafoid.skate.engine.ecs.components.RenderComponent(com.pafoid.skate.engine.assets.data.models.`3dModel`("Assets/Models/crate.obj")))
         val asset = projectService.createAsset("crate", source)
         val inst = projectService.instantiate(asset)
-        // As after a scene load: the live path is absolute.
         inst.getComponent<com.pafoid.skate.engine.ecs.components.RenderComponent>()!!.model!!.path = model
 
         assertTrue(projectService.liveOverrides(inst, asset).isEmpty(), projectService.liveOverrides(inst, asset).toString())

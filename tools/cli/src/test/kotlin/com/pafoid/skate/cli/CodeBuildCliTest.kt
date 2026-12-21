@@ -13,7 +13,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** `skate op code.build`, `code.status` and `scene.run` on Code/: game CI with no Gradle, failing with path:line. */
 class CodeBuildCliTest {
     private val dir: File = Files.createTempDirectory("skate-cli-code").toFile()
     private val out = mutableListOf<String>()

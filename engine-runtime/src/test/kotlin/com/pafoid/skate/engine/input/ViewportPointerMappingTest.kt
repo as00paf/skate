@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test
 
 class ViewportPointerMappingTest {
 
-    // Editor window moved to desktop (2000, 300) on a second monitor; viewport image at (2100, 350), 800x450 logical.
     private val offset = ViewRect(2100f, 350f, 800f, 450f)
 
     @Test
@@ -16,7 +15,7 @@ class ViewportPointerMappingTest {
         assertTrue(ViewportPointerMapping.contains(2100f, 350f, offset))
         assertTrue(ViewportPointerMapping.contains(2899f, 799f, offset))
         assertFalse(ViewportPointerMapping.contains(2900f, 500f, offset))
-        assertFalse(ViewportPointerMapping.contains(500f, 500f, offset)) // window-space coordinates are outside
+        assertFalse(ViewportPointerMapping.contains(500f, 500f, offset))
         assertFalse(ViewportPointerMapping.contains(0f, 0f, ViewRect()))
     }
 
@@ -34,7 +33,6 @@ class ViewportPointerMappingTest {
 
     @Test
     fun toTarget_absorbsOffsetAndDpi() {
-        // 2x monitor: framebuffer 1600x900 behind an 800x450 logical image.
         assertEquals(800f to 450f, ViewportPointerMapping.toTarget(2500f, 575f, offset, 1600, 900))
         assertEquals(0f to 0f, ViewportPointerMapping.toTarget(2100f, 350f, offset, 1600, 900))
     }
@@ -60,7 +58,6 @@ class ViewportPointerMappingTest {
         mouse.pointerSource = PointerSource { it[0] = 2500f; it[1] = 575f }
         mouse.setViewRect(offset)
         mouse.setTargetSize(1600, 900)
-        // GLFW window cursor elsewhere: must not matter.
         mouse.mousePosCallback(0L, 10.0, 10.0)
 
         assertTrue(mouse.isInsideView())

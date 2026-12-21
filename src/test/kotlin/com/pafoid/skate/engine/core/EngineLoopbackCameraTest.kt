@@ -17,11 +17,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * The engine hands the active camera to LoopbackPredictionSystem, so the Showcase Netcode demo (a server and
- * two clients in one process) runs only while the camera is within its Active Radius. Runs the real [Engine] wiring
- * headless, as `scene.run` does, the manual steps' equivalent.
- */
 class EngineLoopbackCameraTest {
     private val engine = Engine(referenceOnlyAssets = true).apply {
         logger.consoleSink = { _, _ -> }

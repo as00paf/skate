@@ -8,10 +8,6 @@ import android.opengl.EGLExt
 import android.opengl.EGLSurface
 import android.util.Log
 
-/**
- * [EglBackend] over EGL14. The context asks for GL ES 3, which drivers give at their highest version (3.2 on phones,
- * 3.0 on the emulator); the GL ES backend picks its path from the version it reads.
- */
 class AndroidEgl : EglBackend {
     private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var config: EGLConfig? = null

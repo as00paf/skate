@@ -5,16 +5,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * The online service (services/online) is a standalone server, not engine code. Engine tests load it in-process
- * to check the engine's client against the real service, but no module's main code may depend on it: a
- * shipped game would carry Ktor, Netty, Postgres and the service's own classes.
- *
- * - No Kotlin file under any module's `src/main` imports `com.pafoid.skate.online`.
- * - In every module's `build.gradle.kts`, the service and the Ktor libraries are declared only on test
- *   configurations (`testImplementation`, `testRuntimeOnly`, ...); `testFixtures*` would hand them to other modules.
- * - The catalog's `ktor` version equals the service build's own catalog `ktor` (that build cannot read the engine's).
- */
 class OnlineServiceTestOnlyGuardTest {
 
     @Test
@@ -75,7 +65,6 @@ class OnlineServiceTestOnlyGuardTest {
     private companion object {
         val SERVICE_IMPORT = Regex("""^\s*import\s+com\.pafoid\.skate\.online\.""")
 
-        /** The service or a Ktor library: `"com.pafoid.skate.online:..."`, `"io.ktor:..."`, `libs.ktor...`. */
         val SERVICE_DEP = Regex(""""com\.pafoid\.skate\.online:|"io\.ktor:|\blibs\.ktor\.""")
         val CONFIGURATION = Regex("""^\s*(\w+)\s*\(""")
 

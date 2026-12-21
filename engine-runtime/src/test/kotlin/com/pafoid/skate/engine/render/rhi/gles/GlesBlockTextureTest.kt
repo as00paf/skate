@@ -42,7 +42,6 @@ class GlesBlockTextureTest {
 
     @Test
     fun Caps_AstcListedButRefusedOnUpload_IsEtc2Only_AndTheProbeLeavesNoError() {
-        // The Intel Arc desktop GL ES 3.2 driver: lists the ASTC extension and formats, answers GL_INVALID_ENUM on upload
         val api = FakeGlesApi(
             extensions = listOf("GL_OES_texture_compression_astc"),
             refusedFormats = setOf(Gles.COMPRESSED_RGBA_ASTC_4x4, Gles.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4),
@@ -94,7 +93,6 @@ class GlesBlockTextureTest {
     @Test
     fun UploadBlocks_ASmallLevel_TakesWholeBlocks() {
         val texture = device.createTexture(desc(BlockFormat.ASTC_4X4, mipLevels = 4))
-        // Level 3 of 8x4 is 1x1: still one 16-byte block
         texture.uploadBlocks(3, direct(ByteArray(16)))
         assertThrows<IllegalArgumentException> { texture.uploadBlocks(3, direct(ByteArray(8))) }
         assertThrows<IllegalArgumentException> { texture.uploadBlocks(0, direct(ByteArray(16))) }

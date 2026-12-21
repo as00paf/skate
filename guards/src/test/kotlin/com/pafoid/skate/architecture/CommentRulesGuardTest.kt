@@ -11,14 +11,6 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
 import kotlin.io.path.readText
 
-/**
- * GameEngine.md rule 13, for the Kotlin sources and the root build scripts: no comment names a task or a design-note
- * section, no section banners, no commented-out code. The patterns and the line classification mirror
- * tools/herdr/comment_rules.py, which the pre-commit hook uses, so the hook and this guard agree on every line. No
- * allowlist. A second guard ratchets every other comment (config/comment-baseline.txt): only KDoc in the engine
- * modules is allowed, and the baseline lists today's offenders per file so the counts can only shrink; regenerate it
- * with SKATE_COMMENT_BASELINE_UPDATE=1 only after removing comments.
- */
 class CommentRulesGuardTest {
 
     private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
@@ -87,10 +79,6 @@ class CommentRulesGuardTest {
 
     private fun isEngineModule(rel: String) = rel.startsWith("engine-runtime/") || rel.startsWith("engine-desktop/")
 
-    /**
-     * Comment lines a file may not add: every `//` line and plain block comment line anywhere, and KDoc outside the
-     * engine modules. Lines inside raw strings are string content.
-     */
     private fun disallowedCommentLines(rel: String, lines: List<String>): Int {
         val engine = isEngineModule(rel)
         var count = 0

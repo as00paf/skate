@@ -18,10 +18,6 @@ import org.junit.runner.RunWith
 import kotlin.math.PI
 import kotlin.math.sin
 
-/**
- * OpenAL Soft on the device: the engine's [AudioEngine] opens it through the registered [AndroidAudioDevice]
- * (Oboe, so AAudio), then a mono source placed in 3D plays with the engine's reverb on.
- */
 @RunWith(AndroidJUnit4::class)
 class OpenAlDeviceTest {
     private val logger = LoggerService()

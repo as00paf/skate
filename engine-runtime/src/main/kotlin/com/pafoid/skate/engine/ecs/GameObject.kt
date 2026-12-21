@@ -101,7 +101,6 @@ open class GameObject(
         val inverse = parentWorld.invert(Matrix4f())
         transform.translation.set(inverse.transformPosition(Vector3f(position)))
         val local = Matrix4f().rotation(inverse.getUnnormalizedRotation(Quaternionf()).normalize().mul(rotation))
-        // Matches TransformSystem: R = Rx * Ry * Rz.
         val x = atan2(-local.m21(), local.m22())
         val y = asin(local.m20().coerceIn(-1f, 1f))
         val z = atan2(-local.m10(), local.m00())
@@ -183,12 +182,11 @@ open class GameObject(
         val objAsJSON = serializer.encode(this)
         val result = serializer.decode<GameObject>(objAsJSON)
         result.linkChildren()
-        // The whole copy gets new ids, children included, so the scene never holds two objects with one guid.
         fun renew(go: GameObject) {
             go.generateUid()
             go.components.forEach {
                 it.generateId()
-                it.init(go) // Re-initialize with the new parent
+                it.init(go)
             }
             go.children.forEach(::renew)
         }

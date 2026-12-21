@@ -41,7 +41,6 @@ class SwimSystemTest {
     private val scene = Scene("swim").apply { isRunning = true }
     private val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
 
-    // A 4 m deep pool, surface at y = 0, its current flowing +X at 0.5 m/s.
     private val pool = GameObject("Pool").addComponent(Transform())
         .addComponent(WaterComponent(sizeX = 40f, sizeZ = 40f, depth = 4f, waves = mutableListOf()).apply { flowVelocity.set(0.5f, 0f) })
     private val queries = WaterQueries().also { it.refresh(listOf(pool), null) }
@@ -102,7 +101,7 @@ class SwimSystemTest {
     fun LeavingTheWater_RestoresGravity_AndFootIk() {
         val (go, handle) = swimmer()
         frames(2)
-        handle.location.y = 0f // stepped out onto the shore: feet at the surface
+        handle.location.y = 0f
         frames(1)
         val c = go.getComponent<SwimComponent>()!!
         assertEquals(SwimState.NONE, c.state)
@@ -161,7 +160,7 @@ class SwimSystemTest {
         val spawn = GameObject("Spawn").addComponent(Transform(Vector3f(0f, 5f, 0f)).also { it.worldMatrix.translation(0f, 5f, 0f) })
         spawn.tag = com.pafoid.skate.engine.assets.prefab.PrefabsGenerator.SPAWN_POINT_TAG
         scene.addChild(spawn)
-        val (go, handle) = swimmer(feetY = -3f) // head under
+        val (go, handle) = swimmer(feetY = -3f)
         go.getComponent<PlayerController>()!!.respawnDelay = 0.5f
         val c = go.getComponent<SwimComponent>()!!.apply { breathSeconds = 1f; breathWarning = 0.3f }
         val chain = listOf(respawns, breathing, LocomotionSystem(cameras, null), CharacterMotionSystem())
@@ -221,7 +220,7 @@ class SwimSystemTest {
     @Test
     fun RunningJumpIntoDeepWater_DivesIn_OneDivedEvent_OneSplash_AndEndsUnderwater() {
         val r = Recorder()
-        val (go, handle) = swimmer(feetY = -0.1f) // the feet just in
+        val (go, handle) = swimmer(feetY = -0.1f)
         handle.linearVelocity.set(0f, -3f, 5f)
         val run = chain(r, handle, move = true)
         run(1)
@@ -242,10 +241,10 @@ class SwimSystemTest {
     @Test
     fun DivingAndSurfacing_PublishOnce_WithoutSplashes() {
         val r = Recorder()
-        val (go, handle) = swimmer(feetY = -3f) // under
+        val (go, handle) = swimmer(feetY = -3f)
         val run = chain(r, handle, move = false)
         run(5)
-        handle.location.y = -1.5f // the head comes out
+        handle.location.y = -1.5f
         run(60)
         val c = go.getComponent<SwimComponent>()!!
         assertEquals(SwimState.TREAD, c.state)

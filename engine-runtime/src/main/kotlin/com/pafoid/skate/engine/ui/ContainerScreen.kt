@@ -208,7 +208,6 @@ class ContainerScreenSystem(
         val (from, to) = if (side == ContainerSide.OWN) who to box else box to who
         if (from.getComponent<InventoryComponent>()?.inventory?.slots?.getOrNull(index) == null) return
         status("")
-        // A refusal or InventoryFull published meanwhile sets the status line again.
         events.publish(InventoryRequest.Transfer(from, index, to))
         sync()
     }
@@ -292,7 +291,6 @@ class ContainerScreenSystem(
             return
         }
         follow()
-        // Opened by last frame's event: the press that published it must not confirm on the new focus.
         ready?.let { open(it.opener, it.container) }
         ready = pending
         pending = null

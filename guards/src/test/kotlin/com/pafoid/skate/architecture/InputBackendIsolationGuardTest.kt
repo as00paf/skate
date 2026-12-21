@@ -4,11 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * Input reaches the platform only through `InputBackend`: LWJGL appears only in the desktop backend
- * (`engine/input/glfw/`), so an Android backend can replace it. No code names that backend: the desktop registers it
- * as the `InputBackend` service, because no runtime file may reference a desktop one.
- */
 private const val INPUT = "engine/input/"
 private const val GLFW_BACKEND = "engine/input/glfw/"
 private val INPUT_FILES = setOf(

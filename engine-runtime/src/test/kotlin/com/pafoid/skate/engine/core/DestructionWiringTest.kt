@@ -92,7 +92,6 @@ class DestructionWiringTest {
     @Test
     fun PlayedScene_AnImpactBreaksACrate_AndAnExplosionDamagesAnother() {
         box("Floor", Vector3f(0f, -0.5f, 0f), 0.5f, 0f).getComponent<Transform>()!!.scale.set(40f, 1f, 40f)
-        // 10 kg from 5 m: ≈ 97 N·s at impact, ≈ 77 damage over the 20 N·s threshold breaks 50 integrity
         val dropped = box("Dropped", Vector3f(0f, 5.5f, 0f), 0.5f, 10f)
         dropped.addComponent(DestructibleComponent(
             mode = DestructionMode.SWAP, integrity = 50f, impactThreshold = 20f, impactDamagePerNs = 1f, brokenPrefab = brokenPrefab(),
@@ -108,7 +107,6 @@ class DestructionWiringTest {
         assertNotNull(scene.children.singleOrNull { it.name == "CrateBroken" }, "swapped for its broken prefab")
         assertTrue(warnings.isEmpty(), "$warnings")
 
-        // 1 m from the barrel's centre with a 4 m radius: 80 × (1 − 1/4) = 60 damage, the barrel holds at 40
         val hit = destruction.explode(Vector3f(9f, 0.5f, 0f), radius = 4f, damage = 80f, impulse = 0f)
         manager.update(dt)
 

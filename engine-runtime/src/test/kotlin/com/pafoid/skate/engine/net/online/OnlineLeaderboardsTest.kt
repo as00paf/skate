@@ -18,7 +18,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-@OptIn(ExperimentalCoroutinesApi::class) // runCurrent and advanceTimeBy drive the virtual clock
+@OptIn(ExperimentalCoroutinesApi::class)
 class OnlineLeaderboardsTest {
     @TempDir
     lateinit var dir: File
@@ -92,7 +92,6 @@ class OnlineLeaderboardsTest {
         assertEquals(listOf(65_000L), pending(lb).map { it.score }, "only the best pending score per board")
         shutdown()
 
-        // The game restarts with the network back
         service.down = false
         val again = leaderboards(service)
         assertEquals(listOf(65_000L), pending(again).map { it.score })
@@ -129,7 +128,6 @@ class OnlineLeaderboardsTest {
         submit(lb, "laps", 70_000)
         val before = testScheduler.currentTime
 
-        // Held off after the failure: answers at once from the local board
         val page = await<LeaderboardPage>(lb) { lb.top("laps", 10, it) }
         assertEquals(before, testScheduler.currentTime)
         assertFalse(page.online)

@@ -5,7 +5,7 @@
 #   comment-scan.sh <PREFIX> -v     also print every task-id, banner and commented-out-code line
 # Kinds: taskid (comment naming a task such as REN-12, or a design section such as §4.2), banner (// --- or // ===),
 # code (commented-out code), kdoc (/** ... */ lines), line (other // or /* comments). Kotlin sources only (src/main,
-# engine-runtime/src/main, engine-desktop/src/main, src/test, tools/*/src).
+# engine-runtime/src/main, engine-desktop/src/main, the three modules' src/test, guards, tools, android).
 # Patterns: tools/herdr/comment_rules.py, shared with the pre-commit hook (hooks/pre-commit).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -37,6 +37,8 @@ def owner(rel):
         return "TLG"
     if p.startswith("android/"):
         return "AND"
+    if p.startswith("guards/"):
+        return "QA"
     if PKG not in p:
         return "QA"
     p = p.split(PKG, 1)[1]
@@ -67,7 +69,7 @@ def owner(rel):
 
 def sources():
     for base in ("src/main/kotlin", "engine-runtime/src/main/kotlin", "engine-desktop/src/main/kotlin", "src/test/kotlin",
-                 "tools", "android"):
+                 "engine-runtime/src/test/kotlin", "engine-desktop/src/test/kotlin", "guards", "tools", "android"):
         for dp, dns, fs in os.walk(base):
             dns[:] = [d for d in dns if d not in ("build", ".gradle")]
             for f in fs:

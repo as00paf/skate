@@ -5,10 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.io.path.readText
 
-/**
- * Engine (which needs a GL context, so is not built in unit tests) wires the frame-rate row and water events
- * for every game; games must not add their own water wiring.
- */
 class EngineWaterWiringGuardTest {
     private val engine = MainSources.path("engine/core/Engine.kt").readText()
 

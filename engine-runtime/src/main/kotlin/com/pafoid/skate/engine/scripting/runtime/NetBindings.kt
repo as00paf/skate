@@ -25,7 +25,6 @@ import org.joml.Vector3f
  * list) run through [deliver], which drops them once the script is gone and reports what they throw as the script's
  * error. Names and shared keys starting with `skate.` belong to the engine (replicated fields) and are refused.
  */
-// ScriptNet's members; a script's call must never crash the game, whatever the session throws.
 @Suppress("TooManyFunctions", "TooGenericExceptionCaught")
 class GameScriptNet(
     private val session: () -> NetSession?,
@@ -236,7 +235,7 @@ internal object NetValues {
  * The engine's [NetEntities]: prefabs spawn through the scripts' spawner ([ScriptSpawner.prefab], a project prefab
  * path or an engine prefab id) into the loaded scene [root]; despawned objects leave it and are destroyed.
  */
-@Suppress("TooGenericExceptionCaught") // A prefab that fails to build must not stop the session's step.
+@Suppress("TooGenericExceptionCaught")
 class ScriptNetEntities(
     private val spawner: ScriptSpawner,
     private val root: () -> GameObject?,

@@ -73,9 +73,7 @@ class GlesDevice private constructor(
         programs.invalidate()
     }
 
-    override fun endFrame() {
-        // GL ES deletes a closed resource at once
-    }
+    override fun endFrame() = Unit
 
     override fun createBuffer(desc: BufferDesc): RhiBuffer = register { GlesBuffer(this, desc.usage, desc.update).also { it.resize(desc.size) } }
 
@@ -225,7 +223,6 @@ class GlesDevice private constructor(
             (0 until count).mapNotNullTo(HashSet()) { api.getStringi(Gl.EXTENSIONS, it) } - withoutExtensions
         val formatCount = api.getInteger(Gl.NUM_COMPRESSED_TEXTURE_FORMATS)
         val listed = api.getIntegers(Gl.COMPRESSED_TEXTURE_FORMATS, formatCount).toSet()
-        // GL_DEBUG_OUTPUT is an unknown enum, itself an error, without KHR_debug (core in 3.2)
         val debugOutput = isEs32() || KHR_DEBUG in extensions
         val astc = GlesFeatures.ASTC_LDR !in withoutExtensions && ASTC_FORMATS.all { it in listed && accepts(it, debugOutput) }
         return GlesFeatures.of(extensions, astc, es32 = !forceEs30 && isEs32())

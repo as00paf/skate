@@ -11,7 +11,6 @@ data class GlesInfo(val version: String, val renderer: String, val vendor: Strin
     override fun toString(): String = "$version | $renderer | $vendor"
 }
 
-/** The driver returns its highest version for an ES 3 context, so this reads the device's GL ES version. */
 object EglProbe {
     fun probe(): GlesInfo {
         val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)

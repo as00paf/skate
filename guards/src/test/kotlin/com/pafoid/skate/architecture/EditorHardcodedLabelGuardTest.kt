@@ -7,10 +7,6 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
 
-/**
- * Editor UI text comes from the StringManager: an ImGui call that gets a string literal whose visible part (before
- * `##`, without templates and format specifiers) contains words fails. Unit suffixes such as `ms` are allowed.
- */
 class EditorHardcodedLabelGuardTest {
 
     private val root: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
