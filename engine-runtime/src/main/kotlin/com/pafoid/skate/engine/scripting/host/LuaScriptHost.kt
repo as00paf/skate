@@ -86,7 +86,6 @@ class LuaScriptHost : ScriptHost {
             synchronized(cache) {
                 if (!useCache || key !in cache) {
                     compilations++
-                    // Parse once to surface syntax errors now; instances re-parse into their own globals.
                     newGlobals().load(source.text, chunkName(source.path))
                     cache[key] = source.text
                 }
@@ -103,7 +102,7 @@ class LuaScriptHost : ScriptHost {
 
     override fun close() = synchronized(cache) { cache.clear() }
 
-    @Suppress("TooManyFunctions") // One override per lifecycle callback of Script.
+    @Suppress("TooManyFunctions")
     private class LuaScript(private val path: String, private val text: String) : Script {
         private val globals = newGlobals()
         private var wrapped: LuaTable? = null
@@ -222,7 +221,6 @@ internal object LuaContextWrapper {
             fn("get") { a -> toLua(c.state[a.checkjstring(1)]) }
             fn("set") { a -> c.state[a.checkjstring(1)] = fromLua(a.arg(2)); LuaValue.NIL }
         })
-        // `seed` is read live: a reseed from any script shows up here.
         ctx.set("random", randomTable(c.random, object : LuaTable() {
             override fun get(key: LuaValue): LuaValue =
                 if (key.tojstring() == "seed") num(c.random.seed.toDouble()) else super.get(key)
@@ -348,7 +346,6 @@ internal object LuaContextWrapper {
         fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { scene.destroy(it.entity) } ?: false) }
         fn("load") { a -> bool(scene.load(a.checkjstring(1))) }
         fn("restart") { bool(scene.restart()) }
-        // Position, parent and body may be left out (nil).
         fn("spawn") { a ->
             val spawned = scene.spawn(a.checkjstring(1), optVector(a.arg(2)), (a.arg(3) as? EntityTable)?.entity)
             spawned?.let { entity(it) } ?: LuaValue.NIL
@@ -865,7 +862,6 @@ internal object LuaContextWrapper {
             set("self", entity(v.self))
             set("other", entity(v.other))
         }
-        // Engine event payloads (GameplayEventBindings): maps of script types.
         is ScriptEntity -> entity(v)
         is Vector3f -> vectorProxy(Vector3f(v))
         is Map<*, *> -> LuaTable().apply { v.forEach { (key, value) -> set(key.toString(), toLua(value)) } }

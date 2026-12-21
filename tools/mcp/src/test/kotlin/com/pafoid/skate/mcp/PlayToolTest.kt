@@ -23,7 +23,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** `project_play` (on a fake game player) returns the contact sheet as MCP image content; a crash marks the result. */
 class PlayToolTest {
     private var crash = false
 

@@ -161,7 +161,6 @@ internal class SessionStarter(private val core: SessionCore) {
         if (core.lobby !== lobby) return
         when (val s = lobby.state) {
             is LobbySession.State.Ready -> {
-                // PeerTransport reaches the host by peer id (the address) and ignores the port.
                 val host = HostEndpoint(s.address, core.config().port)
                 val unreachable = JoinMessages.PLATFORM_HOST_UNREACHABLE
                 val c = SessionClient(core.parts, core.config(), core.localName, listOf(host), unreachable) {

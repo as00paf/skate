@@ -29,7 +29,6 @@ class TakeControlSystem(
     private val switchTo: (CameraComponent, Transform?) -> Unit,
 ) : System(priority = ExecutionPriority.EARLY) {
 
-    // Early, so the source and the held free-fly cameras are set before this frame's input is sampled and flown.
     override val runsAfter: List<KClass<out System>> get() = listOf(InputSystem::class)
     override val runsBefore: List<KClass<out System>> get() = listOf(InputSampleSystem::class)
 
@@ -79,7 +78,6 @@ class TakeControlSystem(
 
     private fun take(go: GameObject, c: TakeControlComponent) {
         val input = go.getComponent<InputStateComponent>() ?: return
-        // One character at a time: the camera to give back is the one active before the first take.
         var before = activeCamera()
         var beforeTransform = before?.gameObject?.getComponent<Transform>()
         characters.forEach { other ->

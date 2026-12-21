@@ -86,7 +86,6 @@ class SwimSystem(
             val swims = c.enabled && controller?.enabled == true && controller.waterResponse == WaterResponse.SWIM &&
                 go.getComponent<TraversalComponent>()?.active != true
             if (swims && rider?.mounted == true) {
-                // Riding into deep water drops the rider off; the mount floats where it fell.
                 CharacterBodies.feet(body, ground.footOffset, feet)
                 if (queries != null && queries.sample(feet.x, feet.z, t, sample) &&
                     SwimStep.ridesIntoDeepWater(c, feet.y - sample.surfaceY, sample.surfaceY - sample.floorY)
@@ -99,7 +98,6 @@ class SwimSystem(
             }
 
             measure(queries, body, ground.footOffset, c, t)
-            // The head under water drains the breath (a wave over it too); out of it refills it.
             if (breathe(go, c, water.present && water.headDepth > 0f, dt) <= 0f && allowed) outOfBreath?.invoke(go)
             val character = cameraManager?.let { CharacterInputs.build(input, ground, body, it.camera, inputSample, rider) }
             if (c.diveClip == null) c.diveClip = diveClip(go)

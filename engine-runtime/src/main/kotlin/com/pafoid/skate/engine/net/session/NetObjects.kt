@@ -127,7 +127,6 @@ internal class SessionObjectSync(
             despawner = entities::despawn,
         )
         c.adopter = { guid -> entities.sceneObjects().firstOrNull { it.guid == guid } }
-        // Spawns wait for the host's scene: a late joiner gets them before the scene to load
         c.spawnGate = { link.synced && !scenes.loading }
         c.velocitySource = world.bodies::velocity
         c.velocitySink = { go, l, a ->

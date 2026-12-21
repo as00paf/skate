@@ -112,13 +112,11 @@ class SceneManager(
     fun prepareScene(scene: Scene, paths: AssetPaths? = null) {
         scene.isPreparing = true
         try {
-            // Parent links are not serialized: top-level objects point at the scene, nested ones at their parent.
             scene.linkChildren()
             if (scene.prefabSource == null) {
                 if (paths == null) {
                     refreshPrefabInstances(scene, projectRoot, prefabService, prefabLibrary)
                 } else {
-                    // Own service and library: the shared ones belong to the main thread and the open project.
                     val own = Serializer(paths)
                     refreshPrefabInstances(scene, paths.projectRoot, PrefabService(own), PrefabLibrary(own, ::warnUnreadablePrefab))
                 }
@@ -408,7 +406,6 @@ class SceneManager(
             logger.logEditor("Failed to save scene to ${file.absolutePath}: ${e.message}", LogLevel.ERROR)
             return false
         }
-        // The scene is read here, on the main thread; the file is written on the scene writer's thread.
         scene.isDirty = false
         sceneWriter.submit(file, text).whenComplete { _, error ->
             mainThreadPoster { onSceneWritten(scene, file, error?.let { it.cause ?: it }) }

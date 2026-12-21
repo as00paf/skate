@@ -91,7 +91,7 @@ class MouseListener {
     }
 
     fun mouseScrollCallback(window: Long, offsetX: Double, offsetY: Double) {
-        scrollX += offsetX.toFloat() // accumulate: several wheel ticks can arrive in one (slow) frame
+        scrollX += offsetX.toFloat()
         scrollY += offsetY.toFloat()
     }
 
@@ -100,7 +100,6 @@ class MouseListener {
         scrollY = 0f
         dx = 0f
         dy = 0f
-        // Resolve presses nobody queried this frame while the pointer is still where the press happened.
         for (b in mouseButtonPressed.indices) if (mouseButtonPressed[b]) pressStartedInView(b)
         System.arraycopy(mouseButtonPressed, 0, mouseButtonPressedLastFrame, 0, mouseButtonPressed.size)
     }

@@ -4,8 +4,6 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.getComponent
 
-// Test fixture: reads a built pause menu back so editor Play, the exported game and the templates can be compared.
-
 data class PauseMenuEntry(val name: String, val kind: Kind, val textKey: String, val height: Float) {
     enum class Kind { TEXT, BUTTON, SLIDER, OTHER }
 }

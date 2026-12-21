@@ -31,7 +31,6 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
     private fun probe(state: GroundStateComponent, body: IPhysicsBody3D) {
         val config = state.config
         val mask = CharacterBodies.collisionMask(body)
-        // Probe only what the character collides with: a ridden board (mount layer) must not count as ground
         val detector = GroundDetector(config) { from, to -> queries.raycast(from, to, mask, body)?.fraction }
         val feet = CharacterBodies.feet(body, config.footOffset)
 
@@ -42,7 +41,6 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
         } else {
             probedGround
         }
-        // A sphere as wide as the ground samples, so a thin rail between the rays still counts as underfoot.
         state.groundTag = queries.sphereCast(
             maxOf(config.sampleRadius, TAG_MIN_RADIUS),
             Vector3f(feet).add(0f, config.probeStartHeight + TAG_MIN_RADIUS, 0f),

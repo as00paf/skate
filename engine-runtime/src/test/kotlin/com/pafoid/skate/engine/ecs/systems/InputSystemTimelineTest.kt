@@ -64,7 +64,6 @@ class InputSystemTimelineTest {
             frame++
         }
 
-        // 0.1 s is the start of frame 6 at 1/60 s per frame.
         assertEquals(List(6) { -0.5f } + List(4) { 0f }, steer)
         assertEquals(listOf(3), jumpPresses)
         assertEquals(listOf(3 to ActionPhase.STARTED, 5 to ActionPhase.CANCELED), published)
@@ -114,7 +113,6 @@ class InputSystemTimelineTest {
 
     @Test
     fun InputSystem_LongFirstFrameKeepsPressAndReleaseOnSeparateFrames() {
-        // The jump timeline used in the editor: the first Play frame after a project load lasts seconds.
         system.playTimeline(
             InputTimeline.parse(
                 """

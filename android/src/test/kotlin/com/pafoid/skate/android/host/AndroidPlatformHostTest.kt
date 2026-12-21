@@ -335,7 +335,6 @@ class AndroidPlatformHostTest {
         }
     }
 
-    /** One context at a time; counts what the host made. */
     internal class FakeEgl : EglBackend {
         @Volatile
         var contexts = 0

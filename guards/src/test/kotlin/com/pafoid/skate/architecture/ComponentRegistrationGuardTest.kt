@@ -4,11 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * Every concrete `@Serializable` subclass of `Component` or `SceneComponent` under `engine/` is registered in the
- * Serializer's polymorphic `Component` module; an unregistered one fails to save or load with the scene. Engine
- * components never go through `GameComponents` (a game's own components only).
- */
 class ComponentRegistrationGuardTest {
 
     @Test
@@ -18,7 +13,6 @@ class ComponentRegistrationGuardTest {
         val registered = registeredNames(SourceIndex.text(serializer))
         val declared = engine.flatMap { serializableComponents(it) }
 
-        // A parser regression would otherwise pass vacuously.
         assertTrue("DayNightCycleComponent" in declared && "ScenePhysicsComponent" in declared, "scene components not found by the scan: $declared")
         val missing = declared.filter { it !in registered }
         assertTrue(missing.isEmpty(), "Components missing from Serializer polymorphic module: $missing")

@@ -6,10 +6,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * From the CLI's own class path (the engine and editor as module jars), the export looks for the Android
- * template where `:android:playerTemplate` writes it: the root project's build/libs.
- */
 class AndroidTemplateLocationTest {
 
     private val rootLibs = File(System.getProperty("user.dir"), "build/libs").absoluteFile.normalize()

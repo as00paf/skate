@@ -84,18 +84,15 @@ class Window(
 
         if (backend == GraphicsBackend.VULKAN) {
             if (!glfwVulkanSupported()) {
-                // Leave GLFW as the fallback OpenGL window expects it: terminated, without our error callback
                 glfwTerminate()
                 glfwSetErrorCallback(null)?.free()
                 throw IllegalStateException("No Vulkan loader or driver (glfwVulkanSupported is false)")
             }
             glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API)
         } else {
-            // macOS requires the forward-compatible core profile.
             for ((hint, value) in GlContextHints.hints(debug = openGLDebug)) glfwWindowHint(hint, value)
         }
 
-        // Primary monitor only, to avoid dual-monitor issues.
         val primaryMonitor = GLFW.glfwGetPrimaryMonitor()
         val videoMode = GLFW.glfwGetVideoMode(primaryMonitor)
 
@@ -116,7 +113,6 @@ class Window(
 
         windowController = WindowController(glfwWindow, initialWidth, initialHeight)
 
-        // Fullscreen overrides maximize.
         if (!fullscreen) {
             windowController.maximize()
         }
@@ -165,8 +161,8 @@ class Window(
             val comp = stack.mallocInt(1)
 
             STBImage.stbi_set_flip_vertically_on_load(false)
-            val pixels: ByteBuffer? = STBImage.stbi_load(iconPath, w, h, comp, 4) // Force 4 channels (RGBA)
-            STBImage.stbi_set_flip_vertically_on_load(true) // Re-enable for other textures
+            val pixels: ByteBuffer? = STBImage.stbi_load(iconPath, w, h, comp, 4)
+            STBImage.stbi_set_flip_vertically_on_load(true)
 
             if (pixels == null) {
                 throw IllegalStateException("Failed to load image at path: $iconPath")
@@ -182,7 +178,7 @@ class Window(
 
             glfwSetWindowIcon(glfwWindow, icons)
 
-            STBImage.stbi_image_free(pixels) // Free the image data
+            STBImage.stbi_image_free(pixels)
         }
     }
 
@@ -197,7 +193,7 @@ class Window(
 
             STBImage.stbi_set_flip_vertically_on_load(false)
             val pixels: ByteBuffer? = stbi_load_from_memory(data, w, h, channels, 4)
-            STBImage.stbi_set_flip_vertically_on_load(true) // Re-enable for other textures
+            STBImage.stbi_set_flip_vertically_on_load(true)
 
             if (pixels == null) {
                 throw IllegalStateException("Failed to load image at path: $iconPath")
@@ -213,14 +209,13 @@ class Window(
 
             glfwSetWindowIcon(glfwWindow, icons)
 
-            STBImage.stbi_image_free(pixels) // Free the image data
+            STBImage.stbi_image_free(pixels)
         }
     }
 
     private fun loop(updateCallback: (Float) -> Unit, onClose: () -> Unit) {
         val clock = FrameClock(GLFW::glfwGetTime)
         var dt = 0.0f
-        // The build queue's run lane reads frames from the app: null unless SKATE_RUN_CAPTURE_DIR is set
         val capture = RunCapture.fromEnvironment()
         val shownAt = GLFW.glfwGetTime()
         val fbWidth = IntArray(1)
@@ -239,14 +234,12 @@ class Window(
                 GLFW.glfwGetFramebufferSize(glfwWindow, fbWidth, fbHeight)
                 capture.onFrame(device, GLFW.glfwGetTime() - shownAt, fbWidth[0], fbHeight[0], glfwWindowShouldClose(glfwWindow))
             }
-            // Vulkan submits and presents the frame here; OpenGL's endFrame is a no-op and the swap presents.
             device.endFrame()
             if (backend == GraphicsBackend.OPENGL) glfwSwapBuffers(glfwWindow)
 
             dt = clock.tick()
         }
 
-        // Release what uses the device (the engine) before the device and its window go away.
         onClose()
         destroy()
     }
@@ -262,7 +255,6 @@ class Window(
     }
 
     private fun destroy() {
-        // The Vulkan surface belongs to the window: release the device first.
         if (backend == GraphicsBackend.VULKAN && this::device.isInitialized) runCatching { device.close() }
         glfwFreeCallbacks(glfwWindow)
         glfwDestroyWindow(glfwWindow)

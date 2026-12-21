@@ -1,6 +1,3 @@
-// The showcase pack's game module for the player's device tests (ShowcaseModuleTest, ShowcasePlayerTest), added to
-// the generated FeatureShowcase only while the sample has no Code/ of its own. Not compiled by
-// this build: the CLI's pack compiles it into the pack's skate/code/module.jar, and ScriptDexer dexes it.
 package androidprobe
 
 import com.pafoid.skate.engine.core.Engine

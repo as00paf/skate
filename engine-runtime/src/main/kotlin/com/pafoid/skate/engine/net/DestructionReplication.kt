@@ -155,8 +155,6 @@ class DestructionReplicationServer(private val server: ReplicationServer, events
         if (netId == 0 || server.gameObject(netId) !== prop) return
         val destructible = prop.getComponent<DestructibleComponent>()
         val seed = event.seed.takeIf { it != 0L } ?: destructible?.fractureSeed ?: 0L
-        // A runtime break (Fractured.seed set) keeps the prop-local point it cut at; send that one so late joiners
-        // rebuild the same base. A pre-fractured, SWAP or REMOVE break never sets it.
         val cutPoint = destructible?.takeIf { event.seed != 0L && it.fractureSeed == event.seed }?.fracturePoint
         val message = FracturedMessage(
             netId = netId,

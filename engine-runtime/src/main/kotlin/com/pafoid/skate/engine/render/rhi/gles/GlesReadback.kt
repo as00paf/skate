@@ -27,7 +27,6 @@ internal object GlesReadback {
     private val RGBA_BYTES = Read(Gl.RGBA, Gl.UNSIGNED_BYTE, 4, direct = false)
     private val RGBA_FLOATS = Read(Gl.RGBA, Gl.FLOAT, 16, direct = false, Element.FLOAT)
 
-    // The driver-chosen reads of a float attachment, decoded by [pack]
     private val RGB_FLOATS = Read(Gl.RGB, Gl.FLOAT, 12, direct = false, Element.FLOAT, channels = 3)
     private val RGBA_HALVES = Read(Gl.RGBA, Gl.HALF_FLOAT, 8, direct = false, Element.HALF)
     private val RGBA_HALVES_OES = Read(Gl.RGBA, Gles.HALF_FLOAT_OES, 8, direct = false, Element.HALF)

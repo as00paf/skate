@@ -6,7 +6,6 @@ import org.junit.Test
 import java.nio.ByteBuffer
 
 class RgbaPixelsTest {
-    // 2x2: top row red, green; bottom row blue, white at half alpha
     private val rgba = byteArrayOf(
         -1, 0, 0, -1, 0, -1, 0, -1,
         0, 0, -1, -1, -1, -1, -1, 0x80.toByte(),
@@ -43,7 +42,6 @@ class RgbaPixelsTest {
 
     @Test
     fun oneChannel_isStbGrey() {
-        // (77, 150, 29) * 255 / 256 for pure red, green, blue; white is 255
         assertArrayEquals(byteArrayOf(76, 149.toByte(), 28, -1), bytes(1))
     }
 

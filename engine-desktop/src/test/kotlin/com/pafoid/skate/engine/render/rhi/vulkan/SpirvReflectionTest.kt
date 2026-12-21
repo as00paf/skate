@@ -25,9 +25,6 @@ class SpirvReflectionTest {
 
     private fun module(): IntArray {
         words.addAll(listOf(Spirv.MAGIC, 0x00010300, 0, 100, 0))
-        // ids: 1 float, 2 int, 3 vec3, 4 vec4, 5 mat4, 6 const 4, 7 int[4], 8 Params struct, 9 ptr Uniform, 10 var,
-        // 11 image 2D, 12 sampled, 13 const 8, 14 sampled[8], 15 ptr UniformConstant, 16 var, 17 image 2D array depth,
-        // 18 sampled, 19 ptr, 20 var, 21 ptr Input vec3, 22 var
         op(Spirv.OP_NAME, 8, *str("Params"))
         op(Spirv.OP_MEMBER_NAME, 8, 0, *str("uMvp"))
         op(Spirv.OP_MEMBER_NAME, 8, 1, *str("uColor"))
