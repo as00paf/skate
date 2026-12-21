@@ -1,22 +1,20 @@
 package com.pafoid.skate.engine.assets.loaders
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
+import com.pafoid.skate.engine.assets.serialization.array
+import com.pafoid.skate.engine.assets.serialization.lenientJson
+import com.pafoid.skate.engine.assets.serialization.string
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.ByteArrayOutputStream
 import java.io.File
 
 /** A `.gltf` names buffers and images by URI relative to itself, so loading, packing and extraction resolve them against the model's folder. */
 object GltfReferences {
-    private val json = Json { ignoreUnknownKeys = true }
-
     /** Percent-decoded; `data:` URIs and bad JSON give nothing. */
     fun uris(gltfText: String): List<String> {
-        val root = runCatching { json.parseToJsonElement(gltfText) as? JsonObject }.getOrNull() ?: return emptyList()
+        val root = runCatching { lenientJson.parseToJsonElement(gltfText) as? JsonObject }.getOrNull()
+            ?: return emptyList()
         return listOf("buffers", "images").flatMap { key ->
-            (root[key] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.get("uri")?.jsonPrimitive?.contentOrNull }
+            root.array(key).orEmpty().mapNotNull { (it as? JsonObject)?.string("uri") }
         }.filterNot { it.startsWith("data:", ignoreCase = true) || it.isBlank() }.map(::decode).distinct()
     }
 
