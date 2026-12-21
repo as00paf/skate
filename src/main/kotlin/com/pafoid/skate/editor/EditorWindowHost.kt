@@ -3,6 +3,7 @@ package com.pafoid.skate.editor
 import com.pafoid.skate.editor.operations.EditorUiHost
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.UiAction
+import com.pafoid.skate.editor.ui.actions.ActionCatalog
 import com.pafoid.skate.editor.ui.actions.ActionContext
 import com.pafoid.skate.editor.ui.actions.ActionFailure
 import com.pafoid.skate.editor.ui.actions.EditorActions
@@ -32,15 +33,6 @@ class EditorWindowHost(
 
     override fun actions(): List<UiAction> {
         val ctx = ActionContext()
-        return EditorActions.all.map { action ->
-            UiAction(
-                id = action.id,
-                label = strings.getString(action.labelKey),
-                enabled = runCatching { action.enabled(ctx) }.getOrDefault(false),
-                shortcut = action.shortcut?.display()?.takeIf { action.shortcut?.combo()?.isBound == true },
-                params = action.params,
-                operation = EditorActions.operationOf(action.id),
-            )
-        }
+        return ActionCatalog.list(strings) { it.enabled(ctx) }
     }
 }

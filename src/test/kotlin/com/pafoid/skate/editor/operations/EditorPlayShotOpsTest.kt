@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.capture.CaptureImages
+import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.capture.CapturedFrame
@@ -141,10 +142,25 @@ class EditorPlayShotOpsTest {
     }
 
     @Test
-    fun EditorActionAndActions_Headless_FailNamingTheEditorWindow() {
-        listOf(call("editor.action", """{"id":"create.3d.cube"}"""), call("editor.actions", "{}")).forEach {
-            val failed = it as OpResult.Failed
-            assertTrue(failed.message.contains("editor window"), failed.message)
-        }
+    fun EditorAction_Headless_FailsNamingTheEditorWindow() {
+        val failed = call("editor.action", """{"id":"create.3d.cube"}""") as OpResult.Failed
+        assertTrue(failed.message.contains("editor window"), failed.message)
+    }
+
+    @Test
+    fun EditorActions_Headless_ListsTheRegistry_InEnglish_WithoutEnabled() {
+        val listed = (call("editor.actions", "{}") as OpResult.Ok).data.jsonArray.map { it.jsonObject }
+        assertEquals(EditorActions.all.map { it.id }, listed.map { it["id"]!!.jsonPrimitive.content })
+        assertTrue(listed.none { "enabled" in it }, "no window: nothing says whether an action can run now")
+        val cube = listed.single { it["id"]!!.jsonPrimitive.content == "create.3d.cube" }
+        assertEquals("context.viewport.create_3d_object.cube", cube["labelKey"]!!.jsonPrimitive.content)
+        assertEquals("Cube", cube["label"]!!.jsonPrimitive.content)
+        assertEquals("entity.createPrimitive", cube["operation"]!!.jsonPrimitive.content)
+        assertTrue(cube["keywords"]!!.jsonArray.any { it.jsonPrimitive.content == "primitive" })
+        assertTrue(cube["icon"]!!.jsonPrimitive.content.isNotEmpty())
+        val undo = listed.single { it["id"]!!.jsonPrimitive.content == "edit.undo" }
+        assertEquals("Ctrl+Z", undo["shortcut"]!!.jsonPrimitive.content)
+        val show = listed.single { it["id"]!!.jsonPrimitive.content == EditorActions.WINDOW_SHOW }
+        assertTrue("name" in show["params"]!!.jsonObject)
     }
 }

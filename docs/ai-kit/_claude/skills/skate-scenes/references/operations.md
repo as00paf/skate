@@ -129,7 +129,7 @@ Runs an editor action by id, as a person does from a menu, the search palette, a
 
 ### `editor.actions` (query)
 
-Lists the editor's actions (what editor.action runs): id, label, whether it can run now, its shortcut, its arguments and, for a Create action, the operation it runs. Needs the editor window
+Lists the editor's actions (what editor.action runs): id, label and label key, icon, search keywords, default shortcut, arguments and, for a Create action, the operation it runs. Works headless (English labels); with the editor window it also reports 'enabled', whether the action can run now
 
 ### `editor.inspector.set` (edit)
 

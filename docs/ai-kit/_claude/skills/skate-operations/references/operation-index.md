@@ -46,7 +46,7 @@
 | `currency.set` | edit | skate-scenes | Sets the player's balance, clamped to the currency's bounds; one undo step |
 | `currency.spend` | edit | skate-scenes | Takes from the player's balance; refused when it would go under the currency's min; one undo step |
 | `editor.action` | edit | skate-scenes | Runs an editor action by id, as a person does from a menu, the search palette, a shortcut or a toolbar button: create.3d.cube, edit.undo, edit.delete (the selection), scene.save, play.toggle, window.show {name}, viewport.frame_all, vcs.fetch.. |
-| `editor.actions` | query | skate-scenes | Lists the editor's actions (what editor.action runs): id, label, whether it can run now, its shortcut, its arguments and, for a Create action, the operation it runs |
+| `editor.actions` | query | skate-scenes | Lists the editor's actions (what editor.action runs): id, label and label key, icon, search keywords, default shortcut, arguments and, for a Create action, the operation it runs |
 | `editor.inspector.set` | edit | skate-scenes | Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step |
 | `editor.play` | query | skate-scenes | Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection and the undo history are as they were (reported under 'restored') |
 | `editor.select` | query | skate-scenes | Selects objects in a scene, as a click in the Hierarchy does; the last one is the primary (the inspector's) |

@@ -4,6 +4,9 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.CompositeCommand
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.editor.commands.objects.TransformCommand
+import com.pafoid.skate.editor.systems.EditorResources
+import com.pafoid.skate.editor.ui.actions.ActionCatalog
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -271,20 +274,26 @@ object EditorAutomationOps {
 
     val actions = object : Operation<Unit>(
         "editor.actions",
-        "Lists the editor's actions (what editor.action runs): id, label, whether it can run now, its shortcut, " +
-            "its arguments and, for a Create action, the operation it runs. Needs the editor window",
+        "Lists the editor's actions (what editor.action runs): id, label and label key, icon, search keywords, " +
+            "default shortcut, arguments and, for a Create action, the operation it runs. Works headless (English " +
+            "labels); with the editor window it also reports 'enabled', whether the action can run now",
         OpKind.QUERY,
     ) {
         override fun parse(args: OpArgs) = Unit
 
         override fun run(session: EditorSession, args: Unit): OpResult = OpResult.Ok(
             buildJsonArray {
-                session.host(id).actions().forEach { a ->
+                (session.uiHost?.actions() ?: ActionCatalog.list(englishStrings(session))).forEach { a ->
                     add(
                         buildJsonObject {
                             put("id", a.id)
                             put("label", a.label)
-                            put("enabled", a.enabled)
+                            put("labelKey", a.labelKey)
+                            if (a.icon.isNotEmpty()) put("icon", a.icon)
+                            if (a.keywords.isNotEmpty()) {
+                                put("keywords", JsonArray(a.keywords.map { JsonPrimitive(it) }))
+                            }
+                            a.enabled?.let { put("enabled", it) }
                             a.shortcut?.let { put("shortcut", it) }
                             if (a.params.isNotEmpty()) {
                                 put("params", buildJsonObject { a.params.forEach { (k, v) -> put(k, v) } })
@@ -296,6 +305,9 @@ object EditorAutomationOps {
             },
         )
     }
+
+    private fun englishStrings(session: EditorSession) =
+        StringManager(session.engine.logger, "en").apply { loadStrings(EditorResources.path("strings")) }
 
     val shot = object : Operation<CaptureOps.Capture>(
         "editor.shot",
