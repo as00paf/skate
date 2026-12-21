@@ -75,6 +75,8 @@ class TraversalComponent(
     /** A body found far from where the move last put the feet was teleported, which ends the move. */
     @Transient var placedFeet: Vector3f? = null
     @Transient val clipCache: MutableMap<String, MoveClip?> = HashMap()
+    /** Free height above the feet (m), NaN when open; read by on-foot locomotion to crawl. */
+    @Transient var overhead: Float = Float.NaN
 
     val poseName: String get() = pose.ifEmpty { state.name }
 
@@ -99,6 +101,7 @@ class TraversalComponent(
         regrabIn = 0f
         placedFeet = null
         clipCache.clear()
+        overhead = Float.NaN
     }
 
     companion object {

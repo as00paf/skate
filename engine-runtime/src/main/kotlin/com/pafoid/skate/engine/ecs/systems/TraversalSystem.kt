@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
 import com.pafoid.skate.engine.gameplay.traversal.ClimbPlanner
 import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
+import com.pafoid.skate.engine.gameplay.traversal.Surroundings
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBody
 import com.pafoid.skate.engine.gameplay.traversal.TraversalDebugDraw
 import com.pafoid.skate.engine.gameplay.traversal.TraversalEvent
@@ -88,6 +89,7 @@ class TraversalSystem(
                 else -> return@forEach
             }
             if (c.clipSource == null) c.clipSource = animatorClips(go)
+            c.overhead = if (c.active) Float.NaN else Surroundings.overhead(moved.feet, OVERHEAD_REACH, queries, mask, rigid)
             // A swimmer does no parkour, except climbing out at an edge with a jump at the surface.
             val swim = go.getComponent<SwimComponent>()?.takeIf { it.active }
             val event = when {
@@ -172,6 +174,9 @@ class TraversalSystem(
     }
 
     companion object {
+        /** Metres above the feet: higher ceilings do not matter to the posture. */
+        const val OVERHEAD_REACH = 2.5f
+
         /** With [TraversalComponent.debugDraw] on and no move playing, draws the sensor's last reading from [feet]. */
         fun drawReading(c: TraversalComponent, feet: Vector3f, lines: DebugLines?) {
             if (c.debugDraw && !c.active && lines != null) TraversalDebugDraw.collect(c.lastReading, feet, lines)

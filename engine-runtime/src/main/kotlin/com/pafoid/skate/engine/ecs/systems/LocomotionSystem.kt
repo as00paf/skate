@@ -52,11 +52,11 @@ class LocomotionSystem(
 
             val character = CharacterInputs.build(
                 input, ground, body, cameraManager.camera, inputSample, faceYaw = controller.aimYaw, gravity = gravityOn(body),
-            )
-            // Standing up waits while something is overhead.
-            (body as? CharacterBody3D)?.crouching = character.crouch
+            ).copy(overheadClearance = go.getComponent<TraversalComponent>()?.overhead ?: Float.NaN)
             val before = locomotion.state
             val motion = step.update(locomotion, character, dt)
+            // Standing up waits while something is overhead.
+            (body as? CharacterBody3D)?.crouching = motion.crouch
             noise(go, locomotion, before, dt)
             CharacterInputs.intentOf(go).set(motion)
             val animation = characterAnimationOf(go)

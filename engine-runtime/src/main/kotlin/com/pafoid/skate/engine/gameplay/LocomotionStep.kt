@@ -20,14 +20,12 @@ object LocomotionMath {
         sprint || (!digital && magnitude > c.runInputThreshold)
 
     /** In the air it keeps the walk or run speed it asks for. */
-    fun targetSpeed(
-        state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false, crouched: Boolean = false,
-    ): Float = when (state) {
+    fun targetSpeed(state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false): Float = when (state) {
         LocomotionState.RUN -> c.runSpeed
         LocomotionState.WALK -> c.walkSpeed
         LocomotionState.TAKEOFF, LocomotionState.AIR -> if (runs(magnitude, sprint, c, digital)) c.runSpeed else c.walkSpeed
         LocomotionState.IDLE -> 0f
-    } * c.speedScale.coerceAtLeast(0f) * (if (crouched) c.crouchSpeedScale.coerceIn(0f, 1f) else 1f)
+    } * c.speedScale.coerceAtLeast(0f)
 
     fun acceleration(grounded: Boolean, c: LocomotionComponent): Float = c.acceleration * if (grounded) 1f else c.airControl
 
@@ -93,8 +91,10 @@ class LocomotionStep {
         c.previousState = machine.previous
         if (changed && current == LocomotionState.TAKEOFF) c.jumpBuffer = 0f
         val verticalVelocity = verticalVelocity(c, input, changed, current)
+        updatePosture(c, input, current, dt)
+        if (c.posture == Posture.SLIDE) return slide(c, input, current, verticalVelocity, dt)
 
-        val target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove, input.crouched)
+        val target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove) * postureScale(c)
         val accel = LocomotionMath.acceleration(input.grounded, c)
         val controllable = LocomotionMath.hasInput(context.magnitude, c) && accel > 0f && current != LocomotionState.IDLE
 
@@ -121,14 +121,64 @@ class LocomotionStep {
 
         // A first-person aim turns the body to the look at once, moving or not: it strafes.
         val aimed = !input.faceYaw.isNaN()
+        val state = stateName(c, current)
         return CharacterMotion(
-            state = current.name,
+            state = state,
             horizontalVelocity = velocity,
             targetYaw = if (aimed) input.faceYaw else targetYaw,
             yawRate = c.rotationSpeed,
             snapYaw = aimed,
-            animation = c.animations[current.name],
+            animation = c.animations[state],
             verticalVelocity = verticalVelocity,
+            crouch = c.posture != Posture.STAND,
+        )
+    }
+
+    private fun updatePosture(c: LocomotionComponent, input: CharacterInput, current: LocomotionState, dt: Float) {
+        val pressed = input.crouch && !c.crouchHeld
+        c.crouchHeld = input.crouch
+        val airborne = current == LocomotionState.TAKEOFF || current == LocomotionState.AIR
+        val next = PostureMath.next(
+            c.posture, c.postureTime, input.crouch, pressed, input.crouched, input.grounded, airborne, c.speed, input.overheadClearance,
+            c.postureTuning,
+        )
+        if (next == c.posture) {
+            c.postureTime += dt
+            return
+        }
+        if (next == Posture.SLIDE) {
+            c.speed = PostureMath.slideEntrySpeed(c.speed, c.postureTuning)
+            if (c.heading.lengthSquared() < 1e-8f) MotionMath.directionOfYaw(input.yaw, c.heading)
+        }
+        c.posture = next
+        c.postureTime = 0f
+    }
+
+    private fun postureScale(c: LocomotionComponent): Float = when (c.posture) {
+        Posture.CROUCH -> c.crouchSpeedScale.coerceIn(0f, 1f)
+        Posture.CRAWL -> c.postureTuning.crawlSpeedScale.coerceIn(0f, 1f)
+        Posture.STAND, Posture.SLIDE -> 1f
+    }
+
+    /** The posture's own name when the animation map has a clip for it, else the locomotion state's. */
+    private fun stateName(c: LocomotionComponent, current: LocomotionState): String =
+        PostureMath.animationKey(c.posture, current != LocomotionState.IDLE)?.takeIf { c.animations.containsKey(it) } ?: current.name
+
+    /** Braking along the heading, which the stick bends only a little. */
+    private fun slide(c: LocomotionComponent, input: CharacterInput, current: LocomotionState, verticalVelocity: Float, dt: Float): CharacterMotion {
+        val t = c.postureTuning
+        MotionMath.cameraRelativeDirection(input.cameraForward, input.cameraRight, input.move, direction)
+        if (LocomotionMath.hasInput(context.magnitude, c)) PostureMath.steer(c.heading, direction, t.slideSteer * dt)
+        c.speed = MotionMath.approach(c.speed, 0f, t.slideFriction * dt)
+        val state = stateName(c, current)
+        return CharacterMotion(
+            state = state,
+            horizontalVelocity = Vector3f(c.heading).mul(c.speed),
+            targetYaw = MotionMath.yawOfDirection(c.heading),
+            yawRate = c.rotationSpeed,
+            animation = c.animations[state],
+            verticalVelocity = verticalVelocity,
+            crouch = true,
         )
     }
 

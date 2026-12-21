@@ -3,9 +3,12 @@ package com.pafoid.skate.engine.ecs.components
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.LookTuning
+import com.pafoid.skate.engine.gameplay.Posture
+import com.pafoid.skate.engine.gameplay.PostureTuning
 import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import org.joml.Vector3f
 
 // One serialized field per tunable; the signature changed with each new tunable.
 @Suppress("LongParameterList")
@@ -41,6 +44,7 @@ class LocomotionComponent(
     @Range(min = 0.0, max = 100.0) var landNoise: Float = 8f,
     var lookStickSensitivity: Float = 2.0f,
     var lookMouseSensitivity: Float = 0.1f,
+    var postureTuning: PostureTuning = PostureTuning(),
     /** Each component holds its own copy, never a shared map. */
     var animations: Map<String, String> = LinkedHashMap(LocomotionConfig.DEFAULT_ANIMATIONS),
 ) : Component() {
@@ -73,7 +77,17 @@ class LocomotionComponent(
     var jumpRising: Boolean = false
 
     @Transient
-    val heading: org.joml.Vector3f = org.joml.Vector3f()
+    val heading: Vector3f = Vector3f()
+
+    @Transient
+    var posture: Posture = Posture.STAND
+
+    @Transient
+    var postureTime: Float = 0f
+
+    /** Crouch was held last frame: a press is its first frame. */
+    @Transient
+    var crouchHeld: Boolean = false
 
     @Transient
     var speedScale: Float = 1f
@@ -116,6 +130,9 @@ class LocomotionComponent(
         jumpBuffer = 0f
         jumpRising = false
         speedScale = 1f
+        posture = Posture.STAND
+        postureTime = 0f
+        crouchHeld = false
     }
 }
 
