@@ -1,6 +1,6 @@
 id: AND-38
 title: Verify the new Tetris (SMP-40) on the Android device
-status: doing
+status: done
 priority: P1
 assignee: skate-android
 deps: 
