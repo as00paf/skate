@@ -175,7 +175,10 @@ class AssetPathsTest {
         val board = loaded.children.single()
         val guid = AssetMeta.read(f.getValue("model"))!!.guid.value
         assertEquals(guid, board.getComponent<RenderComponent>()!!.model?.path, "saved by GUID, unresolved")
-        assertEquals("Scripts/spin.kts", board.getComponent<ScriptComponent>()!!.path, "other references stay relative")
+        val scriptGuid = AssetMeta.read(f.getValue("script"))!!.guid.value
+        assertEquals(scriptGuid, board.getComponent<ScriptComponent>()!!.path, "scripts too")
+        val spark = board.getComponent<ParticleEmitter>()!!.texturePath
+        assertEquals("Assets/Textures/spark.png", spark, "other references stay relative")
         val element = Json.parseToJsonElement(saved)
         assertTrue(element is JsonObject)
     }

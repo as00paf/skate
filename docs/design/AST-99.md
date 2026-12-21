@@ -45,7 +45,7 @@ files. Each later slice widens `AssetPaths.GUID_REFERENCED` once its owner has c
 | `Texture.filePath` (material textures, `EnvironmentComponent.skyTexture`) | `filePath` | REN | 2 |
 | `ParticleEmitter.texturePath` | `texturePath` | REN | 2 |
 | Texture paths inside `.skmat` files (own format) | `textures` | REN | 2 |
-| `ScriptComponent.path` (`.kts`, `.lua`, `.kt`) | `path` | SCR | 3 |
+| `ScriptComponent.path` (`.kts`, `.kt`, `.lua`, `.ts`, `.js`) | `path` | SCR | **3 (done, SCR-66)** |
 | `AudioComponent.soundFilePath`, `clips`; `WaterComponent.ambienceClip`, `splashClips` | several | AUD | 4 |
 | `Animator.controllerPath`; `Animation.path` for `.skanim` clips | `controllerPath`, `path` | ANI | 5 |
 | `UIImageComponent.texturePath`, `UITextComponent.fontPath` (`@AssetRef`) | `texturePath`, `fontPath` | GUI | 6 |
