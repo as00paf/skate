@@ -161,7 +161,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `streaming` | TerrainStreaming | `AUTO` | Loads only the chunks near the camera. Auto turns it on for large terrains. |
 | `seedName` | String | `""` | Name of this terrain's random stream. Empty uses the object name the first time; it is then kept when the object is renamed. |
 | `seedOffset` | Int | `0` | Gives this terrain a different shape without changing the project seed. 0 keeps the plain seed. |
-| `rerollButton` | String | `""` | Runtime UI button that rerolls this terrain (a new Seed Offset) when clicked in Play. Empty = none. |
+| `rerollButton` | String | `""` | Runtime UI button that rerolls this terrain (a new Seed offset) when clicked in Play. Empty = none. |
 | `castShadows` | Boolean | `true` | The terrain casts sun shadows on itself and on other objects. |
 | `collider` | Boolean | `true` | Builds a heightfield collider so objects can stand and roll on the terrain. |
 | `asset` | String | `""` | The .skterrain file that keeps this terrain's sculpted heights and painted biomes. Without one, only the procedural ground is saved with the scene. |
@@ -586,8 +586,9 @@ default shown.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `walkSpeed` | Float | `2.5` | Walking speed in m/s. |
-| `runSpeed` | Float | `7.5` | Running speed in m/s, with sprint held or the stick pushed past the run threshold. |
-| `acceleration` | Float | `20` | How fast the character reaches its walk or run speed, in m/s per second. |
+| `runSpeed` | Float | `8` | Running speed in m/s, with sprint held or the stick pushed past the run threshold. |
+| `acceleration` | Float | `32` | How fast the character reaches its walk or run speed, in m/s per second. |
+| `deceleration` | Float | `28` | How fast the character brakes on the ground when the stick is released or eased, in m/s per second. Lower values slide further. |
 | `rotationSpeed` | Float | `10` | How fast the character turns toward where it moves (higher turns faster). |
 | `moveDeadZone` | Float | `0.15` | Stick deflection below which movement input is ignored (0 to 1). |
 | `runInputThreshold` | Float | `0.65` | Stick deflection above which the character runs without sprint held (0 to 1). |
@@ -832,6 +833,33 @@ default shown.
 | `balances` | Map<String, Long> | `{}` | What this object holds of each currency, in minor units. Spent or earned through transfers by game code. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"WalletComponent"` |  |
+
+### `WeaponHolderComponent` (Weapon Holder)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `weapons` | List<String> | `[]` | Ids of the weapons this object carries, from the game's .weapons asset. |
+| `active` | Int | `0` | Index of the weapon in hand. |
+| `eyeHeight` | Float | `1.6` | Height above the object where shots start, along the camera aim. |
+| `fireAction` | String | `"weapon.fire"` | Input action that fires. |
+| `reloadAction` | String | `"weapon.reload"` | Input action that reloads. |
+| `nextAction` | String | `"weapon.next"` | Input action that switches to the next weapon. |
+| `previousAction` | String | `"weapon.prev"` | Input action that switches to the previous weapon. |
+| `magazines` | Map<String, Int> | `{}` | Rounds left in each carried weapon's magazine. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"WeaponHolderComponent"` |  |
+
+### `WeaponPickupComponent` (Weapon Pickup)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `weaponId` | String | `""` | Weapon given to whoever touches this pickup. |
+| `ammoItem` | String | `""` | Inventory item given as reserve ammo. |
+| `ammoCount` | Int | `0` | How many ammo items come with the weapon. |
+| `radius` | Float | `1.2` | Distance within which a holder picks it up. |
+| `respawnSeconds` | Float | `0` | Seconds before the pickup comes back; 0 consumes it. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"WeaponPickupComponent"` |  |
 
 ## Scene
 

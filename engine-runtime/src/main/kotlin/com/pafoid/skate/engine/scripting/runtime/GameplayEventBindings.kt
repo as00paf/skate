@@ -38,6 +38,14 @@ import com.pafoid.skate.engine.gameplay.quests.QuestObjectiveCompleted
 import com.pafoid.skate.engine.gameplay.quests.QuestObjectiveProgressed
 import com.pafoid.skate.engine.gameplay.quests.QuestStarted
 import com.pafoid.skate.engine.gameplay.stats.StatChanged
+import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
+import com.pafoid.skate.engine.gameplay.weapons.WeaponDryFire
+import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
+import com.pafoid.skate.engine.gameplay.weapons.WeaponHit
+import com.pafoid.skate.engine.gameplay.weapons.WeaponPickedUp
+import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadFinished
+import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadStarted
+import com.pafoid.skate.engine.gameplay.weapons.WeaponSwitched
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.ui.PauseRequested
 import org.joml.Vector3f
@@ -118,6 +126,41 @@ object GameplayEventBindings {
         },
         bind(DamagedEvent::class) { e, env -> mapOf("target" to env.entity(e.target), "applied" to e.applied, "remaining" to e.remaining) },
         bind(DiedEvent::class) { e, env -> mapOf("target" to env.entity(e.target), "killer" to env.entityOrNull(e.killer)) },
+        // Weapons
+        bind(WeaponFired::class) { e, env ->
+            mapOf(
+                "holder" to env.entity(e.holder), "weaponId" to e.weaponId,
+                "origin" to copy(e.origin), "direction" to copy(e.direction),
+            )
+        },
+        bind(WeaponDryFire::class) { e, env -> mapOf("holder" to env.entity(e.holder), "weaponId" to e.weaponId) },
+        bind(WeaponReloadStarted::class) { e, env ->
+            mapOf("holder" to env.entity(e.holder), "weaponId" to e.weaponId, "seconds" to e.seconds)
+        },
+        bind(WeaponReloadFinished::class) { e, env ->
+            mapOf("holder" to env.entity(e.holder), "weaponId" to e.weaponId, "magazine" to e.magazine)
+        },
+        bind(WeaponSwitched::class) { e, env ->
+            mapOf("holder" to env.entity(e.holder), "weaponId" to e.weaponId, "slot" to e.slot)
+        },
+        bind(AmmoChanged::class) { e, env ->
+            mapOf(
+                "holder" to env.entity(e.holder), "weaponId" to e.weaponId,
+                "magazine" to e.magazine, "reserve" to e.reserve,
+            )
+        },
+        bind(WeaponHit::class) { e, env ->
+            mapOf(
+                "holder" to env.entity(e.holder), "weaponId" to e.weaponId, "target" to env.entity(e.target),
+                "point" to copy(e.point), "damage" to e.damage,
+            )
+        },
+        bind(WeaponPickedUp::class) { e, env ->
+            mapOf(
+                "holder" to env.entity(e.holder), "weaponId" to e.weaponId,
+                "ammoItem" to e.ammoItem, "ammo" to e.ammo,
+            )
+        },
         // Interaction
         bind(PauseRequested::class) { e, _ -> mapOf("source" to e.source.name.lowercase()) },
         bind(ContainerOpened::class) { e, env -> mapOf("opener" to env.entity(e.opener), "container" to env.entity(e.container)) },

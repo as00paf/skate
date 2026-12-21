@@ -38,6 +38,7 @@ object DefaultDockLayout {
         "window.achievements" to Zone.BOTTOM,
         "window.quests" to Zone.BOTTOM,
         "window.currencies" to Zone.BOTTOM,
+        "window.weapons" to Zone.BOTTOM,
         "window.shops" to Zone.BOTTOM,
     )
 

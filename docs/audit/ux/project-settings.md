@@ -49,3 +49,28 @@
 3. **Project Settings opens on Game; Metadata is editable or says where** (U8, U6). Do: default category Game; Name,
    Version, Description editable through Commands (or a hint to where they are set); "Physics FPS" renamed (EN, FR).
    Done when: opening the window shows Game; editing the name is undoable; the Physics row reads "Physics rate".
+
+## Re-check 2026-12-20 (third batch)
+
+- **Run:** `20261220-141113-ux-reviewer-18d2`, master `ebe24a3b4`, script `done 14/14`. **Shots read** (under `~/.skate-builder/jobs/20261220-141113-ux-reviewer-18d2/`): `shot-8s.png` (Game), `shot-12s.png` (Game), `shot-16s.png` (Physics), `shot-20s.png` (Graphics), `shot-24s.png` (Input, first time seen).
+
+| Earlier | State now |
+|---|---|
+| U1 ellipsis as `?` | Fixed in the shots seen: "Compiling scripts…" and "Search settings…" draw the ellipsis. |
+| U2 Graphics description cut | Fixed: it wraps over two lines (shot-20s). |
+| U3 Graphics backend row | Fixed: label left, combo right. |
+| U4 inconsistent help | Mostly fixed: every row has "(?)". New: see U9. |
+| U5 search box | Fixed: icon and "Search settings…" hint. |
+| U6 "Physics FPS" | Fixed: "Physics rate  60 steps per second". |
+| U7 truncated pause-menu label | Fixed: rows are full width, nothing cut. |
+| U8 opens on Metadata | Fixed: opens on Game (shot-8s). |
+
+### New findings
+
+| # | Heuristic | Finding | Seen | Cost | Proposed change | Severity |
+|---|---|---|---|---|---|---|
+| U9 | H4 | Graphics rows carry two help marks: "(?)" after the label and a "?" button at the right end (Overall Quality to LOD Bias). | shot-20s | Each visit; two affordances for one tip. | Keep one. | polish |
+| U10 | H4 | Input page: the labels trail the controls ("Radial ▼ Mode", "0.150 Inner dead zone", "Response curve", "Sensitivity"), the reverse of every other page. | shot-24s | Each visit; the eye looks left for labels that are on the right. | Label left, value right, as the property rows. | polish |
+| U11 | H6 | Input: the page is clipped by the dialog (the right stick block is cut at the footer), while Game and Physics leave most of the same dialog empty. | shot-24s vs shot-16s | Each visit to Input; scrolling inside a small dialog. | Larger default (or remembered) size, or one stick per tab. | polish |
+
+Not re-checked: Collision Layers, Random, Network, Steam, Online, Android, Metadata.

@@ -35,6 +35,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.getComponent
@@ -71,7 +72,6 @@ object FpsArenaTemplate : ProjectTemplate {
     const val ID = "fps"
     const val SCENE_NAME = "Arena"
     const val PLAYER = "Player"
-    const val GUN = "Gun"
     const val CAMERA = "Camera"
     const val CONTROLLER = "ArenaController"
     const val NAVIGATION = "Navigation"
@@ -81,6 +81,8 @@ object FpsArenaTemplate : ProjectTemplate {
 
     const val FIRE_ACTION = "fps.fire"
     const val RESTART_ACTION = "fps.restart"
+    const val RELOAD_ACTION = "fps.reload"
+    const val NEXT_ACTION = "fps.next"
 
     /** Metres: half the arena's inner side, and its wall height (too high to jump out from the platform). */
     const val HALF = 15f
@@ -128,7 +130,39 @@ object FpsArenaTemplate : ProjectTemplate {
         fleeHealth = 0.25f, fleeTime = 3f, alertAllies = 20f, wanderRadius = 4f,
     )
 
-    fun playerGun() = AttackComponent(AttackKind.RANGED, FIRE_ACTION, cooldown = 0.15f, damage = 25f, range = 60f, height = EYE_HEIGHT)
+    val START_WEAPONS = listOf(WeaponSamples.PISTOL, WeaponSamples.RIFLE)
+    val START_AMMO = mapOf(WeaponSamples.AMMO_PISTOL to 36, WeaponSamples.AMMO_RIFLE to 90)
+
+    /** Pickups around the arena, clear of the cover boxes and crates. */
+    val PICKUPS: List<PickupSpec> = listOf(
+        PickupSpec(
+            "Pickup_Shotgun", Vector3f(-11f, 0.3f, -2f),
+            WeaponSamples.Offer(WeaponSamples.SHOTGUN, WeaponSamples.AMMO_SHELLS, 12),
+        ),
+        PickupSpec(
+            "Pickup_Launcher", Vector3f(0f, PLATFORM_HEIGHT + 0.3f, 13f),
+            WeaponSamples.Offer(WeaponSamples.LAUNCHER, WeaponSamples.AMMO_GRENADES, 4),
+        ),
+        PickupSpec(
+            "Pickup_RifleAmmo", Vector3f(-2f, 0.3f, -10f),
+            WeaponSamples.Offer(ammoItem = WeaponSamples.AMMO_RIFLE, ammoCount = 60),
+        ),
+        PickupSpec(
+            "Pickup_PistolAmmo", Vector3f(2f, 0.3f, -10f),
+            WeaponSamples.Offer(ammoItem = WeaponSamples.AMMO_PISTOL, ammoCount = 24),
+        ),
+        PickupSpec(
+            "Pickup_Shells", Vector3f(13f, 0.3f, 6f),
+            WeaponSamples.Offer(ammoItem = WeaponSamples.AMMO_SHELLS, ammoCount = 12),
+        ),
+        PickupSpec(
+            "Pickup_Grenades", Vector3f(-13f, 0.3f, 6f),
+            WeaponSamples.Offer(ammoItem = WeaponSamples.AMMO_GRENADES, ammoCount = 4),
+        ),
+    )
+
+    data class PickupSpec(val name: String, val at: Vector3f, val offer: WeaponSamples.Offer)
+
     fun rusherFists() = AttackComponent(AttackKind.MELEE, cooldown = 0.9f, damage = 12f, range = 1.6f, radius = 0.5f, height = 1.2f)
     fun shooterGun() = AttackComponent(AttackKind.RANGED, cooldown = 0.3f, damage = 5f, range = 35f, height = 1.45f)
 
@@ -178,7 +212,6 @@ object FpsArenaTemplate : ProjectTemplate {
         "fps.wave=Wave  %s / %s",
         "fps.enemies=Enemies left  %s",
         "fps.time=Time  %s",
-        "fps.crosshair=+",
         "fps.incoming=Wave %s incoming!",
         "fps.fight=Wave %s: fight!",
         "fps.won=Arena cleared in %s!  Score %s.  {action:$RESTART_ACTION} to play again",
@@ -191,7 +224,6 @@ object FpsArenaTemplate : ProjectTemplate {
         "fps.wave=Vague  %s / %s",
         "fps.enemies=Ennemis restants  %s",
         "fps.time=Temps  %s",
-        "fps.crosshair=+",
         "fps.incoming=La vague %s arrive !",
         "fps.fight=Vague %s : combattez !",
         "fps.won=Arène nettoyée en %s !  Score %s.  {action:$RESTART_ACTION} pour rejouer",
@@ -211,12 +243,19 @@ object FpsArenaTemplate : ProjectTemplate {
             InstructionLine("move", listOf(CharacterActions.MOVE_Y, CharacterActions.MOVE_X), "move", "se déplacer"),
             InstructionLine("look", listOf(CharacterActions.LOOK_X, CharacterActions.LOOK_Y), "look, aim (mouse)", "regarder, viser (souris)"),
             InstructionLine("fire", listOf(FIRE_ACTION), "fire", "tirer"),
+            InstructionLine("reload", listOf(RELOAD_ACTION), "reload", "recharger"),
+            InstructionLine(
+                "weapon", listOf(NEXT_ACTION),
+                "next weapon (walk over a pickup to collect it)",
+                "arme suivante (marchez sur un objet pour le ramasser)",
+            ),
             InstructionLine("run", listOf(CharacterActions.SPRINT), "run", "courir"),
             InstructionLine("jump", listOf(CharacterActions.JUMP), "jump", "sauter"),
             InstructionLine("restart", listOf(RESTART_ACTION), "restart", "recommencer"),
         ),
     )
-    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
+    override val ownFiles =
+        listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH) + WeaponSamples.OWNED_FILES
 
     /** Walking, looking and jumping are the engine's character actions. */
     override val inputActions = ProjectActionSet(
@@ -229,6 +268,14 @@ object FpsArenaTemplate : ProjectTemplate {
                 ),
             ),
             ProjectAction(
+                id = RELOAD_ACTION, name = "Reload", category = "FPS",
+                defaults = listOf(ActionBinding.Key(Keys.E), ActionBinding.GamepadButton(GamepadConstants.BUTTON_X)),
+            ),
+            ProjectAction(
+                id = NEXT_ACTION, name = "Next weapon", category = "FPS",
+                defaults = listOf(ActionBinding.Key(Keys.Q), ActionBinding.GamepadButton(GamepadConstants.BUTTON_LB)),
+            ),
+            ProjectAction(
                 id = RESTART_ACTION, name = "Restart", category = "FPS",
                 defaults = listOf(ActionBinding.Key(Keys.R), ActionBinding.GamepadButton(GamepadConstants.BUTTON_Y)),
             ),
@@ -239,6 +286,7 @@ object FpsArenaTemplate : ProjectTemplate {
         val script = File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").also { it.parentFile.mkdirs() }
         val input = FpsArenaTemplate::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing resource $SCRIPT_RESOURCE")
         input.use { source -> script.outputStream().use { source.copyTo(it) } }
+        WeaponSamples.writeFiles(ctx.projectDir)
         File(ctx.assetsDir, ProjectLayout.STRINGS_FILE).appendText(strings.joinToString("\n", postfix = "\n"))
         File(ctx.assetsDir, Instructions.FR_STRINGS_FILE).appendText(stringsFr.joinToString("\n", postfix = "\n"))
     }
@@ -247,7 +295,7 @@ object FpsArenaTemplate : ProjectTemplate {
         listOf(arena(prefabs, File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").absolutePath))
 
     override fun configure(project: Project) {
-        project.description = "First-person arena: survive three waves of Rushers and Shooters"
+        project.description = "First-person arena: survive three waves of Rushers and Shooters with four weapons"
     }
 
     private fun material(color: Vector4f) = Material(baseColor = Vector4f(color), roughnessFactor = 0.8f)
@@ -259,7 +307,7 @@ object FpsArenaTemplate : ProjectTemplate {
         .addComponent(RigidBody3D(0f, BodyType.Static).also { it.friction = 1f })
         .addComponent(BoxCollider3D(Vector3f(1f)))
 
-    /** No model: the camera is the player's eyes. The gun child fires along the look. */
+    /** No model: the camera is the player's eyes. The weapon holder fires along the look. */
     private fun player() = GameObject(PLAYER)
         .addComponent(Transform(START))
         .addComponent(CharacterBody3D(radius = PLAYER_RADIUS, height = PLAYER_HEIGHT - 2f * PLAYER_RADIUS, mass = CHARACTER_MASS))
@@ -268,7 +316,15 @@ object FpsArenaTemplate : ProjectTemplate {
         .addComponent(GroundStateComponent())
         .addComponent(LocomotionComponent())
         .addComponent(HealthComponent(max = PLAYER_HEALTH))
-        .also { it.addChild(GameObject(GUN).addComponent(Transform()).addComponent(playerGun())) }
+        .let { WeaponSamples.arm(it, START_WEAPONS, START_AMMO) }
+        .also {
+            it.getComponent<WeaponHolderComponent>()?.apply {
+                fireAction = FIRE_ACTION
+                reloadAction = RELOAD_ACTION
+                nextAction = NEXT_ACTION
+                eyeHeight = EYE_HEIGHT
+            }
+        }
 
     /** Facing the player's start. */
     private fun enemy(prefabs: PrefabsGenerator, name: String, kind: EnemyKind, at: Vector3f): GameObject {
@@ -309,9 +365,6 @@ object FpsArenaTemplate : ProjectTemplate {
         it.addChild(text("WaveText", "fps.wave", listOf("1", "${WAVES.size}"), 1f, 0f, -40f, 30f, 44f, YELLOW))
         it.addChild(text("EnemiesText", "fps.enemies", listOf("${WAVES.first().size}"), 1f, 0f, -40f, 90f, 34f))
         it.addChild(text("TimeText", "fps.time", listOf("0:00"), 1f, 0f, -40f, 140f, 34f))
-        it.addChild(GameObject("Crosshair")
-            .addComponent(UIElementComponent().placed(0.5f, 0.5f, 0f, 0f, 80f, 80f))
-            .addComponent(UITextComponent("fps.crosshair", emptyList(), Vector4f(1f), 48f, alignX = 0.5f)))
         it.addChild(text("HintText", "fps.fight", listOf("1"), 0.5f, 0f, 0f, 200f, 40f, Vector4f(0.85f, 0.95f, 1f, 1f)))
     }
 
@@ -325,6 +378,9 @@ object FpsArenaTemplate : ProjectTemplate {
         scene.addChild(GameObject(NAVIGATION).addComponent(Transform(Vector3f(0f, 2f, 0f)))
             .addComponent(NavigationComponent(size = Vector3f(2f * HALF, 8f, 2f * HALF))))
         scene.addChild(player())
+        PICKUPS.forEach {
+            scene.addChild(WeaponSamples.pickup(it.name, it.at, it.offer))
+        }
         scene.addChild(
             GameObject(CAMERA)
                 .addComponent(CameraComponent(isDefault = true, fov = 75f, nearPlane = 0.05f))

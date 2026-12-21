@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.project.FileTypes
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.assets.serialization.prettyJson
 import com.pafoid.skate.engine.assets.surface.SurfaceAsset
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
@@ -35,6 +36,7 @@ import com.pafoid.skate.engine.gameplay.currency.CurrencySet
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
+import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.ui.SdfFont
@@ -432,7 +434,7 @@ class AssetsPacker(
         private val COOKED_TEXTURES = CookCache<Map<TextureCooker.Format, ByteArray>>(256L shl 20) { m -> m.values.sumOf { it.size.toLong() } }
         private val DEFAULT_FONT = CookCache<ByteArray>(Long.MAX_VALUE) { it.size.toLong() }
         private val LOADED_BY_NAME = setOf(
-            AchievementSet.EXTENSION, QuestSet.EXTENSION, CurrencySet.EXTENSION, ShopSet.EXTENSION,
+            AchievementSet.EXTENSION, QuestSet.EXTENSION, CurrencySet.EXTENSION, ShopSet.EXTENSION, WeaponSet.EXTENSION,
         )
         private val ENGINE_DATA = setOf(
             AchievementSet.EXTENSION, QuestSet.EXTENSION, FractureData.EXTENSION, SurfaceAsset.EXTENSION,
@@ -444,8 +446,6 @@ class AssetsPacker(
 
         fun isRawOsmSnapshot(file: File): Boolean = file.name.lowercase().endsWith(OSM_SNAPSHOT_SUFFIX)
 
-        private val projectJson = Json { prettyPrint = true }
-
         /** A file that is not a JSON object is packed unchanged. */
         fun packedProject(bytes: ByteArray, project: Project, art: ExportArt): ByteArray {
             val root = runCatching { Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject }.getOrNull() ?: return bytes
@@ -455,7 +455,7 @@ class AssetsPacker(
                 "splashSeconds" to JsonPrimitive(art.splashSeconds),
                 "targetFps" to JsonPrimitive(Project.normalizedTargetFps(project.targetFps)),
             ))
-            return projectJson.encodeToString(JsonObject.serializer(), patched).toByteArray(Charsets.UTF_8)
+            return prettyJson.encodeToString(JsonObject.serializer(), patched).toByteArray(Charsets.UTF_8)
         }
 
         fun defaultOutputDir(project: Project): File = File(File(project.projectPath).parentFile, BUILDS_DIR)

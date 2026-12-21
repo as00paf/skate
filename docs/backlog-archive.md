@@ -1067,6 +1067,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-66** `P2` ECS-65a: Nesting option on ComponentQuery, GameObject world accessors, indexed findMountObject, InputSampleSystem
   - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged), the System table row of your domain; follow-up 1. Nesting (OUTERMOST/ALL) on ComponentQuery / System.query, GameObject world-pose accessors, Scene.findByName index, findMountObject on it, InputSampleSystem OUTERMOST.
   - Done when: tests in ComponentQueryTest; a system acts on an object nested one group deep and moved.
+- [x] **ECS-67** `P0` Scene mutation off the main thread: find and fix the worker-thread addComponent/addChild on MainScene
+  - Do: console shows '[ERROR] Scene mutation (addComponent/addChild on MainScene) must run on the main thread (was DefaultDispatcher-worker-1)'. Find the code path that mutates the scene from a coroutine worker (editor load, import, project open) and move it to the main thread (or the sanctioned queue).
+  - Done when: the errors no longer appear when opening a project and pressing Play; a regression test covers the path.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1365,6 +1368,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (PHY rows): OUTERMOST nesting, world pose for bone bodies, nested body write-back rule.
   - Done when: nested-one-group-deep tests for ragdoll and vehicle.
   - Deps: ECS-66
+- [x] **PHY-79** `P0` Showcase Destruction scenario fails on master (crates land off by 0.04-0.35 on x)
+  - Do: master CI (since the 60b-73 merge, also PR #251) fails scenarios Scenarios/areas/destruction.scenario.json: medium crate at x=23.647 (expected 23.1-23.3), strong crate at x=24.537 (expected 24.3-24.5), deterministic across reruns. Bisect between master before 60b-73 (917ff23fb era, CI green) and now (git log, tools/herdr/build.sh) to find what moved the crates (physics step, crate placement in the showcase Destruction area, a StatsSystem/currency system ordering change, or the scenario bounds) and fix the cause; only widen bounds if the new landing is the correct behaviour. Run the scenario via the skate CLI 'skate test' locally.
+  - Done when: Scenarios/areas/destruction.scenario.json passes locally and on CI; the cause is named in the commit message.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1616,6 +1622,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: a timeline for camera, animation, audio and events, skippable playback, editor support, a demo in the Showcase.
   - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
   - Deps: CB-3
+- [x] **ANI-68** `P1` Characters glide when the joystick is only slightly moved (animation not playing while the model moves)
+  - Do: in all templates the locomotion blend must play walk at low speed: blend by actual speed with a minimum walk threshold and speed-matched playback; no foot sliding.
+  - Done when: slight joystick shows a slow walk in Parkour, FPS and Skate characters; test covers the blend.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2240,6 +2249,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: currencies, wallets, shops hook, persistence, script API, editor support.
   - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
   - Deps: CB-3
+- [x] **GPL-90** `P2` Guns and ammo, in the FPS template
+  - Do: (phase 61, docs/plans/phase-61.md) design note then implementation: hitscan and projectile weapons, ammo and reloads, pickups, with SMP updating the FPS template.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Deps: CB-3
+- [x] **GPL-103** `P1` Character movement feel: fast, fluid, momentum with weight (commercial standard)
+  - Do: movement should feel high-energy and responsive: quick wall climb and vaults, joystick-controlled momentum, weight and consequence. Shared by Parkour and FPS.
+  - Done when: tuned, with tests and a recorded tuning note; the human approves feel.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2433,6 +2449,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: CurrencyWidget, ShopWidget, game/hud strings EN+FR (docs/design/GPL-89.md).
   - Done when: the HUD shows a balance and the shop buys.
   - Deps: GPL-89
+- [x] **GUI-55** `P2` GPL-90d: AmmoWidget, crosshair, strings EN/FR
+  - Do: slice 90d of docs/design/GPL-90.md (branch agents/gameplay, commit 74a3f852b has 90a-90c): runtime AmmoWidget and crosshair bound to WeaponHolderComponent state, strings EN/FR in assets/Data/strings/game/hud.
+  - Done when: ammo and crosshair show in the FPS game UI, strings tests pass, unit test covers binding.
+  - Deps: GPL-90
+- [x] **GUI-54** `P2` GPL-90d: AmmoWidget and crosshair
+  - Do: runtime-UI AmmoWidget (magazine/reserve, weapon name, reload progress) and a crosshair with spread feedback, game/hud strings EN+FR (docs/design/GPL-90.md 3.6).
+  - Done when: widgets render from WeaponHolderComponent state, strings tests pass.
+  - Deps: GPL-90
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -2659,6 +2683,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: ctx.currency/ctx.shop bindings (docs/design/GPL-89.md).
   - Done when: a script can balance/add/spend/buy and observe onChanged.
   - Deps: GPL-89
+- [x] **SCR-61** `P2` GPL-90e: weapon script API
+  - Do: slice 90e of docs/design/GPL-90.md: script API wrapping WeaponHolderComponent.requestFire/requestReload/requestSwitch and the Engine.weapons library.
+  - Done when: scripts can fire, reload, switch and give weapons; tests cover the API.
+  - Deps: GPL-90
+- [x] **SCR-60** `P2` GPL-90e: ctx.weapons script API
+  - Do: ctx.weapons give/fire/reload/ammo/onFired/onHit (docs/design/GPL-90.md 3.7).
+  - Done when: script tests cover each call.
+  - Deps: GPL-90
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -3736,6 +3768,32 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: editor windows, WalletComponent inspector, Commands, currency.*/shop.list ops, EN+FR (docs/design/GPL-89.md).
   - Done when: edits are undoable and CLI/MCP parity holds.
   - Deps: GPL-89
+- [x] **EDT-223** `P3` EDT-195o: window-by-window heuristic review (run by skate-ux-reviewer)
+  - Do: EDT-195.md 195o; findings become EDT tasks filed by the lead.
+  - Done when: every editor window has docs/audit/ux/<window>.md.
+  - First batch done 2026-12-18 (hierarchy, inspector, asset-browser on agents/ux-reviewer); follow-ups EDT-231..239, SMP-31. Next batches: Scene view/viewport, Console, Project Settings re-check, Animator, Terrain, Placement.
+  - Batch 2 done (scene-view, console, placement); follow-ups EDT-241..252. Next: Animator, Terrain, Project Settings re-check, Help, Export.
+  - Deps: TLG-142
+- [x] **EDT-258** `P2` UX: Animator window follows the selection and has an empty state
+  - Do: per docs/audit/ux/animator.md (agents/ux-reviewer 134353370): the Animator follows the selected object (major) and shows a helpful empty state when nothing animated is selected.
+  - Done when: the findings marked major/empty-state in animator.md are fixed with tests.
+- [x] **EDT-259** `P2` UX: Terrain component order (preset/tools first, Advanced section), labels and reroll grouping
+  - Do: per docs/audit/ux/terrain.md (agents/ux-reviewer 134353370): reorder the Terrain component so preset and tools come first with an Advanced section (major), fix labels and group the reroll controls.
+  - Done when: the terrain.md findings are fixed with tests, strings EN/FR.
+- [x] **EDT-260** `P3` UX: Project Settings Input/Graphics polish (U9-U11)
+  - Do: per docs/audit/ux/project-settings.md U9-U11 polish.
+  - Done when: U9-U11 fixed.
+- [x] **EDT-261** `P2` GPL-90f: Weapons window, inspectors, commands
+  - Do: slice 90f of docs/design/GPL-90.md: Weapons definitions window, inspectors for the three weapon components, Command classes (rule on UI mutation pipeline), tooltips and strings EN/FR.
+  - Done when: weapons are editable in the editor with undo; guard tests pass.
+  - Deps: GPL-90
+- [x] **EDT-257** `P2` GPL-90f: Weapons window, inspectors, commands and weapon.* ops
+  - Do: WeaponHolder/Projectile/WeaponPickup inspectors, Weapons window (all edits Commands, undoable), weapon.list/give/ammo.set CLI/MCP ops, EN/FR labels and .tooltip keys (docs/design/GPL-90.md 3.8).
+  - Done when: edits undoable, CLI/MCP parity, guard tests pass.
+  - Deps: GPL-90
+- [x] **EDT-262** `P0` Fullscreen viewport in Play: F12 cannot restore it, and the mouse uses the non-fullscreen coordinates
+  - Do: when Play is pressed and the viewport is fullscreen, F12 must restore the layout and viewport mouse coordinates must follow the fullscreen rect.
+  - Done when: F12 restores, picking/mouse input are correct in fullscreen; test covers the coordinate mapping.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4327,6 +4385,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-150** `P1` skate in WSL fails: dist has Windows natives only (liblwjgl.so not found)
   - Do: (human 2026-12-18) running the dist's bin/skate from WSL starts Linux Java, which fails with UnsatisfiedLinkError liblwjgl.so because the dist ships only natives-windows jars. Make the WSL wrapper (bin/skate, add-to-path.sh) delegate to the Windows launcher (skate.bat via cmd.exe or the bundled Windows java.exe with path translation), or ship Linux natives; and report NEEDS CLI if commands with no window (online sync-boards, ops) load LWJGL at startup.
   - Done when: from WSL, skate --version and skate online sync-boards --help run with the dist; a tools/herdr test covers the wrapper.
+- [x] **TLG-153** `P1` Build hygiene: address all build warnings and move kts dependencies onto the version catalog
+  - Do: (a) fix every compiler/Gradle warning in every module (-Werror afterward if feasible); (b) every dependency and plugin version in *.kts must come from gradle/libs.versions.toml.
+  - Done when: clean build prints no warnings; grep finds no literal dependency versions in kts files; a check guards both.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -4589,6 +4650,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-74** `P1` Showcase Destruction scenario still flaky on master after QA-73 (about half of runs fail)
   - Do: master CI scenarios fails the Destruction scenario in ~3 of the last 6 runs (crates outside min/max on x) even after the RuntimeBreaker fixed-step change (399f8dd1a). Find the remaining nondeterminism (scenario step timing vs wall clock, async job, physics solver ordering) and fix it at the source; do not widen the bounds unless the scenario's intent allows it.
   - Done when: the Destruction scenario passes 20 consecutive CI-like runs (loop it in the scenario runner on a loaded machine).
+- [x] **QA-75** `P3` UiProbe coverage: Animator combos and collapsing headers
+  - Do: per docs/audit/ux/animator.md and terrain.md: extend UiProbe to cover Animator combos and collapsing headers so screenshots/UI scripts reach them.
+  - Done when: UiProbe scripts exercise both and a test covers it.
+- [x] **QA-76** `P1` Triage pre-existing GPU failures: SurfaceDebugViewGpuTest and CaptureThenHeadlessGpuTest
+  - Do: both fail on master ebe24a3b4 (SurfaceDebugViewGpuTest 'the Hills turn blue (water)'; CaptureThenHeadlessGpuTest Surfaces-lanes scenario 0.328% vs 0.200%). Bisect the culprit commit, check whether they are hardware-dependent, and fix or re-baseline with owner agreement.
+  - Done when: both tests are green on master or the cause is documented.
+- [x] **QA-77** `P1` Guard: comments are KDoc on public API in engine modules only (tighten rule 13)
+  - Do: human 2026-12-20: the only acceptable comments are KDoc on public APIs in the engine modules (engine-runtime public API). Update GameEngine.md rule 13 and copilot-instructions Key conventions, extend the comment guard to fail on inline // comments elsewhere (ratchet with a baseline listing today's offenders so it can only shrink).
+  - Done when: guard fails on new inline comments; rule documented in both files; baseline file in place.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -5022,6 +5092,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: rule 15 parity for EDT-195i through the same project code; export excludes flagged scenes by default (AST review if the pack does it).
   - Done when: op tests cover the flag and an export without --excludedScenes skips test scenes.
   - Deps: EDT-218
+- [x] **CLI-51** `P3` editor.play drives the editor's own Play, and a menu operation
+  - Do: CLI-49 left two gaps: windowed editor.play should use the editor's Play (not the session's play engine), and the menu op named in CLI-20 does not exist. Add both; run the CLI-20 acceptance script windowed with a real editor.shot.
+  - Done when: windowed op tests for play and menu; the acceptance script passes in a windowed run.
+  - Deps: CLI-49
+- [x] **CLI-52** `P2` GPL-90f: weapon.list/give/ammo.set operations
+  - Do: slice 90f of docs/design/GPL-90.md: CLI/MCP operations weapon.list, weapon.give, weapon.ammo.set (rule 15 parity).
+  - Done when: operations work headless and over MCP with tests.
+  - Deps: GPL-90
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -5156,6 +5234,24 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: showcase room and docs (docs/design/GPL-88.md).
   - Done when: in the Feature Showcase (rule 9) and the smoke test covers it.
   - Deps: GPL-88
+- [x] **SMP-36** `P2` GPL-89f: Feature Showcase currency and shop room
+  - Do: showcase room, docs and AI kit (docs/design/GPL-89.md).
+  - Done when: coin pickup and a merchant purchase work in the Feature Showcase.
+  - Deps: GPL-89
+- [x] **SMP-38** `P2` GPL-90g: FPS Arena weapons, Showcase weapon range, docs, AI kit
+  - Do: slice 90g of docs/design/GPL-90.md: weapons and pickups in the FPS Arena template, a weapon range in the Feature Showcase (rule 9), user docs and AI kit.
+  - Done when: a human can try guns in the FPS Arena and the Showcase without creating objects.
+  - Deps: GPL-90
+- [x] **SMP-37** `P2` GPL-90g: FPS Arena weapons and Feature Showcase shooting range
+  - Do: FPS Arena gets rifle, pistol, shotgun, grenade launcher, pickups and AmmoWidget; Feature Showcase range with target dummies, one weapon per kind, ammo pickups; user docs and AI kit (docs/design/GPL-90.md 3.9).
+  - Done when: playable in the FPS Arena template and the Feature Showcase (rule 9), smoke test covers it.
+  - Deps: GPL-90
+- [x] **SMP-39** `P1` Feature Showcase: declutter and fix the city camera
+  - Do: areas compete with each other; reorganize so each feature is separate and readable. Fix: after Play, the City showcase button sends the camera to an empty spot because the city moved.
+  - Done when: city button frames the city; the layout is reviewed and agreed by the lead.
+- [x] **SMP-43** `P1` Feature Showcase declutter: propose a new layout (design note, human review)
+  - Do: write docs/design/SMP-showcase-layout.md: group areas so features do not compete (zones, spacing, minimap, pad positions), list tests that depend on positions, and a migration plan. No code moves before the lead approves.
+  - Done when: the note is approved by the lead/human; implementation slices filed.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

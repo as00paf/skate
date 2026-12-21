@@ -29,6 +29,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
 | `stats` | `val stats: ScriptStats` | The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged. |
 | `time` | `val time: ScriptTime` | Frame timing. |
+| `weapons` | `val weapons: ScriptWeapons` | The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit. |
 
 ## `Map`
 
@@ -629,6 +630,29 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `steering` | `var steering: Float` | -1 (left) to 1 (right). |
 | `throttle` | `var throttle: Float` | -1 (reverse) to 1 (forward); set every frame. |
 | `wheels` | `val wheels: List<ScriptWheel>` | Each wheel's state after the last physics step, in wheel order. |
+
+## `ScriptWeaponAmmo`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `magazine` | `val magazine: Int` | The rounds loaded in the weapon. |
+| `reserve` | `val reserve: Int` | The ammo item's count in the inventory; -1 for a weapon with no ammo item. |
+
+## `ScriptWeapons`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `active` | `val active: String` | The id of the weapon in hand; empty when none. |
+| `ammo` | `fun ammo(weapon: String): ScriptWeaponAmmo` | The ammo of a weapon, or of the one in hand when empty. |
+| `fire` | `fun fire(hold: Boolean): Unit` | Shoots on the next update as a trigger press; hold keeps it held for an automatic weapon. |
+| `give` | `fun give(weapon: String, ammo: Int): Boolean` | Adds a weapon and rounds of its ammo item to the inventory; false when nothing was given. |
+| `has` | `fun has(weapon: String): Boolean` | Whether the weapon is carried. |
+| `onFired` | `fun onFired(handler: (weapon: String) -> Unit): Unit` | Calls the handler with the weapon id of each shot this entity fires, before a script update; removed with the script. |
+| `onHit` | `fun onHit(handler: (weapon: String, target: ScriptEntity, damage: Float) -> Unit): Unit` | Calls the handler with the weapon, target and damage of each hit this entity lands, before a script update; removed with the script. |
+| `owned` | `val owned: List<String>` | The ids of the carried weapons, in slot order. |
+| `releaseFire` | `fun releaseFire(): Unit` | Lets go of the trigger held by fire(hold). |
+| `reload` | `fun reload(): Unit` | Reloads the weapon in hand on the next update. |
+| `switchTo` | `fun switchTo(weapon: String): Boolean` | Takes a weapon in hand; false, with no change, when it is not carried. |
 
 ## `ScriptWheel`
 

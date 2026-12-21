@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.currency.CurrencySet
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
+import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
@@ -95,6 +96,7 @@ class ProjectRuntime(
         loadAchievements()
         loadQuests()
         loadCurrencies()
+        loadWeapons()
         // Set directly so the actions work before any scene is loaded.
         engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
     }
@@ -120,6 +122,15 @@ class ProjectRuntime(
             engine.shops.define(shops?.let(ShopSet::decode) ?: ShopSet())
         } catch (e: SerializationException) {
             engine.logger.log("Could not read the currencies or shops: ${e.message}", LogLevel.WARN)
+        }
+    }
+
+    private fun loadWeapons() {
+        val text = assetPaths.readText(ProjectLayout.assetPath("Data/game.${WeaponSet.EXTENSION}"))
+        try {
+            engine.weapons.define(text?.let(WeaponSet::decode) ?: WeaponSet())
+        } catch (e: SerializationException) {
+            engine.logger.log("Could not read the weapons: ${e.message}", LogLevel.WARN)
         }
     }
 

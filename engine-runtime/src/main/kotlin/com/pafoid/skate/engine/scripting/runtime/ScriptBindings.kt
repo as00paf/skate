@@ -22,12 +22,14 @@ import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ecs.random.RandomStream
+import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.currency.CurrencyService
 import com.pafoid.skate.engine.gameplay.currency.ShopService
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.quests.QuestService
+import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputContextStack
@@ -47,6 +49,7 @@ import com.pafoid.skate.engine.scripting.api.NoScriptQuests
 import com.pafoid.skate.engine.scripting.api.NoScriptSaves
 import com.pafoid.skate.engine.scripting.api.NoScriptShop
 import com.pafoid.skate.engine.scripting.api.NoScriptStats
+import com.pafoid.skate.engine.scripting.api.NoScriptWeapons
 import com.pafoid.skate.engine.scripting.api.ScriptAchievements
 import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
@@ -85,6 +88,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptWeapons
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -132,6 +136,10 @@ class ScriptServices(
     val shops: ShopService? = null,
     /** The items `ctx.shop` sells; null without a database (tools, tests). */
     val items: ItemDatabase? = null,
+    /** `ctx.weapons`; the game's weapon library, null without one (tools, tests). */
+    val weapons: WeaponLibrary? = null,
+    /** Publishes a gameplay event on the engine's bus (a weapon given by a script); a no-op without one. */
+    val publish: (GameplayEvent) -> Unit = {},
 ) {
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
 }
@@ -625,6 +633,7 @@ class ScriptContextImpl(
     override val quests: ScriptQuests = NoScriptQuests,
     override val currency: ScriptCurrency = NoScriptCurrency,
     override val shop: ScriptShop = NoScriptShop,
+    override val weapons: ScriptWeapons = NoScriptWeapons,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {

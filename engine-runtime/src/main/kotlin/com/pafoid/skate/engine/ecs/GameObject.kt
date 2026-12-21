@@ -137,7 +137,7 @@ open class GameObject(
         var node: GameObject? = this
         while (node != null) {
             if (node is Scene) {
-                if (node.isPreparing) return
+                if (node.isPreparing || node.builderThread === Thread.currentThread()) return
                 MainThread.assertOnMainThread("Scene mutation ($what on '$name')")
                 return
             }

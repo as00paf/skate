@@ -1,11 +1,10 @@
 // The Skate online service (docs/online-service.md): Ktor 3 on Netty, plain JDBC to Postgres.
-// Versions match gradle/libs.versions.toml where both builds use a library (kotlin, kotlinx-serialization, detekt,
-// junit): this build cannot read the engine's catalog, since its Docker image holds only this folder.
+// Versions come from gradle/libs.versions.toml in this folder (the engine's catalog is out of reach of its Docker image).
 plugins {
-    kotlin("jvm") version "2.0.21"
-    kotlin("plugin.serialization") version "2.0.21"
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
     application
-    id("io.gitlab.arturbosch.detekt") version "1.23.8"
+    alias(libs.plugins.detekt)
 }
 
 group = "com.pafoid.skate.online"
@@ -14,25 +13,23 @@ repositories {
     mavenCentral()
 }
 
-val ktorVersion = "3.0.1"
-
 dependencies {
-    implementation("io.ktor:ktor-server-core:$ktorVersion")
-    implementation("io.ktor:ktor-server-netty:$ktorVersion")
-    implementation("io.ktor:ktor-server-status-pages:$ktorVersion")
-    implementation("io.ktor:ktor-server-call-logging:$ktorVersion")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
-    implementation("com.zaxxer:HikariCP:5.1.0")
-    implementation("org.postgresql:postgresql:42.7.4")
-    implementation("ch.qos.logback:logback-classic:1.5.12")
+    implementation(libs.ktor.server.core)
+    implementation(libs.ktor.server.netty)
+    implementation(libs.ktor.server.status.pages)
+    implementation(libs.ktor.server.call.logging)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.hikaricp)
+    implementation(libs.postgresql)
+    implementation(libs.logback.classic)
 
     testImplementation(kotlin("test"))
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.0")
-    testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.ktor.server.test.host)
     // PostgresStore's SQL is kept portable and tested against H2 in PostgreSQL mode (no container needed)
-    testImplementation("com.h2database:h2:2.3.232")
+    testImplementation(libs.h2)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8")
+    detektPlugins(libs.detekt.formatting)
 }
 
 kotlin {

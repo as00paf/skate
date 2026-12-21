@@ -212,6 +212,7 @@ import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.ui.UiScreenMatch
 import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.templates.TemplateScreens
+import com.pafoid.skate.templates.WeaponSamples
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.joml.Vector3f
@@ -269,6 +270,8 @@ object FeatureShowcase {
     private const val QUESTS_Z = -19.5f
     private const val CURRENCY_X = 0f
     private const val CURRENCY_Z = -19.5f
+    private const val WEAPONS_Z = -5f
+    private const val WEAPONS_HALF_LENGTH = 14f
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -325,6 +328,11 @@ object FeatureShowcase {
         Area(
             "currency", "Currency", Vector3f(CURRENCY_X, 0f, CURRENCY_Z), Vector3f(3f, 0f, 2f),
             Vector4f(0.42f, 0.36f, 0.2f, 1f),
+        ),
+        // The free strip between the back and middle rows.
+        Area(
+            "weapons", "Weapons", Vector3f(0f, 0f, WEAPONS_Z), Vector3f(WEAPONS_HALF_LENGTH, 0f, 1.5f),
+            Vector4f(0.4f, 0.28f, 0.28f, 1f),
         ),
     )
 
@@ -1493,10 +1501,21 @@ object FeatureShowcase {
 
     const val OVERVIEW = "overview"
 
-    /** 29 rows (overview + 28 areas) stay above the minimap at 1080p: 210 + 29 x 21 = 819 <= 1080 - 20 - 240. */
-    const val LEGEND_ROW = 21f
+    const val WEAPONS_PLAYER = "[Weapons] Player"
+    const val WEAPONS_CAMERA = "[Weapons] Camera"
+    const val WEAPONS_BACKSTOP = "[Weapons] Backstop"
+    val WEAPONS_PICKUP_NAMES = listOf(
+        "[Weapons] Rifle", "[Weapons] Shotgun", "[Weapons] Launcher",
+        "[Weapons] Pistol ammo", "[Weapons] Rifle ammo", "[Weapons] Shells", "[Weapons] Grenades",
+    )
+    val WEAPONS_CRATE_NAMES = listOf("[Weapons] Crate 1", "[Weapons] Crate 2", "[Weapons] Crate 3")
+    val WEAPONS_DUMMY_NAMES = listOf("[Weapons] Dummy 1", "[Weapons] Dummy 2", "[Weapons] Dummy 3", "[Weapons] Dummy 4")
+    const val WEAPONS_DUMMY_HEALTH = 500f
+
+    /** 30 rows (overview + 29 areas) stay above the minimap at 1080p: 210 + 30 x 20 = 810 <= 1080 - 20 - 240. */
+    const val LEGEND_ROW = 20f
     /** Fits a [LEGEND_ROW] - 6 high button. */
-    const val LEGEND_FONT = 15f
+    const val LEGEND_FONT = 14f
     private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
     private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, 0f)
 
@@ -1507,12 +1526,22 @@ object FeatureShowcase {
 
     /** Far enough back that the pad plus a margin fits the default 45 degree vertical field of view at 16:9. */
     fun focusTarget(area: Area): CameraFocusTarget {
+        if (area.key == "city") return cityFocusTarget(area)
         val lookAt = Vector3f(area.center).add(0f, 1f, 0f)
         val distance = maxOf(area.size.x * 1.7f, area.size.z * 2.6f) + 3f
         val pitch = Math.toRadians(FOCUS_PITCH.toDouble())
         val eye = Vector3f(0f, sin(pitch).toFloat(), cos(pitch).toFloat()).mul(distance).add(lookAt)
         return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
     }
+
+    private fun cityFocusTarget(area: Area): CameraFocusTarget {
+        val lookAt = Vector3f(CITY_CENTER).add(0f, 5f, 0f)
+        val pitch = Math.toRadians(FOCUS_PITCH.toDouble())
+        val eye = Vector3f(0f, sin(pitch).toFloat(), cos(pitch).toFloat()).mul(CITY_FOCUS_DISTANCE).add(lookAt)
+        return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
+    }
+
+    const val CITY_FOCUS_DISTANCE = 340f
 
     fun focusButtonName(key: String) = "Focus_$key"
 
@@ -1578,6 +1607,7 @@ object FeatureShowcase {
             statsArea(); statsUi()
             questsArea(); questsUi()
             currencyArea(); currencyUi()
+            weaponsArea()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1644,6 +1674,55 @@ object FeatureShowcase {
                     WALKER_AREA to AttackComponent(AttackKind.AREA, Combat.AREA, cooldown = 1f, damage = 25f, radius = 2.5f, height = 0.5f),
                 ).forEach { (name, attack) -> addChild(GameObject(name).addComponent(Transform()).addComponent(attack)) }
             }
+        }
+
+        private fun weaponsArea() {
+            add(GameObject(WEAPONS_PLAYER).apply {
+                val start = at("weapons", -WEAPONS_HALF_LENGTH + 1.5f, 0.05f, 0f)
+                addComponent(Transform(start, Vector3f(1f), Vector3f(0f, 90f, 0f)))
+                addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
+                addComponent(InputStateComponent(source = InputSource.NONE))
+                addComponent(PlayerController())
+                addComponent(GroundStateComponent())
+                addComponent(LocomotionComponent())
+                addComponent(HealthComponent(max = WALKER_HEALTH))
+                WeaponSamples.arm(this, listOf(WeaponSamples.PISTOL), mapOf(WeaponSamples.AMMO_PISTOL to 36))
+                addComponent(TakeControlComponent(cameraName = WEAPONS_CAMERA))
+            })
+            add(GameObject(WEAPONS_CAMERA)
+                .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
+                .addComponent(Transform(at("weapons", -WEAPONS_HALF_LENGTH + 1.5f, 1.65f, 0f)))
+                .addComponent(FirstPersonCameraComponent(targetName = WEAPONS_PLAYER, eyeHeight = 1.6f, forwardOffset = 0.1f, pitch = 0f)))
+            val x = -WEAPONS_HALF_LENGTH + 4f
+            val offers = listOf(
+                Triple(WeaponSamples.RIFLE, WeaponSamples.AMMO_RIFLE, 60),
+                Triple(WeaponSamples.SHOTGUN, WeaponSamples.AMMO_SHELLS, 12),
+                Triple(WeaponSamples.LAUNCHER, WeaponSamples.AMMO_GRENADES, 4),
+            )
+            offers.forEachIndexed { i, (weapon, ammo, count) ->
+                val offer = WeaponSamples.Offer(weapon, ammo, count)
+                add(WeaponSamples.pickup(WEAPONS_PICKUP_NAMES[i], at("weapons", x + i * 0.8f, 0.1f, 1f), offer))
+            }
+            listOf(
+                WeaponSamples.AMMO_PISTOL to 24, WeaponSamples.AMMO_RIFLE to 60, WeaponSamples.AMMO_SHELLS to 12,
+                WeaponSamples.AMMO_GRENADES to 4,
+            ).forEachIndexed { i, (ammo, count) ->
+                val spot = at("weapons", x + i * 0.8f, 0.1f, -1f)
+                val offer = WeaponSamples.Offer(ammoItem = ammo, ammoCount = count)
+                add(WeaponSamples.pickup(WEAPONS_PICKUP_NAMES[offers.size + i], spot, offer))
+            }
+            listOf(-2f to 0.6f, 3f to -0.6f, 8f to 0.6f).forEachIndexed { i, (dx, dz) ->
+                add(targetCrate(WEAPONS_CRATE_NAMES[i], at("weapons", dx, 0.5f, dz), 60f, Vector3f(0.5f)))
+            }
+            listOf(-6f to -0.8f, 0f to 0.8f, 6f to -0.8f, 11f to 0.8f).forEachIndexed { i, (dx, dz) ->
+                add(mesh(WEAPONS_DUMMY_NAMES[i], EngineDefaults.Models.CYLINDER, at("weapons", dx, 0.9f, dz), Vector3f(0.35f, 0.9f, 0.35f),
+                    Material(baseColor = Vector4f(0.85f, 0.3f, 0.25f, 1f)))
+                    .addComponent(RigidBody3D(0f, BodyType.Static))
+                    .addComponent(BoxCollider3D(Vector3f(1f)))
+                    .addComponent(HealthComponent(max = WEAPONS_DUMMY_HEALTH)))
+            }
+            val wall = at("weapons", WEAPONS_HALF_LENGTH + 0.3f, 1.5f, 0f)
+            add(staticBox(WEAPONS_BACKSTOP, wall, Vector3f(0.3f, 1.5f, 1.5f), Vector4f(0.3f, 0.3f, 0.32f, 1f)))
         }
 
         private fun targetCrate(name: String, pos: Vector3f, health: Float, half: Vector3f = Vector3f(0.3f)) =

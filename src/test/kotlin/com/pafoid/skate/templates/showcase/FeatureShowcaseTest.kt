@@ -195,7 +195,7 @@ class FeatureShowcaseTest {
         val cameras = listOf(
             "Camera", FeatureShowcase.ITEMS_PLAYER_CAMERA, FeatureShowcase.SURFACES_CAMERA,
             FeatureShowcase.RATIOS_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA, FeatureShowcase.WALKER_CAMERA,
-            FeatureShowcase.CUTSCENE_CAMERA,
+            FeatureShowcase.CUTSCENE_CAMERA, FeatureShowcase.WEAPONS_CAMERA,
         )
         // The area groups (SMP-31) set the hierarchy order, not the generation order.
         assertEquals(cameras.sorted(), withComponent<CameraComponent>().map { it.name }.sorted())
@@ -600,7 +600,7 @@ class FeatureShowcaseTest {
 
     @Test
     fun `each focus view frames its whole pad, centred, from above`() {
-        FeatureShowcase.AREAS.forEach { area ->
+        FeatureShowcase.AREAS.filter { it.key != "city" }.forEach { area ->
             val pose = FeatureShowcase.focusTarget(area)
             assertTrue(pose.position.y > area.center.y + 2f && pose.position.z > area.center.z, "${area.key} eye ${pose.position}")
             val centre = ndc(pose, Vector3f(area.center).add(0f, 1f, 0f))
@@ -611,6 +611,22 @@ class FeatureShowcaseTest {
                 assertTrue(kotlin.math.abs(p.x) < 1f && kotlin.math.abs(p.y) < 1f, "${area.key} corner $c off screen: $p")
             }
         }
+    }
+
+    @Test
+    fun `city focus view frames the generated city, not the empty city pad`() {
+        val city = FeatureShowcase.AREAS.first { it.key == "city" }
+        val pose = FeatureShowcase.focusTarget(city)
+        val half = 142f
+        val centre = FeatureShowcase.CITY_CENTER
+        val ground = listOf(-1f, 1f).flatMap { sx ->
+            listOf(-1f, 1f).map { sz -> Vector3f(centre).add(sx * half, 0f, sz * FeatureShowcase.CITY_HALF_DEPTH) }
+        }
+        ground.forEach { c ->
+            val p = ndc(pose, c)
+            assertTrue(kotlin.math.abs(p.x) < 1f && kotlin.math.abs(p.y) < 1f, "city corner $c off screen: $p")
+        }
+        assertTrue(Vector3f(pose.position).distance(centre) < 500f)
     }
 
     @Test
