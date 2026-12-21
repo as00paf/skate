@@ -1,6 +1,6 @@
 id: ECS-78
 title: ECS-69b: ECS readers and writers use orientation
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: ECS-77
