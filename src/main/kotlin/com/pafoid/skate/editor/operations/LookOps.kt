@@ -10,6 +10,8 @@ import com.pafoid.skate.editor.commands.render.RaiseFarPlaneCommand
 import com.pafoid.skate.editor.commands.render.SetPostProcessDefaultsCommand
 import com.pafoid.skate.editor.commands.render.SetScenePostProcessCommand
 import com.pafoid.skate.editor.operations.QueryOps.EntityRef
+import com.pafoid.skate.engine.assets.serialization.array
+import com.pafoid.skate.engine.assets.serialization.textOrNull
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Component
@@ -35,7 +37,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import org.joml.Vector2f
 import org.joml.Vector3f
@@ -216,8 +217,8 @@ object LookOps {
             val raw = args.json("overrides")
             if (raw == null) return SceneOverrides(null, args.string("scene"))
             val obj = raw as? JsonObject ?: throw OpFailure("'overrides' must be an object or null")
-            val params = (obj["overrides"] as? JsonArray).orEmpty().map { e ->
-                val n = (e as? JsonPrimitive)?.contentOrNull
+            val params = obj.array("overrides").orEmpty().map { e ->
+                val n = e.textOrNull()
                 PostProcessParam.entries.firstOrNull { it.name.equals(n, ignoreCase = true) }
                     ?: throw OpFailure("Unknown post-processing param '$n' (${PostProcessParam.entries.joinToString()})")
             }.toSet()

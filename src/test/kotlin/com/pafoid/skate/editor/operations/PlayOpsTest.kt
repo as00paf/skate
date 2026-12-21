@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.capture.CaptureImages
+import com.pafoid.skate.engine.launcher.GameAutomationConfig
 import com.pafoid.skate.engine.render.capture.CapturedFrame
 import com.pafoid.skate.engine.render.capture.RunCapture
 import com.pafoid.skate.templates.EmptyTemplate
@@ -52,7 +53,8 @@ class PlayOpsTest {
         override fun play(request: PlayRequest): PlayEnd {
             requests += request
             val g = game()
-            val automation = Json.parseToJsonElement(File(request.environment.getValue(PlayAutomation.ENV)).readText()).jsonObject
+            val automationFile = File(request.environment.getValue(GameAutomationConfig.ENV))
+            val automation = Json.parseToJsonElement(automationFile.readText()).jsonObject
             automations += automation
             request.stderr.writeText(g.stderr)
             request.stdout.writeText("stdout")

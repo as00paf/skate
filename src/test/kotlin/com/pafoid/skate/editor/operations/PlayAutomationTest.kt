@@ -1,12 +1,6 @@
 package com.pafoid.skate.editor.operations
 
-import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.render.capture.RunCapture
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -17,7 +11,6 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** `project.play`'s pure parts: the automation file, log and crash reading, frame rates, shot times, the video sequence and build lookup. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PlayAutomationTest {
     private val dir = createTempDirectory("skate-play-auto").toFile()
@@ -25,30 +18,6 @@ class PlayAutomationTest {
     @AfterAll
     fun cleanup() {
         dir.deleteRecursively()
-    }
-
-    @Test
-    fun AutomationFile_HoldsEveryFieldThePlayerReads_AndTheTimelineReadsBack() {
-        val timeline = InputTimeline.parse("""{"t": 1.5, "action": "Jump", "tap": true}
-{"t": 2, "action": "Steer", "value": -0.5}
-{"t": 3, "action": "Boost", "press": true}""")
-        val json = Json.parseToJsonElement(
-            PlayAutomation(12.0, "Level1", true, 800, 600, timeline, File(dir, "log.jsonl"), File(dir, "frames.txt")).toJson(),
-        ).jsonObject
-        assertEquals(PlayAutomation.VERSION.toString(), json["version"]!!.jsonPrimitive.content)
-        assertEquals("12.0", json["seconds"]!!.jsonPrimitive.content)
-        assertEquals("Level1", json["scene"]!!.jsonPrimitive.content)
-        assertEquals("hidden", json["window"]!!.jsonPrimitive.content)
-        assertEquals("800" to "600", json["width"]!!.jsonPrimitive.content to json["height"]!!.jsonPrimitive.content)
-        assertEquals(File(dir, "log.jsonl").absolutePath, json["logFile"]!!.jsonPrimitive.content)
-        assertEquals(File(dir, "frames.txt").absolutePath, json["frameTimesFile"]!!.jsonPrimitive.content)
-        assertEquals(timeline, InputTimeline.parse(json["input"]!!.jsonArray.toString()), "the player parses the same timeline")
-
-        val plain = Json.parseToJsonElement(PlayAutomation(5.0, null, false, null, null, null, File("a"), File("b")).toJson()).jsonObject
-        assertEquals(JsonNull, plain["scene"])
-        assertEquals("visible", plain["window"]!!.jsonPrimitive.content)
-        assertEquals(JsonNull, plain["width"])
-        assertEquals(0, plain["input"]!!.jsonArray.size)
     }
 
     @Test
