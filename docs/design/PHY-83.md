@@ -85,13 +85,27 @@ Per garment, per 60 Hz fixed step, option C (24 particles, about 70 distance and
 |---|---|
 | Integrate + aero (wind sample, drag, lift) | 2 × 24 × ~60 flops ≈ 3k |
 | Constraints | 2 × 4 × 70 × ~30 flops ≈ 17k |
-| Capsule collision | 2 × 24 × 8 × ~30 flops ≈ 12k |
+| Capsule collision with friction (in every iteration, as built in S1) | 2 × 4 × 24 × 8 × ~30 flops ≈ 46k |
 | Cloth bone frames + palette (24 + ~18 body copies) | ~3k |
 
-About 35k flops: an estimate of **10 to 30 µs on desktop** and **50 to 150 µs on a phone big core** (Pixel 8 Pro,
+About 70k flops: an estimate of **10 to 30 µs on desktop** and **50 to 150 µs on a phone big core** (Pixel 8 Pro,
 the AND reference device) per garment, without allocations. The skater wears one cloth garment; ten NPCs in view with
-cloth stay under 1.5 ms on the phone, and LOD (§5.5) stops the far ones. Slice S1 measures this in a benchmark test
-(warm-up, then flat per-run times) and reports the numbers in this note.
+cloth stay under 1.5 ms on the phone, and LOD (§5.5) stops the far ones.
+
+**Measured (S1, `ClothSolverBenchmarkTest`, run with `SKATE_BENCHMARK=1`)**: one jacket (3 × 8 cylinder, 8 body
+capsules, breeze with gusts and turbulence, the wearer moving at 3 m/s), one 60 Hz frame per `advance`, 20 000 warm-up
+frames, then 10 batches of 5 000 frames; desktop JVM 17 on the shared build host (Windows, other builds running), two
+runs:
+
+| Quality | Iterations × sub-steps | Median µs per frame | Batch range µs |
+|---|---|---|---|
+| Default | 4 × 2 | 21 to 22 | 16 to 30 |
+| LOW (`lowQuality`, halved) | 2 × 1 | 5.5 to 7 | 4.8 to 11 |
+
+The solver allocates nothing per frame. **Phone estimate** (not measured, no device run in S1): ART on a Pixel 8 Pro big
+core runs this kind of tight float-array loop roughly 3 to 5 times slower than desktop HotSpot, so about **65 to 110 µs**
+per garment at default quality and **20 to 35 µs** at LOW, the Android default. Ten clothed characters in view at LOW
+stay under 0.4 ms. The AND reference-device run belongs with S4 (the first slice that puts cloth in a scene).
 
 For comparison, options A, B and D at 2k vertices are 50 to 100 times the work, plus a 64 kB vertex upload per
 garment per frame: fine for one hero cape on desktop, too much for the phone's 33 ms frame, which is already tight
