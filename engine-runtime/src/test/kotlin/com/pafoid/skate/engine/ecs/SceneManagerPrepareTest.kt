@@ -67,7 +67,10 @@ class SceneManagerPrepareTest {
         var failure: Throwable? = null
         Thread({
             runCatching {
-                scene = Scene("Built").also { it.addComponent(EnvironmentComponent()); it.addChild(GameObject("Child")) }
+                scene = Scene("Built").also {
+                    it.addComponent(EnvironmentComponent())
+                    it.addChild(GameObject("Child"))
+                }
             }.onFailure { failure = it }
         }, "scene-builder-test").apply { start(); join() }
         assertEquals(null, failure)
