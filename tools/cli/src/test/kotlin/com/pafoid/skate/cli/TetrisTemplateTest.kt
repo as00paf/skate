@@ -78,9 +78,6 @@ class TetrisTemplateTest {
         dir.deleteRecursively()
     }
 
-    // One call is one frame at 60 fps
-
-    /** [keys] held for this frame only (press again after a frame without them); [button] is a gamepad button. */
     private fun frame(vararg keys: Int, button: Int? = null) {
         input.keys.clear()
         input.keys.addAll(held)
@@ -103,13 +100,11 @@ class TetrisTemplateTest {
 
     private fun shown(go: GameObject) = go.getComponent<Transform>()!!.translation.y > -500f
 
-    /** A cube's board cell: column from the left, row from the top. */
     private fun cellOf(go: GameObject): Pair<Int, Int> {
         val p = go.getComponent<Transform>()!!.translation
         return (p.x + (COLS - 1) / 2f).roundToInt() to (ROWS - 1 - p.y).roundToInt()
     }
 
-    /** The script fills the pool with the locked cells first, then the falling piece's four. */
     private fun shownCells() = named("Cell_").filter(::shown)
     private fun piece() = shownCells().takeLast(4).map(::cellOf)
     private fun lockedBoard(): Array<BooleanArray> {
@@ -182,7 +177,6 @@ class TetrisTemplateTest {
         assertEquals(4, named("Ghost_").size)
         assertEquals(4, named("Next_").size)
         assertTrue(File(component.path).isFile)
-        // A stale classpath copy once shadowed the shipped script
         assertEquals(TetrisTemplate::class.java.getResource(TetrisTemplate.SCRIPT_RESOURCE)!!.readText(), File(component.path).readText())
         assertTrue("Ghost_" in File(component.path).readText(), "the generated tetris.kts is not the TLG-30 script")
         val sfx = scene.children.filter { it.name.startsWith("Sfx") }.map { it.name to it.getComponent<AudioComponent>()!! }
@@ -233,7 +227,6 @@ class TetrisTemplateTest {
         assertTrue(scene.children.first { it.name == "SfxOver" }.getComponent<AudioComponent>()!!.playRequested)
         assertTrue(scene.children.first { it.name == "Shade" }.getComponent<Transform>()!!.translation.y > 0f, "board not dimmed")
 
-        // The final score stays up for three seconds, then the game-over scene opens
         repeat(120) { frame() }
         assertTrue(switcher.requested.isEmpty(), switcher.requested.toString())
         repeat(80) { frame() }
@@ -276,7 +269,6 @@ class TetrisTemplateTest {
         frame()
         fun width(p: List<Pair<Int, Int>>) = p.maxOf { it.first } - p.minOf { it.first } + 1
         fun height(p: List<Pair<Int, Int>>) = p.maxOf { it.second } - p.minOf { it.second } + 1
-        // Play pieces until one stands taller than wide (every piece but O), push it to the wall and turn it back
         var tall = false
         while (!tall) {
             for (turn in 0 until 4) {
@@ -296,7 +288,7 @@ class TetrisTemplateTest {
     @Test
     fun Tetris_APieceOnTheGroundWaitsBeforeLocking_HardDropLocksAtOnce() {
         frame()
-        hold(DOWN, 45) // soft drop to the floor
+        hold(DOWN, 45)
         assertEquals(ROWS - 1, piece().maxOf { it.second })
         assertEquals(4, shownCells().size, "locked before the lock delay")
         repeat(40) { frame() }

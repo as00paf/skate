@@ -1,8 +1,8 @@
 id: GUI-58
 title: Asset GUID references slice 6: UIImageComponent.texturePath
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: AST-99
 note: 
 created: 2026-12-21

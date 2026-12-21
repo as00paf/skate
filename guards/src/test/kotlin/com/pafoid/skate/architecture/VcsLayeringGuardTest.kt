@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** JGit stays inside `editor/vcs/`, so the engine and exported games never depend on it. */
 class VcsLayeringGuardTest {
 
     @Test

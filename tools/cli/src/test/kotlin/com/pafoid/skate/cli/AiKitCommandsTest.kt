@@ -5,7 +5,6 @@ import com.pafoid.skate.templates.EmptyTemplate
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** The project AI kit names only `skate` commands this CLI has. */
 class AiKitCommandsTest {
     @Test
     fun AiKit_NamesOnlyExistingCliCommands() {

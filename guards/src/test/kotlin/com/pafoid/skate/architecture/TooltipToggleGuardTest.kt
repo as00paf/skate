@@ -7,10 +7,6 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.name
 
-/**
- * Every tooltip honours the Show tooltips setting, so editor code never calls `ImGui.setTooltip` itself: it goes
- * through `Tooltips`. [ALLOW_LIST] stays empty.
- */
 class TooltipToggleGuardTest {
     private val root: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
 

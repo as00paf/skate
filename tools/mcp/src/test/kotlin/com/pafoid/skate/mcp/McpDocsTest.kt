@@ -14,7 +14,6 @@ class McpDocsTest {
         assertTrue("\\|" in docs, "pipes in descriptions are escaped so tables keep their columns")
     }
 
-    /** The README is generated: a stale copy is rewritten here, and the test fails so the new file gets committed. */
     @Test
     fun Readme_IsUpToDate() {
         val file = File(McpDocs.PATH)

@@ -15,14 +15,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** One operation call: [project] null runs it on a session with no project open (`project.create`). */
 data class OperationCall(val op: String, val project: String?, val args: JsonObject)
 
-/**
- * The operation each of the original commands runs: `create`, `sample`, `validate`, `pack`, `export` and `run` stay as
- * aliases (so are `ai update` and `online sync-boards`), so the CLI holds no project loading or export code of its
- * own.
- */
 fun CliCommand.operationCall(): OperationCall? = when (this) {
     is CliCommand.Create -> OperationCall(ProjectLifecycleOps.create.id, null, createArgs(name, File(directory), settings))
     is CliCommand.Sample -> {
@@ -58,7 +52,6 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
     is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null
 }
 
-/** `project.create`'s arguments for [settings]. */
 fun createArgs(name: String, folder: File, settings: NewProjectSettings): JsonObject = buildJsonObject {
     put("name", name)
     put("folder", folder.absolutePath)
