@@ -33,6 +33,9 @@ data class ModelImportSettings(
         EXTRACT_MATERIALS to extractMaterials.toString(),
     )
 
+    /** Only what changes the cooked `.skmodel`: [scale] and [upAxis] are baked in; [collision] and the rest are not. */
+    fun cookingSettings(): Map<String, String> = mapOf(SCALE to scale.toString(), UP_AXIS to upAxis.name)
+
     fun applyTo(meta: AssetMeta): AssetMeta = meta.copy(settings = meta.settings + toSettings())
 
     companion object {
