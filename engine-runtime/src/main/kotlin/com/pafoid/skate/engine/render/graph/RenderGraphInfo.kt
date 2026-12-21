@@ -3,15 +3,20 @@ package com.pafoid.skate.engine.render.graph
 /**
  * Read-only description of the render graph for tools. Pure data: readers never touch passes, GL or the RHI. A new
  * instance with a higher [version] is built whenever the pass list or any pass/stage enabled flag changes.
+ *
+ * @param passes In execution order, compiled from the declared reads and writes.
+ * @param problems Validation messages (a read without a writer, a cycle); empty when the graph is valid.
  */
 data class RenderGraphInfo(
     val version: Int,
     val passes: List<PassInfo>,
+    val problems: List<String> = emptyList(),
 )
 
 /**
  * @param writes May be empty (e.g. no shadow maps on the device).
  * @param onDemand True when the pass renders only when requested (picking), so most frames have no timing.
+ * @param skipped Enabled, but the graph skips it: no running pass and no graph output needs what it writes.
  */
 data class PassInfo(
     val id: String,
@@ -23,6 +28,7 @@ data class PassInfo(
     val enabled: Boolean,
     val onDemand: Boolean,
     val stages: List<StageInfo>,
+    val skipped: Boolean = false,
 )
 
 /**
@@ -92,6 +98,9 @@ object RenderResourceIds {
     /** The water pass's copy of the scene colour and depth, sampled for refraction and reflections. */
     const val SCENE_COLOR_COPY = "SceneColorCopy"
     const val SCENE_DEPTH_COPY = "SceneDepthCopy"
+
+    /** Read outside the graph: the presented image and the editor's picking ids. */
+    val GRAPH_OUTPUTS: Set<String> = setOf(SCENE_COLOR, PICKING_IDS)
 
     val ALL = listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, PICKING_IDS, SCENE_COLOR, SCENE_DEPTH, SCENE_COLOR_COPY, SCENE_DEPTH_COPY)
 

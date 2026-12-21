@@ -89,8 +89,8 @@ class RenderGraphInfoTest {
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["ParticlePass"])
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["PostProcessPass"])
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["SelectionOutlinePass"])
-        assertEquals(listOf(SCENE_DEPTH) to listOf(SCENE_COLOR), io["DebugPass"])
-        assertEquals(emptyList<String>() to listOf(SCENE_COLOR), io["UiPass"])
+        assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["DebugPass"])
+        assertEquals(listOf(SCENE_COLOR) to listOf(SCENE_COLOR), io["UiPass"])
         info.passes.flatMap { it.reads + it.writes }.forEach { assertTrue(it in RenderResourceIds.ALL, it) }
     }
 
@@ -102,6 +102,31 @@ class RenderGraphInfoTest {
         assertTrue(shadow.writes.isEmpty())
         // Geometry still declares its shadow inputs: the window shows them as "no writer".
         assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP), info.passes.first { it.id == "GeometryPass" }.reads)
+    }
+
+    @Test
+    fun RealPasses_AreValid_KeepTheirOrder_AndNoneIsSkipped() {
+        val passes = realPasses()
+        val graph = graphOf(passes)
+        assertEquals(emptyList<String>(), graph.validate())
+        val info = graph.info()
+        assertEquals(passes.map { it.name }, info.passes.map { it.id })
+        assertTrue(info.passes.none { it.skipped })
+        assertTrue(info.problems.isEmpty())
+    }
+
+    @Test
+    fun ShadowPassDeclaredLast_StillRunsBeforeItsReaders() {
+        val passes = realPasses()
+        val moved = passes.drop(1) + passes.first()
+        val info = graphOf(moved).info()
+        assertEquals(listOf("PickingPass", "ShadowPass") + passes.drop(2).map { it.name }, info.passes.map { it.id })
+        assertTrue(info.problems.isEmpty())
+    }
+
+    @Test
+    fun RealPasses_WithoutShadowMaps_AreValid() {
+        assertEquals(emptyList<String>(), graphOf(realPasses(shadow = NoShadowPass())).validate())
     }
 
     @Test

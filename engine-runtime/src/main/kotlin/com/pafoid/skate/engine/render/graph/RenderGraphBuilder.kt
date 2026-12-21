@@ -10,5 +10,10 @@ class RenderGraphBuilder {
         return this
     }
 
-    fun build(): RenderGraph = graph
+    /** @throws IllegalStateException when [RenderGraph.validate] finds a problem. */
+    fun build(): RenderGraph {
+        val problems = graph.validate()
+        check(problems.isEmpty()) { "Invalid render graph:\n" + problems.joinToString("\n") { "- $it" } }
+        return graph
+    }
 }
