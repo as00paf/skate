@@ -55,6 +55,7 @@ class AnimationSystem(
     private val tmpWarpDelta = RootDelta()
     private val warpTargets = query(WarpTarget::class)
     private val tmpMove = Vector3f()
+    private val tmpYaw = Quaternionf()
 
     override fun invalidateCache() {
         super.invalidateCache()
@@ -310,7 +311,7 @@ class AnimationSystem(
         }
     }
 
-    /** Yaw is radians (`rotation.y`). */
+    /** Yaw is radians, about world +Y. */
     private fun objectPose(ago: AnimatedGameObject): Triple<Vector3f, Float, Vector3f> {
         val owner = ago.skeleton.gameObject
         val transform = owner?.getComponent<Transform>()
@@ -323,7 +324,7 @@ class AnimationSystem(
 
     private fun worldYaw(go: GameObject, transform: Transform): Float =
         if (go.isTopLevel) {
-            Math.toRadians(transform.rotation.y.toDouble()).toFloat()
+            MotionMath.yawOfRotation(transform.orientation)
         } else {
             MotionMath.yawOfRotation(go.worldRotation)
         }
@@ -339,7 +340,7 @@ class AnimationSystem(
         val move = tmpMove.set(delta.translation).mul(transform.scale).rotateY(yaw)
         if (owner.isTopLevel) {
             transform.translation.add(move)
-            transform.rotation.y += Math.toDegrees(delta.yaw.toDouble()).toFloat()
+            transform.rotateWorld(tmpYaw.rotationY(delta.yaw))
         } else {
             owner.setWorldPose(owner.worldPosition.add(move), Quaternionf().rotateY(yaw + delta.yaw))
         }
