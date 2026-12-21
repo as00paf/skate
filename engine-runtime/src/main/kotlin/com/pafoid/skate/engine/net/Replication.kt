@@ -83,9 +83,10 @@ object TransformReplicator : ComponentReplicator {
 
     override fun apply(go: GameObject, values: IntArray, offset: Int) {
         val t = go.getComponent<Transform>() ?: return
-        t.translation.set(Quantize.toFloat(values[offset], POS_SCALE), Quantize.toFloat(values[offset + 1], POS_SCALE), Quantize.toFloat(values[offset + 2], POS_SCALE))
+        t.translation.set(position(values, offset), position(values, offset + 1), position(values, offset + 2))
         t.setOrientation(decodeQuaternion(values, offset + QUAT_FIELD, Quaternionf()))
-        t.scale.set(Quantize.toFloat(values[offset + SCALE_FIELD], POS_SCALE), Quantize.toFloat(values[offset + SCALE_FIELD + 1], POS_SCALE), Quantize.toFloat(values[offset + SCALE_FIELD + 2], POS_SCALE))
+        val s = offset + SCALE_FIELD
+        t.scale.set(position(values, s), position(values, s + 1), position(values, s + 2))
     }
 
     override fun blend(a: IntArray, b: IntArray, t: Float, out: IntArray, offset: Int) {
@@ -98,9 +99,14 @@ object TransformReplicator : ComponentReplicator {
         when {
             t <= 0f -> System.arraycopy(a, q, out, q, 4)
             t >= 1f -> System.arraycopy(b, q, out, q, 4)
-            else -> encodeQuaternion(decodeQuaternion(a, q, Quaternionf()).slerp(decodeQuaternion(b, q, Quaternionf()), t), out, q)
+            else -> {
+                val to = decodeQuaternion(b, q, Quaternionf())
+                encodeQuaternion(decodeQuaternion(a, q, Quaternionf()).slerp(to, t), out, q)
+            }
         }
     }
+
+    private fun position(values: IntArray, at: Int) = Quantize.toFloat(values[at], POS_SCALE)
 
     /**
      * Writes [q] (normalized first) as four ints at [at]: the index of its largest component (0 = w, 1 = x, 2 = y,

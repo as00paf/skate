@@ -24,11 +24,14 @@ class TransformReplicatorTest {
      * |a − b| = 2 sin(θ/4), which stays precise for tiny angles where acos of a float dot product does not.
      */
     private fun angleDeg(a: Quaternionfc, b: Quaternionfc): Double {
-        fun chord(s: Double) = sqrt(sq(a.x() - s * b.x()) + sq(a.y() - s * b.y()) + sq(a.z() - s * b.z()) + sq(a.w() - s * b.w()))
+        fun chord(s: Double) =
+            sqrt(sq(a.x() - s * b.x()) + sq(a.y() - s * b.y()) + sq(a.z() - s * b.z()) + sq(a.w() - s * b.w()))
         return Math.toDegrees(4 * asin(min(1.0, min(chord(1.0), chord(-1.0)) / 2)))
     }
 
     private fun sq(v: Double) = v * v
+
+    private fun rad(deg: Float) = Math.toRadians(deg.toDouble()).toFloat()
 
     private fun roundTrip(q: Quaternionfc): Quaternionf {
         val out = IntArray(r.fieldCount)
@@ -43,7 +46,8 @@ class TransformReplicatorTest {
     fun SmallestThree_RoundTripsWithinAHundredthOfADegree() {
         val rng = java.util.Random(42)
         repeat(2000) {
-            val q = Quaternionf(rng.nextGaussian().toFloat(), rng.nextGaussian().toFloat(), rng.nextGaussian().toFloat(), rng.nextGaussian().toFloat()).normalize()
+            fun g() = rng.nextGaussian().toFloat()
+            val q = Quaternionf(g(), g(), g(), g()).normalize()
             val back = roundTrip(q)
             assertTrue(angleDeg(q, back) < 0.01, "error ${angleDeg(q, back)}° for $q")
         }
@@ -53,7 +57,7 @@ class TransformReplicatorTest {
     fun SmallestThree_KeepsPitchNearNinetyDegreesContinuous() {
         // Euler replication flipped X and Z by 180° around ±90° pitch; a quaternion has no such seam.
         for (pitch in listOf(88f, 89.5f, 90f, 90.5f, 92f, -90f)) {
-            val q = Quaternionf().rotationXYZ(Math.toRadians(30.0).toFloat(), Math.toRadians(pitch.toDouble()).toFloat(), Math.toRadians(-40.0).toFloat())
+            val q = Quaternionf().rotationXYZ(rad(30f), rad(pitch), rad(-40f))
             assertTrue(angleDeg(q, roundTrip(q)) < 0.01, "pitch $pitch")
         }
     }
@@ -89,8 +93,8 @@ class TransformReplicatorTest {
 
     @Test
     fun Blend_SlerpsTheShortWayAndKeepsEndpointsExact() {
-        val a = IntArray(r.fieldCount).also { r.encodeQuaternion(Quaternionf().rotationY(Math.toRadians(170.0).toFloat()), it, at) }
-        val b = IntArray(r.fieldCount).also { r.encodeQuaternion(Quaternionf().rotationY(Math.toRadians(-170.0).toFloat()), it, at) }
+        val a = IntArray(r.fieldCount).also { r.encodeQuaternion(Quaternionf().rotationY(rad(170f)), it, at) }
+        val b = IntArray(r.fieldCount).also { r.encodeQuaternion(Quaternionf().rotationY(rad(-170f)), it, at) }
         val out = IntArray(r.fieldCount)
         r.blend(a, b, 0.5f, out, 0)
         val mid = r.decodeQuaternion(out, at, Quaternionf())
