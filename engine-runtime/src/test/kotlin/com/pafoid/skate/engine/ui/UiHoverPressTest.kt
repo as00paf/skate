@@ -89,7 +89,6 @@ class UiHoverPressTest {
 
     @Test
     fun Hover_UsesScaledRect() {
-        // Reference 500x250 on a 1000x500 screen: scale 2, so the 300x80 button covers 700..1300 (clipped) x 420..580.
         val (go, b) = handBuilt(UiScaleMode.SCALE_WITH_SCREEN)
         assertEquals(2f, go.getComponent<UICanvasComponent>()!!.scale)
         val r = go.getComponent<UIElementComponent>()!!.rect

@@ -41,7 +41,6 @@ class SystemManager {
 
     fun loadScene(scene: Scene) {
         sortSystemsIfNeeded()
-        // A pause never carries over to another scene.
         loadedScene?.isPaused = false
         loadedScene = scene
         paused = false
@@ -52,11 +51,9 @@ class SystemManager {
 
     fun update(dt: Float) {
         sortSystemsIfNeeded()
-        // Every Play run replays the same random values: streams rewind when the scene starts running.
         val running = loadedScene?.isRunning == true
         if (running && !sceneWasRunning) random.restart()
         sceneWasRunning = running
-        // Snapshot: systems may be added/removed (deferred) while updating
         updating = true
         try {
             runPhase(SystemPhase.PRE_UPDATE, SystemStage.UPDATE) { it.update(dt) }
@@ -223,10 +220,9 @@ class SystemManager {
         systemsNeedSort = false
     }
 
-    // Coarse priority, kept for compatibility: maps to a default phase.
     enum class ExecutionPriority(val phase: SystemPhase) {
-        EARLY(SystemPhase.PRE_UPDATE),      // Input, timing systems
-        DEFAULT(SystemPhase.UPDATE),        // Physics, animation systems
-        LATE(SystemPhase.LATE_UPDATE)       // Camera, audio systems
+        EARLY(SystemPhase.PRE_UPDATE),
+        DEFAULT(SystemPhase.UPDATE),
+        LATE(SystemPhase.LATE_UPDATE)
     }
 }

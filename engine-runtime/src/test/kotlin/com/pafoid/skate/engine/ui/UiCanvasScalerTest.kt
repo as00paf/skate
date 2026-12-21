@@ -65,7 +65,6 @@ class UiCanvasScalerTest {
         assertEquals(1440f, area.h)
         assertEquals((5120f - area.w) / 2f, area.x, 0.01f)
         assertEquals(0f, area.y)
-        // A screen narrower than the bound keeps its full width
         assertEquals(UiRectF(0f, 0f, 1920f, 1080f), UiCanvasScaler.rootArea(1920f, 1080f, maxAspect = 21f / 9f))
     }
 

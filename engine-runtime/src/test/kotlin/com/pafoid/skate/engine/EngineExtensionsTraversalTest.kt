@@ -26,7 +26,6 @@ class EngineExtensionsTraversalTest {
         assertNull(g.getComponent<Transform>())
         val first = PointLightComponent(intensity = 1f)
         val second = PointLightComponent(intensity = 2f)
-        // addComponent replaces one of the same type; the list itself may hold two
         g.components += listOf(Transform(), first, second)
         assertSame(first, g.getComponent<PointLightComponent>())
     }

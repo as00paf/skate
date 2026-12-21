@@ -3,10 +3,6 @@ package com.pafoid.skate.cli
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OperationDocs
 
-/**
- * `docs/cli.md`, generated from [CliArguments.usage] and [EditorOperations.all]; `CliDocsTest` rewrites the file when
- * it is stale, so the reference never drifts from the registry.
- */
 object CliDocs {
     const val PATH = "docs/cli.md"
 

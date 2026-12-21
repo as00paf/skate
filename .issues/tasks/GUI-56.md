@@ -1,8 +1,8 @@
 id: GUI-56
 title: Dedup (GUI): GameSettings.kt engineJson; UiModal.panel builder for ContainerScreen/InventoryScreen/PauseMenu; shared ToastOverlay for AchievementToast/QuestUi
-status: todo
+status: done
 priority: P3
-assignee: 
+assignee: skate-gameui
 deps: AST-97
 note: 
 created: 2026-12-21

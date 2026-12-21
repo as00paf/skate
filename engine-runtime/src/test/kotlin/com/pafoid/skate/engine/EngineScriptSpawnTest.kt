@@ -25,7 +25,6 @@ class EngineScriptSpawnTest {
     @TempDir
     lateinit var dir: File
 
-    // Reference-only: the engine's model files are not on this module's test path, and no GL is needed.
     private val engine = Engine(referenceOnlyAssets = true)
     private val spawner = engine.scriptServices(NoOpScriptInput, NoOpScriptPhysics).spawner
 

@@ -24,7 +24,6 @@ class UiMapTest {
         assertEquals(10f, t.scale, eps)
         assertEquals(0f, t.toMapX(-30f), eps)
         assertEquals(600f, t.toMapX(30f), eps)
-        // -Z (north) is the top of the map, +Z the bottom.
         assertEquals(0f, t.toMapY(-20f), eps)
         assertEquals(400f, t.toMapY(20f), eps)
         assertEquals(300f, t.toMapX(0f), eps)
@@ -33,7 +32,6 @@ class UiMapTest {
 
     @Test
     fun Transform_KeepsTheAspect_AndCentresInTheMap() {
-        // 60 x 40 m in a 300 x 300 square: 5 units/m, 100-unit bands above and below.
         val t = MapTransform(MapBounds(-30f, -20f, 30f, 20f), 300f, 300f)
         assertEquals(5f, t.scale, eps)
         assertEquals(0f, t.offsetX, eps)
@@ -47,7 +45,6 @@ class UiMapTest {
     fun Transform_AreasAreSizedAndClipped_ToTheShownPart() {
         val t = MapTransform(mapBoundsAround(0f, 0f, 20f), 200f, 200f)
         assertEquals(UiRectF(80f, 90f, 40f, 20f), t.toMapRect(0f, 0f, 4f, 2f))
-        // A 10 m pad centred on the right edge: only its left half shows.
         assertEquals(UiRectF(150f, 50f, 50f, 100f), t.clip(t.toMapRect(10f, 0f, 10f, 10f)))
         assertNull(t.clip(t.toMapRect(40f, 0f, 4f, 4f)))
     }
@@ -105,10 +102,8 @@ class UiMapTest {
 
         assertEquals(100f, you.rect().centerX, 0.01f)
         assertEquals(100f, you.rect().centerY, 0.01f)
-        // 10 units per metre: 4 m east of the player.
         assertEquals(140f, near.rect().centerX, 0.01f)
         assertFalse(far.shown(), "a marker outside the view is hidden")
-        // The pad spans x 10..20 m, the view ends at 15 m: half of it shows, cut at the edge.
         assertTrue(pad.shown())
         assertEquals(UiRectF(150f, 80f, 50f, 40f), pad.rect())
     }

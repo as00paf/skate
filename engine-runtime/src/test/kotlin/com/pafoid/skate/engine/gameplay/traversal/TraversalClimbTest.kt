@@ -305,7 +305,9 @@ class TraversalClimbTest {
     @Test
     fun `every move state and variant asks for a clip`() {
         val c = TraversalComponent()
-        TraversalState.entries.filter { it != TraversalState.NONE }.forEach { assertTrue(c.animationOf(it.name) != null, "$it") }
+        TraversalState.entries.filter { it != TraversalState.NONE && it.name !in TraversalComponent.UNCLIPPED }
+            .forEach { assertTrue(c.animationOf(it.name) != null, "$it") }
+        TraversalComponent.UNCLIPPED.forEach { assertNull(c.animationOf(it), "$it waits for its clip") }
         listOf(TraversalComponent.SHIMMY_LEFT, TraversalComponent.WALL_CLIMB_DOWN).forEach { assertTrue(c.animationOf(it) != null, it) }
         // An older scene holds only the first five clips: the newer moves still find theirs.
         val old = TraversalComponent(animations = mapOf("VAULT" to "my_vault"))

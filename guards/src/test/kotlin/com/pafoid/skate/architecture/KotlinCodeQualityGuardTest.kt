@@ -8,11 +8,6 @@ import java.nio.file.Paths
 import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
 
-/**
- * GameEngine.md rule 14: no Java sources, no fully qualified `com.pafoid`, `kotlin` or `java` names in code, no `TODO`.
- * A KDoc link or a class name in a message may stay qualified. A name that clashes with another import (`kotlin.jvm.Transient`
- * next to `kotlinx.serialization.Transient`, `java.lang.Long` next to `kotlin.Long`) is imported with an alias.
- */
 class KotlinCodeQualityGuardTest {
 
     private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
@@ -27,7 +22,6 @@ class KotlinCodeQualityGuardTest {
 
     private fun javaSources(files: List<Path>) = files.filter { it.extension == "java" }.map(::rel)
 
-    // `kotlin.` or `java.` followed by a class or a further package segment, so a variable named `kotlin` is not a package.
     private val qualified = Regex("""(?<![\w.`])(?:com\.pafoid\.|(?:kotlin|java)\.(?:[A-Z]|[a-z_]\w*\.\w))""")
     private val todo = Regex("""\bTODO\b""")
 

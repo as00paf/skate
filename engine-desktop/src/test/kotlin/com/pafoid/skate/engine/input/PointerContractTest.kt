@@ -21,13 +21,11 @@ class PointerContractTest {
 
     private fun editorSetup() {
         mouse.pointerSource = PointerSource { it[0] = desktop[0]; it[1] = desktop[1] }
-        // Editor on a second monitor: viewport image at desktop (2100, 350), 800x450 logical, 2x DPI target.
         mouse.setViewRect(ViewRect(2100f, 350f, 800f, 450f))
         mouse.setTargetSize(1600, 900)
     }
 
     private fun gameSetup() {
-        // Standalone: the GLFW cursor (default source), framebuffer blitted over a 1280x720 window.
         mouse.setViewRect(ViewRect(0f, 0f, 1280f, 720f))
         mouse.setTargetSize(1920, 1080)
     }
@@ -39,7 +37,7 @@ class PointerContractTest {
     fun editorSource_positionIsTargetPixelsWhateverTheGlfwCursor() {
         editorSetup()
         desktop[0] = 2500f; desktop[1] = 575f
-        mouse.mousePosCallback(0L, 12.0, 34.0) // window-relative cursor: must not leak into positions
+        mouse.mousePosCallback(0L, 12.0, 34.0)
 
         assertEquals(800f, raw.mouseX())
         assertEquals(450f, raw.mouseY())
@@ -76,7 +74,7 @@ class PointerContractTest {
         assertTrue(raw.isMouseButtonDown(0))
 
         mouse.endFrame()
-        desktop[0] = 100f // dragged out over another panel
+        desktop[0] = 100f
         assertFalse(raw.wasMouseButtonPressed(0))
         assertTrue(raw.isMouseButtonDown(0))
 
@@ -92,7 +90,7 @@ class PointerContractTest {
         assertFalse(raw.wasMouseButtonPressed(1))
 
         mouse.endFrame()
-        desktop[0] = 2500f; desktop[1] = 575f // dragged into the view while held
+        desktop[0] = 2500f; desktop[1] = 575f
         assertFalse(raw.isMouseButtonDown(1))
     }
 
@@ -101,7 +99,7 @@ class PointerContractTest {
         editorSetup()
         desktop[0] = 2500f; desktop[1] = 575f
         press(1)
-        mouse.endFrame() // no reader this frame; resolved here with the press-frame pointer
+        mouse.endFrame()
 
         desktop[0] = 100f
         assertTrue(raw.isMouseButtonDown(1))

@@ -1,8 +1,8 @@
 id: PHY-81
 title: Dedup (PHY): RagdollProfile.kt engineJson; DestructionSystem lenientJson (exact, saves unchanged); IPhysics3D
-status: todo
+status: done
 priority: P3
-assignee: 
+assignee: skate-physics
 deps: AST-97
 note: 
 created: 2026-12-21

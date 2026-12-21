@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** JTS is left out of the game jar (`isEditorOnlyLib` in build.gradle.kts), so only `editor/` may import it. */
 class OsmEditorOnlyGuardTest {
     @Test
     fun JtsImports_OnlyUnderEditor() {

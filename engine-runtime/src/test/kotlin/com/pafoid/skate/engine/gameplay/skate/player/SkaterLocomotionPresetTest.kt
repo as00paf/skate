@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.LocomotionPresets
@@ -11,7 +12,7 @@ class SkaterLocomotionPresetTest {
     @Test
     fun SkaterConfig_OnFootSectionLoadsAsAPreset() {
         val text = CharacterConfigs.readText(Assets.Configs.SKATER_CHARACTER)!!
-        val skater = CharacterConfigs.json.decodeFromString(SkateControllerConfig.serializer(), text)
+        val skater = engineJson.decodeFromString(SkateControllerConfig.serializer(), text)
         assertEquals(skater.onFoot, LocomotionPresets.read(text))
     }
 

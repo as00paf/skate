@@ -23,10 +23,6 @@ import org.junit.runner.RunWith
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * Cooked KTX2 levels uploaded with glCompressedTexImage2D and Ktx2.glInternalFormat, read back texel by texel
- * (texelFetch into an RGBA8 framebuffer of the level's size), match the engine's Astc and Etc2 decoders.
- */
 @RunWith(AndroidJUnit4::class)
 class CookedTextureUploadTest {
     private lateinit var display: EGLDisplay
@@ -96,11 +92,6 @@ class CookedTextureUploadTest {
         }
     }
 
-    /**
-     * ETC2 decodes to 8 bits exactly. ASTC LDR decodes to 16 bits, and the 8 bits a GPU writes depend on its decode
-     * precision (fp16 by default, unorm8 with EXT_texture_compression_astc_decode_mode; the emulator truncates), so
-     * ASTC may differ by one.
-     */
     private fun assertTexels(message: String, expected: ByteArray, actual: ByteArray, astc: Boolean) {
         if (!astc) return assertArrayEquals(message, expected, actual)
         assertEquals(message, expected.size, actual.size)
@@ -108,7 +99,6 @@ class CookedTextureUploadTest {
         assertTrue("$message: a channel differs by $worst", worst <= 1)
     }
 
-    /** Row 0 of the result is the texture's first row. */
     private fun read(texture: Int, level: Int, width: Int, height: Int): ByteArray {
         val target = IntArray(1).also { GLES30.glGenTextures(1, it, 0) }[0]
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, target)
@@ -124,7 +114,6 @@ class CookedTextureUploadTest {
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
             GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uSource"), 0)
             GLES30.glUniform1i(GLES30.glGetUniformLocation(program, "uLevel"), level)
-            // A full-screen triangle from gl_VertexID; no vertex buffer
             GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
             val pixels = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder())
             GLES30.glReadPixels(0, 0, width, height, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
@@ -177,7 +166,6 @@ class CookedTextureUploadTest {
         const val WIDTH = 20
         const val HEIGHT = 12
 
-        /** Gradients with a hard edge and varying alpha; a full mip chain of box-filtered levels down to 1x1. */
         fun cook(vkFormat: Int): Ktx2.Image {
             val alpha = Ktx2.hasEtc2Alpha(vkFormat) || Ktx2.isAstc(vkFormat)
             val levels = ArrayList<ByteArray>()
@@ -205,7 +193,6 @@ class CookedTextureUploadTest {
                 w = nw
                 h = nh
             }
-            // Through the file format, as the pack carries it
             return Ktx2.decode(Ktx2.encode(Ktx2.Image(vkFormat, WIDTH, HEIGHT, levels)))
         }
 

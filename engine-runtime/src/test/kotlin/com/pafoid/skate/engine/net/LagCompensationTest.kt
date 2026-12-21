@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import org.joml.Quaternionf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -22,7 +23,7 @@ class LagCompensationTest {
         fun at(t: Double) = Quantize.toFloat(h.stateAt(1, t)!![0], TransformReplicator.POS_SCALE)
         assertEquals(4.5f, at(4.5), 1e-3f)
         assertEquals(5f, at(5.0), 1e-3f)
-        assertEquals(3f, at(1.0), 1e-3f) // older than the window: oldest kept
+        assertEquals(3f, at(1.0), 1e-3f)
         assertEquals(6f, at(9.0), 1e-3f)
         assertNull(h.stateAt(2, 4.0))
     }
@@ -38,7 +39,7 @@ class LagCompensationTest {
         val client = ReplicationClient(net.createTransport(), spawner = { _, _, p -> newObject(p) })
         client.connect("local", 40000)
 
-        val speed = 6f // m/s along x, so every server tick moves 0.1 m
+        val speed = 6f
         repeat(120) {
             net.nowMs += 16
             client.poll(net.nowMs); client.sendInput(byteArrayOf(0))
@@ -51,16 +52,30 @@ class LagCompensationTest {
         val cid = client.clientId
         val view = server.viewTickOf(cid)
         val behindTicks = server.currentTick - view
-        // interpolation delay (6 ticks) + one-way latency (~3 ticks) + input queueing: well inside the 250 ms window
         assertTrue(behindTicks in 6.0..15.0, "behind $behindTicks ticks")
 
         val now = x(target)
         val own = server.ownedBy(cid).single()
         own.getComponent<Transform>()!!.translation.x = 42.123457f
         val seen = server.rewound(cid) { x(target) to x(own) }
-        assertEquals(now - behindTicks.toFloat() * 0.1f, seen.first, 0.01f) // where the client saw it
-        assertEquals(42.123457f, seen.second)                               // the shooter itself is not rewound
-        assertEquals(now, x(target))                                       // restored bit-exact
+        assertEquals(now - behindTicks.toFloat() * 0.1f, seen.first, 0.01f)
+        assertEquals(42.123457f, seen.second)
+        assertEquals(now, x(target))
+    }
+
+    @Test
+    fun Rewinder_RestoresTheExactQuaternionAfterTheRewind() {
+        val schema = ReplicationSchema()
+        val go = newObject("o")
+        val t = go.getComponent<Transform>()!!
+        val h = StateHistory(schema, maxTicks = 4)
+        h.record(1, mapOf(1 to schema.capture(go)))
+        val pitched = Quaternionf().rotationXYZ(0.3f, Math.toRadians(90.0).toFloat(), -1.1f)
+        t.setOrientation(pitched)
+        val before = Quaternionf(t.orientation)
+        val seen = Rewinder(schema).rewound(mapOf(1 to go), h, 1.0, { _, _ -> false }) { Quaternionf(t.orientation) }
+        assertTrue(seen.equals(Quaternionf(), 1e-4f), "rewound to $seen")
+        assertEquals(before, Quaternionf(t.orientation))
     }
 
     @Test
@@ -68,6 +83,6 @@ class LagCompensationTest {
         val server = ReplicationServer(InMemoryNetwork().createTransport(), config = NetConfig(lagCompensationMs = 100))
         repeat(50) { server.tick() }
         assertEquals(7, server.stateHistory.maxTicks)
-        assertEquals(50.0, server.viewTickOf(99)) // unknown client: present
+        assertEquals(50.0, server.viewTickOf(99))
     }
 }

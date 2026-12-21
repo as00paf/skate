@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.assetstore
 
-enum class StoreAssetKind { MODEL, TEXTURE_SET, HDRI }
+enum class StoreAssetKind { MODEL, TEXTURE_SET, HDRI, FONT }
 
-enum class SourceFormat { GLTF, GLB, FBX, OBJ, USD, BLEND, TEXTURE_SET, ZIP_PACK }
+enum class SourceFormat { GLTF, GLB, FBX, OBJ, USD, BLEND, TEXTURE_SET, ZIP_PACK, TTF }
 
 data class StoreAssetRef(val providerId: String, val sourceId: String, val revision: String? = null)
 
@@ -54,13 +54,14 @@ data class MaterialSpec(val name: String, val textures: Map<String, String>)
 data class ImportPlan(val entries: List<ImportEntry>, val material: MaterialSpec? = null)
 
 /**
- * Formats the v1 store may import: glTF/GLB (+ `.bin`), OBJ (+ `.mtl`, a model for `AssetMeta` and `FileType`) and
- * images.
+ * Formats the store may import: glTF/GLB (+ `.bin`), OBJ (+ `.mtl`, a model for `AssetMeta` and `FileType`), images
+ * and TrueType/OpenType fonts (they land in `Fonts/`).
  */
 object StoreFormats {
     val MODELS_GLTF = setOf("gltf", "glb")
     val MODELS_OBJ = setOf("obj")
-    val IMPORTABLE = setOf("gltf", "glb", "bin", "obj", "mtl", "png", "jpg", "jpeg", "webp", "hdr")
+    val FONTS = setOf("ttf", "otf")
+    val IMPORTABLE = setOf("gltf", "glb", "bin", "obj", "mtl", "png", "jpg", "jpeg", "webp", "hdr") + FONTS
 
     fun extension(path: String): String = path.substringAfterLast('.', "").lowercase()
 

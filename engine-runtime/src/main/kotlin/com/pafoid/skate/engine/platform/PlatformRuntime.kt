@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.net.session.NetSessionSystem
  * is recreated on each [start], so a later Play retries Steam. The exported game never calls [shutdown]: destroying
  * the registered [PlatformSystem] when the window closes shuts the services down.
  */
-@Suppress("LongParameterList") // Defaulted hooks: callers pass only the ones they need.
+@Suppress("LongParameterList")
 class PlatformRuntime(
     private val addSystem: (System) -> Unit,
     private val removeSystem: (System) -> Unit,
@@ -63,7 +63,6 @@ class PlatformRuntime(
         Platform.services = services
         net?.let { startSession(it(services)) }
         if (startOnline) {
-            // The Steam persona name is the default display name on Steam builds.
             val persona = { services.localUserName.takeIf { services.isPlatformAvailable } ?: PlayerNames.random() }
             Online.start(defaultName = persona, log = onWarning, platform = services)
         }

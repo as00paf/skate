@@ -59,11 +59,8 @@ class AppearanceClothesTest {
     ).also { it.name = name }
 
     private val models = mapOf(
-        // Same bones as the body, in another order: Spine is 0 here, 1 on the body.
         "jacket.glb" to `3dModel`("jacket.glb", listOf(part("Jacket", "cloth", 0, 1)), skeleton("Spine", "Hips", "Head")),
-        // Already in the body's order: worn as it is.
         "vest.glb" to `3dModel`("vest.glb", listOf(part("Vest", "cloth", 0, 1)), skeleton("Hips", "Spine", "Head")),
-        // A bone the body lacks.
         "tail.glb" to `3dModel`("tail.glb", listOf(part("Tail", "fur", 0, 1)), skeleton("Hips", "Tail")),
         "hat.obj" to `3dModel`("hat.obj", listOf(MeshPart(material = Material(name = "felt")))),
     )
@@ -135,7 +132,7 @@ class AppearanceClothesTest {
 
     @Test
     fun HiddenParts_AreTheUnionOfWhatIsWorn_AndShowAgainWhenTakenOff() {
-        hidden += "cape" // hidden by something else: left alone
+        hidden += "cape"
         wear("jacket", "TORSO")
         wear("vest", "NECK")
         assertEquals(setOf("cape", "torso", "arms"), hidden)

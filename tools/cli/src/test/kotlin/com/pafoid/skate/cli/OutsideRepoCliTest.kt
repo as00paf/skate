@@ -8,10 +8,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * `skate` run from a game's folder, not the engine's. The engine defaults come from EngineRoot (found from the
- * engine's code), never from the working directory: before, `create` failed with "run from the engine folder".
- */
 class OutsideRepoCliTest {
     private val work: File = Files.createTempDirectory("skate-outside").toFile()
 

@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import org.joml.Quaternionf
+import org.joml.Quaternionfc
 import org.joml.Vector2f
 import org.joml.Vector3f
 
@@ -97,9 +98,7 @@ private val FOLLOW_CAMERA_RUNTIME_FIELDS = setOf("state")
 fun followTarget(target: GameObject): FollowTarget {
     val transform = target.getComponent<Transform>()
     val body = CharacterBodies.of(target)?.takeIf(CharacterBodies::inWorld)
-    val rotation = body?.getRotation() ?: transform?.rotation?.let { r ->
-        Quaternionf().rotateXYZ(Math.toRadians(r.x.toDouble()).toFloat(), Math.toRadians(r.y.toDouble()).toFloat(), Math.toRadians(r.z.toDouble()).toFloat())
-    } ?: Quaternionf()
+    val rotation: Quaternionfc = body?.getRotation() ?: transform?.orientation ?: Quaternionf()
     val velocity = body?.let(CharacterBodies::velocity) ?: Vector3f()
     val swim = target.getComponent<SwimComponent>()?.takeIf { it.enabled && it.active }
     return FollowTarget(

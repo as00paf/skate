@@ -25,7 +25,6 @@ import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** The shipped player scenes, played with their default camera active as the engine does. */
 class PlayerSceneCursorCaptureTest {
 
     private val assets = mockk<AssetsManager>(relaxed = true).also {

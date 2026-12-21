@@ -3,10 +3,6 @@ package com.pafoid.skate.cli
 import org.junit.jupiter.api.Test
 import kotlin.test.assertNotNull
 
-/**
- * The CLI runs on the build host, whatever its OS (android-smoke.yml packs the showcase on ubuntu, CLI-2): its
- * runtime classpath carries that host's LWJGL natives, where LWJGL's SharedLibraryLoader looks for them.
- */
 class HostNativesTest {
 
     @Test
@@ -17,7 +13,6 @@ class HostNativesTest {
         }
     }
 
-    /** The natives jar's path for [library] (`<dir>/<name>`) on this host, as LWJGL 3.3 lays it out. */
     private fun hostNative(library: String): String {
         val os = System.getProperty("os.name").lowercase()
         val arch = System.getProperty("os.arch").lowercase().let { if (it == "aarch64" || it == "arm64") "arm64" else "x64" }

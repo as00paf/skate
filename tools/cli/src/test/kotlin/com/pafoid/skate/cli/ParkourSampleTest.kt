@@ -23,11 +23,6 @@ import kotlin.test.assertTrue
 
 private const val R = 82
 
-/**
- * `skate sample parkour` makes a valid project that loads and runs headless, and its course script times a
- * run: the clock starts when the runner leaves the start, stops on the goal pad (best time kept), and R or a fall puts
- * the runner back at the start. The runner is moved by hand here; `ParkourTemplateTest` checks the moves.
- */
 class ParkourSampleTest {
 
     private val input = TemplateInput(ParkourTemplate.inputActions)
@@ -118,5 +113,19 @@ class ParkourSampleTest {
         frame()
         frame(button = GamepadConstants.BUTTON_Y)
         assertTrue(runner.distance(start) < 1e-3f, "the gamepad's Y puts the runner back at the start: $runner")
+    }
+
+    @Test
+    fun CourseScript_AFallIntoAPit_PutsTheRunnerBackBeforeTheStation_TheClockRunning() {
+        frame()
+        runner.set(0f, 0f, -5f)
+        frame()
+        runner.set(0f, -3f, ParkourTemplate.BARS_Z - 3f)
+        frame()
+        assertEquals(ParkourTemplate.BARS_Z + 7f, runner.z, 1e-3f, "back on the floor before the monkey bars: $runner")
+        assertEquals(0f, runner.x, 1e-3f)
+        assertTrue(runner.y > -0.5f, "on the floor, not in the pit: $runner")
+        frame()
+        assertTrue(hud("TimeText").args.single() != "0:00.0", "the clock still runs")
     }
 }

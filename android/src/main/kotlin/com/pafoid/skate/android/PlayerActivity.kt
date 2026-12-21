@@ -21,22 +21,15 @@ import com.pafoid.skate.android.host.AndroidPlatformHost
 import com.pafoid.skate.android.input.AndroidInputRouter
 import com.pafoid.skate.engine.ui.UiInsets
 
-/**
- * The player: a full-screen surface and the game's frame thread. The activity only reports to [host]: its surface,
- * pause and resume, the back button (the game's pause menu) and the safe area. The game runs, and its GL ES context
- * lives, on the frame thread; the context survives pauses. Gamepads and touch go to the engine through [input].
- */
 class PlayerActivity : Activity(), SurfaceHolder.Callback {
     lateinit var host: AndroidPlatformHost
         private set
     private var frameThread: Thread? = null
-    /** Gamepads and touch, to the engine's input backend. */
     internal val input = AndroidInputRouter()
 
-    /** The back button and gesture: the game's pause menu. */
     internal val back = OnBackInvokedCallback { host.backPressed() }
 
-    @SuppressLint("ClickableViewAccessibility") // the touch is the game's pointer, not a click
+    @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         host = AndroidPlatformHost(AndroidEgl(), hint = AdpfFrameHint(getSystemService(PerformanceHintManager::class.java)))
@@ -52,7 +45,6 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
             v.onApplyWindowInsets(insets)
         }
         setContentView(view)
-        // A game played with a gamepad never touches the screen: without this the phone sleeps mid-game
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back)
 
@@ -66,7 +58,6 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
                 Log.e(TAG, "The game stopped", e)
                 runOnUiThread { finish() }
             } finally {
-                // A game that failed before its frame loop leaves its context behind
                 host.release()
             }
         }, "skate-frame").also { it.start() }
@@ -92,7 +83,6 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
         super.onDestroy()
     }
 
-    /** A pad's buttons go to the game; other keys (volume, the phone's back) to the system. */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = input.onKey(event) || super.dispatchKeyEvent(event)
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
@@ -113,7 +103,6 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
         const val TAG = "SkateGles"
         private const val CLOSE_TIMEOUT_MILLIS = 5_000L
 
-        /** The game the next activity runs; tests put theirs here. */
         @Volatile
         var gameFactory: () -> PlayerGame = { EngineGame() }
     }
