@@ -219,6 +219,8 @@ class PhysicsSystem(
     /** The gravity the world currently uses (a copy); scripts read it as `ctx.physics.gravity`. */
     val gravity: Vector3f get() = Vector3f(appliedGravity)
 
+    fun gravity(out: Vector3f): Vector3f = out.set(appliedGravity)
+
     /** The two most recent simulated poses of a body, blended per frame so motion stays smooth at any frame rate. */
     private class BodyState(val go: GameObject) {
         val prevPos = Vector3f()

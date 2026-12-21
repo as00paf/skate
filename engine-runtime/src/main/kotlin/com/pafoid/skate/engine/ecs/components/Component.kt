@@ -148,6 +148,7 @@ abstract class Component {
                 is CharacterBody3D -> ComponentType.CHARACTER_BODY_3D
                 is ReverbZone -> ComponentType.REVERB_ZONE
                 is RagdollComponent -> RAGDOLL
+                is ClothComponent -> ComponentType.CLOTH
                 is VehicleComponent -> ComponentType.VEHICLE
                 is VehicleWheelComponent -> ComponentType.VEHICLE_WHEEL
                 is WaterComponent -> ComponentType.WATER

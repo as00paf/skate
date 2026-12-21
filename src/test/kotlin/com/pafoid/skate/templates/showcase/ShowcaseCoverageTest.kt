@@ -21,6 +21,7 @@ private val EXCLUDED = mapOf(
     ComponentType.NATIVE_SCRIPT to "Kotlin lambdas set from code, not saved data; scenes use ScriptComponent (.kts)",
     ComponentType.VEHICLE_WHEEL to "the toy car is one unevenly scaled box; the Racing template's car shows it (TLG-58, RacingTemplateTest)",
     ComponentType.SWIM to "swimming needs a basin deeper than the Nature pool (1.5 m): TLG adds it in GPL-29 slice t1",
+    ComponentType.CLOTH to "the flag and caped figure in wind are slice S6 of docs/design/PHY-83.md (SMP)",
     ComponentType.WALLET to "the currency demo room is GPL-89f (SMP): merchants and chests carrying wallets",
     ComponentType.PROJECTILE to "runtime only: the weapon system spawns it with each projectile shot",
     ComponentType.SPRITE_RENDERER to "2D sprite pipeline (Renderable2D): the showcase is a 3D scene; no sample uses it yet (docs/samples.md, missing)",

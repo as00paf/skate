@@ -88,6 +88,7 @@ class ClothSystemTest {
 
     @Test
     fun editMode_ShowsTheRestPoseWithoutSimulating() {
+        assertTrue(system.runsInEditMode)
         scene.isRunning = false
         val (_, cloth) = cloth(horizontal())
         run(60)

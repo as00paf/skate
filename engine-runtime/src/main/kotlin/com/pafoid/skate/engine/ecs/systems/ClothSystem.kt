@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.environment.WindField
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.cloth.ClothDriver
 import com.pafoid.skate.engine.physics3d.cloth.ClothProfile
+import com.pafoid.skate.engine.physics3d.cloth.ClothSettings
 import com.pafoid.skate.engine.physics3d.cloth.ClothSolver
 import com.pafoid.skate.engine.physics3d.cloth.DEFAULT_CLOTH_FIXED_DT
 import com.pafoid.skate.engine.physics3d.cloth.PlaneClothDriver
@@ -29,11 +30,12 @@ import kotlin.math.sqrt
  */
 class ClothSystem(
     private val visibility: AnimationVisibility? = null,
-    private val quality: () -> GraphicsQuality = { GraphicsQuality.HIGH },
+    private val quality: () -> GraphicsQuality = { ClothSettings.quality },
     private val gravity: () -> Vector3f? = { null },
     private val fixedDt: Float = DEFAULT_CLOTH_FIXED_DT,
 ) : System(priority = ExecutionPriority.DEFAULT) {
     override val phase = SystemPhase.LATE_UPDATE
+    override val runsInEditMode: Boolean get() = true
     override val runsAfter = listOf(TransformSystem::class, FootIkSystem::class)
 
     private val cloths = query(ClothComponent::class, Transform::class)

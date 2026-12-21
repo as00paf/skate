@@ -73,6 +73,7 @@ enum class ComponentType {
     RIGID_BODY_3D,
     REVERB_ZONE,
     RAGDOLL,
+    CLOTH,
     SCENE_PHYSICS,
     SCRIPT,
     SKATE_COMBO,
@@ -180,6 +181,7 @@ enum class ComponentType {
             RIGID_BODY_3D -> RigidBody3D()
             REVERB_ZONE -> ReverbZone()
             RAGDOLL -> RagdollComponent()
+            CLOTH -> ClothComponent()
             VEHICLE -> VehicleComponent()
             VEHICLE_WHEEL -> VehicleWheelComponent()
             WATER -> WaterComponent()
