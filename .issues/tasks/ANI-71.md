@@ -1,6 +1,6 @@
 id: ANI-71
 title: ECS-69 ANI: animation uses orientation
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: ECS-77
