@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.scripting
+package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
@@ -6,17 +6,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.scripting.host.KotlinScriptCooker
-import com.pafoid.skate.engine.scripting.host.PrecompiledKotlinScriptHost
-import com.pafoid.skate.engine.scripting.host.PrecompiledScripts
-import com.pafoid.skate.engine.scripting.host.ScriptError
-import com.pafoid.skate.engine.scripting.host.ScriptHost
-import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.engine.scripting.host.ScriptLanguage
-import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
-import com.pafoid.skate.engine.scripting.host.ScriptSource
-import com.pafoid.skate.engine.scripting.host.androidUnsupportedMessage
-import com.pafoid.skate.engine.scripting.host.androidUnsupportedScripts
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import org.junit.jupiter.api.io.TempDir
 import java.io.File

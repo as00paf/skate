@@ -1,10 +1,5 @@
-package com.pafoid.skate.engine.scripting
+package com.pafoid.skate.engine.scripting.host
 
-import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
-import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
-import com.pafoid.skate.engine.scripting.host.ScriptSource
-import com.pafoid.skate.engine.scripting.host.SharedScriptCache
-import com.pafoid.skate.engine.scripting.host.compiledJarName
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest

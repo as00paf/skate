@@ -126,15 +126,23 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         w.lateral.set(w.longitudinal).cross(w.contactNormal).normalize()
     }
 
-    /** Friction and rolling resistance of the ground under the wheel (see the class comment). */
+    /** Friction, rolling resistance and surface id of the ground under the wheel (see the class comment). */
     private fun groundSurface(hit: PhysicsHit, w: WheelSim) {
         w.rollingResistance = 0f
         w.groundFriction = w.ground?.friction ?: DEFAULT_GROUND_FRICTION
-        val surfaces = physics.contactSurfaces
+        w.surface = null
+        val surfaces = physics.contactSurfaces ?: return
         val p = hit.point
-        if (hit.gameObject == null && surfaces != null && surfaces.lookup(p.x, p.y, p.z, surface)) {
+        val go = hit.gameObject
+        if (go != null) {
+            w.surface = surfaces.surfaceOf(go, p.x, p.y, p.z)
+            return
+        }
+        surface.surface = null
+        if (surfaces.lookup(p.x, p.y, p.z, surface)) {
             w.groundFriction = surface.friction
             w.rollingResistance = surface.rollingResistance
+            w.surface = surface.surface
         }
     }
 
@@ -587,6 +595,8 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             val w = state.wheels[i]
             val out = states[i]
             out.grounded = w.contact
+            if (w.contact) out.contactPoint.set(w.contactPos) else out.contactPoint.zero()
+            out.contactSurface = if (w.contact) w.surface else null
             out.compression = if (w.contact) vehicle.wheels[i].suspensionMaxLength - w.suspensionLength else 0f
             out.steerAngle = -w.steerAngle
             out.load = if (w.contact) (w.suspensionLambda + w.bumpStopLambda) / dt else 0f
@@ -635,6 +645,7 @@ private class WheelSim {
     var ground: RigidBody3D? = null
     var groundFriction = 0f
     var rollingResistance = 0f
+    var surface: String? = null
     val contactPos = Vector3f()
     val contactNormal = Vector3f()
     val contactPointVelocity = Vector3f()

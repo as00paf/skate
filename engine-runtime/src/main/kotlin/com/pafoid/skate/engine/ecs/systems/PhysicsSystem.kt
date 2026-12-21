@@ -34,6 +34,7 @@ import com.pafoid.skate.engine.physics3d.CharacterSync
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
+import com.pafoid.skate.engine.physics3d.ContactSurface
 import com.pafoid.skate.engine.physics3d.ContactSurfaces
 import com.pafoid.skate.engine.physics3d.HeightfieldCollider3D
 import com.pafoid.skate.engine.physics3d.IPhysics3D
@@ -141,13 +142,22 @@ class PhysicsSystem(
     val surfaceQueries = SurfaceQueries()
 
     /** Jolt calls this on worker threads, so lookups are serialised; [surfaceQueries] never changes during a step. */
-    private val contactSurfaces = ContactSurfaces { x, _, z, out ->
-        synchronized(surfaceQueries) {
-            if (surfaceQueries.terrainCount == 0) return@ContactSurfaces false
+    private val contactSurfaces = object : ContactSurfaces {
+        override fun lookup(x: Float, y: Float, z: Float, out: ContactSurface): Boolean = synchronized(surfaceQueries) {
+            if (surfaceQueries.terrainCount == 0) return false
             val surface = surfaceQueries.surfaceAt(x, z)
             out.friction = surface.friction
             out.rollingResistance = surface.rollingResistance
+            out.surface = surface.id
             true
+        }
+
+        /** A terrain GameObject reads the splat at the point, any other body its mesh material's surface. */
+        override fun surfaceOf(gameObject: GameObject, x: Float, y: Float, z: Float): String? {
+            if (gameObject.getComponent<TerrainComponent>() == null) return SurfaceQueries.surfaceOfMesh(gameObject).id
+            return synchronized(surfaceQueries) {
+                if (surfaceQueries.terrainCount == 0) null else surfaceQueries.surfaceAt(x, z).id
+            }
         }
     }
 
