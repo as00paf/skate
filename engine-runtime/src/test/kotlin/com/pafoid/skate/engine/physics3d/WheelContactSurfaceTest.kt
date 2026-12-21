@@ -98,8 +98,6 @@ class WheelContactSurfaceTest {
         val car = GameObject("Car").apply {
             addComponent(Transform(Vector3f(0f, 1f, 0f)))
             addComponent(body)
-            // Simple collides a box chassis with the ground it rides over; a small one stays clear
-            // (VehicleScenarioTest)
             val simple = drive.backend == PhysicsBackend.SIMPLE
             val half = if (simple) Vector3f(0.2f, 0.1f, 0.2f) else Vector3f(1f, 0.3f, 1.8f)
             addComponent(BoxCollider3D(half))
@@ -113,7 +111,7 @@ class WheelContactSurfaceTest {
     private fun assertContactsUnderTheWheels(rig: Rig) {
         val states = rig.vehicle.wheelStates
         assertEquals(rig.vehicle.wheels.size, states.size)
-        val chassis = rig.body.rawBody!!.getLocation(Vector3f())
+        val chassis = requireNotNull(rig.body.rawBody) { "${rig.drive}: chassis body" }.getLocation(Vector3f())
         states.forEachIndexed { i, s ->
             assertTrue(s.grounded, "${rig.drive}: wheel $i grounded")
             val mount = rig.vehicle.wheels[i].offset
@@ -157,7 +155,7 @@ class WheelContactSurfaceTest {
         val rig = car(drive, physics)
         assertTrue(rig.vehicle.wheelStates.all { it.contactSurface == "metal" }, "$drive: grounded first")
 
-        rig.body.rawBody!!.apply {
+        requireNotNull(rig.body.rawBody) { "$drive: chassis body" }.apply {
             setLocation(Vector3f(0f, 50f, 0f))
             linearVelocity = Vector3f()
         }

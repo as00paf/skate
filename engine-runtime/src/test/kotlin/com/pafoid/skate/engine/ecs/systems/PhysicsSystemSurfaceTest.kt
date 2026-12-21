@@ -176,7 +176,7 @@ class PhysicsSystemSurfaceTest {
         repeat(90) { w.manager.update(1f / 60f) }
 
         for ((car, surface) in listOf(onIce to "ice", onDeck to "metal")) {
-            val states = car.getComponent<VehicleComponent>()!!.wheelStates
+            val states = requireNotNull(car.getComponent<VehicleComponent>()) { "${car.name}: vehicle" }.wheelStates
             assertEquals(4, states.size, "$backend")
             states.forEachIndexed { i, s ->
                 assertTrue(s.grounded, "$backend: ${car.name} wheel $i grounded at ${s.contactPoint}")

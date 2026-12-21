@@ -92,7 +92,6 @@ internal class JoltVehicle private constructor(
                 // Slip as WheelWV::Update computes it (Jolt does not expose its value)
                 w.getContactPosition(tempR)
                 val contact = out.contactPoint.set(tempR.xx().toFloat(), tempR.yy().toFloat(), tempR.zz().toFloat())
-                // An unknown body (removed this step) has no surface; terrain (no GameObject) reads the lookup
                 val ground = handleOf(w.contactBodyId)
                 out.contactSurface = ground?.let { surfaces.wheelSurface(it.gameObject, contact, scratchSurface) }
                 val relative = Vector3f(angular).cross(Vector3f(contact).sub(center)).add(linear)
