@@ -27,8 +27,10 @@ object MixamoParkourClips {
         val loop: Boolean = false,
         /** Blank: the file name without extension. */
         val name: String = "",
-        /** Off, the clip plays in place (hips height kept). */
+        /** Off, the clip plays in place with its hips at bind height, unless [groundFeet]. */
         val rootMotion: Boolean = true,
+        /** In place: the hips are lowered so the feet of the kept first frame stand on the model's floor. */
+        val groundFeet: Boolean = false,
         val dir: String = DIR,
         /** Fractions of the source clip: cuts a lead-in or tail. */
         val keep: ClosedFloatingPointRange<Float> = 0f..1f,
@@ -126,13 +128,25 @@ object MixamoParkourClips {
         ),
     )
 
-    /** Played in place. Their names are the skater controller's motion names: a clip wins over a pose of the same name. */
+    /**
+     * Played in place, crouched as authored. Their names are the skater controller's motion names: a clip wins over a
+     * pose of the same name.
+     */
     val SKATE_SPECS = listOf(
         // The pop to touchdown only (30 to 65 % of the 2.2 s source): gameplay pops on the button, so the source's
         // crouch lead-in would lag it, and the controller's "land" takes over at touchdown.
-        Spec("GoodOllieBase.fbx", "skate_ollie.skanim", name = "ollie", rootMotion = false, dir = SKATE_DIR, keep = 0.3f..0.65f),
-        Spec("Skateboarding.fbx", "skate_ride.skanim", name = "skate ride", loop = true, rootMotion = false, dir = SKATE_DIR),
-        Spec("Skateboarding_pushing.fbx", "skate_push.skanim", name = "push", loop = true, rootMotion = false, dir = SKATE_DIR),
+        Spec(
+            "GoodOllieBase.fbx", "skate_ollie.skanim", name = "ollie", rootMotion = false, groundFeet = true,
+            dir = SKATE_DIR, keep = 0.3f..0.65f,
+        ),
+        Spec(
+            "Skateboarding.fbx", "skate_ride.skanim", name = "skate ride", loop = true, rootMotion = false,
+            groundFeet = true, dir = SKATE_DIR,
+        ),
+        Spec(
+            "Skateboarding_pushing.fbx", "skate_push.skanim", name = "push", loop = true, rootMotion = false,
+            groundFeet = true, dir = SKATE_DIR,
+        ),
     )
 
     val ALL = SPECS + SKATE_SPECS

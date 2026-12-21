@@ -62,7 +62,11 @@ object MixamoClipBuild {
 
     fun author(spec: MixamoParkourClips.Spec, clip: Animation, target: Skeleton): SkClip {
         val editable = SkAnimFormat.fromAnimation(clip)
-        val baked = if (spec.rootMotion) RootMotionBake.bake(editable, clip, target) else editable
+        val baked = when {
+            spec.rootMotion -> RootMotionBake.bake(editable, clip, target)
+            spec.groundFeet -> RootMotionBake.groundHips(editable, clip, target, FEET, spec.keep.start * clip.duration)
+            else -> editable
+        }
         val start = if (spec.fromApex) apexTime(clip) else spec.keep.start * baked.duration
         val end = spec.keep.endInclusive * baked.duration
         val kept = if (start == 0f && spec.keep.endInclusive == 1f) baked else ClipEditing.trim(baked, start, end)
@@ -92,6 +96,8 @@ object MixamoClipBuild {
             check(dot > 0.999f) { "${spec.file}: $bone at the start is not the apex pose (${source.duration} s source, apex $apex s): $dot" }
         }
     }
+
+    private val FEET = listOf("LeftFoot", "RightFoot")
 
     private fun describe(spec: MixamoParkourClips.Spec, clip: Animation): String {
         val b = StringBuilder("${spec.source} -> ${spec.file}: ${"%.3f".format(Locale.ROOT, clip.duration)} s, root ${clip.rootOffsetsBone}\n")

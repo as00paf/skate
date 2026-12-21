@@ -58,7 +58,6 @@ class AnimationLoaderInPlaceTest {
 
     @Test
     fun `Jump_IsTheInPlaceExport`() {
-        // The source keeps only a small sway (Mixamo 'In Place'); without it the hips end about a metre ahead.
         val offsets = load(EngineDefaults.Animations.JUMP).rootOffsets!!
         val v = offsets.values
         val last = offsets.times.size - 1

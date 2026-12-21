@@ -5,11 +5,20 @@ import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.RootTrack
+import com.pafoid.skate.engine.animation.edit.RootMotionBake
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.sampleWeight
 import com.pafoid.skate.engine.animation.graph.ClipMotion
+import com.pafoid.skate.engine.animation.ik.IkPass
+import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.AnimationChannel
+import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
+import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
+import com.pafoid.skate.engine.assets.data.models.animations.Bone
+import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.core.LoggerService
@@ -17,6 +26,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import io.mockk.mockk
+import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -157,5 +167,41 @@ class MixamoParkourClipsTest {
         assertEquals(moves.LADDER.travel.y, ladder.travel.y, 0.03f)
         assertEquals(moves.LADDER.duration, ladder.duration, 0.03f)
         assertTrue(ladder.loop)
+    }
+
+    @Test
+    fun SkateClips_FeetOfTheFirstFrameOnTheFloor_HipsLoweredIntoTheCrouch() {
+        val parents = IkPass.parentsOf(james)
+        val locals = Array(james.boneCount) { Matrix4f() }
+        fun height(bone: String, bind: Boolean): Float {
+            james.getAllBones().forEach { locals[it.index].set(if (bind) it.bindLocalTransform else it.localTransform) }
+            return IkSolvers.globalOf(parents, locals, james.getBoneByName(bone)!!.index).m31()
+        }
+        val bindFoot = minOf(height("LeftFoot", bind = true), height("RightFoot", bind = true))
+        val bindHips = height("Hips", bind = true)
+        for (spec in MixamoParkourClips.SKATE_SPECS) {
+            assertTrue(spec.groundFeet && !spec.rootMotion, spec.file)
+            SkAnimFormat.toAnimation(shipped(spec), spec.file).update(0f, james)
+            val foot = minOf(height("LeftFoot", bind = false), height("RightFoot", bind = false))
+            val hips = height("Hips", bind = false)
+            assertEquals(bindFoot, foot, 0.01f, "${spec.file}: the lower foot stands on the floor")
+            assertTrue(hips < bindHips - 0.2f, "${spec.file}: crouched, hips at $hips (standing: $bindHips)")
+        }
+    }
+
+    @Test
+    fun GroundedHipsTrack_LowersTheHipsSoTheLowerFootStandsOnTheFloor() {
+        val leg = Bone(1, "LeftFoot", Matrix4f().translation(0f, -0.9f, 0f))
+        val hips = Bone(0, "Hips", Matrix4f().translation(0f, 1f, 0f)).also { it.children.add(leg) }
+        val skeleton = Skeleton(hips, 2)
+        val lifted = floatArrayOf(0f, 0.4f, 0f, 0f, 0.4f, 0f)
+        val sampler = AnimationSampler(floatArrayOf(0f, 1f), lifted, InterpolationType.LINEAR, 3)
+        val channel = AnimationChannel(sampler, "LeftFoot", AnimationPath.TRANSLATION)
+        val clip = Animation("crouch", listOf(channel), 1f, "crouch.skanim")
+        val track = RootMotionBake.groundedHipsTrack(clip, skeleton, listOf("LeftFoot", "NoSuchFoot"))!!
+        assertEquals("Hips", track.bone)
+        assertEquals(AnimationPath.TRANSLATION, track.path)
+        track.keys.forEach { assertEquals(listOf(0f, -0.4f, 0f), it.value.map { v -> Math.round(v * 1e4f) / 1e4f }) }
+        assertEquals(null, RootMotionBake.groundedHipsTrack(clip, skeleton, listOf("NoSuchFoot")), "no foot to ground")
     }
 }
