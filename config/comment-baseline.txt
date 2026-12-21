@@ -75,7 +75,6 @@ engine-desktop/src/main/kotlin/com/pafoid/skate/engine/export/android/ApkTools.k
 engine-desktop/src/main/kotlin/com/pafoid/skate/engine/export/android/BinaryManifest.kt 3
 engine-desktop/src/main/kotlin/com/pafoid/skate/engine/export/android/ProtoManifest.kt 4
 engine-desktop/src/main/kotlin/com/pafoid/skate/engine/export/android/ScriptDexer.kt 1
-engine-desktop/src/main/kotlin/com/pafoid/skate/engine/input/glfw/GlfwInputBackend.kt 2
 engine-desktop/src/main/kotlin/com/pafoid/skate/engine/launcher/GameAutomation.kt 1
 engine-desktop/src/main/kotlin/com/pafoid/skate/engine/launcher/GameMain.kt 12
 engine-desktop/src/main/kotlin/com/pafoid/skate/engine/launcher/GameSceneRestart.kt 1
@@ -107,7 +106,6 @@ engine-desktop/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/AudioSurfaceS
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/AudioSwimSoundsTest.kt 1
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/AudioWaterSoundsTest.kt 4
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/export/android/ApkAssemblerTest.kt 1
-engine-desktop/src/test/kotlin/com/pafoid/skate/engine/input/PointerContractTest.kt 2
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/launcher/GameBinTest.kt 3
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/launcher/GameFoliageMasksTest.kt 1
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/launcher/GameGraphicsTest.kt 1
@@ -201,14 +199,11 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/components/WaterCompo
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/AnimationSystem.kt 3
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/AudioSystem.kt 12
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/BuoyancySystem.kt 7
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/CharacterInputs.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/DestructionDustSystem.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/DestructionSystem.kt 11
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/DirectionalLightSystem.kt 5
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/FootIkSystem.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/IkSetupSystem.kt 2
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/InputSampleSystem.kt 4
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/InputSystem.kt 3
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/PhysicsSystem.kt 17
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/RagdollSystem.kt 6
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/SkateSystems.kt 1
@@ -247,11 +242,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/swim/SwimStep.kt
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/traversal/Climb.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/traversal/TraversalStep.kt 4
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/traversal/Vault.kt 2
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/input/InputReader.kt 2
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/input/InputScheme.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/input/ScriptedInput.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/input/listeners/GamepadListener.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/input/listeners/MouseListener.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/net/DestructionReplication.kt 2
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/net/JoinCodes.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/net/LoopbackPrediction.kt 1
@@ -472,7 +462,6 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/FoliageMeshPl
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/FootIkSystemTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/HeadlessPhysicsSystemTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/IkEditPreviewTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/InputSystemTimelineTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/PhysicsBodyRegistrationTest.kt 3
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/PhysicsSystemProjectSettingsTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/PhysicsSystemStreamedTerrainTest.kt 2
@@ -527,14 +516,6 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/swim/SwimEntryEx
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/traversal/TraversalClimbTest.kt 3
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/traversal/TraversalLedgeTest.kt 4
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/traversal/TraversalVaultTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/input/ActionMapTest.kt 3
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/input/DeadZoneTest.kt 3
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/input/InputActionRecorderTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/input/InputContextStackTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/input/InputSchemeTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/input/InputTimelinePlayerTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/input/ProjectActionSetTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/input/ViewportPointerMappingTest.kt 3
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/net/FakePeers.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/net/LagCompensationTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/net/LoopbackPredictionSystemTest.kt 3
