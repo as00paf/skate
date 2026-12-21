@@ -179,6 +179,28 @@ class LocomotionStepTest {
     }
 
     @Test
+    fun Momentum_ReleasingTheStickBrakesWithWeight_InsteadOfStoppingDead() {
+        repeat(60) { step.update(c, stick(0f, -1f, sprint = true), dt) }
+        assertEquals(c.runSpeed, c.speed, 1e-3f)
+        val first = step.update(c, stick(0f, 0f), dt)
+        assertTrue(first.horizontalVelocity!!.length() > c.runSpeed * 0.8f, "still carrying the run")
+        var frames = 0
+        while (c.speed > 0f && frames < 200) {
+            step.update(c, stick(0f, 0f), dt)
+            frames++
+        }
+        val stopTime = frames * dt
+        assertTrue(stopTime in 0.1f..0.6f, "stops in a quick but not instant $stopTime s")
+    }
+
+    @Test
+    fun Momentum_StartsFasterThanItStops() {
+        assertTrue(c.acceleration > c.deceleration)
+        assertTrue(LocomotionMath.groundRate(7f, 0f, c) == c.deceleration)
+        assertTrue(LocomotionMath.groundRate(0f, 7f, c) == c.acceleration)
+    }
+
+    @Test
     fun AirControl_BendsTheFlight_KeepsTheRunUpSpeed_AndCannotSnapBack() {
         step.update(c, stick(0f, 0f, grounded = false), 0.5f)
         val running = Vector2f(0f, -c.runSpeed)

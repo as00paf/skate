@@ -22,7 +22,7 @@ import kotlin.math.sin
 @Serializable
 data class VaultTuning(
     /** At [authoredSpeed]. */
-    @field:Range(min = 0.1) var durationSec: Float = 0.7f,
+    @field:Range(min = 0.1) var durationSec: Float = 0.55f,
     /** End of the "plant" warp window. */
     @field:Range(min = 0.1, max = 0.9) var plantFraction: Float = 0.45f,
     /** Metres. */
