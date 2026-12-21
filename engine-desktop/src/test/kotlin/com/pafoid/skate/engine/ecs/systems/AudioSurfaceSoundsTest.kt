@@ -53,7 +53,7 @@ class AudioSurfaceSoundsTest {
 
     private val sets = listOf(
         "surface.sand.footstep", "surface.rock.footstep", "surface.sand.land", "surface.coping.land",
-        "surface.sand.roll", "surface.rock.roll", "surface.sand.slide", "surface.rock.slide",
+        "surface.sand.roll", "surface.rock.roll", "surface.sand.slide", "surface.rock.slide", "surface.coping.grind",
     ).associateWith { listOf(clip(it)) }
 
     private fun buffer(set: String): Int = buffers.getValue(sets.getValue(set).single())
@@ -226,6 +226,36 @@ class AudioSurfaceSoundsTest {
         repeat(60) { roll(board, -3f, speed = 4f, slide = 5f) }
         assertEquals(1, playing("surface.rock.slide").size)
         assertTrue(playing("surface.sand.slide").isEmpty())
+    }
+
+    private fun grind(board: GameObject, speed: Float, surface: String?) {
+        events.publish(SurfaceContact(board, Vector3f(-3f, 0f, -4f), 0f, surface = surface, grindSpeed = speed))
+        frame()
+    }
+
+    @Test
+    fun GrindLoop_PlaysTheRailsGrindSet_PitchedBySpeed_AndFadesWhenTheGrindEnds() {
+        val board = walker(Vector3f())
+        repeat(60) { grind(board, speed = 2f, surface = "coping") }
+        val loop = playing("surface.coping.grind").single()
+        assertTrue(loop.looping)
+        assertTrue(playing("surface.rock.roll").isEmpty(), "no roll on a grind")
+        val slowPitch = loop.pitch
+        val slowGain = loop.gain
+        repeat(60) { grind(board, speed = 6f, surface = "coping") }
+        assertTrue(loop.pitch > slowPitch)
+        assertTrue(loop.gain > slowGain)
+
+        repeat(60) { roll(board, -3f, speed = 4f) }
+        assertTrue(playing("surface.coping.grind").isEmpty(), "back on the wheels")
+        assertEquals(1, playing("surface.rock.roll").size)
+    }
+
+    @Test
+    fun GrindLoop_OnASurfaceWithoutAGrindSet_PlaysItsSlide() {
+        val board = walker(Vector3f())
+        repeat(60) { grind(board, speed = 5f, surface = null) }
+        assertEquals(1, playing("surface.rock.slide").size, "rock terrain under the ledge: rock's slide")
     }
 
     @Test

@@ -24,7 +24,9 @@ class SurfaceAudioTest {
         for (surface in SurfaceTypes.ALL.filter { it !== SurfaceTypes.WATER }) {
             for (kind in SurfaceSoundKind.entries) {
                 val clips = SurfaceSounds.placeholderClips(surface, kind)
-                assertEquals(SurfaceSounds.placeholderCount(kind), clips.size, "${surface.id} $kind")
+                val noGrind = kind == SurfaceSoundKind.GRIND && !SurfaceSounds.hasGrindPlaceholder(surface)
+                val expected = if (noGrind) 0 else SurfaceSounds.placeholderCount(kind)
+                assertEquals(expected, clips.size, "${surface.id} $kind")
                 for (clip in clips) {
                     assertTrue(clip.startsWith("engine:Sounds/Surfaces/${surface.id}/"), clip)
                     val file = File("assets", clip.removePrefix("engine:"))
@@ -35,7 +37,7 @@ class SurfaceAudioTest {
                 }
             }
         }
-        assertEquals(18 * 7, SurfaceSounds.ALL_PLACEHOLDERS.size)
+        assertEquals(18 * 7 + 2, SurfaceSounds.ALL_PLACEHOLDERS.size, "7 sets per surface, and 2 grinds")
         assertEquals(SurfaceSounds.ALL_PLACEHOLDERS.size, SurfaceSounds.ALL_PLACEHOLDERS.toSet().size)
     }
 
@@ -45,6 +47,29 @@ class SurfaceAudioTest {
         assertEquals(WaterAudio.DEFAULT_SPLASHES, SurfaceSounds.placeholderClips(SurfaceTypes.WATER, SurfaceSoundKind.LAND))
         assertTrue(SurfaceSounds.placeholderClips(SurfaceTypes.WATER, SurfaceSoundKind.ROLL).isEmpty())
         assertTrue(SurfaceSounds.placeholderClips(SurfaceTypes.WATER, SurfaceSoundKind.SLIDE).isEmpty())
+        assertTrue(SurfaceAudioConfig().clips(SurfaceTypes.WATER, SurfaceSoundKind.GRIND).isEmpty())
+    }
+
+    @Test
+    fun Grind_PlaysCopingAndMetalGrindSets_OtherSurfacesFallBackToTheirSlide() {
+        val config = SurfaceAudioConfig()
+        val grind = SurfaceSoundKind.GRIND
+        val metalGrind = listOf("engine:Sounds/Surfaces/metal/grind_01.wav")
+        assertEquals(listOf("engine:Sounds/Surfaces/coping/grind_01.wav"), config.clips(SurfaceTypes.COPING, grind))
+        assertEquals(metalGrind, config.clips(SurfaceTypes.METAL, grind))
+        val concreteSlide = SurfaceSounds.placeholderClips(SurfaceTypes.CONCRETE, SurfaceSoundKind.SLIDE)
+        assertEquals(concreteSlide, config.clips(SurfaceTypes.CONCRETE, grind))
+
+        val game = SurfaceAudioConfig(clips = mapOf(
+            "surface.concrete.slide" to listOf("ledge_slide.wav"),
+            "surface.metal.slide" to listOf("metal_slide.wav"),
+            "surface.coping.grind" to listOf("my_coping.wav"),
+        ))
+        assertEquals(listOf("ledge_slide.wav"), game.clips(SurfaceTypes.CONCRETE, grind), "the game's slide, too")
+        assertEquals(metalGrind, game.clips(SurfaceTypes.METAL, grind), "a grind set beats a slide")
+        assertEquals(listOf("my_coping.wav"), game.clips(SurfaceTypes.COPING, grind))
+        assertEquals("surface.metal.grind", SurfaceSounds.setName(SurfaceTypes.METAL, SurfaceSoundKind.GRIND))
+        assertTrue(SurfaceSounds.grindPitch(6f, config) > SurfaceSounds.grindPitch(1f, config))
     }
 
     @Test

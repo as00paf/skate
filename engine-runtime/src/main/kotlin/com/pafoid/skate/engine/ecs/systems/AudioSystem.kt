@@ -133,12 +133,15 @@ class AudioSystem(
     private class SurfaceBody {
         val roll = SurfaceLoopMix()
         val slide = SurfaceLoopMix()
+        val grind = SurfaceLoopMix()
         val position = Vector3f()
         var rollSpeed = 0f
         var slideSpeed = 0f
+        var grindSpeed = 0f
         var grounded = false
         var surface: String? = null
         var lastSeen = 0f
+        val isSilent: Boolean get() = roll.isSilent && slide.isSilent && grind.isSilent
     }
 
     private val pendingSurfaceHits = ConcurrentLinkedQueue<SurfaceHit>()
@@ -768,6 +771,7 @@ class AudioSystem(
             body.position.set(c.point)
             body.rollSpeed = c.rollSpeed
             body.slideSpeed = c.slideSpeed
+            body.grindSpeed = c.grindSpeed
             body.grounded = c.grounded
             body.surface = c.surface
             body.lastSeen = clock
@@ -776,7 +780,7 @@ class AudioSystem(
         while (it.hasNext()) {
             val body = it.next().value
             updateSurfaceBody(body, config)
-            if (clock - body.lastSeen > config.contactTimeout && body.roll.isSilent && body.slide.isSilent) it.remove()
+            if (clock - body.lastSeen > config.contactTimeout && body.isSilent) it.remove()
         }
     }
 
@@ -814,6 +818,7 @@ class AudioSystem(
         if (!heard) {
             body.roll.silence()
             body.slide.silence()
+            body.grind.silence()
         } else {
             val fixed = body.surface?.let { SurfaceTypes[it] }
             val blend = surfaceBlend
@@ -828,16 +833,20 @@ class AudioSystem(
             }
             val rollLevel = config.rollVolume * SurfaceSounds.speedLevel(body.rollSpeed, config.fullRollSpeed)
             body.roll.setTargets(blend.first, blend.firstWeight, blend.second, blend.secondWeight, rollLevel)
-            // A slide grinds on the surface under it: the strongest one, no cross-fade.
+            // A slide or a grind scrapes the surface under it: the strongest one, no cross-fade.
             val slideLevel = config.slideVolume * SurfaceSounds.speedLevel(body.slideSpeed, config.fullSlideSpeed)
             body.slide.setTargets(blend.first, 1f, blend.first, 0f, slideLevel)
+            val grindLevel = config.grindVolume * SurfaceSounds.speedLevel(body.grindSpeed, config.fullGrindSpeed)
+            body.grind.setTargets(blend.first, 1f, blend.first, 0f, grindLevel)
         }
         val dt = frameDt
         body.roll.step(dt, config.fadePerSecond)
         body.slide.step(dt, config.fadePerSecond)
+        body.grind.step(dt, config.fadePerSecond)
         val pitch = SurfaceSounds.rollPitch(body.rollSpeed, config)
         playLoopLayers(body.roll, SurfaceSoundKind.ROLL, p, pitch, config)
         playLoopLayers(body.slide, SurfaceSoundKind.SLIDE, p, 1f, config)
+        playLoopLayers(body.grind, SurfaceSoundKind.GRIND, p, SurfaceSounds.grindPitch(body.grindSpeed, config), config)
     }
 
     private fun playLoopLayers(mix: SurfaceLoopMix, kind: SurfaceSoundKind, position: Vector3f, pitch: Float, config: SurfaceAudioConfig) {

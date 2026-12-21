@@ -3,12 +3,18 @@ package com.pafoid.skate.engine.audio
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 
-/** Set names are `surface.<id>.footstep|roll|land|slide`. */
+/**
+ * Set names are `surface.<id>.footstep|roll|land|slide|grind`. A surface without a grind set grinds with its slide set
+ * ([SurfaceAudioConfig.clips]).
+ */
 enum class SurfaceSoundKind(val suffix: String, val looping: Boolean) {
     FOOTSTEP("footstep", false),
     ROLL("roll", true),
     LAND("land", false),
     SLIDE("slide", true),
+
+    /** A skateboard's trucks or deck along a rail, ledge or coping. */
+    GRIND("grind", true),
 }
 
 /** All on the SFX bus, in 3D. */
@@ -28,6 +34,11 @@ data class SurfaceAudioConfig(
     val maxRollPitch: Float = 1.3f,
     /** Sideways speed (m/s) at which the slide loop is at full volume. */
     val fullSlideSpeed: Float = 5f,
+    val grindVolume: Float = 0.9f,
+    /** Grind speed (m/s) at which the grind loop is at full volume and top pitch. */
+    val fullGrindSpeed: Float = 6f,
+    val minGrindPitch: Float = 0.85f,
+    val maxGrindPitch: Float = 1.2f,
     /** Impact speed (m/s) at and above which a landing plays at full volume. */
     val fullLandSpeed: Float = 6f,
     /** How fast a loop layer's gain moves towards its target, in gain per second (border cross-fade, take-off). */
@@ -39,8 +50,19 @@ data class SurfaceAudioConfig(
     /** Clips by set name (`surface.sand.footstep`), replacing the built-in placeholders; an empty list mutes the set. */
     val clips: Map<String, List<String>> = emptyMap(),
 ) {
-    fun clips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> =
-        clips[SurfaceSounds.setName(surface, kind)] ?: SurfaceSounds.placeholderClips(surface, kind)
+    /**
+     * A grind falls back to the slide (the game's or the placeholder) when neither the game nor the engine has a grind
+     * set for the surface.
+     */
+    fun clips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> {
+        val own = clips[SurfaceSounds.setName(surface, kind)]
+        return when {
+            own != null -> own
+            kind == SurfaceSoundKind.GRIND && !SurfaceSounds.hasGrindPlaceholder(surface) ->
+                clips(surface, SurfaceSoundKind.SLIDE)
+            else -> SurfaceSounds.placeholderClips(surface, kind)
+        }
+    }
 }
 
 object SurfaceSounds {
@@ -50,21 +72,24 @@ object SurfaceSounds {
     fun placeholderCount(kind: SurfaceSoundKind): Int = when (kind) {
         SurfaceSoundKind.FOOTSTEP -> 3
         SurfaceSoundKind.LAND -> 2
-        SurfaceSoundKind.ROLL, SurfaceSoundKind.SLIDE -> 1
+        SurfaceSoundKind.ROLL, SurfaceSoundKind.SLIDE, SurfaceSoundKind.GRIND -> 1
     }
+
+    /** The built-ins with a grind file of their own; every other surface grinds with its slide. */
+    val GRIND_PLACEHOLDERS: Set<String> = setOf(SurfaceTypes.COPING.id, SurfaceTypes.METAL.id)
+
+    fun hasGrindPlaceholder(surface: SurfaceType): Boolean = surface.id in GRIND_PLACEHOLDERS
 
     fun setName(surface: SurfaceType, kind: SurfaceSoundKind): String = "${surface.audio}.${kind.suffix}"
 
     /**
      * Water has no files of its own: footsteps and landings in water are the water splashes, and nothing rolls or slides
-     * on it.
+     * on it. Only [GRIND_PLACEHOLDERS] have grind files: the rest have no grind placeholder.
      */
-    fun placeholderClips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> {
-        if (surface.id == SurfaceTypes.WATER.id) {
-            return if (kind.looping) emptyList() else WaterAudio.DEFAULT_SPLASHES
-        }
-        val n = placeholderCount(kind)
-        return List(n) { i -> clipPath(surface.id, kind, i + 1) }
+    fun placeholderClips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> = when {
+        surface.id == SurfaceTypes.WATER.id -> if (kind.looping) emptyList() else WaterAudio.DEFAULT_SPLASHES
+        kind == SurfaceSoundKind.GRIND && !hasGrindPlaceholder(surface) -> emptyList()
+        else -> List(placeholderCount(kind)) { i -> clipPath(surface.id, kind, i + 1) }
     }
 
     fun clipPath(surfaceId: String, kind: SurfaceSoundKind, index: Int): String =
@@ -90,12 +115,16 @@ object SurfaceSounds {
 
     fun rollPitch(speed: Float, config: SurfaceAudioConfig): Float =
         config.minRollPitch + (config.maxRollPitch - config.minRollPitch) * speedLevel(speed, config.fullRollSpeed)
+
+    fun grindPitch(speed: Float, config: SurfaceAudioConfig): Float =
+        config.minGrindPitch + (config.maxGrindPitch - config.minGrindPitch) * speedLevel(speed, config.fullGrindSpeed)
 }
 
 /**
- * The gains of one body's loop (roll or slide) across surfaces: one layer per surface heard, each fading towards its
- * target, so crossing a sand/rock border cross-fades the two clips instead of cutting, and leaving the ground fades
- * out. Pure: `AudioSystem` gives each audible layer a voice and releases it once the layer is [removeSilent]d.
+ * The gains of one body's loop (roll, slide or grind) across surfaces: one layer per surface heard, each fading
+ * towards its target, so crossing a sand/rock border cross-fades the two clips instead of cutting, and leaving the
+ * ground fades out. Pure: `AudioSystem` gives each audible layer a voice and releases it once the layer is
+ * [removeSilent]d.
  */
 class SurfaceLoopMix {
     class Layer(val surface: SurfaceType) {
