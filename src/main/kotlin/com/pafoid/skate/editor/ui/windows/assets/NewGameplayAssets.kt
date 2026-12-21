@@ -4,8 +4,8 @@ import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.combat.DamageTypeSet
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
@@ -28,7 +28,7 @@ enum class NewGameplayAsset(val folder: AssetFolder, val baseName: String, val e
     }
 
     fun content(file: File): String = when (this) {
-        ITEM -> CharacterConfigs.json.encodeToString(ItemDef.serializer(), ItemDef(idFor(file))) + "\n"
+        ITEM -> engineJson.encodeToString(ItemDef.serializer(), ItemDef(idFor(file))) + "\n"
         DAMAGE_TYPES -> starterDamageTypes().toJson()
     }
 
