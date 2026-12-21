@@ -1,6 +1,6 @@
 id: PHY-80
 title: AUD-32e: WheelState contact point and surface
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 
