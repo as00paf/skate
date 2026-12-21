@@ -1,8 +1,8 @@
 id: AST-99
 title: Scene asset references store GUIDs: design and first slice
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-assets
 deps: 
 note: 
 created: 2026-12-21
