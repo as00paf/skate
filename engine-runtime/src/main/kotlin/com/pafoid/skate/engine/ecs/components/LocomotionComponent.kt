@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.gameplay.Landing
+import com.pafoid.skate.engine.gameplay.LandingTuning
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.LookTuning
@@ -45,6 +47,7 @@ class LocomotionComponent(
     var lookStickSensitivity: Float = 2.0f,
     var lookMouseSensitivity: Float = 0.1f,
     var postureTuning: PostureTuning = PostureTuning(),
+    var landingTuning: LandingTuning = LandingTuning(),
     /** Each component holds its own copy, never a shared map. */
     var animations: Map<String, String> = LinkedHashMap(LocomotionConfig.DEFAULT_ANIMATIONS),
 ) : Component() {
@@ -88,6 +91,20 @@ class LocomotionComponent(
     /** Crouch was held last frame: a press is its first frame. */
     @Transient
     var crouchHeld: Boolean = false
+
+    /** Fastest fall (m/s, downward positive) since leaving the ground. */
+    @Transient
+    var fallSpeed: Float = 0f
+
+    @Transient
+    var landing: Landing = Landing.NONE
+
+    @Transient
+    var landingTime: Float = 0f
+
+    /** On ground narrower than `PostureTuning.balanceMaxWidth`. */
+    @Transient
+    var balancing: Boolean = false
 
     @Transient
     var speedScale: Float = 1f
@@ -133,6 +150,10 @@ class LocomotionComponent(
         posture = Posture.STAND
         postureTime = 0f
         crouchHeld = false
+        fallSpeed = 0f
+        landing = Landing.NONE
+        landingTime = 0f
+        balancing = false
     }
 }
 

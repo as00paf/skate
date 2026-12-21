@@ -28,6 +28,10 @@ data class PostureTuning(
     /** Under a ceiling lower than this the crouched character crawls. */
     @field:Range(min = 0.0) var crawlClearance: Float = 1.3f,
     @field:Range(min = 0.0, max = 1.0) var crawlSpeedScale: Float = 0.35f,
+    /** On ground narrower than this (a beam, a rail) the character balances. */
+    @field:Range(min = 0.0) var balanceMaxWidth: Float = 0.5f,
+    /** Top speed while balancing; it never runs. */
+    @field:Range(min = 0.0) var balanceSpeed: Float = 1.8f,
 )
 
 /** Pure posture rules, shared by [LocomotionStep] and its tests. */
@@ -72,9 +76,12 @@ object PostureMath {
         return heading.set(sin(yaw), 0f, cos(yaw))
     }
 
+    fun balances(grounded: Boolean, posture: Posture, groundWidth: Float, t: PostureTuning): Boolean =
+        grounded && posture == Posture.STAND && !groundWidth.isNaN() && groundWidth < t.balanceMaxWidth
+
     /** Clip key for the animation map; null standing. */
-    fun animationKey(posture: Posture, moving: Boolean): String? = when (posture) {
-        Posture.STAND -> null
+    fun animationKey(posture: Posture, moving: Boolean, balancing: Boolean = false): String? = when (posture) {
+        Posture.STAND -> if (balancing) BALANCE else null
         Posture.CROUCH -> if (moving) CROUCH_WALK else CROUCH_IDLE
         Posture.SLIDE -> Posture.SLIDE.name
         Posture.CRAWL -> Posture.CRAWL.name
@@ -82,4 +89,5 @@ object PostureMath {
 
     const val CROUCH_IDLE = "CROUCH_IDLE"
     const val CROUCH_WALK = "CROUCH_WALK"
+    const val BALANCE = "BALANCE"
 }

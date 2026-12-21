@@ -19,6 +19,8 @@ data class CharacterInput(
     val crouched: Boolean = false,
     /** Free height above the feet, in metres; NaN when nothing is within the probe. */
     val overheadClearance: Float = Float.NaN,
+    /** Width of the ground across the heading, in metres; NaN when wide. */
+    val groundWidth: Float = Float.NaN,
     val grounded: Boolean = true,
     val horizontalSpeed: Float = 0f,
     /** + up. */

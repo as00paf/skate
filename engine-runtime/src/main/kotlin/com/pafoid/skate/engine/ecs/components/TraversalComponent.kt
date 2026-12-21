@@ -77,6 +77,8 @@ class TraversalComponent(
     @Transient val clipCache: MutableMap<String, MoveClip?> = HashMap()
     /** Free height above the feet (m), NaN when open; read by on-foot locomotion to crawl. */
     @Transient var overhead: Float = Float.NaN
+    /** Width of the ground across the heading (m), NaN when wide; read by on-foot locomotion to balance. */
+    @Transient var groundWidth: Float = Float.NaN
 
     val poseName: String get() = pose.ifEmpty { state.name }
 
@@ -102,6 +104,7 @@ class TraversalComponent(
         placedFeet = null
         clipCache.clear()
         overhead = Float.NaN
+        groundWidth = Float.NaN
     }
 
     companion object {

@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
@@ -90,6 +91,8 @@ class TraversalSystem(
             }
             if (c.clipSource == null) c.clipSource = animatorClips(go)
             c.overhead = if (c.active) Float.NaN else Surroundings.overhead(moved.feet, OVERHEAD_REACH, queries, mask, rigid)
+            val beam = go.getComponent<LocomotionComponent>()?.postureTuning?.balanceMaxWidth ?: 0f
+            c.groundWidth = if (c.active || !character.grounded) Float.NaN else Surroundings.groundWidth(moved.feet, traversal.forward, beam, queries, mask, rigid)
             // A swimmer does no parkour, except climbing out at an edge with a jump at the surface.
             val swim = go.getComponent<SwimComponent>()?.takeIf { it.active }
             val event = when {

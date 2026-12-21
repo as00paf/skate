@@ -52,7 +52,10 @@ class LocomotionSystem(
 
             val character = CharacterInputs.build(
                 input, ground, body, cameraManager.camera, inputSample, faceYaw = controller.aimYaw, gravity = gravityOn(body),
-            ).copy(overheadClearance = go.getComponent<TraversalComponent>()?.overhead ?: Float.NaN)
+            ).let { built ->
+                val around = go.getComponent<TraversalComponent>()
+                built.copy(overheadClearance = around?.overhead ?: Float.NaN, groundWidth = around?.groundWidth ?: Float.NaN)
+            }
             val before = locomotion.state
             val motion = step.update(locomotion, character, dt)
             // Standing up waits while something is overhead.
