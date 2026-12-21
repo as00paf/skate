@@ -44,8 +44,8 @@ class ImportCacheTest {
         file.readText().uppercase().toByteArray()
     }
 
-    private fun ImportCache.keyOf(file: File, id: AssetId = guid): String =
-        requireNotNull(key(kind, ImportCache.Source(file, guid = id))) { "unreadable $file" }
+    private fun ImportCache.keyOf(file: File, id: AssetId = guid, k: ImportCache.Kind = kind): String =
+        requireNotNull(key(k, ImportCache.Source(file, guid = id))) { "unreadable $file" }
 
     private fun decodeUpper(bytes: ByteArray) =
         String(bytes).also { if (it.startsWith("bad")) throw IOException("corrupt") }
@@ -249,7 +249,7 @@ class ImportCacheTest {
         assertTrue(cache.entryFile(kind, keys[0]).isFile)
         assertFalse(cache.entryFile(kind, keys[1]).isFile)
         assertTrue(cache.entryFile(kind, keys[2]).isFile)
-        assertEquals(80, cache.sizeOnDisk())
+        assertEquals(80, cache.sizeOnDisk)
     }
 
     @Test
@@ -327,5 +327,51 @@ class ImportCacheTest {
         assertFalse(File(project, ImportCache.DIR).exists())
         cache.load(file)
         assertEquals(2, cooks)
+    }
+
+    private val pair = ImportCache.Kind("pair", listOf(".a", ".b"), "v1")
+
+    /** Every suffix cooked from the source's text; validate rejects bytes starting with "bad". */
+    private fun ImportCache.loadAll(file: File, cook: () -> Map<String, ByteArray>? = {
+        cooks++
+        pair.suffixes.associateWith { "${file.readText()}$it".toByteArray() }
+    }) = getOrCookAll(pair, ImportCache.Source(file, guid = guid), { _, bytes -> decodeUpper(bytes) }, cook)
+
+    @Test
+    fun MultiFileEntry_HitsAcrossSessions_WithEverySuffix() {
+        val file = source()
+        val cold = cache()
+        val first = cold.loadAll(file)
+        assertEquals(1, cold.misses)
+        val warm = cache()
+        val second = warm.loadAll(file)
+        assertEquals(1, cooks)
+        assertEquals(1, warm.hits)
+        assertEquals(pair.suffixes, second?.keys?.toList())
+        pair.suffixes.forEach { assertArrayEquals(first?.get(it), second?.get(it), it) }
+    }
+
+    @Test
+    fun MultiFileEntry_MissingOrInvalidSuffix_IsCookedAgain() {
+        val file = source()
+        val cache = cache()
+        cache.loadAll(file)
+        val key = cache.keyOf(file, k = pair)
+        cache.entryFile(pair, key, ".b").delete()
+        assertEquals("box-v1.b", cache.loadAll(file)?.get(".b")?.let(::String))
+        cache.entryFile(pair, key, ".a").writeText("bad bytes")
+        assertEquals("box-v1.a", cache.loadAll(file)?.get(".a")?.let(::String))
+        assertEquals(3, cooks)
+        assertEquals("box-v1.a", cache.entryFile(pair, key, ".a").readText())
+    }
+
+    @Test
+    fun MultiFileEntry_NullCookWritesNothing_AndAPartialCookIsRejected() {
+        val file = source()
+        val cache = cache()
+        assertNull(cache.loadAll(file) { null })
+        assertFalse(cache.entryFile(pair, cache.keyOf(file, k = pair), ".a").exists())
+        assertThrows(IllegalArgumentException::class.java) { cache.loadAll(file) { mapOf(".a" to ByteArray(1)) } }
+        assertFalse(cache.entryFile(pair, cache.keyOf(file, k = pair), ".a").exists())
     }
 }

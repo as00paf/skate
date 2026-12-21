@@ -128,12 +128,37 @@ class ImportCache(
         }
     }
 
+    /**
+     * Every file of [source]'s entry by suffix ([Kind.suffixes]), or [cook]ed and written on a miss. A hit needs every
+     * suffix present and accepted by [validate]; otherwise the entry is deleted and cooked again. [cook] must return
+     * every suffix of the kind, or null (source unreadable, nothing to cook); nothing is written then.
+     */
+    fun getOrCookAll(
+        kind: Kind,
+        source: Source,
+        validate: (suffix: String, bytes: ByteArray) -> Unit,
+        cook: () -> Map<String, ByteArray>?,
+    ): Map<String, ByteArray>? {
+        val key = key(kind, source) ?: return null
+        val cached = kind.suffixes.mapNotNull { suffix ->
+            read(kind, key, suffix)?.takeIf { runCatching { validate(suffix, it) }.isSuccess }?.let { suffix to it }
+        }.toMap()
+        val complete = cached.size == kind.suffixes.size
+        if (!complete && cached.isNotEmpty()) remove(kind, key)
+        synchronized(this) { if (complete) hits++ else misses++ }
+        return cached.takeIf { complete } ?: cook()?.also { cooked ->
+            require(cooked.keys == kind.suffixes.toSet()) { "${kind.name} cooked ${cooked.keys}" }
+            cooked.forEach { (suffix, bytes) -> write(kind, key, bytes, suffix) }
+            flush()
+        }
+    }
+
     /** Writes the index if it changed since the last flush. */
     @Synchronized
     fun flush() = index.flush()
 
     /** The bytes of every entry file now on disk. */
-    fun sizeOnDisk(): Long = entryFiles(root).sumOf { it.length() }
+    val sizeOnDisk: Long get() = entryFiles(root).sumOf { it.length() }
 
     /**
      * Run after a project opens, on a worker. Deletes orphans (an entry no index row points to, unused for
