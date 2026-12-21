@@ -76,7 +76,7 @@ data class RenderComponent(
                         try { StandardCharsets.UTF_8.decode(data).toString() } finally { NativeMemory.free(data) }
                     }
                 },
-                assetsManager::resolveTexture,
+                { reference -> assetsManager.resolveTexture(assetsManager.paths.resolveReference(reference)) },
             )
             material?.baseColorTexture?.let {
                 it.texId = assetsManager.resolveTexture(it.filePath.orEmpty())?.texId ?: -1

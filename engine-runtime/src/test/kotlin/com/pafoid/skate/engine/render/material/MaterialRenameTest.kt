@@ -48,12 +48,14 @@ class MaterialRenameTest {
 
     private fun saveMaterial() {
         material.parentFile.mkdirs()
-        MaterialAsset.from(Material(baseColorTexture = Texture(filePath = brick.absolutePath)), "Brick", project).save(material)
+        val bricks = Material(baseColorTexture = Texture(filePath = brick.absolutePath))
+        MaterialAsset.from(bricks, "Brick", project).save(material)
     }
 
     private fun yard() = Scene("Yard").apply {
         addComponent(EnvironmentComponent(skyTexture = Texture(filePath = sky.absolutePath)))
-        addChild(GameObject("Wall").addComponent(RenderComponent(material = Material(), materialPath = material.absolutePath)))
+        val wall = RenderComponent(material = Material(), materialPath = material.absolutePath)
+        addChild(GameObject("Wall").addComponent(wall))
         addChild(GameObject("Sparks").addComponent(ParticleEmitter(texturePath = spark.absolutePath)))
     }
 
@@ -65,12 +67,14 @@ class MaterialRenameTest {
         }
     }
 
-    private fun reopen(): Scene = Serializer(AssetPaths().apply { projectRoot = project }).decodeFile(FileKind.SCENE, sceneFile.readText())
+    private fun reopen(): Scene =
+        Serializer(AssetPaths().apply { projectRoot = project }).decodeFile(FileKind.SCENE, sceneFile.readText())
 
     private fun guid(file: File): String = requireNotNull(AssetMeta.read(file)) { "no sidecar for $file" }.guid.value
 
     private fun Scene.wall(): RenderComponent = requireNotNull(findFirstByName("Wall")?.getComponent<RenderComponent>())
-    private fun Scene.sparks(): ParticleEmitter = requireNotNull(findFirstByName("Sparks")?.getComponent<ParticleEmitter>())
+    private fun Scene.sparks(): ParticleEmitter =
+        requireNotNull(findFirstByName("Sparks")?.getComponent<ParticleEmitter>())
     private fun Scene.skyPath(): String? = getComponent<EnvironmentComponent>()?.skyTexture?.filePath
     private fun File.normalized() = absoluteFile.normalize().path
     private fun String.normalized() = File(this).normalized()

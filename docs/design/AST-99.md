@@ -58,7 +58,8 @@ files. Each later slice widens `AssetPaths.GUID_REFERENCED` once its owner has c
 
 Slice 2 (REN-131): `GUID_REFERENCED` adds `FileType.MATERIAL`. A `.skmat` is not a scene, so its `textures` values
 are written by `AssetPaths.reference` (`MaterialAsset.from` with a project root) and read back by
-`AssetPaths.localPath` / `readBytes` / `AssetsManager.resolveTexture`, which resolve a GUID first. Every material
+`AssetPaths.localPath` / `readBytes`, which resolve a GUID first (and `AssetPaths.resolveReference` before
+`AssetsManager.resolveTexture` in the exported game's `RenderComponent.resolveModelFromByteArray`). Every material
 texture reader (`getTexture`, the scene preload, terrain layers, water, the exported game) goes through one of those,
 so none of them changes. A `.skmat` that still holds paths keeps working.
 

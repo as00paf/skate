@@ -82,7 +82,7 @@ class AssetPaths {
         return file?.let { guidOf(it).value } ?: loadedGuids[key(absolute(original))]?.value
     }
 
-    /** The GUID of a file saved by GUID (a texture inside a `.skmat`) becomes its path; anything else, and an unknown GUID, is unchanged. */
+    /** The GUID of a file saved by GUID becomes its path; anything else, and an unknown GUID, is unchanged. */
     fun resolveReference(value: String): String {
         val id = AssetId.parseOrNull(value) ?: return value
         val path = referenceResolver().resolve(id.value)?.takeIf(::isGuidReferenced)
@@ -102,12 +102,12 @@ class AssetPaths {
     private fun packed(path: String): Boolean = pack?.let { it.initialized && it.find(path) != null } == true
 
     /** The pack wins over the disk. */
-    fun readBytes(reference: String): ByteArray? {
-        if (reference.isBlank()) return null
-        val path = resolveReference(reference)
-        if (packed(path)) return pack?.resolveBytes(path)
-        if (EngineDefaults.isReference(path)) return engineDefaults.resolve(path)?.readBytes()
-        return File(absolute(path)).takeIf { it.isFile }?.readBytes()
+    fun readBytes(path: String): ByteArray? {
+        if (path.isBlank()) return null
+        val resolved = resolveReference(path)
+        if (packed(resolved)) return pack?.resolveBytes(resolved)
+        if (EngineDefaults.isReference(resolved)) return engineDefaults.resolve(resolved)?.readBytes()
+        return File(absolute(resolved)).takeIf { it.isFile }?.readBytes()
     }
 
     /** Reads without loading the rest of the pack. Null when [path] is not packed, is gzipped, or the range is outside it. */
@@ -129,24 +129,28 @@ class AssetPaths {
     }
 
     /** Packed assets are extracted once to a temporary folder. The result may not exist. */
-    fun localPath(reference: String): String {
-        if (reference.isBlank()) return reference
-        val path = resolveReference(reference)
+    fun localPath(path: String): String {
+        if (path.isBlank()) return path
+        val resolved = resolveReference(path)
         // The packed entry (it may be the project's override) before the engine's own copy.
-        if (EngineDefaults.isReference(path) && !packed(path)) return engineDefaults.resolve(path)?.path ?: path
-        val local = if (EngineDefaults.isReference(path)) "" else absolute(path)
+        val engineDefault = EngineDefaults.isReference(resolved)
+        if (engineDefault && !packed(resolved)) return engineDefaults.resolve(resolved)?.path ?: resolved
+        val local = if (engineDefault) "" else absolute(resolved)
         if (local.isNotEmpty() && File(local).isFile) return local
-        if (!packed(path)) return cookedTextureOnly(path) ?: local
-        val target = extract(path)
+        if (!packed(resolved)) return cookedTextureOnly(resolved) ?: local
+        val target = extract(resolved)
         // Import settings are read from the sidecar next to the file.
-        PackedImportSettings.sidecarPath(path).takeIf(::packed)?.let(::extract)
+        PackedImportSettings.sidecarPath(resolved).takeIf(::packed)?.let(::extract)
         // Read instead of the source: no Assimp in the game.
-        if (CookedModelFormat.isCookable(path)) CookedModelFormat.cookedPath(path).takeIf(::packed)?.let(::extract)
-        CookedFontFormat.cookedPath(path).takeIf(::packed)?.let(::extract)
+        if (CookedModelFormat.isCookable(resolved)) {
+            CookedModelFormat.cookedPath(resolved).takeIf(::packed)?.let(::extract)
+        }
+        CookedFontFormat.cookedPath(resolved).takeIf(::packed)?.let(::extract)
         // Model files load their companions (.mtl, .bin, textures) from the same folder.
-        if (path.substringAfterLast('.').lowercase() in MODEL_EXTENSIONS) siblingsInPack(path).forEach(::extract)
+        val extension = resolved.substringAfterLast('.').lowercase()
+        if (extension in MODEL_EXTENSIONS) siblingsInPack(resolved).forEach(::extract)
         // A .gltf may reference files in subfolders (textures/...): extract exactly those.
-        if (path.substringAfterLast('.').equals("gltf", ignoreCase = true)) gltfReferencesInPack(path, target).forEach(::extract)
+        if (extension == "gltf") gltfReferencesInPack(resolved, target).forEach(::extract)
         return target.path
     }
 
@@ -192,17 +196,21 @@ class AssetPaths {
         private val loadedGuids = ConcurrentHashMap<String, AssetId>()
 
         private val GUID_REFERENCED =
-            FileType.MODEL_3D.extensions.toSet() + FileType.TEXTURE.extensions + FileType.FONT.extensions + FileType.MATERIAL.extensions
+            FileType.MODEL_3D.extensions.toSet() + FileType.TEXTURE.extensions + FileType.FONT.extensions +
+                FileType.MATERIAL.extensions
 
         fun isGuidReferenced(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
 
-        /** A project file of a kind saved by GUID becomes its GUID (sidecar created if missing); anything else is [relativize]d. */
+        /** A project file of a kind saved by GUID becomes its GUID (its sidecar created if missing). */
         fun reference(path: String, root: File?): String {
             val relative = relativize(path, root)
-            if (root == null || !isGuidReferenced(relative) || EngineDefaults.isReference(relative) || isAbsolute(relative)) return relative
-            val file = File(root, relative).takeIf { it.isFile } ?: return relative
-            return guidOf(file).value
+            return projectFileSavedByGuid(relative, root)?.let { guidOf(it).value } ?: relative
         }
+
+        private fun projectFileSavedByGuid(relative: String, root: File?): File? = root
+            ?.takeIf { isGuidReferenced(relative) && !EngineDefaults.isReference(relative) && !isAbsolute(relative) }
+            ?.let { File(it, relative) }
+            ?.takeIf { it.isFile }
 
         private fun guidOf(file: File): AssetId {
             AssetMeta.read(file)?.let { return it.guid }

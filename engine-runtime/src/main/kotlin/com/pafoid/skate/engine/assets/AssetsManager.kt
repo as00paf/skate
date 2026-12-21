@@ -430,8 +430,7 @@ class AssetsManager(
             ?.let { AssetMeta.decode(it.toString(Charsets.UTF_8)) }
             ?.let { ModelImportSettings.from(it.settings) } ?: ModelImportSettings()
 
-    fun resolveTexture(reference: String): Texture? {
-        val path = paths.resolveReference(reference)
+    fun resolveTexture(path: String): Texture? {
         textures[path]?.let { return it }
         if (referenceOnly) {
             val packed = assetsResolver.takeIf { it.initialized }
