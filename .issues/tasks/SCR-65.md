@@ -1,8 +1,8 @@
 id: SCR-65
 title: ECS-69 SCR: ScriptTransform.orientation
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: ECS-77
 note: 
 created: 2026-12-21
