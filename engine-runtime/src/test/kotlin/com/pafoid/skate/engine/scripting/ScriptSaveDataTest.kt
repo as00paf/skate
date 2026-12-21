@@ -14,7 +14,6 @@ class ScriptSaveDataTest {
     private fun roundTrip(values: Map<String, Any?>): Map<String, Any?> {
         val save = SaveGame()
         ScriptSaveData(warnings::add).apply { this.values.putAll(values) }.write(save)
-        // Through the bytes a slot file holds.
         val reloaded = SaveGame.decode(save.encode())
         return ScriptSaveData(warnings::add).apply { read(reloaded) }.values
     }
