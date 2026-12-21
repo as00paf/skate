@@ -1,8 +1,8 @@
 id: CLI-56
 title: material.edit sets glass transmission
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: REN-124
 note: 
 created: 2026-12-21
