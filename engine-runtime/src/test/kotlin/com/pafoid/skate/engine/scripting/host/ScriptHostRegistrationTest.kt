@@ -1,13 +1,6 @@
-package com.pafoid.skate.engine.scripting
+package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
-import com.pafoid.skate.engine.scripting.host.LazyScriptHost
-import com.pafoid.skate.engine.scripting.host.PrecompiledKotlinScriptHost
-import com.pafoid.skate.engine.scripting.host.ScriptHost
-import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.engine.scripting.host.ScriptLanguage
-import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
-import com.pafoid.skate.engine.scripting.host.ScriptSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
