@@ -208,7 +208,7 @@ class LoopbackPredictionSystem(
         if (name.isEmpty()) return
         val target = scene.findFirstByName(name)?.getComponent<Transform>() ?: return
         target.translation.set(from.translation).add(origin)
-        target.rotation.set(from.rotation)
+        target.setOrientation(from.orientation)
     }
 
     override fun destroy() {

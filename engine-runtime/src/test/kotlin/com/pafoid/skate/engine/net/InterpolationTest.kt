@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.net
 
+import org.joml.Quaternionf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -9,7 +10,7 @@ class InterpolationTest {
     private fun state(x: Float, yaw: Float = 0f): IntArray {
         val s = IntArray(ReplicationSchema().fieldCount)
         s[0] = Quantize.toInt(x, TransformReplicator.POS_SCALE)
-        s[4] = Quantize.toInt(yaw, TransformReplicator.ROT_SCALE)
+        TransformReplicator.encodeQuaternion(Quaternionf().rotationY(Math.toRadians(yaw.toDouble()).toFloat()), s, TransformReplicator.QUAT_FIELD)
         return s
     }
 
@@ -27,8 +28,8 @@ class InterpolationTest {
     fun Interpolation_RotationTakesShortestPath() {
         val i = SnapshotInterpolator(ReplicationSchema())
         i.add(1, 0, state(0f, 350f)); i.add(1, 2, state(0f, 10f))
-        val yaw = Quantize.toFloat(i.sample(1, 1.0)!![4], TransformReplicator.ROT_SCALE)
-        assertEquals(360f, yaw, 0.1f)
+        val q = TransformReplicator.decodeQuaternion(i.sample(1, 1.0)!!, TransformReplicator.QUAT_FIELD, Quaternionf())
+        assertTrue(q.equals(Quaternionf(), 1e-4f) || q.equals(Quaternionf(0f, 0f, 0f, -1f), 1e-4f), "expected yaw 0, got $q")
     }
 
     @Test

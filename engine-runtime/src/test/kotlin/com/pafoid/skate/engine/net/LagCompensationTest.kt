@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import org.joml.Quaternionf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -60,6 +61,21 @@ class LagCompensationTest {
         assertEquals(now - behindTicks.toFloat() * 0.1f, seen.first, 0.01f)
         assertEquals(42.123457f, seen.second)
         assertEquals(now, x(target))
+    }
+
+    @Test
+    fun Rewinder_RestoresTheExactQuaternionAfterTheRewind() {
+        val schema = ReplicationSchema()
+        val go = newObject("o")
+        val t = go.getComponent<Transform>()!!
+        val h = StateHistory(schema, maxTicks = 4)
+        h.record(1, mapOf(1 to schema.capture(go)))
+        val pitched = Quaternionf().rotationXYZ(0.3f, Math.toRadians(90.0).toFloat(), -1.1f)
+        t.setOrientation(pitched)
+        val before = Quaternionf(t.orientation)
+        val seen = Rewinder(schema).rewound(mapOf(1 to go), h, 1.0, { _, _ -> false }) { Quaternionf(t.orientation) }
+        assertTrue(seen.equals(Quaternionf(), 1e-4f), "rewound to $seen")
+        assertEquals(before, Quaternionf(t.orientation))
     }
 
     @Test
