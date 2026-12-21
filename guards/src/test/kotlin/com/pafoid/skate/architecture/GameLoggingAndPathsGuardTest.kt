@@ -7,10 +7,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 
-/**
- * game/ and the game launcher (engine/launcher) log through LoggerService and get file locations from the engine's path APIs (`Assets.*`,
- * `AssetsPacker.BIN_FILE`, project paths). Console printing and path literals are rejected.
- */
 class GameLoggingAndPathsGuardTest {
 
     @Test

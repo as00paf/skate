@@ -44,10 +44,9 @@ class LoopbackPredictionSystemTest {
 
         val server = x("S")
         assertTrue(server > 2f, "server at $server")
-        // The owner sees its newest inputs at once: ahead of the server by the inputs still in flight (100 ms at 2 m/s).
         val lead = x("P") - server
         assertTrue(lead in 0f..0.3f, "prediction lead $lead")
-        assertTrue(server - x("I") > 0.3f, "interpolated copy lags: ${server - x("I")}") // RTT + interpolation delay
+        assertTrue(server - x("I") > 0.3f, "interpolated copy lags: ${server - x("I")}")
         assertEquals(origin.y, scene.children.single { it.name == "S" }.getComponent<Transform>()!!.translation.y)
         assertEquals(0, demo.session!!.predicting.predictor!!.correctionCount)
         assertTrue(demo.interpolationLag > 0.3f)
@@ -98,7 +97,6 @@ class LoopbackPredictionSystemTest {
 
     @Test
     fun LoopbackDemo_FindsViewObjectsAtAnyDepth() {
-        // Views are object pickers listing every scene object, so a nested view must be mirrored too.
         val group = GameObject("Views")
         val nested = GameObject("Nested").addComponent(Transform())
         group.addChild(nested)
@@ -118,7 +116,6 @@ class LoopbackPredictionSystemTest {
         assertEquals(0f, x("S") + origin.x)
     }
 
-    // A single-player scene pays for the simulated session only while the camera is at the demo.
     private fun viewedFrom(viewer: Vector3f) = LoopbackPredictionSystem { viewer }.also {
         scene.children.single { go -> go.name == "Session" }.getComponent<Transform>()!!.worldMatrix.translation(origin)
         it.init(scene)
@@ -133,12 +130,12 @@ class LoopbackPredictionSystemTest {
         assertNull(demo.session)
         listOf("S", "P", "I").forEach { assertEquals(-origin.x, x(it), it) }
 
-        viewer.set(origin).add(0f, 0f, demo.activeRadius - 1f) // walks up to the station: the session starts
+        viewer.set(origin).add(0f, 0f, demo.activeRadius - 1f)
         repeat(60) { far.fixedUpdate(dt) }
         assertNotNull(demo.session)
         assertTrue(x("S") > 0f)
 
-        viewer.set(origin).add(demo.activeRadius + 1f, 0f, 0f) // walks away: the session stops and frees its endpoints
+        viewer.set(origin).add(demo.activeRadius + 1f, 0f, 0f)
         far.fixedUpdate(dt)
         assertNull(demo.session)
         assertEquals(0f, demo.predictionError)

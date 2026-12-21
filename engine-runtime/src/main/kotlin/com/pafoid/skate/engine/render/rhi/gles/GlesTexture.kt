@@ -83,9 +83,7 @@ internal class GlesTexture(
         if (width <= 0 || height <= 0) return
         if (retainContents) patchLevel0(x, y, width, height, data)
         withBound {
-            // createTexture allocates no storage, and a sub-image upload into none is an error GL drops silently
             if (!allocated[0]) specify(0, 0, null)
-            // Rows of R8 regions are not 4-byte aligned
             api.pixelStorei(Gl.UNPACK_ALIGNMENT, 1)
             api.texSubImage2D(Gl.TEXTURE_2D, 0, x, y, width, height, format.format, format.type, direct(data))
             api.pixelStorei(Gl.UNPACK_ALIGNMENT, 4)
@@ -117,7 +115,6 @@ internal class GlesTexture(
         configure()
         withBound {
             respecify(0)
-            // Generating overwrites every level above 0, so levels uploaded after the last generation come after it
             if (generated.any { it }) api.generateMipmap(target)
             for (level in 1 until desc.mipLevels) if (!generated[level]) respecify(level)
         }
@@ -132,7 +129,6 @@ internal class GlesTexture(
     }
 
     private fun configure() = withBound {
-        // Only the declared levels exist: a shorter chain than the full one is otherwise mipmap-incomplete
         api.texParameteri(target, Gl.TEXTURE_MAX_LEVEL, desc.mipLevels - 1)
         applySampler(sampler, previous = null)
     }

@@ -20,10 +20,6 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * The AI kit's worked examples from the command line (CLI-12): a batch builds a solid primitive, a destructible, a
- * catalog prefab and the game's languages headless, and `skate run` plays physics and fails on a throwing script.
- */
 class KitGapsCliTest {
     private val dir: File = Files.createTempDirectory("skate-cli-kit-gaps").toFile()
     private val out = mutableListOf<String>()

@@ -32,7 +32,7 @@ class ReplicationServer(
     private val sceneKeys = HashMap<Int, String>()
     private val owners = HashMap<Int, OwnerTrack>()
     private val ownerChecks = OwnerChecks(config, schema)
-    private val slots = LinkedHashMap<ConnectionId, Slot>() // join order = client id order
+    private val slots = LinkedHashMap<ConnectionId, Slot>()
     private var nextNetId = 1
     private var nextClientId = 1
 
@@ -198,7 +198,7 @@ class ReplicationServer(
         owners.filterValues { it.owner == clientId }.keys.sorted().forEach { setOwner(it, SERVER_OWNER) }
     }
 
-    fun ownedBy(clientId: Int): List<GameObject> = // objects is in spawn order = net id order
+    fun ownedBy(clientId: Int): List<GameObject> =
         objects.values.filter { it.getComponent<NetworkIdentity>()?.ownerClientId == clientId }
 
     /** Applies at most one queued input per client through [handler]. Call between [poll] and [tick]. */
@@ -263,7 +263,7 @@ class ReplicationServer(
             if (cur.isNotEmpty() && size + sz > PART_BUDGET) { parts += cur; cur = ArrayList(); size = 0 }
             cur += d; size += sz
         }
-        parts += cur // always at least one (possibly empty) part so the client learns the tick
+        parts += cur
 
         require(parts.size <= 255) { "Too many snapshot parts" }
         parts.forEachIndexed { i, objs ->
@@ -304,7 +304,6 @@ class ReplicationServer(
                 MessageType.OWNER_STATE -> onOwnerStates(slot, r)
             }
         } catch (_: IllegalArgumentException) {
-            // malformed message from a client: ignore
         } catch (_: BufferUnderflowException) {
         }
     }
@@ -334,7 +333,6 @@ class ReplicationServer(
     }
 
     private fun onOwnerState(slot: Slot, s: OwnerState) {
-        // An upload sent before the owner applied the last correction is ignored
         val track = owners[s.netId]?.takeIf { it.owner == slot.clientId && s.correction >= it.correction } ?: return
         val go = objects[s.netId] ?: return
         val elapsed = (currentTick - track.acceptedTick).toFloat() / config.tickRate

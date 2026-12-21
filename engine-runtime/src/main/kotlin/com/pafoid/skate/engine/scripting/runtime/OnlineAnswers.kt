@@ -17,7 +17,6 @@ class OnlineAnswers(
      * Pumps once; with [wait], keeps pumping until every call has its answer or [waitMillis] passed, then forgets
      * the calls still unanswered (one warning) so a dead client cannot stall every frame.
      */
-    // A broken engine client must not stop the scripts: it is reported and the frame goes on.
     @Suppress("TooGenericExceptionCaught")
     fun run(wait: Boolean, waitMillis: Long) {
         if (calls.count == 0) return

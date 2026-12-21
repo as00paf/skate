@@ -5,13 +5,6 @@ import java.io.IOException
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-/**
- * Decodes [source] on its own thread, up to [capacitySamples] ahead, so [read] on the frame thread only copies PCM.
- * The platform codec answers each buffer through binder calls to the media service, which cost the emulator's frame
- * thread a third of its frame on the emulator. [read] blocks only while the decoder has not caught up (the first read, a
- * rewind). Only the decoder thread touches [source], and it closes [source] when [close] stops it, so a codec call
- * still running never races the release.
- */
 internal class ReadAheadPcmStream(
     private val source: PcmStreamDecoder,
     capacitySamples: Int = source.sampleRate * source.channels * SECONDS_AHEAD,
@@ -104,7 +97,6 @@ internal class ReadAheadPcmStream(
                 lock.withLock {
                     if (generation == readGeneration) {
                         failure = e as? IOException ?: IOException("'$name': ${e.message}", e)
-                        // A failed rewind waits for the next one, not a retry loop
                         rewindPending = false
                     }
                     changed.signalAll()
@@ -112,7 +104,6 @@ internal class ReadAheadPcmStream(
                 continue
             }
             lock.withLock {
-                // A rewind while reading: the block is from before it
                 if (generation != readGeneration) return@withLock
                 if (n == 0) endOfStream = true else put(block, n)
                 changed.signalAll()
@@ -120,7 +111,6 @@ internal class ReadAheadPcmStream(
         }
     }
 
-    /** The caller holds the lock and checked the room. */
     private fun put(block: ShortArray, n: Int) {
         var tail = (head + size) % ring.size
         var copied = 0

@@ -21,10 +21,6 @@ sealed interface CliCommand {
 
     data class CommandHelp(val text: String) : CliCommand
 
-    /**
-     * `skate --version`: prints [com.pafoid.skate.engine.BuildConfig.ENGINE_VERSION] alone,
-     * so install scripts can read it.
-     */
     data object Version : CliCommand
     data class Create(
         val name: String,
@@ -33,11 +29,6 @@ sealed interface CliCommand {
     ) : CliCommand
     data class Validate(val project: String) : CliCommand
     data class Pack(val project: String, val stats: Boolean = false) : CliCommand
-    /**
-     * [target] null: pack only, as before `project.export` (the editor's export) took over. [androidSdk]: the Android
-     * SDK folder for [ExportTarget.ANDROID]; null finds it (ANDROID_HOME, ANDROID_SDK_ROOT, the default install).
-     * [bundle]: an App Bundle (.aab, Google Play) instead of an APK; [ExportTarget.ANDROID] only.
-     */
     data class Export(
         val project: String,
         val output: String,
@@ -58,10 +49,6 @@ sealed interface CliCommand {
         val loss: Float? = null,
     ) : CliCommand
 
-    /**
-     * `skate test`: [scenarios] empty runs every scenario of the project; [windowed] also runs the windowed ones;
-     * [updateBaselines] rewrites the image baselines from this run's shots.
-     */
     data class Test(
         val project: String,
         val scenarios: List<String> = emptyList(),
@@ -69,7 +56,6 @@ sealed interface CliCommand {
         val updateBaselines: Boolean = false,
     ) : CliCommand
 
-    /** [grep]: words every listed operation contains ([OperationSearch]); null lists them all. */
     data class Ops(val area: String? = null, val grep: String? = null) : CliCommand
     data class AiUpdate(val project: String, val force: Boolean = false) : CliCommand
     data class OnlineSyncBoards(val project: String) : CliCommand
@@ -192,7 +178,6 @@ object CliArguments {
         return null
     }
 
-    /** `ops [--area <a>] [--grep <words>...]`: words after the grep value join the query, so quotes are optional. */
     private fun parseOps(rest: List<String>): CliCommand.Ops {
         val parsed = parseArgs("ops", rest, setOf("--area", "--grep"))
         val grep = parsed.options["--grep"]
@@ -227,7 +212,6 @@ object CliArguments {
         return CliCommand.OnlineSyncBoards(parseArgs("online sync-boards", rest.drop(1), emptySet()).positional())
     }
 
-    /** `op <id> <project>` then the operation's own options, typed by its [OpParam]s. */
     private fun parseOp(rest: List<String>): CliCommand.Op {
         val id = rest.firstOrNull() ?: throw CliParseException("'op' expects <id> <project> (see 'skate ops')")
         val op = EditorOperations.find(id) ?: throw CliParseException("Unknown operation '$id' (see 'skate ops')")
@@ -290,7 +274,6 @@ object CliArguments {
         val parsed = parseArgs(
             "create", rest,
             valueOptions = setOf("--dir", "--template", "--physics", "--graphics", "--fps", "--engine-defaults", "--splash"),
-            // --ai-files: the default now, still accepted
             flags = setOf("--ai-files", "--no-ai-files", "--vcs"),
         )
         val o = parsed.options
@@ -349,7 +332,6 @@ object CliArguments {
         )
     }
 
-    /** [option]'s value as [read] reads it, null when absent; a parse error when [read] refuses it. */
     private fun <T : Any> Parsed.checked(option: String, what: String, read: (String) -> T?): T? =
         options[option]?.let { read(it) ?: throw CliParseException("$option must be $what") }
 

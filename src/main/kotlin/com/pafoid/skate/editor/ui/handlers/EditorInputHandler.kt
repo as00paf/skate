@@ -60,6 +60,7 @@ class EditorInputHandler(
 
     /** Shortcuts that also work while the game runs (Play/Stop). Called every frame. */
     fun updateAlways() {
+        if (pressed(EditorShortcuts.FULLSCREEN)) eventSystem.publish(ViewportAction.ToggleFullScreen)
         if (engine.sceneManager.currentScene == null || !pressed(EditorShortcuts.PLAY_TOGGLE)) return
         eventSystem.publish(PlayModeAction.TogglePlay)
     }
@@ -128,7 +129,6 @@ class EditorInputHandler(
         if (pressed(EditorShortcuts.SEARCH)) eventSystem.publish(EditorEvent.OpenSearch)
         if (pressed(EditorShortcuts.OPEN_PROJECT)) eventSystem.publish(ProjectEvent.OpenProjectFileRequested)
         if (pressed(EditorShortcuts.VCS_COMMIT)) eventSystem.publish(WindowAction.Show(VcsWindows.COMMIT))
-        if (pressed(EditorShortcuts.FULLSCREEN)) eventSystem.publish(ViewportAction.ToggleFullScreen)
         if (ViewportCameraGate.maximizeShortcutAllowed(viewportFocused, textInputActive()) &&
             pressed(EditorShortcuts.MAXIMIZE_WINDOW)
         ) {

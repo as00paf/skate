@@ -83,10 +83,9 @@ class ScriptBodyTuningTest {
         val body = assertNotNull(ScriptEntityImpl(ball).getComponent<ScriptRigidBody>())
 
         body.useCCD = true
-        body.useCCD = true // unchanged: no second call
+        body.useCCD = true
         body.useCCD = false
 
-        // The 1 m cube (half extent 1, scale 0.5) sweeps a sphere half its smallest half extent: 0.25 m.
         verify(exactly = 1) { raw.setContinuousCollision(0.25f, 0.25f) }
         verify(exactly = 1) { raw.setContinuousCollision(0f, 0f) }
         assertFalse(body.useCCD)
@@ -112,8 +111,6 @@ class ScriptBodyTuningTest {
         assertEquals(listOf("Cab", "Wheel", "Bed"), ScriptEntityImpl(w.truck).children.map { it.name })
         assertEquals(emptyList(), ScriptEntityImpl(w.thrower).children)
     }
-
-    // The same scenario in each language: spawn a dynamic ball, tune its body, list the truck's parts.
 
     private fun play(host: ScriptHost, path: String, source: String) {
         val w = World()

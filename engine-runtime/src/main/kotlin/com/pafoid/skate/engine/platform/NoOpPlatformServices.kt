@@ -65,7 +65,6 @@ class NoOpPlatformServices(override val localUserName: String = System.getProper
             onResult: (List<LeaderboardEntry>?) -> Unit,
         ) {
             val all = sorted(board).mapIndexed { i, (s, d) -> LeaderboardEntry(i + 1, 0L, s, localUserName, d, true) }
-            // The user's best is rank 1, so offsets around it are ranks 1 + offset.
             val ranks = if (range == LeaderboardRange.GLOBAL) rows else (rows.first + 1)..(rows.last + 1)
             val result = all.filter { it.rank in ranks }
             deferred += { onResult(result) }
@@ -140,7 +139,7 @@ object PlatformServicesFactory {
         return try {
             writeAppIdFile(settings.appId)?.let(onWarning)
             start() ?: NoOpPlatformServices().also { onFallback("Steam not available") }
-        } catch (t: Throwable) { // includes NoClassDefFoundError / UnsatisfiedLinkError when natives are missing
+        } catch (t: Throwable) {
             onFallback("Steam failed: ${t.javaClass.simpleName}: ${t.message}")
             NoOpPlatformServices()
         }

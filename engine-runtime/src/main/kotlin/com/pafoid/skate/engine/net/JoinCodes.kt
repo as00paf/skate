@@ -165,7 +165,6 @@ fun joinCandidates(
 private fun sameAddress(a: String, b: String): Boolean {
     val x = a.trim().removeSurrounding("[", "]")
     val y = b.trim().removeSurrounding("[", "]")
-    // IPv6 has several spellings of one address: compare the bytes of literals (no DNS for names)
     val bothIpv6 = ':' in x && ':' in y
     return x.equals(y, ignoreCase = true) || (bothIpv6 && literalBytes(x)?.contentEquals(literalBytes(y)) == true)
 }

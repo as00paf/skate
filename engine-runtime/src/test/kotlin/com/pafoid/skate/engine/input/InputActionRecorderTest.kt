@@ -50,12 +50,12 @@ class InputActionRecorderTest {
     private fun drive(raw: Devices, frame: Int) {
         raw.keys.clear()
         raw.axes.clear()
-        if (frame in 2..5) raw.keys.add(Keys.SPACE) // a held press
-        if (frame == 8) raw.keys.add(Keys.SPACE) // a one-frame press: a tap
-        if (frame in 10..13) raw.axes[0] = 0.2f + frame * 0.05f // an analog ramp
-        if (frame in 14..15) raw.keys.add(Keys.A) // -1 while a key steers
-        if (frame == 17 || frame == 19) raw.keys.add(Keys.ESCAPE) // two taps a frame apart
-        if (frame >= 21) raw.keys.add(Keys.SPACE) // still held when the recording ends
+        if (frame in 2..5) raw.keys.add(Keys.SPACE)
+        if (frame == 8) raw.keys.add(Keys.SPACE)
+        if (frame in 10..13) raw.axes[0] = 0.2f + frame * 0.05f
+        if (frame in 14..15) raw.keys.add(Keys.A)
+        if (frame == 17 || frame == 19) raw.keys.add(Keys.ESCAPE)
+        if (frame >= 21) raw.keys.add(Keys.SPACE)
     }
 
     private fun recordSession(dts: List<Float>): Pair<InputActionRecorder, List<List<Sample>>> {
@@ -89,13 +89,12 @@ class InputActionRecorderTest {
         val text = recorder.toTimeline(TimelineClock.FRAME).toJsonl()
 
         assertEquals(recorded, replay(InputTimeline.parse(text), dts))
-        // Frame keys do not depend on dt: the same take replays frame for frame at another rate.
         assertEquals(recorded, replay(InputTimeline.parse(text), List(24) { 1f / 30f }))
     }
 
     @Test
     fun Recorder_SecondsTimelineReplaysTheSameActionStreamAtTheRecordedFrameTimes() {
-        val dts = List(24) { i -> if (i % 3 == 0) 1f / 30f else 1f / 144f } // an uneven frame rate
+        val dts = List(24) { i -> if (i % 3 == 0) 1f / 30f else 1f / 144f }
         val (recorder, recorded) = recordSession(dts)
         val text = recorder.toTimeline(TimelineClock.SECONDS).toJsonl()
 
@@ -134,7 +133,7 @@ class InputActionRecorderTest {
         val reader = ActionInputReader(raw, actionMap)
         val recording = ActionRecording(actionMap)
         raw.keys.addAll(listOf(Keys.SPACE, Keys.ESCAPE))
-        recording.frame(1f / 60f, reader) // not recording: nothing happens
+        recording.frame(1f / 60f, reader)
         assertEquals(null, recording.stop())
 
         recording.start(listOf("Jump"))
@@ -142,7 +141,7 @@ class InputActionRecorderTest {
         assertEquals(listOf("Jump"), recording.stop()!!.toTimeline().events.map { it.action })
 
         recording.start()
-        actionMap.define(button("Late", Keys.ESCAPE)) // defined after the start: still recorded
+        actionMap.define(button("Late", Keys.ESCAPE))
         recording.frame(1f / 60f, reader)
         assertEquals(listOf("Jump", "Pause", "Late"), recording.stop()!!.toTimeline().events.map { it.action })
         assertFalse(recording.isRecording)

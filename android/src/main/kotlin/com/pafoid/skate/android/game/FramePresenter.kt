@@ -8,11 +8,6 @@ import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 
-/**
- * Puts the scene frame on the surface's back buffer, as the desktop's `GameMain` does. With a FIXED aspect the
- * project's [DisplaySettings] give a [view] smaller than the [window]: the back buffer is cleared to the bar colour,
- * then the frame goes in [view]. Otherwise (or with an empty [view]) the frame fills the back buffer.
- */
 internal class FramePresenter(display: DisplaySettings) {
     private val bars = ClearValues(color = display.barRgba())
     private var presentRect = IntRect(0, 0, 0, 0)

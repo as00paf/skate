@@ -173,7 +173,6 @@ private fun mapType(name: String, mutable: Boolean): ApiType {
 }
 
 internal object Docs {
-    // The baseline keys this finding on the whole map's text, so every added doc would be reported anew.
     @Suppress("MemberNameEqualsClassName")
     private val docs = mapOf(
         "ScriptContext.entity" to "The entity this script is attached to.",

@@ -29,7 +29,7 @@ class CustomMaterialShaderGpuTest {
         File(ProjectLayout.assetsDir(root), "Shaders/custom_pbr.glsl").apply { parentFile.mkdirs(); writeText(source(tinted)) }
         var assigned = 0
         RenderTraversal.forEachRendered(checkNotNull(sceneManager.currentScene)) { go ->
-            if (go.getComponent<SkeletonComponent>() != null) return@forEachRendered // the template does not skin
+            if (go.getComponent<SkeletonComponent>() != null) return@forEachRendered
             val rc = go.getComponent<RenderComponent>() ?: return@forEachRendered
             val material = rc.material ?: rc.model?.mesh?.firstOrNull()?.material?.copy() ?: return@forEachRendered
             material.shader = "Assets/Shaders/custom_pbr.glsl"
@@ -54,8 +54,6 @@ class CustomMaterialShaderGpuTest {
         val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, listOf(defaultView))
         val glCustom = harness.renderAll({ OpenGlDevice.create() }, gl = true, listOf(customView))
         val glTinted = harness.renderAll({ OpenGlDevice.create() }, gl = true, listOf(tintedView))
-        // The template does the default shader's lighting; this scene has no normal or AO maps, so it must match the
-        // default image. Missing frame uniforms (camera, lights, shadows, IBL) would leave objects black or misplaced.
         val same = FrameDiff(gl.getValue("default"), glCustom.getValue("custom"))
         println("REN-31 template vs default shader: ${same.summary()}")
         assertTrue(same.meets(VulkanGeometryParityGpuTest.TOLERANCE), "template vs default shader: ${same.summary()}")

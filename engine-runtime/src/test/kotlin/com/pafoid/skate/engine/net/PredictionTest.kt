@@ -65,17 +65,17 @@ class PredictionTest {
         val q = assertNotNull(plain.gameObject(plainId))
 
         w.step(1, 1)
-        assertEquals(5f * dt, x(p), 1e-3f)  // predicted: moved immediately
-        assertEquals(0f, x(q), 1e-6f)       // not predicted: waits for the server
+        assertEquals(5f * dt, x(p), 1e-3f)
+        assertEquals(0f, x(q), 1e-6f)
         repeat(10) { w.step(1, 1) }
-        assertEquals(0f, x(q), 1e-6f)       // still behind: RTT + interpolation delay
+        assertEquals(0f, x(q), 1e-6f)
     }
 
     @Test
     fun Prediction_MatchesServerUnderLatencyAndLossWithoutVisibleCorrections() {
         net.latencyMs = 60
         var n = 0
-        net.dropFilter = { _, _, _ -> n++ % 5 == 3 } // 20 % loss
+        net.dropFilter = { _, _, _ -> n++ % 5 == 3 }
         val w = World()
         val a = w.client(); val b = w.client()
         repeat(60) { w.step(0, 0) }
@@ -86,12 +86,12 @@ class PredictionTest {
         repeat(90) { w.step(0, 0) }
 
         val serverX = x(w.serverPlayer(a))
-        assertEquals(5f * dt * 90, serverX, 0.01f)          // every input applied once despite loss
-        assertEquals(serverX, x(pa), 2f / 1024f)              // prediction converged on the server state
-        assertEquals(0, a.predictor!!.correctionCount)        // no misprediction larger than 1 cm on the way
-        assertTrue(a.predictor!!.pendingCount in 1..16)       // only the inputs still in flight (~RTT + snapshot interval)
+        assertEquals(5f * dt * 90, serverX, 0.01f)
+        assertEquals(serverX, x(pa), 2f / 1024f)
+        assertEquals(0, a.predictor!!.correctionCount)
+        assertTrue(a.predictor!!.pendingCount in 1..16)
 
-        val remoteOnB = assertNotNull(b.gameObject(a.predictedNetId)) // b interpolates a's player
+        val remoteOnB = assertNotNull(b.gameObject(a.predictedNetId))
         assertEquals(serverX, x(remoteOnB), 2f / 1024f)
         assertNotEquals(a.predictedNetId, b.predictedNetId)
     }
@@ -99,7 +99,6 @@ class PredictionTest {
     @Test
     fun Prediction_MispredictionIsCorrectedAndSmoothed() {
         net.latencyMs = 50
-        // The server has a wall at x = 1 that the client does not know about.
         val walled = PredictionStep { go, input, step ->
             val t = go.getComponent<Transform>()!!.translation
             t.x = minOf(1f, t.x + input[0] * 5f * step)
@@ -108,14 +107,14 @@ class PredictionTest {
         val c = w.client()
         repeat(40) { w.step(0) }
         val p = assertNotNull(c.gameObject(c.predictedNetId))
-        repeat(30) { w.step(1) } // 2.5 m of input
+        repeat(30) { w.step(1) }
         repeat(5) { w.step(0) }
         val pred = c.predictor!!
         assertTrue(pred.correctionCount > 0)
         assertTrue(pred.lastErrorDistance > 0f)
         repeat(60) { w.step(0) }
         assertEquals(1f, x(w.serverPlayer(c)), 1e-4f)
-        assertEquals(1f, x(p), 0.01f) // converged, visual offset decayed
+        assertEquals(1f, x(p), 0.01f)
         assertTrue(abs(pred.correction[0]) < 0.01f)
     }
 
@@ -128,24 +127,22 @@ class PredictionTest {
         for (seq in 1..5) pred.predict(InputCommand(seq, byteArrayOf(1)))
         assertEquals(5, pred.pendingCount)
 
-        // Server processed 3 inputs but put the player at x = 0.1 (e.g. it got pushed).
         val auth = schema.capture(newObject("s").also { it.getComponent<Transform>()!!.translation.x = 0.1f })
         pred.reconcile(3, auth)
         assertEquals(2, pred.pendingCount)
         val simX = Quantize.toFloat(pred.predictedState!![0], TransformReplicator.POS_SCALE)
         assertEquals(0.1f + 2 * 5f * dt, simX, 2f / 1024f)
-        // old prediction was 5 steps = 0.4167; new is 0.2667: offset keeps the visual at the old place, then decays
         assertEquals(0.15f, pred.correction[0], 2f / 1024f)
         pred.render(0f)
         assertEquals(5 * 5f * dt, x(go), 2f / 1024f)
         pred.render(1f)
         assertEquals(simX, x(go), 2f / 1024f)
 
-        pred.reconcile(2, schema.capture(newObject("old"))) // older ack: ignored
+        pred.reconcile(2, schema.capture(newObject("old")))
         assertEquals(2, pred.pendingCount)
         val far = schema.capture(newObject("far").also { it.getComponent<Transform>()!!.translation.x = 10f })
         pred.reconcile(5, far)
-        assertEquals(0f, pred.correction[0]) // error > snapDistance: snap, no smoothing
+        assertEquals(0f, pred.correction[0])
         assertEquals(10f, Quantize.toFloat(pred.predictedState!![0], TransformReplicator.POS_SCALE), 1e-3f)
     }
 
@@ -158,8 +155,8 @@ class PredictionTest {
         assertEquals(1, q.take()!!.seq)
         assertEquals(1, q.lastProcessedSeq); assertEquals(2.0, q.viewTick)
         q.receive((4..7).map { InputCommand(it, byteArrayOf(0)) })
-        assertEquals(3, q.size)                 // 2, 3, 4 were dropped
-        assertEquals(4, q.lastProcessedSeq)     // so the client stops replaying them
+        assertEquals(3, q.size)
+        assertEquals(4, q.lastProcessedSeq)
         assertEquals(listOf(5, 6, 7), List(3) { q.take()!!.seq })
         kotlin.test.assertNull(q.take())
     }

@@ -197,7 +197,6 @@ class ProjectModuleHost(
                 )
             }
         }
-        // A new module (or none): Kotlin scripts compiled against the old one compile again.
         if (loaded is LoadResult.Loaded || loaded is LoadResult.Unloaded) {
             scripts.paths.filter(::isKotlinScript).forEach(scripts::unload)
         }
@@ -218,7 +217,6 @@ class ProjectModuleHost(
 
     private fun load(artifact: ByteArray, entry: String, key: String, scenes: List<Scene>, jar: File?): LoadResult {
         if (current?.key == key) {
-            // A rebuild back to the loaded sources: the failed build in between is gone.
             lastErrors = emptyList()
             return LoadResult.Unchanged
         }
@@ -370,7 +368,6 @@ class ProjectModuleHost(
             ledger.track("system", type.java.name) {
                 moduleSystems -= system
                 systems.removeSystem(system)
-                // Always reached, even after a failure, so the system can free what it holds.
                 runCatching { system.destroy() }.onFailure {
                     runError(errorOf(it, loaded.classLoader, "${system.displayName}.destroy failed"))
                 }
@@ -420,7 +417,6 @@ class ProjectModuleHost(
         var replaced = 0
         saved.forEach { s ->
             val restored = decode(s.json)
-            // A MissingComponent whose type is still unknown stays as it is.
             if (s.component is MissingComponent && restored is MissingComponent) return@forEach
             val index = s.owner.components.indexOfFirst { it === s.component }
             if (index < 0) return@forEach

@@ -35,7 +35,6 @@ class SceneWriterTest {
     fun TargetHeldOpenBriefly_TheSaveStillLands() {
         val file = File(dir, "Level.scene").apply { writeText("old") }
         val held = FileInputStream(file)
-        // Released while the writer is retrying: on Windows the first replaces fail with AccessDeniedException
         val releaser = Thread { Thread.sleep(100); held.close() }.apply { start() }
         try {
             SceneWriter.writeAtomically(file, "new")

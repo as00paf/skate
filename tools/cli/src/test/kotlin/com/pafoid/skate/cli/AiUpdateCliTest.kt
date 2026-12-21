@@ -16,7 +16,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** `skate ai update` (project.updateAiFiles), the validate warning for an old kit, and `skate ops --grep`. */
 class AiUpdateCliTest {
     private val dir = Files.createTempDirectory("skate-ai").toFile()
     private val out = mutableListOf<String>()
@@ -67,7 +66,6 @@ class AiUpdateCliTest {
         val project = projectFile.parentFile
         assertTrue(TestProjects.validate(project).warnings.none { "AI files" in it }, "a new project's kit is current")
 
-        // An older engine wrote the kit; the user changed AGENTS.md since.
         val manifest = File(project, AiKit.MANIFEST)
         manifest.writeText(manifest.readText().replace(Regex("\"engineVersion\": \"[^\"]+\""), "\"engineVersion\": \"v0.0.1\""))
         File(project, "AGENTS.md").appendText("\nMy notes\n")

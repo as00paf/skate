@@ -59,7 +59,6 @@ object UiRequirements {
                 added.placeholderKey = UiFactory.DEFAULT_TEXT_INPUT_KEY
             }
             is UITextComponent -> if (added.key.isEmpty()) added.key = UiFactory.DEFAULT_TEXT_KEY
-            // A canvas the editor adds fits any screen ratio; scenes saved before keep BLEND.
             is UICanvasComponent -> added.screenMatch = UiScreenMatch.EXPAND
             else -> Unit
         }

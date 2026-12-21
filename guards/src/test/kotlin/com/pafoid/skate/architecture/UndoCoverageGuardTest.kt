@@ -5,10 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * Every scene or project mutation from the UI goes through an undoable command, or is listed here with the reason it
- * cannot be undone, so a new exception is a reviewed change.
- */
 class UndoCoverageGuardTest {
     private val editor = File("src/main/kotlin/com/pafoid/skate/editor").absoluteFile
     private val uiRoots = listOf("ui/windows", "ui/menus", "imgui", "search/providers").map { File(editor, it) }
@@ -66,7 +62,6 @@ class UndoCoverageGuardTest {
         assertTrue(violations.isEmpty(), "Publish an event handled by a command instead:\n" + violations.joinToString("\n"))
     }
 
-    // `Component.imgui` wraps inspectors in InspectorEditTracker; a call on a concrete type would skip the tracker.
     private val inspectorCallsAllowed = mapOf(
         "imgui/components/GameObject.kt" to "receiver is a Component",
         "ui/windows/scene/PropertiesWindow.kt" to "receiver is a Component",

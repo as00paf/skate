@@ -121,7 +121,6 @@ class UiMapSystem : System(priority = ExecutionPriority.LATE) {
     private fun updateMap(go: GameObject, map: UIMapComponent) {
         wireButtons(go, map)
         val element = go.getComponent<UIElementComponent>() ?: return
-        // Last layout's size (one frame behind on a resize), else the authored size.
         val w = element.rect.w.takeIf { it > 0f } ?: element.width
         val h = element.rect.h.takeIf { it > 0f } ?: element.height
         val target = targetPosition(map)
@@ -163,7 +162,6 @@ class UiMapSystem : System(priority = ExecutionPriority.LATE) {
             ?: find(scene) { it.getComponent<PlayerController>() != null }
             ?: return null
         val t = go.getComponent<Transform>() ?: return null
-        // Top-level objects: the local position is the world one (and is current before the transform pass runs).
         return if (go.parent == null || go.parent === scene) position.set(t.translation) else t.worldMatrix.getTranslation(position)
     }
 

@@ -92,18 +92,15 @@ class ProjectModuleHostScriptsTest {
         writeModule()
         val lua = write("Code/rules.lua", luaRules("Scr36Coin", "scr36.spin")).path
 
-        // Project open: module first, then the script.
         assertTrue(host.load(emptyList()) is ProjectModuleHost.LoadResult.Loaded, "$errors")
         assertEquals(listOf("${project.name}/Code", lua), ledger.owners.toList())
         assertTrue(ScriptDataTypes.isRegistered("Scr36Coin"))
 
-        // Play: the module's system and the script's system run.
         val engine = Engine()
         host.startPlay(engine)
         assertTrue(moduleSystemRuns(engine))
         assertEquals(listOf("Script: scr36.spin"), scriptSystems(engine))
 
-        // The watcher sees the edit: compile + apply (the module is unchanged).
         write("Code/rules.lua", luaRules("Scr36Gem", "scr36.glow"))
         assertEquals(ProjectModuleHost.LoadResult.Unchanged, host.load(emptyList()))
 
@@ -114,7 +111,6 @@ class ProjectModuleHostScriptsTest {
         assertTrue(moduleSystemRuns(engine), "the module keeps running")
         assertTrue(errors.isEmpty(), "$errors")
 
-        // Play stops: the script's system goes with the module's.
         host.stopPlay()
         assertTrue(scriptSystems(engine).isEmpty())
         assertTrue(!moduleSystemRuns(engine))

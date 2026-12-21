@@ -17,7 +17,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-/** `skate op input.editBindings` and `input.editProjectActions` on a headless session, saved to the project. */
 class InputOperationsTest {
     private val dir: File = Files.createTempDirectory("skate-cli-input").toFile()
     private val out = mutableListOf<String>()
@@ -31,7 +30,6 @@ class InputOperationsTest {
 
     private fun showcase(): String = TestProjects.sample("feature-showcase", dir).path
 
-    /** Reopens [project] the way a later `skate op` would, and reads its input system. */
     private fun <T> reopened(project: String, read: (InputSystem) -> T): T {
         val session = headlessEditorSession(File(project))
         try {
@@ -79,7 +77,6 @@ class InputOperationsTest {
 
     @Test
     fun EditProjectActions_DryRunWritesNothing_SoTheRealRunStillChangesIt() {
-        // a dry run wrote the actions asset, so the real batch printed {"changed":false}.
         val project = showcase()
         val set = FeatureShowcase.inputActions().withAction(ProjectAction(DASH, name = "Dash"))
         val batch = File(dir, "actions.jsonl").apply {

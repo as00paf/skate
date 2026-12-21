@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The repo's `assets/` uses the typed project layout: nothing may name the old folders (`assets/obj`, ...). */
 class RepoAssetsLayoutGuardTest {
     private val oldFolder = Regex("""assets[/\\]+(obj|characters|textures|sounds|fonts|strings[/\\]+game)\b""")
 
