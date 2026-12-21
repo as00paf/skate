@@ -76,7 +76,7 @@ class AssetPaths {
     }
 
     private fun modelGuidOf(original: String, relative: String, root: File): String? {
-        if (!isModelReference(relative) || EngineDefaults.isReference(relative)) return null
+        if (!isGuidReferenced(relative) || EngineDefaults.isReference(relative)) return null
         val file = File(root, relative).takeIf { !isAbsolute(relative) && it.isFile }
         return file?.let { guidOf(it).value } ?: loadedGuids[key(absolute(original))]?.value
     }
@@ -90,7 +90,7 @@ class AssetPaths {
 
     private fun modelPathOf(value: String): String {
         val id = AssetId.parseOrNull(value) ?: return value
-        val path = referenceResolver().resolve(id.value)?.takeIf(::isModelReference)
+        val path = referenceResolver().resolve(id.value)?.takeIf(::isGuidReferenced)
         path?.let { loadedGuids[key(absolute(it))] = id }
         return path ?: value
     }
@@ -194,9 +194,10 @@ class AssetPaths {
 
         private val loadedGuids = ConcurrentHashMap<String, AssetId>()
 
-        private val GUID_REFERENCED = FileType.MODEL_3D.extensions.toSet()
+        private val GUID_REFERENCED =
+            FileType.MODEL_3D.extensions.toSet() + FileType.TEXTURE.extensions + FileType.FONT.extensions
 
-        fun isModelReference(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
+        fun isGuidReferenced(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
 
         private val WINDOWS_ABSOLUTE = Regex("^[A-Za-z]:[\\\\/]")
 
