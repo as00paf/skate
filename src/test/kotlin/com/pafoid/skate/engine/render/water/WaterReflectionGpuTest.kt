@@ -33,7 +33,9 @@ class WaterReflectionGpuTest {
     private fun Engine.setup(skyReflection: Boolean) {
         update(0f)
         val water = objectPosition(FeatureShowcase.POOL)
-        val ball = requireNotNull(find(FeatureShowcase.BALL).getComponent<Transform>()) { "the Showcase ball has no transform" }
+        val ball = requireNotNull(find(FeatureShowcase.BALL).getComponent<Transform>()) {
+            "the Showcase ball has no transform"
+        }
         ball.translation.y = water.y + FLOATING_BALL_CENTRE_ABOVE_WATER
         look(Vector3f(water).add(-0.5f, 1.0f, 7.5f), Vector3f(water).add(-0.5f, 0f, 0f))
         if (!skyReflection) requireNotNull(environment()) { "the Showcase has no environment" }.reflectionIntensity = 0f
