@@ -27,20 +27,18 @@ object PackedGameModule {
     @Serializable
     data class Info(val entry: String, val key: String)
 
-    private val json = Json { prettyPrint = false; ignoreUnknownKeys = false }
-
     fun encode(info: Info): ByteArray {
-        val body = json.encodeToJsonElement(Info.serializer(), info).jsonObject
+        val body = Json.encodeToJsonElement(Info.serializer(), info).jsonObject
         return SchemaMigrations().stamp(FileKind.GAME_MODULE, body).toString().toByteArray(Charsets.UTF_8)
     }
 
     /** No upgrade on load (GameEngine.md rule 8): any other schema throws [OutdatedSchemaException] or [UnsupportedSchemaException]. */
     fun decode(bytes: ByteArray): Info {
-        val root = json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject
+        val root = Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject
         val schema = root[SchemaMigrations.SCHEMA_KEY]?.jsonPrimitive?.int ?: 0
         if (schema < FileKind.GAME_MODULE.currentSchema) throw OutdatedSchemaException(FileKind.GAME_MODULE, schema)
         if (schema > FileKind.GAME_MODULE.currentSchema) throw UnsupportedSchemaException(FileKind.GAME_MODULE, schema)
-        return json.decodeFromJsonElement(Info.serializer(), JsonObject(root - SchemaMigrations.SCHEMA_KEY))
+        return Json.decodeFromJsonElement(Info.serializer(), JsonObject(root - SchemaMigrations.SCHEMA_KEY))
     }
 
     fun inputs(jar: ByteArray, info: Info): List<PackInput> = listOf(

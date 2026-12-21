@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.assets.attribution
 
 import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
@@ -57,16 +57,14 @@ data class AttributionLedger(val schema: Int = CURRENT_SCHEMA, val entries: List
         const val CURRENT_SCHEMA = 2
         const val FILE_NAME = "attribution.json"
 
-        private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
-
         fun file(projectDir: File): File = File(projectDir, "${ProjectLayout.HIDDEN_DIR}/$FILE_NAME")
 
-        fun encode(ledger: AttributionLedger): String = json.encodeToString(serializer(), ledger)
+        fun encode(ledger: AttributionLedger): String = engineJson.encodeToString(serializer(), ledger)
 
         fun decode(text: String): AttributionLedger {
-            val element = json.parseToJsonElement(text)
+            val element = engineJson.parseToJsonElement(text)
             val schema = (element as? JsonObject)?.get("schema")?.jsonPrimitive?.int ?: CURRENT_SCHEMA
-            return json.decodeFromJsonElement(serializer(), migrate(schema, element))
+            return engineJson.decodeFromJsonElement(serializer(), migrate(schema, element))
         }
 
         /** Schema 1 ledgers (imports under `Assets/Store/`) are not converted: they are reported as unsupported. */

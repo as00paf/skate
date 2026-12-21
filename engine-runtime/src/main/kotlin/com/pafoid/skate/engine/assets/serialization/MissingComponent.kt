@@ -17,7 +17,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonUnquotedLiteral
-import kotlinx.serialization.json.contentOrNull
 
 /**
  * A saved component whose `type` no class is registered for (project code failed to compile, or a class was renamed).
@@ -26,7 +25,7 @@ import kotlinx.serialization.json.contentOrNull
 class MissingComponent(val typeName: String, val rawJson: JsonObject) : Component() {
     init {
         enabled = false
-        name = (rawJson["name"] as? JsonPrimitive)?.contentOrNull ?: typeName.substringAfterLast('.')
+        name = rawJson.string("name") ?: typeName.substringAfterLast('.')
     }
 }
 

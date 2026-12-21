@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.GltfReferences
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.utils.AssetsResolver
 import kotlinx.serialization.json.JsonArray
@@ -21,6 +23,9 @@ import java.util.concurrent.ConcurrentHashMap
  * [absolute] turns them back into paths under [projectRoot]; an exported game reads them from [pack]. Engine defaults
  * are saved as `engine:<logical path>`, and a load → save round trip keeps them that way. Only values under
  * [PATH_KEYS] are rewritten in saved JSON; a guard test keeps that list in sync.
+ *
+ * Scenes and prefabs save a project model as its GUID ([referenceJson]), so a rename or move in the Project
+ * window keeps them working; [absoluteJson] turns the GUID back into the model's current path.
  */
 class AssetPaths {
     /** Null with no project, and in an exported game. */
@@ -37,6 +42,9 @@ class AssetPaths {
 
     @Volatile
     var pack: AssetsResolver? = null
+
+    @Volatile
+    private var references: Pair<Any?, ReferenceResolver>? = null
 
     private val extracted = ConcurrentHashMap<String, File>()
     private val cacheDir: File by lazy { Files.createTempDirectory("skate-assets").toFile().also { it.deleteOnExit() } }
@@ -55,7 +63,46 @@ class AssetPaths {
 
     fun relativizeJson(element: JsonElement): JsonElement = if (projectRoot != null) rewrite(element) { relativize(it) } else element
 
-    fun absoluteJson(element: JsonElement): JsonElement = if (projectRoot != null) rewrite(element) { absolute(it) } else element
+    /** Also turns the model GUIDs of a saved scene or prefab ([referenceJson]) back into paths. */
+    fun absoluteJson(element: JsonElement): JsonElement {
+        if (projectRoot == null && pack?.initialized != true) return element
+        return rewrite(element) { absolute(modelPathOf(it)) }
+    }
+
+    /** A scene or prefab as saved: [relativizeJson], then each project model file becomes its GUID. */
+    fun referenceJson(element: JsonElement): JsonElement {
+        val root = projectRoot ?: return element
+        return rewrite(element) { value -> relativize(value).let { modelGuidOf(value, it, root) ?: it } }
+    }
+
+    private fun modelGuidOf(original: String, relative: String, root: File): String? {
+        if (!isModelReference(relative) || EngineDefaults.isReference(relative)) return null
+        val file = File(root, relative).takeIf { !isAbsolute(relative) && it.isFile }
+        return file?.let { guidOf(it).value } ?: loadedGuids[key(absolute(original))]?.value
+    }
+
+    private fun guidOf(file: File): AssetId {
+        AssetMeta.read(file)?.let { return it.guid }
+        val meta = AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(file))
+        AssetMeta.write(file, meta)
+        return meta.guid
+    }
+
+    private fun modelPathOf(value: String): String {
+        val id = AssetId.parseOrNull(value) ?: return value
+        val path = referenceResolver().resolve(id.value)?.takeIf(::isModelReference)
+        path?.let { loadedGuids[key(absolute(it))] = id }
+        return path ?: value
+    }
+
+    private fun key(path: String): String = File(path).absoluteFile.normalize().path
+
+    @Synchronized
+    private fun referenceResolver(): ReferenceResolver {
+        val context: Any? = projectRoot?.absolutePath ?: pack
+        references?.takeIf { it.first == context }?.let { return it.second }
+        return ReferenceResolver(this).also { references = context to it }
+    }
 
     private fun packed(path: String): Boolean = pack?.let { it.initialized && it.find(path) != null } == true
 
@@ -144,6 +191,12 @@ class AssetPaths {
         )
 
         private val MODEL_EXTENSIONS = setOf("obj", "gltf", "dae", "fbx")
+
+        private val loadedGuids = ConcurrentHashMap<String, AssetId>()
+
+        private val GUID_REFERENCED = FileType.MODEL_3D.extensions.toSet()
+
+        fun isModelReference(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
 
         private val WINDOWS_ABSOLUTE = Regex("^[A-Za-z]:[\\\\/]")
 
