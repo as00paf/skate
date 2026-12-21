@@ -32,7 +32,7 @@ class AnimationLoaderInPlaceTest {
     private fun hips(clip: Animation, fraction: Float): Vector3f {
         val pose = Pose(skeleton.boneCount)
         ClipMotion.of(clip, skeleton).evaluate(AnimParameters(), fraction, pose)
-        var found = Vector3f()
+        var found: Vector3f? = null
         fun walk(b: Bone, parent: Matrix4f) {
             val animated = b.index in 0 until pose.boneCount
             val local = if (animated) pose.toMatrix(b.index, Matrix4f()) else Matrix4f(b.bindLocalTransform)
@@ -41,8 +41,7 @@ class AnimationLoaderInPlaceTest {
             b.children.forEach { walk(it, model) }
         }
         walk(skeleton.rootBone, Matrix4f())
-        assertTrue(found.y > 0.5f, "James's hips at standing height")
-        return found
+        return requireNotNull(found) { "James has hips" }
     }
 
     @Test

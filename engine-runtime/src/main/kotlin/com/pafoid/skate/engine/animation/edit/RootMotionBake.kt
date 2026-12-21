@@ -33,9 +33,9 @@ object RootMotionBake {
     }
 
     /**
-     * For a clip played in place with its hips at bind height: the hips sit lower by a constant, so the lowest of
-     * [feet] at [at] seconds is at its bind height, on the model's floor. Null when the skeleton lacks the hips or
-     * every foot.
+     * For a clip played in place: the hips sit lower by a constant (added to the clip's own hips translation), so the
+     * lowest of [feet] at [at] seconds is at its bind height, on the model's floor. Null when the skeleton lacks the
+     * hips or every foot.
      */
     fun groundedHipsTrack(animation: Animation, skeleton: Skeleton, feet: List<String>, at: Float = 0f): SkTrack? {
         val root = RootBone.resolve(skeleton, animation.rootOffsetsBone)
@@ -55,7 +55,13 @@ object RootMotionBake {
         val drop = bindHeight - lowest(bind = false)
         val toChannel = Matrix3f().set(root.parentModel).mul(Matrix3f().set(root.bindLocal)).invert()
         val v = toChannel.transform(Vector3f(0f, drop, 0f))
-        val keys = listOf(0f, animation.duration).map { SkKey(it, listOf(v.x, v.y, v.z)) }
+        val own = animation.channels
+            .firstOrNull { it.targetNodeName == root.name && it.path == AnimationPath.TRANSLATION }?.sampler
+        val keys = if (own == null || own.times.isEmpty()) {
+            listOf(0f, animation.duration).map { SkKey(it, listOf(v.x, v.y, v.z)) }
+        } else {
+            own.times.indices.map { k -> SkKey(own.times[k], List(3) { own.values[k * 3 + it] + v[it] }) }
+        }
         return SkTrack(root.name, AnimationPath.TRANSLATION, InterpolationType.LINEAR, keys)
     }
 
