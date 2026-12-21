@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.STATUS_BAR_HEIGHT
 import com.pafoid.skate.editor.scripting.code.CodeStatusText
+import com.pafoid.skate.editor.ui.windows.debug.ConsoleCounts
 import com.pafoid.skate.editor.ui.windows.vcs.BranchStatusButton
 import com.pafoid.skate.editor.ui.windows.vcs.VcsModals
 import com.pafoid.skate.engine.core.Engine
@@ -37,6 +38,7 @@ class EditorStatusBar(
     )
 
     private val eventSystem = engine.eventSystem
+    private val logger = engine.logger
     private var codeStatus: CodeStatusText? = null
 
     init {
@@ -88,6 +90,7 @@ class EditorStatusBar(
             }
 
             codeStatus?.let { codeStatus(it) }
+            consoleErrors()
 
             // Latest notice, e.g. where a screenshot was saved.
             EditorToast.current()?.let { notice ->
@@ -115,6 +118,23 @@ class EditorStatusBar(
 
         ImGui.popStyleVar(3)
         vcsModals?.render()
+    }
+
+    /** The log's error count while the Console is behind another tab or closed; a click shows it. */
+    private fun consoleErrors() {
+        if (ToolWindowStates.inFront(CONSOLE_WINDOW)) return
+        val errors = ConsoleCounts.errors(logger.logs)
+        if (errors == 0) return
+        ImGui.sameLine()
+        ImGui.textDisabled(" | ")
+        ImGui.sameLine()
+        ImGui.pushStyleColor(ImGuiCol.Text, 1f, 0.4f, 0.4f, 1f)
+        val text = stringManager.getString("lbl.status_bar.console.errors", errors)
+        val clicked = ImGui.smallButton("${Icons.LIST} $text###status_console")
+        ImGui.popStyleColor()
+        if (stringManager.tippedWith(clicked, "lbl.status_bar.console.errors.tooltip")) {
+            eventSystem.publish(WindowAction.Show(CONSOLE_WINDOW))
+        }
     }
 
     /** `Code/` compile state; the error count opens the console's Code tab. */

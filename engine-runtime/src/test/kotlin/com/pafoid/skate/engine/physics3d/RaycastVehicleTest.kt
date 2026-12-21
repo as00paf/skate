@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.MethodSource
 
 class RaycastVehicleTest {
 
-    private class Rig(backend: PhysicsBackend) {
+    private class Rig(backend: PhysicsBackend, nested: Boolean = false) {
         val vehicle = VehicleComponent()
         val body = RigidBody3D(1000f)
         val system: PhysicsSystem
@@ -30,12 +30,17 @@ class RaycastVehicleTest {
                 addComponent(RigidBody3D(0f, BodyType.Static))
                 addComponent(BoxCollider3D(Vector3f(200f, 0.5f, 200f)))
             })
-            scene.addChild(GameObject("Car").apply {
+            val car = GameObject("Car").apply {
                 addComponent(Transform().apply { translation.set(0f, 1f, 0f) })
                 addComponent(body)
                 addComponent(BoxCollider3D(Vector3f(1f, 0.3f, 1.8f)))
                 addComponent(vehicle)
-            })
+            }
+            if (nested) {
+                scene.addChild(GameObject("Group").apply { addChild(car) })
+            } else {
+                scene.addChild(car)
+            }
             system = PhysicsSystem(mockk(relaxed = true), null, PhysicsBackends.create(backend))
             val manager = SystemManager()
             manager.addSystem(system)
@@ -117,5 +122,18 @@ class RaycastVehicleTest {
         // Jolt's native vehicle has no runners: the solver runs them, so the wheel states fill and never spin
         assertTrue(rig.vehicle.wheelStates.all { it.grounded && it.angularVelocity == 0f })
         assertEquals(0f, rig.velocity.length(), 0.1f)
+    }
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
+    fun vehicle_NestedOneGroupDeep_SettlesAndDrivesLikeTopLevel(backend: PhysicsBackend) {
+        val rig = Rig(backend, nested = true)
+        rig.step(120)
+        rig.vehicle.throttle = 1f
+
+        rig.step(120)
+
+        assertTrue(rig.vehicle.wheelStates.isNotEmpty() && rig.vehicle.wheelStates.all { it.grounded })
+        assertTrue(rig.velocity.z > 2f, "forward speed ${rig.velocity.z}")
     }
 }

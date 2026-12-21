@@ -1,0 +1,6 @@
+// EDT-223 Help: open Help > Getting Started, wait, open Keyboard Shortcuts, then search. Run: --seconds 40 --shot 10 16 22 30.
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.help/menu.help.getting_started"}
+{"op":"wait","seconds":5}
+{"op":"click","path":"menu/menu.help/menu.help.shortcuts"}
+{"op":"wait","seconds":5}

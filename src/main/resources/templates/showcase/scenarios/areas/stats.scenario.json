@@ -1,0 +1,51 @@
+{
+  "name": "Showcase Stats: a speed boost and two strength stacks applied with the stats actions sink the pads, no error",
+  "scene": "FeatureShowcase",
+  "frames": 60,
+  "input": [
+    {
+      "frame": 10,
+      "action": "showcase.stats.speed",
+      "tap": true
+    },
+    {
+      "frame": 20,
+      "action": "showcase.stats.strength",
+      "tap": true
+    },
+    {
+      "frame": 30,
+      "action": "showcase.stats.strength",
+      "tap": true
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Stats] Area/[Stats] Speed pad": {
+        "at": [
+          12.9,
+          0.05,
+          -19
+        ],
+        "within": 0.02
+      },
+      "[Stats] Area/[Stats] Strength pad": {
+        "at": [
+          14.5,
+          0.09,
+          -19
+        ],
+        "within": 0.02
+      },
+      "[Stats] Area/[Stats] Clear pad": {
+        "at": [
+          16.1,
+          0.15,
+          -19
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

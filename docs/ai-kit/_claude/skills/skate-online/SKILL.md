@@ -49,6 +49,14 @@ need none of this: Steam's relay carries the traffic. Tell players the steps in 
 `docs/online-join-codes.md` (Skate engine repository) has the router steps, and the error a joiner sees is "Could
 not reach the host. The host must forward UDP port 27015 to their computer."
 
+## Dedicated server
+
+Export with `server=true` (`project.export`, or `skate export --server`; desktop targets) to get a `server/` folder:
+`skate-server.jar`, `start-server.bat`/`.sh` and `server.properties` (`port`, `maxPlayers`, `scene`, `name`,
+`visibility`; flags `--port`, `--max-players`, `--scene`, `--name`, `--visibility`, `--code` override it). It runs the
+game with no window, player, camera or input, prints the join code, and stops on `stop` or Ctrl+C. The server has no
+player of its own, so spawn players on the net.playerJoined event, never at start.
+
 ## Lobby and players
 
 - `ctx.net.players` in join order, the host first (id 0); `ctx.net.localPlayer`; `ctx.net.player(id)`. Each has

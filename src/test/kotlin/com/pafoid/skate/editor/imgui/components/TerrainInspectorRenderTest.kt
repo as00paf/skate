@@ -131,6 +131,30 @@ class TerrainInspectorRenderTest {
     }
 
     @Test
+    fun TerrainInspector_PresetAndToolsComeBeforeAdvanced_AndRerollIsGrouped() {
+        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
+        MImGui.strings = strings
+        draw(terrain(), frames = 1)
+        val order = requested.toList()
+        fun at(key: String) =
+            order.indexOf("component.TerrainComponent.$key").also { assertTrue(it >= 0, "$key drawn") }
+        assertTrue(at("preset") < at("tool.raise") && at("tool.raise") < at("asset.none"), "order: $order")
+        val rawSettings = listOf(
+            "sizeMetres", "sampleSpacing", "heightScaleMetres", "chunkQuads", "source", "streaming", "castShadows",
+            "collider",
+        )
+        for (raw in rawSettings) {
+            assertTrue(at("asset.none") < at(raw), "$raw after the tools and sections")
+        }
+        val group = at("section.reroll")
+        for (seed in listOf("seedName", "seedOffset", "rerollButton")) {
+            assertTrue(group < at(seed), "$seed under Reroll")
+        }
+        assertTrue(at("collider") < group, "settings before the Reroll group")
+        assertTrue(asserts.isEmpty(), "$asserts")
+    }
+
+    @Test
     fun TerrainInspector_NotesACappedSpacing() {
         ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
         MImGui.strings = strings
@@ -147,7 +171,7 @@ class TerrainInspectorRenderTest {
         val SECTIONS = listOf(
             "component.TerrainComponent.recipe", "component.TerrainComponent.layers", "component.TerrainComponent.biomes",
             "component.TerrainComponent.climate", "component.TerrainComponent.asset", "component.TerrainComponent.section.tools",
-            "component.TerrainComponent.stamps",
+            "component.TerrainComponent.stamps", "component.TerrainComponent.advanced",
         )
     }
 

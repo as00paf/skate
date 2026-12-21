@@ -128,5 +128,9 @@ class OpArgs(private val operation: String, params: List<OpParam>, private val v
         it.booleanOrNull ?: throw OpFailure("'$name' must be true or false")
     } ?: default
 
+    fun optBool(name: String): Boolean? = primitive(name)?.let {
+        it.booleanOrNull ?: throw OpFailure("'$name' must be true or false")
+    }
+
     fun json(name: String): JsonElement? = values[name]?.takeUnless { it is JsonNull }
 }

@@ -78,6 +78,8 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
 
     data class SetProjectIconRequested(val iconPath: String) : ProjectEvent("project.action.set_icon")
     data class SetProjectSplashRequested(val splashPath: String, val seconds: Float) : ProjectEvent("project.action.set_splash")
+    data class SetProjectMetadataRequested(val name: String, val version: String, val description: String) :
+        ProjectEvent("project.action.set_metadata")
     data class SetProjectTargetFpsRequested(val fps: Int) : ProjectEvent("project.action.set_target_fps")
     data class SetProjectPhysicsBackendRequested(val backend: PhysicsBackend) :
         ProjectEvent("project.action.set_physics_backend")

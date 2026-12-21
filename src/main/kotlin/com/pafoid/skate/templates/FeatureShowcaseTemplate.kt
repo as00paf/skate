@@ -13,6 +13,8 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
+import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
+import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.net.online.BoardDisplay
@@ -74,13 +76,22 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/Scripts/${FeatureShowcase.COOP_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.RATIOS_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.ONLINE_SCRIPT}",
+        "Assets/Data/${AchievementSet.FILE_NAME}",
+        "Assets/Scripts/${FeatureShowcase.ACHIEVEMENTS_SCRIPT}",
+        "Assets/Scripts/${FeatureShowcase.STATS_SCRIPT}",
+        "Assets/Data/${QuestSet.FILE_NAME}",
+        "Assets/Scripts/${FeatureShowcase.QUESTS_SCRIPT}",
+        "Assets/Data/${FeatureShowcase.CURRENCIES_FILE}",
+        "Assets/Data/${FeatureShowcase.SHOPS_FILE}",
+        "Assets/Scripts/${FeatureShowcase.CURRENCY_SCRIPT}",
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",
         "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,
-    ) + FeatureShowcase.CODE_FILES.map { "$CODE_DIR/$it" }
+    ) + WeaponSamples.OWNED_FILES + FeatureShowcase.CODE_FILES.map { "$CODE_DIR/$it" }
 
     override fun writeFiles(ctx: TemplateContext) {
         FeatureShowcase.writeScripts(ctx.assetsDir)
+        WeaponSamples.writeFiles(ctx.projectDir)
         FeatureShowcase.writeInputActions(ctx.projectDir)
         FeatureShowcase.writeCode(ctx.projectDir)
         TemplateScenarios.write(SCENARIOS, ctx.projectDir)

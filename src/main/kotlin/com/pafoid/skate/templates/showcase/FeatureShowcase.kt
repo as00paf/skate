@@ -3,6 +3,10 @@ package com.pafoid.skate.templates.showcase
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.RootMotionSettings
+import com.pafoid.skate.engine.animation.cutscene.Cutscene
+import com.pafoid.skate.engine.animation.cutscene.CutsceneActions
+import com.pafoid.skate.engine.animation.cutscene.CutsceneKey
+import com.pafoid.skate.engine.animation.cutscene.CutsceneTrack
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.Blend1DChild
@@ -68,8 +72,8 @@ import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.Collider3D
-import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
+import com.pafoid.skate.engine.ecs.components.CutsceneComponent
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
@@ -98,7 +102,6 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
-import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentMode
@@ -117,14 +120,13 @@ import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ShoreMask
-import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
+import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
-import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.VehicleAntiRollBar
@@ -143,12 +145,25 @@ import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.WaterResponse
+import com.pafoid.skate.engine.gameplay.achievements.AchievementDefinition
+import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.gameplay.currency.CurrencyDefinition
+import com.pafoid.skate.engine.gameplay.currency.CurrencyService
+import com.pafoid.skate.engine.gameplay.currency.CurrencySet
+import com.pafoid.skate.engine.gameplay.currency.ShopDefinition
+import com.pafoid.skate.engine.gameplay.currency.ShopEntry
+import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.quests.ObjectiveDefinition
+import com.pafoid.skate.engine.gameplay.quests.QuestDefinition
+import com.pafoid.skate.engine.gameplay.quests.QuestJournal
+import com.pafoid.skate.engine.gameplay.quests.QuestService
+import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.gameplay.skate.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
@@ -175,7 +190,11 @@ import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import com.pafoid.skate.engine.ui.CurrencyWidget
 import com.pafoid.skate.engine.ui.MapBounds
+import com.pafoid.skate.engine.ui.QuestJournalWidget
+import com.pafoid.skate.engine.ui.QuestTrackerWidget
+import com.pafoid.skate.engine.ui.ShopWidget
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -193,6 +212,7 @@ import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.ui.UiScreenMatch
 import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.templates.TemplateScreens
+import com.pafoid.skate.templates.WeaponSamples
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.joml.Vector3f
@@ -200,13 +220,13 @@ import org.joml.Vector4f
 import java.awt.image.BufferedImage
 import java.io.File
 import java.util.Locale
+import java.util.UUID
 import javax.imageio.ImageIO
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlin.reflect.KClass
 
 /**
  * New features add an area here (GameEngine.md rule 8); see docs/samples.md for what to check in each. Objects are
@@ -242,6 +262,16 @@ object FeatureShowcase {
     private const val RATIOS_Z = -19.5f
     private const val ONLINE_X = 7.5f
     private const val ONLINE_Z = -19.5f
+    private const val ACHIEVEMENTS_X = -22f
+    private const val ACHIEVEMENTS_Z = -19.5f
+    private const val STATS_X = 14.5f
+    private const val STATS_Z = -19.5f
+    private const val QUESTS_X = -14.5f
+    private const val QUESTS_Z = -19.5f
+    private const val CURRENCY_X = 0f
+    private const val CURRENCY_Z = -19.5f
+    private const val WEAPONS_Z = -5f
+    private const val WEAPONS_HALF_LENGTH = 14f
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -278,6 +308,31 @@ object FeatureShowcase {
         Area(
             "online", "Online", Vector3f(ONLINE_X, 0f, ONLINE_Z), Vector3f(6f, 0f, 2f),
             Vector4f(0.28f, 0.34f, 0.48f, 1f),
+        ),
+        // In the same strip, west of Co-op, under the Nature pool's west half.
+        Area(
+            "achievements", "Achievements", Vector3f(ACHIEVEMENTS_X, 0f, ACHIEVEMENTS_Z), Vector3f(3f, 0f, 2f),
+            Vector4f(0.45f, 0.38f, 0.2f, 1f),
+        ),
+        // In the same strip, between Online and Ratios.
+        Area(
+            "stats", "Stats", Vector3f(STATS_X, 0f, STATS_Z), Vector3f(3f, 0f, 2f),
+            Vector4f(0.4f, 0.28f, 0.3f, 1f),
+        ),
+        // In the same strip, between Achievements and Co-op.
+        Area(
+            "quests", "Quests", Vector3f(QUESTS_X, 0f, QUESTS_Z), Vector3f(3f, 0f, 2f),
+            Vector4f(0.3f, 0.4f, 0.28f, 1f),
+        ),
+        // In the same strip, between Co-op and Online.
+        Area(
+            "currency", "Currency", Vector3f(CURRENCY_X, 0f, CURRENCY_Z), Vector3f(3f, 0f, 2f),
+            Vector4f(0.42f, 0.36f, 0.2f, 1f),
+        ),
+        // The free strip between the back and middle rows.
+        Area(
+            "weapons", "Weapons", Vector3f(0f, 0f, WEAPONS_Z), Vector3f(WEAPONS_HALF_LENGTH, 0f, 1.5f),
+            Vector4f(0.4f, 0.28f, 0.28f, 1f),
         ),
     )
 
@@ -697,6 +752,8 @@ object FeatureShowcase {
     const val FIRST_PERSON_TARGET = "[Animation] Character"
 
     const val CAMERA_CYCLE = "[Camera] Cycle"
+    const val CUTSCENE = "[Cutscene] Fly-by"
+    const val CUTSCENE_CAMERA = "[Cutscene] Camera"
     val CAMERA_CYCLE_CAMERAS = listOf("Camera", FIRST_PERSON_CAMERA, SURFACES_CAMERA, RATIOS_CAMERA)
 
     /** Parameters start at 0, so it jogs half-and-half until one is set. */
@@ -1011,6 +1068,165 @@ object FeatureShowcase {
      * lane 2 is a pacer. The legend's Online button opens [ONLINE_CANVAS] (Host, Join, Leave, Start race, the board).
      */
     const val ONLINE_SCRIPT = "ShowcaseOnline.kts"
+
+    /**
+     * Achievements: [ACHIEVEMENTS_SCRIPT] on [ACHIEVEMENTS_STATION] reports [ACHIEVEMENTS_STAR_ACTION] to the counter
+     * [ACHIEVEMENTS_STARS] (goal [ACHIEVEMENTS_STAR_GOAL], one of [ACHIEVEMENTS_STARS_NAMES] taken per press) and
+     * [ACHIEVEMENTS_TROPHY_ACTION] to the one-shot [ACHIEVEMENTS_TROPHY]. The legend's Achievements button opens
+     * [ACHIEVEMENTS_CANVAS], the list. The definitions are the project's `Assets/Data/game.achievements`
+     * ([achievementSet]).
+     */
+    const val ACHIEVEMENTS_SCRIPT = "ShowcaseAchievements.kts"
+    const val ACHIEVEMENTS_STATION = "[Achievements] Station"
+    val ACHIEVEMENTS_STARS_NAMES = (1..3).map { "[Achievements] Star $it" }
+    const val ACHIEVEMENTS_TROPHY_CASE = "[Achievements] Trophy case"
+    const val ACHIEVEMENTS_SIGN = "[Achievements] Sign: press G for a star, H for the trophy case"
+    const val ACHIEVEMENTS_STAR_ACTION = "showcase.achievements.star"
+    const val ACHIEVEMENTS_TROPHY_ACTION = "showcase.achievements.trophy"
+    const val ACHIEVEMENTS_STARS = "showcase.stars"
+    const val ACHIEVEMENTS_STAR_GOAL = 3
+    const val ACHIEVEMENTS_TROPHY = "showcase.trophy"
+    const val ACHIEVEMENTS_CANVAS = "[Achievements] Panel canvas"
+    const val ACHIEVEMENTS_CLOSE = "AchievementsClose"
+    val ACHIEVEMENTS_ROWS = listOf("AchievementsRow1", "AchievementsRow2")
+    const val ACHIEVEMENTS_LAST = "AchievementsLast"
+
+    fun achievementSet() = AchievementSet(
+        listOf(
+            AchievementDefinition(
+                id = ACHIEVEMENTS_STARS, titleKey = "showcase.achievements.stars.title",
+                descriptionKey = "showcase.achievements.stars.description", goal = ACHIEVEMENTS_STAR_GOAL, points = 10,
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENTS_TROPHY, titleKey = "showcase.achievements.trophy.title",
+                descriptionKey = "showcase.achievements.trophy.description", points = 5,
+            ),
+        ),
+    )
+
+    /**
+     * Stats: [STATS_SCRIPT] on [STATS_STATION], which holds the [STATS_LINES] ([StatsComponent]), applies a timed
+     * +50% [STATS_SPEED] ([STATS_SPEED_ACTION], [STATS_SPEED_SECONDS] s), a stacking +1 [STATS_STRENGTH]
+     * ([STATS_STRENGTH_ACTION], up to [STATS_STRENGTH_STACKS]) or removes both ([STATS_CLEAR_ACTION]). The derived
+     * [STATS_DAMAGE] is twice the strength. The pads sink while their buff is active; the legend's Stats button opens
+     * [STATS_CANVAS], the live readout.
+     */
+    const val STATS_SCRIPT = "ShowcaseStats.kts"
+    const val STATS_STATION = "[Stats] Station"
+    const val STATS_SPEED_PAD = "[Stats] Speed pad"
+    const val STATS_STRENGTH_PAD = "[Stats] Strength pad"
+    const val STATS_CLEAR_PAD = "[Stats] Clear pad"
+    const val STATS_SIGN = "[Stats] Sign: Z speed, X strength, V clear"
+    const val STATS_SPEED_ACTION = "showcase.stats.speed"
+    const val STATS_STRENGTH_ACTION = "showcase.stats.strength"
+    const val STATS_CLEAR_ACTION = "showcase.stats.clear"
+    const val STATS_SPEED = "speed"
+    const val STATS_STRENGTH = "strength"
+    const val STATS_DAMAGE = "damage"
+    const val STATS_SPEED_SECONDS = 5f
+    const val STATS_STRENGTH_STACKS = 3
+    val STATS_LINES = listOf("$STATS_SPEED=4:0:12", "$STATS_STRENGTH=1:0:10", "$STATS_DAMAGE=$STATS_STRENGTH*2")
+    const val STATS_CANVAS = "[Stats] Panel canvas"
+    const val STATS_CLOSE = "StatsClose"
+    val STATS_ROWS = listOf("StatsSpeedRow", "StatsStrengthRow", "StatsDamageRow")
+    const val STATS_PAD_UP = 0.15f
+
+    /**
+     * Quests: the project's `Assets/Data/game.quests` ([questSet]) declares [QUESTS_ORBS] (ordered: collect
+     * [QUESTS_ORB_GOAL] orbs, then deliver them) and [QUESTS_FINALE], which requires it and starts by itself.
+     * [QUESTS_SCRIPT] on [QUESTS_STATION]: [QUESTS_START_ACTION] starts the orb hunt, [QUESTS_REPORT_ACTION] collects
+     * the next orb, [QUESTS_FINISH_ACTION] delivers the orbs, then celebrates the finale. The legend's Quests button
+     * opens [QUESTS_CANVAS] (the engine's journal widget) and [QUESTS_TRACKER_CANVAS] (the HUD tracker).
+     */
+    const val QUESTS_SCRIPT = "ShowcaseQuests.kts"
+    const val QUESTS_STATION = "[Quests] Station"
+    val QUESTS_ORB_NAMES = (1..3).map { "[Quests] Orb $it" }
+    const val QUESTS_DELIVERY_PAD = "[Quests] Delivery pad"
+    const val QUESTS_FINALE_PAD = "[Quests] Finale pad"
+    const val QUESTS_SIGN = "[Quests] Sign: B start, Y orb, T deliver / celebrate"
+    const val QUESTS_START_ACTION = "showcase.quests.start"
+    const val QUESTS_REPORT_ACTION = "showcase.quests.report"
+    const val QUESTS_FINISH_ACTION = "showcase.quests.finish"
+    const val QUESTS_ORBS = "showcase.orbs"
+    const val QUESTS_COLLECT = "collect"
+    const val QUESTS_DELIVER = "deliver"
+    const val QUESTS_ORB_GOAL = 3
+    const val QUESTS_FINALE = "showcase.finale"
+    const val QUESTS_CELEBRATE = "celebrate"
+    const val QUESTS_CANVAS = "[Quests] Panel canvas"
+    const val QUESTS_TRACKER_CANVAS = "[Quests] Tracker canvas"
+    const val QUESTS_CLOSE = "QuestsClose"
+    const val QUESTS_LAST = "QuestsLast"
+    val QUESTS_STRING_SUFFIXES = listOf(
+        "title", "close", "last", "none", "orbs.title", "orbs.description", "orbs.collect", "orbs.deliver",
+        "finale.title", "finale.description", "finale.celebrate",
+    )
+
+    const val CURRENCIES_FILE = "game.${CurrencySet.EXTENSION}"
+    const val SHOPS_FILE = "game.${ShopSet.EXTENSION}"
+
+    fun questSet() = QuestSet(
+        listOf(
+            QuestDefinition(
+                id = QUESTS_ORBS, titleKey = "showcase.quests.orbs.title",
+                descriptionKey = "showcase.quests.orbs.description",
+                objectives = listOf(
+                    ObjectiveDefinition(
+                        QUESTS_COLLECT, "showcase.quests.orbs.collect", goal = QUESTS_ORB_GOAL,
+                    ),
+                    ObjectiveDefinition(QUESTS_DELIVER, "showcase.quests.orbs.deliver"),
+                ),
+            ),
+            QuestDefinition(
+                id = QUESTS_FINALE, titleKey = "showcase.quests.finale.title",
+                descriptionKey = "showcase.quests.finale.description",
+                objectives = listOf(ObjectiveDefinition(QUESTS_CELEBRATE, "showcase.quests.finale.celebrate")),
+                requires = listOf(QUESTS_ORBS), autoStart = true,
+            ),
+        ),
+    )
+
+    /**
+     * Currency: the project's `Assets/Data/game.currencies` ([currencySet]) declares [CURRENCY_COINS] and
+     * `game.shops` ([shopSet]) a [CURRENCY_SHOP] selling a hat. [CURRENCY_SCRIPT] on [CURRENCY_STATION], which holds the
+     * buyer's inventory: [CURRENCY_COIN_ACTION] picks up the next coin ([CURRENCY_COIN_VALUE] coins each),
+     * [CURRENCY_BUY_ACTION] buys the hat from the merchant ([CURRENCY_HAT_PRICE] coins, [CURRENCY_HAT_STOCK] in stock).
+     * The legend's Currency button opens [CURRENCY_CANVAS] (the engine's shop widget) and [CURRENCY_HUD_CANVAS]
+     * (the HUD balance).
+     */
+    const val CURRENCY_SCRIPT = "ShowcaseCurrency.kts"
+    const val CURRENCY_STATION = "[Currency] Station"
+    val CURRENCY_COIN_NAMES = (1..3).map { "[Currency] Coin $it" }
+    const val CURRENCY_MERCHANT = "[Currency] Merchant"
+    const val CURRENCY_SIGN = "[Currency] Sign: 7 coin, 8 buy a hat"
+    const val CURRENCY_COIN_ACTION = "showcase.currency.coin"
+    const val CURRENCY_BUY_ACTION = "showcase.currency.buy"
+    const val CURRENCY_COINS = "showcase.coins"
+    const val CURRENCY_SHOP = "showcase.shop"
+    const val CURRENCY_COIN_VALUE = 2L
+    const val CURRENCY_HAT_PRICE = 5L
+    const val CURRENCY_HAT_STOCK = 2
+    const val CURRENCY_CANVAS = "[Currency] Panel canvas"
+    const val CURRENCY_HUD_CANVAS = "[Currency] HUD canvas"
+    const val CURRENCY_CLOSE = "CurrencyClose"
+    const val CURRENCY_LAST = "CurrencyLast"
+    val CURRENCY_STRING_SUFFIXES = listOf("title", "close", "coins", "none", "bought", "broke")
+
+    fun currencySet() = CurrencySet(
+        listOf(CurrencyDefinition(id = CURRENCY_COINS, nameKey = "showcase.currency.coins")),
+    )
+
+    fun shopSet() = ShopSet(
+        listOf(
+            ShopDefinition(
+                id = CURRENCY_SHOP, nameKey = "showcase.currency.title",
+                entries = listOf(
+                    ShopEntry(SkateItems.HAT, mapOf(CURRENCY_COINS to CURRENCY_HAT_PRICE), stock = CURRENCY_HAT_STOCK),
+                ),
+            ),
+        ),
+    )
+
     const val ONLINE_RACER_SCRIPT = "OnlineRacer.lua"
     const val ONLINE_STATION = "[Online] Station"
     val ONLINE_RACERS = listOf("[Online] Racer 1 (host)", "[Online] Racer 2 (player 2 or pacer)")
@@ -1085,6 +1301,16 @@ object FeatureShowcase {
     private const val KEY_L = 76
     private const val KEY_O = 79
     private const val KEY_U = 85
+    private const val KEY_G = 71
+    private const val KEY_H = 72
+    private const val KEY_Z = 90
+    private const val KEY_X = 88
+    private const val KEY_V = 86
+    private const val KEY_B = 66
+    private const val KEY_Y = 89
+    private const val KEY_T = 84
+    private const val KEY_7 = 55
+    private const val KEY_8 = 56
 
     fun inputActions(): ProjectActionSet = ProjectActionSet(
         actions = listOf(
@@ -1122,6 +1348,52 @@ object FeatureShowcase {
                 id = ONLINE_RUN_ACTION, name = "Online: run", category = "Showcase",
                 defaults = listOf(ActionBinding.Key(KEY_U)),
             ),
+            ProjectAction(
+                id = ACHIEVEMENTS_STAR_ACTION, name = "Achievements: take a star", category = "Showcase",
+                defaults = listOf(ActionBinding.Key(KEY_G)),
+            ),
+            ProjectAction(
+                id = ACHIEVEMENTS_TROPHY_ACTION, name = "Achievements: open the trophy case", category = "Showcase",
+                defaults = listOf(ActionBinding.Key(KEY_H)),
+            ),
+            ProjectAction(
+                id = STATS_SPEED_ACTION, name = "Stats: speed boost", category = "Showcase",
+                defaults = listOf(ActionBinding.Key(KEY_Z)),
+            ),
+            ProjectAction(
+                id = STATS_STRENGTH_ACTION, name = "Stats: strength stack", category = "Showcase",
+                defaults = listOf(ActionBinding.Key(KEY_X)),
+            ),
+            ProjectAction(
+                id = STATS_CLEAR_ACTION, name = "Stats: clear the buffs", category = "Showcase",
+                defaults = listOf(ActionBinding.Key(KEY_V)),
+            ),
+        ) + questActions() + currencyActions(),
+    )
+
+    private fun currencyActions() = listOf(
+        ProjectAction(
+            id = CURRENCY_COIN_ACTION, name = "Currency: pick up a coin", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_7)),
+        ),
+        ProjectAction(
+            id = CURRENCY_BUY_ACTION, name = "Currency: buy a hat", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_8)),
+        ),
+    )
+
+    private fun questActions() = listOf(
+        ProjectAction(
+            id = QUESTS_START_ACTION, name = "Quests: start the orb hunt", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_B)),
+        ),
+        ProjectAction(
+            id = QUESTS_REPORT_ACTION, name = "Quests: collect an orb", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_Y)),
+        ),
+        ProjectAction(
+            id = QUESTS_FINISH_ACTION, name = "Quests: deliver or celebrate", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_T)),
         ),
     )
 
@@ -1129,12 +1401,18 @@ object FeatureShowcase {
         val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
         listOf(
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
-            RATIOS_SCRIPT, ONLINE_SCRIPT,
+            RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
+            QUESTS_SCRIPT, CURRENCY_SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
             source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
         }
+        val data = File(assetsDir, "Data").also { it.mkdirs() }
+        File(data, AchievementSet.FILE_NAME).writeText(achievementSet().encode())
+        File(data, QuestSet.FILE_NAME).writeText(questSet().encode())
+        File(data, CURRENCIES_FILE).writeText(currencySet().encode())
+        File(data, SHOPS_FILE).writeText(shopSet().encode())
     }
 
     /**
@@ -1210,16 +1488,34 @@ object FeatureShowcase {
     val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.coop", "showcase.font", "showcase.city.attribution") +
         listOf("toggle", "panel", "hint1", "hint2", "hint3", "tl", "tr", "bl", "br").map { "showcase.ratios.$it" } +
         ONLINE_STRING_SUFFIXES.map { "showcase.online.$it" } +
+        listOf(
+            "title", "close", "stars.title", "stars.description", "trophy.title", "trophy.description",
+            "row.locked", "row.unlocked", "none", "last",
+        ).map { "showcase.achievements.$it" } +
+        listOf("title", "close", "speed", "strength", "damage").map { "showcase.stats.$it" } +
+        QUESTS_STRING_SUFFIXES.map { "showcase.quests.$it" } +
+        CURRENCY_STRING_SUFFIXES.map { "showcase.currency.$it" } +
         AREAS.map { "showcase.area.${it.key}" } +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
 
-    /** 25 rows (overview + 24 areas) stay above the minimap at 1080p: 210 + 25 x 24 = 810 <= 1080 - 20 - 240. */
-    const val LEGEND_ROW = 24f
+    const val WEAPONS_PLAYER = "[Weapons] Player"
+    const val WEAPONS_CAMERA = "[Weapons] Camera"
+    const val WEAPONS_BACKSTOP = "[Weapons] Backstop"
+    val WEAPONS_PICKUP_NAMES = listOf(
+        "[Weapons] Rifle", "[Weapons] Shotgun", "[Weapons] Launcher",
+        "[Weapons] Pistol ammo", "[Weapons] Rifle ammo", "[Weapons] Shells", "[Weapons] Grenades",
+    )
+    val WEAPONS_CRATE_NAMES = listOf("[Weapons] Crate 1", "[Weapons] Crate 2", "[Weapons] Crate 3")
+    val WEAPONS_DUMMY_NAMES = listOf("[Weapons] Dummy 1", "[Weapons] Dummy 2", "[Weapons] Dummy 3", "[Weapons] Dummy 4")
+    const val WEAPONS_DUMMY_HEALTH = 500f
+
+    /** 30 rows (overview + 29 areas) stay above the minimap at 1080p: 210 + 30 x 20 = 810 <= 1080 - 20 - 240. */
+    const val LEGEND_ROW = 20f
     /** Fits a [LEGEND_ROW] - 6 high button. */
-    const val LEGEND_FONT = 18f
+    const val LEGEND_FONT = 14f
     private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
     private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, 0f)
 
@@ -1230,12 +1526,22 @@ object FeatureShowcase {
 
     /** Far enough back that the pad plus a margin fits the default 45 degree vertical field of view at 16:9. */
     fun focusTarget(area: Area): CameraFocusTarget {
+        if (area.key == "city") return cityFocusTarget(area)
         val lookAt = Vector3f(area.center).add(0f, 1f, 0f)
         val distance = maxOf(area.size.x * 1.7f, area.size.z * 2.6f) + 3f
         val pitch = Math.toRadians(FOCUS_PITCH.toDouble())
         val eye = Vector3f(0f, sin(pitch).toFloat(), cos(pitch).toFloat()).mul(distance).add(lookAt)
         return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
     }
+
+    private fun cityFocusTarget(area: Area): CameraFocusTarget {
+        val lookAt = Vector3f(CITY_CENTER).add(0f, 5f, 0f)
+        val pitch = Math.toRadians(FOCUS_PITCH.toDouble())
+        val eye = Vector3f(0f, sin(pitch).toFloat(), cos(pitch).toFloat()).mul(CITY_FOCUS_DISTANCE).add(lookAt)
+        return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
+    }
+
+    const val CITY_FOCUS_DISTANCE = 340f
 
     fun focusButtonName(key: String) = "Focus_$key"
 
@@ -1244,20 +1550,6 @@ object FeatureShowcase {
 
     /** [area]'s floor pad, the first child of its [areaName] group. */
     fun padName(area: Area) = "[${area.label}] Pad"
-
-    /**
-     * The engine drives these at the scene root only, so their objects stay out of the area groups: the systems that
-     * query them `topLevelOnly` (animated characters, input, character motion, ragdolls, vehicles, skaters, mount
-     * riders, IK, trails) and AudioSystem, which walks the root for emitters, reverb zones, water ambience and the
-     * listener. Mount targets stay too (MountSystem looks for them at the root). SMP-31 reported the gap to the lead.
-     */
-    val ROOT_ONLY_COMPONENTS: List<KClass<out Component>> = listOf(
-        Animator::class, InputStateComponent::class, MotionIntent::class, RagdollComponent::class,
-        VehicleComponent::class, PlayerController::class, FootIkComponent::class, IkSetup::class,
-        SkateStateComponent::class, MountRiderComponent::class, CharacterAnimationComponent::class,
-        TrailWriterComponent::class, AudioComponent::class, ReverbZone::class, WaterComponent::class,
-        AudioListener::class,
-    )
 
     /** Prefixes of objects that belong to an area without its label: they stand on that area's pad. */
     private val AREA_OF_PREFIX =
@@ -1311,6 +1603,11 @@ object FeatureShowcase {
             nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); swimArea(); aiArea(); coopArea(); ui()
             ratiosArea(); ratiosUi()
             onlineArea(); onlineUi()
+            achievementsArea(); achievementsUi()
+            statsArea(); statsUi()
+            questsArea(); questsUi()
+            currencyArea(); currencyUi()
+            weaponsArea()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1340,26 +1637,16 @@ object FeatureShowcase {
         /**
          * Moves each top-level `[Label] ...` object under its `[Label] Area` group (SMP-31), so Collapse All folds the
          * hierarchy to one row per area. The groups sit at the origin with no rotation or scale, so a moved object's
-         * position stays its world position. [stayAtRoot] objects keep their place.
+         * position stays its world position.
          */
         private fun groupByArea() {
             val groups = AREAS.associate { it.label to scene.children.single { go -> go.name == areaName(it) } }
-            val mountTargets = mutableSetOf<String>()
-            fun collectMounts(go: GameObject) {
-                go.getComponent<MountRiderComponent>()?.mountTargetName
-                    ?.takeIf { it.isNotBlank() }?.let(mountTargets::add)
-                go.children.forEach(::collectMounts)
-            }
-            scene.children.forEach(::collectMounts)
             scene.children.toList().forEach { go ->
-                if (go in groups.values || stayAtRoot(go, mountTargets)) return@forEach
+                if (go in groups.values) return@forEach
                 val label = areaLabelOf(go.name) ?: return@forEach
                 groups[label]?.addChild(go)
             }
         }
-
-        private fun stayAtRoot(go: GameObject, mountTargets: Set<String>) =
-            go.name in mountTargets || go.components.any { c -> ROOT_ONLY_COMPONENTS.any { it.isInstance(c) } }
 
         private fun add(go: GameObject): GameObject = go.also { scene.addChild(it) }
 
@@ -1387,6 +1674,55 @@ object FeatureShowcase {
                     WALKER_AREA to AttackComponent(AttackKind.AREA, Combat.AREA, cooldown = 1f, damage = 25f, radius = 2.5f, height = 0.5f),
                 ).forEach { (name, attack) -> addChild(GameObject(name).addComponent(Transform()).addComponent(attack)) }
             }
+        }
+
+        private fun weaponsArea() {
+            add(GameObject(WEAPONS_PLAYER).apply {
+                val start = at("weapons", -WEAPONS_HALF_LENGTH + 1.5f, 0.05f, 0f)
+                addComponent(Transform(start, Vector3f(1f), Vector3f(0f, 90f, 0f)))
+                addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
+                addComponent(InputStateComponent(source = InputSource.NONE))
+                addComponent(PlayerController())
+                addComponent(GroundStateComponent())
+                addComponent(LocomotionComponent())
+                addComponent(HealthComponent(max = WALKER_HEALTH))
+                WeaponSamples.arm(this, listOf(WeaponSamples.PISTOL), mapOf(WeaponSamples.AMMO_PISTOL to 36))
+                addComponent(TakeControlComponent(cameraName = WEAPONS_CAMERA))
+            })
+            add(GameObject(WEAPONS_CAMERA)
+                .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
+                .addComponent(Transform(at("weapons", -WEAPONS_HALF_LENGTH + 1.5f, 1.65f, 0f)))
+                .addComponent(FirstPersonCameraComponent(targetName = WEAPONS_PLAYER, eyeHeight = 1.6f, forwardOffset = 0.1f, pitch = 0f)))
+            val x = -WEAPONS_HALF_LENGTH + 4f
+            val offers = listOf(
+                Triple(WeaponSamples.RIFLE, WeaponSamples.AMMO_RIFLE, 60),
+                Triple(WeaponSamples.SHOTGUN, WeaponSamples.AMMO_SHELLS, 12),
+                Triple(WeaponSamples.LAUNCHER, WeaponSamples.AMMO_GRENADES, 4),
+            )
+            offers.forEachIndexed { i, (weapon, ammo, count) ->
+                val offer = WeaponSamples.Offer(weapon, ammo, count)
+                add(WeaponSamples.pickup(WEAPONS_PICKUP_NAMES[i], at("weapons", x + i * 0.8f, 0.1f, 1f), offer))
+            }
+            listOf(
+                WeaponSamples.AMMO_PISTOL to 24, WeaponSamples.AMMO_RIFLE to 60, WeaponSamples.AMMO_SHELLS to 12,
+                WeaponSamples.AMMO_GRENADES to 4,
+            ).forEachIndexed { i, (ammo, count) ->
+                val spot = at("weapons", x + i * 0.8f, 0.1f, -1f)
+                val offer = WeaponSamples.Offer(ammoItem = ammo, ammoCount = count)
+                add(WeaponSamples.pickup(WEAPONS_PICKUP_NAMES[offers.size + i], spot, offer))
+            }
+            listOf(-2f to 0.6f, 3f to -0.6f, 8f to 0.6f).forEachIndexed { i, (dx, dz) ->
+                add(targetCrate(WEAPONS_CRATE_NAMES[i], at("weapons", dx, 0.5f, dz), 60f, Vector3f(0.5f)))
+            }
+            listOf(-6f to -0.8f, 0f to 0.8f, 6f to -0.8f, 11f to 0.8f).forEachIndexed { i, (dx, dz) ->
+                add(mesh(WEAPONS_DUMMY_NAMES[i], EngineDefaults.Models.CYLINDER, at("weapons", dx, 0.9f, dz), Vector3f(0.35f, 0.9f, 0.35f),
+                    Material(baseColor = Vector4f(0.85f, 0.3f, 0.25f, 1f)))
+                    .addComponent(RigidBody3D(0f, BodyType.Static))
+                    .addComponent(BoxCollider3D(Vector3f(1f)))
+                    .addComponent(HealthComponent(max = WEAPONS_DUMMY_HEALTH)))
+            }
+            val wall = at("weapons", WEAPONS_HALF_LENGTH + 0.3f, 1.5f, 0f)
+            add(staticBox(WEAPONS_BACKSTOP, wall, Vector3f(0.3f, 1.5f, 1.5f), Vector4f(0.3f, 0.3f, 0.32f, 1f)))
         }
 
         private fun targetCrate(name: String, pos: Vector3f, health: Float, half: Vector3f = Vector3f(0.3f)) =
@@ -1709,6 +2045,29 @@ object FeatureShowcase {
             ikExample()
             walker()
             stairs()
+            cutscene()
+        }
+
+        /** A skippable camera fly-by of the walking character: press V in Play, Enter skips. */
+        private fun cutscene() {
+            val o = at("animation", 0f, 0f, 0f)
+            add(GameObject(CUTSCENE_CAMERA)
+                .addComponent(CameraComponent(fov = 50f))
+                .addComponent(Transform(Vector3f(o).add(-4f, 1.8f, 5f), rotation = Vector3f(-8f, -30f, 0f))))
+            val camera = CutsceneTrack("Camera", listOf(
+                CutsceneKey.Camera(0f, o.x - 4f, o.y + 1.8f, o.z + 5f, -8f, -30f, 0f, 50f),
+                CutsceneKey.Camera(3f, o.x, o.y + 1.2f, o.z + 4f, -5f, 0f, 0f, 40f),
+                CutsceneKey.Camera(6f, o.x + 4f, o.y + 1.8f, o.z + 5f, -8f, 30f, 0f, 50f),
+            ))
+            val walk = CutsceneKey.Animation(0.5f, "[Animation] Character", EngineDefaults.Animations.WALKING)
+            val end = CutsceneKey.Event(6f, "showcase.cutscene.end")
+            val tracks = listOf(camera, CutsceneTrack("Animation", listOf(walk)), CutsceneTrack("Events", listOf(end)))
+            val timeline = Cutscene("Fly-by", 6f, tracks)
+            add(GameObject(CUTSCENE)
+                .addComponent(Transform(Vector3f(o)))
+                .addComponent(CutsceneComponent(
+                    timeline, cameraName = CUTSCENE_CAMERA, playActionId = CutsceneActions.PLAY,
+                )))
         }
 
         /**
@@ -2125,6 +2484,189 @@ object FeatureShowcase {
                 Vector3f(0.5f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
         }
 
+        /** Three stars to take and a trophy case to open; [achievementsUi] adds the list. */
+        private fun achievementsArea() {
+            val station = add(node(ACHIEVEMENTS_STATION, at("achievements", 0f, 0f, 0f)))
+            if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + ACHIEVEMENTS_SCRIPT))
+            ACHIEVEMENTS_STARS_NAMES.forEachIndexed { i, name ->
+                add(mesh(name, EngineDefaults.Models.CUBE, at("achievements", -1.5f + i * 0.9f, 0.7f, 0.5f),
+                    Vector3f(0.25f), Material(baseColor = Vector4f(1f, 0.85f, 0.2f, 1f))))
+            }
+            add(mesh(ACHIEVEMENTS_TROPHY_CASE, EngineDefaults.Models.CUBE, at("achievements", 1.6f, 0.5f, 0.5f),
+                Vector3f(0.5f), Material(baseColor = Vector4f(0.4f, 0.4f, 0.45f, 1f))))
+            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
+            add(mesh("[Achievements] Sign post", EngineDefaults.Models.CUBE, at("achievements", 0f, 0.6f, -1.6f),
+                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
+            add(mesh(ACHIEVEMENTS_SIGN, EngineDefaults.Models.CUBE, at("achievements", 0f, 1.35f, -1.6f),
+                Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+        }
+
+        /** Three pads that buff, stack and clear the station's stats; [statsUi] adds the readout. */
+        private fun statsArea() {
+            val station = add(node(STATS_STATION, at("stats", 0f, 0f, 0f))
+                .addComponent(StatsComponent(STATS_LINES.toMutableList())))
+            if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + STATS_SCRIPT))
+            listOf(
+                Triple(STATS_SPEED_PAD, -1.6f, Vector4f(0.2f, 0.8f, 0.3f, 1f)),
+                Triple(STATS_STRENGTH_PAD, 0f, Vector4f(0.85f, 0.25f, 0.2f, 1f)),
+                Triple(STATS_CLEAR_PAD, 1.6f, Vector4f(0.5f, 0.5f, 0.55f, 1f)),
+            ).forEach { (name, x, color) ->
+                add(mesh(name, EngineDefaults.Models.CUBE, at("stats", x, STATS_PAD_UP, 0.5f),
+                    Vector3f(0.6f, 0.1f, 0.6f), Material(baseColor = color)))
+            }
+            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
+            add(mesh("[Stats] Sign post", EngineDefaults.Models.CUBE, at("stats", 0f, 0.6f, -1.6f),
+                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
+            add(mesh(STATS_SIGN, EngineDefaults.Models.CUBE, at("stats", 0f, 1.35f, -1.6f),
+                Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+        }
+
+        /** Three orbs to collect, a delivery pad and a finale pad; [questsUi] adds the journal and the tracker. */
+        private fun questsArea() {
+            val station = add(node(QUESTS_STATION, at("quests", 0f, 0f, 0f)))
+            if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + QUESTS_SCRIPT))
+            QUESTS_ORB_NAMES.forEachIndexed { i, name ->
+                add(mesh(name, EngineDefaults.Models.CUBE, at("quests", -1.5f + i * 0.9f, 0.7f, 0.5f),
+                    Vector3f(0.25f), Material(baseColor = Vector4f(0.3f, 0.75f, 1f, 1f))))
+            }
+            add(mesh(QUESTS_DELIVERY_PAD, EngineDefaults.Models.CUBE, at("quests", 0.9f, 0.05f, 0.5f),
+                Vector3f(0.5f, 0.05f, 0.5f), Material(baseColor = Vector4f(0.5f, 0.5f, 0.55f, 1f))))
+            add(mesh(QUESTS_FINALE_PAD, EngineDefaults.Models.CUBE, at("quests", 1.9f, 0.05f, 0.5f),
+                Vector3f(0.5f, 0.05f, 0.5f), Material(baseColor = Vector4f(0.5f, 0.5f, 0.55f, 1f))))
+            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
+            add(mesh("[Quests] Sign post", EngineDefaults.Models.CUBE, at("quests", 0f, 0.6f, -1.6f),
+                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
+            add(mesh(QUESTS_SIGN, EngineDefaults.Models.CUBE, at("quests", 0f, 1.35f, -1.6f),
+                Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+        }
+
+        /**
+         * Hidden until the legend's Quests button: the engine's journal widget (refreshed by the quest UI system)
+         * and the last quest completed, plus the HUD tracker in its own canvas.
+         */
+        private fun questsUi() {
+            val journal = QuestJournal(QuestService())
+            val canvas = GameObject(QUESTS_CANVAS)
+                .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
+                    screenMatch = UiScreenMatch.EXPAND
+                })
+            val list = QuestJournalWidget.create(journal).apply {
+                getComponent<UIElementComponent>()!!.placed(0f, 0f, 20f, 70f, 660f, 250f)
+            }
+            canvas.addChild(uiNode("QuestsPanel", 0.5f, 0f, 0f, 140f, 700f, 380f)
+                .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
+                    addChild(uiNode("QuestsTitle", 0f, 0f, 20f, 12f, 400f, 42f)
+                        .addComponent(UITextComponent("showcase.quests.title", fontSize = 34f)))
+                    addChild(uiNode(QUESTS_CLOSE, 0f, 0f, 560f, 12f, 120f, 56f)
+                        .addComponent(UIButtonComponent("showcase.quests.close", fontSize = 24f)))
+                    addChild(list)
+                    addChild(uiNode(QUESTS_LAST, 0f, 0f, 20f, 330f, 660f, 34f)
+                        .addComponent(UITextComponent("showcase.quests.none", color = Vector4f(1f, 0.85f, 0.35f, 1f),
+                            fontSize = 26f)))
+                })
+            add(canvas)
+            add(QuestTrackerWidget.create(journal).apply {
+                name = QUESTS_TRACKER_CANVAS
+                getComponent<UICanvasComponent>()!!.visible = false
+            })
+        }
+
+        /** Three coins to pick up and a merchant; the station's inventory receives what is bought. */
+        private fun currencyArea() {
+            val station = add(node(CURRENCY_STATION, at("currency", 0f, 0f, 0f)))
+                .addComponent(InventoryComponent(capacity = CURRENCY_HAT_STOCK + 2))
+            if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + CURRENCY_SCRIPT))
+            CURRENCY_COIN_NAMES.forEachIndexed { i, name ->
+                add(mesh(name, EngineDefaults.Models.CYLINDER, at("currency", -1.5f + i * 0.9f, 0.5f, 0.5f),
+                    Vector3f(0.22f, 0.04f, 0.22f),
+                    Material(baseColor = Vector4f(1f, 0.82f, 0.2f, 1f), metallicFactor = 0.8f)))
+            }
+            add(mesh(CURRENCY_MERCHANT, EngineDefaults.Models.CUBE, at("currency", 1.7f, 0.4f, 0.5f),
+                Vector3f(0.45f, 0.4f, 0.3f), Material(baseColor = Vector4f(0.5f, 0.5f, 0.55f, 1f))))
+            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
+            add(mesh("[Currency] Sign post", EngineDefaults.Models.CUBE, at("currency", 0f, 0.6f, -1.6f),
+                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
+            add(mesh(CURRENCY_SIGN, EngineDefaults.Models.CUBE, at("currency", 0f, 1.35f, -1.6f),
+                Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+        }
+
+        /**
+         * Hidden until the legend's Currency button: the engine's shop widget (refreshed by the currency UI system;
+         * a click on a row buys for the controlled character) and the HUD balance in its own canvas.
+         */
+        private fun currencyUi() {
+            val canvas = GameObject(CURRENCY_CANVAS)
+                .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
+                    screenMatch = UiScreenMatch.EXPAND
+                })
+            val shop = ShopWidget.create(CURRENCY_SHOP).apply {
+                getComponent<UIElementComponent>()!!.placed(0f, 0f, 20f, 70f, 660f, 80f)
+            }
+            canvas.addChild(uiNode("CurrencyPanel", 0.5f, 0f, 0f, 140f, 700f, 240f)
+                .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
+                    addChild(uiNode("CurrencyTitle", 0f, 0f, 20f, 12f, 400f, 42f)
+                        .addComponent(UITextComponent("showcase.currency.title", fontSize = 34f)))
+                    addChild(uiNode(CURRENCY_CLOSE, 0f, 0f, 560f, 12f, 120f, 56f)
+                        .addComponent(UIButtonComponent("showcase.currency.close", fontSize = 24f)))
+                    addChild(shop)
+                    addChild(uiNode(CURRENCY_LAST, 0f, 0f, 20f, 170f, 660f, 50f)
+                        .addComponent(UITextComponent("showcase.currency.none", color = Vector4f(1f, 0.85f, 0.35f, 1f),
+                            fontSize = 24f)))
+                })
+            add(canvas)
+            add(CurrencyWidget.create(CurrencyService()).apply {
+                name = CURRENCY_HUD_CANVAS
+                getComponent<UICanvasComponent>()!!.visible = false
+            })
+        }
+
+        /** Hidden until the legend's Stats button: the final value of each stat, updated as modifiers come and go. */
+        private fun statsUi() {
+            val canvas = GameObject(STATS_CANVAS)
+                .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
+                    screenMatch = UiScreenMatch.EXPAND
+                })
+            val textColor = Vector4f(0.85f, 0.9f, 1f, 1f)
+            canvas.addChild(uiNode("StatsPanel", 0.5f, 0f, 0f, 140f, 700f, 230f)
+                .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
+                    addChild(uiNode("StatsTitle", 0f, 0f, 20f, 12f, 400f, 42f)
+                        .addComponent(UITextComponent("showcase.stats.title", fontSize = 34f)))
+                    addChild(uiNode(STATS_CLOSE, 0f, 0f, 560f, 12f, 120f, 56f)
+                        .addComponent(UIButtonComponent("showcase.stats.close", fontSize = 24f)))
+                    STATS_ROWS.forEachIndexed { i, row ->
+                        addChild(uiNode(row, 0f, 0f, 20f, 84f + i * 44f, 660f, 34f)
+                            .addComponent(UITextComponent("showcase.stats.${listOf(STATS_SPEED, STATS_STRENGTH, STATS_DAMAGE)[i]}",
+                                listOf("", ""), textColor, 26f)))
+                    }
+                })
+            add(canvas)
+        }
+
+        /** Hidden until the legend's Achievements button: one row per achievement and the last one unlocked. */
+        private fun achievementsUi() {
+            val canvas = GameObject(ACHIEVEMENTS_CANVAS)
+                .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
+                    screenMatch = UiScreenMatch.EXPAND
+                })
+            val textColor = Vector4f(0.85f, 0.9f, 1f, 1f)
+            canvas.addChild(uiNode("AchievementsPanel", 0.5f, 0f, 0f, 140f, 700f, 250f)
+                .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
+                    addChild(uiNode("AchievementsTitle", 0f, 0f, 20f, 12f, 400f, 42f)
+                        .addComponent(UITextComponent("showcase.achievements.title", fontSize = 34f)))
+                    addChild(uiNode(ACHIEVEMENTS_CLOSE, 0f, 0f, 560f, 12f, 120f, 56f)
+                        .addComponent(UIButtonComponent("showcase.achievements.close", fontSize = 24f)))
+                    ACHIEVEMENTS_ROWS.forEachIndexed { i, row ->
+                        addChild(uiNode(row, 0f, 0f, 20f, 84f + i * 44f, 660f, 34f)
+                            .addComponent(UITextComponent("showcase.achievements.row.locked", listOf("", "0", "1"),
+                                textColor, 26f)))
+                    }
+                    addChild(uiNode(ACHIEVEMENTS_LAST, 0f, 0f, 20f, 190f, 660f, 34f)
+                        .addComponent(UITextComponent("showcase.achievements.none", color = Vector4f(1f, 0.85f, 0.35f, 1f),
+                            fontSize = 26f)))
+                })
+            add(canvas)
+        }
+
         /**
          * Hidden until the legend's Online button: status, address field, Host / Join / Leave, Start race, the race
          * phase and the best times. An Expand canvas, so the panel stays whole on every screen ratio.
@@ -2263,6 +2805,11 @@ object FeatureShowcase {
         }
 
         private fun destructionArea() {
+            // A runtime break draws its seed from the GUID: a random one cut the props differently in every project.
+            fun add(go: GameObject): GameObject {
+                go.guid = UUID.nameUUIDFromBytes("showcase:${go.name}".toByteArray()).toString().replace("-", "")
+                return this.add(go)
+            }
             val block = assets + DESTRUCTION_BLOCK_FILE
             fun shatter(integrity: Float, threshold: Float, surface: String, pieces: Int = 12) = DestructibleComponent(
                 mode = DestructionMode.SHATTER, fractureSource = FractureSource.RUNTIME, integrity = integrity,

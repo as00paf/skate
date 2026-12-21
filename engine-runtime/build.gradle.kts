@@ -22,7 +22,7 @@ dependencies {
     implementation(libs.libbulletjme)
     implementation(libs.joltjni)
     implementation(libs.snaploader)
-    implementation("org.luaj:luaj-jse:3.0.1")
+    implementation(libs.luaj)
     implementation(libs.netty.transport)
     implementation(libs.netty.buffer)
     implementation(libs.javamp3)

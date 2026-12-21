@@ -18,15 +18,15 @@ import kotlin.math.sin
 /** Lengths in metres. */
 @Serializable
 data class LedgeTuning(
-    @field:Range(min = 0.05) var grabDurationSec: Float = 0.35f,
-    @field:Range(min = 0.1) var climbDurationSec: Float = 0.9f,
+    @field:Range(min = 0.05) var grabDurationSec: Float = 0.25f,
+    @field:Range(min = 0.1) var climbDurationSec: Float = 0.7f,
     /** At most; less on a low ledge, keeping [minFootClearance] off the ground. */
     @field:Range(min = 0.5) var hangDrop: Float = 2f,
     /** Above the ground they jumped from. */
     @field:Range(min = 0.0) var minFootClearance: Float = 0.1f,
     @field:Range(min = 0.05) var wallGap: Float = 0.3f,
     /** m/s. */
-    @field:Range(min = 0.0) var shimmySpeed: Float = 1f,
+    @field:Range(min = 0.0) var shimmySpeed: Float = 1.5f,
     /** The hands never go past the edge's ends. */
     @field:Range(min = 0.05, max = 1.0) var handSpread: Float = 0.25f,
     @field:Range(min = 0.05) var climbInset: Float = 0.35f,

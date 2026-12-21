@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Vehicle] Car": {
+      "[Vehicle] Area/[Vehicle] Car": {
         "at": [
           8,
           0.53,

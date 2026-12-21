@@ -12,7 +12,7 @@ buildscript {
     }
     dependencies {
         // gameJar copies the cached dependency entries without recompressing them (addRawArchiveEntry)
-        classpath("org.apache.commons:commons-compress:1.26.2")
+        classpath(libs.commons.compress)
         if (android) classpath(libs.android.gradle.plugin)
     }
 }
@@ -96,7 +96,7 @@ dependencies {
     implementation(libs.joml.primitives)
     // JTS: polygon repair, triangulation, buffers and clipping for the OSM city
     // generator. Editor-only: excluded from the game jar (isEditorOnlyLib), guarded by OsmEditorOnlyGuardTest.
-    implementation("org.locationtech.jts:jts-core:1.20.0")
+    implementation(libs.jts.core)
 
     // IM GUI
     implementation(libs.imgui.binding)
@@ -121,10 +121,10 @@ dependencies {
     runtimeOnly("org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:$kotlinVersion")
 
     // TypeScript host: GraalJS runs the scripts, the TypeScript compiler (webjar) transpiles them
-    implementation("org.graalvm.polyglot:polyglot:24.1.1")
-    implementation("org.graalvm.polyglot:js-community:24.1.1")
-    implementation("org.webjars.npm:typescript:5.6.3")
-    implementation("org.luaj:luaj-jse:3.0.1")
+    implementation(libs.graal.polyglot)
+    implementation(libs.graal.js.community)
+    implementation(libs.typescript.webjar)
+    implementation(libs.luaj)
 
     // Networking (UDP transport)
     implementation(libs.netty.transport)
@@ -214,10 +214,11 @@ fun testShardAssignment(count: Int): (String) -> Int {
 // module's testGpu, after its unit tests; on CI they are disabled by @GpuTest (no GPU) but the task still runs.
 // :guards (the source-only architecture guards) shares it too, so its tests read the repo the same way and CI shards
 // them. tools:cli and tools:mcp keep their own setup (one fork, no gpu tag).
+val jacocoVersion = libs.versions.jacoco.get()
 val testModules = listOf(rootProject) + engineModules + project(":guards")
 configure(testModules) {
     apply(plugin = "jacoco")
-    extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.12" }
+    extensions.configure<JacocoPluginExtension> { toolVersion = jacocoVersion }
     pluginManager.withPlugin("java") {
         tasks.withType<Test>().configureEach {
             maxHeapSize = "2G"
@@ -275,7 +276,7 @@ configure(testModules) {
 val testGpu = tasks.named<Test>("testGpu")
 
 jacoco {
-    toolVersion = "0.8.12"
+    toolVersion = jacocoVersion
 }
 
 // Coverage covers every JVM module: each one's test tasks carry the agent when coverage is requested, and the root
@@ -283,7 +284,7 @@ jacoco {
 val coverageModules = allprojects.filter { it.path != ":android" }
 for (module in coverageModules) module.pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
     module.apply(plugin = "jacoco")
-    module.extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.12" }
+    module.extensions.configure<JacocoPluginExtension> { toolVersion = jacocoVersion }
     module.tasks.withType<Test>().configureEach { extensions.configure<JacocoTaskExtension> { isEnabled = coverageRequested } }
 }
 

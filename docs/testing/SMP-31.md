@@ -2,10 +2,7 @@
 
 UX audit `docs/audit/ux/hierarchy.md` U8: the showcase hierarchy was one flat list of about 260 rows, so Collapse All
 changed nothing. Each `[Area] Area` is now a group (an empty at the origin) holding its pad `[Area] Pad` and the area's
-objects. Objects the engine only drives at the scene root stay there (`FeatureShowcase.ROOT_ONLY_COMPONENTS`): animated
-characters, players and the Walker, vehicles, ragdolls, skaters and their boards, the co-op cubes, audio emitters,
-reverb zones and water. With them and the `[UI]` objects, Collapse All folds the scene to **82 rows** (not the ~30
-the audit hoped for: the rest needs the engine to drive nested objects, reported to the lead).
+objects. Since SMP-32 every object, including the ones the engine drives, sits in its group.
 
 The agent ran steps 1 to 4 (run-lane editor screenshot, headless scenarios on a new project). No hardware needed.
 

@@ -104,6 +104,9 @@ class AnimationStateMachine(
     /** Seconds by target state name, replacing the asset's transition durations; gameplay tunes blend times there. */
     val blendOverrides: MutableMap<String, Float> = HashMap()
 
+    /** Playback rate by state name, on top of the state's own speed (a walk matched to the speed it moves at). */
+    val playbackRates: MutableMap<String, Float> = HashMap()
+
     /** Null (the default) leaves [rootDelta] at zero. */
     var rootMotion: Pair<RootBone, RootMotionSettings>? = null
 
@@ -184,7 +187,7 @@ class AnimationStateMachine(
         val dur = motions.getValue(state.motion).duration(parameters)
         advancedTo = t
         if (dur <= 0f) return t
-        val raw = t + dt * state.speed / dur
+        val raw = t + dt * state.speed * (playbackRates[state.name] ?: 1f) / dur
         sourceProgress = raw
         fire(state, t, raw)
         advancedTo = if (state.loop) raw else raw.coerceIn(0f, 1f)

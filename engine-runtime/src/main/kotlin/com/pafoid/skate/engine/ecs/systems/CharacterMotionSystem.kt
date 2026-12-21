@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -26,7 +27,10 @@ class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
     /** The mount placement, the physics frame sync and the board's visual follow read the body after it moved. */
     override val runsBefore: List<KClass<out System>> get() = listOf(MountSystem::class, PhysicsFrameSystem::class, MountFollowSystem::class)
 
-    private val movers = query(MotionIntent::class, GroundStateComponent::class, IPhysicsBody3D::class, topLevelOnly = true)
+    private val movers = query(
+        MotionIntent::class, GroundStateComponent::class, IPhysicsBody3D::class,
+        nesting = Nesting.OUTERMOST,
+    )
 
     override fun update(dt: Float) {
         if (!scene.isRunning) return

@@ -53,6 +53,25 @@ their computer." (with the project's port).
   2026-12-17).
 - Joining by address (`joinAddress("203.0.113.5")`) needs the same forwarding.
 
+## Dedicated server
+
+A server runs the game without a window, a player, a camera or input, so it can stay up on a machine nobody plays on.
+
+1. In the export window tick **Also write a dedicated server** (CLI/MCP: `server=true`, `--server`). Desktop targets only.
+2. The export gets a `server/` folder: `skate-server.jar`, `start-server.bat`, `start-server.sh` and `server.properties`.
+   A `server.properties` you already edited is kept on re-export.
+3. Run the start script from anywhere. It prints the join code and the addresses; players join with
+   `ctx.net.join(code)` as usual. Forward the UDP port as described above.
+4. Stop it with `stop` (or `quit`, `exit`) on its console, or Ctrl+C.
+
+`server.properties` keys: `port`, `maxPlayers`, `scene` (a scene name instead of the default), `name`, `tags`
+and `visibility` (`public`, `friends` or `code`). Flags override the file for one run:
+`--port`, `--max-players`, `--scene`, `--name`, `--visibility`, `--code` (same as `visibility=code`), `--config FILE`.
+
+The server is a host with no player of its own: scripts must not assume the local player is a person with a camera or
+input. Spawn players from `net.playerJoined` events, not at start. The server jar is the target's own game jar, so a
+Windows export produces a server that runs on Windows.
+
 ## Steam builds
 
 With Steam running and the project's transport on `AUTO`, `host({visibility: "code"})` creates a Steam lobby that

@@ -505,6 +505,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `achievements` | `val achievements: ScriptAchievements` | The game's achievements: report, unlock, progress, isUnlocked, onUnlocked. |
+| `currency` | `val currency: ScriptCurrency` | The player's wallet: balance, add, spend, canAfford, onChanged. |
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
 | `game` | `val game: ScriptGame` | The game's player settings, pause and quitting: masterVolume, language, setLanguage, paused, quit. |
@@ -515,12 +517,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `net` | `val net: ScriptNet` | The online session: host, join, players, shared state, messages, per-player input, spawning; offline one local host. |
 | `physics` | `val physics: ScriptPhysics` | Physics queries such as gravity and raycasts. |
 | `properties` | `val properties: Map<String, String>` | Inspector-exposed string values stored on the script component. |
+| `quests` | `val quests: ScriptQuests` | The game's quests: start, report, complete, fail, state, progress, onCompleted. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
 | `reloadCount` | `val reloadCount: Int` | How many times this script was hot reloaded; 0 on first creation. |
 | `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
+| `shop` | `val shop: ScriptShop` | The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. |
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
+| `stats` | `val stats: ScriptStats` | The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged. |
 | `time` | `val time: ScriptTime` | Frame timing. |
+| `weapons` | `val weapons: ScriptWeapons` | The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit. |
 
 ## `Map`
 
@@ -536,6 +542,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `get` | `operator fun get(key: String): Any?` | Value for the key, or null. |
 | `containsKey` | `fun containsKey(key: String): Boolean` | True when the key exists. |
 | `put` | `fun put(key: String, value: Any?): Any?` | Stores a value under the key. |
+
+## `ScriptAchievements`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `isUnlocked` | `fun isUnlocked(id: String): Boolean` | True once the achievement is unlocked. |
+| `onUnlocked` | `fun onUnlocked(handler: (id: String) -> Unit): Unit` | Calls the handler with the id of each achievement unlocked, before a script update; removed with the script. |
+| `progress` | `fun progress(id: String): Int` | The achievement's progress, from 0 to its goal. |
+| `report` | `fun report(id: String, amount: Int): Unit` | Adds an amount (default 1) to an achievement's progress; reaching its goal unlocks it. Unknown ids are logged once. |
+| `unlock` | `fun unlock(id: String): Unit` | Unlocks the achievement at once; unlocking twice does nothing. |
 
 ## `ScriptAction`
 
@@ -622,6 +638,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `other` | `val other: ScriptEntity` | The other entity. |
 | `self` | `val self: ScriptEntity` | The entity this report is for; for trigger events, the trigger. |
+
+## `ScriptCurrency`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `add` | `fun add(id: String, amount: Long): Long` | Adds to a currency, limited by its maximum; returns the amount added. |
+| `balance` | `fun balance(id: String): Long` | The balance of a currency; 0 for an unknown one. |
+| `canAfford` | `fun canAfford(cost: Map<String, Number>): Boolean` | Whether the wallet holds every amount of the cost (currency id to amount). |
+| `onChanged` | `fun onChanged(handler: (currency: String, old: Long, new: Long) -> Unit): Unit` | Calls the handler with the currency, its old and new balance, before a script update; removed with the script. |
+| `spend` | `fun spend(id: String, amount: Long): Boolean` | Takes an amount of a currency; false, with no change, when the balance is short. |
 
 ## `ScriptEntity`
 
@@ -878,6 +904,18 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `raycast` | `fun raycast(from: Vector3f, to: Vector3f): Float?` | Distance to the closest hit along from->to, or null. |
 | `raycastHit` | `fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit?` | Closest hit along from->to (entity, point, normal, distance), or null. |
 
+## `ScriptQuests`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `complete` | `fun complete(quest: String, objective: String): Unit` | Completes an objective of the quest at once. |
+| `fail` | `fun fail(id: String): Unit` | Fails the quest. |
+| `onCompleted` | `fun onCompleted(handler: (id: String) -> Unit): Unit` | Calls the handler with the id of each quest completed, before a script update; removed with the script. |
+| `progress` | `fun progress(quest: String, objective: String): Int` | The progress of an objective of the quest, from 0 to its goal. |
+| `report` | `fun report(quest: String, objective: String, amount: Int): Unit` | Adds to the progress of an objective of the quest; reaching its goal completes the objective. |
+| `start` | `fun start(id: String): Unit` | Starts the quest when it is available. |
+| `state` | `fun state(id: String): String` | The state of the quest: locked, available, active, completed or failed. |
+
 ## `ScriptRagdoll`
 
 | Member | Signature | Description |
@@ -963,6 +1001,39 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
 | `spawn` | `fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity?` | Creates a prefab (project asset path, or engine id such as "crate") at a world position, under an optional parent; null (warned) when it cannot. |
 | `spawnPrimitive` | `fun spawnPrimitive(shape: String, position: Vector3f?, parent: ScriptEntity?, body: String): ScriptEntity?` | Creates a cube, sphere, cylinder or plane with a collider and a static, dynamic or no body; null (warned) for an unknown shape. |
+
+## `ScriptShop`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `buy` | `fun buy(shop: String, item: String, quantity: Int): Boolean` | Buys items from a shop into this entity's inventory; false, with no change, when it cannot. |
+| `onPurchased` | `fun onPurchased(handler: (shop: String, item: String, quantity: Int) -> Unit): Unit` | Calls the handler with the shop, item and quantity of each purchase, before a script update; removed with the script. |
+| `sell` | `fun sell(shop: String, item: String, quantity: Int): Boolean` | Sells items from this entity's inventory back to a shop. |
+| `stock` | `fun stock(shop: String, item: String): Int` | What is left of an item in a shop: -1 when unlimited. |
+
+## `ScriptStatModifier`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `amount` | `val amount: Float` | The amount added, added as a fraction, or multiplied by. |
+| `duration` | `val duration: Float` | Seconds until it expires; 0 or less lasts until removed. |
+| `maxStacks` | `val maxStacks: Int` | How many applications of the stackKey stack; more refresh the duration. |
+| `op` | `val op: String` | The operation: add, percentAdd or multiply. |
+| `stackKey` | `val stackKey: String` | Applications sharing this key stack (and are removed by it); empty: no stacking. |
+| `stat` | `val stat: String` | The stat the modifier applies to. |
+
+## `ScriptStats`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `addModifier` | `fun addModifier(stat: String, op: String, amount: Float, source: String, duration: Float): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
+| `addModifier` | `fun addModifier(modifier: ScriptStatModifier): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
+| `base` | `fun base(stat: String): Float` | The base value of a stat, before modifiers. |
+| `get` | `fun get(stat: String): Float` | The final value of a stat: base, modifiers and limits applied; 0 for an unknown stat. |
+| `of` | `fun of(entity: ScriptEntity): ScriptStats` | The stats of another entity. |
+| `onChanged` | `fun onChanged(handler: (stat: String, old: Float, new: Float) -> Unit): Unit` | Calls the handler with the stat and its old and new values whenever one changes, before a script update; removed with the script. |
+| `removeBySource` | `fun removeBySource(source: String): Int` | Removes every modifier applied with the source; returns how many. |
+| `setBase` | `fun setBase(stat: String, value: Float): Unit` | Sets the base value of a declared stat. |
 
 ## `ScriptSystemContext`
 
@@ -1056,6 +1127,29 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `steering` | `var steering: Float` | -1 (left) to 1 (right). |
 | `throttle` | `var throttle: Float` | -1 (reverse) to 1 (forward); set every frame. |
 | `wheels` | `val wheels: List<ScriptWheel>` | Each wheel's state after the last physics step, in wheel order. |
+
+## `ScriptWeaponAmmo`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `magazine` | `val magazine: Int` | The rounds loaded in the weapon. |
+| `reserve` | `val reserve: Int` | The ammo item's count in the inventory; -1 for a weapon with no ammo item. |
+
+## `ScriptWeapons`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `active` | `val active: String` | The id of the weapon in hand; empty when none. |
+| `ammo` | `fun ammo(weapon: String): ScriptWeaponAmmo` | The ammo of a weapon, or of the one in hand when empty. |
+| `fire` | `fun fire(hold: Boolean): Unit` | Shoots on the next update as a trigger press; hold keeps it held for an automatic weapon. |
+| `give` | `fun give(weapon: String, ammo: Int): Boolean` | Adds a weapon and rounds of its ammo item to the inventory; false when nothing was given. |
+| `has` | `fun has(weapon: String): Boolean` | Whether the weapon is carried. |
+| `onFired` | `fun onFired(handler: (weapon: String) -> Unit): Unit` | Calls the handler with the weapon id of each shot this entity fires, before a script update; removed with the script. |
+| `onHit` | `fun onHit(handler: (weapon: String, target: ScriptEntity, damage: Float) -> Unit): Unit` | Calls the handler with the weapon, target and damage of each hit this entity lands, before a script update; removed with the script. |
+| `owned` | `val owned: List<String>` | The ids of the carried weapons, in slot order. |
+| `releaseFire` | `fun releaseFire(): Unit` | Lets go of the trigger held by fire(hold). |
+| `reload` | `fun reload(): Unit` | Reloads the weapon in hand on the next update. |
+| `switchTo` | `fun switchTo(weapon: String): Boolean` | Takes a weapon in hand; false, with no change, when it is not carried. |
 
 ## `ScriptWheel`
 

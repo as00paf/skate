@@ -102,7 +102,8 @@ class FeatureShowcasePoolAudioTest {
         }
 
     private fun frame(system: AudioSystem, scene: Scene) {
-        scene.children.firstOrNull { it.getComponent<AudioListener>() != null }?.getComponent<Transform>()?.translation?.set(camera.translation)
+        scene.demoObjects().firstOrNull { it.getComponent<AudioListener>() != null }
+            ?.getComponent<Transform>()?.translation?.set(camera.translation)
         scene.demoObjects().forEach { go -> go.getComponent<Transform>()?.let { transforms.updateTransform(it) } }
         transforms.updateTransform(camera)
         system.update(1f / 60f)

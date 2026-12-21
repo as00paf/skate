@@ -10,8 +10,15 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
+import com.pafoid.skate.engine.gameplay.quests.QuestCompleted
+import com.pafoid.skate.engine.gameplay.stats.StatChanged
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.scripting.api.ScriptAchievementEvents
+import com.pafoid.skate.engine.scripting.api.ScriptQuestEvents
 import com.pafoid.skate.engine.scripting.api.ScriptSaveEvents
+import com.pafoid.skate.engine.scripting.api.ScriptStatChange
+import com.pafoid.skate.engine.scripting.api.ScriptStatEvents
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LazyScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
@@ -145,10 +152,17 @@ class ScriptingSystem(
             spawner = services.spawner,
             leaderboards = services.leaderboards,
             net = services.net,
+            achievements = services.achievements,
+            quests = services.quests,
+            currency = services.currency,
+            shops = services.shops,
+            items = services.items,
+            weapons = services.weapons,
+            publish = services.publish,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
-        logSink = { level, message -> logger?.log(message, level, source = "engine") },
+        logSink = { level, message -> logger?.log(message, level, source = "game") },
         compileExecutor = compileExecutor,
         readSource = { path -> readBytes(path)?.toString(Charsets.UTF_8) },
     )
@@ -198,6 +212,18 @@ class ScriptingSystem(
             eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) }
         }
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
+        eventSystem?.subscribe<AchievementUnlocked> {
+            if (scene.isRunning) runtime.postScriptEvent(ScriptAchievementEvents.UNLOCKED, it.definition.id)
+        }
+        eventSystem?.subscribe<QuestCompleted> {
+            if (scene.isRunning) runtime.postScriptEvent(ScriptQuestEvents.COMPLETED, it.quest.id)
+        }
+        eventSystem?.subscribe<StatChanged> {
+            val owner = it.owner as? GameObject
+            if (scene.isRunning && owner != null) {
+                runtime.postScriptEvent(ScriptStatEvents.CHANGED, ScriptStatChange(owner.uId, it.stat, it.old, it.new))
+            }
+        }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
         // `ui.text_submitted` reaches the scripts before their next update; ignored outside Play.

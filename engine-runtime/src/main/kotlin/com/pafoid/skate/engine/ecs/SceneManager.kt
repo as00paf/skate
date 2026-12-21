@@ -62,6 +62,7 @@ class SceneManager(
 
         logger.log("Loading scene: ${scene.name}", LogLevel.INFO)
         resolveSceneReferences(scene)
+        scene.builderThread = null
         openScenes.add(scene)
         switchScene(scene)
         eventSystem.publish(SceneAction.Opened(scene))
@@ -73,6 +74,7 @@ class SceneManager(
         scenes.forEach { scene ->
             logger.log("Loading scenes: ${scene.name}", LogLevel.INFO)
             resolveSceneReferences(scene)
+            scene.builderThread = null
             openScenes.add(scene)
         }
         scenes.first().let { scene ->
@@ -319,7 +321,7 @@ class SceneManager(
             systemManager.loadScene(new)
             eventSystem.publish(SceneAction.Changed(new))
         }
-        logger.log("Replaced scene: ${new.name}", LogLevel.INFO)
+        logger.log("Scene restored: ${new.name}", LogLevel.INFO)
         return true
     }
 

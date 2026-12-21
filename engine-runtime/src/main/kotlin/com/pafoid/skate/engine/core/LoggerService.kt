@@ -45,7 +45,7 @@ class LoggerService {
         log(message, level, source = "game", level == LogLevel.ERROR)
 
     enum class LogLevel {
-        INFO, ACTION, WARN, ERROR
+        DEBUG, INFO, ACTION, WARN, ERROR
     }
 
     data class LogEntry(

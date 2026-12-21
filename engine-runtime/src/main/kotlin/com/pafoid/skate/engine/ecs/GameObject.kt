@@ -108,7 +108,8 @@ open class GameObject(
         transform.rotation.set(x.toDegreesF(), y.toDegreesF(), z.toDegreesF())
     }
 
-    private fun worldMatrix(): Matrix4f {
+    /** World matrix from the local TRS chain, current even before the frame's world-matrix rebuild. */
+    fun worldMatrix(): Matrix4f {
         val local = Matrix4f()
         getComponent<Transform>()?.let {
             local.translate(it.translation)
@@ -136,7 +137,7 @@ open class GameObject(
         var node: GameObject? = this
         while (node != null) {
             if (node is Scene) {
-                if (node.isPreparing) return
+                if (node.isPreparing || node.builderThread === Thread.currentThread()) return
                 MainThread.assertOnMainThread("Scene mutation ($what on '$name')")
                 return
             }

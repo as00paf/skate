@@ -1,0 +1,56 @@
+package com.pafoid.skate.engine.ui
+
+import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.gameplay.currency.CurrencyDefinition
+import com.pafoid.skate.engine.gameplay.currency.CurrencyService
+import com.pafoid.skate.engine.gameplay.currency.CurrencySet
+import com.pafoid.skate.engine.gameplay.currency.ShopDefinition
+import com.pafoid.skate.engine.gameplay.currency.ShopEntry
+import com.pafoid.skate.engine.gameplay.currency.ShopService
+import com.pafoid.skate.engine.gameplay.currency.ShopSet
+import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.getComponent
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+class CurrencyUiTest {
+    private val events = EventSystem()
+    private val currency = CurrencyService(publish = { events.publish(it) }).also {
+        it.define(CurrencySet(listOf(CurrencyDefinition("coin", "coin.name", initial = 150, decimals = 2))))
+    }
+    private val shops = ShopService(currency, publish = { events.publish(it) }).also {
+        val entries = listOf(
+            ShopEntry("cap", mapOf("coin" to 100L), stock = 1),
+            ShopEntry("hat", mapOf("coin" to 5L)),
+        )
+        it.define(ShopSet(listOf(ShopDefinition("s", "s.name", entries))))
+    }
+
+    @Test
+    fun CurrencyRows_FormatsMinorUnitsAndStock() {
+        assertEquals("-1.05", CurrencyRows.amount(-105, 2))
+        val rows = CurrencyRows.shop("s", shops, currency, ItemDatabase()) {
+            if (it == CurrencyRows.PRICE_PART_KEY) "%s %s" else it
+        }
+        assertEquals(listOf(CurrencyRows.SHOP_ROW_LIMITED_KEY, CurrencyRows.SHOP_ROW_KEY), rows.map { it.key })
+        assertEquals(listOf("@cap", "1.00 coin.name", "1"), rows[0].args)
+    }
+
+    @Test
+    fun CurrencyUiSystem_ShowsBalanceDeltaAndUpdatesShopRows() {
+        val system = CurrencyUiSystem(events, currency, shops, ItemDatabase(), deltaSeconds = 1f)
+        val scene = Scene("Level")
+        val hud = CurrencyWidget.create(currency)
+        scene.addChild(hud)
+        system.init(scene)
+        val list = hud.children.first().getComponent<UIListComponent>()!!
+        assertEquals(CurrencyRows.ROW_KEY, list.items.single().key)
+
+        currency.add("coin", 50)
+        assertEquals(listOf("@coin.name", "2.00", "+0.50"), list.items.single().args)
+        system.update(1.5f)
+        assertEquals(CurrencyRows.ROW_KEY, list.items.single().key)
+        assertEquals("2.00", list.items.single().args[1])
+    }
+}
