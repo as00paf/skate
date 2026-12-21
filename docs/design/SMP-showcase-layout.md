@@ -1,6 +1,6 @@
 # Feature Showcase layout (SMP-43)
 
-Status: proposal, awaiting lead/human approval. No code moves until approved.
+Status: approved. Open questions answered: flat world with zones, zone grouping as proposed, floor may grow to about 110 x 80 m, the lead signs off Vulkan parity re-baselining (each diff reported in the DONE line).
 
 ## Problem
 
@@ -72,9 +72,18 @@ Each slice leaves the build green and the showcase working.
 
 Each slice is one SMP task; slices 3-6 are independent after 1-2.
 
-## Open questions for the lead
+## Slices
 
-1. Is a single flat world with zones acceptable, or should each zone be a separate scene (cleaner, but breaks walking between areas and the single-scene scenarios)?
-2. Zone grouping above: OK, or keep today's row-by-feature ordering?
-3. May the floor grow to about 110 x 80 m (affects the overview height and the minimap scale)?
-4. Re-baselining the Vulkan parity images: who signs off?
+Slices 3-6 are independent once 1-2 are done; 7 needs 3-6; 8 is last.
+
+| # | Slice | Owner | Depends on |
+|---|---|---|---|
+| 1 | `ShowcaseLayout` table with today's coordinates; `Area.center` reads it; footprint and no-overlap tests with a known-violation list | skate-samples | - |
+| 2 | Per-area footprints; `focusTarget` uses them; fix cropped focus frames | skate-samples | 1 |
+| 3 | Systems zone: Co-op, Quests, Achievements, Currency, Stats, Online, Ratios, Netcode, Audio; tests and docs | skate-samples | 2 |
+| 4 | Characters zone: Animation, AI, Prefabs, Weapons; tests and docs | skate-samples | 2 |
+| 5 | Physics zone (Physics, Joints, Vehicle, Destruction, Surfaces) and Rendering zone (Lights, Shadows, Materials, Particles, Fog, PostFX) | skate-samples | 2 |
+| 6 | World zone: Nature, Terrain, Swim, Items, City pad; floor grows to about 110 x 80 m; `CITY_CENTER` unchanged; city focus from `CITY_CENTER` only | skate-samples | 2 |
+| 7 | Overlay: zone-grouped legend, Zone buttons, minimap outlines, floor labels, zone floors; strings EN+FR in `game/showcase` | skate-samples (skate-gameui for legend widgets) | 3-6 |
+| 8 | Re-baseline GPU and Vulkan parity images, update `docs/samples.md`, enable the no-overlap test with no violations | skate-samples (skate-vulkan reviews parity; the lead signs off each diff) | 7 |
+
