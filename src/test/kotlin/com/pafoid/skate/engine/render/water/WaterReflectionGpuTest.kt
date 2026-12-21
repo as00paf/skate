@@ -23,28 +23,21 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * The Showcase pool, seen from its side at eye height with the red ball floating on it. SSR (quality HIGH)
- * puts the ball's mirror image under it, which IBL alone (quality LOW) cannot; IBL reflects the sky across the water.
- * Writes `build/ren126/pool-{low,high,nosky}.png`.
- */
 @GpuTest
 class WaterReflectionGpuTest {
     private val all = { _: String -> true }
 
-    /** Screen pixels (GL rows, bottom first) of the ball's mirror image and of the water band, set by [setup]. */
-    private var mirror = IntArray(2)
-    private var band = IntArray(4)
+    private var ballMirrorPixel = IntArray(2)
+    private var skyOnlyWaterRect = IntArray(4)
 
     private fun Engine.setup(skyReflection: Boolean) {
-        update(0f) // world matrices
+        update(0f)
         val water = objectPosition(FeatureShowcase.POOL)
-        // Physics does not run here: put the ball on the water, where it floats in play (no parent: world position)
-        val ball = find(FeatureShowcase.BALL).getComponent<Transform>()!!
-        ball.translation.y = water.y + BALL_HEIGHT
+        val ball = requireNotNull(find(FeatureShowcase.BALL).getComponent<Transform>()) { "the Showcase ball has no transform" }
+        ball.translation.y = water.y + FLOATING_BALL_CENTRE_ABOVE_WATER
         look(Vector3f(water).add(-0.5f, 1.0f, 7.5f), Vector3f(water).add(-0.5f, 0f, 0f))
-        if (!skyReflection) environment()!!.reflectionIntensity = 0f
-        update(0f) // the ball's world matrix and the camera matrices for the projections below
+        if (!skyReflection) requireNotNull(environment()) { "the Showcase has no environment" }.reflectionIntensity = 0f
+        update(0f)
         val centre = objectPosition(FeatureShowcase.BALL)
         val camera = cameraManager.camera
         fun project(p: Vector3f): IntArray {
@@ -53,12 +46,10 @@ class WaterReflectionGpuTest {
             val y = (clip.y / clip.w * 0.5f + 0.5f) * HEIGHT
             return intArrayOf(x.toInt(), y.toInt())
         }
-        // The image of the ball's lower half, just under the waterline in front of it
-        mirror = project(Vector3f(centre.x, water.y - MIRRORED_DROP, centre.z))
+        ballMirrorPixel = project(Vector3f(centre.x, water.y - MIRROR_SAMPLE_DEPTH_UNDER_WATER, centre.z))
         val near = project(Vector3f(water.x, water.y, water.z + 2.6f))
         val far = project(Vector3f(water.x, water.y, water.z - 2.6f))
-        // Left of the ball, where reflected rays leave the screen: only the sky (IBL) is reflected there
-        band = intArrayOf(WIDTH / 2 - 240, near[1] + 4, WIDTH / 2 - 60, far[1] - 4)
+        skyOnlyWaterRect = intArrayOf(WIDTH / 2 - 240, near[1] + 4, WIDTH / 2 - 60, far[1] - 4)
     }
 
     @Test
@@ -78,19 +69,19 @@ class WaterReflectionGpuTest {
                 PostProcessConfig.shared.quality = quality
                 val view = ParityView("pool", SHOWCASE, all) { it.setup(sky) }
                 frames[name] = harness.renderAll({ OpenGlDevice.create() }, gl = true, listOf(view)).getValue("pool")
-                mirrors[name] = mirror.copyOf()
-                bands[name] = band.copyOf()
+                mirrors[name] = ballMirrorPixel.copyOf()
+                bands[name] = skyOnlyWaterRect.copyOf()
                 harness.png("pool-$name", frames.getValue(name))
             }
         } finally {
             PostProcessConfig.shared.quality = old
         }
         val m = mirrors.getValue("high")
-        val redLow = redness(frames.getValue("low"), m, 8)
-        val redHigh = redness(frames.getValue("high"), m, 8)
+        val redLow = meanRedMinusBlueInBox(frames.getValue("low"), m, 8)
+        val redHigh = meanRedMinusBlueInBox(frames.getValue("high"), m, 8)
         val b = bands.getValue("high")
-        val lumaSky = luma(frames.getValue("high"), b)
-        val lumaNoSky = luma(frames.getValue("nosky"), b)
+        val lumaSky = meanLumaInRect(frames.getValue("high"), b)
+        val lumaNoSky = meanLumaInRect(frames.getValue("nosky"), b)
         println(
             "REN-126 ball mirror at ${m.toList()}: red-blue low %.1f high %.1f | ".format(redLow, redHigh) +
                 "water band ${b.toList()} luma sky %.1f no sky %.1f".format(lumaSky, lumaNoSky),
@@ -100,8 +91,7 @@ class WaterReflectionGpuTest {
         assertTrue(lumaSky > lumaNoSky + 10, "the water reflects the sky")
     }
 
-    /** Mean red minus blue in a (2r+1)² box. */
-    private fun redness(rgba: ByteArray, p: IntArray, r: Int): Double {
+    private fun meanRedMinusBlueInBox(rgba: ByteArray, p: IntArray, r: Int): Double {
         var sum = 0.0
         var n = 0
         for (y in p[1] - r..p[1] + r) for (x in p[0] - r..p[0] + r) {
@@ -112,8 +102,7 @@ class WaterReflectionGpuTest {
         return sum / n
     }
 
-    /** Mean luma in the rectangle x0, y0, x1, y1. */
-    private fun luma(rgba: ByteArray, rect: IntArray): Double {
+    private fun meanLumaInRect(rgba: ByteArray, rect: IntArray): Double {
         var sum = 0.0
         var n = 0
         for (y in minOf(rect[1], rect[3])..maxOf(rect[1], rect[3])) for (x in rect[0]..rect[2]) {
@@ -129,11 +118,7 @@ class WaterReflectionGpuTest {
     private companion object {
         const val WIDTH = 1280
         const val HEIGHT = 720
-
-        /** Ball centre above the still surface: a 0.28 m ball floating a little sunk. */
-        const val BALL_HEIGHT = 0.2f
-
-        /** Depth under the still surface of the sampled mirror point: the mirror of a point 0.1 m under the centre. */
-        const val MIRRORED_DROP = 0.1f
+        const val FLOATING_BALL_CENTRE_ABOVE_WATER = 0.2f
+        const val MIRROR_SAMPLE_DEPTH_UNDER_WATER = 0.1f
     }
 }
