@@ -14,15 +14,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 
-/** A scenario file a device run cannot play; [message] names the key at fault. */
 class DeviceScenarioException(message: String) : IllegalArgumentException(message)
 
-/**
- * A scenario file (docs/scenarios.md) played on the phone by `DeviceScenarioTest`: the pack's game in real
- * time for [seconds], with an input timeline in seconds. A device run is a windowed run, so it keeps the windowed
- * expectations ([fpsLow1], [noErrors], [pass]); the headless ones (`positions`, `images`) and keys (`dt`, `track`)
- * are listed in [skipped] instead of failing the file, so the project's own scenarios run unchanged.
- */
 class DeviceScenario(
     val name: String,
     val scene: String?,
@@ -34,7 +27,6 @@ class DeviceScenario(
     val skipped: List<String>,
 ) {
     companion object {
-        /** Longer runs would outgrow the device lane's time limit and the frame record. */
         const val MAX_SECONDS = 120.0
 
         private val TOP_KEYS = setOf("name", "scene", "frames", "seconds", "dt", "input", "track", "expect")
@@ -42,10 +34,6 @@ class DeviceScenario(
         private val EXPECT_KEYS = setOf("positions", "noErrors", "pass", "fpsLow1", "images")
         private val HEADLESS_EXPECT = listOf("positions", "images")
 
-        /**
-         * Reads a scenario. [fileName] is the name the report shows (default name: the file name without
-         * `.scenario.json`); [readSibling] reads an input timeline file the scenario names, next to it (null: missing).
-         */
         fun parse(text: String, fileName: String, readSibling: (String) -> String?): DeviceScenario {
             val root = try {
                 Json.parseToJsonElement(text.trimStart('\uFEFF')) as? JsonObject
@@ -124,10 +112,8 @@ class DeviceScenario(
     }
 }
 
-/** Average fps and the 1% low (the fps of the slowest 1% of frames, at least one), as `project.play` reports them. */
 class FrameRates(val avg: Double, val low1: Double, val frames: Int, val seconds: Double) {
     companion object {
-        /** From [count] present times in nanoseconds; null under two frames. */
         fun of(times: LongArray, count: Int): FrameRates? {
             if (count < 2) return null
             val ms = DoubleArray(count - 1) { (times[it + 1] - times[it]) / 1e6 }
@@ -139,12 +125,6 @@ class FrameRates(val avg: Double, val low1: Double, val frames: Int, val seconds
     }
 }
 
-/**
- * What a device scenario run found: its checks and the phone's state beside its frame rate. A run the phone made busy
- * (charging, throttled, battery saver, another app in front: [FpsRun.invalidReasons]) or not on GL ES 3.2 hardware has
- * "fps not valid": its `fpsLow1` check is skipped, not passed or failed. [lines] are the report, each prefixed with
- * [TAG] so the device lane can lift them from logcat.
- */
 class DeviceScenarioReport(
     private val scenario: DeviceScenario,
     private val file: String,
@@ -153,17 +133,14 @@ class DeviceScenarioReport(
     private val gles: String,
     private val gles32: Boolean,
     private val logs: List<LogEntry>,
-    /** Why the scenario could not play (a missing scene, a crash); null when it played. */
     private val failure: String? = null,
     private val unknownActions: List<String> = emptyList(),
 ) {
-    /** Why the frame rate is not comparable; empty when it is. */
     val fpsInvalidReasons: List<String> =
         run.invalidReasons + if (gles32) emptyList() else listOf("GL ES $gles (not 3.2 hardware)")
 
     val fpsValid: Boolean get() = fpsInvalidReasons.isEmpty()
 
-    /** One expectation's outcome: [detail] says why it failed or was skipped. */
     class Check(val label: String, val status: Status, val detail: String = "")
 
     enum class Status { PASS, FAIL, SKIPPED }
@@ -240,7 +217,6 @@ class DeviceScenarioReport(
     private fun fmt(v: Double) = "%.1f".format(java.util.Locale.ROOT, v)
 
     companion object {
-        /** The prefix of every report line in logcat. */
         const val TAG = "[device-scenario]"
         private const val POWER_SAVE = "battery saver on"
         private val FAIL = Regex("""\bFAIL\b""")

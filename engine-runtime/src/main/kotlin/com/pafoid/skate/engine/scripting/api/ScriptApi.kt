@@ -482,8 +482,6 @@ interface ScriptInput : ScriptLocalPlayers {
     /** Value of a named action in [-1, 1]; 0 when unknown. */
     fun action(name: String): Float
 
-    // The members below have inert defaults so existing ScriptInput implementations keep compiling.
-
     /** True while the named action is held (its context active and not shadowed). */
     fun isActionDown(name: String): Boolean = false
 
@@ -772,7 +770,7 @@ interface ScriptLog {
  * onCollisionEnter { ctx, hit -> ctx.log.info("hit ${'$'}{hit.other.name} with ${'$'}{hit.impulse}") }
  * ```
  */
-@Suppress("TooManyFunctions") // A registration function and an override per lifecycle callback of Script.
+@Suppress("TooManyFunctions")
 abstract class SkateScript : Script {
     private var create: ((ScriptContext) -> Unit)? = null
     private var update: ((ScriptContext, Float) -> Unit)? = null

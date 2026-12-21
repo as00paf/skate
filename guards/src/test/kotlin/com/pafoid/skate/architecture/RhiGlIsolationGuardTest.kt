@@ -4,11 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * OpenGL (`org.lwjgl.opengl.`, `imgui.gl3.`) belongs in the RHI's GL backend, except the editor's ImGui renderer, which
- * drives imgui-java's own GL3 backend. Outside the backend, only the window (the composition root that creates the
- * device) may name a backend class.
- */
 class RhiGlIsolationGuardTest {
 
     private fun mainFiles(): List<Pair<String, String>> =

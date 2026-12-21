@@ -20,7 +20,6 @@ class OwnerAuthorityTest {
     fun OwnerCodec_GoldenBytesAndRoundTrip() {
         val state = OwnerState(3, 2, intArrayOf(1, -1), Vector3f(1f, 0f, 0f), Vector3f())
         val bytes = NetWriter(32).also { OwnerCodec.writeStates(it, listOf(state)) }.toByteArray()
-        // count, net id, correction, state 1 and -1 (zigzag), linear x 1024 (0x80 0x10), then five zeros
         val golden = intArrayOf(0x01, 0x03, 0x02, 0x02, 0x01, 0x80, 0x10, 0, 0, 0, 0, 0)
             .map { it.toByte() }.toByteArray()
         assertContentEquals(golden, bytes)
@@ -44,7 +43,7 @@ class OwnerAuthorityTest {
         assertNotNull(checks.refusal(null, at(0f), Vector3f(81f, 0f, 0f), 0f))
         assertNotNull(checks.refusal(null, at(0f), Vector3f(Float.NaN, 0f, 0f), 0f))
 
-        assertNull(checks.refusal(at(0f), at(4f), Vector3f(), 0.05f)) // 80 m/s at 20 Hz
+        assertNull(checks.refusal(at(0f), at(4f), Vector3f(), 0.05f))
         assertNull(checks.refusal(at(0f), at(9.9f), Vector3f(), 0.05f))
         assertNotNull(checks.refusal(at(0f), at(10.5f), Vector3f(), 0.05f))
         assertNotNull(checks.refusal(at(0f), at(10.5f), Vector3f(), 0f), "bunched updates get no extra room")
@@ -52,7 +51,6 @@ class OwnerAuthorityTest {
 
     @Test
     fun OwnerChecks_LostUpdatesWidenTheJumpLimitByTheMaxSpeed() {
-        // half a second without an accepted update: 10 m + 80 m/s * (0.5 - 0.05) s = 46 m
         assertNull(checks.refusal(at(0f), at(45f), Vector3f(), 0.5f))
         assertNotNull(checks.refusal(at(0f), at(47f), Vector3f(), 0.5f))
     }

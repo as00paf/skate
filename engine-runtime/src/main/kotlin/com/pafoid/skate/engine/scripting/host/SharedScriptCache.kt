@@ -51,7 +51,6 @@ internal class SharedScriptCache(val dir: File, private val fingerprint: String)
                 Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
         } catch (_: Exception) {
-            // Another JVM may hold the target open on Windows; its jar has the same content.
         } finally {
             tmp?.delete()
         }

@@ -41,14 +41,12 @@ class EngineShadersVulkanTest {
         for (shader in device.shaders) {
             val name = shader.desc.name
             val converted = GlslToVulkan.convert(shader.desc.vertexSource, shader.desc.fragmentSource)
-            // A PICKING branch's output once pushed the colour to location 1; depth-only programs have none
             val outputs = Regex("""layout\(location = (\d+)\) out """).findAll(converted.fragment).map { it.groupValues[1].toInt() }.toList()
             assertTrue(outputs.isEmpty() || 0 in outputs, "$name: fragment outputs at $outputs, none at location 0")
             val vertex = SpirvReflection.of(ShadercCompiler.compile(converted.vertex, vertex = true, name))
             val fragment = SpirvReflection.of(ShadercCompiler.compile(converted.fragment, vertex = false, name))
             val params = (vertex.descriptors + fragment.descriptors).firstOrNull { it.binding == GlslToVulkan.PARAMS_BINDING }
             val declared = converted.params.map { it.substringAfter(' ').substringBefore('[').trim() }.toSet()
-            // A Params member is kept by glslang when a stage uses it; both stages together use every one
             val reflected = params?.members?.map { it.name }?.toSet().orEmpty()
             assertEquals(declared, declared intersect reflected, "$name: Params members missing from the reflection")
             val merged = DescriptorLayouts.merge(vertex.descriptors, fragment.descriptors)

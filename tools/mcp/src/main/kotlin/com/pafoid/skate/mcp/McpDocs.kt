@@ -9,14 +9,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/**
- * `tools/mcp/README.md`, generated from the server's own `tools/list` and [EditorOperations.all]; `McpDocsTest`
- * rewrites the file when it is stale.
- */
 object McpDocs {
     const val PATH = "tools/mcp/README.md"
 
-    /** One-line client config, launched as the project kit's `.mcp.json` does ([AiKit.mcpLaunch]). */
     private fun config(windows: Boolean): String {
         val (command, args) = AiKit.mcpLaunch(windows)
         val argsPart = if (args.isEmpty()) "" else """, "args": [${args.joinToString(", ") { "\"$it\"" }}]"""

@@ -19,11 +19,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.lang.ref.WeakReference
 
-/**
- * Closing the player releases the game: once the activity finishes, its engine, scene, assets and GL ES
- * device can be collected and its EGL context is destroyed, so a relaunch in the same process (Android keeps it)
- * loads the FeatureShowcase again without running out of heap.
- */
 @RunWith(AndroidJUnit4::class)
 class PlayerReleaseTest {
     private lateinit var scenario: ActivityScenario<PlayerActivity>
@@ -46,7 +41,6 @@ class PlayerReleaseTest {
         Log.i(PlayerActivity.TAG, "Release test: first showcase playing (${first.frames} frames)")
         scenario.close()
 
-        // onDestroy waits 5 s at most for the frame thread; a big scene may take longer to tear down
         first.await("the game to close") { RhiContext.device == null && !first.contextAlive() }
         assertEquals("the context's device is gone", null, RhiContext.device)
         assertFalse("the EGL context is destroyed", first.contextAlive())
@@ -74,7 +68,6 @@ class PlayerReleaseTest {
         return watch
     }
 
-    /** What one game made, held weakly: the watch must not be what keeps it. */
     class Watch {
         @Volatile var frames = 0
         @Volatile var context: EGLContext? = null
@@ -115,13 +108,11 @@ class PlayerReleaseTest {
             }
         }
 
-        /** False once the context is destroyed: EGL no longer answers for it. */
         fun contextAlive(): Boolean {
             val value = IntArray(1)
             return EGL14.eglQueryContext(display, context, EGL14.EGL_CONTEXT_CLIENT_VERSION, value, 0)
         }
 
-        /** Collects until every watched object is gone; names those still reachable when it gives up. */
         fun awaitCollected() {
             val end = System.nanoTime() + COLLECT_TIMEOUT_SECONDS * 1_000_000_000L
             while (true) {

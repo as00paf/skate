@@ -152,7 +152,6 @@ class ContainerScreenSystemTest {
         assertEquals(InventoryRequest.Transfer(player, 0, chest), transfers.single())
         assertEquals(1, box.count("board"))
 
-        // Right goes along the player's 3 slots, then crosses to the container's side.
         val visited = (1..4).map {
             frame(UiInputFrame(navigate = setOf(UiDirection.RIGHT)))
             focused()
@@ -204,7 +203,6 @@ class ContainerScreenSystemTest {
 
     @Test
     fun aFullSide_ShowsOnTheStatusLine() {
-        // Fill the chest so the board cannot go in.
         box.put(ItemStack("board", 1, 3))
         box.put(ItemStack("hat", 1))
         openChest()
@@ -212,7 +210,6 @@ class ContainerScreenSystemTest {
         assertEquals("inventory.container.full", text(ContainerScreen.STATUS).key)
         assertEquals(1, bag.count("board"), "nothing moved")
 
-        // The player's bag is full too (3 slots), so the coins cannot come in.
         bag.put(ItemStack("hat", 1))
         bag.put(ItemStack("hat", 1))
         frame()

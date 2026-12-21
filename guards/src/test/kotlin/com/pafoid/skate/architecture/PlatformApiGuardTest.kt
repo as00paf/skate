@@ -3,10 +3,6 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * Ratchets: each rule lists the files that violate it today and fails when a new file violates it or a listed file no
- * longer does, so the lists only shrink.
- */
 class PlatformApiGuardTest {
 
     private fun mainFiles(): List<Pair<String, String>> =

@@ -5,10 +5,6 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
 
-/**
- * Only `InputSampleSystem` writes the per-frame fields of `InputStateComponent`. Textual check: an assignment through a
- * dot, a write to the sampled actions or a `reset()` fails; named arguments have no dot and pass.
- */
 class InputStateWriterGuardTest {
 
     private val writer = "engine/ecs/systems/InputSampleSystem.kt"

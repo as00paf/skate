@@ -59,7 +59,6 @@ class ScenePlaySnapshot private constructor(
 
         private fun pathOf(root: GameObject, target: GameObject): List<Int>? {
             if (root === target) return emptyList()
-            // Indices among saved children: the snapshot holds no runtime-only objects.
             root.persistentChildren.forEachIndexed { i, child -> pathOf(child, target)?.let { return listOf(i) + it } }
             return null
         }

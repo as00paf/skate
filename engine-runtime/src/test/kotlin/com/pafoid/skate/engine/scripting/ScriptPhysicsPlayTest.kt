@@ -64,7 +64,6 @@ class ScriptPhysicsPlayTest {
         crate.getComponent<RigidBody3D>()!!.linearVelocity = Vector3f(0f, 8f, 0f)
         repeat(20) { manager.update(dt) }
 
-        // 10 kg after a 0.7 m fall: 10 × √(2 × 9.81 × 0.7) ≈ 37 N·s
         val said = logger.logs.map { it.message.substringAfter("] ") }
             .filter { it.startsWith("hit") || it.startsWith("left") }
         assertEquals(2, said.size, "$said")

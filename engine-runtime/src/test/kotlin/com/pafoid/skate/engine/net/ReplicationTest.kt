@@ -53,17 +53,16 @@ class ReplicationTest {
         assertEquals(2, server.clientCount)
 
         repeat(120) {
-            skater.getComponent<Transform>()!!.translation.x += 0.1f // 6 m/s
+            skater.getComponent<Transform>()!!.translation.x += 0.1f
             skater.getComponent<NetState>()!!.values[0] = it
             step(a, b)
         }
         val serverX = x(skater)
         for (c in listOf(a, b)) {
             val cx = x(c.spawned.getValue(id))
-            assertTrue(cx < serverX && cx > serverX - 2.0f, "client x=$cx server x=$serverX") // lags ~100-150 ms
+            assertTrue(cx < serverX && cx > serverX - 2.0f, "client x=$cx server x=$serverX")
             assertTrue(c.spawned.getValue(id).getComponent<NetState>()!!.values[0] > 100)
         }
-        // smooth: consecutive frames differ by roughly the per-frame speed, no stepping at snapshot rate
         val before = x(a.spawned.getValue(id)); step(a, b); val after = x(a.spawned.getValue(id))
         assertEquals(0.1f, after - before, 0.04f)
     }
@@ -82,7 +81,7 @@ class ReplicationTest {
         server.despawn(id1)
         run(10, late)
         assertEquals(setOf(id2), late.spawned.keys)
-        run(30, late) // later snapshots must not resurrect it
+        run(30, late)
         assertNull(late.client.gameObject(id1))
     }
 
@@ -133,7 +132,6 @@ class ReplicationTest {
         net.nowMs += 16; server.poll(net.nowMs)
         val received = ArrayList<Pair<Int, String>>()
         repeat(3) { server.processInputs { cid, payload -> received += cid to String(payload) } }
-        // the second message repeats "a": it is applied once
         assertEquals(listOf(c.client.clientId to "a", c.client.clientId to "b"), received)
         assertEquals(2, server.lastProcessedInput(c.client.clientId))
     }
@@ -145,7 +143,7 @@ class ReplicationTest {
         server.onClientLeft = { left += it }
         val c = newClient()
         run(10, c)
-        repeat(700) { step() } // client stops polling
+        repeat(700) { step() }
         assertEquals(1, left.size)
         assertEquals(0, server.clientCount)
     }

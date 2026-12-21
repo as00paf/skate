@@ -14,7 +14,6 @@ class WindowedPlacementTest {
     @Test
     fun TheFrame_IsCentredWithTheClient() {
         val placed = WindowedPlacement.place(work, 1280, 720, FrameInsets(8, 31, 8, 8))
-        // outer 1296 x 759 centred: (312, 196), client inside the frame
         assertEquals(ScreenRect(320, 227, 1280, 720), placed)
     }
 

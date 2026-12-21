@@ -35,7 +35,6 @@ class UiNavigationTest {
 
     @Test
     fun UiFocus_DownFromAWideButton_ReachesTheHalfWidthRowBelow() {
-        // Pause menu: Restart (full width), then Save | Load, then Language (full width).
         val restart = UiFocusable(1, UiRectF(0f, 0f, 576f, 80f))
         val save = UiFocusable(2, UiRectF(0f, 96f, 280f, 80f))
         val load = UiFocusable(3, UiRectF(296f, 96f, 280f, 80f))

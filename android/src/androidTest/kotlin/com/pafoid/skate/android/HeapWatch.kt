@@ -4,15 +4,9 @@ import android.util.Log
 import com.pafoid.skate.android.game.EngineGame
 import java.lang.ref.WeakReference
 
-/**
- * Holds one game's engine parts weakly (the watch must not be what keeps them) and checks, once the player has closed,
- * that a collection frees them. The showcase holds about 400 MB of the emulator's 576 MB heap: a game left reachable
- * makes the next test's load run out of memory.
- */
 class HeapWatch(private val label: String) {
     @Volatile private var refs: Map<String, WeakReference<out Any?>> = emptyMap()
 
-    /** Call from the frame callback: takes the references on the first frame only. */
     fun frame(frame: EngineGame.Frame) {
         if (refs.isNotEmpty()) return
         val engine = frame.engine
@@ -27,8 +21,7 @@ class HeapWatch(private val label: String) {
         )
     }
 
-    /** Collects until every watched part is gone or [timeoutSeconds] pass; returns those still reachable. */
-    @Suppress("ExplicitGarbageCollectionCall") // collecting is what this checks
+    @Suppress("ExplicitGarbageCollectionCall")
     fun awaitCollected(timeoutSeconds: Long = COLLECT_TIMEOUT_SECONDS): Set<String> {
         val end = System.nanoTime() + timeoutSeconds * 1_000_000_000L
         while (true) {

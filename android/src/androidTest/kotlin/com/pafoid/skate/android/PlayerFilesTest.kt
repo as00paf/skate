@@ -10,7 +10,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** The test APK carries a 4 KiB `game.bin` asset whose byte i is (7i + 3) mod 256. */
 @RunWith(AndroidJUnit4::class)
 class PlayerFilesTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
