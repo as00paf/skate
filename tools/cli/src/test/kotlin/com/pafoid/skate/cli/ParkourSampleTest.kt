@@ -23,11 +23,6 @@ import kotlin.test.assertTrue
 
 private const val R = 82
 
-/**
- * `skate sample parkour` makes a valid project that loads and runs headless, and its course script times a
- * run: the clock starts when the runner leaves the start, stops on the goal pad (best time kept), and R or a fall puts
- * the runner back at the start. The runner is moved by hand here; `ParkourTemplateTest` checks the moves.
- */
 class ParkourSampleTest {
 
     private val input = TemplateInput(ParkourTemplate.inputActions)

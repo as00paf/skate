@@ -15,8 +15,6 @@ import kotlin.test.assertTrue
 
 class CreateTemplatesTest {
 
-    // The Skate Game's skater and board load their models even with a path-only PrefabsGenerator, which needs the
-    // real asset pipeline; it is covered with mocked prefabs in ProjectCreatorTest until that works headless.
     private val headlessIds = TemplateRegistry.ids() - SkateGameTemplate.ID
 
     @Test
@@ -31,7 +29,6 @@ class CreateTemplatesTest {
                     val report = TestProjects.validate(project)
                     assertTrue(report.isValid, "$id $mode: $report")
                     assertEquals(TemplateRegistry.require(id).sceneNames.size, report.sceneCount, id)
-                    // A copied cube.obj makes the scene load a model, which needs a GL context; headless has none.
                     if (mode == "reference") TestProjects.run(project, null, 3, 0.016f)
                     assertEquals(mode == "copy", File(dir, "$name/Assets/Models/cube.obj").isFile, "$id $mode")
                 }

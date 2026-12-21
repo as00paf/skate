@@ -68,7 +68,7 @@ class ScriptTeleportTest {
             override fun onUpdate(ctx: ScriptContext, dt: Float) {
                 frame++
                 val body = ctx.entity.getComponent<ScriptRigidBody>() ?: return
-                if (frame < 30) body.linearVelocity = Vector3f(10f, 0f, 0f) // keeps flying until the teleport
+                if (frame < 30) body.linearVelocity = Vector3f(10f, 0f, 0f)
                 if (frame == 30) {
                     teleportAt = frame
                     assertTrue(body.teleport(Vector3f(0f, 5f, -20f), Vector3f(0f, 90f, 0f)))
@@ -91,7 +91,6 @@ class ScriptTeleportTest {
         manager.start()
         scene.start()
         scene.isRunning = true
-        // One frame in engine order: physics (EARLY) then scripts.
         fun step() {
             manager.update(1f / 60f)
             runtime.update(listOf(component), 1f / 60f)

@@ -53,7 +53,6 @@ class FullscreenOptionTest {
         row.onClick!!()
         assertFalse(window.fullscreen)
         assertEquals("display.windowed", row.labelKey)
-        // The launcher reads the same value at the next start, and its keys toggle from it.
         val reloaded = GameSettingsStore(store.file, LoggerService()).settings
         assertEquals("false", reloaded.options[FullscreenOption.OPTION_ID])
         assertFalse(FullscreenOption.saved(reloaded, projectDefault = true))
@@ -79,7 +78,6 @@ class FullscreenOptionTest {
         val system = menu(window)
         system.open()
         assertTrue(system.isOpen)
-        // What the launcher's F11 / Alt+Enter do: switch the window and save the choice under the same id.
         window.set(false)
         store.update { it.copy(options = it.options + (FullscreenOption.OPTION_ID to "false")) }
         system.update(0f)

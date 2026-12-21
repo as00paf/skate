@@ -219,8 +219,6 @@ class RuntimeBreakTest {
     fun StaticCrateOnTheFloor_KeepsABaseAwayFromTheHit(backend: PhysicsBackend) {
         floor()
         val crate = crate(at = Vector3f(0f, 0.5f, 0f), type = BodyType.Static)
-        // A fixed guid gives a fixed seed: the anchor site is raised, so with some random seeds another site lies
-        // nearer the floor corner and the base cell stops a few cm above the floor.
         crate.guid = "static-crate-guid"
         start(backend)
 
@@ -233,7 +231,6 @@ class RuntimeBreakTest {
         assertTrue(crate.getComponent<DestructibleComponent>()!!.broken)
         val remains = scene.children.single { it.name == "Crate (remains)" }
         assertEquals(BodyType.Static, remains.getComponent<RigidBody3D>()!!.bodyType)
-        // Its cell holds the anchor site: the bottom corner farthest from the hit (x = −0.5, z = −0.5, on the floor)
         val at = remains.getComponent<Transform>()!!.translation
         val hull = remains.getComponent<CompoundHullCollider3D>()!!.hulls.single().map { Vector3f(it).add(at) }
         assertEquals(0f, hull.minOf { it.y }, 1e-3f, "stands on the floor")
@@ -279,7 +276,6 @@ class RuntimeBreakTest {
     fun CrateUnderAStaticParent_KeepsTheParentSide() {
         val fence = GameObject("Fence").apply { addComponent(Transform(Vector3f(-3f, 5f, 0f))) }.also { scene.addChild(it) }
         val post = crate(name = "Post", at = Vector3f(3f, 0f, 0f), type = BodyType.Static, parent = fence)
-        // The seed comes from the guid's stream: a fixed guid cuts the same pieces every run.
         post.guid = "post-guid"
         start()
 
@@ -287,8 +283,6 @@ class RuntimeBreakTest {
         repeat(2) { manager.update(dt) }
 
         val remains = fence.children.single { it.name == "Post (remains)" }
-        // Towards the fence's origin: on the −X side of the impact (world x = 0.5); the base cell holds the anchor
-        // on the post's −X face, but its centre can sit a little past the post's middle
         val world = com.pafoid.skate.engine.physics3d.WorldPose.of(remains).position
         assertTrue(world.x < 0.5f, "$world")
         assertEquals(5f, world.y, 0.5f, "placed in the world, not at the parent's offset twice")
@@ -311,7 +305,6 @@ class RuntimeBreakTest {
         val grandchildren = pieces().filter { it.getComponent<DestructibleComponent>()!!.fractureDepth == 2 }
         assertTrue(grandchildren.isNotEmpty())
 
-        // Depth 2 is the limit: such a piece turns to dust
         fractured.clear()
         val small = grandchildren.first()
         destruction.breakNow(small, Vector3f(small.getComponent<Transform>()!!.translation))
@@ -328,7 +321,6 @@ class RuntimeBreakTest {
         repeat(2) { manager.update(dt) }
         val count = fractured.single().pieces
         fractured.clear()
-        // One piece left in the family's budget; a re-fracture makes at least 2
         settings = DestructionSettings(familyPieceBudget = count + 1)
 
         val piece = pieces().first()

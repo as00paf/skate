@@ -8,10 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * A new showcase area fails [Parity_CoversEveryShowcaseArea] until it gets a view in [ShowcaseParityViews]
- * (GameEngine.md rule 8).
- */
 class FeatureShowcaseVulkanParityGpuTest {
 
     private val showcase = ShowcaseParityViews()

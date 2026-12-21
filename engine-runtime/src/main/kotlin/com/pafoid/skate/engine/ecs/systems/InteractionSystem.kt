@@ -40,7 +40,6 @@ class InteractionSystem(
     private val focus = IdentityHashMap<GameObject, GameObject?>()
     private val removed = mutableListOf<GameObject>()
 
-    // Filled synchronously while an InventoryRequest.Add is being published
     private var pendingOwner: GameObject? = null
     private var added = 0
 

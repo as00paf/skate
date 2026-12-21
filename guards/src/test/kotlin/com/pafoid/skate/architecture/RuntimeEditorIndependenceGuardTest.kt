@@ -4,10 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * The runtime (`engine/`, what exported games run) uses no editor class, by import or by a fully qualified
- * name in code. Comments and strings may mention editor classes.
- */
 class RuntimeEditorIndependenceGuardTest {
 
     @Test

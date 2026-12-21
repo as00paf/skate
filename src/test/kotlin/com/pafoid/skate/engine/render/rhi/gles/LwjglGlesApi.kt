@@ -5,7 +5,6 @@ import org.lwjgl.opengles.GLES30
 import java.lang.ref.Reference
 import java.nio.ByteBuffer
 
-/** LWJGL passes buffer addresses, so each buffer stays reachable until GL has read it. */
 object LwjglGlesApi : GlesApi {
     override fun getError() = GLES20.glGetError()
     override fun getString(name: Int): String? = GLES20.glGetString(name)

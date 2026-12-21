@@ -19,7 +19,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** `skate op project.play` on a fake game player: the shots, the input file, and a crash that exits non-zero. */
 class ProjectPlayCliTest {
     private val dir: File = Files.createTempDirectory("skate-cli-play").toFile()
     private val out = mutableListOf<String>()
@@ -27,7 +26,6 @@ class ProjectPlayCliTest {
     private var crash = false
     private val requests = ArrayList<PlayRequest>()
 
-    /** Acts as a game that reads the automation file: writes its log and the shots it was asked for. */
     private val player = object : GamePlayer {
         override fun play(request: PlayRequest): PlayEnd {
             requests += request

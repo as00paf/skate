@@ -48,10 +48,6 @@ import org.junit.runner.RunWith
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * The GL ES backend on the device's own driver (the emulator's is GL ES 3.0): the path it takes, every engine shader
- * compiled by the device's GLSL ES compiler, and a scene whose texels are known, before and after a real context loss.
- */
 @RunWith(AndroidJUnit4::class)
 class GlesBackendDeviceTest {
     private val egl = PbufferContext()
@@ -107,7 +103,6 @@ class GlesBackendDeviceTest {
             val diff = Math.abs((frame[i].toInt() and 0xFF) - (expected[i].toInt() and 0xFF))
             assertTrue("byte $i (pixel ${i / 4}, channel ${i % 4}): ${frame[i].toInt() and 0xFF}, expected ${expected[i].toInt() and 0xFF} (${device.features})", diff <= 1)
         }
-        // The EGL context goes away with every GL object in it; nothing is re-uploaded by the caller
         device.onContextLost()
         egl.destroy()
         egl.create()
@@ -118,7 +113,6 @@ class GlesBackendDeviceTest {
 
     @Test
     fun rgba16fTarget_withOnlyHalfFloat_readsBackItsFloats_withoutAGlError() {
-        // A 3.2 context makes float color buffers core: the 3.0 path is the one that reads by extension
         val api = ReadRecorder()
         val device = GlesDevice.create(api, setOf(GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.PACKED_FLOAT_TARGET), forceEs30 = true)
         assumeTrue("the driver lists no ${GlesFeatures.COLOR_BUFFER_HALF_FLOAT}", device.features.colorBufferHalfFloat)
@@ -130,11 +124,9 @@ class GlesBackendDeviceTest {
         val api = ReadRecorder()
         val device = GlesDevice.create(api, setOf(GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.COLOR_BUFFER_HALF_FLOAT), forceEs30 = true)
         assumeTrue("the driver lists no ${GlesFeatures.PACKED_FLOAT_TARGET}", device.features.packedFloatTarget)
-        // Stored as R11F_G11F_B10F, which has no alpha
         readClearedFloats(device, api, alpha = false)
     }
 
-    /** Clears an RGBA16F target to [CLEAR] and reads it back as floats with the pair the driver names. */
     private fun readClearedFloats(device: GlesDevice, api: ReadRecorder, alpha: Boolean) {
         assertTrue(device.features.toString(), !device.features.colorBufferFloat)
         val target = device.createRenderTarget(RenderTargetDesc(2, 2, colors = listOf(PixelFormat.RGBA16F), depth = null))
@@ -162,12 +154,10 @@ class GlesBackendDeviceTest {
 
     private fun hex(pair: Pair<Int, Int>?) = pair?.let { "0x${it.first.toString(16)}/0x${it.second.toString(16)}" } ?: "none"
 
-    /** The device's GL with the implementation read pair it answered and the last readPixels format and type. */
     private class ReadRecorder : GlesApi by AndroidGlesApi {
         var implementation = 0 to 0
         var lastRead: Pair<Int, Int>? = null
 
-        /** The GL error each implementation query raised; the emulator refuses them on a float target. */
         var queryError = Gl.NO_ERROR
 
         private var afterQuery = false
@@ -196,7 +186,6 @@ class GlesBackendDeviceTest {
         repeat(16) { if (AndroidGlesApi.getError() == Gl.NO_ERROR) return }
     }
 
-    /** Draws two instances into a float target the size of two textures, then copies it to an RGBA8 target. */
     private class Scene(private val device: GlesDevice) {
         private val texture = device.createTexture(
             TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, S, S, sampler = SamplerDesc(Filter.NEAREST, Filter.NEAREST)),
@@ -250,7 +239,6 @@ class GlesBackendDeviceTest {
             return ByteArray(2 * S * S * 4).also { pixels.get(it) }
         }
 
-        /** The left half shows the texture, the right half layer 1 of the array, both tinted; no alpha in R11F_G11F_B10F. */
         fun expected(): ByteArray {
             val f = device.features
             val alpha = f.colorBufferHalfFloat || !f.packedFloatTarget
@@ -271,7 +259,6 @@ class GlesBackendDeviceTest {
         }
     }
 
-    /** One ES 3 context on a 1x1 pbuffer, current on this thread. */
     private class PbufferContext {
         private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY
         private var context: EGLContext = EGL14.EGL_NO_CONTEXT
@@ -307,7 +294,6 @@ class GlesBackendDeviceTest {
     private companion object {
         const val S = 4
         val TINT = floatArrayOf(1f, 0.5f, 0.75f, 1f)
-        /** Above 1, so a target that clamps shows; exact in halves and in 11- and 10-bit floats. */
         val CLEAR = floatArrayOf(0.25f, 1.5f, 3f, 0.5f)
 
         fun texel(i: Int): Int = ((i / 4 % S) * 60 + (i / 4 / S) * 13 + (i % 4) * 40) % 256
@@ -315,7 +301,6 @@ class GlesBackendDeviceTest {
         fun bytes(size: Int, value: (Int) -> Byte): ByteBuffer =
             ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder()).also { b -> for (i in 0 until size) b.put(value(i)); b.flip() }
 
-        /** The variants the desktop test compiles (GlesBackendGpuTest.VARIANTS): defines are feature names. */
         val VARIANTS: List<Pair<String, Set<String>>> = listOf(
             "shadow.glsl" to setOf("ALPHA_TEST"),
             "shader_3d_default.glsl" to setOf("WIND"),
@@ -336,7 +321,6 @@ class GlesBackendDeviceTest {
 
         private val TYPE_MARKER = Regex("""#type +([a-zA-Z]+)""")
 
-        /** Like ShaderLoader: each `#type` section with the line it starts on. */
         fun stages(source: String): Map<String, Pair<String, Int>> {
             val markers = TYPE_MARKER.findAll(source).toList()
             return markers.mapIndexed { i, m ->

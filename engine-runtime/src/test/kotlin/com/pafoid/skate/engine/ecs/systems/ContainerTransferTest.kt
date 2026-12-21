@@ -92,7 +92,6 @@ class ContainerTransferTest {
         assertEquals(listOf(ItemRemoved(chest, ItemStack("coin", 3))), removed)
         assertEquals(listOf(ItemAdded(player, "coin", 3)), added)
 
-        // The player's last free slot takes the hat; then the coins can only top up its 9 coins to 10 (the stack limit).
         events.publish(InventoryRequest.Transfer(chest, 1, player))
         bag.slots.first { it?.itemId == "coin" }!!.count = 9
         events.publish(InventoryRequest.Transfer(chest, 0, player))

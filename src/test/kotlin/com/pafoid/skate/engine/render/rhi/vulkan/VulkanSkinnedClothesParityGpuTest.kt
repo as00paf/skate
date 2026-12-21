@@ -33,7 +33,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** The composite is read back on its own, which pins the target's UV orientation independently of the skater's UVs. */
 @GpuTest
 class VulkanSkinnedClothesParityGpuTest {
     private val geometry = { pass: String -> pass == "GeometryPass" || pass == "TransparentPass" }
@@ -43,7 +42,6 @@ class VulkanSkinnedClothesParityGpuTest {
     private var bakesBefore = 0
     private var composite: TextureComposite? = null
 
-    /** The harness keeps one engine for every view: each view starts from the skater as the warm-up left it. */
     private var original: Material? = null
     private val added = ArrayList<GameObject>()
     private var viewBakes = ArrayList<Int>()

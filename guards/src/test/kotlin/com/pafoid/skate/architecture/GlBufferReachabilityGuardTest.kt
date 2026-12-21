@@ -4,11 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * LWJGL hands GL only the address of an NIO buffer: if the caller dropped its last reference, a GC during the native
- * call frees memory the driver is about to read. Every GL backend function that passes a buffer parameter to a `gl*`
- * call ends its reachability after it with `Reference.reachabilityFence(param)`.
- */
 class GlBufferReachabilityGuardTest {
 
     private val backend = "engine/render/rhi/opengl"

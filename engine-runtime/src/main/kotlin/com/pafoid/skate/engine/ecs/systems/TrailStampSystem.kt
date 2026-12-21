@@ -41,7 +41,6 @@ class TrailStampSystem(
     private val forward = Vector3f()
 
     init {
-        // Never unsubscribed: EventSystem.unsubscribe drops every listener of the type.
         events?.subscribe<AnimationEvent> { e -> onMarker(e.gameObject, e.name) }
     }
 

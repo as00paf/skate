@@ -88,7 +88,6 @@ class TraversalSystem(
                 else -> return@forEach
             }
             if (c.clipSource == null) c.clipSource = animatorClips(go)
-            // A swimmer does no parkour, except climbing out at an edge with a jump at the surface.
             val swim = go.getComponent<SwimComponent>()?.takeIf { it.active }
             val event = when {
                 swim == null || c.active -> step.update(c, moved, traversal, dt)
@@ -108,7 +107,6 @@ class TraversalSystem(
                 val hold = c.hold
                 if (ik != null && hold != null) {
                     if (c.state == TraversalState.WALL_RUN || c.state == TraversalState.DROP) {
-                        // The hands on the edge; the clip's IK curves fade them in and out.
                         ik.setGoal(TraversalGoals.LEFT_HAND, hold.leftHand(c.ledgeTuning), weight = 1f)
                         ik.setGoal(TraversalGoals.RIGHT_HAND, hold.rightHand(c.ledgeTuning), weight = 1f)
                     } else {

@@ -16,7 +16,6 @@ class ActionMapTest {
         val result = m.rebind(CharacterActions.JUMP, 0, ActionBinding.Key(Keys.LEFT_SHIFT))
         assertTrue(result is RebindResult.Conflict)
         assertEquals(listOf(CharacterActions.SPRINT), (result as RebindResult.Conflict).conflicts.map { it.actionId })
-        // rejected: nothing changed
         assertEquals(ActionBinding.Key(Keys.SPACE), m.bindings(CharacterActions.JUMP)[0])
         assertFalse(m.isCustomized(CharacterActions.JUMP))
     }
@@ -24,7 +23,6 @@ class ActionMapTest {
     @Test
     fun ActionMap_NoConflictAcrossContexts() {
         val m = map()
-        // ui.confirm already uses Enter in UI context; gameplay jump may take it
         assertEquals(RebindResult.Success, m.rebind(CharacterActions.JUMP, 0, ActionBinding.Key(Keys.ENTER)))
     }
 
@@ -70,7 +68,7 @@ class ActionMapTest {
         m.addBinding(CharacterActions.JUMP, ActionBinding.MouseButton(1))
         assertEquals(3, m.bindings(CharacterActions.JUMP).size)
         assertTrue(m.removeBinding(CharacterActions.JUMP, 2))
-        assertFalse(m.isCustomized(CharacterActions.JUMP)) // back to defaults
+        assertFalse(m.isCustomized(CharacterActions.JUMP))
         m.clearBindings(CharacterActions.JUMP)
         assertTrue(m.bindings(CharacterActions.JUMP).isEmpty())
         m.reset(CharacterActions.JUMP)
@@ -124,7 +122,6 @@ class ActionMapTest {
         val loaded = json.decodeFromString<InputMappings>(json.encodeToString(InputMappings.serializer(), mappings))
         val fresh = map().also { it.loadProfile(loaded.bindings) }
         assertEquals(ActionBinding.Key(Keys.Q), fresh.bindings(CharacterActions.JUMP)[0])
-        // old project files (pre-action-map fields) still load
         assertEquals(BindingProfile(), json.decodeFromString<InputMappings>("""{"jump":{"gamepadButton":2}}""").bindings)
     }
 
