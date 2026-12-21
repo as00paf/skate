@@ -71,7 +71,7 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
 
         val turnRate = if (grounded) MotionMath.lerpClamped(speed, ride.slowSpeed, ride.fastSpeed, ride.turnRateSlow, ride.turnRateFast)
             else air.airTurnRate
-        val yaw = Math.toRadians(transform.rotation.y.toDouble()) - cmd.steer * turnRate * dt
+        val yaw = Math.toRadians(heading(transform).toDouble()) - cmd.steer * turnRate * dt
 
         if (grounded && cmd.ollie && !ollieWasHeld) {
             verticalSpeed = air.ollieImpulse / tuning.mass
@@ -100,7 +100,7 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         if (state != SkateState.AIR) y = tuning.groundY
 
         pos.set(onGrid(x), onGrid(y), onGrid(z))
-        transform.rotation.y = Quantize.toFloat(Quantize.toInt(wrapDegrees(Math.toDegrees(yaw)), TransformReplicator.ROT_SCALE), TransformReplicator.ROT_SCALE)
+        transform.setEulerDegrees(0f, onRotationGrid(wrapDegrees(Math.toDegrees(yaw))), 0f)
         values[SPEED] = Quantize.toInt(speed, SPEED_SCALE)
         values[VERTICAL_SPEED] = Quantize.toInt(verticalSpeed, SPEED_SCALE)
         values[STATE] = state.ordinal
@@ -113,6 +113,16 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         speed >= ride.idleSpeed -> SkateState.RIDE
         else -> SkateState.IDLE
     }
+
+    /**
+     * The heading in degrees, from the orientation, snapped to the replication grid: the grid value the last step or
+     * snapshot wrote comes back exactly, so server and replaying client start each step from the same bits.
+     */
+    private fun heading(transform: Transform): Float =
+        onRotationGrid(Math.toDegrees(MotionMath.yawOfRotation(transform.orientation).toDouble()).toFloat())
+
+    private fun onRotationGrid(degrees: Float) =
+        Quantize.toFloat(Quantize.toInt(degrees, TransformReplicator.ROT_SCALE), TransformReplicator.ROT_SCALE)
 
     private fun onGrid(v: Float) = Quantize.toFloat(Quantize.toInt(v, TransformReplicator.POS_SCALE), TransformReplicator.POS_SCALE)
 

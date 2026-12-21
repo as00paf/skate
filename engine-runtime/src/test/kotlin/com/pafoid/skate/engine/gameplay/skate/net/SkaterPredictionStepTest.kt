@@ -15,6 +15,8 @@ import com.pafoid.skate.engine.net.PredictionModel
 import com.pafoid.skate.engine.net.PredictionStep
 import com.pafoid.skate.engine.net.ReplicationSchema
 import com.pafoid.skate.engine.net.TransformReplicator
+import org.joml.Quaternionf
+import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -167,6 +169,27 @@ class SkaterPredictionStepTest {
         repeat(30) { step.step(go, SkaterNetInput(steer = 1f).encode(), dt) }
         // Same sign as SkateCharacter: stick right lowers the yaw.
         assertTrue(go.getComponent<Transform>()!!.rotation.y < -10f)
+    }
+
+    @Test
+    fun SkaterNet_RidesAlongTheHeadingOfItsOrientation() {
+        val go = skater()
+        go.getComponent<Transform>()!!.setOrientation(Quaternionf().rotationY(Math.toRadians(30.0).toFloat()))
+        repeat(30) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
+        val p = go.pos()
+        assertEquals(30.0, Math.toDegrees(kotlin.math.atan2(p.x, p.z).toDouble()), 0.5)
+        assertEquals(30f, go.getComponent<Transform>()!!.rotation.y)
+    }
+
+    @Test
+    fun SkaterNet_AnOffGridOrientationIsReadBackOnTheGrid() {
+        val go = skater()
+        go.getComponent<Transform>()!!.setOrientation(Quaternionf().rotationY(Math.toRadians(30.001).toFloat()))
+        step.step(go, SkaterNetInput().encode(), dt)
+        val t = go.getComponent<Transform>()!!
+        assertEquals(Vector3f(0f, 30f, 0f), t.rotation)
+        val want = Quaternionf().rotationY(Math.toRadians(30.0).toFloat())
+        assertEquals(0f, want.difference(Quaternionf(t.orientation)).angle(), 1e-5f)
     }
 
     @Test
