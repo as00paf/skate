@@ -84,7 +84,7 @@ class BranchStatusButton(
         val clicked = ImGui.smallButton(text(label) + BUTTON_ID)
         color?.let { ImGui.popStyleColor() }
         ImGui.popStyleColor()
-        Tooltips.always(strings.getString(label.tooltipKey, *label.tooltipArgs.toTypedArray()))
+        Tooltips.text(strings.getString(label.tooltipKey, *label.tooltipArgs.toTypedArray()))
         val anchorX = ImGui.getItemRectMaxX()
         val anchorY = ImGui.getItemRectMinY()
         val rightClicked = ImGui.isItemClicked(ImGuiMouseButton.Right)

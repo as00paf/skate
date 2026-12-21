@@ -69,8 +69,14 @@ class AssetStoreWindow(
             )),
             http, jobs, engine.eventSystem::publish,
             projectDir = { projectManager.getProjectDirectory()?.absoluteFile },
-        ).also { it.refreshLedger() }
+        ).also {
+            it.tr = ::storeMessage
+            it.refreshLedger()
+        }
     }
+
+    @Suppress("SpreadOperator")
+    private fun storeMessage(key: String, args: List<Any>): String = strings.getString(key, *args.toTypedArray())
 
     private fun usdConverter(): BlenderUsdConverter {
         val runner = JdkProcessRunner()
@@ -373,7 +379,7 @@ class AssetStoreWindow(
             LicenseBadge.RESTRICTED, null -> Triple(1f, 0.4f, 0.4f)
         }
         ImGui.textColored(r, g, b, 1f, Icons.STAR)
-        Tooltips.always(strings.getString((badge ?: LicenseBadge.RESTRICTED).key))
+        Tooltips.text(strings.getString((badge ?: LicenseBadge.RESTRICTED).key))
     }
 
     private fun browse(url: String) {

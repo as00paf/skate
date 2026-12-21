@@ -172,7 +172,7 @@ class ExportWizardWindow(
         }
         if (wizard.target.gameJar != null) {
             if (ImGui.checkbox(strings.label("lbl.export.server"), wizard.server)) wizard.server = !wizard.server
-            Tooltips.always(strings.getString("tip.export.server"))
+            Tooltips.text(strings.getString("tip.export.server"))
         }
         if (wizard.target == ExportTarget.ANDROID) androidSection(project)
 
@@ -187,9 +187,9 @@ class ExportWizardWindow(
             }
         }
         if (ImGui.checkbox(strings.label("lbl.export.compress"), wizard.compress)) wizard.compress = !wizard.compress
-        Tooltips.always(strings.getString("tip.export.compress"))
+        Tooltips.text(strings.getString("tip.export.compress"))
         if (ImGui.checkbox(strings.label("lbl.export.only_referenced"), wizard.onlyReferenced)) wizard.onlyReferenced = !wizard.onlyReferenced
-        Tooltips.always(strings.getString("tip.export.only_referenced"))
+        Tooltips.text(strings.getString("tip.export.only_referenced"))
 
         MImGui.labeledSeparator(strings.getString("lbl.export.scenes", wizard.includedSceneCount, wizard.scenes.size))
         sceneList(project)
@@ -402,7 +402,7 @@ class ExportWizardWindow(
             }
         }
         if (ImGui.checkbox(strings.label("lbl.export.embed_pack"), wizard.embedPack)) wizard.embedPack = !wizard.embedPack
-        Tooltips.always(strings.getString("tip.export.embed_pack"))
+        Tooltips.text(strings.getString("tip.export.embed_pack"))
     }
 
     private fun gameJarSection() {

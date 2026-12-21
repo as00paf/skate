@@ -30,7 +30,9 @@ class SettingsMenuBuilder(
             return MenuAction(checked = settings.unitSystem == units) { settingsManager.updateEditorSettings(unitSystem = units) }
         }
         return when (id) {
-            "show_tooltips" -> MenuAction(checked = showTooltips) { showTooltips = !showTooltips }
+            "show_tooltips" -> MenuAction(checked = settings.showTooltips) {
+                settingsManager.update { it.copy(showTooltips = !it.showTooltips) }
+            }
             "show_gamepad_overlay" -> MenuAction(checked = settings.showGamepadOverlay) {
                 settingsManager.updateEditorSettings(showGamepadOverlay = !settings.showGamepadOverlay)
             }
@@ -47,9 +49,3 @@ class SettingsMenuBuilder(
         }
     }
 }
-
-/**
- * Placeholder for the "Show tooltips" editor setting (stored in `EditorSettings`, persisted and honoured by every
- * tooltip).
- */
-private var showTooltips = true

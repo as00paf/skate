@@ -59,7 +59,7 @@ fun ScriptComponent.imgui(engine: Engine) {
         ImGui.inputText("##value", buffer)
         ImGui.isItemDeactivatedAfterEdit()
     }
-    Tooltips.always(strings.getString("lbl.script_editor.path.tooltip"))
+    Tooltips.text(strings.getString("lbl.script_editor.path.tooltip"))
     if (committed) engine.eventSystem.publish(ScriptEditorAction.SetPath(this, buffer.get()))
     val file = File(path)
     val canEdit = file.isFile
@@ -80,7 +80,7 @@ private fun ScriptComponent.parametersImgui(engine: Engine) {
     val unused = ScriptParameters.undeclared(declared, properties)
     if (declared.isEmpty() && unused.isEmpty()) return
     MImGui.labeledSeparator(strings.getString("lbl.script_params.title"))
-    Tooltips.always(strings.getString("lbl.script_params.title.tooltip"))
+    Tooltips.text(strings.getString("lbl.script_params.title.tooltip"))
     fun commit(values: Map<String, String>) = engine.eventSystem.publish(ScriptEditorAction.EditProperties(this, values))
 
     ImGui.pushID("params")
@@ -122,13 +122,13 @@ private fun ScriptComponent.parametersImgui(engine: Engine) {
                 if (released != null) commit(ScriptParameters.withValue(properties, p, released))
             }
         }
-        Tooltips.always(strings.getString("lbl.script_params.value.tooltip", p.type.name.lowercase(), p.default))
+        Tooltips.text(strings.getString("lbl.script_params.value.tooltip", p.type.name.lowercase(), p.default))
         ImGui.popID()
     }
 
     if (unused.isNotEmpty()) {
         MImGui.textDisabled(strings.getString("lbl.script_params.unused"))
-        Tooltips.always(strings.getString("lbl.script_params.unused.tooltip"))
+        Tooltips.text(strings.getString("lbl.script_params.unused.tooltip"))
         unused.forEach { key ->
             ImGui.pushID("unused:$key")
             // The button first, so a long value cannot push it out of a narrow dock; the value wraps

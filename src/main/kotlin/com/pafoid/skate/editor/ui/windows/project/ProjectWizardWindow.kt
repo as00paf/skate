@@ -24,6 +24,7 @@ import imgui.ImGui
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiSelectableFlags
+import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
 import imgui.type.ImInt
@@ -123,6 +124,7 @@ class ProjectWizardWindow(
     private fun renderTemplateCards() {
         ImGui.text(stringManager.getString("wizard.project.templates"))
         ImGui.separator()
+        ImGui.pushStyleVar(ImGuiStyleVar.SelectableTextAlign, 0f, 0.5f)
         for (template in TemplateRegistry.all()) {
             val label = "${template.icon}  ${stringManager.getString(template.nameKey)}###template.${template.id}"
             if (ImGui.selectable(label, template.id == wizard.templateId, ImGuiSelectableFlags.None, 0f, CARD_HEIGHT)) {
@@ -130,6 +132,7 @@ class ProjectWizardWindow(
             }
             Tooltips.text(stringManager.getString(template.descriptionKey))
         }
+        ImGui.popStyleVar()
     }
 
     private fun renderNameAndLocation() {
@@ -204,6 +207,7 @@ class ProjectWizardWindow(
     }
 
     private fun renderTargetFps() {
+        ImGui.alignTextToFramePadding()
         ImGui.text(stringManager.getString("wizard.project.target_fps"))
         Tooltips.text(stringManager.getString("wizard.project.target_fps.tooltip"))
         ImGui.sameLine()
@@ -235,6 +239,7 @@ class ProjectWizardWindow(
     }
 
     private fun renderSplash() {
+        ImGui.alignTextToFramePadding()
         ImGui.text(stringManager.getString("wizard.project.splash"))
         Tooltips.text(stringManager.getString("wizard.project.splash.tooltip"))
         ImGui.sameLine()

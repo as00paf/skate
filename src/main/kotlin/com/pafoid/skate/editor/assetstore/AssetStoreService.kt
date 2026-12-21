@@ -32,6 +32,8 @@ class AssetStoreService(
     private val projectDir: () -> File?,
     private val cacheDir: File = StorePaths.userCacheDir(),
 ) {
+    var tr: (key: String, args: List<Any>) -> String = { key, args -> (listOf(key) + args).joinToString(" ") }
+
     var providerId: String = registry.providers.first().id
         private set
     var query: StoreQuery = StoreQuery()
@@ -137,7 +139,7 @@ class AssetStoreService(
 
     fun import(target: StoreAssetDetails, variant: StoreVariant) {
         if (download != null) return
-        val project = projectDir() ?: run { downloadError = "No project is open"; return }
+        val project = projectDir() ?: run { downloadError = tr("assetstore.error.no_project", emptyList()); return }
         val ref = target.summary.ref
         val p = registry.get(ref.providerId) ?: return
         val job = StoreDownload(target.summary.title, CancelToken())
@@ -178,16 +180,17 @@ class AssetStoreService(
      */
     fun importPack(target: StoreAssetDetails?, zip: File) {
         if (download != null) return
-        val project = projectDir() ?: run { downloadError = "No project is open"; return }
+        val project = projectDir() ?: run { downloadError = tr("assetstore.error.no_project", emptyList()); return }
         val p = target?.let { registry.get(it.summary.ref.providerId) } ?: provider
         if (!p.manualDownload) return
         val matched = p.matchPack(zip.name)
         if (target != null && matched != null && matched != target.summary.ref) {
-            downloadError = "${zip.name} looks like the '${matched.sourceId}' pack, not '${target.summary.ref.sourceId}'"
+            val args = listOf(zip.name, matched.sourceId, target.summary.ref.sourceId)
+            downloadError = tr("assetstore.error.wrong_pack", args)
             return
         }
         val ref = target?.summary?.ref ?: matched ?: run {
-            downloadError = "Cannot tell which pack ${zip.name} is: select the pack in the list first"
+            downloadError = tr("assetstore.error.unknown_pack", listOf(zip.name))
             return
         }
         val job = StoreDownload(target?.summary?.title ?: ref.sourceId, CancelToken())

@@ -368,7 +368,7 @@ class ActionBindingsPanel(
                 val name = nameOf(map, other)
                 def?.let { "$name (${contextLabel(it.context)})" } ?: name
             }
-            Tooltips.always(strings.getString("tip.keybindings.shared", names))
+            Tooltips.text(strings.getString("tip.keybindings.shared", names))
         }
         ImGui.sameLine()
     }

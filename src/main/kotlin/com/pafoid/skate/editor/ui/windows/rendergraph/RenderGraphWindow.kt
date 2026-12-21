@@ -90,7 +90,7 @@ class RenderGraphWindow(
         ImGui.text(strings.getString("lbl.render_graph.frame_cpu", PassTimingStats.format(stats.frameCpuMs)))
         ImGui.sameLine()
         ImGui.text(strings.getString("lbl.render_graph.frame_gpu", PassTimingStats.format(stats.frameGpuMs)))
-        Tooltips.always(strings.getString("tooltip.render_graph.frame_gpu"))
+        Tooltips.text(strings.getString("tooltip.render_graph.frame_gpu"))
         ImGui.sameLine()
         ImGui.textDisabled("|")
         ImGui.sameLine()
@@ -98,7 +98,7 @@ class RenderGraphWindow(
         if (!timings.gpuTimersAvailable && timings.version >= 0) {
             ImGui.sameLine()
             MImGui.warningText("${Icons.INFO} ${strings.getString("lbl.render_graph.no_timers")}")
-            Tooltips.always(strings.getString("tooltip.render_graph.no_timers"))
+            Tooltips.text(strings.getString("tooltip.render_graph.no_timers"))
         }
     }
 

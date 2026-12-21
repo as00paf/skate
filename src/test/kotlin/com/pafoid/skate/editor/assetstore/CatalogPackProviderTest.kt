@@ -3,8 +3,11 @@ package com.pafoid.skate.editor.assetstore
 import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider
 import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.events.Event
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -132,12 +135,29 @@ class CatalogPackProviderTest {
         s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("kenney_car-kit.zip", "a.glb"))
         assertTrue(s.downloadError!!.contains("car-kit"))
         s.importPack(null, zip("whatever.zip", "a.glb"))
-        assertTrue(s.downloadError!!.contains("select the pack"))
+        assertTrue(s.downloadError!!.startsWith("assetstore.error.unknown_pack"))
         s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("mini-skate.zip", "Models/FBX format/ramp.fbx"))
         assertTrue(s.downloadError!!.contains("no glTF"))
         s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("mini-skate2.zip", "../../evil.glb"))
         assertNotNull(s.downloadError)
         assertTrue(!File(tmp, "evil.glb").exists())
         assertTrue(events.isEmpty())
+    }
+
+    @Test
+    @Suppress("SpreadOperator")
+    fun ImportPack_MessagesAreTranslated() {
+        val fr = StringManager(mockk(relaxed = true), "en").apply {
+            loadStrings(Assets.Strings.EDITOR_STRINGS)
+            setLocale("fr")
+        }
+        val s = service().apply { tr = { key, args -> fr.getString(key, *args.toTypedArray()) } }
+        s.importPack(null, zip("whatever.zip", "a.glb"))
+        assertEquals(
+            "Impossible de savoir quel pack est whatever.zip : sélectionnez d'abord le pack dans la liste",
+            s.downloadError,
+        )
+        s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("kenney_car-kit.zip", "a.glb"))
+        assertTrue(s.downloadError!!.startsWith("kenney_car-kit.zip ressemble au pack"), s.downloadError)
     }
 }

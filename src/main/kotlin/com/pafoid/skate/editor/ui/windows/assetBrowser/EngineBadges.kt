@@ -10,7 +10,7 @@ object EngineBadges {
             if (skipEngine && badge == EngineBadge.ENGINE) continue
             val (r, g, b) = color(badge)
             ImGui.textColored(r, g, b, 1f, strings.getString(badge.labelKey))
-            Tooltips.always(strings.getString(badge.tooltipKey))
+            Tooltips.text(strings.getString(badge.tooltipKey))
         }
     }
 

@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.IkChainDef
@@ -384,6 +385,28 @@ class AnimatorWindowControllerTest {
         }
         for (a in ControllerAction.entries) for (p in props) {
             assertNotNull(p.getProperty("command.ControllerEditCommand.${a.key}"), a.key)
+        }
+    }
+
+    @Test
+    fun Messages_AreStringKeysTranslatedInEnglishAndFrench() {
+        val missing = controller().apply { assertFalse(open(File(project, "nope.controller.json").path)) }
+        assertEquals(NOT_FOUND_MESSAGE, missing.message)
+        assertEquals(listOf<Any>(File(project, "nope.controller.json").path), missing.messageArgs)
+        val noProject = AnimatorWindowController(execute = { undo.executeCommand(it) }, resolve = { null })
+        assertFalse(noProject.newController())
+        assertEquals(NO_PROJECT_MESSAGE, noProject.message)
+        assertTrue(noProject.messageArgs.isEmpty())
+
+        for (locale in listOf("en", "fr")) {
+            val strings = StringManager(mockk(relaxed = true), "en").apply {
+                loadStrings(Assets.Strings.EDITOR_STRINGS)
+                setLocale(locale)
+            }
+            listOf(READ_ONLY_MESSAGE, NOT_FOUND_MESSAGE, NO_PROJECT_MESSAGE, NO_CLIP_MESSAGE).forEach {
+                assertTrue(strings.hasString(it), "$locale: $it")
+            }
+            assertTrue(strings.getString(NOT_FOUND_MESSAGE, "a.json").endsWith("a.json"), locale)
         }
     }
 

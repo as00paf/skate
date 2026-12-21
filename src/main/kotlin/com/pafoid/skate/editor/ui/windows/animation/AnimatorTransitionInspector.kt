@@ -55,7 +55,7 @@ class AnimatorTransitionInspector(
                 if (n > 0) ui.flow(ImGui.getFrameHeight() + ImGui.getStyle().itemInnerSpacingX + ImGui.calcTextSize(label).x)
                 if (ImGui.radioButton("$label###sib:$i", i == index)) controller.selectTransition(i)
             }
-            Tooltips.always(strings.getString("lbl.animator_window.siblings.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.siblings.tooltip"))
         }
 
         ui.section(strings.getString("lbl.animator_window.conditions"))
@@ -69,11 +69,11 @@ class AnimatorTransitionInspector(
         if (t.hasExitTime) {
             ui.floatCommit("exit:$index", ui.labeled("lbl.animator_window.exit_at"), t.exitTime * 100f, 0.5f, 0f, 500f, "%.0f %%")
                 ?.let { v -> controller.transitions.update(index) { it.copy(exitTime = v / 100f) } }
-            Tooltips.always(strings.getString("lbl.animator_window.exit_at.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.exit_at.tooltip"))
         }
         ui.floatCommit("blend:$index", ui.labeled("lbl.animator_window.blend"), t.duration, 0.01f, 0f, 10f, "%.2f s")
             ?.let { v -> controller.transitions.update(index) { it.copy(duration = v) } }
-        Tooltips.always(strings.getString("lbl.animator_window.blend.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.blend.tooltip"))
         if (t.conditions.isEmpty() && !t.hasExitTime) ui.wrapped { MImGui.warningText(strings.getString("lbl.animator_window.never_fires")) }
 
         if (t.from == null) {
@@ -99,7 +99,7 @@ class AnimatorTransitionInspector(
             for (p in params) if (ImGui.selectable("${p.name}###p:${p.name}", p.name == c.parameter)) controller.transitions.setCondition(index, ci, c.copy(parameter = p.name))
             ImGui.endCombo()
         }
-        Tooltips.always(strings.getString("lbl.animator_window.condition_parameter.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.condition_parameter.tooltip"))
         row.next()
         if (strings.tippedWith(ui.iconButton(Icons.TRASH), "btn.animator_window.remove_condition.tooltip")) controller.transitions.removeCondition(index, ci)
         val numeric = c.op == ConditionOp.GREATER || c.op == ConditionOp.LESS || c.op == ConditionOp.EQUALS
@@ -113,13 +113,13 @@ class AnimatorTransitionInspector(
             for (op in conditionOperatorsFor(type)) if (ImGui.selectable("${ui.opName(op)}###op:${op.name}", op == c.op)) controller.transitions.setCondition(index, ci, c.copy(op = op))
             ImGui.endCombo()
         }
-        Tooltips.always(strings.getString("lbl.animator_window.condition_op.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.condition_op.tooltip"))
         if (numeric) {
             ui.flow(valueWidth)
             ImGui.setNextItemWidth(ImGui.getContentRegionAvailX().coerceAtMost(valueWidth).coerceAtLeast(1f))
             ui.floatCommit("threshold:$index:$ci", "##threshold", c.threshold, 0.05f, -1e6f, 1e6f, "%.2f")
                 ?.let { controller.transitions.setCondition(index, ci, c.copy(threshold = it)) }
-            Tooltips.always(strings.getString("lbl.animator_window.threshold.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.threshold.tooltip"))
         }
         if (type != null && c.op !in conditionOperatorsFor(type)) ui.wrapped { MImGui.warningText(strings.getString("lbl.animator_window.op_mismatch")) }
         ImGui.popID()

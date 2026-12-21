@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.StateDef
 
-const val NO_CLIP_MESSAGE = "A blend tree needs a clip: add clips to the character or the project first"
+const val NO_CLIP_MESSAGE = "lbl.animator_window.error.no_clip"
 
 private val SPOTS = listOf(0f to 0f, 0f to 1f, 1f to 0f, 0f to -1f, -1f to 0f, 1f to 1f, -1f to 1f, 1f to -1f, -1f to -1f)
 

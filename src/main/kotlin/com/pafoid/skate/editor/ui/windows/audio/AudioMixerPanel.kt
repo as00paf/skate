@@ -31,7 +31,7 @@ class AudioMixerPanel(
             val a = floatArrayOf(value)
             if (ImGui.sliderFloat(label, a, 0f, max, format)) { settings = apply(a[0].coerceIn(0f, max)); changed = true }
             if (ImGui.isItemDeactivatedAfterEdit()) commit = true
-            Tooltips.always(strings.getString(tooltip))
+            Tooltips.text(strings.getString(tooltip))
         }
 
         fun toggle(label: String, tooltip: String, value: Boolean, apply: (Boolean) -> AudioSettings) {

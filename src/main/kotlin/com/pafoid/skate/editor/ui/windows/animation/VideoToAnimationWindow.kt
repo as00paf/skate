@@ -143,7 +143,7 @@ class VideoToAnimationWindow(
         val y0 = ImGui.getCursorScreenPosY()
         val h = 18f
         ImGui.invisibleButton("##mocap_scrub", w, h)
-        Tooltips.always(strings.getString("lbl.mocap.preview_frame.tooltip"))
+        Tooltips.text(strings.getString("lbl.mocap.preview_frame.tooltip"))
         val last = (player.frameCount - 1).coerceAtLeast(1)
         fun xOf(frame: Int) = x0 + w * frame / last
         if (ImGui.isItemActive()) {
@@ -281,7 +281,7 @@ class VideoToAnimationWindow(
     }
 
     private fun tooltip(key: String) {
-        Tooltips.always(strings.getString("$key.tooltip"))
+        Tooltips.text(strings.getString("$key.tooltip"))
     }
 
     private fun thumbnailFor(file: File?): TextureThumbnail? {

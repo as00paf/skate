@@ -48,7 +48,7 @@ private const val SOUND_PAYLOAD = "SOUND"
 fun AudioComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     fun s(key: String) = strings.getString("component.AudioComponent.$key")
-    fun tip(key: String) { Tooltips.always(strings.getString("tooltip.audio.component.$key")) }
+    fun tip(key: String) { Tooltips.text(strings.getString("tooltip.audio.component.$key")) }
     ImGui.pushID(System.identityHashCode(this))
 
     val frame = ImGui.getFrameCount()

@@ -57,7 +57,7 @@ class DeadZonePanel(
     private fun s(key: String) = strings.getString(key)
 
     private fun tip(key: String) {
-        Tooltips.always(s(key))
+        Tooltips.text(s(key))
     }
 
     fun render() {
