@@ -31,6 +31,7 @@ import com.pafoid.skate.engine.gameplay.traversal.TraversalDebugDraw
 import com.pafoid.skate.engine.gameplay.traversal.TraversalEvent
 import com.pafoid.skate.engine.gameplay.traversal.TraversalGoals
 import com.pafoid.skate.engine.gameplay.traversal.TraversalInput
+import com.pafoid.skate.engine.gameplay.traversal.TraversalLook
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
 import com.pafoid.skate.engine.gameplay.traversal.VaultPlanner
@@ -127,6 +128,9 @@ class TraversalSystem(
                 }
             }
             if (event == TraversalEvent.FINISHED) TraversalGoals.ALL.forEach { ik?.clearGoal(it) }
+            if (ik != null) {
+                if (c.headLook.enabled) ik.setGoal(TraversalGoals.LOOK, TraversalLook.target(moved.feet, traversal.forward, c)) else ik.clearGoal(TraversalGoals.LOOK)
+            }
         }
     }
 

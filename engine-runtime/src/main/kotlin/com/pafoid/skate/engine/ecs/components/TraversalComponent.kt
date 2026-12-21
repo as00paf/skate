@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.gameplay.traversal.ClimbHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbRefusal
 import com.pafoid.skate.engine.gameplay.traversal.ClimbTuning
 import com.pafoid.skate.engine.gameplay.traversal.ClipMove
+import com.pafoid.skate.engine.gameplay.traversal.HeadLookTuning
 import com.pafoid.skate.engine.gameplay.traversal.LedgeHold
 import com.pafoid.skate.engine.gameplay.traversal.LedgeRefusal
 import com.pafoid.skate.engine.gameplay.traversal.LedgeTuning
@@ -46,6 +47,8 @@ class TraversalComponent(
     var climbTuning: ClimbTuning = ClimbTuning(),
     /** Works with [ledge] off. */
     var climbOut: Boolean = true,
+    /** Drives the `look` IK goal (`IkPreset.PARKOUR`). */
+    var headLook: HeadLookTuning = HeadLookTuning(),
     /**
      * Animation clip (controller state request) per move state name, and per variant: SHIMMY_LEFT (shimmying left),
      * WALL_CLIMB_DOWN (climbing a wall down).
