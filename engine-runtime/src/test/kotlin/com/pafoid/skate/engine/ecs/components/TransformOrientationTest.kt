@@ -226,6 +226,7 @@ class TransformOrientationTest {
         child.setWorldPose(Vector3f(1f, 2f, 3f), world)
         assertSameRotation(world, child.worldRotation)
         assertTrue(Vector3f(1f, 2f, 3f).distance(child.worldPosition) < 1e-5f)
-        assertSameRotation(Quaternionf(quat(0f, -90f, 0f)).mul(world), child.getComponent<Transform>()!!.orientation)
+        val childTransform = requireNotNull(child.getComponent<Transform>()) { "child has a Transform" }
+        assertSameRotation(Quaternionf(quat(0f, -90f, 0f)).mul(world), childTransform.orientation)
     }
 }
