@@ -68,7 +68,7 @@ class PostProcessResolverTest {
 
     @Test
     fun QualityCap_SsrSteps() {
-        assertEquals(listOf(0, 16, 32, 32), PostProcessQuality.entries.map(PostProcessQualityCap::ssrSteps))
+        assertEquals(listOf(0, 16, 32, 64), PostProcessQuality.entries.map(PostProcessQualityCap::ssrSteps))
     }
 
     @Test

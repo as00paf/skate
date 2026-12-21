@@ -465,7 +465,7 @@ class JoltPhysics3D internal constructor(
     }
 
     override fun readVehicle(go: GameObject, vehicle: VehicleComponent) {
-        vehicles[go]?.read(vehicle, lastStepDt)
+        vehicles[go]?.read(vehicle, lastStepDt, contactSurfaces) { handles[it] }
     }
 
     override fun removeVehicle(go: GameObject) {

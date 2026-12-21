@@ -84,6 +84,7 @@ class Editor(
     /** The editor's one operation session: handlers run the same operations as the CLI and MCP on it. */
     val editorSession =
         EditorSession(engine, projectManager, undoRedoManager, viewport = SettingsViewportAspectStore(settingsManager))
+            .apply { toast = EditorToast::show }
 
     val unsavedAssets = UnsavedAssetRegistry().also { registry ->
         registry.register(UnsavedScenes.source({ engine.sceneManager.openScenes }) { engine.eventSystem.publish(SceneAction.SaveRequested(it)) })

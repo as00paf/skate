@@ -72,6 +72,15 @@ data class WheelConfig(
 class WheelState {
     var grounded = false
 
+    /** World-space point where the wheel touches the ground; zero while not [grounded]. */
+    val contactPoint = Vector3f()
+
+    /**
+     * Surface id (`SurfaceType`) under the wheel: a body's mesh material surface, or terrain's splat, snow or water
+     * surface at [contactPoint]; null while not [grounded], or when no surface lookup is set (outside `PhysicsSystem`).
+     */
+    var contactSurface: String? = null
+
     /** How far the suspension is compressed from full extension, in metres. */
     var compression = 0f
 
