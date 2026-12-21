@@ -1,8 +1,8 @@
 id: AUD-35
 title: AUD-32f: vehicle tyre roll and skid loops per surface
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-audio
 deps: PHY-80
 note: 
 created: 2026-12-21

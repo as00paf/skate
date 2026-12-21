@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.commands.project.SaveProjectCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneCommand
 import com.pafoid.skate.editor.settings.MemoryViewportAspectStore
@@ -45,6 +46,8 @@ class EditorSession(
     /** The viewport's aspect preview: the editor's settings in the editor, this session's own for the CLI and MCP. */
     val viewport: ViewportAspectStore = MemoryViewportAspectStore(),
 ) {
+    var toast: (String) -> Unit = {}
+
     private var savedUndoCount = undoRedo.getUndoCount()
 
     val project: Project get() = projects.currentProject ?: throw OpFailure("No project is open")
@@ -77,8 +80,25 @@ class EditorSession(
         if (savesOnlyChanges) trackOpened()
         undoRedo.executeCommand(command)
         if (command is ExecutionTrackedCommand && !command.wasSuccessful()) {
-            throw OpFailure(command.getFailureReason() ?: "${command.getDisplayName()} failed")
+            val reason = command.getFailureReason() ?: "${command.getDisplayName()} failed"
+            throw OpFailure(reason, (command as? ReportsFailure)?.errorTitleKey)
         }
+    }
+
+    fun <A> run(op: Operation<A>, args: A): OpResult {
+        val result = try {
+            op.run(this, args)
+        } catch (e: OpFailure) {
+            report(op, e.message.orEmpty(), e.errorTitleKey)
+            return OpResult.Failed(e.message.orEmpty())
+        }
+        if (result is OpResult.Failed) report(op, result.message, errorTitleKey = null)
+        return result
+    }
+
+    private fun report(op: Operation<*>, message: String, errorTitleKey: String?) {
+        engine.logger.log("${op.id}: $message", LogLevel.WARN)
+        if (errorTitleKey == null) toast(message.ifBlank { "${op.id} failed" })
     }
 
     /**
@@ -281,6 +301,8 @@ class EditorSession(
         physicsScene = null
     }
 }
+
+fun <A> Operation<A>.runInEditor(session: EditorSession, args: A): OpResult = session.run(this, args)
 
 private fun sha256(text: String): ByteArray =
     MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))

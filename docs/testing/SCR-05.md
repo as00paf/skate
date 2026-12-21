@@ -7,7 +7,7 @@ Natives are Windows-only. From WSL prefix every Gradle command with `cmd.exe /c`
 
 1. Open PowerShell in the repo root. Confirm the commit: `git log --oneline -3`.
    Expected: a commit starting with `SCR-05:` is at the top.
-2. Run the Lua host tests: `.\gradlew.bat :test --tests "com.pafoid.skate.engine.scripting.LuaScriptHostTest"`.
+2. Run the Lua host tests: `.\gradlew.bat :test --tests "com.pafoid.skate.engine.scripting.host.LuaScriptHostTest"`.
    Expected: `BUILD SUCCESSFUL`, 5 tests PASSED:
    - `LuaHost_RunsLifecycleAgainstContext`: onCreate/onUpdate run; position.x == 2, y == 1.5; log "hello hero".
    - `LuaHost_SyntaxErrorHasFileAndLine`: syntax error reported as `scripts/bad.lua` line 2.

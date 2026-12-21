@@ -1,8 +1,8 @@
 id: ECS-70
 title: System.runsInEditMode: SystemManager skips play-only systems outside Play
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-ecs
 deps: 
 note: 
 created: 2026-12-21

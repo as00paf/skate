@@ -1,6 +1,6 @@
 id: ECS-77
 title: ECS-69a: Transform orientation quaternion, EulerMath, TransformSystem
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 

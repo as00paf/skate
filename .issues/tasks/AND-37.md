@@ -1,6 +1,6 @@
 id: AND-37
 title: Dedup (AND): shared ExportZip.rewriteZip for AabAssembler and ApkAssembler
-status: doing
+status: done
 priority: P3
 assignee: skate-android
 deps: 

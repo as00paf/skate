@@ -1,6 +1,6 @@
 id: NET-37
 title: Dedup (NET): OnlineServiceClient.kt, ServiceJoinCodeResolver.kt
-status: doing
+status: done
 priority: P3
 assignee: skate-online
 deps: 
