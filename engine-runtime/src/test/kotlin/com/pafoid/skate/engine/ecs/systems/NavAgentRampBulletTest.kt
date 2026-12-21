@@ -65,8 +65,6 @@ class NavAgentRampBulletTest {
             addSystem(CharacterMotionSystem())
             start()
         }
-        // The ramp: 6 m long, rising 1.5 m toward +Z (a negative pitch lifts the +Z end), its top face from the floor
-        // at z 0.2 to the platform's edge at z 6.
         val rise = 1.5f
         val length = 6f
         val angle = asin(rise / length)
