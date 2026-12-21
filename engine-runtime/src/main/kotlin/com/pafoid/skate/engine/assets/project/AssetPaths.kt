@@ -106,9 +106,12 @@ class AssetPaths {
 
     private fun packed(path: String): Boolean = pack?.let { it.initialized && it.find(path) != null } == true
 
-    /** The pack wins over the disk. */
+    /** The pack wins over the disk. A saved GUID ([referenceJson]) reads the file it names; null when unknown. */
     fun readBytes(path: String): ByteArray? {
         if (path.isBlank()) return null
+        if (AssetId.parseOrNull(path) != null) {
+            return referenceResolver().resolve(path)?.takeIf { AssetId.parseOrNull(it) == null }?.let(::readBytes)
+        }
         if (packed(path)) return pack?.resolveBytes(path)
         if (EngineDefaults.isReference(path)) return engineDefaults.resolve(path)?.readBytes()
         return File(absolute(path)).takeIf { it.isFile }?.readBytes()
