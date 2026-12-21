@@ -32,10 +32,6 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     data class OpenProjectRequested(val projectPath: String) :
         ProjectEvent("project.action.open_project_requested")
 
-    data class OpenProjectSucceeded(val projectPath: String?) : ProjectEvent("project.action.open_project_succeeded")
-    data class OpenProjectFailed(val projectPath: String?, val reason: String) :
-        ProjectEvent("project.action.open_project_failed")
-
     /** The wizard's request: [settings] are the template and the project settings (creation-time ones are never stored). */
     data class CreateProjectRequested(
         val name: String,
@@ -83,8 +79,6 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     data class SetProjectTargetFpsRequested(val fps: Int) : ProjectEvent("project.action.set_target_fps")
     data class SetProjectPhysicsBackendRequested(val backend: PhysicsBackend) :
         ProjectEvent("project.action.set_physics_backend")
-    data class CreateProjectSucceeded(val name: String, val folderPath: String) : ProjectEvent("project.action.create_project_succeeded")
-    data class CreateProjectFailed(val name: String, val folderPath: String, val reason: String) : ProjectEvent("project.action.create_project_failed")
     data class CreateFileRequested(val path: String, val isDirectory: Boolean, val content: String? = null) : ProjectEvent("project.action.create_file_requested")
     data class RenameFileRequested(val path: String, val newName: String) : ProjectEvent("project.action.rename_file_requested")
     data class MoveFileRequested(val path: String, val targetDir: String) : ProjectEvent("project.action.move_file_requested")

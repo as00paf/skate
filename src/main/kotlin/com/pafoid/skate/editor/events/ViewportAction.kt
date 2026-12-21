@@ -32,12 +32,8 @@ sealed class ViewportAction(eventName: String) : Event(eventName) {
     data class ToggleVisibility(val gameObject: GameObject, val visible: Boolean) : ViewportAction("viewport.toggle_visibility")
     data class ToggleLock(val gameObject: GameObject, val locked: Boolean) : ViewportAction("viewport.toggle_lock")
 
-    data class RenameComponent(val component: Component, val newName: String) :
-        ViewportAction("viewport.rename_component")
-
     data class SetComponentEnabled(val component: Component, val enabled: Boolean) :
         ViewportAction("viewport.set_component_enabled")
-    data class TextureApplied(val gameObject: GameObject, val texturePath: String) : ViewportAction("editor.texture_applied")
 
     data class CreateLight(val name: String, val type: LightType) : ViewportAction("viewport.create_light")
     data class CreateCamera(val scene: Scene) : ViewportAction("viewport.create_camera")
@@ -59,7 +55,6 @@ sealed class ViewportAction(eventName: String) : Event(eventName) {
     data class ApplyAnimation(val animation: Animation, val targetObject: GameObject) :
         ViewportAction("viewport.apply_animation")
 
-    data class SetSimulationTimeScale(val timeScale: Float) : ViewportAction("viewport.set_simulation_timescale")
     data class ResetTransform(val gameObject: GameObject) : ViewportAction("viewport.reset_transform")
 
     data class TabSelected(val scene: Scene) : ViewportAction("scene.action.tab_selected")

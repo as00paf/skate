@@ -80,10 +80,6 @@ class CliMcpParityGuardTest {
         requests("EDT-267", "CurrencyAction", "Add", "Define", "DefineShops", "Reset", "SetBalance", "Spend")
         requests("EDT-268", "EngineAssetAction", "CopyIntoProject", "ReplaceWithEngine")
         requests("EDT-267", "EnvironmentAction", "ApplyPresetRequested")
-        requests("EDT-265", "EnvironmentAction", "SetAmbientIntensityRequested", "SetAmbientLightRequested",
-            "SetAutoAmbientRequested", "SetAutoCalculateBoundsRequested", "SetDepthBiasRequested",
-            "SetShadowDistanceRequested", "SetSlopeScaledBiasRequested", "SetStabilizeProjectionRequested",
-            "SetSunColorRequested", "SetSunDirectionRequested", "SetSunIntensityRequested", "SetTimeOfDayRequested")
         requests("EDT-268", "FractureAction", "CreateFromModel", "Generate", "OpenGenerator")
         requests("EDT-267", "InputSettingsAction", "SetDeadZones", "SetRumbleProfiles")
         requests("EDT-267", "JointAction", "Edit")
@@ -112,16 +108,15 @@ class CliMcpParityGuardTest {
             "DeleteConfirmed", "DropModel", "DropSound", "DropTexture", "Duplicate", "FocusSelected", "FrameAll",
             "GameObjectSelected", "MultiSelectionChanged", "PasteClipboard", "RemoveComponent", "RenameGameObject",
             "Reparent", "ResetCamera", "ResetTransform", "ScreenshotRequested", "SelectionCleared",
-            "SetComponentEnabled", "SetGameObjectEnabled", "SetSimulationTimeScale", "SpawnPrefab", "StartRename",
+            "SetComponentEnabled", "SetGameObjectEnabled", "SpawnPrefab", "StartRename",
             "TabSelected", "ToggleFullScreen", "ToggleGizmo", "ToggleLock", "TogglePhysicsDebug", "ToggleVisibility")
-        requests("EDT-265", "ViewportAction", "RenameComponent", "TextureApplied")
         requests("EDT-267", "WaterAction", "EditWaves")
         requests("EDT-267", "WeaponAction", "Define")
         requests("EDT-266", "WindowAction", "HelpForFocused", "Hide", "HideAll", "ResetLayout", "RestoreMaximized",
             "Show", "ShowDefault", "ToggleMaximizeFocused", "ToggleToolWindow")
     }
 
-    private val consolidationTasks = setOf("EDT-265", "EDT-266", "EDT-267", "EDT-268", "EDT-269", "EDT-270")
+    private val consolidationTasks = setOf("EDT-266", "EDT-267", "EDT-268", "EDT-269", "EDT-270")
 
     private fun MutableMap<String, String>.slice(task: String, vararg names: String) = names.forEach { put(it, task) }
 

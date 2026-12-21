@@ -28,7 +28,6 @@ import com.pafoid.skate.editor.events.ViewportAction.ResetTransform
 import com.pafoid.skate.editor.events.ViewportAction.ScreenshotRequested
 import com.pafoid.skate.editor.events.ViewportAction.SelectionCleared
 import com.pafoid.skate.editor.events.ViewportAction.SetGameObjectEnabled
-import com.pafoid.skate.editor.events.ViewportAction.SetSimulationTimeScale
 import com.pafoid.skate.editor.events.ViewportAction.SpawnPrefab
 import com.pafoid.skate.editor.events.ViewportAction.ToggleGizmo
 import com.pafoid.skate.editor.events.ViewportAction.ToggleLock
@@ -159,9 +158,6 @@ class ViewportActionHandler(
         eventSystem.subscribe<SetGameObjectEnabled> { event ->
             flag(EntityOps.setEnabled, event.gameObject, event.enabled)
         }
-        eventSystem.subscribe<ViewportAction.RenameComponent> { event ->
-            ComponentOps.rename.runInEditor(session, ComponentOps.Rename(ComponentOps.LiveComponent(event.component), event.newName))
-        }
         eventSystem.subscribe<ViewportAction.SetComponentEnabled> { event ->
             ComponentOps.setEnabled.runInEditor(session, ComponentOps.Enable(ComponentOps.LiveComponent(event.component), event.enabled))
         }
@@ -201,9 +197,6 @@ class ViewportActionHandler(
         }
         eventSystem.subscribe<EngineAction.SetRuntimePlaying> { event ->
             handleSetRuntimePlaying(event.playing)
-        }
-        eventSystem.subscribe<SetSimulationTimeScale> { event ->
-            handleSetSimulationTimeScale(event.timeScale)
         }
         eventSystem.subscribe<ResetTransform> { event ->
             handleResetTransform(event.gameObject)
@@ -355,10 +348,6 @@ class ViewportActionHandler(
                 )
             }
         }
-    }
-
-    private fun handleSetSimulationTimeScale(timeScale: Float) {
-        sceneManager.currentScene?.getComponent<DayNightCycleComponent>()?.playTimeScale = timeScale
     }
 
     private fun handleResetTransform(gameObject: GameObject) {

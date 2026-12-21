@@ -7,5 +7,5 @@ data class EditorAction(
     val keywords: List<String>,
     val descriptionKey: String,
     val icon: String,
-    val execute: () -> Unit = { /* Default no-op, should be overridden */ }
+    val execute: () -> Unit,
 )

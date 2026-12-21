@@ -2,19 +2,16 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.commands.project.LoadLastProjectCommand
 import com.pafoid.skate.editor.commands.project.PhysicsRates
+import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.ProjectEvent.CloseProjectRequested
 import com.pafoid.skate.editor.events.ProjectEvent.CreateFileRequested
-import com.pafoid.skate.editor.events.ProjectEvent.CreateProjectFailed
 import com.pafoid.skate.editor.events.ProjectEvent.CreateProjectRequested
-import com.pafoid.skate.editor.events.ProjectEvent.CreateProjectSucceeded
 import com.pafoid.skate.editor.events.ProjectEvent.DeleteFileRequested
 import com.pafoid.skate.editor.events.ProjectEvent.LoadLastProjectRequested
 import com.pafoid.skate.editor.events.ProjectEvent.MoveFileRequested
-import com.pafoid.skate.editor.events.ProjectEvent.OpenProjectFailed
 import com.pafoid.skate.editor.events.ProjectEvent.OpenProjectRequested
-import com.pafoid.skate.editor.events.ProjectEvent.OpenProjectSucceeded
 import com.pafoid.skate.editor.events.ProjectEvent.RenameFileRequested
 import com.pafoid.skate.editor.events.ProjectEvent.SaveRequested
 import com.pafoid.skate.editor.events.WindowAction
@@ -83,9 +80,6 @@ class ProjectActionHandler(
             if (opened) {
                 eventSystem.publish(WindowAction.Hide("window.project_wizard"))
                 eventSystem.publish(WindowAction.ShowDefault)
-                eventSystem.publish(OpenProjectSucceeded(event.projectPath))
-            } else {
-                eventSystem.publish(OpenProjectFailed(event.projectPath, projectManager.lastError ?: "Failed to open project"))
             }
         }
     }
@@ -332,6 +326,7 @@ class ProjectActionHandler(
         }, onFailed = { error ->
             prefetch.discard()
             logger.logEditor("Opening ${file.path} failed: ${error.message}", LogLevel.ERROR)
+            eventSystem.publish(EditorError("error.open_project.title", error.message))
             onResult(false)
         })
         if (!started) logger.logEditor("Busy loading; ignored opening ${file.path}", LogLevel.WARN)
@@ -366,23 +361,19 @@ class ProjectActionHandler(
             .build()
         val started = loading.run(operation, onDone = {
             prefetch.discard()
-            reportCreated(event, result)
+            reportCreated(result)
         }, onFailed = { error ->
             prefetch.discard()
             logger.logEditor("Could not create project: ${error.message}", LogLevel.ERROR)
-            reportCreated(event, null, error.message)
+            eventSystem.publish(EditorError("error.create_project.title", error.message))
         })
         if (!started) logger.logEditor("Busy loading; ignored creating ${event.name}", LogLevel.WARN)
     }
 
-    private fun reportCreated(event: CreateProjectRequested, result: OpResult?, error: String? = null) {
+    private fun reportCreated(result: OpResult?) {
         if (result is OpResult.Ok) {
-            eventSystem.publish(CreateProjectSucceeded(event.name, event.folderPath))
             eventSystem.publish(WindowAction.Hide("window.project_wizard"))
             eventSystem.publish(WindowAction.ShowDefault)
-        } else {
-            val reason = (result as? OpResult.Failed)?.message ?: error ?: "Failed to create project"
-            eventSystem.publish(CreateProjectFailed(event.name, event.folderPath, reason))
         }
     }
 

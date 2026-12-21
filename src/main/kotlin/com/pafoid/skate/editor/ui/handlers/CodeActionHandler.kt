@@ -46,7 +46,6 @@ class CodeActionHandler(private val session: EditorSession) {
         eventSystem.subscribe<EngineAction.SetRuntimePlaying> { event ->
             if (event.playing) service.startPlay(engine) else service.stopPlay()
         }
-        eventSystem.subscribe<CodeEvent.Rebuild> { service.requestCompile() }
         eventSystem.subscribe<CodeEvent.NewFile> { event -> create(event) }
     }
 
