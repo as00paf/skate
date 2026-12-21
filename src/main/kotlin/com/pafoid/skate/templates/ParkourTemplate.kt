@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.clips.CrouchClips
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClips
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -398,7 +399,7 @@ object ParkourTemplate : ProjectTemplate {
             EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP,
             EngineDefaults.Animations.FALLING_IDLE,
             EngineDefaults.Animations.LANDING,
-        ) + RUNNER_PARKOUR_CLIPS.map(MixamoParkourClips::reference)
+        ) + RUNNER_PARKOUR_CLIPS.map(MixamoParkourClips::reference) + CrouchClips.SPECS.map { it.reference }
         scene.children.add(prefabs.spawnAnimatedCharacter(RUNNER, START, EngineDefaults.Animations.WALKING, clips).apply {
             getComponent<Transform>()?.rotation?.y = 180f
             // An upright capsule: a box rigid body tipped over, caught on edges and stuck to walls by friction.

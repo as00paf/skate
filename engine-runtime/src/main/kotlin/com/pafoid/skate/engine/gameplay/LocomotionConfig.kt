@@ -37,6 +37,8 @@ data class LocomotionConfig(
             "RUN" to "running",
             "TAKEOFF" to "jump",
             "AIR" to "falling idle",
+            PostureMath.CROUCH_IDLE to "crouch_idle",
+            PostureMath.CROUCH_WALK to "crouch_walk",
         )
     }
 }

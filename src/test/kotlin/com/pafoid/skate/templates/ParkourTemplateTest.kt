@@ -2,6 +2,7 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.ik.IkPreset
+import com.pafoid.skate.engine.assets.defaults.clips.CrouchClips
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClips
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
@@ -23,6 +24,7 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.gameplay.LandingMath
 import com.pafoid.skate.engine.gameplay.LandingTuning
+import com.pafoid.skate.engine.gameplay.PostureMath
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.traversal.BoxWorld
 import com.pafoid.skate.engine.gameplay.traversal.LedgeRefusal
@@ -313,6 +315,18 @@ class ParkourTemplateTest {
             "the roll plays a clip the runner has")
         val swing = runner.getComponent<TraversalComponent>()!!.animationOf(TraversalState.SWING.name)!!
         assertTrue(clips.any { it.contains(swing) }, "the swing too")
+    }
+
+    /** The Animator plays the first clip whose name holds the request: idle must not find the crouch idle first. */
+    @Test
+    fun Runner_CrouchRequestsPlayTheCrouchClips_IdleStillPlaysTheStandingIdle() {
+        val runner = scene().children.single { it.name == ParkourTemplate.RUNNER }
+        val names = requireNotNull(runner.getComponent<Animator>()).animations.map { it.path.substringAfterLast('/').substringBeforeLast('.') }
+        val locomotion = requireNotNull(runner.getComponent<LocomotionComponent>())
+        fun played(key: String) = names.firstOrNull { it.contains(locomotion.animations.getValue(key), ignoreCase = true) }
+        assertEquals(CrouchClips.IDLE, played(PostureMath.CROUCH_IDLE), "$names")
+        assertEquals(CrouchClips.WALK, played(PostureMath.CROUCH_WALK))
+        assertEquals("idle_0", played("IDLE"), "$names")
     }
 
     @Test

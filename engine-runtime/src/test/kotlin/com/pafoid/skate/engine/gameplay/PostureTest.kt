@@ -118,6 +118,7 @@ class PostureTest {
 
     @Test
     fun Posture_StateNameUsesThePostureClipOnlyWhenTheMapHasIt() {
+        c.animations = c.animations - setOf(PostureMath.CROUCH_IDLE, PostureMath.CROUCH_WALK)
         step.update(c, input(sprint = false, crouch = true), dt)
         assertEquals("WALK", step.update(c, input(sprint = false, crouch = true), dt).state, "no crouch clip: the walk")
         c.animations = c.animations + (PostureMath.CROUCH_WALK to "crouch walk")
