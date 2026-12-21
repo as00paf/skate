@@ -6,10 +6,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
 
-/**
- * The project's import cache, `.skate/cache/import`: the CLI's `skate cache stats|clear`.
- * Hit counts live in the [ImportCache] of the session that cooks, so a fresh session has none to report.
- */
 object ImportCacheOps {
     val stats = object : Operation<Unit>(
         "cache.stats",
@@ -69,11 +65,6 @@ object ImportCacheOps {
     val all: List<Operation<*>> = listOf(stats, clear)
 }
 
-/**
- * What the cache holds on disk, from its layout `<kind>/<key[0..2]>/<key><suffix>`: an entry is one key of one kind,
- * whatever its suffixes (a texture has ASTC and ETC2). The index and the temp files of a write in progress are not
- * entries.
- */
 internal class CacheUsage(val kinds: Map<String, Kind>) {
     class Kind(val entries: Int, val bytes: Long)
 
