@@ -197,11 +197,12 @@ class AssetPaths {
 
         private val GUID_REFERENCED = FileType.MODEL_3D.extensions.toSet()
 
-        /** `SkateTrickInputComponent.controlsPath` reads them through `CharacterConfigs`, which takes the loaded path. */
+        /** `SkateTrickInputComponent.controlsPath` reads them through `CharacterConfigs`, which takes any path. */
         private val GUID_REFERENCED_SUFFIXES = listOf(".character.json")
 
         fun isModelReference(path: String): Boolean =
-            path.substringAfterLast('.').lowercase() in GUID_REFERENCED || GUID_REFERENCED_SUFFIXES.any { path.endsWith(it, ignoreCase = true) }
+            path.substringAfterLast('.').lowercase() in GUID_REFERENCED ||
+                GUID_REFERENCED_SUFFIXES.any { path.endsWith(it, ignoreCase = true) }
 
         private val WINDOWS_ABSOLUTE = Regex("^[A-Za-z]:[\\\\/]")
 

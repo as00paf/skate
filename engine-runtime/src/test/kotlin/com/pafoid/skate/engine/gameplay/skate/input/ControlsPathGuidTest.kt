@@ -34,7 +34,9 @@ class ControlsPathGuidTest {
     lateinit var dir: File
 
     private val projectDir by lazy { File(dir, "Game").also { ProjectLayout.create(it) } }
-    private val editor by lazy { AssetPaths().apply { projectRoot = projectDir.absoluteFile; engineDefaults = EngineDefaultResolver() } }
+    private val editor by lazy {
+        AssetPaths().apply { projectRoot = projectDir.absoluteFile; engineDefaults = EngineDefaultResolver() }
+    }
 
     @AfterEach
     fun tearDown() {
@@ -48,7 +50,8 @@ class ControlsPathGuidTest {
         }
 
     private fun sceneWith(controlsPath: String) = Scene("Main").apply {
-        addChild(GameObject("Skater").addComponent(SkateTrickInputComponent(schemeId = "flick_it", controlsPath = controlsPath)))
+        val input = SkateTrickInputComponent(schemeId = "flick_it", controlsPath = controlsPath)
+        addChild(GameObject("Skater").addComponent(input))
     }
 
     private fun saveScene(scene: Scene): File = File(ProjectLayout.scenesDir(projectDir), "Main.scene").apply {
@@ -56,8 +59,11 @@ class ControlsPathGuidTest {
         writeText(Serializer(editor).encodeFile(FileKind.SCENE, scene))
     }
 
+    private fun File.normalized(): File = absoluteFile.normalize()
+
     private fun input(paths: AssetPaths, text: String): SkateTrickInputComponent =
-        Serializer(paths).decodeFile<Scene>(FileKind.SCENE, text).findFirstByName("Skater")!!.getComponent<SkateTrickInputComponent>()!!
+        Serializer(paths).decodeFile<Scene>(FileKind.SCENE, text)
+            .findFirstByName("Skater")!!.getComponent<SkateTrickInputComponent>()!!
 
     @Test
     fun SavedScene_StoresTheControlsGuid_AndLoadsItsPath() {
@@ -67,7 +73,7 @@ class ControlsPathGuidTest {
 
         assertTrue(sceneFile.readText().contains(guid))
         assertFalse(sceneFile.readText().contains("pro.character.json"), "the file name is not saved")
-        assertEquals(controls.absoluteFile.normalize(), File(input(editor, sceneFile.readText()).controlsPath).absoluteFile.normalize())
+        assertEquals(controls.normalized(), File(input(editor, sceneFile.readText()).controlsPath).normalized())
     }
 
     @Test
@@ -80,7 +86,7 @@ class ControlsPathGuidTest {
 
         CharacterConfigs.reader = { editor.readText(it) }
         val reopened = input(editor, sceneFile.readText())
-        assertEquals(renamed.absoluteFile.normalize(), File(reopened.controlsPath).absoluteFile.normalize())
+        assertEquals(renamed.normalized(), File(reopened.controlsPath).normalized())
         assertEquals(0.3f, reopened.scheme.tricks.flick.windowSec)
     }
 
@@ -91,7 +97,8 @@ class ControlsPathGuidTest {
         val guid = AssetMeta.read(controls)!!.guid.value
         val loaded = Serializer(editor).decodeFile<Scene>(FileKind.SCENE, sceneFile.readText())
 
-        assertTrue(AssetRegistry(projectDir).also { it.scan() }.move(controls, File(controls.parentFile, "moved.character.json")))
+        val moved = File(controls.parentFile, "moved.character.json")
+        assertTrue(AssetRegistry(projectDir).also { it.scan() }.move(controls, moved))
         saveScene(loaded)
 
         assertTrue(sceneFile.readText().contains(guid), "the stale path in memory is saved as its GUID")
@@ -102,7 +109,8 @@ class ControlsPathGuidTest {
         val sceneFile = saveScene(sceneWith(Skater.CONFIG_PATH))
 
         assertTrue(sceneFile.readText().contains(Skater.CONFIG_PATH))
-        assertEquals(editor.absolute(Skater.CONFIG_PATH), input(editor, sceneFile.readText()).controlsPath, "loaded as the engine file, like every engine reference")
+        val loaded = input(editor, sceneFile.readText()).controlsPath
+        assertEquals(editor.absolute(Skater.CONFIG_PATH), loaded, "loaded as the engine file, like models")
         val reopened = Serializer(editor).decodeFile<Scene>(FileKind.SCENE, sceneFile.readText())
         assertTrue(saveScene(reopened).readText().contains(Skater.CONFIG_PATH), "saved again as the engine reference")
     }
@@ -112,9 +120,13 @@ class ControlsPathGuidTest {
         val controls = controlsFile()
         val sceneFile = saveScene(sceneWith(controls.absolutePath))
         val projectFile = File(projectDir, "Game.skateproject").apply { writeText("{}") }
-        val project = Project(name = "Game", projectPath = projectFile.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))
+        val scene = sceneFile.absolutePath
+        val project = Project(
+            name = "Game", projectPath = projectFile.absolutePath, defaultScene = scene, scenesPath = listOf(scene),
+        )
         val out = File(dir, "out")
-        assertTrue(AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings")).pack(project, outputDir = out))
+        val packer = AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings"))
+        assertTrue(packer.pack(project, outputDir = out))
         projectDir.renameTo(File(dir, "Hidden"))
 
         val game = openPack(out)
