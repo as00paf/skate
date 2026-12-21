@@ -1,6 +1,6 @@
 id: SCR-64
 title: Scripts read wheel contactPoint and contactSurface
-status: doing
+status: done
 priority: P3
 assignee: skate-scripting
 deps: PHY-80
