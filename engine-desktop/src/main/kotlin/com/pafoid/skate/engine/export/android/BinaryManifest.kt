@@ -34,7 +34,6 @@ object BinaryManifest {
     const val TYPE_STRING = 0x03
     const val TYPE_INT_DEC = 0x10
 
-    // android:* attribute resource ids (android.R.attr)
     const val ATTR_LABEL = 0x01010001
     const val ATTR_NAME = 0x01010003
     const val ATTR_PERMISSION = 0x01010006
@@ -181,7 +180,6 @@ object BinaryManifest {
             val size = stringsStart + data.size() + styleData.size
             val out = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
             out.putShort(RES_STRING_POOL_TYPE.toShort()).putShort(POOL_HEADER_SIZE.toShort()).putInt(size)
-            // Appended strings break a sorted pool's order
             out.putInt(strings.size).putInt(styleOffsets.size).putInt(poolFlags and SORTED_FLAG.inv())
             out.putInt(stringsStart).putInt(stylesStart)
             offsets.forEach(out::putInt)
@@ -238,7 +236,6 @@ object BinaryManifest {
 
             private fun readUtf8(bytes: ByteArray, at: Int): String {
                 var p = at
-                // The UTF-16 length, then the UTF-8 length; each one or two bytes
                 p += if (bytes[p].toInt() and 0x80 != 0) 2 else 1
                 var length = bytes[p].toInt() and 0xFF
                 p++

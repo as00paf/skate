@@ -10,22 +10,18 @@ import java.nio.file.Paths
  * name, the application's label, provider authorities and permissions renamed with the package id).
  */
 object ProtoManifest {
-    // XmlNode
     private const val NODE_ELEMENT = 1
 
-    // XmlElement
     private const val ELEMENT_NAME = 3
     private const val ELEMENT_ATTRIBUTE = 4
     private const val ELEMENT_CHILD = 5
 
-    // XmlAttribute
     private const val ATTR_NAMESPACE = 1
     private const val ATTR_NAME_FIELD = 2
     private const val ATTR_VALUE = 3
     private const val ATTR_RESOURCE_ID = 5
     private const val ATTR_COMPILED_ITEM = 6
 
-    // Item, String, Primitive
     private const val ITEM_STR = 2
     private const val ITEM_PRIM = 7
     private const val STRING_VALUE = 1

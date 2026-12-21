@@ -10,19 +10,13 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.Atlas
 import java.nio.ByteBuffer
 
-/**
- * A game pack's index and project, read as the desktop game's `GameMain` reads them: a 4-byte header size, the index
- * as JSON, then the entries. Only the index and the project file are read here; [readBytes] reads any other entry.
- */
 class PackedGame(val pack: PackSource, val atlas: Atlas, val headerSize: Int, val project: Project) {
-    /** The pack's entry at [path], unpacked; null when the pack has none. Readable before the project opens. */
     fun readBytes(path: String): ByteArray? =
         atlas[path.fileExtension()]?.firstOrNull { it.path == path }?.let { entry ->
             PackBuilder.unpack(pack.read(entry.position.toLong() + headerSize, entry.size), entry.compressed)
         }
 
     companion object {
-        /** Throws when the pack has no readable index or project file. */
         fun read(pack: PackSource, serializer: Serializer): PackedGame {
             val headerSize = ByteBuffer.wrap(pack.read(0, Int.SIZE_BYTES)).int + Int.SIZE_BYTES
             val index = pack.read(Int.SIZE_BYTES.toLong(), headerSize - Int.SIZE_BYTES).toString(Charsets.UTF_8)

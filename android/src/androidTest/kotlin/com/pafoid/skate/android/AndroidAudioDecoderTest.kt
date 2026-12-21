@@ -17,11 +17,6 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * `audio/noise-22050-stereo.ogg` is written by android/tools/make_vorbis_fixture.py: 2 channels at 22050 Hz, 22050
- * frames of noise; its last page ends 94 frames into the last packet, so the decoder must trim. stb_vorbis on the
- * desktop (LWJGL 3.3.6) decodes it to 2 channels, 22050 Hz, 22050 frames, peak 3048 (measured 2026-12-13).
- */
 @RunWith(AndroidJUnit4::class)
 class AndroidAudioDecoderTest {
     private val decoder = AndroidAudioDecoder()
@@ -36,7 +31,6 @@ class AndroidAudioDecoderTest {
         assertEquals(1f, audio.durationInSeconds, 1e-6f)
         val shorts = ByteBuffer.wrap(audio.pcm).order(ByteOrder.nativeOrder()).asShortBuffer()
         val peak = (0 until shorts.limit()).maxOf { Math.abs(shorts.get(it).toInt()) }
-        // The platform's Vorbis decoder is fixed-point: close to stb_vorbis, not bit-identical
         assertTrue("peak $peak, stb_vorbis gives $STB_PEAK", Math.abs(peak - STB_PEAK) <= STB_PEAK / 10)
     }
 
@@ -72,7 +66,6 @@ class AndroidAudioDecoderTest {
         assertTrue(PlatformDecoders.audio.javaClass.name, PlatformDecoders.audio is AndroidAudioDecoder)
     }
 
-    /** 16-bit samples as bytes, read in uneven chunks. */
     private fun readAll(stream: PcmStreamDecoder): ByteArray {
         val chunk = ShortArray(1000 - 1000 % stream.channels)
         val out = ByteBuffer.allocate(FRAMES * 4 + chunk.size * 2).order(ByteOrder.nativeOrder())

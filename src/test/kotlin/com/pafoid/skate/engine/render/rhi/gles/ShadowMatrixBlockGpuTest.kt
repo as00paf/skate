@@ -16,11 +16,6 @@ import org.lwjgl.stb.STBImageWrite.stbi_write_png
 import java.io.File
 import java.nio.ByteBuffer
 
-/**
- * Sun shadows read their cascade matrices from the `ShadowBlock` uniform buffer: with the shadow pass on, the
- * showcase's shadow area must darken a bounded part of the frame and nothing else, on GL, GL ES 3.2 and the bare GL ES
- * 3.0 path. Matrices that never reached the block would shadow everything or nothing. Writes `build/ren98/`.
- */
 @GpuTest
 class ShadowMatrixBlockGpuTest {
     private val out = File("build/ren98").apply { mkdirs() }
@@ -80,7 +75,6 @@ class ShadowMatrixBlockGpuTest {
         gl = false, views, contextHints = GlesTestContext::hints,
     )
 
-    /** Share of pixels that changed by more than a rounding step, and the share of those that got darker. */
     private fun shadowShare(on: ByteArray, off: ByteArray): Pair<Double, Double> {
         var changed = 0
         var darker = 0
