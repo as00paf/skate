@@ -48,7 +48,7 @@ files. Each later slice widens `AssetPaths.GUID_REFERENCED` once its owner has c
 | `ScriptComponent.path` (`.kts`, `.lua`, `.kt`) | `path` | SCR | 3 |
 | `AudioComponent.soundFilePath`, `clips`; `WaterComponent.ambienceClip`, `splashClips` | several | AUD | 4 |
 | `Animator.controllerPath`; `Animation.path` for `.skanim` clips | `controllerPath`, `path` | ANI | 5 |
-| `UIImageComponent.texturePath`, `UITextComponent.fontPath` (`@AssetRef`) | `texturePath`, `fontPath` | GUI | 6 |
+| `UIImageComponent.texturePath`, `UITextComponent.fontPath` (`@AssetRef`) | `texturePath`, `fontPath` | GUI | **6 (done)** |
 | `MeshCollider3D.meshRef` (`@AssetRef`, not a path key; `CollisionMeshes` already takes a GUID) | `meshRef` | PHY | 7 |
 | `DestructibleComponent.brokenPrefab` (`@AssetRef`, not a path key) | `brokenPrefab` | PHY | 7 |
 | `SkateTrickInputComponent.controlsPath` (`@AssetRef`, not a path key) | `controlsPath` | GPL | 8 |
