@@ -133,6 +133,14 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
     @Volatile
     internal var isPreparing: Boolean = false
 
+    /**
+     * The thread that built this scene while nothing else can see it (a template or a loader running in the
+     * background); it may mutate it there. [SceneManager] clears it when the scene opens.
+     */
+    @Transient
+    @Volatile
+    internal var builderThread: Thread? = Thread.currentThread()
+
     @Transient
     @Volatile
     internal var isPrepared: Boolean = false

@@ -1534,7 +1534,6 @@ object FeatureShowcase {
         return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
     }
 
-    /** The city stands behind the island, far from its pad: frame the tile itself (about 284 x 267 m). */
     private fun cityFocusTarget(area: Area): CameraFocusTarget {
         val lookAt = Vector3f(CITY_CENTER).add(0f, 5f, 0f)
         val pitch = Math.toRadians(FOCUS_PITCH.toDouble())
@@ -1542,7 +1541,6 @@ object FeatureShowcase {
         return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
     }
 
-    /** Fits the tile's width in the 16:9 field of view with a margin. */
     const val CITY_FOCUS_DISTANCE = 340f
 
     fun focusButtonName(key: String) = "Focus_$key"

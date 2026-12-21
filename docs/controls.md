@@ -92,3 +92,18 @@ Code: `engine/gameplay/skate/input/ControlSchemes.kt` (bindings per scheme), `Sk
 manual), `SkateIntent.kt`, `FlickRecognizer.kt`.
 Tests: `MainSceneControlSchemesTest` (every action of every scheme on both devices, on MainScene through the real input
 path), `ControlSchemesTest` (the bindings of each scheme), `SkateTricksTest`.
+
+## On-foot tuning note (GPL-103)
+
+Goal: fast, fluid, weighted movement shared by Parkour and FPS. Values in `LocomotionConfig` and the traversal tunings:
+
+| Setting | Before | Now | Why |
+|---|---|---|---|
+| `runSpeed` | 7.5 | 8 | more energy |
+| `acceleration` | 20 | 32 | a run starts in about a quarter second |
+| `deceleration` (new) | none (stopped dead) | 28 | released stick keeps momentum, a 8 m/s run stops in about 0.3 s; also applies when easing run to walk |
+| ledge `grabDurationSec` / `climbDurationSec` | 0.35 / 0.9 | 0.25 / 0.7 | quick wall climb |
+| vault `durationSec` | 0.7 | 0.55 | quick vault |
+| ledge `shimmySpeed` | 1 | 1.5 | |
+
+Lower `deceleration` for a heavier slide, raise it for a snappier stop. Awaiting the human's feel approval.
