@@ -60,6 +60,26 @@ class SceneManagerPrepareTest {
     private fun Scene.lid() = children.single { it.name == "Crate" }.children.single()
 
     @Test
+    fun BuildOnAWorkerThread_MutatesItsOwnSceneUntilItOpens() {
+        MainThread.bind()
+        MainThread.strict = true
+        var scene: Scene? = null
+        var failure: Throwable? = null
+        Thread({
+            runCatching {
+                scene = Scene("Built").also { it.addComponent(EnvironmentComponent()); it.addChild(GameObject("Child")) }
+            }.onFailure { failure = it }
+        }, "scene-builder-test").apply { start(); join() }
+        assertEquals(null, failure)
+
+        manager().openScenes(listOf(scene!!))
+        var openFailure: Throwable? = null
+        Thread({ runCatching { scene!!.addChild(GameObject("Late")) }.onFailure { openFailure = it } }, "late-worker")
+            .apply { start(); join() }
+        assertTrue(openFailure is IllegalStateException, "an open scene refuses a worker's mutation")
+    }
+
+    @Test
     fun PrepareOnALoaderThread_ThenOpen_GivesTheSameSceneAsOpeningDirectly() {
         val text = sceneText()
         val direct = decode(text)
