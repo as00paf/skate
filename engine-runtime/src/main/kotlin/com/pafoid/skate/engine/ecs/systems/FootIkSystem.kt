@@ -171,7 +171,7 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
         mount: GameObject, frame: Quaternionf, front: Boolean, ik: FootIkComponent, ankle: Float,
     ): Vector3f {
         val out = Vector3f()
-        val board = mount.getComponent<Transform>()!!.worldMatrix
+        val board = checkNotNull(mount.getComponent<Transform>()) { "a deck mount has a Transform" }.worldMatrix
         val socket = socketPosition(mount, if (front) DeckFeet.FRONT_FOOT_SOCKET else DeckFeet.BACK_FOOT_SOCKET)
         return if (socket != null) {
             DeckFeet.socketGoal(board, frame, socket, ankle, out)

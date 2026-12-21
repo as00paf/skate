@@ -66,17 +66,18 @@ class MainSceneSkatePushAndTrickTest {
     }
 
     private class Rig(val scene: Scene, val skater: GameObject, val systems: List<(Float) -> Unit>) {
-        val character = SkateCharacter.of(skater)!!
-        val rider = skater.getComponent<MountRiderComponent>()!!
-        val skate = skater.getComponent<SkateStateComponent>()!!
-        val input = skater.getComponent<InputStateComponent>()!!
-        val ik = skater.getComponent<FootIkComponent>()!!
-        val skeleton = skater.getComponent<SkeletonComponent>()!!.pose.skeleton
+        val character = need(SkateCharacter.of(skater), "skate character")
+        val rider = need(skater.getComponent<MountRiderComponent>(), "MountRiderComponent")
+        val skate = need(skater.getComponent<SkateStateComponent>(), "SkateStateComponent")
+        val input = need(skater.getComponent<InputStateComponent>(), "InputStateComponent")
+        val ik = need(skater.getComponent<FootIkComponent>(), "FootIkComponent")
+        val skeleton = need(skater.getComponent<SkeletonComponent>(), "SkeletonComponent").pose.skeleton
         val parents = IkPass.parentsOf(skeleton)
-        val locals get() = skater.getComponent<SkeletonComponent>()!!.pose.localTransforms
+        val locals get() = need(skater.getComponent<SkeletonComponent>(), "SkeletonComponent").pose.localTransforms
 
         fun model(locals: Array<Matrix4f>, name: String): Vector3f =
-            IkSolvers.globalOf(parents, locals, skeleton.getBoneByName(name)!!.index).getTranslation(Vector3f())
+            IkSolvers.globalOf(parents, locals, need(skeleton.getBoneByName(name), name).index)
+                .getTranslation(Vector3f())
 
         fun board(): Matrix4f? = scene.findByName(rider.mountTargetName, skater)?.getComponent<Transform>()?.worldMatrix
     }
@@ -122,9 +123,9 @@ class MainSceneSkatePushAndTrickTest {
 
     private fun look(r: Rig, seen: Seen, legLength: Map<String, Float>, board: Matrix4f) {
         val locals = r.locals
-        val toBoard = Matrix4f(board).invert().mul(r.skater.getComponent<Transform>()!!.worldMatrix)
+        val toBoard = Matrix4f(board).invert().mul(need(r.skater.getComponent<Transform>(), "Transform").worldMatrix)
         val feet = SIDES.associateWith { toBoard.transformPosition(r.model(locals, "${it}Foot")) }
-        val machine = r.skater.getComponent<Animator>()!!.stateMachine!!
+        val machine = need(need(r.skater.getComponent<Animator>(), "Animator").stateMachine, "state machine")
         if (machine.currentState in setOf("ride", "ride_idle") && !machine.isTransitioning) {
             SIDES.forEach { s ->
                 val hipToAnkle = r.model(locals, "${s}UpLeg").distance(r.model(locals, "${s}Foot"))
@@ -190,3 +191,5 @@ class MainSceneSkatePushAndTrickTest {
         val SPOTS = mapOf("Left" to 0.2f, "Right" to -0.2f)
     }
 }
+
+private fun <T : Any> need(value: T?, what: String): T = requireNotNull(value) { "the skater has no $what" }

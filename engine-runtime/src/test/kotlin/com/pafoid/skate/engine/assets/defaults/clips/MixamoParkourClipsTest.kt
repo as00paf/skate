@@ -175,7 +175,7 @@ class MixamoParkourClipsTest {
         val locals = Array(james.boneCount) { Matrix4f() }
         fun height(bone: String, bind: Boolean): Float {
             james.getAllBones().forEach { locals[it.index].set(if (bind) it.bindLocalTransform else it.localTransform) }
-            return IkSolvers.globalOf(parents, locals, james.getBoneByName(bone)!!.index).m31()
+            return IkSolvers.globalOf(parents, locals, requireNotNull(james.getBoneByName(bone)) { bone }.index).m31()
         }
         val bindFoot = minOf(height("LeftFoot", bind = true), height("RightFoot", bind = true))
         val bindHips = height("Hips", bind = true)
@@ -198,7 +198,7 @@ class MixamoParkourClipsTest {
         val sampler = AnimationSampler(floatArrayOf(0f, 1f), lifted, InterpolationType.LINEAR, 3)
         val channel = AnimationChannel(sampler, "LeftFoot", AnimationPath.TRANSLATION)
         val clip = Animation("crouch", listOf(channel), 1f, "crouch.skanim")
-        val track = RootMotionBake.groundedHipsTrack(clip, skeleton, listOf("LeftFoot", "NoSuchFoot"))!!
+        val track = requireNotNull(RootMotionBake.groundedHipsTrack(clip, skeleton, listOf("LeftFoot", "NoSuchFoot")))
         assertEquals("Hips", track.bone)
         assertEquals(AnimationPath.TRANSLATION, track.path)
         track.keys.forEach { assertEquals(listOf(0f, -0.4f, 0f), it.value.map { v -> Math.round(v * 1e4f) / 1e4f }) }

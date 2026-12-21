@@ -430,7 +430,7 @@ class FootIkSystemTest {
     @Test
     fun Pushing_FollowsTheAnimatorsPushClip_WithoutGameplay() {
         pushingOnABoard()
-        val animator = character.getComponent<Animator>()!!
+        val animator = requireNotNull(character.getComponent<Animator>()) { "the character has an Animator" }
         animator.currentAnimation = Animation("skater_push", emptyList(), 1f, "push.glb")
         animator.currentTime = 0.3f
         frames(4)
@@ -465,7 +465,7 @@ class FootIkSystemTest {
     fun Pushing_ClipCycleCountsFromWhenTheFootLeavesTheDeck() {
         pushingOnABoard()
         footIk.pushStart = 0.17f
-        val animator = character.getComponent<Animator>()!!
+        val animator = requireNotNull(character.getComponent<Animator>()) { "the character has an Animator" }
         animator.currentAnimation = Animation("skater_push", emptyList(), 1f, "push.glb")
         animator.currentTime = 0.3f
         frames(1)
