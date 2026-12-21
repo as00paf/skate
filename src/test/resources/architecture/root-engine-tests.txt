@@ -159,6 +159,7 @@ engine/render/vegetation/VegetationGpuTest.kt
 engine/render/water/IslandScenesGpuTest.kt
 engine/render/water/OceanGpuTest.kt
 engine/render/water/WaterGpuTest.kt
+engine/render/water/WaterReflectionGpuTest.kt
 engine/scripting/ScriptNavigationAiTest.kt
 engine/scripting/ScriptRandomHostsTest.kt
 engine/scripting/ScriptingApiDocTest.kt

@@ -129,6 +129,9 @@ class PostProcessSettings {
 
         const val SSR_STEPS_MEDIUM = 16
         const val SSR_STEPS_HIGH = 32
+
+        /** `WaterPass.MAX_SSR_STEPS`, the shader loop's bound. */
+        const val SSR_STEPS_ULTRA = 64
     }
 }
 
