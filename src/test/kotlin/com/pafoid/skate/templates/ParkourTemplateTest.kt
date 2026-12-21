@@ -301,7 +301,6 @@ class ParkourTemplateTest {
         val ik = runner.getComponent<IkSetup>()!!
         assertEquals(IkPreset.PARKOUR.chains, ik.chains, "hands, feet and the look chain on gameplay goals")
         assertTrue(ik.chains.any { it.goal == TraversalGoals.LOOK })
-        // The headless assets name every clip "clip": the paths tell them apart.
         val clips = runner.getComponent<Animator>()!!.animations.map { it.path }
         assertEquals(MixamoParkourClips.STATE_CLIPS.size + 2, ParkourTemplate.RUNNER_PARKOUR_CLIPS.size,
             "the state clips, the roll and the swing")
@@ -377,7 +376,6 @@ class ParkourTemplateTest {
     fun SwingBar_ARunningJumpIsCaught_AndTheReleaseClearsThePit() {
         val c = TraversalComponent()
         val runSpeed = LocomotionComponent().runSpeed
-        // Hands level with the bar, half a metre short of it.
         val b = SlidingBody(Vector3f(0f, ParkourTemplate.SWING_HEIGHT + 0.04f - c.overheadTuning.handReach,
             ParkourTemplate.SWING_Z), Vector3f(0f, 2f, -runSpeed))
         assertEquals(TraversalEvent.STARTED, step.update(c, b, TraversalInput(forward, runSpeed, grounded = false,

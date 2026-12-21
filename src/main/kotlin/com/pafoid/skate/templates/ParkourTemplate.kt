@@ -57,10 +57,9 @@ import java.io.File
 
 /**
  * The "Parkour" template: an on-foot runner on a 20 m wide course along -Z with one labelled station per traversal move
- * the engine supports (see [STATIONS]). Most stations span the course, so each must be crossed, with its own move or
- * with another that fits (a ledge can be grabbed or run up); the pole stands alone. The pool needs swimming, so the
- * runner swims (`WaterResponse.SWIM`). The pits past the pool have no floor: falling in puts the runner back before
- * the station.
+ * the engine supports (see [STATIONS]). Most stations span the course and must be crossed with their own move or one
+ * that fits (a ledge can be grabbed or run up); the pole stands alone. The pool needs swimming (`WaterResponse.SWIM`);
+ * falling into the floorless pits past it puts the runner back before the station.
  *
  * The runner and camera use engine components only; the script `Assets/Scripts/course.kts` on `CourseController` only
  * times the run, shows the hint for the station ahead and puts the runner back at the start (R, or a fall).
@@ -82,11 +81,9 @@ object ParkourTemplate : ProjectTemplate {
     const val RUNNER_HEIGHT = 1.82f
     const val RUNNER_RADIUS = 0.25f
 
-    /** Snappier than the default: the runner faces a new direction in a few frames. */
     const val RUNNER_TURN_RATE = 16f
     const val RUNNER_AUTO_VAULT_SPEED = 4f
 
-    /** The parkour clips a traversal or landing state plays; the others would only weigh on the scene. */
     val RUNNER_PARKOUR_CLIPS: List<MixamoParkourClips.Spec> = MixamoParkourClips.SPECS.filter {
         it.state != null || MixamoParkourClips.clipName(it) in setOf("parkour_roll_to_run", "parkour_rope_swing")
     }
@@ -140,7 +137,6 @@ object ParkourTemplate : ProjectTemplate {
     const val CLIMB_WALL_HEIGHT = 3.2f
     const val LADDER_Z = -106f
 
-    /** High enough that running off the platform's far side lands with a roll. */
     const val LADDER_HEIGHT = 3f
     const val LADDER_HALF_WIDTH = 0.3f
     const val LADDER_THICKNESS = 0.1f
@@ -151,12 +147,10 @@ object ParkourTemplate : ProjectTemplate {
     const val POOL_DEPTH = 3f
     const val SLIDE_Z = -138f
 
-    /** Over the crawl clearance (a crouch, not a crawl), under the standing capsule. */
     const val SLIDE_BOTTOM = 1.4f
     const val SLIDE_DEPTH = 1f
     const val CRAWL_Z = -150f
 
-    /** Lower than the crawl clearance. */
     const val CRAWL_BOTTOM = 1.2f
     const val CRAWL_DEPTH = 5f
     const val BALANCE_Z = -165f
@@ -175,7 +169,6 @@ object ParkourTemplate : ProjectTemplate {
     const val SIDE_WALL_Z = -222f
     const val SIDE_WALL_PIT = 10f
 
-    /** The wall's inner face, on the runner's right (+X facing -Z). */
     const val SIDE_WALL_X = 1.2f
     const val SIDE_WALL_HEIGHT = 4f
     const val GOAL_Z = -242f
@@ -183,7 +176,6 @@ object ParkourTemplate : ProjectTemplate {
     const val FLOOR_START_Z = 5f
     const val FLOOR_END_Z = -248f
 
-    /** Gaps in the floor past the pool (near z to far z): nothing under them. */
     val PITS: List<Pair<Float, Float>> = listOf(
         BALANCE_Z to BALANCE_Z - BALANCE_LENGTH,
         BARS_Z to BARS_Z - BARS_LENGTH,
@@ -427,7 +419,6 @@ object ParkourTemplate : ProjectTemplate {
                     TraversalState.SWING.name to "rope_swing")
                 autoVaultSpeed = RUNNER_AUTO_VAULT_SPEED
             })
-            // Hands on edges, bars and walls, and the head on what comes next.
             addComponent(IkSetup(IkPreset.PARKOUR.chains.toMutableList()))
         })
         scene.children.add(
