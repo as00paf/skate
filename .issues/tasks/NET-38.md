@@ -1,6 +1,6 @@
 id: NET-38
 title: ECS-69 NET: quaternion replication
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: ECS-77
