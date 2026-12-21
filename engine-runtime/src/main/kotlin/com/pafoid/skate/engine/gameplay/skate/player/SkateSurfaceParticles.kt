@@ -68,6 +68,7 @@ class SkateSurfaceParticlesSystem(
     private val surfaceOf: (PhysicsHit) -> SurfaceType,
     maxLive: Int = MAX_LIVE,
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val runsAfter: List<KClass<out System>> get() = listOf(SkateStateSystem::class)
 

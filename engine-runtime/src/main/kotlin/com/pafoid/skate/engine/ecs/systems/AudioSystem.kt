@@ -81,6 +81,8 @@ class AudioSystem(
     /** Refreshed every fixed step; null hears every surface as concrete. */
     var surfaceQueries: SurfaceQueries? = null,
 ) : System(priority = ExecutionPriority.LATE) {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter = listOf(CameraManager::class)
 
     private var isInitialized = false

@@ -141,6 +141,8 @@ class QuestUiSystem(
     private val journal: QuestJournal = QuestJournal(quests),
     settings: AchievementToastSettings = AchievementToastSettings(anchorX = 0.5f),
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsWhilePaused get() = true
 
     val queue = AchievementToastQueue(settings)

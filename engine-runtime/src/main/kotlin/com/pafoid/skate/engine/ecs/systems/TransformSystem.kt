@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.getComponent
 import org.joml.Matrix4f
 
 class TransformSystem : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsWhilePaused get() = true

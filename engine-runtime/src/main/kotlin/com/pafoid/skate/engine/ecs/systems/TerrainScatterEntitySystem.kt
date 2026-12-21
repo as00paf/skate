@@ -80,6 +80,8 @@ class TerrainScatterEntitySystem(
     private val spawnsPerFrame: Int = DEFAULT_SCATTER_SPAWNS_PER_FRAME,
     private val cameraPosition: () -> Vector3f? = { null },
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter = listOf(TerrainSystem::class)
     override val runsWhilePaused: Boolean get() = true
 

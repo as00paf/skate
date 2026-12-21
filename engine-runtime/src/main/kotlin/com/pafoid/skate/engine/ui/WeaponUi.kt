@@ -142,6 +142,8 @@ data class AmmoView(
  * A scene without an [AmmoWidget] or [CrosshairWidget] gets one the first time the player holds a weapon.
  */
 class WeaponUiSystem(private val events: EventSystem) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
+
     private val holders = query(WeaponHolderComponent::class)
     private var uiScene: Scene? = null
     private var kick = 0f

@@ -106,6 +106,7 @@ class UIMapMarkerComponent(
 
 /** Places map markers before layout and wires full-screen map open/close buttons. */
 class UiMapSystem : System(priority = ExecutionPriority.LATE) {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsBefore get() = listOf(UiLayoutSystem::class)

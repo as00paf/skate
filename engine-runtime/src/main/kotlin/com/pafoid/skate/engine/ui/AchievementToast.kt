@@ -122,6 +122,8 @@ class AchievementToastSystem(
     private val service: AchievementService,
     settings: AchievementToastSettings = AchievementToastSettings(),
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsWhilePaused get() = true
 
     val queue = AchievementToastQueue(settings)

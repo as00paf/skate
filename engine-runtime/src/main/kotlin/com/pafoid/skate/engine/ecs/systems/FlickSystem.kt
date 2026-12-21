@@ -72,6 +72,7 @@ class FlickSystem : System(priority = ExecutionPriority.LATE) {
  * the object since. Also when the scene stops, so a flick never stays in the saved pose.
  */
 class FlickRestoreSystem : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
 
     override val runsWhilePaused: Boolean get() = true
 

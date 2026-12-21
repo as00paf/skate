@@ -227,6 +227,7 @@ class InventoryScreenSystem(
     private val inputContexts: () -> InputContextStack? = { null },
     private val nameOf: (String) -> String = { it },
 ) : System(priority = ExecutionPriority.LATE) {
+    override val runsInEditMode: Boolean get() = true
 
     /** Defines the open action's default bindings; called each time a scene's screen is bound. */
     var defineAction: () -> Unit = {}

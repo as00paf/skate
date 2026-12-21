@@ -31,6 +31,7 @@ class NavAgentSystem(
     private val debugLines: DebugLines? = null,
     private val cameraPosition: ((Vector3f) -> Vector3f?)? = null,
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val runsAfter: List<KClass<out System>> = listOf(NavigationSystem::class)
     override val runsBefore: List<KClass<out System>> = listOf(LocomotionSystem::class, CharacterMotionSystem::class)

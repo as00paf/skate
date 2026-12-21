@@ -32,6 +32,7 @@ class UiRenderSystem(
     /** Expands `{action:<id>}` in resolved text into the action's current binding names; null leaves text as is. */
     private val actions: ActionPlaceholders? = null,
 ) : System(priority = ExecutionPriority.LATE) {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.RENDER
 

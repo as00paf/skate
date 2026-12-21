@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.render.particles.ParticleSimulator
  * a script burst that has not spawned yet.
  */
 class ParticleSystem : System(priority = ExecutionPriority.LATE) {
+    override val runsInEditMode: Boolean get() = true
 
     override val runsAfter = listOf(TransformSystem::class)
 

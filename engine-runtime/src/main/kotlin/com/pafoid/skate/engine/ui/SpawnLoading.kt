@@ -59,6 +59,8 @@ class SpawnLoadingSystem(
     private val timeoutNanos: Long = TIMEOUT_NANOS,
     private val report: (String) -> Unit = {},
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter get() = listOf(TerrainStreamingSystem::class)
     override val runsWhilePaused get() = true
 

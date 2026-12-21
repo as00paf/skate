@@ -21,6 +21,7 @@ class InputContextSystem(
     /** Null: built-in priority and blocking. */
     private val projectContext: (String) -> ProjectContext? = { null },
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
 
     override val runsAfter get() = listOf(InputSystem::class)
 

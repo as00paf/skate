@@ -45,6 +45,8 @@ class FoliageSystem(
     private val nanoTime: () -> Long = JSystem::nanoTime,
     private val assetPaths: () -> AssetPaths? = { null },
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsWhilePaused: Boolean get() = true
 
     var cellsPerUpdate = DEFAULT_CELLS_PER_UPDATE

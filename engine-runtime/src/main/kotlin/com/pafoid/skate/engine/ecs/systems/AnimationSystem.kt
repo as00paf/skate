@@ -39,6 +39,7 @@ class AnimationSystem(
     var visibility: AnimationVisibility? = null,
     var eventSystem: EventSystem? = null,
 ) : System(priority = ExecutionPriority.DEFAULT) {
+    override val runsInEditMode: Boolean get() = true
 
     /** World space; wired to the renderer's debug drawer by the engine. */
     var ikDebugSink: IkDebugSink? = null

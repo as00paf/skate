@@ -70,6 +70,7 @@ class DestructionSystem(
     fractureService: RuntimeFractureService = RuntimeFractureService(settings),
     cpuMeshes: (String) -> CpuMesh? = { ModelCpuMeshes.get(it) },
 ) : System(priority = ExecutionPriority.EARLY), DestructionService, SaveParticipant {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.FIXED_UPDATE
     override val runsAfter = listOf(PhysicsSystem::class)

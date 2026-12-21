@@ -47,6 +47,7 @@ class InputSampleSystem(
     /** Player n's gamepad input, for states with [InputStateComponent.player] n; null keeps such a state neutral. */
     private val playerReader: (Int) -> InputReader? = { null },
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
 
     override val runsAfter get() = listOf(InputSystem::class)
 

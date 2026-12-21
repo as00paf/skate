@@ -8,6 +8,8 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 
 /** Each warning is reported once while it stays; fixing it and making the mistake again reports it again. */
 class SceneCheckSystem(private val warn: (String) -> Unit) : System(priority = ExecutionPriority.LATE) {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsWhilePaused: Boolean get() = true
 
     /** Objects with an Ocean (disabled ones too): the full check only runs when there could be two. */

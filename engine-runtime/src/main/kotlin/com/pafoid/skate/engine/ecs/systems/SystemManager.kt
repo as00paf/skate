@@ -98,9 +98,14 @@ class SystemManager {
     private var updating = false
     private val pendingRemovals = mutableListOf<System>()
 
+    /** Edit mode: a scene is loaded and not in Play; only [System.runsInEditMode] systems run then. */
+    val isEditMode: Boolean get() = loadedScene?.let { !it.isRunning } ?: false
+
     private inline fun runPhase(phase: SystemPhase, stage: SystemStage, action: (System) -> Unit) {
+        val editMode = isEditMode
         for (system in _systems.toTypedArray()) {
             if (!system.enabled || system.phase != phase || system in pendingRemovals) continue
+            if (editMode && !system.runsInEditMode) continue
             if (paused && phase != SystemPhase.RENDER && !system.runsWhilePaused) continue
             call(system, stage) { action(system) }
         }

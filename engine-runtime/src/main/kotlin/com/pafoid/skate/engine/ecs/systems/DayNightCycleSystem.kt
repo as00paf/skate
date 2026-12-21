@@ -15,6 +15,7 @@ import kotlin.math.sin
  * time of day in the editor too, so changing the time moves the sun.
  */
 class DayNightCycleSystem : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
 
     override fun update(dt: Float) {
         val cycle = scene.getComponent<DayNightCycleComponent>()?.takeIf { it.enabled } ?: return

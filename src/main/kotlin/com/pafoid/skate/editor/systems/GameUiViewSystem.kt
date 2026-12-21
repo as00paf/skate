@@ -79,6 +79,8 @@ class GameUiViewSystem(
     private val systems: SystemManager,
     private val drawList: () -> UiDrawList?,
 ) : System(ExecutionPriority.LATE) {
+    override val runsInEditMode: Boolean get() = true
+
     override val phase = SystemPhase.RENDER
     override val runsBefore: List<KClass<out System>> get() = listOf(UiRenderSystem::class)
 

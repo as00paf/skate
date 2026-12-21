@@ -16,6 +16,8 @@ class NetServerSystem(
     val server: ReplicationServer,
     private val inputHandler: (clientId: Int, payload: ByteArray) -> Unit = { _, _ -> },
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val phase: SystemPhase get() = SystemPhase.FIXED_UPDATE
     override val runsAfter: List<KClass<out System>> get() = listOf(PhysicsSystem::class)
 
@@ -33,6 +35,8 @@ class NetServerSystem(
 
 /** Receives snapshots and writes interpolated state before the transform/animation systems run. */
 class NetClientSystem(val client: ReplicationClient) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
 
     override fun update(dt: Float) {
@@ -48,6 +52,8 @@ class NetClientSystem(val client: ReplicationClient) : System() {
 
 /** Samples local input once per fixed step and sends it (predicting the local object when the client has prediction). */
 class NetClientInputSystem(val client: ReplicationClient, private val inputProvider: () -> ByteArray?) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val phase: SystemPhase get() = SystemPhase.FIXED_UPDATE
 
     override fun fixedUpdate(fixedDt: Float) {

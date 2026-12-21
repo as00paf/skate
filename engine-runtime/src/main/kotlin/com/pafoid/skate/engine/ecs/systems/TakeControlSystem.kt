@@ -28,6 +28,7 @@ class TakeControlSystem(
     private val activeCamera: () -> CameraComponent?,
     private val switchTo: (CameraComponent, Transform?) -> Unit,
 ) : System(priority = ExecutionPriority.EARLY) {
+    override val runsInEditMode: Boolean get() = true
 
     override val runsAfter: List<KClass<out System>> get() = listOf(InputSystem::class)
     override val runsBefore: List<KClass<out System>> get() = listOf(InputSampleSystem::class)
