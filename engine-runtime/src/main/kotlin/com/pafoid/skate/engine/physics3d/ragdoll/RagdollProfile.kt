@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.physics3d.ragdoll
 
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 
 /** Bone names match with or without a rig prefix (`Hips` finds `mixamorig:Hips`). */
 @Serializable
@@ -82,19 +82,13 @@ data class RagdollProfile(
 object RagdollProfiles {
     const val EXTENSION = ".ragdoll.json"
 
-    private val json = Json {
-        prettyPrint = true
-        encodeDefaults = true
-        ignoreUnknownKeys = true
-    }
-
     fun isProfile(path: String): Boolean = path.endsWith(EXTENSION, ignoreCase = true)
 
-    fun write(profile: RagdollProfile): String = json.encodeToString(RagdollProfile.serializer(), profile)
+    fun write(profile: RagdollProfile): String = engineJson.encodeToString(RagdollProfile.serializer(), profile)
 
     /** The profile in [text], or null when it is not one. */
     fun read(text: String): RagdollProfile? = try {
-        json.decodeFromString(RagdollProfile.serializer(), text)
+        engineJson.decodeFromString(RagdollProfile.serializer(), text)
     } catch (e: SerializationException) {
         null
     } catch (e: IllegalArgumentException) {

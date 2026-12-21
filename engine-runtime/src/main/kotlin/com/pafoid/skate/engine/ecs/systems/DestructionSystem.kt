@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.save.SaveGame
 import com.pafoid.skate.engine.assets.save.SaveParticipant
+import com.pafoid.skate.engine.assets.serialization.lenientJson
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
@@ -44,7 +45,6 @@ import com.pafoid.skate.engine.physics3d.destruction.ShatterRequest
 import com.pafoid.skate.engine.physics3d.destruction.explosionFalloff
 import com.pafoid.skate.engine.utils.toDegreesF
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.IdentityHashMap
@@ -628,7 +628,9 @@ class DestructionSystem(
             if (debris?.pieceOf(go) != null || go.getComponent<ScatterItem>() != null) continue
             props[go.guid] = SavedDestructible.of(go.guid, d)
         }
-        save.put(destructionSaveSection(scene.guid), SAVE_JSON.encodeToString(DestructionSave.serializer(), DestructionSave(props = props.values.toList())).toByteArray())
+        val state = DestructionSave(props = props.values.toList())
+        val text = lenientJson.encodeToString(DestructionSave.serializer(), state)
+        save.put(destructionSaveSection(scene.guid), text.toByteArray())
     }
 
     /** Reads this scene's broken and damaged props from [save]; they are applied at the next running step. */
@@ -639,7 +641,9 @@ class DestructionSystem(
     /** A prop broken since the save can't be mended (load the scene again first); that is warned once. */
     private fun applySave(save: SaveGame) {
         val bytes = save[destructionSaveSection(scene.guid)]
-        val saved = bytes?.let { runCatching { SAVE_JSON.decodeFromString(DestructionSave.serializer(), it.decodeToString()) }.getOrNull() }
+        val saved = bytes?.let {
+            runCatching { lenientJson.decodeFromString(DestructionSave.serializer(), it.decodeToString()) }.getOrNull()
+        }
         if (bytes != null && saved == null) warnOnce("save", "The saved destruction state of this scene can't be read; props keep their current state")
         val byGuid = saved?.props?.associateBy { it.guid }.orEmpty()
         val live = ArrayList<GameObject>()
@@ -680,8 +684,6 @@ internal data class SavedDestructible(
 
 @Serializable
 internal data class DestructionSave(val version: Int = 1, val props: List<SavedDestructible> = emptyList())
-
-private val SAVE_JSON = Json { ignoreUnknownKeys = true }
 
 fun destructionSaveSection(sceneGuid: String): String = "destruction/$sceneGuid"
 
