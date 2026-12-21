@@ -22,6 +22,12 @@ class GltfReferencesTest {
     }
 
     @Test
+    fun uris_SkipsAUriThatIsNotText() {
+        val gltf = """{"buffers": [{"uri": {"x": 1}}, {"uri": null}], "images": [{"uri": "tex.png"}]}"""
+        assertEquals(listOf("tex.png"), GltfReferences.uris(gltf))
+    }
+
+    @Test
     fun resolve_JoinsToTheModelFolder() {
         assertEquals("Assets/Store/polyhaven/table/textures/a.jpg", GltfReferences.resolve("Assets/Store/polyhaven/table/table.gltf", "textures/a.jpg"))
         assertEquals("C:/proj/Assets/x/textures/a b.jpg", GltfReferences.resolve("C:\\proj\\Assets\\x\\m.gltf", "textures/a%20b.jpg"))

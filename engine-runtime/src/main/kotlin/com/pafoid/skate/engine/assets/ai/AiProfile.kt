@@ -1,12 +1,12 @@
 package com.pafoid.skate.engine.assets.ai
 
 import com.pafoid.skate.engine.assets.loading.GuidAssetCache
+import com.pafoid.skate.engine.assets.serialization.engineJson
+import com.pafoid.skate.engine.assets.serialization.int
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.IOException
 
 enum class PatrolMode { LOOP, PING_PONG, RANDOM }
@@ -42,19 +42,19 @@ data class AiProfile(
     var wanderRadius: Float = 6f,
     var idleTime: Float = 2f,
 ) {
-    fun encode(): String = JSON.encodeToString(serializer(), copy(version = VERSION))
+    fun encode(): String = engineJson.encodeToString(serializer(), copy(version = VERSION))
 
     companion object {
         const val EXTENSION = "aiprofile"
         const val VERSION = 1
-        private val JSON = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
 
         /** An [IOException] for non-JSON or a newer [VERSION]. */
         fun decode(text: String): AiProfile {
             val element = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrElse { throw IOException("not an .$EXTENSION file", it) }
-            val version = element["version"]?.jsonPrimitive?.intOrNull ?: VERSION
+            val version = element.int("version") ?: VERSION
             if (version > VERSION) throw IOException(".$EXTENSION version $version is newer than this engine reads ($VERSION)")
-            return runCatching { JSON.decodeFromJsonElement(serializer(), element) }.getOrElse { throw IOException("bad .$EXTENSION: ${it.message}", it) }
+            return runCatching { engineJson.decodeFromJsonElement(serializer(), element) }
+                .getOrElse { throw IOException("bad .$EXTENSION: ${it.message}", it) }
         }
     }
 }
