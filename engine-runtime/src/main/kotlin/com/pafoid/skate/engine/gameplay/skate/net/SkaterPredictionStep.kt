@@ -115,14 +115,12 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
     }
 
     /**
-     * The heading in degrees, from the orientation, snapped to the replication grid: the grid value the last step or
-     * snapshot wrote comes back exactly, so server and replaying client start each step from the same bits.
+     * The yaw in degrees snapped to [YAW_SCALE]: the grid value the last step wrote comes back exactly after a
+     * snapshot's quaternion, so server and replaying client start each step from the same bits.
      */
-    private fun heading(transform: Transform): Float =
-        onRotationGrid(Math.toDegrees(MotionMath.yawOfRotation(transform.orientation).toDouble()).toFloat())
+    private fun heading(transform: Transform): Float = onRotationGrid(transform.rotation.y)
 
-    private fun onRotationGrid(degrees: Float) =
-        Quantize.toFloat(Quantize.toInt(degrees, TransformReplicator.ROT_SCALE), TransformReplicator.ROT_SCALE)
+    private fun onRotationGrid(degrees: Float) = Quantize.toFloat(Quantize.toInt(degrees, YAW_SCALE), YAW_SCALE)
 
     private fun onGrid(v: Float) = Quantize.toFloat(Quantize.toInt(v, TransformReplicator.POS_SCALE), TransformReplicator.POS_SCALE)
 
@@ -139,6 +137,9 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         const val AIR_TICKS = 3
         const val BUTTONS = 4
         const val SPEED_SCALE = 1024f
+
+        /** The yaw grid, in 1/128 degree. */
+        const val YAW_SCALE = 128f
 
         fun state(go: GameObject): SkateState = SkateState.entries[go.getComponent<NetState>()!!.values[STATE]]
         fun speed(go: GameObject): Float = go.getComponent<NetState>()!!.values[SPEED] / SPEED_SCALE

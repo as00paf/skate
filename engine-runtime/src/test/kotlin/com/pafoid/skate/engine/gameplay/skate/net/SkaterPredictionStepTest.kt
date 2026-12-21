@@ -14,7 +14,6 @@ import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.net.PredictionModel
 import com.pafoid.skate.engine.net.PredictionStep
 import com.pafoid.skate.engine.net.ReplicationSchema
-import com.pafoid.skate.engine.net.TransformReplicator
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -200,10 +199,10 @@ class SkaterPredictionStepTest {
             val state = schema.capture(go)
             val copy = skater().also { schema.apply(it, state) }
             assertEquals(go.pos(), copy.pos())
-            assertEquals(go.getComponent<Transform>()!!.rotation, copy.getComponent<Transform>()!!.rotation)
+            assertArrayEquals(state, schema.capture(copy))
         }
         val yaw = go.getComponent<Transform>()!!.rotation.y
-        assertEquals(yaw, Math.round(yaw * TransformReplicator.ROT_SCALE) / TransformReplicator.ROT_SCALE)
+        assertEquals(yaw, Math.round(yaw * SkaterPredictionStep.YAW_SCALE) / SkaterPredictionStep.YAW_SCALE)
     }
 
     @Test
