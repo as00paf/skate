@@ -105,7 +105,10 @@ class CommentRulesGuardTest {
                 continue
             }
             when {
-                inBlock -> { if (!(blockIsKdoc && engine)) count++; if ("*/" in s) inBlock = false }
+                inBlock -> {
+                    if (!(blockIsKdoc && engine)) count++
+                    if ("*/" in s) inBlock = false
+                }
                 s.startsWith("/*") -> {
                     blockIsKdoc = s.startsWith("/**")
                     inBlock = "*/" !in s
@@ -121,9 +124,12 @@ class CommentRulesGuardTest {
     private val baselineFile = root.resolve("config/comment-baseline.txt")
 
     private fun loadBaseline(): Map<String, Int> =
-        if (!baselineFile.isRegularFile()) emptyMap()
-        else baselineFile.readText().lines().filter { it.isNotBlank() && !it.startsWith("#") }
-            .associate { it.substringBeforeLast(' ') to it.substringAfterLast(' ').toInt() }
+        if (!baselineFile.isRegularFile()) {
+            emptyMap()
+        } else {
+            baselineFile.readText().lines().filter { it.isNotBlank() && !it.startsWith("#") }
+                .associate { it.substringBeforeLast(' ') to it.substringAfterLast(' ').toInt() }
+        }
 
     private fun currentCounts(): Map<String, Int> = sources().associate { f ->
         val rel = root.relativize(f).toString().replace('\\', '/')
@@ -133,10 +139,14 @@ class CommentRulesGuardTest {
     @Test
     fun Comments_OnlyKdocOnEngineApiAndNoNewOthers() {
         val current = currentCounts()
-        if (System.getProperty("skate.commentBaseline.update") != null || System.getenv("SKATE_COMMENT_BASELINE_UPDATE") != null) {
-            val header = "# Rule 13 ratchet: per file, comment lines that are not KDoc in engine-runtime/engine-desktop. Counts may only shrink.\n"
+        val update = System.getProperty("skate.commentBaseline.update") != null ||
+            System.getenv("SKATE_COMMENT_BASELINE_UPDATE") != null
+        if (update) {
+            val header = "# Rule 13 ratchet: per file, comment lines that are not KDoc " +
+                "in engine-runtime/engine-desktop. Counts may only shrink.\n"
             Files.createDirectories(baselineFile.parent)
-            Files.writeString(baselineFile, header + current.entries.joinToString("\n", postfix = "\n") { "${it.key} ${it.value}" })
+            val body = current.entries.joinToString("\n", postfix = "\n") { "${it.key} ${it.value}" }
+            Files.writeString(baselineFile, header + body)
             return
         }
         val baseline = loadBaseline()
@@ -144,7 +154,8 @@ class CommentRulesGuardTest {
             .map { (file, n) -> "$file: $n comment lines, baseline ${baseline[file] ?: 0}" }
         assertTrue(
             offenders.isEmpty(),
-            "Rule 13: the only comments allowed are KDoc on public API in engine-runtime/engine-desktop. Remove the new comments:\n" +
+            "Rule 13: the only comments allowed are KDoc on public API in engine-runtime/engine-desktop. " +
+                "Remove the new comments:\n" +
                 offenders.joinToString("\n"),
         )
     }

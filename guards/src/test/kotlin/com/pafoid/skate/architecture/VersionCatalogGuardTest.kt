@@ -9,7 +9,8 @@ class VersionCatalogGuardTest {
     @Test
     fun BuildScripts_HaveNoLiteralVersions() {
         val problems = buildScripts().flatMap { script ->
-            literalVersions(script.readText()).map { "${script.relativeTo(SourceModules.repo).invariantSeparatorsPath}: $it" }
+            val path = script.relativeTo(SourceModules.repo).invariantSeparatorsPath
+            literalVersions(script.readText()).map { "$path: $it" }
         }
         assertEquals(emptyList<String>(), problems, "move these versions into gradle/libs.versions.toml")
     }
