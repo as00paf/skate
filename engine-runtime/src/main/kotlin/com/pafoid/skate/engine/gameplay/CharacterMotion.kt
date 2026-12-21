@@ -52,6 +52,8 @@ data class CharacterMotion(
     val mount: MountRequest = MountRequest.NONE,
     /** NaN leaves it to gravity and the ground following. */
     val verticalVelocity: Float = Float.NaN,
+    /** Playback rate of [animation]: 1 plays it at its authored speed. */
+    val animationRate: Float = 1f,
 )
 
 const val STANDARD_GRAVITY = 9.81f

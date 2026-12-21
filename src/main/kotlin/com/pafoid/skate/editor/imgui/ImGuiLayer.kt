@@ -15,6 +15,7 @@ import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.systems.EditorResources
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.windows.viewport.ViewportImageLayout
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
@@ -239,8 +240,12 @@ class ImGuiLayer(
 
             getContentRegionAvail(tempVec2)
 
+            val fullscreenRect = ViewportImageLayout.fullscreenRect(
+                ImGui.getCursorScreenPosX(), ImGui.getCursorScreenPosY(), tempVec2.x, tempVec2.y,
+            )
             val texId = renderer.frameBuffer.getTextureId()
             image(texId.toLong(), tempVec2.x, tempVec2.y, 0f, 1f, 1f, 0f)
+            engine.inputProvider.mouseListener.setViewRect(fullscreenRect)
 
             val margin = UiConstants.TOOLBAR_BUTTON_SPACING
             UiProbe.scope("window.game_viewport") {

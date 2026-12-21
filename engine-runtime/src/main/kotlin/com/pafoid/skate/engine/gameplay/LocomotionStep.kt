@@ -19,17 +19,46 @@ object LocomotionMath {
     private fun runs(magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean) =
         sprint || (!digital && magnitude > c.runInputThreshold)
 
+    /** Share of the walk speed a barely bent stick still gets: slower is a crawl the walk clip cannot show. */
+    const val MIN_WALK_SHARE = 0.3f
+
+    /** An analog stick walks in proportion to its bend (full speed at the run threshold); keys walk at full speed. */
+    fun walkShare(magnitude: Float, c: LocomotionComponent, digital: Boolean): Float {
+        if (digital) return 1f
+        val full = c.runInputThreshold.coerceAtLeast(c.moveDeadZone + 0.01f)
+        return (magnitude / full).coerceIn(MIN_WALK_SHARE, 1f)
+    }
+
+    /**
+     * Playback rate of the clip of [state] that matches the [speed] the body really moves at (no foot sliding), never
+     * below [MIN_WALK_SHARE] of the clip so a slow walk still plays.
+     */
+    fun animationRate(state: LocomotionState, speed: Float, c: LocomotionComponent): Float {
+        val authored = when (state) {
+            LocomotionState.WALK -> c.walkSpeed
+            LocomotionState.RUN -> c.runSpeed
+            else -> 0f
+        } * c.speedScale.coerceAtLeast(0f)
+        return if (authored <= 0f) 1f else (speed / authored).coerceIn(MIN_WALK_SHARE, MAX_RATE)
+    }
+
+    const val MAX_RATE = 1.5f
+
     /** In the air it keeps the walk or run speed it asks for. */
     fun targetSpeed(
         state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false, crouched: Boolean = false,
     ): Float = when (state) {
         LocomotionState.RUN -> c.runSpeed
-        LocomotionState.WALK -> c.walkSpeed
+        LocomotionState.WALK -> c.walkSpeed * walkShare(magnitude, c, digital)
         LocomotionState.TAKEOFF, LocomotionState.AIR -> if (runs(magnitude, sprint, c, digital)) c.runSpeed else c.walkSpeed
         LocomotionState.IDLE -> 0f
     } * c.speedScale.coerceAtLeast(0f) * (if (crouched) c.crouchSpeedScale.coerceIn(0f, 1f) else 1f)
 
     fun acceleration(grounded: Boolean, c: LocomotionComponent): Float = c.acceleration * if (grounded) 1f else c.airControl
+
+    /** Braking is stronger than the push, so a run starts fast and stops with weight but not instantly. */
+    fun groundRate(speed: Float, target: Float, c: LocomotionComponent): Float =
+        if (target < speed) c.deceleration else c.acceleration
 
     fun airborneTime(previous: Float, grounded: Boolean, dt: Float): Float = if (grounded) 0f else previous + dt
 
@@ -100,7 +129,7 @@ class LocomotionStep {
             MotionMath.cameraRelativeDirection(input.cameraForward, input.cameraRight, input.move, direction)
             if (direction.lengthSquared() > 0f) {
                 if (input.grounded) {
-                    c.speed = MotionMath.approach(c.speed, target, accel * dt)
+                    c.speed = MotionMath.approach(c.speed, target, LocomotionMath.groundRate(c.speed, target, c) * dt)
                     velocity = Vector3f(direction).mul(c.speed)
                 } else {
                     LocomotionMath.airVelocity(input.horizontalVelocity, direction, target, accel * dt, air)
@@ -108,9 +137,11 @@ class LocomotionStep {
                     velocity = Vector3f(air.x, 0f, air.y)
                 }
                 targetYaw = MotionMath.yawOfDirection(direction)
+                c.heading.set(direction)
             }
         } else if (input.grounded) {
-            c.speed = 0f
+            c.speed = MotionMath.approach(c.speed, 0f, c.deceleration * dt)
+            if (c.speed > 0f && c.heading.lengthSquared() > 0f) velocity = Vector3f(c.heading).mul(c.speed)
         }
 
         // A first-person aim turns the body to the look at once, moving or not: it strafes.
@@ -123,6 +154,7 @@ class LocomotionStep {
             snapYaw = aimed,
             animation = c.animations[current.name],
             verticalVelocity = verticalVelocity,
+            animationRate = LocomotionMath.animationRate(current, c.speed, c),
         )
     }
 
