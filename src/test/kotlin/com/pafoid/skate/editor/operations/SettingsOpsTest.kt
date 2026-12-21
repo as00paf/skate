@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.snapshot
+import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -11,6 +12,8 @@ import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.DeadZoneSettings
 import com.pafoid.skate.engine.input.UiNavigationActions
+import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.project.AspectMode
 import com.pafoid.skate.engine.project.DisplaySettings
@@ -92,6 +95,33 @@ class SettingsOpsTest {
     }
 
     @Test
+    fun Display_TogglesFullscreenAndVsync_RoundTripsTheProjectFile_UndoRestores() {
+        val before = project.fullscreen to project.vsync
+        val undoCount = session.undoRedo.getUndoCount()
+        val op = ProjectSettingsOps.setDisplay
+
+        assertTrue(ok(op, """{"fullscreen":${!before.first}}"""))
+        assertEquals(!before.first to before.second, project.fullscreen to project.vsync, "vsync kept")
+        assertTrue(ok(op, """{"vsync":"${!before.second}"}"""), "a CLI string value parses too")
+        assertEquals(!before.first to !before.second, project.fullscreen to project.vsync, "fullscreen kept")
+        assertFalse(ok(op, """{"fullscreen":${!before.first},"vsync":${!before.second}}"""), "already set")
+
+        assertTrue(call(SaveOps.saveProject, "{}") is OpResult.Ok)
+        val saved = ProjectFileReader.read(session.engine.serializer, projectFile)
+        assertEquals(!before.first to !before.second, saved.fullscreen to saved.vsync, "the .skateproject keeps both")
+
+        assertTrue(failed(op, "{}").contains("'fullscreen', 'vsync'"))
+        assertTrue(op in OperationSearch.search("fullscreen"), "skate ops --grep fullscreen finds it")
+        assertTrue(failed(op, """{"vsync":"maybe"}""").contains("true or false"))
+
+        assertTrue(session.undo())
+        assertTrue(session.undo())
+        assertEquals(before, project.fullscreen to project.vsync)
+        assertEquals(undoCount, session.undoRedo.getUndoCount())
+        assertTrue(call(SaveOps.saveProject, "{}") is OpResult.Ok)
+    }
+
+    @Test
     fun GraphicsQuality_ChangesTheProject_UndoRestores_SameValueIsANoOp() {
         val before = project.graphicsQuality
         val other = GraphicsQuality.entries.first { it != before }
@@ -129,6 +159,8 @@ class SettingsOpsTest {
         assertTrue(failed(ProjectSettingsOps.setMsaaSamples, """{"samples":3}""").contains("samples"))
         assertTrue(failed(ProjectSettingsOps.setCollisionLayers, """{"table":{"names":5}}""").contains("not valid"))
         assertTrue(failed(ProjectSettingsOps.setPauseMenuEntryShown, """{"entry":"Resume","shown":false}""").contains("entry"))
+        val blank = failed(ProjectSettingsOps.setPauseMenuOptionShown, """{"option":" ","shown":false}""")
+        assertTrue(blank.contains("option"), blank)
     }
 
     @Test
@@ -149,6 +181,25 @@ class SettingsOpsTest {
         assertEquals("Rails", project.collisionLayers.nameOf(7))
         session.undo()
         assertNull(project.collisionLayers.nameOf(7))
+    }
+
+    @Test
+    fun NetConfig_SetsOwnerLimitsAndNetActions_UndoRestores_BadLimitsFail() {
+        val before = project.network
+        val config = before.copy(maxOwnerSpeed = 42.5f, maxOwnerJump = 3f, netActions = listOf("Jump", "Brake"))
+        val args = JsonObject(mapOf("config" to Json.encodeToJsonElement(NetConfig.serializer(), config)))
+        assertTrue(ProjectSettingsOps.setNetConfig.invoke(session, args).changed)
+        assertEquals(42.5f, project.network.maxOwnerSpeed)
+        assertEquals(3f, project.network.maxOwnerJump)
+        assertEquals(listOf("Jump", "Brake"), project.network.netActions)
+        assertEquals(project.network, NetSettings.config, "sessions started afterwards use it")
+
+        session.undo()
+        assertEquals(before, project.network)
+        val badSpeed = failed(ProjectSettingsOps.setNetConfig, """{"config":{"maxOwnerSpeed":0}}""")
+        assertTrue(badSpeed.contains("maxOwnerSpeed"), badSpeed)
+        val badJump = failed(ProjectSettingsOps.setNetConfig, """{"config":{"maxOwnerJump":-1}}""")
+        assertTrue(badJump.contains("maxOwnerJump"), badJump)
     }
 
     @Test
@@ -181,6 +232,14 @@ class SettingsOpsTest {
         assertTrue(PauseMenu.RESTART in saved().hiddenEntries)
         session.undo()
         assertFalse(PauseMenu.RESTART in saved().hiddenEntries)
+
+        // CLI-43: a game option row (hiddenOptions), until now only Project Settings could hide it.
+        val hide = """{"option":"engine.frameRate","shown":false}"""
+        assertTrue(ok(ProjectSettingsOps.setPauseMenuOptionShown, hide))
+        assertEquals(setOf("engine.frameRate"), saved().hiddenOptions)
+        assertFalse(ok(ProjectSettingsOps.setPauseMenuOptionShown, hide), "already hidden")
+        session.undo()
+        assertEquals(emptySet<String>(), saved().hiddenOptions)
 
         val other = if (session.engine.gameLocale.strings.locale == "fr") "en" else "fr"
         assertTrue(ok(ProjectSettingsOps.setGameLanguage, """{"locale":"$other"}"""))

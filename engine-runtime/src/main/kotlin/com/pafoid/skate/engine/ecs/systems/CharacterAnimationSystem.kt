@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
@@ -12,7 +13,7 @@ class CharacterAnimationSystem : System(priority = ExecutionPriority.DEFAULT) {
     override val runsAfter: List<KClass<out System>> get() = listOf(LocomotionSystem::class)
     override val runsBefore: List<KClass<out System>> get() = listOf(IkSetupSystem::class, AnimationSystem::class)
 
-    private val characters = query(CharacterAnimationComponent::class, topLevelOnly = true)
+    private val characters = query(CharacterAnimationComponent::class, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
         if (!scene.isRunning) return

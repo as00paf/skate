@@ -70,10 +70,22 @@ class FeatureShowcaseTest {
     private val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" }
     private val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)
 
+    /** The showcase as one flat list, as before SMP-31 grouped it under its areas. */
+    private fun demo() = scene.demoObjects()
+
+    private fun staticBoxes() = demo().filter {
+        it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static &&
+            it.getComponent<com.pafoid.skate.engine.ecs.components.BoxCollider3D>() != null
+    }
+
     private fun all(): List<GameObject> {
         fun walk(go: GameObject): List<GameObject> = listOf(go) + go.children.flatMap { walk(it) }
         return scene.children.flatMap { walk(it) }
     }
+
+    /** The showcase's own overlay canvas: not the map's, not a game screen. */
+    private fun overlay() =
+        withComponent<UICanvasComponent>().single { it.name == FeatureShowcase.OVERLAY_CANVAS }
 
     private inline fun <reified T : com.pafoid.skate.engine.ecs.components.Component> withComponent() =
         all().filter { o -> o.components.any { it is T } }
@@ -93,16 +105,55 @@ class FeatureShowcaseTest {
     @Test
     fun `every demo area has a labelled ground pad and labelled objects`() {
         FeatureShowcase.AREAS.forEach { area ->
-            assertNotNull(scene.children.firstOrNull { it.name == "[${area.label}] Area" }, "pad for ${area.key}")
-            assertTrue(scene.children.count { it.name.startsWith("[${area.label}] ") } > 1, "objects in ${area.key}")
+            val group = scene.children.single { it.name == FeatureShowcase.areaName(area) }
+            assertEquals(FeatureShowcase.padName(area), group.children.first().name, "pad for ${area.key}")
+            assertTrue(group.children.size > 1, "objects in ${area.key}")
         }
         val unlabelled = scene.children.map { it.name }.filterNot { it.startsWith("[") || it == "Camera" || it == "Floor" || it == SceneSun.NAME }
         assertEquals(emptyList<String>(), unlabelled)
     }
 
+    /** SMP-31: Collapse All folds the hierarchy to one row per area, plus the objects the engine needs at the root. */
+    @Test
+    fun `demo objects sit under their area group, which keeps their world positions`() {
+        FeatureShowcase.AREAS.forEach { area ->
+            val group = scene.children.single { it.name == FeatureShowcase.areaName(area) }
+            val t = group.getComponent<Transform>()!!
+            assertEquals(Vector3f(), t.translation, area.key)
+            assertEquals(Vector3f(), t.rotation, area.key)
+            assertEquals(Vector3f(1f), t.scale, area.key)
+            group.children.forEach {
+                assertEquals(area.label, FeatureShowcase.areaLabelOf(it.name), "${it.name} under ${area.key}")
+            }
+        }
+        val groups = FeatureShowcase.AREAS.map(FeatureShowcase::areaName)
+        val nested = scene.children.filter { it.name in groups }.flatMap { it.children }
+        val rows = scene.children.map { it.name }
+        assertTrue(rows.size < 60, "top-level rows: ${rows.size} $rows")
+        listOf(
+            FeatureShowcase.REVERB_ZONE, FeatureShowcase.POOL, FeatureShowcase.SWIM_WATER,
+            FeatureShowcase.SURFACES_BOARD, FeatureShowcase.WALKER, FeatureShowcase.VEHICLE_CAR,
+        ).forEach { assertTrue(it in nested.map { go -> go.name }, it) }
+        val strays = scene.children.filter { go -> FeatureShowcase.areaLabelOf(go.name) != null && go.name !in groups }
+        assertEquals(emptyList<String>(), strays.map { it.name })
+    }
+
+    @Test
+    fun `areaLabelOf maps a name prefix to its area, aliases included`() {
+        assertEquals("Lights", FeatureShowcase.areaLabelOf("[Lights] Sphere"))
+        assertEquals("Items", FeatureShowcase.areaLabelOf(FeatureShowcase.COMBAT_TURRET))
+        assertEquals("Animation", FeatureShowcase.areaLabelOf(FeatureShowcase.WALKER))
+        assertEquals("Animation", FeatureShowcase.areaLabelOf(FeatureShowcase.FIRST_PERSON_CAMERA))
+        assertEquals("Audio", FeatureShowcase.areaLabelOf(FeatureShowcase.INPUT_CONTEXT))
+        assertEquals("Co-op", FeatureShowcase.areaLabelOf("[Co-op] Cube"))
+        assertNull(FeatureShowcase.areaLabelOf("[UI] Canvas"))
+        assertNull(FeatureShowcase.areaLabelOf("Camera"))
+        assertNull(FeatureShowcase.areaLabelOf("[Lights"))
+    }
+
     @Test
     fun `terrain area has a small streamed terrain with grey rock scatter and a streaming focus ball`() {
-        val go = scene.children.single { it.name == FeatureShowcase.TERRAIN }
+        val go = demo().single { it.name == FeatureShowcase.TERRAIN }
         val terrain = go.getComponent<TerrainComponent>()!!
         assertEquals(TerrainStreaming.ON, terrain.streaming)
         assertTrue(terrain.collider)
@@ -119,19 +170,19 @@ class FeatureShowcaseTest {
         assertTrue(field.heightAt(3.9f, 3.9f) < field.heightAt(0f, 0f), "the mound falls toward its edge")
         assertTrue(copy.runtime.chunks.sumOf { it.scatter.size } > 0, "no rocks")
 
-        val ball = scene.children.single { it.name == FeatureShowcase.TERRAIN_BALL }
+        val ball = demo().single { it.name == FeatureShowcase.TERRAIN_BALL }
         assertNotNull(ball.getComponent<StreamingFocus>(), "the ball streams the physics ring")
         assertNotNull(ball.getComponent<RigidBody3D>())
-        val pad = scene.children.single { it.name == "[Terrain] Area" }.getComponent<Transform>()!!.translation
+        val pad = all().single { it.name == "[Terrain] Pad" }.getComponent<Transform>()!!.translation
         assertEquals(pad.x, go.getComponent<Transform>()!!.translation.x, 1e-4f)
         assertEquals(pad.z, go.getComponent<Transform>()!!.translation.z, 1e-4f)
     }
 
     @Test
     fun `first person camera follows the animated character and is not the default camera`() {
-        val go = scene.children.single { it.name == FeatureShowcase.FIRST_PERSON_CAMERA }
+        val go = demo().single { it.name == FeatureShowcase.FIRST_PERSON_CAMERA }
         assertEquals(FeatureShowcase.FIRST_PERSON_TARGET, go.getComponent<FirstPersonCameraComponent>()!!.targetName)
-        assertNotNull(scene.children.single { it.name == FeatureShowcase.FIRST_PERSON_TARGET })
+        assertNotNull(demo().single { it.name == FeatureShowcase.FIRST_PERSON_TARGET })
         assertEquals(false, go.getComponent<CameraComponent>()!!.isDefault)
         assertEquals(1, withComponent<CameraComponent>().count { it.getComponent<CameraComponent>()!!.isDefault })
     }
@@ -141,7 +192,13 @@ class FeatureShowcaseTest {
         assertNotNull(SceneSun.of(scene), "a Sun entity")
         assertNotNull(scene.getComponent<EnvironmentComponent>(), "ambient light lives in the environment")
         assertNotNull(scene.getComponent<ScenePhysicsComponent>())
-        assertEquals(listOf("Camera", FeatureShowcase.ITEMS_PLAYER_CAMERA, FeatureShowcase.SURFACES_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA, FeatureShowcase.WALKER_CAMERA), withComponent<CameraComponent>().map { it.name })
+        val cameras = listOf(
+            "Camera", FeatureShowcase.ITEMS_PLAYER_CAMERA, FeatureShowcase.SURFACES_CAMERA,
+            FeatureShowcase.RATIOS_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA, FeatureShowcase.WALKER_CAMERA,
+            FeatureShowcase.CUTSCENE_CAMERA, FeatureShowcase.WEAPONS_CAMERA,
+        )
+        // The area groups (SMP-31) set the hierarchy order, not the generation order.
+        assertEquals(cameras.sorted(), withComponent<CameraComponent>().map { it.name }.sorted())
         assertTrue(withComponent<SpriteRenderer>().isEmpty())
     }
 
@@ -167,10 +224,10 @@ class FeatureShowcaseTest {
     }
 
     @Test
-    fun `physics bodies and the animated character are top-level`() {
-        val nested = scene.children.flatMap { it.children }
+    fun `physics bodies are no demo object's child and the animated character stays at the root`() {
+        val nested = demo().flatMap { it.children }
         assertTrue(nested.none { o -> o.components.any { it is RigidBody3D || it is Animator } })
-        val character = scene.children.single { it.name == "[Animation] Character" }
+        val character = demo().single { it.name == "[Animation] Character" }
         assertTrue(character.getComponent<Animator>()!!.isPlaying)
         // Generated as a path reference; the skeleton is built when the scene opens and loads the model.
         assertEquals(EngineDefaults.Models.JAMES, character.getComponent<RenderComponent>()!!.model!!.path)
@@ -179,33 +236,40 @@ class FeatureShowcaseTest {
 
     @Test
     fun `animation area has an IkSetup example with chains and targets`() {
-        val ik = scene.children.single { it.name == FeatureShowcase.IK_CHARACTER }.getComponent<com.pafoid.skate.engine.ecs.components.IkSetup>()!!
+        val ik = demo().single { it.name == FeatureShowcase.IK_CHARACTER }
+            .getComponent<com.pafoid.skate.engine.ecs.components.IkSetup>()!!
         assertTrue(ik.chains.size >= 2)
-        ik.chains.forEach { c -> assertTrue(scene.children.any { it.name == c.target && it.getComponent<com.pafoid.skate.engine.ecs.components.IkTarget>() != null }) }
+        ik.chains.forEach { c ->
+            val target = demo().firstOrNull { it.name == c.target }
+            assertTrue(target?.getComponent<com.pafoid.skate.engine.ecs.components.IkTarget>() != null, c.target)
+        }
     }
 
     @Test
     fun `animation area has a flight of stairs with two foot IK characters on it`() {
-        val steps = (1..FeatureShowcase.STAIRS_STEPS).map { i -> scene.children.single { it.name == FeatureShowcase.STAIRS_STEP_PREFIX + i } }
+        val steps = (1..FeatureShowcase.STAIRS_STEPS).map { i ->
+            demo().single { it.name == FeatureShowcase.STAIRS_STEP_PREFIX + i }
+        }
         val tops = steps.map { s -> s.getComponent<Transform>()!!.let { it.translation.y + it.scale.y } }
         tops.forEachIndexed { i, top -> assertEquals((i + 1) * FeatureShowcase.STAIRS_RISER, top, 1e-4f, "step ${i + 1}") }
         assertTrue(steps.all { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static })
 
         listOf(FeatureShowcase.STAIRS_STANDING, FeatureShowcase.STAIRS_WALKING).forEach { name ->
-            val character = scene.children.single { it.name == name }
+            val character = demo().single { it.name == name }
             val ik = character.getComponent<com.pafoid.skate.engine.ecs.components.FootIkComponent>()!!
             assertTrue(ik.debugDraw && ik.swingLookahead > 0f && ik.maxHipDrop > 0f, name)
         }
-        val standing = scene.children.single { it.name == FeatureShowcase.STAIRS_STANDING }.getComponent<Transform>()!!.translation
+        val standing = demo().single { it.name == FeatureShowcase.STAIRS_STANDING }
+            .getComponent<Transform>()!!.translation
         assertEquals(2 * FeatureShowcase.STAIRS_RISER, standing.y, 1e-4f, "stands on the second step, one foot over the first")
     }
 
     @Test
     fun `the walker vaults the animation area's box, landing beyond it at its run-up speed`() {
-        val walker = scene.children.single { it.name == FeatureShowcase.WALKER }
+        val walker = demo().single { it.name == FeatureShowcase.WALKER }
         val traversal = walker.getComponent<com.pafoid.skate.engine.ecs.components.TraversalComponent>()!!
         assertTrue(traversal.vault && traversal.autoVault)
-        val boxObject = scene.children.single { it.name == FeatureShowcase.VAULT_BOX }
+        val boxObject = demo().single { it.name == FeatureShowcase.VAULT_BOX }
         assertEquals(BodyType.Static, boxObject.getComponent<RigidBody3D>()?.bodyType)
         val boxTransform = boxObject.getComponent<Transform>()!!
         val start = Vector3f(walker.getComponent<Transform>()!!.translation).also { it.y = 0f }
@@ -213,7 +277,7 @@ class FeatureShowcaseTest {
         // Unit colliders scaled by their transforms, on a floor at y = 0.
         val world = com.pafoid.skate.engine.gameplay.traversal.BoxWorld()
         world.box("Floor", Vector3f(start).sub(20f, 1f, 20f), Vector3f(start).add(20f, 0f, 20f))
-        scene.children.filter { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static && it.getComponent<com.pafoid.skate.engine.ecs.components.BoxCollider3D>() != null }
+        staticBoxes()
             .forEach { go -> go.getComponent<Transform>()!!.let { world.add(go, it.translation, it.scale) } }
 
         val step = com.pafoid.skate.engine.gameplay.traversal.TraversalStep(world)
@@ -238,10 +302,10 @@ class FeatureShowcaseTest {
 
     @Test
     fun `the walker grabs the animation area's ledge wall, shimmies to its end, and climbs onto it`() {
-        val walker = scene.children.single { it.name == FeatureShowcase.WALKER }
+        val walker = demo().single { it.name == FeatureShowcase.WALKER }
         val traversal = walker.getComponent<com.pafoid.skate.engine.ecs.components.TraversalComponent>()!!
         assertTrue(traversal.ledge)
-        val wall = scene.children.single { it.name == FeatureShowcase.LEDGE_WALL }
+        val wall = demo().single { it.name == FeatureShowcase.LEDGE_WALL }
         assertEquals(BodyType.Static, wall.getComponent<RigidBody3D>()?.bodyType)
         val wallTransform = wall.getComponent<Transform>()!!
         val face = wallTransform.translation.x + wallTransform.scale.x
@@ -251,7 +315,7 @@ class FeatureShowcaseTest {
 
         val world = com.pafoid.skate.engine.gameplay.traversal.BoxWorld()
         world.box("Floor", Vector3f(start).sub(20f, 1f, 20f), Vector3f(start).add(20f, 0f, 20f))
-        scene.children.filter { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static && it.getComponent<com.pafoid.skate.engine.ecs.components.BoxCollider3D>() != null }
+        staticBoxes()
             .forEach { go -> go.getComponent<Transform>()!!.let { world.add(go, it.translation, it.scale) } }
 
         val step = com.pafoid.skate.engine.gameplay.traversal.TraversalStep(world)
@@ -283,7 +347,7 @@ class FeatureShowcaseTest {
         // The vault box moved onto the top leaves the edge free to grab but no room to stand: the climb is refused.
         assertEquals(10.8f, face, 1e-4f)
         assertEquals(17f, start.z, 1e-4f)
-        val vaultBox = scene.children.single { it.name == FeatureShowcase.VAULT_BOX }
+        val vaultBox = demo().single { it.name == FeatureShowcase.VAULT_BOX }
         world.boxes.removeIf { it.go === vaultBox }
         world.add(vaultBox, Vector3f(9.9f, 2.55f, 17f), FeatureShowcase.VAULT_BOX_HALF)
         body.place(Vector3f(face + 0.4f, 0f, start.z), Vector3f())
@@ -297,7 +361,7 @@ class FeatureShowcaseTest {
 
     @Test
     fun `take control of the walker and the surfaces skater, then give the free camera back`() {
-        val walker = scene.children.single { it.name == FeatureShowcase.WALKER }
+        val walker = demo().single { it.name == FeatureShowcase.WALKER }
         val skater = scene.findFirstByName(FeatureShowcase.SURFACES_SKATER)!!
         val free = scene.findFirstByName("Camera")!!
         val walkerCamera = scene.findFirstByName(FeatureShowcase.WALKER_CAMERA)!!
@@ -337,16 +401,16 @@ class FeatureShowcaseTest {
     /** Built-in paths: no clips load in this test. */
     @Test
     fun `the walker steps up the course's step, climbs its wall and ladder, and runs up the ledge wall`() {
-        val walker = scene.children.single { it.name == FeatureShowcase.WALKER }
+        val walker = demo().single { it.name == FeatureShowcase.WALKER }
         val traversal = walker.getComponent<com.pafoid.skate.engine.ecs.components.TraversalComponent>()!!
         val start = Vector3f(walker.getComponent<Transform>()!!.translation).also { it.y = 0f }
         val world = com.pafoid.skate.engine.gameplay.traversal.BoxWorld()
         world.box("Floor", Vector3f(start).sub(20f, 1f, 20f), Vector3f(start).add(20f, 0f, 20f))
-        scene.children.filter { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static && it.getComponent<com.pafoid.skate.engine.ecs.components.BoxCollider3D>() != null }
+        staticBoxes()
             .forEach { go -> go.getComponent<Transform>()!!.let { world.add(go, it.translation, it.scale) } }
         val step = com.pafoid.skate.engine.gameplay.traversal.TraversalStep(world)
         val dt = 1f / 60f
-        fun box(name: String) = scene.children.single { it.name == name }.getComponent<Transform>()!!
+        fun box(name: String) = demo().single { it.name == name }.getComponent<Transform>()!!
         fun top(name: String) = box(name).let { it.translation.y + it.scale.y }
         fun face(name: String) = box(name).let { it.translation.z - it.scale.z }
         val north = Vector3f(0f, 0f, 1f)
@@ -371,7 +435,7 @@ class FeatureShowcaseTest {
         assertEquals(top(FeatureShowcase.STEP_BOX), walkerBody.position.y, 1e-4f)
         assertEquals(0.35f, top(FeatureShowcase.STEP_BOX), 1e-4f)
 
-        val wall = scene.children.single { it.name == FeatureShowcase.CLIMB_WALL }
+        val wall = demo().single { it.name == FeatureShowcase.CLIMB_WALL }
         assertEquals(com.pafoid.skate.engine.ecs.components.ClimbKind.WALL, wall.getComponent<com.pafoid.skate.engine.ecs.components.ClimbableComponent>()?.kind)
         val climber = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(Vector3f(box(FeatureShowcase.CLIMB_WALL).translation.x, 0f, face(FeatureShowcase.CLIMB_WALL) - 0.5f), Vector3f())
         val climbed = run(climber, jump = true, speed = 0f)
@@ -380,7 +444,8 @@ class FeatureShowcaseTest {
         assertTrue(top(FeatureShowcase.CLIMB_WALL) > traversal.bands.ledgeMaxHeight, "too high to grab: climbed")
 
         assertEquals(com.pafoid.skate.engine.ecs.components.ClimbKind.LADDER,
-            scene.children.single { it.name == FeatureShowcase.LADDER }.getComponent<com.pafoid.skate.engine.ecs.components.ClimbableComponent>()?.kind)
+            demo().single { it.name == FeatureShowcase.LADDER }
+                .getComponent<com.pafoid.skate.engine.ecs.components.ClimbableComponent>()?.kind)
         val ladderer = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(Vector3f(box(FeatureShowcase.LADDER).translation.x, 0f, face(FeatureShowcase.LADDER) - 0.5f), Vector3f())
         val laddered = run(ladderer, jump = false, speed = 0f)
         assertTrue(com.pafoid.skate.engine.gameplay.traversal.TraversalState.LADDER in laddered && com.pafoid.skate.engine.gameplay.traversal.TraversalState.CLIMB_UP in laddered, "$laddered")
@@ -415,7 +480,7 @@ class FeatureShowcaseTest {
 
     @Test
     fun `physics area has a destructible crate for the inspector`() {
-        val crate = scene.children.single { it.name == FeatureShowcase.DESTRUCTIBLE }
+        val crate = demo().single { it.name == FeatureShowcase.DESTRUCTIBLE }
         val d = crate.getComponent<com.pafoid.skate.engine.ecs.components.DestructibleComponent>()!!
         assertEquals(com.pafoid.skate.engine.ecs.components.DestructionMode.SHATTER, d.mode)
         assertTrue(d.maxRuntimePieces in 4..16 && d.integrity > 0f && !d.broken)
@@ -424,8 +489,9 @@ class FeatureShowcaseTest {
 
     @Test
     fun `prefab library pieces come from the prefab catalog`() {
-        val pieces = scene.children.filter {
-            it.name.startsWith("[Prefabs] ") && it.name != "[Prefabs] Area" && it.name != FeatureShowcase.PREFAB_INSTANCE
+        val pieces = all().filter {
+            it.parent?.name == "[Prefabs] Area" && it.name != "[Prefabs] Pad" &&
+                it.name != FeatureShowcase.PREFAB_INSTANCE
         }
         assertEquals(FeatureShowcase.PREFAB_PIECES.size, pieces.size)
         assertTrue(pieces.all { it.getComponent<RigidBody3D>() != null })
@@ -433,7 +499,7 @@ class FeatureShowcaseTest {
 
     @Test
     fun `UI overlay has a focus button per area plus overview, a slider and formatted text`() {
-        val canvas = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS }
+        val canvas = overlay()
         val buttons = canvas.getAllChildren().filter { it.getComponent<UIButtonComponent>() != null }.map { it.name }
         val expected = listOf(FeatureShowcase.OVERVIEW) + FeatureShowcase.AREAS.map { it.key }
         assertTrue(buttons.containsAll(expected.map { FeatureShowcase.focusButtonName(it) }), buttons.toString())
@@ -444,7 +510,7 @@ class FeatureShowcaseTest {
 
     @Test
     fun `UI overlay is grouped by screen region, with the legend items under the legend panel`() {
-        val canvas = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS }
+        val canvas = overlay()
         assertEquals(
             listOf(FeatureShowcase.HEADER, FeatureShowcase.LEGEND_PANEL, FeatureShowcase.TOOLBAR, FeatureShowcase.WIDGET_PANEL, FeatureShowcase.MAP_CORNER, FeatureShowcase.HUD_GROUP),
             canvas.children.map { it.name },
@@ -456,9 +522,13 @@ class FeatureShowcaseTest {
         val toolbar = listOf(
             FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL,
             FeatureShowcase.INPUT_LABEL, FeatureShowcase.REROLL_BUTTON, FeatureShowcase.COOP_LABEL,
+            FeatureShowcase.RATIOS_BUTTON,
         )
         assertEquals(toolbar, group(FeatureShowcase.TOOLBAR))
-        assertEquals(listOf("List", "FormattedText", "FontSample", "Button", "Progress", "Slider"), group(FeatureShowcase.WIDGET_PANEL))
+        assertEquals(
+            listOf("TextInput", "List", "FormattedText", "FontSample", "Button", "Progress", "Slider"),
+            group(FeatureShowcase.WIDGET_PANEL),
+        )
         assertEquals(listOf(FeatureShowcase.MINIMAP, FeatureShowcase.MAP_BUTTON), group(FeatureShowcase.MAP_CORNER))
         val labels = listOf(
             FeatureShowcase.PROMPT_LABEL, FeatureShowcase.BREATH_LABEL,
@@ -472,7 +542,7 @@ class FeatureShowcaseTest {
     /** Grouping only re-parents the items: on screen they stay where the flat overlay put them. */
     @Test
     fun `grouped UI items keep their screen positions`() {
-        val canvas = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS }
+        val canvas = overlay()
         val (w, h) = 1920f to 1080f
         val rects = UiLayout.resolve(UiTree.spec(canvas), w, h)
         fun rect(name: String) = rects.getValue(canvas.getAllChildren().single { it.name == name }.uId)
@@ -490,6 +560,7 @@ class FeatureShowcaseTest {
         assertEquals(flat(1f, 0f, -20f, 216f, 520f, 36f), rect(FeatureShowcase.INPUT_LABEL))
         assertEquals(flat(1f, 0f, -20f, 260f, 320f, 64f), rect(FeatureShowcase.REROLL_BUTTON))
         assertEquals(flat(1f, 0f, -20f, 336f, 520f, 36f), rect(FeatureShowcase.COOP_LABEL))
+        assertEquals(flat(1f, 0f, -350f, 260f, 200f, 64f), rect(FeatureShowcase.RATIOS_BUTTON))
         assertEquals(flat(1f, 1f, -40f, -240f, 440f, 44f), rect("FormattedText"))
         assertEquals(flat(1f, 1f, -110f, -144f, 300f, 76f), rect("Button"))
         assertEquals(flat(1f, 1f, -60f, -94f, 400f, 30f), rect("Progress"))
@@ -529,7 +600,7 @@ class FeatureShowcaseTest {
 
     @Test
     fun `each focus view frames its whole pad, centred, from above`() {
-        FeatureShowcase.AREAS.forEach { area ->
+        FeatureShowcase.AREAS.filter { it.key != "city" }.forEach { area ->
             val pose = FeatureShowcase.focusTarget(area)
             assertTrue(pose.position.y > area.center.y + 2f && pose.position.z > area.center.z, "${area.key} eye ${pose.position}")
             val centre = ndc(pose, Vector3f(area.center).add(0f, 1f, 0f))
@@ -540,6 +611,22 @@ class FeatureShowcaseTest {
                 assertTrue(kotlin.math.abs(p.x) < 1f && kotlin.math.abs(p.y) < 1f, "${area.key} corner $c off screen: $p")
             }
         }
+    }
+
+    @Test
+    fun `city focus view frames the generated city, not the empty city pad`() {
+        val city = FeatureShowcase.AREAS.first { it.key == "city" }
+        val pose = FeatureShowcase.focusTarget(city)
+        val half = 142f
+        val centre = FeatureShowcase.CITY_CENTER
+        val ground = listOf(-1f, 1f).flatMap { sx ->
+            listOf(-1f, 1f).map { sz -> Vector3f(centre).add(sx * half, 0f, sz * FeatureShowcase.CITY_HALF_DEPTH) }
+        }
+        ground.forEach { c ->
+            val p = ndc(pose, c)
+            assertTrue(kotlin.math.abs(p.x) < 1f && kotlin.math.abs(p.y) < 1f, "city corner $c off screen: $p")
+        }
+        assertTrue(Vector3f(pose.position).distance(centre) < 500f)
     }
 
     @Test
@@ -567,14 +654,14 @@ class FeatureShowcaseTest {
 
     @Test
     fun `shadows area has child models under a mesh-less parent (REN-20)`() {
-        val group = scene.children.single { it.name == "[Shadows] Group" }
+        val group = demo().single { it.name == "[Shadows] Group" }
         assertTrue(group.components.none { it is RenderComponent })
         val child = group.children.single()
         val grandchild = child.children.single()
         assertTrue(listOf(child, grandchild).all { go -> go.components.any { it is RenderComponent && it.castShadow } })
     }
 
-    private fun named(name: String) = scene.children.single { it.name == name }
+    private fun named(name: String) = demo().single { it.name == name }
 
     @Test
     fun `nature pool sets its own water sounds so they show in the inspector (AUD-15)`() {
@@ -595,7 +682,7 @@ class FeatureShowcaseTest {
         assertTrue(water.windDrivenWaves)
         val surface = pool.getComponent<Transform>()!!.translation
         assertEquals(water.depth, surface.y, 1e-5f, "the pool floor is the showcase floor (y = 0)")
-        val walls = scene.children.filter { it.name.startsWith("[Nature] Wall") }
+        val walls = demo().filter { it.name.startsWith("[Nature] Wall") }
         assertEquals(4, walls.size)
         walls.forEach { wall ->
             val t = wall.getComponent<Transform>()!!
@@ -623,7 +710,10 @@ class FeatureShowcaseTest {
         val pad = FeatureShowcase.AREAS.single { it.key == "nature" }
         assertTrue(minX >= pad.center.x - pad.size.x && maxX <= pad.center.x + pad.size.x &&
             minZ >= pad.center.z - pad.size.z && maxZ <= pad.center.z + pad.size.z, "inside the Nature pad")
-        scene.children.filter { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static && it.name != "Floor" }.forEach { box ->
+        val statics = demo().filter {
+            it.name != "Floor" && it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static
+        }
+        statics.forEach { box ->
             val t = box.getComponent<Transform>()!!
             val overlaps = t.translation.x + t.scale.x > minX && t.translation.x - t.scale.x < maxX &&
                 t.translation.z + t.scale.z > minZ && t.translation.z - t.scale.z < maxZ
@@ -637,7 +727,7 @@ class FeatureShowcaseTest {
     fun `nature pool has steps up its outside wall and down into the water`() {
         val surface = named(FeatureShowcase.POOL).getComponent<Transform>()!!.translation
         val westEdge = surface.x - FeatureShowcase.POOL_SIZE_X / 2f
-        fun tops(prefix: String) = scene.children.filter { it.name.startsWith(prefix) }.map {
+        fun tops(prefix: String) = demo().filter { it.name.startsWith(prefix) }.map {
             val t = it.getComponent<Transform>()!!
             assertEquals(BodyType.Static, it.getComponent<RigidBody3D>()!!.bodyType)
             Triple(t.translation.y + t.scale.y, t.translation.x - t.scale.x, t.translation.x + t.scale.x)
@@ -692,11 +782,11 @@ class FeatureShowcaseTest {
 
     @Test
     fun `widget panel items do not overlap at the reference resolution and others`() {
-        val canvasGo = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS }
+        val canvasGo = overlay()
         val canvas = canvasGo.getComponent<UICanvasComponent>()!!
         val panelGo = canvasGo.getAllChildren().single { it.name == FeatureShowcase.WIDGET_PANEL }
         val widgets = panelGo.children
-        assertEquals(6, widgets.size)
+        assertEquals(7, widgets.size)
         fun overlaps(a: UiRectF, b: UiRectF) = a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom
         val groups = setOf(FeatureShowcase.HEADER, FeatureShowcase.TOOLBAR, FeatureShowcase.MAP_CORNER, FeatureShowcase.WIDGET_PANEL, FeatureShowcase.HUD_GROUP)
         val others = canvasGo.getAllChildren().filter { it.name !in groups && it !in widgets }
@@ -730,7 +820,7 @@ class FeatureShowcaseTest {
                 assertTrue(c.x in map.minX..map.maxX && c.z in map.minZ..map.maxZ, "${area.key} corner $c is off the map")
             }
         }
-        val canvas = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS }
+        val canvas = overlay()
         val rects = UiLayout.resolve(UiTree.spec(canvas), 1920f, 1080f)
         fun rect(name: String) = rects.getValue(canvas.getAllChildren().single { it.name == name }.uId)
         val legend = rect(FeatureShowcase.LEGEND_PANEL)

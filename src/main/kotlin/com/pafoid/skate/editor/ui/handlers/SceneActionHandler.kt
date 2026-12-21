@@ -12,6 +12,7 @@ import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.ViewportAction.TabSelected
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.gizmos.EditorCameraMemory
+import com.pafoid.skate.editor.gizmos.ViewportFraming
 import com.pafoid.skate.editor.loading.LoadingOperation
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.ScenePrefetch
@@ -19,6 +20,7 @@ import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.loading.uploadPrefetched
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.operations.SaveOps
 import com.pafoid.skate.editor.operations.SceneOps
 import com.pafoid.skate.editor.operations.runInEditor
@@ -78,6 +80,12 @@ class SceneActionHandler(
         eventSystem.subscribe<SaveAsRequested> { event ->
             handleSaveAsRequested(event.scene)
         }
+        eventSystem.subscribe<SceneAction.SetTestRequested> { event ->
+            handleSetTestRequested(event.scene, event.test)
+        }
+        eventSystem.subscribe<SceneAction.DuplicateAsTestRequested> { event ->
+            handleDuplicateAsTestRequested(event.scene)
+        }
         eventSystem.subscribe<CloseRequested> { event ->
             handleCloseRequested(event.scene)
         }
@@ -124,7 +132,7 @@ class SceneActionHandler(
                 engine.cameraManager.transform = editorCamera.transform
             }
             // Play's reset publishes Changed for a copy of the same scene: same name, so the camera stays put.
-            cameraMemory.switchTo(event.scene.name)
+            cameraMemory.switchTo(event.scene.name) { frameAllOnOpen(event.scene) }
         }
         eventSystem.subscribe<SceneAction.Closing> { event ->
             cameraMemory.onClosing(event.scene.name)
@@ -207,6 +215,21 @@ class SceneActionHandler(
         logger.logEditor("Scene save-as requested: ${scene.name}")
     }
 
+    private fun handleSetTestRequested(scene: Scene, test: Boolean) {
+        val args = ProjectSettingsOps.SetSceneTest(scene.name, test)
+        val result = ProjectSettingsOps.setSceneTest.runInEditor(session, args)
+        if (result is OpResult.Ok) logger.logEditor("Scene ${scene.name} test flag: $test")
+    }
+
+    private fun handleDuplicateAsTestRequested(scene: Scene) {
+        if (!PlayModeGuards.canSaveScene(engine.runtimePlaying)) {
+            logger.logEditor("Scene duplicate skipped: stop Play first", LogLevel.WARN)
+            return
+        }
+        val result = SceneOps.duplicateAsTest.runInEditor(session, SceneOps.DuplicateAsTest(scene.name, scene))
+        if (result is OpResult.Ok) logger.logEditor("Scene ${scene.name} duplicated as a test scene")
+    }
+
     private fun handleCloseRequested(scene: Scene) {
         val command = CloseSceneCommand(scene, sceneManager)
         undoRedoManager.executeCommand(command)
@@ -242,10 +265,16 @@ class SceneActionHandler(
     }
 
     private fun handleOpenSucceeded(scene: Scene) {
+        // Stores the previous scene's camera before this one moves it: openScenes publishes Opened before Changed.
+        cameraMemory.switchTo(scene.name)
         editorCamera.init(scene)
-        // init copies the scene camera's projection; a remembered editor camera wins.
-        cameraMemory.restore(scene.name)
+        // init copies the scene camera's projection; a remembered editor camera wins, else the whole scene is framed.
+        cameraMemory.restore(scene.name) { frameAllOnOpen(scene) }
         logger.logEditor("Scene opened from file: ${scene.name}")
+    }
+
+    private fun frameAllOnOpen(scene: Scene) {
+        editorCamera.frameAll(scene, ViewportFraming.DEFAULT_DIRECTION)
     }
 
     private fun handleOpenCancelled() {

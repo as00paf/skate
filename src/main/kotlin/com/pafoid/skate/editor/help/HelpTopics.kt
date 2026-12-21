@@ -18,7 +18,11 @@ object HelpTopics {
 
     /** Engine feature guides (no window opens them): listed by title among the window topics, not pinned first. */
     const val SKATING = "skating"
-    val FEATURES = listOf(SKATING)
+
+    /** Opened by the IkSetup and Ragdoll setup cards' docs links. */
+    const val IK_SETUP = "ik_setup"
+    const val RAGDOLL = "ragdoll"
+    val FEATURES = listOf(SKATING, IK_SETUP, RAGDOLL)
 
     fun list(
         loader: HelpArticleLoader,

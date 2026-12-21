@@ -10,8 +10,15 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
+import com.pafoid.skate.engine.gameplay.quests.QuestCompleted
+import com.pafoid.skate.engine.gameplay.stats.StatChanged
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.scripting.api.ScriptAchievementEvents
+import com.pafoid.skate.engine.scripting.api.ScriptQuestEvents
 import com.pafoid.skate.engine.scripting.api.ScriptSaveEvents
+import com.pafoid.skate.engine.scripting.api.ScriptStatChange
+import com.pafoid.skate.engine.scripting.api.ScriptStatEvents
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LazyScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
@@ -21,6 +28,9 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptModule
 import com.pafoid.skate.engine.scripting.runtime.GameplayEventBindings
+import com.pafoid.skate.engine.scripting.runtime.NetFieldSync
+import com.pafoid.skate.engine.scripting.runtime.NetScriptEvents
+import com.pafoid.skate.engine.scripting.runtime.OnlineAnswers
 import com.pafoid.skate.engine.scripting.runtime.PhysicsEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
@@ -29,6 +39,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptSceneSwitcher
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.UiButtonClicked
 import com.pafoid.skate.engine.ui.UiFocusChanged
+import com.pafoid.skate.engine.ui.UiTextSubmitted
 import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -54,12 +65,9 @@ class ScriptingSystem(
 
     private val ownsHosts = hosts == null
     private val hosts: ScriptHostRegistry = hosts ?: ScriptHostRegistry().apply {
-        // Precompiled classes when the export cooked them; the editor (no pack) compiles at run time. The compiler
-        // host is built on the first script that needs it: an exported Android game carries no compiler.
         val compiler = LazyScriptHost(ScriptLanguage.KOTLIN) { KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } }, module = gameModuleSlot::get) }
         register(PrecompiledKotlinScriptHost(readBytes, fallback = compiler))
         register(LuaScriptHost())
-        // The platform's other hosts (the desktop lists TypeScriptHost in META-INF/services).
         registerDiscovered(onError = { logger?.logError("Script host unavailable", it) })
     }
 
@@ -82,6 +90,7 @@ class ScriptingSystem(
         ScriptGameControls(
             game.masterVolume, game.setMasterVolume, game.language, game.setLanguage,
             quit = game.quit?.let { quit -> { pendingQuit = quit } },
+            pause = game.pause,
         )
     }
 
@@ -114,6 +123,19 @@ class ScriptingSystem(
         }
     }
 
+    /** `ctx.leaderboards`' engine client; [onlinePump] runs its answers. */
+    private val leaderboards = services.leaderboards
+
+    /**
+     * Headless runs (`scene.run`, `skate test`): before the scripts update, wait (at most [onlineWaitMillis]) until
+     * the engine has answered every `ctx.leaderboards` call of the scripts, so each answer reaches its script the
+     * frame after the call however fast the frames run. Off in Play and the game, where the answer comes when it comes.
+     */
+    var waitForOnline: Boolean = false
+
+    /** How long [waitForOnline] waits for the answers of one frame before giving up on them. */
+    var onlineWaitMillis: Long = OnlineAnswers.WAIT_MS
+
     private val runtime = ScriptRuntime(
         hosts = this.hosts,
         services = ScriptServices(
@@ -125,13 +147,30 @@ class ScriptingSystem(
             game = gameControls,
             saveData = services.saveData,
             spawner = services.spawner,
+            leaderboards = services.leaderboards,
+            net = services.net,
+            achievements = services.achievements,
+            quests = services.quests,
+            currency = services.currency,
+            shops = services.shops,
+            items = services.items,
+            weapons = services.weapons,
+            publish = services.publish,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
-        logSink = { level, message -> logger?.log(message, level, source = "engine") },
+        logSink = { level, message -> logger?.log(message, level, source = "game") },
         compileExecutor = compileExecutor,
         readSource = { path -> readBytes(path)?.toString(Charsets.UTF_8) },
     )
+
+    private val onlinePump = OnlineAnswers(runtime.pendingOnline, leaderboards) { message, error ->
+        if (error == null) {
+            logger?.log(message, LoggerService.LogLevel.WARN, source = "engine")
+        } else {
+            logger?.logError(message, error)
+        }
+    }
 
     /**
      * The project's game module (`ProjectModuleHost.scriptModule`), set after every module load. A change recompiles
@@ -145,19 +184,45 @@ class ScriptingSystem(
             runtime.recompile { path -> hosts.hostFor(path)?.language == ScriptLanguage.KOTLIN }
         }
 
+    /** The run's online session ([ScriptServices.net]): its events reach the scripts, replicated fields go out. */
+    private val netEvents = NetScriptEvents(services.net, { scene.isRunning }) { name, data ->
+        runtime.postScriptEvent(name, data)
+    }
+    private val fieldSync = NetFieldSync(services.net, { scene }) {
+        logger?.log(it, LoggerService.LogLevel.WARN, source = "engine")
+    }
+
+    /**
+     * Loads a scene by name as `ctx.scene.load` does (after this frame): an open scene, or one of the exported game's
+     * pack. False when there is no such scene. The online session loads the host's scenes through it.
+     */
+    val requestScene: (name: String) -> Boolean = { name -> switcher.request(name) }
+
     /** True while Play waits for scripts to compile; the editor shows "Compiling scripts…". */
     val isCompiling: Boolean get() = runtime.isCompiling
 
     init {
         eventSystem?.subscribe<SceneAction.Opened> { precompile(it.scene) }
         eventSystem?.subscribe<SceneAction.Saved> { precompile(it.scene) }
-        // EventSystem dispatches on the exact class: one subscription per bound event type.
         (GameplayEventBindings.types + PhysicsEventBindings.types).forEach { type ->
             eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) }
         }
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
+        eventSystem?.subscribe<AchievementUnlocked> {
+            if (scene.isRunning) runtime.postScriptEvent(ScriptAchievementEvents.UNLOCKED, it.definition.id)
+        }
+        eventSystem?.subscribe<QuestCompleted> {
+            if (scene.isRunning) runtime.postScriptEvent(ScriptQuestEvents.COMPLETED, it.quest.id)
+        }
+        eventSystem?.subscribe<StatChanged> {
+            val owner = it.owner as? GameObject
+            if (scene.isRunning && owner != null) {
+                runtime.postScriptEvent(ScriptStatEvents.CHANGED, ScriptStatChange(owner.uId, it.stat, it.old, it.new))
+            }
+        }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
+        eventSystem?.subscribe<UiTextSubmitted> { if (scene.isRunning) runtime.postUiTextSubmit(it.input, it.text) }
         saveData.onLoaded(saveLoaded)
     }
 
@@ -188,38 +253,55 @@ class ScriptingSystem(
 
     fun hostFor(path: String): ScriptHost? = hosts.hostFor(path)
 
+    /**
+     * While the game is paused (`ctx.game.paused`, the pause menu) scripts get their events but no updates, so a
+     * script's own pause screen can resume on `game.pause_requested` or a button click.
+     */
+    override val runsWhilePaused: Boolean get() = true
+
     override fun update(dt: Float) {
+        if (scene.isPaused) {
+            if (scene.isRunning) {
+                runtime.sendEvents()
+                applyRequests()
+            }
+            return
+        }
         nativeScripts.forEach { go ->
             go.getComponent<NativeScriptComponent>()?.update(dt)
         }
 
-        // Source scripts only run in play mode; leaving play mode destroys them.
         if (scene.isRunning) {
+            onlinePump.run(waitForOnline, onlineWaitMillis)
+            netEvents.listen()
+            fieldSync.step()
             val components = mutableListOf<ScriptComponent>()
             sourceScripts.forEach { go -> go.getComponent<ScriptComponent>()?.let { components.add(it) } }
             runtime.update(components, dt)
             wasRunning = true
-            // Switching reinitializes every system (including this one), so it must not happen mid-update.
-            pendingScene?.let { target ->
-                pendingScene = null
-                sceneManager?.switchScene(target)
-            }
-            pendingLoad?.let { name ->
-                pendingLoad = null
-                openFromSource(name)
-            }
-            // Once per frame however many scripts asked; the restart itself runs once the frame is done.
-            pendingRestart?.let { restart ->
-                pendingRestart = null
-                restart()
-            }
-            pendingQuit?.let { quit ->
-                pendingQuit = null
-                quit()
-            }
+            applyRequests()
         } else if (wasRunning) {
             runtime.stop()
             wasRunning = false
+        }
+    }
+
+    private fun applyRequests() {
+        pendingScene?.let { target ->
+            pendingScene = null
+            sceneManager?.switchScene(target)
+        }
+        pendingLoad?.let { name ->
+            pendingLoad = null
+            openFromSource(name)
+        }
+        pendingRestart?.let { restart ->
+            pendingRestart = null
+            restart()
+        }
+        pendingQuit?.let { quit ->
+            pendingQuit = null
+            quit()
         }
     }
 
@@ -238,7 +320,6 @@ class ScriptingSystem(
     override fun destroy() {
         runtime.stop()
         saveData.removeOnLoaded(saveLoaded)
-        // Releases the hosts' engines (the TypeScript host's GraalJS engine); `scene.run` builds a system per run.
         if (ownsHosts) hosts.closeAll()
         super.destroy()
     }

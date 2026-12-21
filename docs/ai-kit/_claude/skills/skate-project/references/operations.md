@@ -6,6 +6,28 @@ Run one with `skate op <id> <project> --<option> <value>`, or call the MCP tool 
 `.` as `_`. Kinds: `query` reads only; `edit` is undoable; `file` writes files and cannot be undone;
 `async` waits for work that completes later.
 
+## achievements
+
+### `achievements.list` (query)
+
+The project's achievements (id, note) with whether each is unlocked, and the platform that holds the state
+
+### `achievements.reset` (edit)
+
+Locks a defined achievement again, or every defined achievement when no id is given; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--id` | string | no | Achievement id; omit to reset all |
+
+### `achievements.unlock` (edit)
+
+Unlocks a defined achievement on the current platform services; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--id` | string | yes | Achievement id, as listed by achievements.list |
+
 ## asset
 
 ### `asset.copyEngineAsset` (edit)
@@ -158,11 +180,12 @@ The project's rumble profiles (the whole list)
 
 ### `project.addScene` (edit)
 
-Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty)
+Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty); test flags it as a test scene, which exports leave out
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | path | yes | Scene file path (absolute or in the project), or the name of a scene in the scenes folder |
+| `--test` | bool | no | Flag (true) or unflag (false) the scene as a test scene |
 
 ### `project.create` (file)
 
@@ -194,7 +217,8 @@ Saves, validates, packs and exports the game
 | `--compress` | bool | no | Compress the pack (default true) |
 | `--onlyReferenced` | bool | no | Pack only referenced assets (default true) |
 | `--embedPack` | bool | no | Put the pack inside the game jar |
-| `--excludedScenes` | string | no | Comma-separated scene paths left out |
+| `--server` | bool | no | Also write server/ (dedicated server jar, start scripts, server.properties); desktop targets |
+| `--excludedScenes` | string | no | Comma-separated scene paths left out (default: the test scenes; empty leaves none out) |
 | `--androidSdk` | path | no | Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk) |
 | `--androidFormat` | string | no | Android target only: APK\|AAB (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore) |
 
@@ -278,6 +302,15 @@ Scene the game starts with
 |--------|------|----------|-------------|
 | `--scene` | path | yes | Scene file path, as listed in the project |
 
+### `project.setDisplay` (edit)
+
+Whether the exported game opens fullscreen (else windowed) and waits for vsync
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--fullscreen` | bool | no | true: fullscreen, false: windowed (default: the current one) |
+| `--vsync` | bool | no | true: wait for vsync (default: the current one) |
+
 ### `project.setDisplayAspect` (edit)
 
 How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars
@@ -338,6 +371,16 @@ Terrain and water LOD overrides; a missing value follows the graphics quality
 | `--errorScale` | float | no | LOD error scale |
 | `--bias` | int | no | LOD bias |
 
+### `project.setMetadata` (edit)
+
+Name, version and description of the project
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--name` | string | no | Project name (not blank) |
+| `--version` | string | no | Project version |
+| `--description` | string | no | Project description |
+
 ### `project.setMsaaSamples` (edit)
 
 Anti-aliasing samples (0 = window default, 1, 2, 4, 8)
@@ -348,11 +391,19 @@ Anti-aliasing samples (0 = window default, 1, 2, 4, 8)
 
 ### `project.setNetConfig` (edit)
 
-Multiplayer settings: tick rate, snapshots, interpolation, players
+Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--config` | json | yes | The whole network block, as in the .skateproject file |
+
+### `project.setOnlineSettings` (edit)
+
+Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--settings` | json | yes | The whole online block, as in the .skateproject file: serviceUrl, gameId, leaderboards[] ({id, order: ascending\|descending, minScore, maxScore, display: number\|timeMs}), leaderboardBackend: service\|steam |
 
 ### `project.setPauseMenuEntryShown` (edit)
 
@@ -360,7 +411,16 @@ Shows or hides a built-in pause menu row (game.settings.json)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--entry` | string | yes | Restart\|SaveLoad\|Language\|Volume |
+| `--entry` | string | yes | Restart\|SaveLoad\|Language\|Display\|Volume |
+| `--shown` | bool | yes | false hides the row |
+
+### `project.setPauseMenuOptionShown` (edit)
+
+Shows or hides a game option row of the pause menu (game.settings.json hiddenOptions)
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--option` | string | yes | Option id: engine.frameRate, engine.fullscreen or one the game registers |
 | `--shown` | bool | yes | false hides the row |
 
 ### `project.setPhysicsBackend` (edit)
@@ -386,6 +446,15 @@ Seed of the project's random streams (procedural content, gameplay)
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--seed` | string | yes | 64-bit integer (a string, so large seeds survive) |
+
+### `project.setSceneTest` (edit)
+
+Flags (or unflags) a scene of the project's scene list as a test scene: exports leave it out unless excludedScenes says otherwise
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | path | yes | Scene name or file path, as listed in the project |
+| `--test` | bool | yes | true flags the scene, false unflags it |
 
 ### `project.setShadowQuality` (edit)
 

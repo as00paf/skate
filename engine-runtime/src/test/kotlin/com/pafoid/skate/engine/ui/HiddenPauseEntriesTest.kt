@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -16,7 +15,7 @@ class HiddenPauseEntriesTest {
     private val store = GameSettingsStore(gameSettingsFileIn(dir), LoggerService())
     private val mode = GameOption("demo.mode", listOf("a", "b"), "a", { "mode.$it" }, {})
     private val options = GameOptions().also { it.register(mode) }
-    private val scene = Scene("Level")
+    private val scene = playingLevel()
 
     @AfterEach
     fun cleanup() {
@@ -25,10 +24,10 @@ class HiddenPauseEntriesTest {
 
     private fun menu() = PauseMenuSystem(setFrozen = {}, options = options, settings = { store }).also { it.init(scene) }
 
-    private fun rows(system: PauseMenuSystem) = PauseMenu.definition(system.menu).map { it.name }
+    private fun rows(system: PauseMenuSystem) = PauseMenu.definition(system.menu!!).map { it.name }
 
     private fun panelHeight(system: PauseMenuSystem) =
-        PauseMenu.find(system.menu, PauseMenu.PANEL)!!.getComponent<UIElementComponent>()!!.height
+        PauseMenu.find(system.menu!!, PauseMenu.PANEL)!!.getComponent<UIElementComponent>()!!.height
 
     private val option = PauseMenu.OPTION_PREFIX + mode.id
 

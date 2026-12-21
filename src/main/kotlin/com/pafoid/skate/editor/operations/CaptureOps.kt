@@ -2,10 +2,12 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.operations.QueryOps.putStrings
 import com.pafoid.skate.editor.operations.QueryOps.runStats
+import com.pafoid.skate.editor.settings.fitAspect
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.render.capture.CaptureCamera
 import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.UiInsets
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -80,14 +82,16 @@ object CaptureOps {
             val timeline = args.input?.let { InputTimelines.load(it, projectDir) }
             val outDir = outDir(projectDir, args.out, "capture", source.name)
             val language = gameLanguage(session, args.language)
+            val image = previewImage(session, args.width, args.height)
             val request = CaptureRequest(
                 projectFile = session.projectFile,
                 sceneName = source.name,
                 snapshot = ScenePlaySnapshot.capture(source, session.engine.serializer),
                 shots = args.shots,
                 dt = args.dt,
-                width = args.width,
-                height = args.height,
+                width = image.width,
+                height = image.height,
+                safeArea = image.safeArea,
                 view = args.view,
                 ui = args.ui,
                 timeline = timeline,
@@ -197,6 +201,7 @@ object CaptureOps {
             val language = gameLanguage(session, args.language)
             val shots = videoFrames(args.frames, args.dt, args.fps)
             val sheetShots = sheetFrames(shots, args.sheet)
+            val image = previewImage(session, args.width, args.height)
             val outcome = session.renderHost().capture(
                 CaptureRequest(
                     projectFile = session.projectFile,
@@ -204,8 +209,9 @@ object CaptureOps {
                     snapshot = ScenePlaySnapshot.capture(source, session.engine.serializer),
                     shots = shots,
                     dt = args.dt,
-                    width = args.width,
-                    height = args.height,
+                    width = image.width,
+                    height = image.height,
+                    safeArea = image.safeArea,
                     view = args.view,
                     ui = args.ui,
                     timeline = timeline,
@@ -300,6 +306,18 @@ object CaptureOps {
         return (0 until count).map { i -> shots[Math.round(i * (shots.size - 1).toDouble() / (count - 1)).toInt()] }.distinct()
     }
 
+    data class PreviewImage(val width: Int, val height: Int, val safeArea: UiInsets)
+
+    /**
+     * The image a capture of [width] x [height] renders under the session's aspect preview (viewport.setAspectPreview):
+     * the largest rect of the previewed ratio inside it, with the simulated notch.
+     */
+    fun previewImage(session: EditorSession, width: Int, height: Int): PreviewImage {
+        val preview = session.viewport.viewportAspect
+        val (w, h) = fitAspect(width, height, preview.aspect(session.project.display.lockedAspect))
+        return PreviewImage(w, h, preview.safeArea(w, h))
+    }
+
     private fun viewParams(subject: String) = listOf(
         OpParam("camera", OpParamType.ENTITY, required = false, doc = "Draw from this entity's camera component instead of the game camera"),
         OpParam("view", OpParamType.STRING, required = false, doc = "Draw from a free camera at x,y,z; aim it with lookAt or yaw and pitch"),
@@ -309,7 +327,11 @@ object CaptureOps {
         OpParam("fov", OpParamType.FLOAT, required = false, doc = "With view: vertical field of view in degrees (default ${CaptureCamera.Free.DEFAULT_FOV.toInt()})"),
         OpParam("ui", OpParamType.BOOL, required = false, doc = "Draw the game UI (default true)"),
         OpParam("width", OpParamType.INT, required = false, doc = "$subject width in pixels (default $DEFAULT_WIDTH)"),
-        OpParam("height", OpParamType.INT, required = false, doc = "$subject height in pixels (default $DEFAULT_HEIGHT)"),
+        OpParam(
+            "height", OpParamType.INT, required = false,
+            doc = "$subject height in pixels (default $DEFAULT_HEIGHT); with a FIXED project aspect or " +
+                "viewport.setAspectPreview the image is the largest rect of that ratio inside width x height",
+        ),
         OpParam("input", OpParamType.STRING, required = false, doc = InputTimelines.DOC),
         OpParam(
             "language", OpParamType.STRING, required = false,
@@ -434,5 +456,5 @@ object CaptureOps {
 
     const val CAPTURES_DIR = "Captures"
 
-    private fun safeName(name: String) = name.replace(Regex("""[^A-Za-z0-9._-]"""), "_").ifEmpty { "scene" }
+    internal fun safeName(name: String) = name.replace(Regex("""[^A-Za-z0-9._-]"""), "_").ifEmpty { "scene" }
 }

@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.attribution.LedgerEntry
+import com.pafoid.skate.engine.assets.defaults.EngineRoot
 import com.pafoid.skate.engine.assets.pack.EmbeddedPack
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.core.LoggerService
@@ -52,6 +53,8 @@ data class ExportOptions(
     val mode: BuildMode = BuildMode.RELEASE,
     val launcher: GameLauncher = GameLauncher.EXE,
     val embedPack: Boolean = false,
+    /** Also writes `server/`, the dedicated server ([ServerExport]); desktop targets only. */
+    val server: Boolean = false,
 )
 
 /** [ASSEMBLING_APK] is the editor's, after the pack of an [ExportTarget.ANDROID] export. */
@@ -168,14 +171,19 @@ data class ExportResult(
     val warnings: List<ExportNotice> = emptyList(),
     /** Null for [ExportTarget.PACK_ONLY] and failures. */
     val launcher: File? = null,
+    /** The files of the dedicated server written beside the game, empty without [ExportOptions.server]. */
+    val serverFiles: List<File> = emptyList(),
 ) {
     val success: Boolean get() = failure == null
 }
 
-/** [gameJarSearch] locates the jar `gradlew gameJar` produced. */
+/**
+ * [gameJarSearch] locates the jar `gradlew gameJar` produced. [gameStringsDir] defaults to the engine's own tables
+ * ([EngineRoot]), not the working directory: the installed `skate` runs in the project's folder.
+ */
 class ProjectExporter(
     private val logger: LoggerService,
-    gameStringsDir: File = File(Assets.Strings.GAME_STRINGS),
+    gameStringsDir: File = File(EngineRoot.dir, Assets.Strings.GAME_STRINGS),
     private val launcherBuilder: LauncherBuilder = JPackageLauncher(logger),
     private val gameJarSearch: (jarName: String) -> GameJarSearch = { GameJarLocator().locate(it) },
 ) {
@@ -239,12 +247,24 @@ class ProjectExporter(
                     is LauncherResult.Failed -> return fail(ExportFailure.LAUNCHER_FAILED, ExportDetail.LAUNCHER_FAILED, listOf(built.log))
                 }
             }
+            val serverFiles = when {
+                options.server && gameJar != null ->
+                    ServerExport.write(outputDir, gameJar, project.network, project.defaultScene)
+                else -> emptyList()
+            }
             if (launcherFile?.extension == "exe") notices += notice(ExportWarning.EXE_UNSIGNED)
             if (embed) removeLoosePack(outputDir, packDir, debug)
             if (launcherFile?.name != UNIX_LAUNCHER) removeStaleSingleJar(project, outputDir, launcherFile)
             val manifest = assetsPacker.lastManifest
             onProgress(ExportProgress(ExportStep.DONE, 1f))
-            ExportResult(outputDir, assetCount = manifest?.entries?.size ?: 0, packedBytes = manifest?.binSize?.toLong() ?: 0, warnings = notices, launcher = launcherFile)
+            ExportResult(
+                outputDir,
+                assetCount = manifest?.entries?.size ?: 0,
+                packedBytes = manifest?.binSize?.toLong() ?: 0,
+                warnings = notices,
+                launcher = launcherFile,
+                serverFiles = serverFiles,
+            )
         } catch (e: ModuleCompileException) {
             fail(ExportFailure.MODULE_FAILED, ExportDetail.MODULE_ERRORS, listOf(e.errors.joinToString("; ") { ModuleCompileException.describe(it) }))
         } catch (e: Exception) {

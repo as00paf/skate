@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Lights] Sphere": {
+      "[Lights] Area/[Lights] Sphere": {
         "at": [
           -22,
           1.5,
@@ -13,7 +13,7 @@
         ],
         "within": 0.02
       },
-      "[Lights] SpotGreen": {
+      "[Lights] Area/[Lights] SpotGreen": {
         "at": [
           -22,
           7,

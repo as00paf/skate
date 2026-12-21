@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.scripting.api.Script
+import com.pafoid.skate.engine.scripting.api.ScriptAchievements
 import com.pafoid.skate.engine.scripting.api.ScriptAction
 import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
@@ -10,17 +11,30 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
+import com.pafoid.skate.engine.scripting.api.ScriptCurrency
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
+import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptGame
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptHooks
 import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardEntry
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardResult
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardSubmit
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.ScriptLog
+import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
+import com.pafoid.skate.engine.scripting.api.ScriptNet
+import com.pafoid.skate.engine.scripting.api.ScriptNetGame
+import com.pafoid.skate.engine.scripting.api.ScriptNetPlayer
+import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptQuests
+import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
@@ -28,13 +42,19 @@ import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
+import com.pafoid.skate.engine.scripting.api.ScriptShop
+import com.pafoid.skate.engine.scripting.api.ScriptStatModifier
+import com.pafoid.skate.engine.scripting.api.ScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
+import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
+import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
+import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
@@ -238,20 +258,24 @@ private fun buildHostAccess(): HostAccess {
         ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
         ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
         ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
-        ScriptUiFocusChange::class, ScriptUiText::class, ScriptUiElement::class, Vector4f::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
-        ScriptCollision::class, ScriptContact::class,
+        ScriptUiFocusChange::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
+        ScriptUiTextInput::class, ScriptUiTextSubmit::class, Vector4f::class, ScriptHooks::class,
+        ScriptSystemContext::class, ScriptAction::class,
+        ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,
+        ScriptFollowCamera::class, ScriptMountRider::class, ScriptLeaderboards::class, ScriptLeaderboardResult::class,
+        ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class,
+        ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class,
+        ScriptShop::class, ScriptStats::class, ScriptStatModifier::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }
     Vector3f::class.java.fields.forEach { builder.allowAccess(it) }
     Vector4f::class.java.fields.forEach { builder.allowAccess(it) }
-    // A plain `{ x, y, z }` object is accepted wherever the API takes a Vector3f (teleport targets, raycasts).
     builder.targetTypeMapping(
         Value::class.java, Vector3f::class.java,
         { v -> !v.isHostObject && v.hasMember("x") && v.hasMember("y") && v.hasMember("z") },
         { v -> Vector3f(v.getMember("x").asDouble().toFloat(), v.getMember("y").asDouble().toFloat(), v.getMember("z").asDouble().toFloat()) },
     )
-    // A plain `{ x, y, z, w }` object is accepted as a color (UiText.color); w defaults to 1.
     builder.targetTypeMapping(
         Value::class.java, Vector4f::class.java,
         { v -> !v.isHostObject && v.hasMember("x") && v.hasMember("y") && v.hasMember("z") },
@@ -260,7 +284,6 @@ private fun buildHostAccess(): HostAccess {
             Vector4f(v.getMember("x").asDouble().toFloat(), v.getMember("y").asDouble().toFloat(), v.getMember("z").asDouble().toFloat(), w.toFloat())
         },
     )
-    // JS numbers are doubles: 0.3 has no exact float, and Graal refuses lossy conversions unless mapped.
     builder.targetTypeMapping(
         Value::class.java, Float::class.javaObjectType,
         { v -> v.isNumber && !v.fitsInFloat() && v.fitsInDouble() },
@@ -268,6 +291,9 @@ private fun buildHostAccess(): HostAccess {
     )
     builder.allowAccess(Map::class.java.getMethod("get", Any::class.java))
     builder.allowAccess(Map::class.java.getMethod("put", Any::class.java, Any::class.java))
+    builder.allowAccess(Map::class.java.getMethod("keySet"))
+    builder.allowAccess(Map::class.java.getMethod("remove", Any::class.java))
+    builder.allowAccess(Map::class.java.getMethod("containsKey", Any::class.java))
     return builder.build()
 }
 

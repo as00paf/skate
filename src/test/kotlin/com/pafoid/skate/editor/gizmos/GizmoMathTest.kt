@@ -126,4 +126,20 @@ class GizmoMathTest {
         assertEquals(0f, local.z, eps)
         assertEquals(Vector3f(1f, 2f, 3f), GizmoMath.toParentSpace(Vector3f(1f, 2f, 3f), null))
     }
+
+    @Test
+    fun GizmoMath_PickCentre_HitsWithinRadiusOnly() {
+        val dir = Vector3f(0f, 0f, -1f)
+        assertTrue(GizmoMath.pickCentre(Vector3f(0.05f, 0f, 10f), dir, Vector3f(), 0.1f))
+        assertTrue(!GizmoMath.pickCentre(Vector3f(0.3f, 0f, 10f), dir, Vector3f(), 0.1f))
+        assertTrue(!GizmoMath.pickCentre(Vector3f(0f, 0f, -10f), dir, Vector3f(), 0.1f))
+    }
+
+    @Test
+    fun GizmoMath_PickAxis_IgnoresWhatLiesInFront() {
+        val axes = GizmoMath.axes(Vector3f(), false)
+        val dir = Vector3f(0f, 0f, -1f)
+        assertEquals(0, GizmoMath.pickAxis(Vector3f(0.5f, 0.02f, 10f), dir, Vector3f(), axes, 1f, 0.1f))
+        assertEquals(-1, GizmoMath.pickAxis(Vector3f(0.5f, 0.5f, 10f), dir, Vector3f(), axes, 1f, 0.1f))
+    }
 }

@@ -4,6 +4,8 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.editor.commands.project.SaveProjectCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneCommand
+import com.pafoid.skate.editor.settings.MemoryViewportAspectStore
+import com.pafoid.skate.editor.settings.ViewportAspectStore
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -40,6 +42,8 @@ class EditorSession(
      * [ProjectManager]): nothing is tracked and [save] writes every open scene.
      */
     private val savesOnlyChanges: Boolean = false,
+    /** The viewport's aspect preview: the editor's settings in the editor, this session's own for the CLI and MCP. */
+    val viewport: ViewportAspectStore = MemoryViewportAspectStore(),
 ) {
     private var savedUndoCount = undoRedo.getUndoCount()
 
@@ -62,6 +66,11 @@ class EditorSession(
     fun entity(scene: Scene, path: String): GameObject = path.split('/').fold(scene as GameObject) { node, name ->
         node.children.firstOrNull { it.name == name } ?: throw OpFailure("Entity '$path' not found in scene '${scene.name}'")
     }
+
+    /** [go]'s `Parent/Child` path from its scene, as [entity] and `--entity` take it. */
+    fun pathOf(go: GameObject): String =
+        generateSequence(go) { it.parent }.takeWhile { it !is Scene }.map { it.name }.toList().asReversed()
+            .joinToString("/")
 
     /** Runs [command] on the history; a command that reports failure becomes an [OpFailure]. */
     fun execute(command: Command) {
@@ -231,7 +240,17 @@ class EditorSession(
         }
     }
 
+    /** The running editor's Play and menus; null (CLI and MCP sessions): operations use the headless equivalents. */
+    var uiHost: EditorUiHost? = null
+
     private var playEngine: HeadlessPlayEngine? = null
+
+    /**
+     * The online client of [playEngine]'s runs (`ctx.leaderboards`); null (the editor's own session): runs
+     * start none and leave the editor's Play client alone. The CLI and MCP sessions set it; a change takes effect
+     * with the next run.
+     */
+    var online: HeadlessOnline? = null
 
     /**
      * The headless engine `scene.run` plays on, opened on first use with the session's project file and kept until
@@ -239,8 +258,8 @@ class EditorSession(
      */
     fun playEngine(): HeadlessPlayEngine {
         val file = projectFile
-        playEngine?.let { if (it.projectFile == file) return it else closePlayEngine() }
-        return HeadlessPlayEngine(file, engine.logger).also { playEngine = it }
+        playEngine?.let { if (it.projectFile == file && it.online == online) return it else closePlayEngine() }
+        return HeadlessPlayEngine(file, engine.logger, online).also { playEngine = it }
     }
 
     private fun closePlayEngine() {

@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
+import com.pafoid.skate.engine.ecs.components.CutsceneComponent
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
@@ -55,6 +56,7 @@ import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
+import com.pafoid.skate.engine.ecs.components.ProjectileComponent
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
@@ -69,6 +71,7 @@ import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
+import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
@@ -78,14 +81,20 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
+import com.pafoid.skate.engine.ecs.components.WalletComponent
 import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
+import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.render.post.PostProcessComponent
+import com.pafoid.skate.engine.ui.ContainerScreenComponent
+import com.pafoid.skate.engine.ui.InventoryScreenComponent
+import com.pafoid.skate.engine.ui.PauseMenuComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -96,6 +105,7 @@ import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UITextInputComponent
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -131,10 +141,16 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(FollowCameraComponent::class)
             subclass(FirstPersonCameraComponent::class)
             subclass(CameraCycleComponent::class)
+            subclass(CutsceneComponent::class)
             subclass(InventoryComponent::class)
             subclass(EquipmentComponent::class)
             subclass(BoneAttachment::class)
             subclass(HealthComponent::class)
+            subclass(StatsComponent::class)
+            subclass(WalletComponent::class)
+            subclass(WeaponHolderComponent::class)
+            subclass(WeaponPickupComponent::class)
+            subclass(ProjectileComponent::class)
             subclass(InteractableComponent::class)
             subclass(PickupComponent::class)
 
@@ -208,10 +224,14 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(UIImageComponent::class)
             subclass(UIButtonComponent::class)
             subclass(UISliderComponent::class)
+            subclass(UITextInputComponent::class)
             subclass(UIProgressBarComponent::class)
             subclass(UIListComponent::class)
             subclass(UIMapComponent::class)
             subclass(UIMapMarkerComponent::class)
+            subclass(PauseMenuComponent::class)
+            subclass(InventoryScreenComponent::class)
+            subclass(ContainerScreenComponent::class)
 
             subclass(PlayerController::class)
             subclass(InputStateComponent::class)

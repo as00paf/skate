@@ -23,6 +23,9 @@ class ParticleRuntime {
     /** Fractional particles carried over so low rates still emit. */
     var emitDebt = 0f
     var burstDone = false
+
+    /** Particles a script's burst asks for, spawned on the next step even while not [playing]. */
+    var pendingBurst = 0
     var random: Random = Random.Default
 
     /**
@@ -38,10 +41,17 @@ class ParticleRuntime {
         burstDone = false
         playing = true
         started = true
-        random = when {
-            emitter.seed != 0 -> Random(emitter.seed)
-            else -> seedSource?.let { Random(it.nextInt()) } ?: Random.Default
-        }
+        random = seeded(emitter)
+    }
+
+    private fun seeded(emitter: ParticleEmitter): Random = when {
+        emitter.seed != 0 -> Random(emitter.seed)
+        else -> seedSource?.let { Random(it.nextInt()) } ?: Random.Default
+    }
+
+    /** An emitter that never started draws its burst from a seeded stream too, so replays match. */
+    internal fun seedForBurst(emitter: ParticleEmitter) {
+        if (!started && random === Random.Default) random = seeded(emitter)
     }
 
     fun reset() {
@@ -51,9 +61,13 @@ class ParticleRuntime {
         time = 0f
         emitDebt = 0f
         burstDone = false
+        pendingBurst = 0
+        // The next Play run seeds its burst again, as the first one did.
+        random = Random.Default
     }
 
-    val isFinished: Boolean get() = !playing && pool.count == 0
+    /** Not playing, no live particle and no script burst waiting to spawn. */
+    val isFinished: Boolean get() = !playing && pool.count == 0 && pendingBurst == 0
 }
 
 object ParticleSimulator {
@@ -69,6 +83,11 @@ object ParticleSimulator {
         if (dt <= 0f) return
 
         integrate(emitter, pool, dt)
+        if (runtime.pendingBurst > 0) {
+            runtime.seedForBurst(emitter)
+            repeat(runtime.pendingBurst) { spawn(emitter, runtime, emitterWorld) }
+            runtime.pendingBurst = 0
+        }
         if (runtime.playing) emit(emitter, runtime, dt, emitterWorld)
     }
 

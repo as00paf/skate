@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.project
 
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.SolverIterations
@@ -44,7 +45,8 @@ data class Project(
     var lodErrorScale: Float? = null,
     /** +1 is one level coarser. Null follows the graphics quality. */
     var lodBias: Int? = null,
-    var fullscreen: Boolean = false,
+    /** New projects export fullscreen; project.play with a size or a hidden window still plays windowed. */
+    var fullscreen: Boolean = true,
     var vsync: Boolean = true,
     /** At least one is required. */
     var supportedLanguages: List<String> = listOf("en"),
@@ -68,8 +70,12 @@ data class Project(
     var android: AndroidSettings = AndroidSettings(),
     /** Adaptive (default) or a fixed letterboxed aspect for the exported game. */
     var display: DisplaySettings = DisplaySettings(),
+    /** The online service and leaderboards; a blank service URL keeps every board local. */
+    var online: OnlineSettings = OnlineSettings(),
     /** A scene overrides single fields with its `PostProcessComponent`; the editor copies edits back here. */
     var postProcess: PostProcessProfile = PostProcessProfile(),
+    /** Scene files of [scenesPath] flagged as test scenes: the export wizard leaves them out by default. */
+    var testScenes: List<String> = emptyList(),
 ) {
     companion object {
         const val DEFAULT_SPLASH_SECONDS = 2f

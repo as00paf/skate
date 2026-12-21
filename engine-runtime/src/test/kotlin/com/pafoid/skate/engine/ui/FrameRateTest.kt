@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -54,15 +53,15 @@ class FrameRateTest {
         val limiter = FrameLimiter()
         val option = FrameRateOption.option(limiter, projectFps = 90)
         val menu = PauseMenuSystem(setFrozen = {}, options = GameOptions().also { it.register(option) }, settings = { store })
-        menu.init(Scene("Level"))
+        menu.init(playingLevel())
         assertEquals(90, limiter.targetFps, "project cap by default")
 
-        val row = PauseMenu.find(menu.menu, PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID)!!.getComponent<UIButtonComponent>()!!
+        val row = PauseMenu.find(menu.menu!!, PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID)!!
+            .getComponent<UIButtonComponent>()!!
         row.onClick!!()
 
         assertEquals(30, limiter.targetFps)
         assertEquals("frameRate.30", row.labelKey)
-        // The next game start reads game.settings.json from disk.
         val reloaded = GameSettingsStore(store.file, LoggerService())
         assertEquals("30", reloaded.settings.options[FrameRateOption.OPTION_ID])
         val next = FrameLimiter()
@@ -115,11 +114,11 @@ class FrameRateTest {
     @Test
     fun capped_WaitsOutTheRestOfEachFrame() {
         val clock = FakeClock()
-        val limiter = clock.limiter(50) // 20 ms per frame
-        limiter.endFrame() // first frame starts the cadence
+        val limiter = clock.limiter(50)
+        limiter.endFrame()
         val start = clock.now
         repeat(3) {
-            clock.now += 5 * ms // 5 ms of work
+            clock.now += 5 * ms
             limiter.endFrame()
         }
         assertEquals(listOf(15 * ms, 15 * ms, 15 * ms), clock.sleeps)
@@ -132,13 +131,13 @@ class FrameRateTest {
         val limiter = clock.limiter(50)
         limiter.endFrame()
 
-        clock.now += 25 * ms // 5 ms late
+        clock.now += 25 * ms
         assertEquals(0L, limiter.endFrame())
         clock.now += 5 * ms
         limiter.endFrame()
         assertEquals(10 * ms, clock.sleeps.last(), "next slot still ends at 40 ms")
 
-        clock.now += 200 * ms // a long hitch
+        clock.now += 200 * ms
         limiter.endFrame()
         clock.now += 5 * ms
         limiter.endFrame()
@@ -154,9 +153,9 @@ class FrameRateTest {
         limiter.endFrame()
         assertEquals(15 * ms, clock.sleeps.last())
 
-        limiter.targetFps = 100 // 10 ms per frame
+        limiter.targetFps = 100
         clock.now += 2 * ms
-        limiter.endFrame() // new cadence starts here
+        limiter.endFrame()
         clock.now += 2 * ms
         limiter.endFrame()
         assertEquals(8 * ms, clock.sleeps.last())

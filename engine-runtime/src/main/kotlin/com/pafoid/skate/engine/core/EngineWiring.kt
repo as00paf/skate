@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.ecs.systems.InteractionSystem
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
+import com.pafoid.skate.engine.ecs.systems.StatsSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
@@ -95,6 +96,7 @@ object EngineWiring {
         AppearanceSystem(eventSystem, items, loadTexture, clothing, loadModel = loadModel),
         BoneAttachmentSystem(),
         HealthSystem(eventSystem, items),
+        StatsSystem(eventSystem),
         InteractionSystem(eventSystem, pressed = interactPressed),
     )
 }

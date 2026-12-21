@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.ui
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
@@ -49,8 +48,7 @@ class ContainerScreenSystemTest {
             inventory.put(ItemStack("coin", 7))
             inventory.put(ItemStack("hat", 1))
         })
-    private val scene = Scene("Level").apply {
-        isRunning = true
+    private val scene = playingLevel(UiKind.CONTAINER_SCREEN).apply {
         addChild(player)
         addChild(chest)
     }
@@ -60,6 +58,7 @@ class ContainerScreenSystemTest {
     private val transforms = TransformSystem().also { it.init(scene) }
     private val contexts = InputContextStack.withDefaults()
     private val system = ContainerScreenSystem(events, items, inputContexts = { contexts }).also { it.init(scene) }
+    private val screen get() = system.screen!!
 
     private val screenSize = UiScreenSize(1920, 1080)
     private val layout = UiLayoutSystem(screen = { screenSize })
@@ -79,8 +78,8 @@ class ContainerScreenSystemTest {
         transforms.update(0f)
         interaction.update(0f)
         system.update(0f)
-        layout.layoutCanvas(system.screen, screenSize)
-        input.process(listOf(system.screen), ui)
+        layout.layoutCanvas(screen, screenSize)
+        input.process(listOf(screen), ui)
     }
 
     /** Presses F at the chest; the screen shows on the next frame. */
@@ -89,9 +88,9 @@ class ContainerScreenSystemTest {
         frame()
     }
 
-    private fun slot(side: ContainerSide, i: Int) = ContainerScreen.find(system.screen, side.prefix + i)!!
+    private fun slot(side: ContainerSide, i: Int) = ContainerScreen.find(screen, side.prefix + i)!!
     private fun label(side: ContainerSide, i: Int) = slot(side, i).getComponent<UIButtonComponent>()!!.labelKey
-    private fun text(name: String) = ContainerScreen.find(system.screen, name)!!.getComponent<UITextComponent>()!!
+    private fun text(name: String) = ContainerScreen.find(screen, name)!!.getComponent<UITextComponent>()!!
 
     private fun clickOn(go: GameObject) {
         val r = go.getComponent<UIElementComponent>()!!.rect
@@ -102,7 +101,7 @@ class ContainerScreenSystemTest {
         frame(UiInputFrame(x, y, pointerReleased = true))
     }
 
-    private fun focused() = UiTree.elements(system.screen).firstOrNull { it.go.uId == input.focusedId }?.go?.name
+    private fun focused() = UiTree.elements(screen).firstOrNull { it.go.uId == input.focusedId }?.go?.name
 
     @Test
     fun opensOnContainerOpened_OneFrameLater_ShowingBothInventories() {
@@ -115,14 +114,14 @@ class ContainerScreenSystemTest {
         assertTrue(system.isOpen)
         assertSame(player, system.opener)
         assertSame(chest, system.container)
-        assertSame(scene, system.screen.parent)
+        assertSame(scene, screen.parent, "the scene's own screen")
 
         assertEquals("item.board", label(ContainerSide.OWN, 0))
         assertEquals("", label(ContainerSide.OWN, 1))
         assertEquals("item.coin", label(ContainerSide.STORED, 0))
         assertEquals("item.hat", label(ContainerSide.STORED, 1))
-        assertEquals(3, ContainerScreen.find(system.screen, ContainerScreen.gridName(ContainerSide.OWN))!!.children.size)
-        assertEquals(4, ContainerScreen.find(system.screen, ContainerScreen.gridName(ContainerSide.STORED))!!.children.size)
+        assertEquals(3, ContainerScreen.find(screen, ContainerScreen.gridName(ContainerSide.OWN))!!.children.size)
+        assertEquals(4, ContainerScreen.find(screen, ContainerScreen.gridName(ContainerSide.STORED))!!.children.size)
         val count = ContainerScreen.find(slot(ContainerSide.STORED, 0), InventoryScreen.COUNT)!!.getComponent<UITextComponent>()!!
         assertEquals("inventory.count", count.key)
         assertEquals(listOf("7"), count.args)
@@ -153,7 +152,6 @@ class ContainerScreenSystemTest {
         assertEquals(InventoryRequest.Transfer(player, 0, chest), transfers.single())
         assertEquals(1, box.count("board"))
 
-        // Right goes along the player's 3 slots, then crosses to the container's side.
         val visited = (1..4).map {
             frame(UiInputFrame(navigate = setOf(UiDirection.RIGHT)))
             focused()
@@ -186,7 +184,7 @@ class ContainerScreenSystemTest {
         assertFalse(system.isOpen)
 
         openChest()
-        clickOn(ContainerScreen.find(system.screen, ContainerScreen.CLOSE)!!)
+        clickOn(ContainerScreen.find(screen, ContainerScreen.CLOSE)!!)
         assertFalse(system.isOpen)
 
         openChest()
@@ -205,7 +203,6 @@ class ContainerScreenSystemTest {
 
     @Test
     fun aFullSide_ShowsOnTheStatusLine() {
-        // Fill the chest so the board cannot go in.
         box.put(ItemStack("board", 1, 3))
         box.put(ItemStack("hat", 1))
         openChest()
@@ -213,7 +210,6 @@ class ContainerScreenSystemTest {
         assertEquals("inventory.container.full", text(ContainerScreen.STATUS).key)
         assertEquals(1, bag.count("board"), "nothing moved")
 
-        // The player's bag is full too (3 slots), so the coins cannot come in.
         bag.put(ItemStack("hat", 1))
         bag.put(ItemStack("hat", 1))
         frame()
@@ -238,7 +234,7 @@ class ContainerScreenSystemTest {
         system.update(0f)
         system.update(0f)
         assertFalse(system.isOpen)
-        assertNull(system.screen.parent)
+        assertSame(scene, screen.parent, "the scene keeps its own screen")
     }
 
     @Test

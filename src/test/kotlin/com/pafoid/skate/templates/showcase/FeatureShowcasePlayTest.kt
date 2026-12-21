@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UiFactory
 import com.pafoid.skate.engine.ui.UiInputFrame
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
@@ -52,7 +53,10 @@ class FeatureShowcasePlayTest {
     }
 
     private fun buttonCentre(scene: Scene, name: String): Pair<Float, Float> {
-        val canvas = scene.children.single { it.getComponent<UICanvasComponent>() != null && it.name != FeatureShowcase.MAP_CANVAS }
+        val canvas = scene.demoObjects().single {
+            it.getComponent<UICanvasComponent>() != null && it.name == FeatureShowcase.OVERLAY_CANVAS &&
+                !UiFactory.isScreen(it)
+        }
         val scale = canvas.getComponent<UICanvasComponent>()!!.scale
         val rect = canvas.getAllChildren().single { it.name == name }.getComponent<UIElementComponent>()!!.rect
         return (rect.x + rect.w / 2f) * scale to (rect.y + rect.h / 2f) * scale
@@ -69,7 +73,7 @@ class FeatureShowcasePlayTest {
         val scene = loadShowcaseFromDisk()
         scene.isRunning = true
         frame(scene) // layout pass
-        val camera = scene.children.single { it.name == "Camera" }.getComponent<Transform>()!!
+        val camera = scene.demoObjects().single { it.name == "Camera" }.getComponent<Transform>()!!
         val start = Vector3f(camera.translation)
         val target = FeatureShowcase.focusTarget(FeatureShowcase.AREAS.single { it.key == "vehicle" })
 
@@ -92,7 +96,7 @@ class FeatureShowcasePlayTest {
         val scene = loadShowcaseFromDisk()
         scene.isRunning = true
         frame(scene)
-        val camera = scene.children.single { it.name == "Camera" }.getComponent<Transform>()!!
+        val camera = scene.demoObjects().single { it.name == "Camera" }.getComponent<Transform>()!!
 
         val (x, y) = buttonCentre(scene, FeatureShowcase.focusButtonName("joints"))
         click(scene, x, y)

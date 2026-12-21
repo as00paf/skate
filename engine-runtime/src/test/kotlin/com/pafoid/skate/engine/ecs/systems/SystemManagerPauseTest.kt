@@ -62,7 +62,7 @@ class SystemManagerPauseTest {
     fun Resume_ContinuesWithoutCatchUpSteps() {
         frames(2)
         manager.paused = true
-        frames(120) // 2 s paused must not turn into a burst of fixed steps on resume
+        frames(120)
         val fixedBefore = physics.fixed
         manager.paused = false
         frames(1)
@@ -115,7 +115,6 @@ class SystemManagerPauseTest {
             PhysicsSystem(mockk(relaxed = true), null, mockk(relaxed = true)),
             AnimationSystem(),
             ParticleSystem(),
-            ScriptingSystem(),
             CameraControlSystem { mockk(relaxed = true) },
             DayNightCycleSystem(),
             RagdollSystem(),
@@ -128,10 +127,10 @@ class SystemManagerPauseTest {
             PauseMenuSystem({}),
             AudioSystem(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
             CameraManager(events),
-            // They run to apply camera edits made while paused; they hold the camera still otherwise.
             FollowCameraSystem(),
             CameraCycleSystem(null, { null }) { _, _ -> },
             TransformSystem(),
+            ScriptingSystem(),
         )
         frozen.forEach { assertFalse(it.runsWhilePaused, "${it.displayName} must freeze while paused") }
         running.forEach { assertTrue(it.runsWhilePaused, "${it.displayName} must run while paused") }

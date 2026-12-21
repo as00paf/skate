@@ -19,12 +19,13 @@
 | `tools/herdr/sync-agents.sh` | Regenerates the OpenCode and Claude Code agents from the Copilot ones; refuses agents without the question rule or the task-observer section |
 | `tools/herdr/session-start.sh`, `.claude/settings.json` | Claude Code `SessionStart` hook: in herdr panes (`HERDR_ENV=1`) tells the session to load `task-observer` first; silent otherwise |
 | `tools/herdr/herd-setup.test.sh` | Offline test of the hook and the sync guard (bash, git, jq) |
+| `src/launcher/wsl-delegate.sh` | Block the build inserts into the install's Unix launchers (`bin/skate`, `skate-mcp`, `skate-editor`, TLG-150): under WSL they run their `.bat` through `cmd.exe` (Windows natives only), with absolute WSL paths turned into Windows paths and a Linux working folder mapped by `pushd`; `SKATE_NO_WSL_DELEGATE=1` keeps Linux Java. Test: `tools/herdr/wsl-launcher.test.sh` |
 | `tools/herdr/pgrep-loop-guard.py`, `.claude/settings.json` | Claude Code `PreToolUse` Bash hook: refuses an `until`/`while` loop on `pgrep -f` (`-af`, `--full`) whose pattern is not bracket-escaped (the loop's own `bash -c` command line holds the pattern, so the wait never ends) and says to wait on state instead (`build.sh wait <id>`, `MERGE_HEAD`, a background task's notification); `pgrep -f '[g]it merge'` passes. Loaded at session start, so running sessions pick it up on restart. Test: `tools/herdr/pgrep-loop-guard.test.sh` |
 | `tools/herdr/hooks/pre-commit`, `install-hooks.sh`, `comment_rules.py` | Rule 13 pre-commit hook: rejects added `.kt`/`.kts` comment lines naming a task ID or design section, banners and commented-out code (patterns shared with `comment-scan.sh`); `herd.sh` sets `core.hooksPath` for the main checkout and every worktree. Test: `tools/herdr/pre-commit.test.sh` |
 | `tools/herdr/skate-move.py` | Source moves. `tests --to engine-runtime\|engine-desktop\|engine-runtime:fixtures [--dry-run] PATH...` (TLG-106): `git mv` root test files or folders (paths relative to `com/pafoid/skate/`) into that module's `src/test` (or `src/testFixtures`), packages unchanged; deletes their lines from `src/test/resources/architecture/root-engine-tests.txt` and moves their detekt baseline IDs to the module's baseline (copied, with a warning, when a root file keeps the same file name). `plan`/`mv`/`rewrite`: the TLG-90 skate package move. Test: `tools/herdr/skate-move.test.sh` |
 | `tools/herdr/hooks/pre-push` | Refuses a push that rewrites `master`, `main` or `integration/*` (non-fast-forward, including `--force`) or deletes `master`/`main`; new branches, fast-forwards and deleting a merged `integration/*` branch pass. Installed with the pre-commit hook by `install-hooks.sh`. Test: `tools/herdr/pre-push.test.sh` |
 
-Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`, `skate-vulkan`, `skate-integrator` (merges finished domain branches, runs the full suite and opens the round PR; owns no tasks)., `skate-gamedev` (the CrashBang! game in its own repo, `CB-*` tasks; started only by `herd.sh gamedev`).
+Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`, `skate-vulkan`, `skate-integrator` (merges finished domain branches, runs the full suite and opens the round PR; owns no tasks), `skate-ux-reviewer` (TLG-142: read-only on code; reviews one editor window at a time from run-lane screenshots with the `nielsen-usability-heuristics` skill, writes `docs/audit/ux/<window>.md` and reports candidate EDT tasks; owns no tasks), `skate-gamedev` (the CrashBang! game in its own repo, `CB-*` tasks; started only by `herd.sh gamedev`).
 
 ## Requirements
 
@@ -65,7 +66,7 @@ asks for the flag. The first output line names the source, e.g. `kind=claude (ru
 - **Claude Code:** started as `claude --agent skate-<domain>`, using the generated `.claude/agents/`. Pass permission flags after `--` (for example `-- --permission-mode acceptEdits`).
 - **Kiro:** started as `kiro --agent skate-<domain>`, using the generated `.kiro/agents/`. Pass extra flags after `--` if needed.
 - **Antigravity (agy):** started as `agy --agent skate-<domain> --mode auto`, using the generated `.agents/agents/` (main agents with the full tool set) and skills in `.agents/skills/` (`--no-auto` drops `--mode auto`). Worktrees must be in `trustedWorkspaces` of `~/.gemini/antigravity-cli/settings.json`, or agy asks to trust them.
-- **`gamedev` (TLG-88):** `herd.sh gamedev` starts `skate-gamedev`, the CrashBang! game agent (`CB-*` tasks). It is never part of the default set and never gets a worktree: it opens a tab in the game's own checkout (`SKATE_GAMEDEV_DIR`, default `../crashbang` beside the main checkout), copies its generated agent file there (kept out of that repo's git through `.git/info/exclude`), and puts `tools/herdr/gamedev-bin` on its PATH with `SKATE_DIST`, the engine install it uses (`SKATE_GAMEDEV_DIST`, default the main checkout's `build.sh dist` install, `<dist root>/skate`: run `tools/herdr/build.sh dist` in the main checkout after a merge to update it). The shims `skate`, `skate-mcp`, `skate-editor` run that install's Windows launchers through `cmd.exe`; `cmd /c skate-mcp` (the AI kit's `.mcp.json`) runs the shim. With Claude Code, the human answers the folder trust prompt in the gamedev pane once.
+- **`gamedev` (TLG-88):** `herd.sh gamedev` starts `skate-gamedev`, the CrashBang! game agent (`CB-*` tasks). It is never part of the default set and never gets a worktree: it opens a tab in the game's own checkout (`SKATE_GAMEDEV_DIR`, default `../crashbang` beside the main checkout), copies its generated agent file there (kept out of that repo's git through `.git/info/exclude`), and puts `tools/herdr/gamedev-bin` on its PATH with `SKATE_DIST`, the engine install it uses (`SKATE_GAMEDEV_DIST`, default the main checkout's `build.sh dist` install, `<dist root>/skate`, also when the herd starts from a worktree (TLG-147); herd.sh warns when that install's `dist.json` head is not master's: run `tools/herdr/build.sh dist` in the main checkout after a merge to update it). The shims `skate`, `skate-mcp`, `skate-editor` run that install's Windows launchers through `cmd.exe`; `cmd /c skate-mcp` (the AI kit's `.mcp.json`) runs the shim. With Claude Code, the human answers the folder trust prompt in the gamedev pane once.
 - **`--worktrees`:** Each domain gets `agents/<domain>` checked out in `../skate-worktrees/<domain>`, opened as its own herdr workspace grouped with the repo. The worktrees stay on the Windows drive so `gradlew.bat` works. Worktrees only contain committed files, so **commit `.github/` (agents + `copilot-instructions.md`), `.opencode/agents/`, `.claude/` and `.kiro/agents/` first**.
 
 ## Driving the herd
@@ -214,6 +215,15 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   emulator that never boots is a host failure (`emulator_down`, retried once). Overrides: `SKATE_BUILDER_ADB`,
   `SKATE_BUILDER_EMULATOR`, `SKATE_BUILDER_AVD`, `SKATE_BUILDER_EMULATOR_GPU` (default `host`),
   `SKATE_BUILDER_EMULATOR_BOOT_S` (default 300).
+  A full device run (no `--tests`, TLG-144) runs alone, like `full`: nothing beside it, nothing overtakes it in the
+  queue, and its limit is 4800 s (`SKATE_BUILDER_TIMEOUT_DEVICE_FULL`; a run with `--tests` keeps the device lane's
+  2400 s). A device job that hits its limit names the test the device was running and how many had finished
+  (TestRunner's logcat lines): the same test at every limit is a hang, many finished tests is a slow host.
+  `--scenario <file>` (TLG-144, AND-30) pushes a scenario file, and the `.jsonl` timeline its `input` names, to
+  `/data/local/tmp/skate-scenario/` (emptied first), runs `com.pafoid.skate.android.DeviceScenarioTest` with the
+  instrumentation argument `scenario=<device path>` and copies the logcat lines holding `[device-scenario]` into the
+  result (`device-scenario.txt` in the job directory). It takes no `--tests`; a relative path is read from the current
+  directory, else the worktree.
 - Run lane (TLG-89, human 2026-12-14: agents may open windows on this machine): `build.sh run editor|game` runs
   Gradle `:run` (the editor) or `:runGame -PskateBin=<pack>` (an exported game, `--bin` required) through
   `builder.py run-session`. It notes the visible GLFW windows (class `GLFW30`) before the start, waits for a new one
@@ -323,7 +333,8 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   the settings measured and left off (configuration cache, `org.gradle.parallel`): `docs/testing/TLG-105.md`.
 - Host failures (`stop command received`, compile OOM, broken compiler daemon, locked test results, stale classes,
   unreachable daemon, a Smart App Control native-load block) are retried once with the matching fix (a compile OOM
-  or a broken compiler: in-process Kotlin, away from the shared Kotlin daemon). A Smart App
+  or a broken compiler: in-process Kotlin, away from the shared Kotlin daemon; stale classes: `clean` and
+  `--rerun-tasks`, so the retry neither restores the stale classes from the build cache nor leaves them stored there). A Smart App
   Control block (`An Application Control policy has blocked this file`, docs/bugs.md PHY-42) is checked before stale
   classes, since the blocked library makes later classes throw `NoClassDefFoundError`; it is retried after the retry
   delay, and the result counts the blocked loads (`blocked_native_loads`). The full suite runs with `--continue`, so
@@ -371,6 +382,16 @@ tools/herdr/graph.sh status   # age of the graph and which worktrees are linked
 - Every agent definition has a `## Code navigation: graphify` section (`sync-agents.sh` refuses one without it), so the rule reaches Copilot, Claude Code, OpenCode, Kiro and agy alike: `graphify explain "Symbol"`, `graphify affected "Symbol"`, `graphify path "A" "B"`, `graphify query "..." --seed Symbol`, then read only the lines named. Only the lead rebuilds the graph.
 - Claude Code also gets graphify's PreToolUse nudge hooks in `.claude/settings.json` (`graphify hook-guard`; they never block a tool call).
 - Do not run `graphify <platform> install`: its generated rules tell every agent to run `graphify update .` after each edit, which would make 15 agents rebuild one shared graph at the same time.
+
+## Disk pruning
+
+`tools/herdr/prune.sh [--dry-run] [--days N] [--dist-days N] [--daemon-days N]` frees disk: Windows Gradle build-cache files not used for `--days` (2), per-worktree dists not installed for `--dist-days` (1; the lead's `skate` dist is kept, a dist Windows holds open is kept), and Gradle daemon `.out.log` files older than `--daemon-days` (7). The lead runs it after each merged round, when no build is running.
+
+## Copilot CLI as the lead
+
+A Copilot turn that ends is final, unlike Claude Code's harness, which keeps waking the lead: only a finished async shell does. The lead dispatches with `dispatch.sh --await` in an async shell and keeps it (or `herdr agent wait`) running until the agent reports. `dispatch.sh` also presses Enter once when the agent never starts working, because Copilot sometimes leaves the pasted prompt unsubmitted.
+
+A dispatch without `--await` appends an instruction telling the agent to run `herdr agent prompt skate-lead "<status line>"` when it finishes. The prompt reaches the lead as a new message, even mid-turn, and wakes an idle Copilot lead, so no waiter is needed (`NOTIFY_LEAD=0` turns it off). `--await` stays the choice when the lead wants the status lines back in the shell.
 
 ## Copilot status detection
 

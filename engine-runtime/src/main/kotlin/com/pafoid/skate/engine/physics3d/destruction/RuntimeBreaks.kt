@@ -6,6 +6,7 @@ import org.joml.Vector3f
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -187,6 +188,15 @@ class RuntimeFractureService(
             }
 
         val started: Boolean get() = future != null
+
+        /** Blocks up to [millis] for a started job to finish. */
+        fun await(millis: Long) {
+            try {
+                future?.get(millis, TimeUnit.MILLISECONDS)
+            } catch (_: Exception) {
+                // a timeout or a failed job: outcome reports it
+            }
+        }
     }
 
     sealed interface Outcome {

@@ -7,7 +7,6 @@ import com.pafoid.skate.editor.data.KeyCombo
 import com.pafoid.skate.editor.events.TerrainAction
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.ViewportAction.CreateEmpty
-import com.pafoid.skate.editor.events.ViewportAction.CreateEmptyChild
 import com.pafoid.skate.editor.events.ViewportAction.Delete
 import com.pafoid.skate.editor.events.ViewportAction.Duplicate
 import com.pafoid.skate.editor.events.ViewportAction.FocusSelected
@@ -19,6 +18,7 @@ import com.pafoid.skate.editor.events.ViewportAction.ToggleLock
 import com.pafoid.skate.editor.events.ViewportAction.ToggleVisibility
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.PlayModeIndicator
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.imgui.contextPopupId
@@ -28,6 +28,10 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.terrain.TerrainEditing
+import com.pafoid.skate.editor.ui.handlers.TerrainActionHandler
+import com.pafoid.skate.editor.ui.menus.MenuEntries
+import com.pafoid.skate.editor.ui.menus.MenuItems
+import com.pafoid.skate.editor.ui.menus.MenuTarget
 import com.pafoid.skate.editor.ui.menus.UiCreateMenu
 import com.pafoid.skate.editor.ui.menus.ViewportContextMenu
 import com.pafoid.skate.engine.core.Engine
@@ -55,6 +59,8 @@ import org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT
 import org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL
 
 private const val SPECIAL_UID_SCENE_RENAME = -999
+private const val NAME_COLUMN_MAX_WIDTH = 480f
+private const val TABLE_FLAGS = ImGuiTableFlags.BordersInnerH or ImGuiTableFlags.Resizable or ImGuiTableFlags.ScrollY
 
 class SceneHierarchyWindow(
     val engine: Engine,
@@ -65,6 +71,7 @@ class SceneHierarchyWindow(
     private val stringManager = engine.stringManager
 
     internal val searchQuery = ImString(256)
+    private var hiddenAncestors = 0
     private var isLinked = false
 
     private var editingObjUid: Int? = null
@@ -114,6 +121,7 @@ class SceneHierarchyWindow(
         val scene = sceneManager.currentScene
         beginWindow(stringManager, closable = false)
         header(stringManager, scene?.let { s -> { toolbar(s) } })
+        PlayModeIndicator.banner(stringManager, PlayModeIndicator.mode(engine), this)
         if (scene == null) {
             if (hasProject()) {
                 EmptyState.noScene(stringManager)
@@ -166,6 +174,8 @@ class SceneHierarchyWindow(
         handleWindowNavigation()
 
         val filter = searchQuery.get()
+        val wide = ImGui.getContentRegionAvailX() > NAME_COLUMN_MAX_WIDTH + 2 * 24f + 80f
+        val tableId = if (wide) "HierarchyTableWide" else "HierarchyTable"
 
         rebuildFlatList(scene)
 
@@ -174,8 +184,11 @@ class SceneHierarchyWindow(
                 listOf(EmptyState.Action("empty.hierarchy.create", Icons.PLUS) { eventSystem.publish(CreateEmpty(scene)) }))
         } else if (filter.isNotEmpty() && flatObjectList.none { it.name.contains(filter, ignoreCase = true) }) {
             EmptyState.noResults(stringManager) { searchQuery.set("") }
-        } else if (ImGui.beginTable("HierarchyTable", 3, ImGuiTableFlags.BordersInnerH or ImGuiTableFlags.Resizable or ImGuiTableFlags.ScrollY)) {
-            ImGui.tableSetupColumn(stringManager.getString("tbl.hierarchy.name"), ImGuiTableColumnFlags.WidthStretch)
+        } else if (ImGui.beginTable(tableId, 3, TABLE_FLAGS)) {
+            // A wide window keeps the eye and padlock next to the names instead of at the far edge.
+            val nameFlags = if (wide) ImGuiTableColumnFlags.WidthFixed else ImGuiTableColumnFlags.WidthStretch
+            val nameWidth = if (wide) NAME_COLUMN_MAX_WIDTH else 0f
+            ImGui.tableSetupColumn(stringManager.getString("tbl.hierarchy.name"), nameFlags, nameWidth)
             ImGui.tableSetupColumn(stringManager.getString("tbl.hierarchy.visibility"), ImGuiTableColumnFlags.WidthFixed, 24f)
             ImGui.tableSetupColumn(stringManager.getString("tbl.hierarchy.lock"), ImGuiTableColumnFlags.WidthFixed, 24f)
             drawnRows.clear()
@@ -199,13 +212,14 @@ class SceneHierarchyWindow(
     private fun toolbar(scene: Scene) {
         ImGui.pushItemWidth(ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(Icons.PLUS, Icons.CROSSHAIRS, Icons.LINK))
         ImGui.inputTextWithHint("##Search", "${Icons.SEARCH} ${stringManager.getString("lbl.hierarchy.search")}", searchQuery)
+        // UI scripts filter a long tree to reach a row below the fold: `window.hierarchy/lbl.hierarchy.search`.
+        UiProbe.item("lbl.hierarchy.search", stringManager.getString("lbl.hierarchy.search"), value = searchQuery.get())
         ImGui.popItemWidth()
 
         ImGui.sameLine()
-        if (ImGui.button(Icons.PLUS)) {
+        if (stringManager.tippedWith(ImGui.button(Icons.PLUS), "tooltip.hierarchy.add_gameobject")) {
             eventSystem.publish(CreateEmpty(scene))
         }
-        Tooltips.text(stringManager.getString("tooltip.hierarchy.add_gameobject"))
 
         ImGui.sameLine()
         val canReveal = HierarchyReveal.ancestorsToOpen(scene, scene.selectedGameObject) != null
@@ -221,13 +235,13 @@ class SceneHierarchyWindow(
         if (isLinked) {
             ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive))
         }
-        if (ImGui.button(Icons.LINK)) {
+        val linkClicked = stringManager.tippedWith(ImGui.button(Icons.LINK), "tooltip.hierarchy.link_selection")
+        if (linkClicked) {
             isLinked = !isLinked
         }
         if (isLinked) {
             ImGui.popStyleColor()
         }
-        Tooltips.text(stringManager.getString("tooltip.hierarchy.link_selection"))
     }
 
     private fun emptySpaceMenu(scene: Scene) {
@@ -333,6 +347,11 @@ class SceneHierarchyWindow(
         selectionAnchor = SelectionLogic.anchorAfter(selectionAnchor, obj, shift)
     }
 
+    private fun canFlattenUnder(scene: Scene, obj: GameObject): Boolean =
+        obj.components.none { it is TerrainComponent } &&
+            TerrainEditing.terrainsIn(scene).isNotEmpty() &&
+            TerrainActionHandler.hasFootprint(obj)
+
     private fun startRename(go: GameObject) {
         editingObjUid = go.uId
         editNameStr.set(go.name)
@@ -404,7 +423,11 @@ class SceneHierarchyWindow(
             ImGui.popItemWidth()
             isOpen
         } else {
-            ImGui.treeNodeEx(obj.name, flags)
+            val dimmed = hiddenAncestors > 0 || !obj.isVisible
+            if (dimmed) ImGui.pushStyleColor(ImGuiCol.Text, ImGui.getColorU32(ImGuiCol.TextDisabled))
+            val isOpen = ImGui.treeNodeEx("${HierarchyRowIcon.of(obj)} ${obj.name}###row", flags)
+            if (dimmed) ImGui.popStyleColor()
+            isOpen
         }
         // Scripts find the row by its entity path: `window.hierarchy/Player/Board`; its buttons and children are in
         // its scope, until the pop at the end.
@@ -462,9 +485,8 @@ class SceneHierarchyWindow(
         // Item menu: create, main actions, clipboard, tree, then the destructive Delete last.
         if (ImGui.beginPopupContextItem(contextPopupId("hierarchy", obj.uId))) {
             if (ImGui.beginMenu(stringManager.label("context.hierarchy.create_empty_child", "${Icons.PLUS} "))) {
-                if (stringManager.tipped(ImGui.menuItem(stringManager.getString("lbl.gameobject.empty")), "lbl.gameobject.empty")) {
-                    eventSystem.publish(CreateEmptyChild(obj))
-                }
+                val emptyChild = MenuEntries.entry(MenuEntries.CREATE_EMPTY_CHILD)
+                MenuItems.render(stringManager, eventSystem, emptyChild, MenuTarget(sceneManager.currentScene, obj))
                 ImGui.endMenu()
             }
             UiCreateMenu.render(stringManager, eventSystem, obj)
@@ -479,8 +501,7 @@ class SceneHierarchyWindow(
             }
             // A FLATTEN stamp under the object, on the terrain beneath it
             val scene = sceneManager.currentScene
-            if (scene != null && obj.components.none { it is TerrainComponent } &&
-                TerrainEditing.terrainsIn(scene).isNotEmpty() &&
+            if (scene != null && canFlattenUnder(scene, obj) &&
                 stringManager.tipped(ImGui.menuItem("${Icons.MAGIC} ${stringManager.getString("context.hierarchy.flatten_terrain_under")}"), "context.hierarchy.flatten_terrain_under")
             ) {
                 eventSystem.publish(TerrainAction.FlattenUnder(obj))
@@ -489,23 +510,15 @@ class SceneHierarchyWindow(
                 eventSystem.publish(GameObjectSelected(obj))
                 eventSystem.publish(FocusSelected)
             }
-            val lockLabel = if (obj.isLocked) {
-                "${Icons.UNLOCK} ${stringManager.getString("context.hierarchy.lock_unlock")}"
-            } else {
-                "${Icons.LOCK} ${stringManager.getString("context.hierarchy.lock_unlock")}"
+            val lockKey = if (obj.isLocked) "context.hierarchy.unlock" else "context.hierarchy.lock"
+            val lockLabel = "${if (obj.isLocked) Icons.UNLOCK else Icons.LOCK} ${stringManager.getString(lockKey)}"
+            if (stringManager.tipped(ImGui.menuItem(lockLabel, EditorShortcuts.TOGGLE_LOCK.display()), lockKey, EditorShortcuts.TOGGLE_LOCK)) {
+                eventSystem.publish(ToggleLock(obj, !obj.isLocked))
             }
-            if (stringManager.tipped(ImGui.menuItem(lockLabel, EditorShortcuts.TOGGLE_LOCK.display()), "context.hierarchy.lock_unlock", EditorShortcuts.TOGGLE_LOCK)) {
-                val newLock = !obj.isLocked
-                eventSystem.publish(ToggleLock(obj, newLock))
-            }
-            val visLabel = if (obj.isVisible) {
-                "${Icons.EYE_SLASH} ${stringManager.getString("context.hierarchy.visible_hidden")}"
-            } else {
-                "${Icons.EYE} ${stringManager.getString("context.hierarchy.visible_hidden")}"
-            }
-            if (stringManager.tipped(ImGui.menuItem(visLabel, EditorShortcuts.TOGGLE_VISIBILITY.display()), "context.hierarchy.visible_hidden", EditorShortcuts.TOGGLE_VISIBILITY)) {
-                val newVis = !obj.isVisible
-                eventSystem.publish(ToggleVisibility(obj, newVis))
+            val visKey = if (obj.isVisible) "context.hierarchy.hide" else "context.hierarchy.show"
+            val visLabel = "${if (obj.isVisible) Icons.EYE_SLASH else Icons.EYE} ${stringManager.getString(visKey)}"
+            if (stringManager.tipped(ImGui.menuItem(visLabel, EditorShortcuts.TOGGLE_VISIBILITY.display()), visKey, EditorShortcuts.TOGGLE_VISIBILITY)) {
+                eventSystem.publish(ToggleVisibility(obj, !obj.isVisible))
             }
 
             ImGui.separator()
@@ -554,7 +567,12 @@ class SceneHierarchyWindow(
             eventSystem.publish(ToggleVisibility(obj, newVis))
         }
         UiProbe.item("tbl.hierarchy.visibility", value = if (obj.isVisible) "on" else "off")
-        Tooltips.text(stringManager.getString("tooltip.hierarchy.toggle_visibility"))
+        Tooltips.text(
+            stringManager.getString(
+                if (obj.isVisible) "tooltip.hierarchy.hide" else "tooltip.hierarchy.show",
+                EditorShortcuts.TOGGLE_VISIBILITY.display()
+            )
+        )
         ImGui.popStyleColor(4)
 
         ImGui.tableNextColumn()
@@ -571,14 +589,21 @@ class SceneHierarchyWindow(
             eventSystem.publish(ToggleLock(obj, newLock))
         }
         UiProbe.item("tbl.hierarchy.lock", value = if (obj.isLocked) "on" else "off")
-        Tooltips.text(stringManager.getString("tooltip.hierarchy.toggle_lock"))
+        Tooltips.text(
+            stringManager.getString(
+                if (obj.isLocked) "tooltip.hierarchy.unlock" else "tooltip.hierarchy.lock",
+                EditorShortcuts.TOGGLE_LOCK.display()
+            )
+        )
         ImGui.popStyleColor(4)
 
         if (nodeOpen) {
             expandedNodes.add(obj.uId)
+            if (!obj.isVisible) hiddenAncestors++
             obj.persistentChildren.toList().forEach { child ->
                 doTreeNode(child, filter)
             }
+            if (!obj.isVisible) hiddenAncestors--
             ImGui.treePop()
         } else if (!isEditing) {
             expandedNodes.remove(obj.uId)

@@ -52,9 +52,15 @@ class NetSession(
     private val core = SessionCore(platform, world, config, joinCodes, transports, log)
     private val starter = SessionStarter(core)
 
+    /** Steam lobbies: the game list, lobby joins and invites. */
+    val games: NetGames = NetGames(core, starter)
+
     val players: NetPlayers get() = core.parts.players
     val shared: SharedState get() = core.parts.shared
     val messages: NetMessages get() = core.parts.messages
+
+    /** Each player's sampled actions on the host ([NetConfig.netActions]). */
+    val inputs: NetInputs get() = core.parts.inputs
 
     /** Spawning for everyone, owners ([NetObjects.setOwner]) and [NetObjects.isMine]. */
     val objects: NetObjects get() = core.parts.objects
@@ -96,8 +102,9 @@ class NetSession(
     }
 
     /**
-     * Starts hosting. [options]: `maxPlayers`, `visibility` (`public`, `friends` or `code`), `name`. With `code` and
-     * no platform lobbies, the game is published on the join code service. False (and a log line) on misuse.
+     * Starts hosting. [options]: `maxPlayers`, `visibility` (`public`, `friends` or `code`), `name`, `tags` (a map of
+     * strings, shown and filtered by [findGames]). With `code`, the code comes from the platform's lobbies (Steam) or,
+     * without them, from the join code service. False (and a log line) on misuse.
      */
     fun host(options: Map<String, Any?> = emptyMap()): Boolean {
         val limit = core.config().maxPlayers
@@ -110,16 +117,21 @@ class NetSession(
         }
         if (refused("host", refusal)) return false
         starter.begin(options)
-        starter.host(maxPlayers, visibility)
+        val tags = (options["tags"] as? Map<*, *>).orEmpty().entries
+            .associate { (k, v) -> k.toString() to v.toString() }
+        starter.host(maxPlayers, visibility, tags)
         return true
     }
 
-    /** Joins by a service join code. False (and a log line) when the text is not a code or there is no service. */
+    /**
+     * Joins by a join code: a Steam lobby's code with platform lobbies, the service's otherwise. False (and a log line)
+     * when the text is not a code or neither is there.
+     */
     fun join(code: String, options: Map<String, Any?> = emptyMap()): Boolean {
         val normalized = JoinCode.normalize(code)
         val refusal = busy() ?: when {
             normalized == null -> JoinMessages.invalidCode(code)
-            core.joinCodes == null -> "join codes need the Skate online service"
+            core.joinCodes == null && !core.lobbies.available -> "join codes need Steam or the Skate online service"
             else -> null
         }
         if (refused("join", refusal) || normalized == null) return false
@@ -151,15 +163,9 @@ class NetSession(
         core.client?.frame(dt)
     }
 
-    private fun busy(): String? = when (status) {
-        NetStatus.OFFLINE, NetStatus.FAILED -> null
-        else -> "already ${status.wireName}; leave first"
-    }
+    private fun busy(): String? = core.busy()
 
-    private fun refused(what: String, refusal: String?): Boolean {
-        if (refusal != null) core.log("$what refused: $refusal")
-        return refusal != null
-    }
+    private fun refused(what: String, refusal: String?): Boolean = core.refused(what, refusal)
 }
 
 const val VISIBILITY_PUBLIC = "public"

@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
@@ -58,7 +59,7 @@ class TraversalSystem(
     private val step = TraversalStep(queries)
     private val travellers = query(
         TraversalComponent::class, PlayerController::class, InputStateComponent::class, GroundStateComponent::class,
-        IPhysicsBody3D::class, topLevelOnly = true,
+        IPhysicsBody3D::class, nesting = Nesting.OUTERMOST,
     )
 
     override fun update(dt: Float) {
@@ -87,7 +88,6 @@ class TraversalSystem(
                 else -> return@forEach
             }
             if (c.clipSource == null) c.clipSource = animatorClips(go)
-            // A swimmer does no parkour, except climbing out at an edge with a jump at the surface.
             val swim = go.getComponent<SwimComponent>()?.takeIf { it.active }
             val event = when {
                 swim == null || c.active -> step.update(c, moved, traversal, dt)
@@ -107,7 +107,6 @@ class TraversalSystem(
                 val hold = c.hold
                 if (ik != null && hold != null) {
                     if (c.state == TraversalState.WALL_RUN || c.state == TraversalState.DROP) {
-                        // The hands on the edge; the clip's IK curves fade them in and out.
                         ik.setGoal(TraversalGoals.LEFT_HAND, hold.leftHand(c.ledgeTuning), weight = 1f)
                         ik.setGoal(TraversalGoals.RIGHT_HAND, hold.rightHand(c.ledgeTuning), weight = 1f)
                     } else {

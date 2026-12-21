@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.assets.save.SaveParticipant
 import com.pafoid.skate.engine.assets.save.SaveSections
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
@@ -48,7 +47,7 @@ class PauseMenuSharedSavesTest {
     private val engine = Engine().also { it.runtimePlaying = true }
     private val pause = engine.createPauseMenu(defer = { it() })
     private var frame = UiInputFrame()
-    private val scene = Scene("Level")
+    private val scene = playingLevel()
     private val score = Score()
 
     init {
@@ -71,8 +70,8 @@ class PauseMenuSharedSavesTest {
     private fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
     private fun click(name: String) {
-        val r = PauseMenu.find(pause.menu, name)!!.getComponent<UIElementComponent>()!!.rect
-        val s = pause.menu.getComponent<UICanvasComponent>()!!.scale
+        val r = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIElementComponent>()!!.rect
+        val s = pause.menu!!.getComponent<UICanvasComponent>()!!.scale
         val x = (r.x + r.w / 2f) * s
         val y = (r.y + r.h / 2f) * s
         step(UiInputFrame(x, y))
@@ -80,7 +79,7 @@ class PauseMenuSharedSavesTest {
         step(UiInputFrame(x, y, pointerReleased = true))
     }
 
-    private fun interactable(name: String) = PauseMenu.find(pause.menu, name)!!.getComponent<UIElementComponent>()!!.interactable
+    private fun interactable(name: String) = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIElementComponent>()!!.interactable
 
     /** A script run with the engine's script services (as ScriptingSystem gets them), calling [body] each update. */
     private fun script(body: (ScriptContext) -> Unit): () -> Unit {

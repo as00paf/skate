@@ -1,0 +1,43 @@
+{
+  "name": "Showcase Screen ratios: camera.cycle three times reaches the FIT camera; the board and the camera stay put, no error",
+  "scene": "FeatureShowcase",
+  "frames": 60,
+  "input": [
+    {
+      "frame": 2,
+      "action": "camera.cycle",
+      "tap": true
+    },
+    {
+      "frame": 6,
+      "action": "camera.cycle",
+      "tap": true
+    },
+    {
+      "frame": 10,
+      "action": "camera.cycle",
+      "tap": true
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Ratios] Area/[Ratios] Board": {
+        "at": [
+          22,
+          1.2,
+          -20.7
+        ],
+        "within": 0.02
+      },
+      "[Ratios] Area/[Ratios] Camera (FIT)": {
+        "at": [
+          22,
+          1.2,
+          -17.7
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

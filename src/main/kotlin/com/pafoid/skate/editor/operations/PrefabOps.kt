@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.commands.scene.SpawnPrefabCommand
 import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.prefab.PrefabType
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Vector3fSerializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -13,6 +14,7 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabLibrary
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
+import com.pafoid.skate.engine.ecs.prefab.saveChanged
 import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -22,8 +24,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.joml.Vector3f
+import java.io.File
 
-/** Spawning catalog prefabs, and applying or reverting a prefab instance's overrides. */
+/** Creating project prefabs, spawning catalog prefabs, and applying or reverting a prefab instance's overrides. */
 object PrefabOps {
     private val sceneParam = OpParam("scene", OpParamType.STRING, required = true, doc = "Scene name")
     private val instanceParam = OpParam("entity", OpParamType.ENTITY, required = true, doc = "Path of the prefab instance, Parent/Child")
@@ -133,5 +136,68 @@ object PrefabOps {
         }
     }
 
-    val all: List<Operation<*>> = listOf(spawn, applyOverrides, revertOverrides)
+    /** [path]: the `.prefab` file, absolute or project-relative; [id] null: the file's name. */
+    data class Create(
+        val source: ComponentOps.Owner,
+        val path: String,
+        val id: String? = null,
+        val overwrite: Boolean = false,
+    )
+
+    val create = object : Operation<Create>(
+        "prefab.create",
+        "Writes an entity and its children as a project prefab (.prefab under Assets/) that ctx.scene.spawn, " +
+            "terrain scatter and prefab instances use; the entity itself is not changed",
+        OpKind.FILE,
+        listOf(
+            sceneParam,
+            OpParam("entity", OpParamType.ENTITY, required = true, doc = "Path of the entity to save, Parent/Child"),
+            OpParam(
+                "path", OpParamType.PATH, required = true,
+                doc = "Target .prefab file in the project's Assets folder (Assets/Prefabs/Crate.prefab); a relative " +
+                    "path is in the project folder. The result's 'path' is what ctx.scene.spawn takes",
+            ),
+            OpParam(
+                "id", OpParamType.STRING, required = false,
+                doc = "Prefab id, unique in the project (default: the file's name)",
+            ),
+            OpParam("overwrite", OpParamType.BOOL, required = false, doc = "Replace an existing file (default false)"),
+        ),
+    ) {
+        override fun parse(args: OpArgs) = Create(
+            ComponentOps.OwnerAt(args.string("scene"), args.string("entity")),
+            args.string("path"),
+            args.optString("id")?.trim()?.also { if (it.isEmpty()) throw OpFailure("'id' must not be blank") },
+            args.bool("overwrite", false),
+        )
+
+        override fun run(session: EditorSession, args: Create): OpResult {
+            val source = args.source.resolve(session)
+            if (source is Scene) throw OpFailure("'entity' must name an entity of the scene, not the scene")
+            val projectDir = session.projectFile.parentFile.absoluteFile.normalize()
+            val target = File(args.path)
+                .let { if (it.isAbsolute) it else File(projectDir, it.path) }.absoluteFile.normalize()
+            val extension = PrefabStore.EXTENSION
+            val file = if (target.extension == extension) target else File(target.path + "." + extension)
+            // The project's prefab library and the exported pack only see Assets/.
+            if (!file.startsWith(ProjectLayout.assetsDir(projectDir))) {
+                throw OpFailure(
+                    "A prefab goes in the project's ${ProjectLayout.ASSETS_DIR} folder, as Assets/Prefabs/${file.name}",
+                )
+            }
+            val reference = file.relativeTo(projectDir).invariantSeparatorsPath
+            if (file.exists() && !args.overwrite) throw OpFailure("$reference exists; pass overwrite to replace it")
+            val id = args.id ?: file.nameWithoutExtension
+            val serializer = session.engine.serializer
+            val owner = PrefabLibrary(serializer).fileOf(projectDir, id)?.absoluteFile?.normalize()
+            if (owner != null && owner != file) {
+                val used = owner.relativeTo(projectDir).invariantSeparatorsPath
+                throw OpFailure("Prefab id '$id' is already used by $used")
+            }
+            PrefabStore(serializer).saveChanged(PrefabService(serializer).createAsset(id, source), file)
+            return OpResult.Ok(buildJsonObject { put("path", reference); put("id", id) })
+        }
+    }
+
+    val all: List<Operation<*>> = listOf(create, spawn, applyOverrides, revertOverrides)
 }

@@ -17,6 +17,7 @@ import com.pafoid.skate.editor.events.ViewportAction.DropSound
 import com.pafoid.skate.editor.events.ViewportAction.DropTexture
 import com.pafoid.skate.editor.events.ViewportAction.Duplicate
 import com.pafoid.skate.editor.events.ViewportAction.FocusSelected
+import com.pafoid.skate.editor.events.ViewportAction.FrameAll
 import com.pafoid.skate.editor.events.ViewportAction.GameObjectSelected
 import com.pafoid.skate.editor.events.ViewportAction.PasteClipboard
 import com.pafoid.skate.editor.events.ViewportAction.RemoveComponent
@@ -45,6 +46,7 @@ import com.pafoid.skate.editor.operations.Operation
 import com.pafoid.skate.editor.operations.PrefabOps
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.systems.ClipboardService
+import com.pafoid.skate.editor.systems.DuplicateRepeat
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -92,6 +94,7 @@ class ViewportActionHandler(
     private val sceneManager = engine.sceneManager
     private val gameObjectManager = engine.gameObjectManager
     private val assetsManager = engine.assetsManager
+    private val duplicateRepeat = DuplicateRepeat()
 
     fun init() {
         eventSystem.subscribe<GameObjectSelected> { event ->
@@ -215,6 +218,10 @@ class ViewportActionHandler(
         eventSystem.subscribe<FocusSelected> {
             handleFocusSelected()
         }
+        eventSystem.subscribe<FrameAll> {
+            val scene = sceneManager.currentScene
+            if (scene != null && !editorCamera.frameAll(scene)) logger.logEditor("Frame All: nothing visible to frame")
+        }
         eventSystem.subscribe<ResetCamera> {
             handleResetCamera()
         }
@@ -277,7 +284,13 @@ class ViewportActionHandler(
     private fun handleDuplicate(gameObject: GameObject) {
         val scene = sceneManager.currentScene ?: return
         val targets = SelectionLogic.targets(scene, gameObject)
-        EntityOps.duplicate.runInEditor(session, EntityOps.Targets.of(scene, targets))
+        // A moved copy duplicated again: the next copy goes the same step further.
+        val steps = duplicateRepeat.stepsFor(targets)
+            ?.let { found -> targets.zip(found) { go, s -> go to EntityOps.Step(s.offset, s.rotation) }.toMap() }
+            .orEmpty()
+        val args = EntityOps.Duplicate(EntityOps.Targets.of(scene, targets), stepOf = steps)
+        EntityOps.duplicate.runInEditor(session, args)
+        duplicateRepeat.record(targets, scene.selectedGameObjects)
         logger.logEditor("Duplicated ${targets.joinToString { it.name }}")
     }
 

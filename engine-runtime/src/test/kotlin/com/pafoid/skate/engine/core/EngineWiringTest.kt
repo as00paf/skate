@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.systems.HealthSystem
 import com.pafoid.skate.engine.ecs.systems.InteractionSystem
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
+import com.pafoid.skate.engine.ecs.systems.StatsSystem
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemStack
@@ -47,7 +48,6 @@ class EngineWiringTest {
         val row = options.all.single()
         assertEquals(FrameRateOption.OPTION_ID, row.id)
         assertEquals(FrameRateOption.VALUES, row.values)
-        // The editor's limiter is never paced; choosing any value must be harmless.
         FrameRateOption.VALUES.forEach(row.apply)
     }
 
@@ -87,7 +87,14 @@ class EngineWiringTest {
         val systems = itemSystems(items)
 
         assertEquals(
-            listOf(InventorySystem::class, AppearanceSystem::class, BoneAttachmentSystem::class, HealthSystem::class, InteractionSystem::class),
+            listOf(
+                InventorySystem::class,
+                AppearanceSystem::class,
+                BoneAttachmentSystem::class,
+                HealthSystem::class,
+                StatsSystem::class,
+                InteractionSystem::class,
+            ),
             systems.map { it::class },
         )
         assertSame(items, (systems[0] as InventorySystem).items, "one database for every item system")

@@ -114,7 +114,6 @@ internal class VkResourceFactory(val core: VkCore, framesInFlight: Int = 1) : Au
         val n = bytes.remaining()
         val b = allocator.buffer(n.toLong(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryKind.HOST)
         MemoryUtil.memCopy(MemoryUtil.memAddress(bytes), b.address, n.toLong())
-        // The copy reads through the address only: keep the caller's buffer alive until it is done
         Reference.reachabilityFence(bytes)
         return b
     }
@@ -228,7 +227,6 @@ internal class VkRhiBuffer(
 
     override fun update(offset: Long, data: FloatBuffer) {
         val n = data.remaining() * 4
-        // The memByteBuffer view does not keep [data] alive: fence it until the copy is done
         if (data.isDirect) write(offset, MemoryUtil.memByteBuffer(MemoryUtil.memAddress(data), n))
         else writeVia(offset, n) { it.asFloatBuffer().put(data.duplicate()); it.position(n) }
         Reference.reachabilityFence(data)
@@ -366,8 +364,6 @@ internal class VkRhiTexture(
     init {
         allocation = stackPush().use { s ->
             var usage = VK_IMAGE_USAGE_SAMPLED_BIT or VK_IMAGE_USAGE_TRANSFER_DST_BIT or VK_IMAGE_USAGE_TRANSFER_SRC_BIT
-            // A depth image rests in DEPTH_STENCIL_READ_ONLY_OPTIMAL, which needs the depth attachment usage even when
-            // it is only uploaded and sampled (VUID-VkImageMemoryBarrier-oldLayout-01210)
             if (attachment || isDepth) usage = usage or if (isDepth) VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT else VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
             val info = VkImageCreateInfo.calloc(s).`sType$Default`()
                 .imageType(VK_IMAGE_TYPE_2D).format(format)
@@ -380,7 +376,6 @@ internal class VkRhiTexture(
         }
         image = allocation.image
         view = createView(imageViewType(desc.type), 0, desc.layers, desc.mipLevels)
-        // Start in the sampled layout so a texture never uploaded still reads (as zeros) without a validation error
         core.oneShot { cmd -> transition(cmd, VK_IMAGE_LAYOUT_UNDEFINED, sampledLayout) }
         core.track(this)
     }
@@ -431,7 +426,6 @@ internal class VkRhiTexture(
         val expected = if (isBlockCompressed) BlockCompression.size(w, h) else w * h * VkTranslate.imageTexelSize(desc.format)
         require(bytes.remaining() >= expected) { "Upload of level $level needs $expected bytes, got ${bytes.remaining()}" }
         copyToImage(level, layer, w, h, bytes)
-        // [bytes] may be [data] itself: both stay alive until the staging copy is done
         Reference.reachabilityFence(bytes)
         Reference.reachabilityFence(data)
     }
@@ -489,7 +483,6 @@ internal class VkRhiTexture(
                     blit[0].dstOffsets(1).set(maxOf(1, desc.width shr level), maxOf(1, desc.height shr level), 1)
                     vkCmdBlitImage(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, blit, filter)
                 }
-                // Every level but the last is TRANSFER_SRC now
                 transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, sampledLayout, 0, desc.mipLevels - 1)
                 transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, sampledLayout, desc.mipLevels - 1, 1)
             }

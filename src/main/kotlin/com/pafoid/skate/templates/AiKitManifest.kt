@@ -81,7 +81,7 @@ object AiKitManifest {
     val skills: List<AiSkill> = listOf(
         AiSkill(
             "skate-project",
-            areas = listOf("project", "asset", "file", "input"),
+            areas = listOf("project", "asset", "file", "input", "achievements"),
             components = listOf(ComponentCategory.INPUT),
             extraReferences = listOf(AiReference("templates.md", "Project templates", "{{templates}}")),
         ),
@@ -89,7 +89,7 @@ object AiKitManifest {
             "skate-scenes",
             areas = listOf(
                 "scene", "entity", "component", "prefab", "environment", "terrain", "water", "material", "postprocess",
-                "render", "navigation",
+                "render", "navigation", "editor", "stats", "quests", "currency", "shop", "weapon",
             ),
             components = listOf(
                 ComponentCategory.GENERAL, ComponentCategory.RENDERING, ComponentCategory.LIGHTING, ComponentCategory.CAMERA,
@@ -108,20 +108,32 @@ object AiKitManifest {
             extraReferences = listOf(AiReference("operation-index.md", "Operation index", "{{opIndex}}")),
         ),
         AiSkill("skate-physics", areas = listOf("physics", "fracture"), components = listOf(ComponentCategory.PHYSICS)),
-        AiSkill("skate-game-ui", ops = listOf("entity.createUi", "entity.setUiRect"), components = listOf(ComponentCategory.UI)),
+        AiSkill(
+            "skate-game-ui",
+            ops = listOf(
+                "entity.createUi", "entity.setUiRect",
+                "project.setPauseMenuEntryShown", "project.setPauseMenuOptionShown",
+            ),
+            components = listOf(ComponentCategory.UI),
+        ),
         AiSkill("skate-animation", areas = listOf("animation"), components = listOf(ComponentCategory.ANIMATION)),
         AiSkill("skate-audio", areas = listOf("audio"), ops = listOf("asset.setSoundImport"), components = listOf(ComponentCategory.AUDIO)),
         AiSkill(
             "skate-ship",
             ops = listOf(
                 "project.export", "project.pack", "project.installAndroid", "project.setAndroidSettings", "project.setIcon",
-                "project.setSplash", "project.setSteamSettings", "project.setNetConfig",
+                "project.setSplash", "project.setSteamSettings",
             ),
+        ),
+        AiSkill(
+            "skate-online",
+            areas = listOf("online"),
+            ops = listOf("project.setNetConfig", "project.setOnlineSettings", "scene.run"),
             components = listOf(ComponentCategory.NETWORK),
         ),
         AiSkill(
             "skate-testing",
-            areas = listOf("logs", "scenario"),
+            areas = listOf("logs", "scenario", "viewport"),
             ops = listOf("project.validate", "scene.run", "scene.capture", "scene.record", "project.play"),
         ),
     )
@@ -132,7 +144,9 @@ object AiKitManifest {
         AiAgent(
             "skate-gameplay-programmer",
             "Game rules and behaviour in scripts: player and vehicle control, game modes, scoring, timers, AI opponents, saves, input actions. Delegate gameplay code to it.",
-            listOf("skate-scripting", "skate-scenes", "skate-physics", "skate-project", "skate-testing"),
+            listOf(
+                "skate-scripting", "skate-scenes", "skate-physics", "skate-project", "skate-online", "skate-testing",
+            ),
             all,
         ),
         AiAgent(
@@ -162,7 +176,7 @@ object AiKitManifest {
         AiAgent(
             "skate-release-engineer",
             "Ships the game: exports for each target, Android APK and App Bundle, Steam settings, multiplayer server build, icons and splash. Delegate builds and releases to it.",
-            listOf("skate-ship", "skate-project", "skate-testing"),
+            listOf("skate-ship", "skate-online", "skate-project", "skate-testing"),
             listOf(AiCapability.READ, AiCapability.SHELL, AiCapability.MCP),
         ),
     )

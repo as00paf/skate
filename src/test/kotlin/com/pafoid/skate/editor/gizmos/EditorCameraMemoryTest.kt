@@ -124,4 +124,56 @@ class EditorCameraMemoryTest {
         assertTrue(packed.any { it.name == "Level1.scene" }, "the scene itself is packed: $packed")
         assertFalse(packed.any { it.canonicalFile == saved.canonicalFile }, "editor cameras must not ship: $packed")
     }
+
+    @Test
+    fun Restore_FramesOnlyASceneWithoutASavedCamera() {
+        dir = projectDir
+        val memory = memory()
+        memory.switchTo("Level1")
+        moveCamera(10f, 45f, ortho = false)
+        memory.switchTo("Level2")
+        var framed = 0
+
+        memory.restore("Level1") { framed++ }
+        assertEquals(0, framed)
+        assertEquals(10f, transform.translation.x)
+
+        memory.restore("Unseen") { framed++ }
+        assertEquals(1, framed)
+    }
+
+    @Test
+    fun FarPlane_IsRemembered_AndOldFilesKeepTheSceneCameras() {
+        dir = projectDir
+        val memory = memory()
+        memory.switchTo("Big")
+        camera.farPlane = 1500f
+        memory.flush()
+        camera.farPlane = 1000f
+
+        EditorCameraMemory({ camera }, { transform }, { dir }).restore("Big")
+        assertEquals(1500f, camera.farPlane)
+
+        File(File(projectDir, EditorCameraMemory.DIR), EditorCameraMemory.FILE_NAME).writeText(
+            """{"scenes":{"Old":{"position":[1,2,3],"rotation":[0,0,0],"orthographic":false,"zoom":1,"fov":45}}}""",
+        )
+        EditorCameraMemory({ camera }, { transform }, { dir }).restore("Old")
+        assertEquals(Vector3f(1f, 2f, 3f), transform.translation)
+        assertEquals(1500f, camera.farPlane)
+    }
+
+    @Test
+    fun SwitchTo_FramesASceneSeenForTheFirstTime_ButNotOnReturn() {
+        dir = projectDir
+        val memory = memory()
+        val framed = ArrayList<String>()
+        memory.switchTo("Level1") { framed += "Level1" }
+        moveCamera(10f, 45f, ortho = false)
+        memory.switchTo("Level2") { framed += "Level2" }
+        memory.switchTo("Level1") { framed += "Level1 again" }
+        memory.switchTo("Level1") { framed += "same scene" }
+
+        assertEquals(listOf("Level1", "Level2"), framed)
+        assertEquals(10f, transform.translation.x)
+    }
 }

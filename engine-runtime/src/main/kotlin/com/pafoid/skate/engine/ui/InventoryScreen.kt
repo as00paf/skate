@@ -69,7 +69,6 @@ class InventoryScreenModel {
             }
             is InventoryTarget.Equip -> when (target) {
                 is InventoryTarget.Slot -> InventoryClick.Unequip(from.slotId, target.index.takeUnless { hasItem(target) })
-                // Another equipment slot: hold that one instead (or let go when it is empty).
                 is InventoryTarget.Equip -> {
                     held = null
                     return click(target, hasItem, equipSlotOf)
@@ -210,9 +209,11 @@ object InventoryScreen {
 }
 
 /**
- * Runs the [InventoryScreen] for the controlled character; with several characters, never one waiting for Take
- * Control. The screen never changes an inventory itself: every move goes out as an [InventoryRequest] and refusals
- * come back as [InventoryRefused] / [InventoryFull] on the status line.
+ * Runs the scene's [InventoryScreen] (the object with an [InventoryScreenComponent]) for the controlled character;
+ * with several characters, never one waiting for Take Control. A scene without one has no inventory screen, and
+ * [defineAction] (the open action's default bindings) runs only once a scene has one. The screen never changes an
+ * inventory itself: every move goes out as an [InventoryRequest] and refusals come back as [InventoryRefused] /
+ * [InventoryFull] on the status line.
  *
  * @param slotsOf the equip slots the owner offers (its skeleton config); null: the slots of what it wears and carries
  * @param nameOf resolves an item's name key for the details line (text args are inserted as they are)
@@ -227,12 +228,17 @@ class InventoryScreenSystem(
     private val nameOf: (String) -> String = { it },
 ) : System(priority = ExecutionPriority.LATE) {
 
+    /** Defines the open action's default bindings; called each time a scene's screen is bound. */
+    var defineAction: () -> Unit = {}
+
     override val phase = SystemPhase.LATE_UPDATE
     override val runsBefore get() = listOf(UiLayoutSystem::class)
     override val runsWhilePaused get() = true
 
-    val screen: GameObject = InventoryScreen.create()
-    private val canvas = screen.getComponent<UICanvasComponent>()!!
+    private val binding = UiScreenBinding(query(InventoryScreenComponent::class), InventoryScreen::create)
+
+    /** The scene's screen while bound; null when the scene has none. */
+    val screen: GameObject? get() = binding.root
     private val model = InventoryScreenModel()
     private val players = query(PlayerController::class, InventoryComponent::class)
     private var modalInput: ContextHandle? = null
@@ -240,26 +246,39 @@ class InventoryScreenSystem(
     var owner: GameObject? = null
         private set
 
-    val isOpen: Boolean get() = canvas.visible
+    val isOpen: Boolean get() = binding.canvas?.visible == true
 
     val held: InventoryTarget? get() = model.held
 
     init {
-        canvas.onCancel = { if (!model.cancel()) close() }
-        button(InventoryScreen.CLOSE).onClick = { close() }
         events.subscribe<InventoryRefused> { if (isOpen && it.request.owner === owner) status("inventory.refused.${it.reason}") }
         events.subscribe<InventoryFull> { if (isOpen && it.owner === owner) status("inventory.refused.inventory_full") }
     }
 
-    private fun button(name: String) = InventoryScreen.find(screen, name)!!.getComponent<UIButtonComponent>()!!
+    private fun find(name: String) = screen?.let { InventoryScreen.find(it, name) }
+
+    private fun follow() {
+        val next = binding.next(scene.isRunning)
+        if (next === binding.root) return
+        close()
+        binding.bind(next)
+        if (next == null) return
+        defineAction()
+        next.getComponent<UICanvasComponent>()?.apply {
+            visible = false
+            onCancel = { if (!model.cancel()) close() }
+        }
+        find(InventoryScreen.CLOSE)?.getComponent<UIButtonComponent>()?.onClick = { close() }
+    }
 
     /** Ignored when not playing or [who] has no inventory. */
     fun open(who: GameObject? = players.entities.firstOrNull(::isControlledCharacter)) {
         if (isOpen || !scene.isRunning || who?.getComponent<InventoryComponent>() == null) return
+        follow()
+        val canvas = binding.canvas ?: return
         owner = who
         model.cancel()
         status("")
-        attach()
         sync()
         canvas.visible = true
         setFrozen(true)
@@ -274,7 +293,7 @@ class InventoryScreenSystem(
         model.cancel()
         owner = null
         if (!isOpen) return
-        canvas.visible = false
+        binding.canvas?.visible = false
         setFrozen(false)
     }
 
@@ -297,7 +316,6 @@ class InventoryScreenSystem(
             is InventoryClick.Unequip -> {
                 val worn = equipment?.equipped?.get(c.slotId)
                 request(InventoryRequest.Unequip(who, c.slotId))
-                // InventorySystem puts it in the first free slot; then it goes where it was dropped.
                 val at = inventory.slots.indexOfFirst { it === worn }
                 if (worn != null && c.to != null && at >= 0 && at != c.to) events.publish(InventoryRequest.Move(who, at, c.to))
             }
@@ -312,7 +330,7 @@ class InventoryScreenSystem(
     }
 
     private fun status(key: String) {
-        InventoryScreen.find(screen, InventoryScreen.STATUS)?.getComponent<UITextComponent>()?.key = key
+        find(InventoryScreen.STATUS)?.getComponent<UITextComponent>()?.key = key
     }
 
     /** The equipment slots shown for [who]: its skeleton config's, else those it wears or could wear. */
@@ -325,22 +343,24 @@ class InventoryScreenSystem(
 
     private fun sync() {
         val who = owner ?: return
-        val inventory = who.getComponent<InventoryComponent>()?.inventory ?: return
+        val inventory = who.getComponent<InventoryComponent>()?.inventory
+        val equipRow = find(InventoryScreen.EQUIPMENT)
+        val grid = find(InventoryScreen.GRID)
+        if (inventory == null || equipRow == null || grid == null) return
         val equipment = who.getComponent<EquipmentComponent>()
         val slots = equipSlots(who)
-        val equipRow = InventoryScreen.find(screen, InventoryScreen.EQUIPMENT)!!
         rebuild(equipRow, slots.map { InventoryScreen.EQUIP_PREFIX + it }) { name ->
             InventoryTarget.Equip(name.removePrefix(InventoryScreen.EQUIP_PREFIX))
         }
-        equipRow.getComponent<UIElementComponent>()!!.visible = slots.isNotEmpty()
-        val grid = InventoryScreen.find(screen, InventoryScreen.GRID)!!
+        equipRow.getComponent<UIElementComponent>()?.visible = slots.isNotEmpty()
         rebuild(grid, inventory.slots.indices.map { InventoryScreen.SLOT_PREFIX + it }) { name ->
             InventoryTarget.Slot(name.removePrefix(InventoryScreen.SLOT_PREFIX).toInt())
         }
         val rows = (inventory.capacity + InventoryScreen.COLUMNS - 1) / InventoryScreen.COLUMNS
         val gridHeight = (rows * (InventoryScreen.CELL_HEIGHT + InventoryScreen.SPACING) - InventoryScreen.SPACING).coerceAtLeast(0f)
-        grid.getComponent<UIElementComponent>()!!.height = gridHeight
-        InventoryScreen.find(screen, InventoryScreen.PANEL)!!.getComponent<UIElementComponent>()!!.height = InventoryScreen.PANEL_BASE_HEIGHT + gridHeight
+        grid.getComponent<UIElementComponent>()?.height = gridHeight
+        find(InventoryScreen.PANEL)?.getComponent<UIElementComponent>()?.height =
+            InventoryScreen.PANEL_BASE_HEIGHT + gridHeight
 
         val held = model.held
         slots.forEach { id ->
@@ -369,7 +389,7 @@ class InventoryScreenSystem(
 
     /** Name, count and durability of the hovered or focused slot's item; the held item's when none is. */
     private fun showDetails(slots: List<ItemStack?>, equipment: EquipmentComponent?) {
-        val pointed = (InventoryScreen.find(screen, InventoryScreen.GRID)!!.children + InventoryScreen.find(screen, InventoryScreen.EQUIPMENT)!!.children)
+        val pointed = (find(InventoryScreen.GRID)?.children.orEmpty() + find(InventoryScreen.EQUIPMENT)?.children.orEmpty())
             .firstOrNull { it.getComponent<UIButtonComponent>()?.hovered == true || it.getComponent<UIElementComponent>()?.focused == true }
         val target = pointed?.name?.let(::targetOf) ?: model.held
         val stack = when (target) {
@@ -378,7 +398,7 @@ class InventoryScreenSystem(
             null -> null
         }
         val def = stack?.let { items[it.itemId] }
-        InventoryScreen.find(screen, InventoryScreen.DETAILS)?.getComponent<UITextComponent>()?.apply {
+        find(InventoryScreen.DETAILS)?.getComponent<UITextComponent>()?.apply {
             key = when {
                 stack == null -> ""
                 stack.count > 1 -> "inventory.details.stack"
@@ -386,7 +406,7 @@ class InventoryScreenSystem(
             }
             args = listOf(def?.nameKey?.takeIf { it.isNotEmpty() }?.let { nameOf(it) } ?: stack?.itemId.orEmpty(), (stack?.count ?: 0).toString())
         }
-        InventoryScreen.find(screen, InventoryScreen.DURABILITY)?.getComponent<UITextComponent>()?.apply {
+        find(InventoryScreen.DURABILITY)?.getComponent<UITextComponent>()?.apply {
             val max = def?.maxDurability
             val left = stack?.durability
             key = if (max != null && left != null) "inventory.durability" else ""
@@ -401,37 +421,33 @@ class InventoryScreenSystem(
     }
 
     override fun init(scene: Scene) {
-        super.init(scene)
         close()
-        if (screen.parent != null && screen.parent !== scene) screen.parent?.removeChild(screen)
+        binding.bind(null)
+        super.init(scene)
+        follow()
     }
 
     override fun update(dt: Float) {
         if (!scene.isRunning) {
             openNextFrame = false
             close()
-            if (screen.parent === scene) scene.removeChild(screen)
+            follow()
             return
         }
-        attach()
+        follow()
         if (isOpen) {
             if (owner?.isDead == true) close() else sync()
         } else if (openNextFrame) {
             open()
         }
-        // The press opens on the next frame: d-pad down is also UI "down", and would move the new focus at once.
-        openNextFrame = !isOpen && openPressed()
+        openNextFrame = !isOpen && screen != null && openPressed()
     }
 
     private var openNextFrame = false
 
-    private fun attach() {
-        if (screen.parent !== scene) scene.addChild(screen)
-    }
-
     override fun destroy() {
         close()
-        screen.parent?.removeChild(screen)
+        binding.bind(null)
         super.destroy()
     }
 

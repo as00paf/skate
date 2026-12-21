@@ -42,7 +42,7 @@ class FeatureShowcaseDestructionTest {
     private val scene by lazy { FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine)) }
     private val area = FeatureShowcase.AREAS.single { it.key == "destruction" }
 
-    private fun obj(name: String): GameObject = scene.children.singleOrNull { it.name == name } ?: error("'$name' missing")
+    private fun obj(name: String): GameObject = scene.demoObjects().singleOrNull { it.name == name } ?: error("'$name' missing")
     private fun GameObject.destructible() = getComponent<DestructibleComponent>() ?: error("$name is not destructible")
 
     private val props get() = FeatureShowcase.DESTRUCTION_CRATE_STRENGTHS.map { it.first } +
@@ -75,6 +75,18 @@ class FeatureShowcaseDestructionTest {
         listOf(FeatureShowcase.DESTRUCTION_GLASS, FeatureShowcase.DESTRUCTION_STATUE, "${FeatureShowcase.DESTRUCTION_FENCE_PREFIX}1").forEach {
             assertEquals(BodyType.Static, obj(it).getComponent<RigidBody3D>()!!.bodyType, "$it stands still and leaves a base")
         }
+    }
+
+    @Test
+    fun Props_HaveTheSameGuidsInEveryProject_SoTheirRuntimeCutsAreTheSame() {
+        val again = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine))
+        val guids = { s: Scene ->
+            s.demoObjects()
+                .filter { it.name.startsWith("[Destruction]") && it.getComponent<DestructibleComponent>() != null }
+                .associate { it.name to it.guid }
+        }
+        assertEquals(guids(scene), guids(again))
+        assertTrue(guids(scene).isNotEmpty() && guids(scene).values.toSet().size == guids(scene).size)
     }
 
     @Test

@@ -1,0 +1,19 @@
+// EDT-216 acceptance: select the showcase car, see its front arrow, apply the Kart preset, fit the wheels, undo.
+{"op":"wait","seconds":3}
+{"op":"type","path":"window.hierarchy/lbl.hierarchy.search","text":"Vehicle"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.hierarchy/[Vehicle] Car"}
+{"op":"expect","path":"window.hierarchy/[Vehicle] Car","text":"selected"}
+{"op":"click","path":"window.properties/VehicleComponent"}
+{"op":"expect","path":"window.properties/VehicleComponent","text":"open"}
+{"op":"click","path":"window.hierarchy/[Vehicle] Car","button":"right"}
+{"op":"click","path":"window.hierarchy/context.hierarchy.focus_in_viewport"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.properties/VehicleComponent/vehicle.setup.preset.kart"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.properties/VehicleComponent/vehicle.setup.fit"}
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","seconds":3}

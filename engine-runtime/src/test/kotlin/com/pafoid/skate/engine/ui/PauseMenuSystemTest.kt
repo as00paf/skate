@@ -44,7 +44,7 @@ class PauseMenuSystemTest {
         inputContexts = { contexts },
     )
     private val input = UiInputSystem { frame }.also { it.onPause = pause::open }
-    private val scene = Scene("Level")
+    private val scene = playingLevel().also { it.isRunning = false }
 
     init {
         listOf(sim, pause, UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }), input).forEach { manager.addSystem(it) }
@@ -62,9 +62,9 @@ class PauseMenuSystemTest {
     private fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
     private fun click(name: String) {
-        val go = PauseMenu.find(pause.menu, name)!!
+        val go = PauseMenu.find(pause.menu!!, name)!!
         val r = go.getComponent<UIElementComponent>()!!.rect
-        val s = pause.menu.getComponent<UICanvasComponent>()!!.scale
+        val s = pause.menu!!.getComponent<UICanvasComponent>()!!.scale
         val x = (r.x + r.w / 2f) * s
         val y = (r.y + r.h / 2f) * s
         step(UiInputFrame(x, y))
@@ -80,7 +80,7 @@ class PauseMenuSystemTest {
     @Test
     fun Esc_TogglesThePauseMenu_AndFreezesTheSimulation() {
         play()
-        assertSame(scene, pause.menu.parent, "menu joins the playing scene")
+        assertSame(scene, pause.menu!!.parent, "the scene's own menu runs")
         esc()
         assertTrue(pause.isOpen)
         assertTrue(manager.paused)
@@ -101,7 +101,7 @@ class PauseMenuSystemTest {
         esc()
         assertFalse(pause.isOpen)
         assertFalse(manager.paused)
-        assertNull(pause.menu.parent, "the menu is never part of the edited scene (or its pre-play snapshot)")
+        assertNull(pause.menu, "nothing is bound while editing")
     }
 
     @Test
@@ -120,7 +120,7 @@ class PauseMenuSystemTest {
     fun Resume_Restart_Quit_Language_Volume() {
         play()
         esc()
-        assertEquals(0.4f, PauseMenu.find(pause.menu, PauseMenu.VOLUME)!!.getComponent<UISliderComponent>()!!.value)
+        assertEquals(0.4f, PauseMenu.find(pause.menu!!, PauseMenu.VOLUME)!!.getComponent<UISliderComponent>()!!.value)
 
         click(PauseMenu.LANGUAGE)
         assertEquals("fr", language)
@@ -142,14 +142,14 @@ class PauseMenuSystemTest {
     }
 
     @Test
-    fun StopWhilePaused_ClosesAndRemovesTheMenu() {
+    fun StopWhilePaused_ClosesTheMenu_AndTheSceneKeepsIt() {
         play()
         esc()
         scene.isRunning = false
         step()
         assertFalse(pause.isOpen)
         assertFalse(manager.paused)
-        assertNull(pause.menu.parent)
+        assertSame(scene, pause.menu!!.parent)
     }
 
     @Test
@@ -157,7 +157,7 @@ class PauseMenuSystemTest {
         play()
         esc()
         assertTrue(pause.isOpen && manager.paused)
-        val next = Scene("Next").also { it.isRunning = true }
+        val next = playingLevel()
         manager.loadScene(next)
         assertFalse(pause.isOpen, "menu still visible over the new scene")
         assertFalse(manager.paused)
@@ -165,19 +165,31 @@ class PauseMenuSystemTest {
         step()
         assertTrue(sim.time > before, "the new scene does not run")
         assertFalse(pause.isOpen)
-        // Esc works as usual in the new scene.
         esc()
         assertTrue(pause.isOpen && manager.paused)
     }
 
     @Test
-    fun SceneReload_MovesTheMenuToTheNewScene() {
+    fun SceneReload_BindsTheNewScenesMenu() {
         play()
-        val reloaded = Scene("Level").also { it.isRunning = true }
+        val old = pause.menu
+        val reloaded = playingLevel()
         manager.loadScene(reloaded)
         step()
-        assertSame(reloaded, pause.menu.parent)
-        assertFalse(scene.children.contains(pause.menu))
+        assertSame(reloaded, pause.menu!!.parent)
+        assertTrue(old !== pause.menu)
+    }
+
+    @Test
+    fun ASceneWithoutAPauseMenu_GetsNone_AndEscDoesNothing() {
+        val plain = Scene("Racing").also { it.isRunning = true }
+        manager.loadScene(plain)
+        step()
+        esc()
+        assertTrue(plain.children.isEmpty(), "no entity was added")
+        assertNull(pause.menu)
+        assertFalse(pause.isOpen)
+        assertFalse(manager.paused)
     }
 
     /** While open the menu holds `ui` above everything, so gameplay (and scripts, characters) read nothing. */

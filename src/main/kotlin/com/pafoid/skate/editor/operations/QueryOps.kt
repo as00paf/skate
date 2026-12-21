@@ -133,7 +133,14 @@ object QueryOps {
         }
     }
 
-    data class Run(val scene: String?, val frames: Int, val dt: Float, val input: String? = null, val track: List<String> = emptyList())
+    data class Run(
+        val scene: String?,
+        val frames: Int,
+        val dt: Float,
+        val input: String? = null,
+        val track: List<String> = emptyList(),
+        val net: NetRunOptions? = null,
+    )
 
     /**
      * Plays a copy of a scene on the session's [HeadlessPlayEngine] as Play in the editor does on its snapshot: every
@@ -145,26 +152,34 @@ object QueryOps {
         "Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) " +
             "and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) " +
             "or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the " +
-            "current scene as the game does; saves go to a temporary folder, never the player's",
+            "current scene as the game does; saves go to a temporary folder, never the player's. ctx.leaderboards " +
+            "answer from a local board in that folder, or from the test service SKATE_ONLINE_URL names; never the " +
+            "project's own service. " + NetSceneRun.DOC,
         OpKind.QUERY,
         listOf(
             OpParam("scene", OpParamType.STRING, required = false, doc = "Scene name (default: the project's default scene)"),
             OpParam("frames", OpParamType.INT, required = false, doc = "Frames to run (default $DEFAULT_FRAMES)"),
             OpParam("dt", OpParamType.FLOAT, required = false, doc = "Seconds per frame (default 1/60)"),
             OpParam("input", OpParamType.STRING, required = false, doc = InputTimelines.DOC),
-            OpParam("track", OpParamType.STRING, required = false, doc = "Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed)"),
-        ),
+            OpParam(
+                "track", OpParamType.STRING, required = false,
+                doc = "Comma-separated entity paths (Parent/Child) whose world position after the last frame the " +
+                    "result reports under 'tracked' (null when the entity was removed); a path may name an entity " +
+                    "of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only " +
+                    "when no scene current during the run held it",
+            ),
+        ) + NetSceneRun.params,
     ) {
         override fun parse(args: OpArgs): Run {
             val frames = args.int("frames", DEFAULT_FRAMES).also { if (it <= 0) throw OpFailure("'frames' must be a positive integer") }
             val dt = args.float("dt", DEFAULT_DT).also { if (it <= 0f) throw OpFailure("'dt' must be a positive number") }
             val track = args.optString("track")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
-            return Run(args.optString("scene"), frames, dt, args.optString("input"), track)
+            return Run(args.optString("scene"), frames, dt, args.optString("input"), track, NetRunOptions.parse(args))
         }
 
         override fun run(session: EditorSession, args: Run): OpResult {
             val source = args.scene?.let(session::scene) ?: defaultScene(session)
-            args.track.forEach { session.entity(source, it) }
+            val tracks = TrackedPaths(args.track).also { it.observe(source) }
             val paths = session.engine.serializer.assetPaths
             val timeline = args.input?.let { InputTimelines.load(it, session.projectFile.parentFile) }
             // Code/ must load (the module and the project scripts): the scene's components and systems depend on it.
@@ -173,8 +188,20 @@ object QueryOps {
                 throw OpFailure("Code errors (fix Code/: project scripts load again at the next run, the module at code.build):\n" + errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
             }
             val snapshot = ScenePlaySnapshot.capture(source, session.engine.serializer)
+            val player = ScenePlayer(args.dt, timeline)
+            // The host plays on the session's play engine in both cases; a script's scene load changes its current
+            // scene.
+            val host = session.playEngine().engine
+            val observe: (Int) -> Unit = { tracks.observe(host.sceneManager.currentScene) }
+            var net: NetSceneRun.Played? = null
             val (played, moduleErrors) = session.collectModuleErrors {
-                session.playEngine().play(source.name, snapshot, ScenePlayer(args.dt, timeline), args.frames, module)
+                when (val options = args.net) {
+                    null -> session.playEngine().play(source.name, snapshot, module) {
+                        player.play(it, args.frames, observe)
+                    }
+                    else -> NetSceneRun.play(session, source, module, options) { player.play(it, args.frames, observe) }
+                        .also { net = it }.played
+                }
             }
             // A game's smoke test: a script or module system that does not compile or throws fails the run (non-zero
             // exit in the CLI).
@@ -182,19 +209,49 @@ object QueryOps {
             if (errors.isNotEmpty()) {
                 throw OpFailure("Script errors in scene '${source.name}':\n" + errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
             }
+            net?.failIfAnyFailed(source.name, args.frames)
+            tracks.unresolved.takeIf { it.isNotEmpty() }?.let { missing ->
+                throw OpFailure(
+                    "Tracked entities not found in scene '${source.name}' nor in any scene current during the run: " +
+                        missing.joinToString(),
+                )
+            }
             return OpResult.Ok(buildJsonObject {
                 runStats(source, played.run, args.dt)
                 if (timeline != null) putStrings("unknownActions", played.run.unknownActions)
                 if (args.track.isNotEmpty()) putJsonObject("tracked") {
                     args.track.forEach { path -> put(path, endPosition(played.copy, path)) }
                 }
+                net?.let { with(NetSceneRun) { putNet(it) } }
             })
         }
     }
 
+    /**
+     * The `track` paths of a run: each resolves in the start scene or, later, in a scene current during the run (one a
+     * script loaded, an entity spawned since). [observe] runs before frame 1 and after each frame; a path no scene
+     * held is [unresolved].
+     */
+    internal class TrackedPaths(paths: List<String>) {
+        private val pending = LinkedHashSet(paths)
+
+        val unresolved: List<String> get() = pending.toList()
+
+        fun observe(scene: Scene?) {
+            if (scene == null || pending.isEmpty()) return
+            pending.removeAll { find(scene, it) != null }
+        }
+    }
+
+    /** [path]'s live entity in [scene]; null when there is none. */
+    private fun find(scene: Scene, path: String): GameObject? =
+        path.split('/').fold<String, GameObject?>(scene) { node, name ->
+            node?.children?.firstOrNull { it.name == name && !it.isDead }
+        }
+
     /** `[x, y, z]` of [path]'s world position in [scene], or null when it is gone (destroyed, broken). */
     private fun endPosition(scene: Scene, path: String): JsonElement {
-        val node = path.split('/').fold<String, GameObject?>(scene) { node, name -> node?.children?.firstOrNull { it.name == name && !it.isDead } }
+        val node = find(scene, path)
         val position = node?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: return JsonNull
         return buildJsonArray { add(JsonPrimitive(position.x)); add(JsonPrimitive(position.y)); add(JsonPrimitive(position.z)) }
     }

@@ -52,8 +52,18 @@ object PauseMenu {
     const val VOLUME = "Volume"
     const val VOLUME_LABEL = "VolumeLabel"
 
+    /** The Fullscreen/Windowed row ([FullscreenOption]); present only where the host registers the option. */
+    const val DISPLAY = "Display"
+
     /** The built-in rows a project may hide ([GameSettings.hiddenEntries]); Resume and Quit always show. */
-    val HIDEABLE_ENTRIES = listOf(RESTART, SAVE_ROW, LANGUAGE, VOLUME)
+    val HIDEABLE_ENTRIES = listOf(RESTART, SAVE_ROW, LANGUAGE, DISPLAY, VOLUME)
+
+    /** Built-in entries that are engine [GameOption]s rather than authored rows: hiding the entry hides the option. */
+    val ENTRY_OPTIONS: Map<String, String> = mapOf(DISPLAY to FullscreenOption.OPTION_ID)
+
+    /** Option ids left out of the menu: [hiddenOptions] plus the options of [hiddenEntries] ([ENTRY_OPTIONS]). */
+    fun hiddenOptionIds(hiddenOptions: Set<String>, hiddenEntries: Set<String>): Set<String> =
+        hiddenOptions + hiddenEntries.mapNotNull(ENTRY_OPTIONS::get)
 
     /** Name prefix of the rows of game options ([GameOption]), placed after Language. */
     const val OPTION_PREFIX = "Option:"
@@ -62,6 +72,13 @@ object PauseMenu {
     const val PANEL_HEIGHT = 760f
     const val OPTION_ROW_HEIGHT = 96f
     const val SPACING = 16f
+
+    /** The height [panel]'s vertical layout needs for its rows: paddings, row heights and the spacing between them. */
+    fun contentHeight(panel: GameObject): Float {
+        val g = panel.getComponent<UIElementComponent>()?.layout ?: return 0f
+        val heights = panel.children.mapNotNull { it.getComponent<UIElementComponent>()?.height }
+        return g.paddingTop + g.paddingBottom + heights.sum() + g.spacing * (heights.size - 1).coerceAtLeast(0)
+    }
 
     /** The hideable entry [row] belongs to: the volume label goes with the slider. */
     fun entryOf(row: String): String = if (row == VOLUME_LABEL) VOLUME else row
@@ -88,7 +105,6 @@ object PauseMenu {
             addChild(button(RESUME, "pause.resume"))
             addChild(button(RESTART, "pause.restart"))
             addChild(GameObject(SAVE_ROW).apply {
-                // Two half-width buttons: panel 640 - padding 64 = 576 = 280 + spacing 16 + 280.
                 addComponent(UIElementComponent(height = 80f, layout = UiLayoutGroup(UiLayoutKind.HORIZONTAL, spacing = 16f, fillCross = true)))
                 addChild(button(SAVE, "pause.save").also { it.getComponent<UIElementComponent>()!!.width = 280f })
                 addChild(button(LOAD, "pause.load").also { it.getComponent<UIElementComponent>()!!.width = 280f })
@@ -125,11 +141,11 @@ object PauseMenu {
 }
 
 /**
- * Runs the [PauseMenu] identically in the exported game and in editor Play. The menu object joins the scene only while
- * it plays, so it never ends up in the editor's pre-play snapshot. Restart and Quit go through [defer] because they
- * may switch scenes or stop Play, which must happen outside the system update. While open, the menu holds `ui` with
- * [ContextBlocking.ALL], so gameplay, character and script contexts read nothing and keys held when it closes are
- * not new presses.
+ * Runs the scene's [PauseMenu] (the object with a [PauseMenuComponent]) identically in the exported game and in
+ * editor Play; a scene without one has no pause menu and [open] does nothing. Restart and Quit go through [defer]
+ * because they may switch scenes or stop Play, which must happen outside the system update. While open, the menu
+ * holds `ui` with [ContextBlocking.ALL], so gameplay, character and script contexts read nothing and keys held when
+ * it closes are not new presses.
  */
 class PauseMenuSystem(
     private val setFrozen: (Boolean) -> Unit,
@@ -148,32 +164,61 @@ class PauseMenuSystem(
     override val runsBefore get() = listOf(UiLayoutSystem::class)
     override val runsWhilePaused get() = true
 
-    val menu: GameObject = PauseMenu.create()
-    private val baseRows = PauseMenu.find(menu, PauseMenu.PANEL)!!.children.toList()
-    private val canvas = menu.getComponent<UICanvasComponent>()!!
-    private val slider = PauseMenu.find(menu, PauseMenu.VOLUME)!!.getComponent<UISliderComponent>()!!
+    private val binding = UiScreenBinding(query(PauseMenuComponent::class), PauseMenu::create)
 
-    val isOpen: Boolean get() = canvas.visible
+    /** The rows as the game authored them; the hidden ones are out of the tree while bound. */
+    private class Rows(root: GameObject) {
+        val panel = PauseMenu.find(root, PauseMenu.PANEL)
+        val base = panel?.children?.toList().orEmpty()
+        val height = panel?.getComponent<UIElementComponent>()?.height ?: PauseMenu.PANEL_HEIGHT
+        val saveKey = PauseMenu.find(root, PauseMenu.SAVE)?.getComponent<UIButtonComponent>()?.labelKey
+        val loadKey = PauseMenu.find(root, PauseMenu.LOAD)?.getComponent<UIButtonComponent>()?.labelKey
+    }
 
-    init {
-        canvas.onCancel = { close() }
-        button(PauseMenu.RESUME).onClick = { close() }
-        button(PauseMenu.RESTART).onClick = {
+    private var rows: Rows? = null
+
+    /** The scene's menu while bound; null when the scene has none. */
+    val menu: GameObject? get() = binding.root
+
+    val isOpen: Boolean get() = binding.canvas?.visible == true
+
+    private fun follow() {
+        val next = binding.next(scene.isRunning)
+        if (next === binding.root) return
+        close()
+        binding.bind(next)
+        rows = next?.let(::Rows)
+        built = null
+        next?.let(::wire)
+    }
+
+    private fun wire(root: GameObject) {
+        root.getComponent<UICanvasComponent>()?.apply {
+            visible = false
+            onCancel = { close() }
+        }
+        button(PauseMenu.RESUME)?.onClick = { close() }
+        button(PauseMenu.RESTART)?.onClick = {
             close()
             defer { actions.restart() }
         }
-        button(PauseMenu.QUIT).onClick = { defer { actions.quit() } }
-        button(PauseMenu.LANGUAGE).onClick = { toggleLanguage() }
-        button(PauseMenu.SAVE).onClick = { save() }
-        button(PauseMenu.LOAD).onClick = { load() }
-        slider.onValueChanged = { changeVolume(it) }
+        button(PauseMenu.QUIT)?.onClick = { defer { actions.quit() } }
+        button(PauseMenu.LANGUAGE)?.onClick = { toggleLanguage() }
+        button(PauseMenu.SAVE)?.onClick = { save() }
+        button(PauseMenu.LOAD)?.onClick = { load() }
+        slider()?.onValueChanged = { changeVolume(it) }
     }
 
-    private fun button(name: String) = row(name).getComponent<UIButtonComponent>()!!
+    private fun button(name: String) = row(name)?.getComponent<UIButtonComponent>()
 
-    /** Also finds the rows a project hides, which are out of the tree. */
-    private fun row(name: String): GameObject =
-        PauseMenu.find(menu, name) ?: baseRows.firstNotNullOf { if (it.name == name) it else PauseMenu.find(it, name) }
+    private fun slider() = row(PauseMenu.VOLUME)?.getComponent<UISliderComponent>()
+
+    /** Also finds the rows a project hides, which are out of the tree. A row the game deleted is null. */
+    private fun row(name: String): GameObject? {
+        val root = binding.root ?: return null
+        return PauseMenu.find(root, name)
+            ?: rows?.base?.firstNotNullOfOrNull { if (it.name == name) it else PauseMenu.find(it, name) }
+    }
 
     private var modalInput: ContextHandle? = null
 
@@ -181,7 +226,7 @@ class PauseMenuSystem(
     fun save(): Boolean {
         val hook = actions.save?.takeIf { actions.savesAvailable() } ?: return false
         val ok = runCatching { hook(scene) }.isSuccess
-        button(PauseMenu.SAVE).labelKey = if (ok) "pause.saved" else "pause.save_failed"
+        button(PauseMenu.SAVE)?.labelKey = if (ok) "pause.saved" else "pause.save_failed"
         return ok
     }
 
@@ -195,17 +240,16 @@ class PauseMenuSystem(
         } catch (e: Exception) {
             "pause.load_failed"
         }
-        if (key == null) close() else button(PauseMenu.LOAD).labelKey = key
+        if (key == null) close() else button(PauseMenu.LOAD)?.labelKey = key
         return key == null
     }
 
     private fun syncSaveRow() {
-        listOf(PauseMenu.SAVE to "pause.save", PauseMenu.LOAD to "pause.load").forEach { (name, key) ->
-            button(name).labelKey = key
-        }
+        button(PauseMenu.SAVE)?.labelKey = rows?.saveKey ?: "pause.save"
+        button(PauseMenu.LOAD)?.labelKey = rows?.loadKey ?: "pause.load"
         val available = actions.savesAvailable()
-        row(PauseMenu.SAVE).getComponent<UIElementComponent>()!!.interactable = available && actions.save != null
-        row(PauseMenu.LOAD).getComponent<UIElementComponent>()!!.interactable = available && actions.load != null
+        row(PauseMenu.SAVE)?.getComponent<UIElementComponent>()?.interactable = available && actions.save != null
+        row(PauseMenu.LOAD)?.getComponent<UIElementComponent>()?.interactable = available && actions.load != null
     }
 
     private val chosen = HashMap<String, String>()
@@ -224,7 +268,8 @@ class PauseMenuSystem(
     private var shownInScene: Set<String> = emptySet()
     private var scannedOptions = -1
 
-    private fun hidden(): Set<String> = settings()?.settings?.hiddenOptions.orEmpty()
+    private fun hidden(): Set<String> =
+        PauseMenu.hiddenOptionIds(settings()?.settings?.hiddenOptions.orEmpty(), hiddenEntries())
 
     private fun hiddenEntries(): Set<String> = settings()?.settings?.hiddenEntries.orEmpty()
 
@@ -237,8 +282,11 @@ class PauseMenuSystem(
         chosen[option.id] = value
         settings()?.update { it.copy(options = it.options + (option.id to value)) }
         option.apply(value)
-        PauseMenu.find(menu, PauseMenu.OPTION_PREFIX + option.id)?.getComponent<UIButtonComponent>()?.labelKey = option.labelKey(value)
+        optionButton(option)?.labelKey = option.labelKey(value)
     }
+
+    private fun optionButton(option: GameOption) =
+        menu?.let { PauseMenu.find(it, PauseMenu.OPTION_PREFIX + option.id) }?.getComponent<UIButtonComponent>()
 
     /**
      * Options applied at scene load before the store was attached would otherwise keep their defaults while the
@@ -273,56 +321,62 @@ class PauseMenuSystem(
             scannedOptions = options.revision
         }
         val shown = options.shown(hidden).filter { it.id in shownInScene }
-        val rows = BuiltRows(options.revision, hidden, hiddenEntries, shown.map { it.id })
-        if (rows == built) return false
-        built = rows
-        return PauseMenu.find(menu, PauseMenu.PANEL)?.also { rebuildRows(it, shown, hiddenEntries) } != null
+        val next = BuiltRows(options.revision, hidden, hiddenEntries, shown.map { it.id })
+        val authored = rows?.takeIf { it.panel != null && next != built }
+        authored?.let {
+            built = next
+            rebuildRows(it, shown, hiddenEntries)
+        }
+        return authored != null
     }
 
-    private fun rebuildRows(panel: GameObject, shown: List<GameOption>, hiddenEntries: Set<String>) {
+    private fun rebuildRows(authored: Rows, shown: List<GameOption>, hiddenEntries: Set<String>) {
+        val panel = authored.panel ?: return
         panel.children.toList().forEach(panel::removeChild)
-        var height = PauseMenu.PANEL_HEIGHT + shown.size * PauseMenu.OPTION_ROW_HEIGHT
-        baseRows.forEach { row ->
+        var height = authored.height + shown.size * PauseMenu.OPTION_ROW_HEIGHT
+        val optionRows = { shown.forEach { option ->
+            panel.addChild(PauseMenu.optionButton(option, valueOf(option)).also {
+                it.getComponent<UIButtonComponent>()!!.onClick = { cycle(option) }
+            })
+        } }
+        authored.base.forEach { row ->
             if (PauseMenu.entryOf(row.name) in hiddenEntries) {
                 height -= (row.getComponent<UIElementComponent>()?.height ?: 0f) + PauseMenu.SPACING
             } else {
                 panel.addChild(row)
             }
-            // Option rows follow Language, also where a project hides Language.
-            if (row.name == PauseMenu.LANGUAGE) shown.forEach { option ->
-                panel.addChild(PauseMenu.optionButton(option, valueOf(option)).also {
-                    it.getComponent<UIButtonComponent>()!!.onClick = { cycle(option) }
-                })
-            }
+            if (row.name == PauseMenu.LANGUAGE) optionRows()
         }
-        panel.getComponent<UIElementComponent>()?.height = height
+        if (authored.base.none { it.name == PauseMenu.LANGUAGE }) optionRows()
+        panel.getComponent<UIElementComponent>()?.let { it.height = maxOf(height, PauseMenu.contentHeight(panel)) }
         applyOptions()
     }
 
     private fun applyOptions() = options.all.forEach { it.apply(valueOf(it)) }
 
     private fun relabelOptions() = options.all.forEach { option ->
-        PauseMenu.find(menu, PauseMenu.OPTION_PREFIX + option.id)?.getComponent<UIButtonComponent>()?.labelKey = option.labelKey(valueOf(option))
+        optionButton(option)?.labelKey = option.labelKey(valueOf(option))
     }
 
     override fun init(scene: Scene) {
+        close()
+        binding.bind(null)
+        rows = null
+        built = null
         super.init(scene)
-        // Each scene load (Play, Restart, game start) applies the saved option values, once.
+        follow()
         if (!syncOptions(scan = true)) applyOptions()
         applySavedVolume()
-        // SystemManager.loadScene clears the pause, so the menu must not stay open over the new scene.
-        close()
-        // Another scene (Restart reloads it): the menu moves there on the next playing frame.
-        if (menu.parent != null && menu.parent !== scene) menu.parent?.removeChild(menu)
     }
 
     fun open() {
         if (isOpen || !scene.isRunning) return
-        attach()
+        follow()
+        val canvas = binding.canvas ?: return
         syncOptions(scan = true)
         relabelOptions()
         syncSaveRow()
-        slider.value = volume().coerceIn(slider.min, slider.max)
+        slider()?.let { it.value = volume().coerceIn(it.min, it.max) }
         canvas.visible = true
         setFrozen(true)
         if (modalInput == null) {
@@ -333,7 +387,7 @@ class PauseMenuSystem(
     fun close() {
         releaseInput()
         if (!isOpen) return
-        canvas.visible = false
+        binding.canvas?.visible = false
         setFrozen(false)
     }
 
@@ -343,23 +397,15 @@ class PauseMenuSystem(
     }
 
     override fun update(dt: Float) {
+        if (!scene.isRunning) close()
+        follow()
         syncOptions()
-        if (scene.isRunning) {
-            attach()
-        } else {
-            // Play stopped (editor Stop, or the toolbar's pause): the menu goes away with it.
-            close()
-            if (menu.parent === scene) scene.removeChild(menu)
-        }
-    }
-
-    private fun attach() {
-        if (menu.parent !== scene) scene.addChild(menu)
+        if (isOpen) relabelOptions()
     }
 
     override fun destroy() {
-        releaseInput()
-        menu.parent?.removeChild(menu)
+        close()
+        binding.bind(null)
         super.destroy()
     }
 }

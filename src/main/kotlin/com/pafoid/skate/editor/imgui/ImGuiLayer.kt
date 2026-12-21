@@ -15,6 +15,8 @@ import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.systems.EditorResources
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.windows.viewport.ViewportImageLayout
+import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
@@ -24,6 +26,7 @@ import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiConfigFlags
 import imgui.flag.ImGuiDir
 import imgui.flag.ImGuiDockNodeFlags
+import imgui.flag.ImGuiKey
 import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiWindowFlags
 import imgui.gl3.ImGuiImplGl3
@@ -206,12 +209,15 @@ class ImGuiLayer(
         val mainBodyId = ImInt(0)
         val leftId = dockBuilderSplitNode(dockspaceId, ImGuiDir.Left, DefaultDockLayout.LEFT_RATIO, null, mainBodyId)
         val rightId = dockBuilderSplitNode(mainBodyId.get(), ImGuiDir.Right, DefaultDockLayout.RIGHT_RATIO, null, mainBodyId)
+        val rightTopId = ImInt(0)
+        val rightLowerId =
+            dockBuilderSplitNode(rightId, ImGuiDir.Down, DefaultDockLayout.RIGHT_LOWER_RATIO, null, rightTopId)
         val bottomId = dockBuilderSplitNode(mainBodyId.get(), ImGuiDir.Down, DefaultDockLayout.BOTTOM_RATIO, null, mainBodyId)
 
         // The viewport's node shows a tab bar only when another window is docked over it.
         DockLayoutFlags.applyCentral(ImGui.dockBuilderGetNode(mainBodyId.get()))
 
-        windowManager.dockWindows(mainBodyId, leftId, rightId, bottomId)
+        windowManager.dockWindows(mainBodyId, leftId, rightTopId.get(), rightLowerId, bottomId)
 
         dockBuilderFinish(dockspaceId)
     }
@@ -234,13 +240,27 @@ class ImGuiLayer(
 
             getContentRegionAvail(tempVec2)
 
+            val fullscreenRect = ViewportImageLayout.fullscreenRect(
+                ImGui.getCursorScreenPosX(), ImGui.getCursorScreenPosY(), tempVec2.x, tempVec2.y,
+            )
             val texId = renderer.frameBuffer.getTextureId()
             image(texId.toLong(), tempVec2.x, tempVec2.y, 0f, 1f, 1f, 0f)
+            engine.inputProvider.mouseListener.setViewRect(fullscreenRect)
 
-            val size = UiConstants.TOOLBAR_BUTTON_HEIGHT
             val margin = UiConstants.TOOLBAR_BUTTON_SPACING
-            ImGui.setCursorPos(ImGui.getWindowContentRegionMaxX() - size - margin, ImGui.getWindowContentRegionMinY() + margin)
-            FullScreenButton.render(stringManager, eventSystem, on = true, size)
+            UiProbe.scope("window.game_viewport") {
+                UiProbe.item(ViewportRenderer.IMAGE_KEY)
+                val exitText = stringManager.getString(FullScreenButton.EXIT_LABEL_KEY)
+                val exitWidth = ImGui.calcTextSize(exitText).x + ImGui.getStyle().framePaddingX * 2
+                ImGui.setCursorPos(
+                    ImGui.getWindowContentRegionMaxX() - exitWidth - margin,
+                    ImGui.getWindowContentRegionMinY() + margin,
+                )
+                FullScreenButton.renderExit(stringManager, eventSystem)
+                if (!engine.runtimePlaying && ImGui.isKeyPressed(ImGuiKey.Escape, false)) {
+                    eventSystem.publish(ViewportAction.ToggleFullScreen)
+                }
+            }
 
             end()
         } else {
@@ -263,7 +283,6 @@ class ImGuiLayer(
         // A theme switch (settings window or saved setting) applies between frames.
         ImGuiStyleManager.sync(settingsManager.editorSettings.theme)
         imGuiGlfw.newFrame()
-        stepScript()
         imGuiGl3.newFrame()
         newFrame()
     }
@@ -280,8 +299,11 @@ class ImGuiLayer(
         }
     }
 
-    /** One frame of the running script, with the items of the frame just drawn; before ImGui's new frame. */
-    private fun stepScript() {
+    /**
+     * One frame of the running script, with the items of the frame just drawn. Runs before the editor's shortcuts read
+     * the keys (the engine clears a key's press at the frame's end) and before ImGui's new frame.
+     */
+    fun stepScript() {
         val runner = script ?: return
         UiProbe.endFrame()
         runner.frame(getIO().deltaTime)

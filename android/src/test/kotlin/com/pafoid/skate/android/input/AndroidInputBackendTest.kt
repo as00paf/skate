@@ -18,7 +18,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Android events through the backend into the engine's gamepad and pointer state, as a frame reads them. */
 class AndroidInputBackendTest {
     private val state = AndroidInputState()
     private val input = InputProvider(LoggerService(), AndroidInputBackend(state)).also {
@@ -26,7 +25,6 @@ class AndroidInputBackendTest {
         it.initializeGamepad()
     }
 
-    /** One engine frame's input: the queued events applied, then read by the next frame's edges. */
     private fun frame() {
         input.endFrame()
         input.refreshGamepadState()

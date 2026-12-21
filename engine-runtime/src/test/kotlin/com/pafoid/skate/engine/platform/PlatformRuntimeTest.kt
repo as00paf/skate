@@ -1,11 +1,22 @@
 package com.pafoid.skate.engine.platform
 
 import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.net.online.LeaderboardSubmit
+import com.pafoid.skate.engine.net.online.Online
+import com.pafoid.skate.engine.net.online.OnlineBoard
+import com.pafoid.skate.engine.net.online.OnlineConfig
+import com.pafoid.skate.engine.net.online.OnlineSettings
+import com.pafoid.skate.engine.net.session.NetSession
+import com.pafoid.skate.engine.net.session.NetSessionFrameSystem
+import com.pafoid.skate.engine.net.session.NetSessionSystem
+import com.pafoid.skate.engine.net.session.NetStatus
+import com.pafoid.skate.engine.net.session.NetWorld
 import org.junit.jupiter.api.AfterEach
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -23,13 +34,67 @@ class PlatformRuntimeTest {
         override fun shutdown() { shutdowns += this }
     }
 
-    private fun runtime(steam: (SteamSettings) -> Boolean = { it.startsSteam }) =
-        PlatformRuntime({ systems += it }, { systems -= it }, onWarning = { warnings += it }) { settings -> created += settings; services(steam(settings)) }
+    private fun runtime(online: Boolean = false, steam: (SteamSettings) -> Boolean = { it.startsSteam }) =
+        PlatformRuntime({ systems += it }, { systems -= it }, onWarning = { warnings += it },
+            startOnline = online) { settings ->
+            created += settings
+            services(steam(settings))
+        }
 
     @AfterEach
     fun reset() {
         PlatformSettings.steam = SteamSettings()
         Platform.services = NoOpPlatformServices()
+        Platform.session = null
+        OnlineConfig.settings = OnlineSettings()
+        Online.shutdown()
+    }
+
+    @Test
+    fun Start_WithANetSession_StepsANewOneEachRun_StopLeavesIt() {
+        val made = ArrayList<Pair<NetSession, PlatformServices>>()
+        val runtime = PlatformRuntime({ systems += it }, { systems -= it }, net = { services ->
+            NetSession(services, NetWorld(loadScene = { true })).also { made += it to services }
+        }) { services(false) }
+
+        val services = runtime.start()
+        val (session, over) = made.single()
+        assertSame(services, over, "over the run's own services")
+        assertSame(session, Platform.session)
+        assertSame(session, systems.filterIsInstance<NetSessionSystem>().single().session)
+        assertSame(session, systems.filterIsInstance<NetSessionFrameSystem>().single().session)
+
+        runtime.stop()
+        assertEquals(null, Platform.session)
+        assertTrue(systems.none { it is NetSessionSystem || it is NetSessionFrameSystem })
+        assertEquals(NetStatus.OFFLINE, session.status)
+
+        runtime.start()
+        assertEquals(2, made.size, "a new session per run")
+        assertSame(made.last().first, Platform.session)
+        runtime.shutdown()
+        assertEquals(null, Platform.session)
+    }
+
+    @Test
+    fun Start_StartsTheOnlineServicesFromTheProject_ShutdownEndsThem() {
+        OnlineConfig.settings = OnlineSettings(leaderboards = listOf(OnlineBoard("points")))
+        val runtime = runtime(online = true)
+        runtime.start()
+        val first = Online.leaderboards
+        runtime.stop()
+        runtime.start()
+        assertSame(first, Online.leaderboards, "kept between runs")
+        var answer: LeaderboardSubmit? = null
+        first.submit("points", 3) { answer = it }
+        val deadline = java.lang.System.currentTimeMillis() + 5_000
+        while (answer == null && java.lang.System.currentTimeMillis() < deadline) {
+            systems.filterIsInstance<PlatformSystem>().single().update(0f)
+            Thread.sleep(5)
+        }
+        assertEquals(LeaderboardSubmit(true, false, 1, true), answer, "the platform pump delivers online callbacks")
+        runtime.shutdown()
+        assertNotSame(first, Online.leaderboards)
     }
 
     @Test
@@ -81,7 +146,6 @@ class PlatformRuntimeTest {
         runtime.stop()
         assertSame(first, runtime.start(SteamSettings(enabled = true, appId = 999)))
         assertEquals(1, warnings.size)
-        // Achievement names alone do not matter: compared with the settings Steam started with.
         runtime.stop()
         runtime.start(SteamSettings(enabled = true, appId = 480, achievements = listOf(SteamAchievement("A"))))
         assertEquals(1, warnings.size)
@@ -94,7 +158,7 @@ class PlatformRuntimeTest {
         val settings = SteamSettings(enabled = true, appId = 480)
         val fallback = runtime.start(settings)
         runtime.stop()
-        steamUp = true // the Steam client was started between two Plays
+        steamUp = true
         val steam = runtime.start(settings)
         assertEquals(2, created.size)
         assertEquals(listOf(fallback), shutdowns)

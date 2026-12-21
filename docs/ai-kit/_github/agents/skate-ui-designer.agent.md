@@ -34,7 +34,8 @@ every language, and gamepad navigation.
 2. Add the keys to every strings file in the same change.
 3. Build menus from named buttons; a script reacts to their `ui.clicked` event and uses `ctx.game` for the
    volume, language and quit (skate-game-ui, "Menus: options and Continue").
-4. Use the built-in pause menu; hide rows with `project.setPauseMenuEntryShown` instead of building a second one.
+4. Use the built-in pause menu (`entity.createUi --kind PAUSE_MENU` in each level; a scene without one has none);
+   hide rows with `project.setPauseMenuEntryShown` instead of building a second one.
 
 ## Checking your work
 

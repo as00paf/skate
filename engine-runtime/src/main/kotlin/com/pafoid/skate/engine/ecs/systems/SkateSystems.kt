@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
@@ -38,6 +39,15 @@ private inline fun forEachSkater(
     block(go, skater, body) { CharacterInputs.build(input, ground, body, cameras.camera, inputSample, rider, controller.aimYaw) }
 }
 
+/**
+ * True when [SkateIntentSystem] reads [go]'s intent this frame (the same checks as its loop), so the skate controller
+ * takes [com.pafoid.skate.engine.ecs.components.MountRiderComponent.requested]; [MountSystem] applies it otherwise.
+ */
+internal fun skateControllerReadsIntent(go: GameObject): Boolean =
+    SKATER.all { type -> go.components.any(type::isInstance) } &&
+        go.getComponent<PlayerController>()?.enabled == true &&
+        SkateCharacter.of(go)?.skate?.enabled == true
+
 /** Runs after the respawns, before [SkateStateSystem]. */
 class SkateIntentSystem(
     private val cameraManager: CameraManager,
@@ -47,7 +57,8 @@ class SkateIntentSystem(
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, InputSampleSystem::class)
     override val runsBefore: List<KClass<out System>> get() = listOf(SkateStateSystem::class)
 
-    private val skaters = query(*SKATER, topLevelOnly = true)
+    @Suppress("SpreadOperator") // the query takes a vararg of component types
+    private val skaters = query(*SKATER, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
         if (!scene.isRunning) return
@@ -77,7 +88,8 @@ class SkateStateSystem(
             LocomotionSystem::class, CharacterMotionSystem::class, MountSystem::class, CharacterAnimationSystem::class,
         )
 
-    private val skaters = query(*SKATER, topLevelOnly = true)
+    @Suppress("SpreadOperator") // the query takes a vararg of component types
+    private val skaters = query(*SKATER, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
         if (!scene.isRunning) return

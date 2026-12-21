@@ -1,11 +1,15 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.capture.CaptureImages
+import com.pafoid.skate.editor.settings.ViewportAspect
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.project.AspectMode
+import com.pafoid.skate.engine.project.DisplaySettings
 import com.pafoid.skate.engine.render.capture.CapturedFrame
+import com.pafoid.skate.engine.ui.UiInsets
 import com.pafoid.skate.templates.EmptyTemplate
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -141,6 +145,36 @@ class CaptureOpsTest {
             ProjectSettingsOps.setGameLanguage.invoke(session, buildJsonObject { put("locale", "en") })
             project.supportedLanguages = languages
         }
+    }
+
+    private fun preview(args: JsonObject) = ViewportOps.setAspectPreview.invoke(session, args)
+
+    private fun lastImage() = host.requests.last().let { Triple(it.width, it.height, it.safeArea) }
+
+    @Test
+    fun Capture_AspectPreview_RendersTheLargestRectOfTheRatio_WithTheSimulatedNotch() {
+        try {
+            preview(buildJsonObject { put("aspect", "9:19.5"); put("safeArea", true) })
+            ok(buildJsonObject { put("frames", 0) })
+            assertEquals(Triple(332, 720, UiInsets(top = 44)), lastImage())
+
+            preview(buildJsonObject { put("aspect", "32:9") })
+            val recorded = CaptureOps.record.invoke(
+                session, buildJsonObject { put("frames", 1); put("format", "frames") },
+            )
+            assertTrue(recorded is OpResult.Ok, "$recorded")
+            assertEquals(Triple(1280, 360, UiInsets.NONE), lastImage())
+
+            preview(buildJsonObject { put("aspect", "project") })
+            session.project.display = DisplaySettings(AspectMode.FIXED, fixedAspect = 4f / 3f)
+            ok(buildJsonObject { put("frames", 0); put("width", 800); put("height", 400) })
+            assertEquals(Triple(533, 400, UiInsets.NONE), lastImage(), "a FIXED project aspect is the default")
+        } finally {
+            session.project.display = DisplaySettings()
+            session.viewport.viewportAspect = ViewportAspect()
+        }
+        ok(buildJsonObject { put("frames", 0); put("width", 800); put("height", 400) })
+        host.requests.last().let { assertEquals(800 to 400, it.width to it.height, "free: the requested size") }
     }
 
     @Test

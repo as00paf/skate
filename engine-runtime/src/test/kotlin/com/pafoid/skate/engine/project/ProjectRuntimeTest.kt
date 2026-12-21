@@ -1,10 +1,15 @@
 package com.pafoid.skate.engine.project
 
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.surface.ProjectSurfaces
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.net.online.BoardOrder
+import com.pafoid.skate.engine.net.online.OnlineBoard
+import com.pafoid.skate.engine.net.online.OnlineConfig
+import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.SolverIterations
@@ -38,6 +43,7 @@ class ProjectRuntimeTest {
         physicsSolverIterations = 25,
         physicsBackend = PhysicsBackend.SIMPLE,
         postProcess = PostProcessProfile(ssaoEnabled = true),
+        online = ONLINE,
     )
 
     @AfterEach
@@ -83,5 +89,38 @@ class ProjectRuntimeTest {
 
         assertNull(ProjectSurfaces.source)
         assertTrue(ProjectSurfaces.current.isEmpty())
+    }
+
+    @Test
+    fun Online_RoundTripsThroughTheProjectFile() {
+        val json = Serializer().json
+        val text = json.encodeToString(Project.serializer(), project())
+
+        assertEquals(ONLINE, json.decodeFromString(Project.serializer(), text).online)
+    }
+
+    @Test
+    fun Apply_SetsTheOnlineConfig() {
+        runtime.apply(project(), packed = true)
+
+        assertEquals(ONLINE, OnlineConfig.settings)
+        assertEquals(defaultSaveDirectory("RuntimeTest").parentFile, OnlineConfig.dataDirectory)
+    }
+
+    @Test
+    fun Reset_ClearsTheOnlineConfig() {
+        runtime.apply(project(), packed = true)
+        runtime.reset()
+
+        assertEquals(OnlineSettings(), OnlineConfig.settings)
+        assertNull(OnlineConfig.dataDirectory)
+    }
+
+    private companion object {
+        val ONLINE = OnlineSettings(
+            serviceUrl = "https://scores.example.com",
+            gameId = "runtime-test",
+            leaderboards = listOf(OnlineBoard(id = "lap", order = BoardOrder.ASCENDING, maxScore = 600_000)),
+        )
     }
 }

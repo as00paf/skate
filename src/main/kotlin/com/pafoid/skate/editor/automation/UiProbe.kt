@@ -10,7 +10,10 @@ import java.util.Locale
  *
  * Inert unless a script runs: with [active] false every call returns after one check, without touching ImGui.
  */
+@Suppress("TooManyFunctions") // One small entry point per kind of reported item.
 object UiProbe {
+    private const val REVEAL_ALIGN = 0.5f
+
     /** The last item's rect and visibility; ImGui's in the editor, a fake in tests. */
     fun interface ItemRect {
         fun read(): UiItem
@@ -32,11 +35,19 @@ object UiProbe {
             field = value
             if (!value) {
                 lastFrame = emptyList()
+                reveal = null
                 endFrame(force = true)
             }
         }
 
     var rect: ItemRect = ItemRect.IMGUI
+
+    /** Scrolls the window being drawn to the item just drawn; ImGui's in the editor, a fake in tests. */
+    var scroller: Runnable = Runnable { ImGui.setScrollHereY(REVEAL_ALIGN) }
+
+    /** The item the running script waits for below the fold: while it draws clipped, the view scrolls to it. */
+    @Volatile
+    var reveal: UiPath? = null
 
     private val scopes = ArrayList<UiNode>()
     private var drawing = ArrayList<UiItem>()
@@ -96,12 +107,19 @@ object UiProbe {
     }
 
     /** Reports the item ImGui drew last in an open popup (a combo's entry): scripts find it as `popup/<text>`. */
-    fun popupItem(text: String) {
-        if (active) record(listOf(UiNode.of(UiPath.POPUP)), UiNode.of(null, text))
+    fun popupItem(text: String, key: String? = null) {
+        if (active) record(listOf(UiNode.of(UiPath.POPUP)), UiNode.of(key, text))
     }
 
     private fun record(scope: List<UiNode>, node: UiNode, value: String? = null) {
-        drawing += rect.read().copy(scope = scope, node = node, value = value)
+        val item = rect.read().copy(scope = scope, node = node, value = value)
+        drawing += item
+        if (!item.visible && reveal?.matches(item) == true) scroller.run()
+    }
+
+    /** An open modal named [key] (its scope key) drew this frame: scripts may not click what it covers. */
+    fun modal(key: String) {
+        if (active) drawing += UiItem(listOf(UiNode.of(key)), UiNode.of(UiNode.MODAL), 0f, 0f, 0f, 0f)
     }
 
     /** A labelled row starts: its control is reported under the row's label by [rowControl]. */

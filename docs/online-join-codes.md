@@ -3,6 +3,14 @@
 How players join a hosted game with a 6-character code from the Skate online service, and what the host's network
 needs. Design: `docs/design/NET-22.md` §7. Steam builds use Steam lobby codes instead and need none of this.
 
+## Setting it up
+
+Fill the project's Online settings (Project Settings > Online, or `"online"` in `project.json`): the service's URL
+(`serviceUrl`) and the game's id on it (`gameId`). Each run's `ctx.net` then uses the service for codes; without them,
+`host({visibility: "code"})` hosts without a code (a log line says so) and players join by address.
+The first time a game hosts by code it registers its install with the service (the same online identity as the
+leaderboards), so hosting needs the service to answer once; joining by code needs no identity.
+
 ## How it works
 
 1. The host starts hosting by code. The game listens on its UDP port (Project Settings > Network > Port, 27015 by
@@ -45,6 +53,38 @@ their computer." (with the project's port).
   2026-12-17).
 - Joining by address (`joinAddress("203.0.113.5")`) needs the same forwarding.
 
+## Dedicated server
+
+A server runs the game without a window, a player, a camera or input, so it can stay up on a machine nobody plays on.
+
+1. In the export window tick **Also write a dedicated server** (CLI/MCP: `server=true`, `--server`). Desktop targets only.
+2. The export gets a `server/` folder: `skate-server.jar`, `start-server.bat`, `start-server.sh` and `server.properties`.
+   A `server.properties` you already edited is kept on re-export.
+3. Run the start script from anywhere. It prints the join code and the addresses; players join with
+   `ctx.net.join(code)` as usual. Forward the UDP port as described above.
+4. Stop it with `stop` (or `quit`, `exit`) on its console, or Ctrl+C.
+
+`server.properties` keys: `port`, `maxPlayers`, `scene` (a scene name instead of the default), `name`, `tags`
+and `visibility` (`public`, `friends` or `code`). Flags override the file for one run:
+`--port`, `--max-players`, `--scene`, `--name`, `--visibility`, `--code` (same as `visibility=code`), `--config FILE`.
+
+The server is a host with no player of its own: scripts must not assume the local player is a person with a camera or
+input. Spawn players from `net.playerJoined` events, not at start. The server jar is the target's own game jar, so a
+Windows export produces a server that runs on Windows.
+
+## Steam builds
+
+With Steam running and the project's transport on `AUTO`, `host({visibility: "code"})` creates a Steam lobby that
+carries the code, and `join(code)` finds that lobby on Steam and connects through Steam's network. Nobody forwards a
+port and the online service is not used. The code looks the same (6 letters and digits). Players on a Steam build
+and players on a build without Steam cannot join each other's codes.
+
+- A code game does not appear in `findGames`, but the host's Steam friends can see it and join it from their friends
+  list.
+- `visibility: "public"` games appear in `findGames(tags)` for players of the same game version. `"friends"` games are
+  joined through Steam invites: `ctx.net.invite()` opens Steam's invite dialog, and the invited player's game gets
+  `net.inviteAccepted`.
+
 ## For engine developers
 
 - `JoinCodeResolver` (`engine/net/JoinCodes.kt`): `publish`, `heartbeat`, `unpublish`, `resolve`.
@@ -56,4 +96,7 @@ their computer." (with the project's port).
 - `joinCandidates`: LAN addresses first only when the joiner's public address equals the host's; otherwise the public
   address alone (a private address from another network could reach an unrelated machine).
 - `LanAddresses.local()`: the host's LAN addresses sent with the code.
+- `OnlineJoinCodes.create()` (NET-33): the `JoinCodeService` of the project's Online settings, null without a service.
+  `Engine.newNetSession` passes it to every run's session. Hosting authenticates with `Online.installToken()`, the run's
+  service identity (none when the run keeps its scores on Steam, where Steam lobbies carry the code instead).
 - Wire bodies: golden fixtures in `services/online/src/test/resources/api/codes-*.json`, shared with the service.

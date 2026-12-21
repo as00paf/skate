@@ -18,6 +18,8 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
+import com.pafoid.skate.engine.ui.UiFactory
+import com.pafoid.skate.engine.ui.UiKind
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -34,7 +36,6 @@ class ControlledCharacterTest {
         .addComponent(Transform(Vector3f(x, 0f, 0f))).addComponent(PlayerController())
         .addComponent(InputStateComponent(source = source)).addComponent(InventoryComponent(4))
 
-    // The waiting one comes first, as the Items area's player came after other characters.
     private val waiting = character("Waiting", InputSource.NONE, 0f)
     private val driven = character("Driven", InputSource.LOCAL, 0.5f)
     private val hat = GameObject("Hat").addComponent(Transform(Vector3f(0.25f, 0f, 0.5f)))
@@ -57,6 +58,7 @@ class ControlledCharacterTest {
 
     @Test
     fun TheEquipScreen_OpensOnTheControlledCharacter() {
+        scene.addChild(UiFactory.create(UiKind.INVENTORY_SCREEN))
         val screen = InventoryScreenSystem(events, items).also { it.init(scene) }
         screen.open()
         assertSame(driven, screen.owner, "not the first character with an inventory")
@@ -80,7 +82,6 @@ class ControlledCharacterTest {
         val focus = mutableListOf<InteractionFocusChanged>()
         events.subscribe<InteractEvent> { interacts += it }
         events.subscribe<InteractionFocusChanged> { focus += it }
-        // F is pressed for everyone: the action is global, the system decides who acts on it.
         val interaction = InteractionSystem(events, pressed = { true }, remove = {}).also { it.init(scene) }
         transforms.update(0f)
 

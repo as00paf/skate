@@ -17,6 +17,10 @@ globalThis.__skateHandler = function (name) {
             set linearVelocity(v) { b.setLinearVelocity(v); },
             get angularVelocity() { return b.getAngularVelocity(); },
             set angularVelocity(v) { b.setAngularVelocity(v); },
+            get gravityScale() { return b.getGravityScale(); },
+            set gravityScale(v) { b.setGravityScale(v); },
+            get useCCD() { return b.getUseCCD(); },
+            set useCCD(v) { b.setUseCCD(!!v); },
             teleport: (position, rotation) => b.teleport(position, rotation === undefined ? null : rotation),
         };
     }
@@ -99,6 +103,26 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // UI text input (GUI-42): text reads and writes, maxLength and keyboardOpen read.
+    function uiTextInput(u) {
+        return {
+            get text() { return u.getText(); },
+            set text(v) { u.setText(String(v)); },
+            get maxLength() { return u.getMaxLength(); },
+            get keyboardOpen() { return u.getKeyboardOpen(); },
+        };
+    }
+
+    // UI button label (SCR-53): labelKey and labelArgs (strings; an '@some.key' arg is that key's localized text).
+    function uiButton(b) {
+        return {
+            get labelKey() { return b.getLabelKey(); },
+            set labelKey(v) { b.setLabelKey(String(v)); },
+            get labelArgs() { return Array.from(b.getLabelArgs()); },
+            set labelArgs(v) { b.setLabelArgs(Array.from(v, String)); },
+        };
+    }
+
     // UI text (SCR-38): key, args (strings), color ({ x, y, z, w }; a field write stores it) and visible.
     function uiText(u) {
         function color() {
@@ -126,6 +150,56 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // Ragdoll: state 'ANIMATED' | 'RAGDOLL' | 'POWERED'; goLimp(), power(), recover() return false when already there.
+    function ragdoll(r) {
+        return {
+            get state() { return r.getState(); },
+            get limp() { return r.getLimp(); },
+            get bonesBuilt() { return r.getBonesBuilt(); },
+            goLimp: () => r.goLimp(),
+            power: () => r.power(),
+            recover: () => r.recover(),
+        };
+    }
+
+    // Particle emitter: burst(count) spawns at once without (re)starting emission.
+    function particleEmitter(p) {
+        return {
+            get isPlaying() { return p.isPlaying(); },
+            get particleCount() { return p.getParticleCount(); },
+            get emissionRate() { return p.getEmissionRate(); },
+            set emissionRate(v) { p.setEmissionRate(Number(v)); },
+            play: () => { p.play(); },
+            stop: () => { p.stop(); },
+            clear: () => { p.clear(); },
+            burst: (count) => p.burst(Math.trunc(Number(count)) | 0),
+        };
+    }
+
+    // Follow camera: target (an entity or null), distance, trauma; shake(amount 0..1).
+    function followCamera(c) {
+        return {
+            get target() { const t = c.getTarget(); return t ? entity(t) : null; },
+            set target(v) { c.setTarget(v && v[host] ? v[host] : null); },
+            get distance() { return c.getDistance(); },
+            set distance(v) { c.setDistance(Number(v)); },
+            get trauma() { return c.getTrauma(); },
+            shake: (amount) => c.shake(Number(amount)),
+        };
+    }
+
+    // Mount rider: mount() / dismount() apply at the next gameplay update.
+    function mountRider(m) {
+        return {
+            get mounted() { return m.getMounted(); },
+            get carried() { return m.getCarried(); },
+            get mountObject() { const o = m.getMountObject(); return o ? entity(o) : null; },
+            get distance() { return m.getDistance(); },
+            mount: () => m.mount(),
+            dismount: () => m.dismount(),
+        };
+    }
+
     function collision(c) {
         return { self: entity(c.getSelf()), other: entity(c.getOther()), point: c.getPoint(), normal: c.getNormal(), impulse: c.getImpulse() };
     }
@@ -150,6 +224,8 @@ globalThis.__skateHandler = function (name) {
                 return has('getEntity', 'getName', 'getState') ? { entity: entity(p.getEntity()), name: p.getName(), state: p.getState() } : p;
             case 'ui.clicked':
                 return has('getEntity') ? { entity: entity(p.getEntity()) } : p;
+            case 'ui.text_submitted':
+                return has('getEntity', 'getText') ? { entity: entity(p.getEntity()), text: p.getText() } : p;
             case 'ui.focus_changed':
                 return has('getFrom', 'getTo') ? { from: optional(p.getFrom()), to: optional(p.getTo()) } : p;
             case 'physics.collision':
@@ -159,7 +235,8 @@ globalThis.__skateHandler = function (name) {
             case 'physics.trigger_exited':
                 return has('getSelf', 'getOther') ? { self: entity(p.getSelf()), other: entity(p.getOther()) } : p;
             default:
-                return p;
+                // ctx.net's events (SCR-47): {id}, {key}, {reason} maps as plain objects.
+                return name.startsWith('net.') ? fromHost(p) : p;
         }
     }
 
@@ -188,6 +265,7 @@ globalThis.__skateHandler = function (name) {
             get visible() { return e.getVisible(); },
             set visible(v) { e.setVisible(!!v); },
             get parent() { const p = e.getParent(); return p ? entity(p) : null; },
+            get children() { return Array.from(e.getChildren()).map(entity); },
             // setParent(parent | null, keepWorldPosition = true)
             setParent(parent, keepWorldPosition) {
                 if (parent !== null && parent !== undefined && !parent[host]) return false;
@@ -206,6 +284,12 @@ globalThis.__skateHandler = function (name) {
                     case 'Animator': return animator(comp);
                     case 'UiText': return uiText(comp);
                     case 'UiElement': return uiElement(comp);
+                    case 'UiTextInput': return uiTextInput(comp);
+                    case 'UiButton': return uiButton(comp);
+                    case 'Ragdoll': return ragdoll(comp);
+                    case 'ParticleEmitter': return particleEmitter(comp);
+                    case 'FollowCamera': return followCamera(comp);
+                    case 'MountRider': return mountRider(comp);
                     default: return comp;
                 }
             },
@@ -286,7 +370,7 @@ globalThis.__skateHandler = function (name) {
         const scene = c.getScene(), input = c.getInput(), physics = c.getPhysics();
         const events = c.getEvents(), time = c.getTime(), log = c.getLog(), random = c.getRandom();
         const props = c.getProperties(), state = c.getState(), saves = c.getSaves(), navigation = c.getNavigation();
-        const game = c.getGame();
+        const game = c.getGame(), leaderboards = c.getLeaderboards(), net = c.getNet();
 
         return {
             entity: entity(c.getEntity()),
@@ -346,10 +430,115 @@ globalThis.__skateHandler = function (name) {
                 set masterVolume(v) { game.setMasterVolume(v); },
                 get language() { return game.getLanguage(); },
                 setLanguage: (language) => game.setLanguage(String(language)),
+                get paused() { return game.getPaused(); },
+                set paused(v) { game.setPaused(Boolean(v)); },
                 quit: () => game.quit(),
             },
+            leaderboards: leaderboardsOf(leaderboards),
+            net: netOf(net),
         };
     };
+
+    // Maps and lists received from the network (payloads, shared values, player data) as plain objects and arrays.
+    function fromHost(v) {
+        if (v === null || v === undefined || typeof v !== 'object') return v;
+        if (typeof v.keySet === 'function') {
+            const out = {};
+            for (const k of Array.from(v.keySet())) out[String(k)] = fromHost(v.get(k));
+            return out;
+        }
+        if (typeof v.length === 'number') return Array.from(v).map(fromHost);
+        return v;
+    }
+
+    // ctx.net (SCR-47): the Kotlin names; shared is a live object (assign to write on the host, delete to remove).
+    function netOf(n) {
+        const player = (p) => ({
+            id: p.getId(), name: p.getName(), isLocal: p.isLocal(), isHost: p.isHost(), pingMs: p.getPingMs(),
+            ready: p.getReady(), data: fromHost(p.getData()),
+        });
+        const game = (g) => ({
+            id: g.getId(), hostName: g.getHostName(), players: g.getPlayers(), maxPlayers: g.getMaxPlayers(),
+            tags: fromHost(g.getTags()),
+        });
+        const opt = (v) => (v === undefined ? null : v);
+        const target = (e) => (e && e[host] ? e[host] : null);
+        return {
+            get status() { return n.getStatus(); },
+            get failure() { return n.getFailure(); },
+            get isOnline() { return n.isOnline(); },
+            get isHost() { return n.isHost(); },
+            get code() { return n.getCode(); },
+            get time() { return n.getTime(); },
+            get addresses() { return Array.from(n.getAddresses()); },
+            get acceptingPlayers() { return n.getAcceptingPlayers(); },
+            set acceptingPlayers(v) { n.setAcceptingPlayers(!!v); },
+            get players() { return Array.from(n.getPlayers()).map(player); },
+            get localPlayer() { return player(n.getLocalPlayer()); },
+            get shared() {
+                const m = n.getShared();
+                return new Proxy({}, {
+                    get: (_, k) => (typeof k === 'string' ? fromHost(m.get(k)) : undefined),
+                    set: (_, k, v) => { m.put(String(k), opt(v)); return true; },
+                    deleteProperty: (_, k) => { m.remove(String(k)); return true; },
+                    has: (_, k) => m.containsKey(String(k)),
+                });
+            },
+            host: (options) => n.host(options || {}),
+            join: (code) => n.join(String(code)),
+            joinAddress: (address) => n.joinAddress(String(address)),
+            // findGames(tags?, onResult)
+            findGames: (tags, onResult) => {
+                if (typeof tags === 'function') { onResult = tags; tags = {}; }
+                n.findGames(tags || {}, (games) => { onResult(Array.from(games).map(game)); });
+            },
+            joinGame: (g) => n.joinLobby(String(g.id)),
+            joinLobby: (id) => n.joinLobby(String(id)),
+            invite: () => n.invite(),
+            leave: () => n.leave(),
+            loadScene: (name) => n.loadScene(String(name)),
+            player: (id) => { const p = n.player(id); return p ? player(p) : null; },
+            setReady: (ready) => n.setReady(!!ready),
+            setPlayerData: (key, value) => n.setPlayerData(String(key), opt(value)),
+            send: (name, payload, to) => n.send(String(name), opt(payload), to === undefined || to === null ? null : to),
+            on: (name, handler) => n.on(String(name), (from, payload) => { handler(from, fromHost(payload)); }),
+            input: (id) => { const i = n.input(id); return i ? inputOf(i) : null; },
+            // spawn(prefab, owner = 0, position?, rotation?)
+            spawn: (prefab, owner, position, rotation) => {
+                const e = n.spawn(String(prefab), owner === undefined || owner === null ? 0 : owner, opt(position), opt(rotation));
+                return e ? entity(e) : null;
+            },
+            despawn: (e) => (target(e) ? n.despawn(target(e)) : false),
+            owner: (e) => (target(e) ? n.owner(target(e)) : null),
+            isMine: (e) => (target(e) ? n.isMine(target(e)) : false),
+            setOwner: (e, id) => (target(e) ? n.setOwner(target(e), id) : false),
+        };
+    }
+
+    // ctx.leaderboards (SCR-46): optional arguments may be left out before the callback; results are plain objects.
+    function leaderboardsOf(lb) {
+        const none = () => {};
+        const entry = (e) => ({
+            rank: e.getRank(), name: e.getName(), score: e.getScore(), isMe: e.isMe(), details: Array.from(e.getDetails()),
+        });
+        const page = (r) => ({ online: r.getOnline(), entries: Array.from(r.getEntries()).map(entry) });
+        const submitted = (r) => ({ ok: r.getOk(), online: r.getOnline(), rank: r.getRank(), improved: r.getImproved() });
+        const paged = (call, fallback) => (board, n, onResult) => {
+            if (typeof n === 'function') { onResult = n; n = fallback; }
+            call(String(board), n === undefined || n === null ? fallback : n, (r) => { (onResult || none)(page(r)); });
+        };
+        return {
+            get isOnline() { return lb.isOnline(); },
+            get name() { return lb.getName(); },
+            setName: (name, onDone) => { lb.setName(String(name), (ok) => { (onDone || none)(ok); }); },
+            submit: (board, score, details, onDone) => {
+                if (typeof details === 'function') { onDone = details; details = undefined; }
+                lb.submit(String(board), Math.round(Number(score)), Array.from(details || []), (r) => { (onDone || none)(submitted(r)); });
+            },
+            top: paged((b, n, cb) => lb.top(b, n, cb), 10),
+            aroundMe: paged((b, n, cb) => lb.aroundMe(b, n, cb), 4),
+        };
+    }
 
     // Project scripts (Code/*.ts): the hooks of an exported register(hooks). Arrays and plain objects are passed as
     // is; actions become ScriptAction through hooks.action.
@@ -366,7 +555,8 @@ globalThis.__skateHandler = function (name) {
 
     globalThis.__skateHooks = function (h) {
         return {
-            component: (type, fields) => h.component(String(type), fields),
+            component: (type, fields, replicated) =>
+                h.component(String(type), fields, Array.from(replicated || []).map(String)),
             system: (name, requires, phase, update) => {
                 if (typeof phase === 'function') { update = phase; phase = 'update'; }
                 return h.system(String(name), Array.from(requires), String(phase === undefined ? 'update' : phase),

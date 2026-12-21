@@ -21,7 +21,8 @@ Saves, validates, packs and exports the game
 | `--compress` | bool | no | Compress the pack (default true) |
 | `--onlyReferenced` | bool | no | Pack only referenced assets (default true) |
 | `--embedPack` | bool | no | Put the pack inside the game jar |
-| `--excludedScenes` | string | no | Comma-separated scene paths left out |
+| `--server` | bool | no | Also write server/ (dedicated server jar, start scripts, server.properties); desktop targets |
+| `--excludedScenes` | string | no | Comma-separated scene paths left out (default: the test scenes; empty leaves none out) |
 | `--androidSdk` | path | no | Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk) |
 | `--androidFormat` | string | no | Android target only: APK\|AAB (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore) |
 
@@ -58,14 +59,6 @@ Window and executable icon; an image outside the project is copied into Assets/T
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--path` | path | yes | Image file, or an engine default reference |
-
-### `project.setNetConfig` (edit)
-
-Multiplayer settings: tick rate, snapshots, interpolation, players
-
-| Option | Type | Required | Description |
-|--------|------|----------|-------------|
-| `--config` | json | yes | The whole network block, as in the .skateproject file |
 
 ### `project.setSplash` (edit)
 

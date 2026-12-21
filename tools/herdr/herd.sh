@@ -4,11 +4,12 @@
 #   tools/herdr/herd.sh [options] [domain ...]
 #
 # Domains: render assets ecs physics animation audio input gameplay gameui
-#          scripting online editor tooling cli samples qa vulkan android integrator   (default: all)
+#          scripting online editor tooling cli samples qa vulkan android integrator ux-reviewer   (default: all)
 #          gamedev: the CrashBang! game agent (TLG-88), only when named. It runs in the game's own checkout
 #          (SKATE_GAMEDEV_DIR, default ../crashbang beside the repo; never a worktree) with the skate CLI of an
 #          engine install on its PATH (SKATE_GAMEDEV_DIST, a WSL path; default the main checkout's
-#          tools/herdr/build.sh dist install, <dist root>/skate)
+#          tools/herdr/build.sh dist install, <dist root>/skate, also when the herd starts in a worktree;
+#          a warning when that install is not at master's head)
 #
 # Options:
 #   --kind copilot|opencode|claude|kiro|agy  Agent CLI to run
@@ -29,7 +30,7 @@
 # (same kind; in worktrees if the running domain agents are), else as tools/herdr/herd.conf says.
 set -euo pipefail
 
-ALL_DOMAINS=(render assets ecs physics animation audio input gameplay gameui scripting online editor tooling cli samples qa vulkan android integrator)
+ALL_DOMAINS=(render assets ecs physics animation audio input gameplay gameui scripting online editor tooling cli samples qa vulkan android integrator ux-reviewer)
 kind=""
 worktrees=""
 lead=1
@@ -53,7 +54,7 @@ while (($#)); do
     --no-start) start=0; shift ;;
     --no-auto) auto=0; shift ;;
     --workspace) ws_label="$2"; shift 2 ;;
-    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,/^set -euo/{/^#/p}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     --) shift; extra=("$@"); break ;;
     all) domains=("${ALL_DOMAINS[@]}"); shift ;;
     gamedev) gamedev=1; shift ;;
@@ -80,6 +81,9 @@ done
 herdr status server >/dev/null 2>&1 || { echo "herdr server is not running (run 'herdr' first)" >&2; exit 1; }
 
 repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+# The main checkout (the first entry of git worktree list), also when this script runs from a worktree.
+main_repo="$(git -C "$repo" worktree list --porcelain | sed -n '1s/^worktree //p')"
+main_repo="${main_repo:-$repo}"
 worktree_root="${repo%/*}/$(basename "$repo")-worktrees"
 
 # Kind and worktree mode for agents this run starts: flags, then the running herd, then herd.conf.
@@ -286,7 +290,7 @@ done
 # The game agent (TLG-88) works as an engine user: in the game's checkout, never a worktree, with an engine install.
 if ((gamedev)); then
   name=skate-gamedev
-  game_dir="${SKATE_GAMEDEV_DIR:-${repo%/*}/crashbang}"
+  game_dir="${SKATE_GAMEDEV_DIR:-${main_repo%/*}/crashbang}"
   if agent_running "$name"; then
     echo "  $name already running"
   elif ! git -C "$game_dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -299,10 +303,17 @@ if ((gamedev)); then
       if [[ -z "$dist_root" ]] && local_app="$(cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')" && [[ -n "$local_app" ]]; then
         dist_root="$(wslpath -u "$local_app")/skate-builder/dist"
       fi
-      dist="${dist_root:-$HOME/.skate-builder/spool/dist}/$(basename "$repo")"
+      # TLG-147: the main checkout's install (the lead rebuilds it from master), even when the herd starts in a worktree.
+      dist="${dist_root:-$HOME/.skate-builder/spool/dist}/$(basename "$main_repo")"
     fi
-    [[ -f "$dist/bin/skate.bat" ]] ||
-      echo "  warning: no engine install at $dist; run tools/herdr/build.sh dist in $repo (or set SKATE_GAMEDEV_DIST)" >&2
+    if [[ ! -f "$dist/bin/skate.bat" ]]; then
+      echo "  warning: no engine install at $dist; run tools/herdr/build.sh dist in $main_repo (or set SKATE_GAMEDEV_DIST)" >&2
+    elif master_head="$(git -C "$main_repo" rev-parse -q --verify master 2>/dev/null)"; then
+      dist_head="$(jq -r '.head // empty' "$dist/dist.json" 2>/dev/null || true)"
+      if [[ "$dist_head" != "$master_head" ]]; then
+        echo "  warning: the engine install at $dist is at ${dist_head:-an unknown head}, not master (${master_head:0:9}); run tools/herdr/build.sh dist in $main_repo on master" >&2
+      fi
+    fi
     # The agent definition for this kind, copied into the game checkout (where the CLI looks) and kept out of its git.
     case "$kind" in
       opencode) src_def=".opencode/agents/$name.md" ;;
@@ -327,7 +338,7 @@ if ((gamedev)); then
     pane="$(new_tab_pane gamedev "$game_dir")"
     herdr pane rename "$pane" gamedev >/dev/null 2>&1 || true
     if ((start)); then
-      herdr pane run "$pane" "export SKATE_DIST='$dist' PATH='$repo/tools/herdr/gamedev-bin':\"\$PATH\"" >/dev/null
+      herdr pane run "$pane" "export SKATE_DIST='$dist' PATH='$main_repo/tools/herdr/gamedev-bin':\"\$PATH\"" >/dev/null
     fi
     start_agent "$name" "$pane"
   fi

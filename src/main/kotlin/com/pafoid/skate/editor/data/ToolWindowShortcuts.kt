@@ -10,10 +10,12 @@ import org.lwjgl.glfw.GLFW
 object ToolWindowShortcuts {
     val WINDOWS: List<String> = listOf(
         "window.project", "window.hierarchy", "window.properties", "window.audio_inspector", "window.post_process",
+        "window.placement",
         "window.asset_browser", "window.asset_store", "window.video_to_animation", "window.animation_editor",
         "window.animator", "window.script_editor",
         "window.console", "window.profiler", "window.command_history", "window.render_graph", "window.shell",
-        "window.version_control", "window.help",
+        "window.version_control", "window.scenario_tests", "window.achievements", "window.quests",
+        "window.currencies", "window.shops", "window.weapons", "window.help",
     )
 
     private val DEFAULT_KEYS: Map<String, Int> = mapOf(
@@ -27,6 +29,7 @@ object ToolWindowShortcuts {
         "window.profiler" to GLFW.GLFW_KEY_8,
         "window.version_control" to GLFW.GLFW_KEY_9,
         "window.shell" to GLFW.GLFW_KEY_F12,
+        "window.scenario_tests" to GLFW.GLFW_KEY_F9,
     )
 
     fun defaultKey(window: String): Int = DEFAULT_KEYS[window] ?: -1

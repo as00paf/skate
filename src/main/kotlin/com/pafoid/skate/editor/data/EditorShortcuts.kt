@@ -108,6 +108,8 @@ object EditorShortcuts {
     val MEASURE = key("measure", "lbl.keybindings.measure", ShortcutGroup.EDITOR, EditorInputMappings::measureTool)
     val DESELECT = key("deselect", "lbl.keybindings.deselect", ShortcutGroup.EDITOR, EditorInputMappings::deselectAll)
     val FOCUS = key("focus", "lbl.keybindings.focus", ShortcutGroup.EDITOR, EditorInputMappings::focusSelected)
+    val FRAME_ALL =
+        key("frame_all", "lbl.keybindings.frame_all", ShortcutGroup.EDITOR, EditorInputMappings::frameAll, shift = true)
     val MAXIMIZE_WINDOW = key("maximize_window", "lbl.keybindings.maximize_window", ShortcutGroup.EDITOR, EditorInputMappings::maximizeWindow, shift = true)
     val HELP = key("help", "lbl.keybindings.help", ShortcutGroup.EDITOR, EditorInputMappings::openHelp)
 
@@ -138,12 +140,18 @@ object EditorShortcuts {
     val fixedShortcuts: List<EditorShortcut> = listOf(UNDO, REDO, REDO_ALT, CUT, COPY, PASTE, NEW_SCENE, SAVE_SCENE, SAVE_SCENE_AS, OPEN_PROJECT, INPUT_TESTING, VCS_COMMIT)
 
     val rebindable: List<EditorShortcut> = listOf(
-        SEARCH, PLAY_TOGGLE, FULLSCREEN, MAXIMIZE_WINDOW, HELP, GIZMO_SELECT, GIZMO_TRANSLATE, GIZMO_ROTATE, GIZMO_SCALE, MEASURE, DESELECT, FOCUS,
+        SEARCH, PLAY_TOGGLE, FULLSCREEN, MAXIMIZE_WINDOW, HELP, GIZMO_SELECT, GIZMO_TRANSLATE, GIZMO_ROTATE, GIZMO_SCALE, MEASURE, DESELECT, FOCUS, FRAME_ALL,
         CAMERA_FORWARD, CAMERA_BACKWARD, CAMERA_LEFT, CAMERA_RIGHT, CAMERA_UP, CAMERA_DOWN, CAMERA_RESET,
         CREATE_EMPTY, DELETE, DUPLICATE, RENAME, TOGGLE_VISIBILITY, TOGGLE_LOCK, NAVIGATE_UP, NAVIGATE_DOWN, SELECT_FIRST, SELECT_LAST,
     ) + TOOL_WINDOWS
 
     val all: List<EditorShortcut> = fixedShortcuts + rebindable
+
+    private val TOOL_KEYS = setOf(GIZMO_SELECT, GIZMO_TRANSLATE, GIZMO_ROTATE, GIZMO_SCALE)
+
+    /** A tool key and a camera key may share a key: the camera keys only act while the right button is held. */
+    private fun toolOverCamera(a: EditorShortcut, b: EditorShortcut) =
+        (a in TOOL_KEYS && b.scope == ShortcutScope.CAMERA) || (b in TOOL_KEYS && a.scope == ShortcutScope.CAMERA)
 
     fun conflicts(mappings: EditorInputMappings = mappings()): List<Pair<EditorShortcut, EditorShortcut>> {
         fun bucket(s: EditorShortcut) = if (s.scope == ShortcutScope.HIERARCHY) 1 else 0
@@ -152,7 +160,8 @@ object EditorShortcuts {
             val a = all[i]
             val b = all[j]
             val combo = a.combo(mappings)
-            if (combo.isBound && bucket(a) == bucket(b) && combo == b.combo(mappings)) result += a to b
+            val clash = combo.isBound && bucket(a) == bucket(b) && combo == b.combo(mappings)
+            if (clash && !toolOverCamera(a, b)) result += a to b
         }
         return result
     }

@@ -162,7 +162,7 @@ internal class VkCore private constructor(
         val recording = submissions.recording
         vk(vkQueueSubmit(queue, submit, VK_NULL_HANDLE), "vkQueueSubmit")
         submissions.submit()
-        submissions.recording = recording // the frame being recorded is still pending
+        submissions.recording = recording
         vk(vkQueueWaitIdle(queue), "vkQueueWaitIdle")
         submissions.completeAll()
     }
@@ -207,7 +207,6 @@ internal class VkCore private constructor(
             if (layer) {
                 info.ppEnabledLayerNames(s.pointers(s.UTF8(VALIDATION_LAYER)))
                 extensions += memAddress(s.UTF8(VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
-                // Also report problems in vkCreateInstance/vkDestroyInstance
                 info.pNext(messengerInfo(s).address())
             }
             if (extensions.isNotEmpty()) {

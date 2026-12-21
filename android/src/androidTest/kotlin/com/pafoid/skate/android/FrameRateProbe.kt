@@ -13,13 +13,7 @@ import com.pafoid.skate.engine.render.graph.PassTimings
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
 
-/**
- * Records a running game's frame rate: frame times taken on the frame thread after each present, the render passes'
- * times, and a sampling profile of the frame thread. [frame] runs on the frame thread every frame; [measure] on the
- * test thread logs `<label> fps`, `<label> update` and `<label> profile` lines, the device record (docs/android.md).
- */
 class FrameRateProbe(private val label: String) {
-    /** [invalidReasons]: why the run is not comparable ([FpsPreconditions]); empty when it is. */
     class Result(val fps: Double, val gles32: Boolean, val invalidReasons: List<String>) {
         val valid: Boolean get() = invalidReasons.isEmpty()
     }
@@ -37,10 +31,6 @@ class FrameRateProbe(private val label: String) {
     private var timed = 0
     private var updateSum = 0L
 
-    /**
-     * Lets go of the frame thread once the game has closed: ART keeps a finished thread's runnable, and the player's
-     * reaches the host, its game loop and the whole engine.
-     */
     fun release() {
         frameThread = null
     }
@@ -58,17 +48,11 @@ class FrameRateProbe(private val label: String) {
         frames++
     }
 
-    /**
-     * Waits [warmupMs] (terrain streaming and shader warm-up settle), records frames for [measureMs], then samples the
-     * frame thread's stack for [PROFILE_MS]. The phone's state is sampled at the measurement's ends (with the app in
-     * front) and every second of it (thermal status, battery saver): a run it makes not comparable reports why.
-     */
     fun measure(warmupMs: Long = WARMUP_MS, measureMs: Long = MEASURE_MS): Result {
         check(frameThread != null) { "no frame yet" }
         Thread.sleep(warmupMs)
         val run = FpsPreconditions(DeviceState.ownPackage).run()
         run.sample(DeviceState.read(withForeground = true))
-        // Frames first, then the profile: sampling suspends the frame thread to walk its stack, and that costs frames
         recording = true
         val end = System.nanoTime() + measureMs * 1_000_000L
         while (true) {
@@ -102,13 +86,12 @@ class FrameRateProbe(private val label: String) {
         if (reasons.isEmpty()) {
             Log.i(
                 PlayerActivity.TAG,
-                "$label fps run valid: thermal 0, battery saver off, app in front " +
-                    "(${run.samples} samples, charging ${run.charging})",
+                "$label fps valid: thermal 0, battery saver off, not charging, app in front (${run.samples} samples)",
             )
         } else {
             Log.w(
                 PlayerActivity.TAG,
-                "$label fps run invalid: ${reasons.joinToString("; ")} (charging ${run.charging})",
+                "$label fps not valid: ${reasons.joinToString("; ")}",
             )
         }
         Log.i(
@@ -116,12 +99,10 @@ class FrameRateProbe(private val label: String) {
             "%s update %.1f ms per frame (systems + passes); passes (ms per frame): %s"
                 .format(label, updateSum / 1e6 / timed.coerceAtLeast(1), passReport()),
         )
-        // One line per section: logcat cuts a line at about 4 KB
         profile.lines().forEach { Log.i(PlayerActivity.TAG, "$label profile: $it") }
         return Result(fps, gles32, reasons)
     }
 
-    /** Runs differ with the phone's temperature and power: a throttled or battery-saving run is not comparable. */
     private fun deviceState(): String {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val power = context.getSystemService(PowerManager::class.java)
@@ -134,7 +115,6 @@ class FrameRateProbe(private val label: String) {
             )
     }
 
-    /** Per-pass CPU (submit) and GPU (timer query, when the driver has one) times, summed over the run. */
     private fun sumTimings(frame: EngineGame.Frame) {
         val graph = frame.engine.renderer.renderGraph
         graph.readTimings(timings)
@@ -159,11 +139,6 @@ class FrameRateProbe(private val label: String) {
             }
     }
 
-    /**
-     * The share of samples each engine method is on the frame thread's stack (inclusive) and on top of it (self, any
-     * package), each top frame with the nearest engine frame under it (caller:line), and the share each system has
-     * (the first engine class called from `SystemManager`, inclusive).
-     */
     private fun sample(ms: Long): String {
         val thread = checkNotNull(frameThread)
         val inclusive = HashMap<String, Int>()
@@ -194,7 +169,6 @@ class FrameRateProbe(private val label: String) {
             "self by engine caller: ${top(selfByCaller, PROFILE_LINES / 2)}\nby system: ${top(bySystem, PROFILE_LINES / 2)}"
     }
 
-    /** The first engine class the deepest `SystemManager` frame calls, without its nested or lambda suffix. */
     private fun systemOf(stack: Array<StackTraceElement>): String? {
         val manager = stack.indexOfFirst { it.className.endsWith(".SystemManager") }
         if (manager <= 0) return null

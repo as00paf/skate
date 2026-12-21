@@ -12,6 +12,10 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import org.joml.Matrix4f
+import org.joml.Quaternionf
+import org.joml.Quaternionfc
+import org.joml.Vector3f
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -78,6 +82,34 @@ open class GameObject(
 
     val isTopLevel: Boolean get() = parent is Scene
 
+    /** World position from the local TRS chain, so it is current even before the frame's world-matrix rebuild. */
+    val worldPosition: Vector3f get() = worldMatrix().getTranslation(Vector3f())
+
+    /** World rotation, computed like [worldPosition]. */
+    val worldRotation: Quaternionf get() = worldMatrix().getUnnormalizedRotation(Quaternionf()).normalize()
+
+    /**
+     * Places this object at the world [position] and [rotation] by setting its local translation and orientation
+     * from its parent's world pose; at the root it is a plain set. Scale is left alone.
+     */
+    fun setWorldPose(position: Vector3f, rotation: Quaternionfc) {
+        val transform = getComponent<Transform>() ?: return
+        val parentWorld = parent?.takeIf { it !is Scene }?.worldMatrix() ?: Matrix4f()
+        val inverse = parentWorld.invert(Matrix4f())
+        transform.translation.set(inverse.transformPosition(Vector3f(position)))
+        transform.setOrientation(inverse.getUnnormalizedRotation(Quaternionf()).normalize().mul(rotation))
+    }
+
+    /** World matrix from the local TRS chain, current even before the frame's world-matrix rebuild. */
+    fun worldMatrix(): Matrix4f {
+        val local = Matrix4f()
+        getComponent<Transform>()?.let {
+            local.translationRotateScale(it.translation, it.orientation, it.scale)
+        }
+        val up = parent?.takeIf { it !is Scene } ?: return local
+        return up.worldMatrix().mul(local)
+    }
+
     fun ancestors(): Sequence<GameObject> = generateSequence(parent) { it.parent }.takeWhile { it !is Scene }
 
     fun linkChildren() {
@@ -93,7 +125,7 @@ open class GameObject(
         var node: GameObject? = this
         while (node != null) {
             if (node is Scene) {
-                if (node.isPreparing) return
+                if (node.isPreparing || node.builderThread === Thread.currentThread()) return
                 MainThread.assertOnMainThread("Scene mutation ($what on '$name')")
                 return
             }
@@ -139,12 +171,11 @@ open class GameObject(
         val objAsJSON = serializer.encode(this)
         val result = serializer.decode<GameObject>(objAsJSON)
         result.linkChildren()
-        // The whole copy gets new ids, children included, so the scene never holds two objects with one guid.
         fun renew(go: GameObject) {
             go.generateUid()
             go.components.forEach {
                 it.generateId()
-                it.init(go) // Re-initialize with the new parent
+                it.init(go)
             }
             go.children.forEach(::renew)
         }
@@ -152,9 +183,7 @@ open class GameObject(
 
         val currentTransform = getComponent<Transform>() ?: return result
         result.getComponent<Transform>()?.let {
-            it.scale.set(currentTransform.scale)
-            it.rotation.set(currentTransform.rotation)
-            it.translation.set(currentTransform.translation)
+            it.copyFrom(currentTransform)
         }
 
         return result

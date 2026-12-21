@@ -9,6 +9,8 @@ data class EditorInputMappings(
     var playToggle: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F5),
     var cameraReset: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_HOME),
     var focusSelected: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F),
+    /** With Shift. */
+    var frameAll: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F),
 
     var moveForward: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_W),
     var moveBackward: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_S),
@@ -17,10 +19,10 @@ data class EditorInputMappings(
     var moveUp: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_SPACE),
     var moveDown: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_LEFT_SHIFT),
 
-    var gizmoSelect: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_1),
-    var gizmoTranslate: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_2),
-    var gizmoRotate: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_3),
-    var gizmoScale: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_4),
+    var gizmoSelect: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_Q),
+    var gizmoTranslate: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_W),
+    var gizmoRotate: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_E),
+    var gizmoScale: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_R),
     var deselectAll: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_ESCAPE),
     var measureTool: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_M),
 

@@ -62,7 +62,8 @@ class RotationGizmo(
         }
 
         for (i in 0..2) {
-            debugRenderer.drawCircle(pivot, radius, axes[i], if (i == active || i == hot) highlight else axisColors[i])
+            val color = if (i == active || i == hot) highlight else axisColors[i]
+            debugRenderer.drawOverlayCircle(pivot, radius, axes[i], color)
         }
     }
 

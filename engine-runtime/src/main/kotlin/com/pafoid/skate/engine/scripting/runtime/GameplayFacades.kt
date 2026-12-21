@@ -1,0 +1,109 @@
+package com.pafoid.skate.engine.scripting.runtime
+
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.ParticleEmitter
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
+import com.pafoid.skate.engine.ecs.components.RagdollState
+import com.pafoid.skate.engine.ecs.systems.findMountObject
+import com.pafoid.skate.engine.gameplay.MountRequest
+import com.pafoid.skate.engine.getAllChildren
+import com.pafoid.skate.engine.render.particles.ParticleSimulator
+import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
+import com.pafoid.skate.engine.scripting.api.ScriptMountRider
+import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
+import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
+
+/** Switches [RagdollComponent.state]; the physics and ragdoll systems carry it out on their next step. */
+internal class RagdollFacade(private val ragdoll: RagdollComponent) : ScriptRagdoll {
+    override val state: String get() = shown(ragdoll.state).name
+    override val limp: Boolean get() = ragdoll.state == RagdollState.RAGDOLL || ragdoll.state == RagdollState.POWERED
+    override val bonesBuilt: Boolean get() = ragdoll.bonesBuilt
+
+    override fun goLimp(): Boolean = switch(RagdollState.RAGDOLL)
+    override fun power(): Boolean = switch(RagdollState.POWERED)
+    override fun recover(): Boolean = switch(RagdollState.ANIMATED)
+
+    private fun switch(to: RagdollState): Boolean {
+        if (shown(ragdoll.state) == to) return false
+        ragdoll.state = to
+        return true
+    }
+
+    /** BLENDING is not implemented and runs as ANIMATED. */
+    private fun shown(state: RagdollState) = if (state == RagdollState.BLENDING) RagdollState.ANIMATED else state
+}
+
+internal class ParticleEmitterFacade(private val emitter: ParticleEmitter) : ScriptParticleEmitter {
+    override val isPlaying: Boolean get() = emitter.runtime.playing
+    override val particleCount: Int get() = emitter.runtime.pool.count
+    override var emissionRate: Float
+        get() = emitter.emissionRate
+        set(value) { if (value.isFinite() && value >= 0f) emitter.emissionRate = value }
+
+    override fun play() = emitter.play()
+    override fun stop() = emitter.stop()
+    override fun clear() = emitter.clear()
+
+    override fun burst(count: Int): Boolean {
+        if (count < 1) return false
+        val cap = emitter.maxParticles.coerceIn(0, ParticleSimulator.MAX_PARTICLES)
+        val runtime = emitter.runtime
+        runtime.pendingBurst = (runtime.pendingBurst.toLong() + count).coerceAtMost(cap.toLong()).toInt()
+        return true
+    }
+}
+
+internal class FollowCameraFacade(
+    private val camera: FollowCameraComponent,
+    private val go: GameObject,
+    private val env: ScriptFacadeEnv,
+) : ScriptFollowCamera {
+    override var target: ScriptEntity?
+        get() = camera.targetName.takeIf { it.isNotBlank() }
+            ?.let { name -> sceneRoot(go).getAllChildren().firstOrNull { it !== go && it.name == name } }
+            ?.let { ScriptEntityImpl(it, env) }
+        set(value) { camera.targetName = value?.name.orEmpty() }
+
+    override var distance: Float
+        get() = camera.distance
+        set(value) { if (value.isFinite() && value >= 0f) camera.distance = value }
+
+    override val trauma: Float get() = camera.state.trauma
+
+    override fun shake(amount: Float): Boolean {
+        if (!amount.isFinite() || amount <= 0f) return false
+        camera.shake(amount)
+        return true
+    }
+}
+
+internal class MountRiderFacade(
+    private val rider: MountRiderComponent,
+    private val go: GameObject,
+    private val env: ScriptFacadeEnv,
+) : ScriptMountRider {
+    override val mounted: Boolean get() = rider.mounted
+    override val carried: Boolean get() = rider.carried
+    override val mountObject: ScriptEntity? get() = findMount()?.let { ScriptEntityImpl(it, env) }
+    override val distance: Float get() = rider.mountDistance
+
+    override fun mount(): Boolean {
+        if (!rider.enabled || rider.mounted || findMount() == null) return false
+        rider.requested = MountRequest.MOUNT
+        return true
+    }
+
+    override fun dismount(): Boolean {
+        if (!rider.enabled || !rider.mounted) return false
+        rider.requested = MountRequest.DISMOUNT
+        return true
+    }
+
+    /** Mount systems look among the rider's siblings at the top of the scene. */
+    private fun findMount(): GameObject? = findMountObject(sceneRoot(go), rider.mountTargetName, go)
+}
+
+private fun sceneRoot(go: GameObject): GameObject = generateSequence(go) { it.parent }.last()

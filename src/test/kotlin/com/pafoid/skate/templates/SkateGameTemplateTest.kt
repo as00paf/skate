@@ -1,6 +1,7 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.ecs.GameObject
@@ -9,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.project.Project
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -33,4 +35,21 @@ class SkateGameTemplateTest {
         assertEquals(setOf(SkateItems.HAT, SkateItems.GLASSES), pickups.map { it.getComponent<PickupComponent>()!!.itemId }.toSet())
         pickups.forEach { assertNotNull(it.getComponent<InteractableComponent>()) }
     }
+
+    @Test
+    fun SkateGameTemplate_Configure_KeepsTheSkateSplash() {
+        val project = project().also { SkateGameTemplate.configure(it) }
+
+        assertEquals(EngineDefaults.Textures.SPLASH_SKATE, project.splashPath)
+    }
+
+    @Test
+    fun SkateGameTemplate_Configure_KeepsTheWizardSplash() {
+        val project = project().apply { splashPath = "Textures/mine.png" }.also { SkateGameTemplate.configure(it) }
+
+        assertEquals("Textures/mine.png", project.splashPath)
+    }
+
+    private fun project() =
+        Project(name = "Park", projectPath = "Park.skateproject", defaultScene = "", scenesPath = emptyList())
 }

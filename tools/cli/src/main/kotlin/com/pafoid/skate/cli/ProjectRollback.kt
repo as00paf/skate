@@ -8,16 +8,6 @@ import java.nio.file.StandardCopyOption.COPY_ATTRIBUTES
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import kotlin.io.path.createTempDirectory
 
-/**
- * The project's files before a run, to put them back after a dry run or a failed batch. Skipping
- * the session's save is not enough: some operations write their file themselves (`scene.create` its `.scene`,
- * `terrain.stroke` its `.skterrain`, `material.saveFile` its `.skmat`). [restore] deletes the files the run added and
- * copies back the ones it changed.
- *
- * Outputs are not the project's and are left alone: `Builds/`, `Captures/`, `.skate/` (caches, the play build) and
- * `.git/`. Imported media (models, images, sounds, fonts) and files over [MAX_BACKUP_FILE] bytes are not copied:
- * operations do not rewrite them, and one that did is reported by [restore] instead of put back.
- */
 internal class ProjectRollback private constructor(
     private val root: File,
     private val stamps: Map<String, Stamp>,
@@ -27,12 +17,10 @@ internal class ProjectRollback private constructor(
 ) {
     private data class Stamp(val size: Long, val modified: Long)
 
-    /** What [restore] did, as project-relative paths. */
     data class Result(val deleted: List<String>, val restored: List<String>, val notRestored: List<String>) {
         val isEmpty: Boolean get() = deleted.isEmpty() && restored.isEmpty() && notRestored.isEmpty()
     }
 
-    /** Puts the files back as [take] found them, then drops the copies. */
     fun restore(): Result {
         val deleted = ArrayList<String>()
         val restored = ArrayList<String>()
@@ -42,7 +30,6 @@ internal class ProjectRollback private constructor(
             (now.files.keys - stamps.keys).sorted().forEach { path ->
                 if (File(root, path).delete()) deleted += path else notRestored += path
             }
-            // Deepest first, so a new folder holding only new folders goes too.
             (now.dirs - dirs).sortedByDescending { it.length }.forEach { File(root, it).delete() }
             stamps.toSortedMap().forEach { (path, before) ->
                 if (now.files[path] == before) return@forEach
@@ -63,7 +50,6 @@ internal class ProjectRollback private constructor(
         return Result(deleted, restored, notRestored)
     }
 
-    /** Drops the copies; the run's files stay. */
     fun discard() {
         backup.deleteRecursively()
     }
@@ -81,10 +67,8 @@ internal class ProjectRollback private constructor(
             "wav", "mp3", "ogg", "flac", "ttf", "otf", "mp4", "avi",
         )
 
-        /** [take] of [root] when [needed], else null. */
         fun takeIf(needed: Boolean, root: () -> File): ProjectRollback? = if (needed) take(root()) else null
 
-        /** Records [root]'s files and copies the ones [restore] can put back. */
         fun take(root: File): ProjectRollback {
             val dir = root.absoluteFile.normalize()
             val scan = scan(dir)

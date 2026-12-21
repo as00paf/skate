@@ -121,7 +121,6 @@ class ScatterItemStateTest {
         val rig = Rig()
         val crate = rig.inChunk(1, 1).first()
         val key = rig.keyOf(crate)
-        // Pushed within its chunk (chunk 1 spans -16..0 m on 16 m chunks of a 64 m terrain)
         val t = crate.getComponent<Transform>()!!
         t.translation.set(-8f, 0.5f, -8f)
         t.rotation.set(0f, 45f, 0f)
@@ -138,7 +137,7 @@ class ScatterItemStateTest {
         val rig = Rig()
         val crate = rig.inChunk(1, 1).first()
         val key = rig.keyOf(crate)
-        crate.getComponent<Transform>()!!.translation.set(20f, 0f, 20f) // chunk (3, 3)
+        crate.getComponent<Transform>()!!.translation.set(20f, 0f, 20f)
 
         rig.reload(1, 1)
         assertEquals(ScatterRecordKind.MOVED_OUT, rig.store.record(key)?.kind)
@@ -298,7 +297,7 @@ class ScatterItemStateTest {
         assertEquals(ScatterRecordKind.CHANGED, record.kind)
         assertNull(record.transform, "never moved: placement still puts it there")
 
-        rig.reload(1, 1) // untouched since it respawned: the record stays
+        rig.reload(1, 1)
         assertEquals(record, rig.store.record(key))
         val back = rig.inChunk(1, 1).single { rig.keyOf(it) == key }
         assertEquals(3, back.getComponent<PickupComponent>()!!.count)
@@ -366,7 +365,7 @@ class ScatterItemStateTest {
         val rig = Rig(resolver = crateResolver())
         val crate = rig.inChunk(1, 1).first()
         val key = rig.keyOf(crate)
-        crate.getComponent<Transform>()!!.translation.set(20f, 0f, 20f) // chunk (3, 3)
+        crate.getComponent<Transform>()!!.translation.set(20f, 0f, 20f)
         val untouched = rig.keyOf(rig.inChunk(2, 2).first())
 
         rig.terrain.runtime.captureScatter()

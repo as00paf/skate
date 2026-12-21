@@ -154,7 +154,6 @@ class InputSystem(
     private var gamepadsInitialized = false
 
     init {
-        // Once per engine, not per scene load, so it also applies before the first scene is loaded.
         eventSystem.subscribe<EngineAction.ApplyMappings> { event -> mappings = event.mappings }
     }
 
@@ -220,8 +219,6 @@ class InputSystem(
     /** Holds the project's "active at start" contexts exactly while the scene plays (editor Play or export). */
     private fun syncStartContexts() {
         val playing = scene.isRunning
-        // The mappings can arrive before the project folder or the exported pack can be read (the exported
-        // game opens the pack after applying them). Retry once per Play start while the last load found no file.
         if (playing && !wasPlaying && projectActions.loadPending) reloadProjectActions()
         wasPlaying = playing
         if (playing && !projectActions.holdsStartContexts) projectActions.pushStartContexts(contexts)

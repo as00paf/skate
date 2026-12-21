@@ -31,17 +31,42 @@ class NoOpPlatformServices(override val localUserName: String = System.getProper
         override fun store() = true
     }
 
+    /** Every score is kept and every row is the local user's; [LeaderboardRange.AROUND_USER] centres on its best. */
     override val leaderboards = object : Leaderboards {
-        private val boards = HashMap<String, MutableList<Int>>()
+        private val boards = HashMap<String, MutableList<Pair<Int, List<Int>>>>()
 
-        override fun submitScore(board: String, score: Int, order: LeaderboardOrder, onDone: (Boolean) -> Unit) {
-            boards.getOrPut(board) { mutableListOf() }.add(score)
-            deferred += { onDone(true) }
+        private fun sorted(board: LeaderboardSpec): List<Pair<Int, List<Int>>> {
+            val rows = boards[board.name].orEmpty()
+            return if (board.order == LeaderboardOrder.DESCENDING) {
+                rows.sortedByDescending { it.first }
+            } else {
+                rows.sortedBy { it.first }
+            }
         }
 
-        override fun fetchTop(board: String, count: Int, order: LeaderboardOrder, onResult: (List<LeaderboardEntry>) -> Unit) {
-            val sorted = (boards[board] ?: emptyList<Int>()).let { if (order == LeaderboardOrder.DESCENDING) it.sortedDescending() else it.sorted() }
-            val result = sorted.take(count).mapIndexed { i, s -> LeaderboardEntry(i + 1, 0L, s) }
+        override fun upload(
+            board: LeaderboardSpec,
+            score: Int,
+            details: List<Int>,
+            onDone: (LeaderboardUpload) -> Unit,
+        ) {
+            val row = score to details
+            val best = sorted(board).firstOrNull()?.first
+            val changed = best == null || if (board.order == LeaderboardOrder.DESCENDING) score > best else score < best
+            boards.getOrPut(board.name) { mutableListOf() } += row
+            val rank = sorted(board).indexOfFirst { it === row } + 1
+            deferred += { onDone(LeaderboardUpload(true, changed, rank)) }
+        }
+
+        override fun fetch(
+            board: LeaderboardSpec,
+            range: LeaderboardRange,
+            rows: IntRange,
+            onResult: (List<LeaderboardEntry>?) -> Unit,
+        ) {
+            val all = sorted(board).mapIndexed { i, (s, d) -> LeaderboardEntry(i + 1, 0L, s, localUserName, d, true) }
+            val ranks = if (range == LeaderboardRange.GLOBAL) rows else (rows.first + 1)..(rows.last + 1)
+            val result = all.filter { it.rank in ranks }
             deferred += { onResult(result) }
         }
     }
@@ -54,12 +79,23 @@ class NoOpPlatformServices(override val localUserName: String = System.getProper
 
     override val lobbies = object : Lobbies {
         override val current: LobbyInfo? = null
-        override fun create(maxMembers: Int, visibility: LobbyVisibility, onResult: (LobbyInfo?) -> Unit) { deferred += { onResult(null) } }
+        override fun create(
+            maxMembers: Int,
+            visibility: LobbyVisibility,
+            data: Map<String, String>,
+            onResult: (LobbyInfo?) -> Unit,
+        ) {
+            deferred += { onResult(null) }
+        }
         override fun join(lobbyId: Long, onResult: (LobbyInfo?) -> Unit) { deferred += { onResult(null) } }
         override fun leave() {}
         override fun setData(key: String, value: String) = false
         override fun getData(key: String): String? = null
-        override fun list(onResult: (List<LobbyInfo>) -> Unit) { deferred += { onResult(emptyList()) } }
+        override fun list(filters: Map<String, String>, onResult: (List<LobbyInfo>) -> Unit) {
+            deferred += { onResult(emptyList()) }
+        }
+        override fun openInviteDialog() = false
+        override var onJoinRequest: ((lobbyId: Long) -> Unit)? = null
     }
 
     /** No platform peers: multiplayer falls back to direct UDP (see `LobbySession`). */
@@ -103,7 +139,7 @@ object PlatformServicesFactory {
         return try {
             writeAppIdFile(settings.appId)?.let(onWarning)
             start() ?: NoOpPlatformServices().also { onFallback("Steam not available") }
-        } catch (t: Throwable) { // includes NoClassDefFoundError / UnsatisfiedLinkError when natives are missing
+        } catch (t: Throwable) {
             onFallback("Steam failed: ${t.javaClass.simpleName}: ${t.message}")
             NoOpPlatformServices()
         }

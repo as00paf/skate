@@ -1,8 +1,10 @@
-// Versions match gradle/libs.versions.toml (kotlin, detekt, junit): this build cannot read the engine's catalog, since
-// its Docker image holds only this folder. The service itself (Ktor, JDBC) and its application distribution come later.
+// The Skate online service (docs/online-service.md): Ktor 3 on Netty, plain JDBC to Postgres.
+// Versions come from gradle/libs.versions.toml in this folder (the engine's catalog is out of reach of its Docker image).
 plugins {
-    kotlin("jvm") version "2.0.21"
-    id("io.gitlab.arturbosch.detekt") version "1.23.8"
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
+    application
+    alias(libs.plugins.detekt)
 }
 
 group = "com.pafoid.skate.online"
@@ -12,10 +14,22 @@ repositories {
 }
 
 dependencies {
+    implementation(libs.ktor.server.core)
+    implementation(libs.ktor.server.netty)
+    implementation(libs.ktor.server.status.pages)
+    implementation(libs.ktor.server.call.logging)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.hikaricp)
+    implementation(libs.postgresql)
+    implementation(libs.logback.classic)
+
     testImplementation(kotlin("test"))
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.0")
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.ktor.server.test.host)
+    // PostgresStore's SQL is kept portable and tested against H2 in PostgreSQL mode (no container needed)
+    testImplementation(libs.h2)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8")
+    detektPlugins(libs.detekt.formatting)
 }
 
 kotlin {
@@ -23,10 +37,22 @@ kotlin {
     compilerOptions.allWarningsAsErrors.set(true)
 }
 
+application {
+    mainClass.set("com.pafoid.skate.online.MainKt")
+    applicationName = "online"
+    // Render's 512 MB instances (free and Starter): heap plus metaspace, threads and Netty's direct buffers fit
+    applicationDefaultJvmArgs = listOf("-Xmx320m", "-XX:+ExitOnOutOfMemoryError")
+}
+
+val installDir = layout.buildDirectory.dir("install/online")
+
 tasks.test {
     useJUnitPlatform()
     // Test results never come from the build cache (the engine build's rule): a result from another worktree may not hold
     outputs.cacheIf("test results are not shared between worktrees") { false }
+    // DockerfileTest checks that the paths the Dockerfile copies and runs exist in the installDist output
+    dependsOn(tasks.installDist)
+    systemProperty("online.installDir", installDir.get().asFile.absolutePath)
 }
 
 // Lint: the engine's detekt rules (config/detekt/detekt.yml, two folders up) when this build runs inside the

@@ -25,10 +25,13 @@ import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
+import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
+import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
+import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
@@ -83,7 +86,6 @@ class LuaScriptHost : ScriptHost {
             synchronized(cache) {
                 if (!useCache || key !in cache) {
                     compilations++
-                    // Parse once to surface syntax errors now; instances re-parse into their own globals.
                     newGlobals().load(source.text, chunkName(source.path))
                     cache[key] = source.text
                 }
@@ -100,7 +102,7 @@ class LuaScriptHost : ScriptHost {
 
     override fun close() = synchronized(cache) { cache.clear() }
 
-    @Suppress("TooManyFunctions") // One override per lifecycle callback of Script.
+    @Suppress("TooManyFunctions")
     private class LuaScript(private val path: String, private val text: String) : Script {
         private val globals = newGlobals()
         private var wrapped: LuaTable? = null
@@ -219,7 +221,6 @@ internal object LuaContextWrapper {
             fn("get") { a -> toLua(c.state[a.checkjstring(1)]) }
             fn("set") { a -> c.state[a.checkjstring(1)] = fromLua(a.arg(2)); LuaValue.NIL }
         })
-        // `seed` is read live: a reseed from any script shows up here.
         ctx.set("random", randomTable(c.random, object : LuaTable() {
             override fun get(key: LuaValue): LuaValue =
                 if (key.tojstring() == "seed") num(c.random.seed.toDouble()) else super.get(key)
@@ -230,6 +231,8 @@ internal object LuaContextWrapper {
         ctx.set("reloadCount", LuaValue.valueOf(c.reloadCount))
         ctx.set("saves", savesTable(c.saves))
         ctx.set("game", gameTable(c.game))
+        ctx.set("leaderboards", LuaLeaderboards.table(c.leaderboards))
+        ctx.set("net", luaNet.table(c.net))
         return ctx
     }
 
@@ -257,7 +260,10 @@ internal object LuaContextWrapper {
     fun value(v: Any?): LuaValue = toLua(v)
 
     fun hooks(h: ScriptHooks, guard: (() -> Unit) -> Unit): LuaTable = LuaTable().apply {
-        fn("component") { a -> bool(h.component(a.checkjstring(1), fields(a.checktable(2)))) }
+        fn("component") { a ->
+            val replicated = if (a.arg(3).istable()) strings(a.checktable(3)) else emptyList()
+            bool(h.component(a.checkjstring(1), fields(a.checktable(2)), replicated))
+        }
         fn("system") { a ->
             val name = a.checkjstring(1)
             val requires = strings(a.checktable(2))
@@ -340,7 +346,6 @@ internal object LuaContextWrapper {
         fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { scene.destroy(it.entity) } ?: false) }
         fn("load") { a -> bool(scene.load(a.checkjstring(1))) }
         fn("restart") { bool(scene.restart()) }
-        // Position, parent and body may be left out (nil).
         fn("spawn") { a ->
             val spawned = scene.spawn(a.checkjstring(1), optVector(a.arg(2)), (a.arg(3) as? EntityTable)?.entity)
             spawned?.let { entity(it) } ?: LuaValue.NIL
@@ -414,13 +419,16 @@ internal object LuaContextWrapper {
 
     /**
      * An entity's Lua table; keeps the entity so `scene.destroy` can take the table back. Lua sees a plain table whose
-     * `active`, `visible` (read and write) and `parent` (read) are live.
+     * `active`, `visible` (read and write), `parent` and `children` (read, a 1-based list) are live.
      */
     private class EntityTable(val entity: ScriptEntity) : LuaTable() {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "active" -> LuaBoolean.valueOf(entity.active)
             "visible" -> LuaBoolean.valueOf(entity.visible)
             "parent" -> entity.parent?.let { LuaContextWrapper.entity(it) } ?: LuaValue.NIL
+            "children" -> LuaTable().apply {
+                entity.children.forEachIndexed { i, child -> set(i + 1, LuaContextWrapper.entity(child)) }
+            }
             else -> super.get(key)
         }
 
@@ -432,6 +440,18 @@ internal object LuaContextWrapper {
             }
         }
     }
+
+    /** `ctx.net`: entities, inputs, vectors and payloads as everywhere else in the Lua API. */
+    private val luaNet = LuaNet(
+        entity = { entity(it) },
+        unwrap = { (it as? EntityTable)?.entity },
+        input = { inputTable(it) },
+        vector = ::optVector,
+        value = ::toLua,
+    )
+
+    /** Ragdoll, particle emitter, follow camera and mount rider tables. */
+    private val gameplayFacades = LuaGameplayFacades({ entity(it) }, { (it as? EntityTable)?.entity })
 
     private fun entity(e: ScriptEntity): LuaTable = EntityTable(e).apply {
         set("id", LuaValue.valueOf(e.id))
@@ -460,7 +480,40 @@ internal object LuaContextWrapper {
         is ScriptAnimator -> animator(comp)
         is ScriptUiText -> uiText(comp)
         is ScriptUiElement -> uiElement(comp)
-        else -> LuaValue.NIL
+        is ScriptUiTextInput -> uiTextInput(comp)
+        is ScriptUiButton -> uiButton(comp)
+        else -> gameplayFacades.wrap(comp) ?: LuaValue.NIL
+    }
+
+    /** `labelKey` and `labelArgs` (a 1-based list of strings, `@key` args localized) read and write the label. */
+    private fun uiButton(b: ScriptUiButton): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "labelKey" -> LuaValue.valueOf(b.labelKey)
+            "labelArgs" -> list(b.labelArgs.map { LuaValue.valueOf(it) })
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "labelKey" -> b.labelKey = value.checkjstring()
+                "labelArgs" -> b.labelArgs = (1..value.checktable().length()).map { value.get(it).tojstring() }
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    /** `text` reads and writes what the player typed; `maxLength` and `keyboardOpen` read. */
+    private fun uiTextInput(t: ScriptUiTextInput): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "text" -> LuaValue.valueOf(t.text)
+            "maxLength" -> LuaValue.valueOf(t.maxLength)
+            "keyboardOpen" -> bool(t.keyboardOpen)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            if (key.tojstring() == "text") t.text = value.checkjstring() else super.set(key, value)
+        }
     }
 
     /** `key`, `args` (a 1-based list of strings), `color` ({x, y, z, w}) and `visible` read and write the UI text. */
@@ -681,6 +734,8 @@ internal object LuaContextWrapper {
             "mass" -> num(b.mass.toDouble())
             "linearVelocity" -> vectorProxy(b.linearVelocity) { b.linearVelocity = it }
             "angularVelocity" -> vectorProxy(b.angularVelocity) { b.angularVelocity = it }
+            "gravityScale" -> num(b.gravityScale.toDouble())
+            "useCCD" -> LuaBoolean.valueOf(b.useCCD)
             else -> super.get(key)
         }
 
@@ -689,12 +744,14 @@ internal object LuaContextWrapper {
                 "mass" -> b.mass = value.checkdouble().toFloat()
                 "linearVelocity" -> b.linearVelocity = toVector(value)
                 "angularVelocity" -> b.angularVelocity = toVector(value)
+                "gravityScale" -> b.gravityScale = value.checkdouble().toFloat()
+                "useCCD" -> b.useCCD = value.checkboolean()
                 else -> super.set(key, value)
             }
         }
     }
 
-    /** `ctx.game`: `masterVolume` reads and writes the volume, `language` reads the language. */
+    /** `ctx.game`: `masterVolume` and `paused` read and write the volume and the pause; `language` is read-only. */
     private fun gameTable(g: ScriptGame): LuaTable = object : LuaTable() {
         init {
             fn("setLanguage") { a -> bool(g.setLanguage(a.checkjstring(1))) }
@@ -704,12 +761,14 @@ internal object LuaContextWrapper {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "masterVolume" -> num(g.masterVolume.toDouble())
             "language" -> LuaValue.valueOf(g.language)
+            "paused" -> bool(g.paused)
             else -> super.get(key)
         }
 
         override fun set(key: LuaValue, value: LuaValue) {
             when (key.tojstring()) {
                 "masterVolume" -> g.masterVolume = value.checkdouble().toFloat()
+                "paused" -> g.paused = value.checkboolean()
                 else -> super.set(key, value)
             }
         }
@@ -784,6 +843,10 @@ internal object LuaContextWrapper {
             set("state", LuaValue.valueOf(v.state))
         }
         is ScriptUiClick -> LuaTable().apply { set("entity", entity(v.entity)) }
+        is ScriptUiTextSubmit -> LuaTable().apply {
+            set("entity", entity(v.entity))
+            set("text", LuaValue.valueOf(v.text))
+        }
         is ScriptUiFocusChange -> LuaTable().apply {
             set("from", v.from?.let { entity(it) } ?: LuaValue.NIL)
             set("to", v.to?.let { entity(it) } ?: LuaValue.NIL)
@@ -799,7 +862,6 @@ internal object LuaContextWrapper {
             set("self", entity(v.self))
             set("other", entity(v.other))
         }
-        // Engine event payloads (GameplayEventBindings): maps of script types.
         is ScriptEntity -> entity(v)
         is Vector3f -> vectorProxy(Vector3f(v))
         is Map<*, *> -> LuaTable().apply { v.forEach { (key, value) -> set(key.toString(), toLua(value)) } }

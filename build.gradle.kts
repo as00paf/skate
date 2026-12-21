@@ -12,7 +12,7 @@ buildscript {
     }
     dependencies {
         // gameJar copies the cached dependency entries without recompressing them (addRawArchiveEntry)
-        classpath("org.apache.commons:commons-compress:1.26.2")
+        classpath(libs.commons.compress)
         if (android) classpath(libs.android.gradle.plugin)
     }
 }
@@ -96,7 +96,7 @@ dependencies {
     implementation(libs.joml.primitives)
     // JTS: polygon repair, triangulation, buffers and clipping for the OSM city
     // generator. Editor-only: excluded from the game jar (isEditorOnlyLib), guarded by OsmEditorOnlyGuardTest.
-    implementation("org.locationtech.jts:jts-core:1.20.0")
+    implementation(libs.jts.core)
 
     // IM GUI
     implementation(libs.imgui.binding)
@@ -121,10 +121,10 @@ dependencies {
     runtimeOnly("org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:$kotlinVersion")
 
     // TypeScript host: GraalJS runs the scripts, the TypeScript compiler (webjar) transpiles them
-    implementation("org.graalvm.polyglot:polyglot:24.1.1")
-    implementation("org.graalvm.polyglot:js-community:24.1.1")
-    implementation("org.webjars.npm:typescript:5.6.3")
-    implementation("org.luaj:luaj-jse:3.0.1")
+    implementation(libs.graal.polyglot)
+    implementation(libs.graal.js.community)
+    implementation(libs.typescript.webjar)
+    implementation(libs.luaj)
 
     // Networking (UDP transport)
     implementation(libs.netty.transport)
@@ -214,10 +214,11 @@ fun testShardAssignment(count: Int): (String) -> Int {
 // module's testGpu, after its unit tests; on CI they are disabled by @GpuTest (no GPU) but the task still runs.
 // :guards (the source-only architecture guards) shares it too, so its tests read the repo the same way and CI shards
 // them. tools:cli and tools:mcp keep their own setup (one fork, no gpu tag).
+val jacocoVersion = libs.versions.jacoco.get()
 val testModules = listOf(rootProject) + engineModules + project(":guards")
 configure(testModules) {
     apply(plugin = "jacoco")
-    extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.12" }
+    extensions.configure<JacocoPluginExtension> { toolVersion = jacocoVersion }
     pluginManager.withPlugin("java") {
         tasks.withType<Test>().configureEach {
             maxHeapSize = "2G"
@@ -275,7 +276,7 @@ configure(testModules) {
 val testGpu = tasks.named<Test>("testGpu")
 
 jacoco {
-    toolVersion = "0.8.12"
+    toolVersion = jacocoVersion
 }
 
 // Coverage covers every JVM module: each one's test tasks carry the agent when coverage is requested, and the root
@@ -283,7 +284,7 @@ jacoco {
 val coverageModules = allprojects.filter { it.path != ":android" }
 for (module in coverageModules) module.pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
     module.apply(plugin = "jacoco")
-    module.extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.12" }
+    module.extensions.configure<JacocoPluginExtension> { toolVersion = jacocoVersion }
     module.tasks.withType<Test>().configureEach { extensions.configure<JacocoTaskExtension> { isEnabled = coverageRequested } }
 }
 
@@ -338,6 +339,22 @@ allprojects {
 // assets), so a result built in another worktree may not hold here; up-to-date checks within a worktree stay as before.
 allprojects {
     tasks.withType<Test>().configureEach { outputs.cacheIf("test results are not shared between worktrees") { false } }
+}
+
+// tools:cli and tools:mcp compile without Kotlin's incremental compilation. Its state (the shrunk classpath snapshot
+// and lookups) once lost the tests' references to the engine's scripting classes, so a changed ScriptServices
+// constructor recompiled none of its callers (NoSuchMethodError), and the build cache then served that stale output to
+// every worktree, even after a clean. The tools are small and see the engine's whole API, so a full compile costs little
+// and cannot inherit such state. The Kotlin plugin's own configuration sets `incremental` after ours, so it is turned off
+// when the task starts. `incremental` is not a cache input: the property gives the tasks new cache keys, so the entries
+// an incremental compile stored are never restored.
+project(":tools").subprojects {
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+        inputs.property("skate.kotlinIncremental", false)
+        doFirst("Compile without incremental state") {
+            (this as org.jetbrains.kotlin.gradle.tasks.KotlinCompile).incremental = false
+        }
+    }
 }
 
 // Lint: detekt with ktlint's rules (detekt-formatting) on every JVM module's main and test sources; `detekt` is part of
@@ -576,6 +593,18 @@ for ((launcher, module) in launchers) {
             from(scripts) { into("bin") }
             from(runtime) { into("lib") }
         }
+    }
+}
+// Under WSL the Unix launchers run their .bat through cmd.exe: lib/ holds Windows natives only
+val wslDelegate = layout.projectDirectory.file("src/launcher/wsl-delegate.sh")
+tasks.withType<CreateStartScripts>().configureEach {
+    inputs.file(wslDelegate)
+    val preamble = wslDelegate.asFile
+    doLast {
+        val script = File(outputDir, applicationName!!)
+        val text = script.readText()
+        val firstLine = text.indexOf('\n') + 1
+        script.writeText(text.substring(0, firstLine) + preamble.readText().replace("\r\n", "\n") + text.substring(firstLine))
     }
 }
 distributions.named("main") {

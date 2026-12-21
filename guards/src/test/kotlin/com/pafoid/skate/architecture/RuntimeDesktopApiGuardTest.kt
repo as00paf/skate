@@ -7,10 +7,6 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
 
-/**
- * The runtime sources (the `engine-runtime` module) must run on Android, so they use no desktop API (LWJGL, AWT,
- * ImageIO, ImGui, GraalJS, Steam). A ratchet: [ALLOWED] only shrinks. Desktop code lives in `engine-desktop`.
- */
 class RuntimeDesktopApiGuardTest {
 
     private val sourceRoot: Path =
@@ -63,7 +59,7 @@ class RuntimeDesktopApiGuardTest {
         }
 
         private fun family(pkg: String): String = when {
-            pkg == "org.lwjgl" || pkg == "org.lwjgl.system" -> "lwjgl-memory" // BufferUtils, MemoryUtil, MemoryStack
+            pkg == "org.lwjgl" || pkg == "org.lwjgl.system" -> "lwjgl-memory"
             pkg.startsWith("org.lwjgl.util.") -> pkg.removePrefix("org.lwjgl.util.")
             pkg.startsWith("org.lwjgl.") -> pkg.removePrefix("org.lwjgl.")
             pkg == "java.awt" || pkg == "javax.imageio" -> "awt/imageio"

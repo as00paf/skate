@@ -15,7 +15,7 @@ Creates a UI element (and a canvas when the scene has none)
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--kind` | string | yes | CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER |
+| `--kind` | string | yes | CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, TEXT_INPUT, MAP, MAP_MARKER, PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN |
 | `--parent` | entity | no | Parent UI object path |
 
 ### `entity.setUiRect` (edit)
@@ -36,3 +36,23 @@ Sets a UI element's rect: position, size, pivot and anchors
 | `--anchorMinY` | float | no | Unchanged when absent |
 | `--anchorMaxX` | float | no | Unchanged when absent |
 | `--anchorMaxY` | float | no | Unchanged when absent |
+
+## project
+
+### `project.setPauseMenuEntryShown` (edit)
+
+Shows or hides a built-in pause menu row (game.settings.json)
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--entry` | string | yes | Restart\|SaveLoad\|Language\|Display\|Volume |
+| `--shown` | bool | yes | false hides the row |
+
+### `project.setPauseMenuOptionShown` (edit)
+
+Shows or hides a game option row of the pause menu (game.settings.json hiddenOptions)
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--option` | string | yes | Option id: engine.frameRate, engine.fullscreen or one the game registers |
+| `--shown` | bool | yes | false hides the row |

@@ -8,7 +8,6 @@ application {
     applicationName = "skate-mcp"
 }
 
-// Engine resources and bundled assets are resolved relative to the repository root
 tasks.named<JavaExec>("run") { workingDir = rootProject.projectDir }
 
 repositories {
@@ -26,7 +25,6 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    // Bundled engine assets copied into generated samples resolve from the repository root
     workingDir = rootProject.projectDir
     maxHeapSize = "1G"
 }

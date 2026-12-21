@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.ui.GAME_SETTINGS_FILE_NAME
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
@@ -92,7 +93,7 @@ class AssetRegistry(val root: File) {
     }
 
     private fun isWalkedDir(dir: File): Boolean =
-        !dir.name.startsWith(".") && dir.name != "builds" && dir.name != "Builds"
+        !dir.name.startsWith(".") && dir.name != "builds" && dir.name != "Builds" && !isRootNonAssetDir(dir, root)
 
     /**
      * Falls back to canonical forms when the absolute paths spell the root differently (an 8.3 short name like
@@ -100,10 +101,7 @@ class AssetRegistry(val root: File) {
      */
     private fun isScannedFile(file: File): Boolean =
         file.isFile && !AssetMeta.isSidecar(file) && !file.name.startsWith(".") && file.name != "builds" &&
-            file.name != "Builds" && !isToolSideFile(file) && !isRootNonAsset(file)
-
-    private fun isRootNonAsset(file: File): Boolean =
-        file.extension.lowercase() in ROOT_NON_ASSET_EXTENSIONS && file.absoluteFile.parentFile == root.absoluteFile
+            file.name != "Builds" && !isToolSideFile(file) && !isNonAssetFile(file, root)
 
     private fun relativePath(file: File): String {
         val plain = runCatching { file.absoluteFile.relativeTo(root.absoluteFile).path }.getOrNull()
@@ -126,7 +124,36 @@ class AssetRegistry(val root: File) {
          */
         private val ROOT_NON_ASSET_EXTENSIONS = setOf("skateproject", "md", "markdown", "txt", "jsonl", "log", "")
 
+        /** Project-root files the engine reads by name: the exporter writes its own `game.settings.json`. */
+        private val ROOT_NON_ASSET_FILES = setOf(GAME_SETTINGS_FILE_NAME)
+
+        /** Folders directly under the project root that never hold assets, whatever their case. */
+        private val ROOT_NON_ASSET_DIRS = setOf("scenarios", "docs")
+
+        /** True for a file [scan] never registers and gives no `.meta` (the project file is packed all the same). */
+        fun isNonAssetFile(file: File, projectDir: File): Boolean =
+            isNeverPacked(file, projectDir) ||
+                (file.extension.lowercase() in ROOT_NON_ASSET_EXTENSIONS && isAtRoot(file, projectDir))
+
+        /** The project's `game.settings.json`: neither registered nor packed (the exporter writes its own). */
+        fun isNeverPacked(file: File, projectDir: File): Boolean =
+            file.name.lowercase() in ROOT_NON_ASSET_FILES && isAtRoot(file, projectDir)
+
+        private fun isAtRoot(file: File, projectDir: File): Boolean =
+            file.absoluteFile.parentFile == projectDir.absoluteFile
+
+        /** [SCENARIOS_DIR] or `docs/` directly under [projectDir]; a folder of that name deeper down is content. */
+        fun isRootNonAssetDir(dir: File, projectDir: File): Boolean =
+            dir.name.lowercase() in ROOT_NON_ASSET_DIRS && dir.absoluteFile.parentFile == projectDir.absoluteFile
+
         val FOLDER_ASSET_EXTENSIONS = setOf("skterrain")
+
+        /** The project root's scenario folder: scenario files and baseline images, never assets. */
+        const val SCENARIOS_DIR = "Scenarios"
+
+        /** True for [SCENARIOS_DIR] directly under [projectDir], whatever its case; one deeper down is content. */
+        fun isScenariosDir(dir: File, projectDir: File): Boolean =
+            dir.name.equals(SCENARIOS_DIR, ignoreCase = true) && dir.absoluteFile.parentFile == projectDir.absoluteFile
 
         fun isFolderAsset(file: File): Boolean = file.isDirectory && file.extension.lowercase() in FOLDER_ASSET_EXTENSIONS
     }

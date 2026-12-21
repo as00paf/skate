@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.animation.FrustumVisibility
+import com.pafoid.skate.engine.animation.cutscene.CutsceneActions
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
@@ -23,6 +24,7 @@ import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CameraProbe
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
+import com.pafoid.skate.engine.ecs.systems.CutsceneSystem
 import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionDustSystem
 import com.pafoid.skate.engine.ecs.systems.DirectionalLightSystem
@@ -49,6 +51,7 @@ import com.pafoid.skate.engine.ecs.systems.ParticleSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.PrefabFileResolver
+import com.pafoid.skate.engine.ecs.systems.ProjectileSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.ReaderFlyInputSource
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
@@ -64,6 +67,8 @@ import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.ecs.systems.TrailStampSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.ecs.systems.TraversalSystem
+import com.pafoid.skate.engine.ecs.systems.WeaponPickupSystem
+import com.pafoid.skate.engine.ecs.systems.WeaponSystem
 import com.pafoid.skate.engine.ecs.systems.compileThread
 import com.pafoid.skate.engine.ecs.systems.storedChunks
 import com.pafoid.skate.engine.events.CameraAction
@@ -74,17 +79,30 @@ import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.gameplay.DebugLines
+import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
+import com.pafoid.skate.engine.gameplay.currency.CurrencyService
+import com.pafoid.skate.engine.gameplay.currency.ShopService
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.gameplay.quests.QuestService
+import com.pafoid.skate.engine.gameplay.stats.StatsSaves
+import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
+import com.pafoid.skate.engine.gameplay.weapons.Weapons
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
+import com.pafoid.skate.engine.net.online.OnlineJoinCodes
+import com.pafoid.skate.engine.net.session.NetSession
+import com.pafoid.skate.engine.net.session.NetWorld
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.engine.platform.Platform
+import com.pafoid.skate.engine.platform.PlatformServices
 import com.pafoid.skate.engine.render.RenderResourcesFactory
 import com.pafoid.skate.engine.render.renderer.Renderer
 import com.pafoid.skate.engine.render.renderer.SkinningUbo
@@ -102,18 +120,26 @@ import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptSpawner
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
+import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
+import com.pafoid.skate.engine.scripting.runtime.ScriptPauseControl
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.ui.AchievementToastSystem
 import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.ContainerScreenSystem
+import com.pafoid.skate.engine.ui.CurrencyUiSystem
 import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.InventoryScreen
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.PauseRequested
+import com.pafoid.skate.engine.ui.PauseSource
+import com.pafoid.skate.engine.ui.QuestUiSystem
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
+import com.pafoid.skate.engine.ui.UI_KEY_BACKSPACE
 import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiDisplay
 import com.pafoid.skate.engine.ui.UiInputSystem
@@ -121,6 +147,7 @@ import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiMapSystem
 import com.pafoid.skate.engine.ui.UiRenderSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
+import com.pafoid.skate.engine.ui.WeaponUiSystem
 import com.pafoid.skate.engine.ui.readFontImportSettings
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
@@ -129,7 +156,6 @@ import java.util.concurrent.atomic.AtomicReference
 
 /** [referenceOnlyAssets]: a headless session (CLI, MCP) whose assets stay path references and never reach GL. */
 class Engine(referenceOnlyAssets: Boolean = false) {
-    // The built-in features (skate) join the component, preset and item registries before anything reads them.
     init { BuiltInFeatures.register() }
 
     private val nativeLibraryLoader = NativeLibraryLoader()
@@ -162,7 +188,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     private val cameraEye = org.joml.Vector3f()
     val systemManager = SystemManager()
     val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger).also { manager ->
-        // Scene files are written on a worker; the result comes back on the main thread.
         manager.mainThreadPoster = { block -> jobSystem.runOnMain { block() } }
     }
     val gameObjectManager = GameObjectManager()
@@ -191,6 +216,13 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
     val pauseActions = PauseMenuActions().apply {
         useSaves { gameSaves }
+    }
+
+    /** Scripts hear [PauseRequested] even when the scene has no pause menu; then the scene's menu opens, if any. */
+    fun requestPause(source: PauseSource) {
+        if (!runtimePlaying) return
+        eventSystem.publish(PauseRequested(source))
+        systemManager.getSystem<PauseMenuSystem>()?.open()
     }
 
     /** Work queued during the frame's system update, run once the frame is done (see [PauseMenuSystem]). */
@@ -273,6 +305,14 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem)
             .also { it.surfaceQueries = physicsSystem.surfaceQueries }
 
+    /**
+     * This engine's online session for the scripts (`ctx.net`), read at each call: the run's global session
+     * ([Platform.session]) by default. A tool running several engines in one process (`scene.run --clients`) gives each
+     * its own.
+     */
+    @Volatile
+    var netSession: () -> NetSession? = { Platform.session }
+
     /** Shared by scripts (`ctx.saves`) and the pause menu; null while no project is open. */
     @Volatile
     var gameSaves: GameSaves? = null
@@ -303,6 +343,38 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         if (saveParticipants.addIfAbsent(participant)) gameSaves?.register(participant)
     }
 
+    /** The game's achievements; a game host gives it an [AchievementSet]. Progress is kept in every save slot. */
+    val achievements = AchievementService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** Base values and timed modifiers of the active scene's `StatsComponent`s, kept in every save slot. */
+    val statsSaves = StatsSaves({ sceneManager.currentScene }) { logger.log(it, LogLevel.WARN) }
+        .also { addSaveParticipant(it) }
+
+    /** The game's quests; a game host gives it a [QuestSet]. State and progress are kept in every save slot. */
+    val quests = QuestService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** The game's currencies; a game host gives it a `CurrencySet`. Balances are kept in every save slot. */
+    val currency = CurrencyService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** The game's weapons; a game host gives it a `WeaponSet`. */
+    val weapons = WeaponLibrary { logger.log(it, LogLevel.WARN) }
+
+    /** The game's shops; a game host gives it a `ShopSet`. Remaining stock is kept in every save slot. */
+    val shops = ShopService(
+        currency,
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
     /** The scripts' `ctx.saves.data`, kept in every save slot. */
     val scriptSaveData = ScriptSaveData { logger.log(it, LogLevel.WARN) }.also { addSaveParticipant(it) }
 
@@ -329,35 +401,65 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         teleport = teleport,
         projectContext = { id -> inputSystem?.projectActions?.context(id) },
         navigation = navigation,
-        // As the pause menu's Restart: after the frame, since it reloads the scene and reinitializes every system.
         restart = { afterFrame.addLast { pauseActions.restart() } },
-        // As the pause menu's slider, Language and Quit.
         game = ScriptGameControls(
             masterVolume = { systemManager.getSystem<AudioSystem>()?.masterVolume ?: 1f },
             setMasterVolume = { v -> systemManager.getSystem<AudioSystem>()?.masterVolume = v },
             language = { gameStrings.locale },
             setLanguage = gameLocale::set,
             quit = { afterFrame.addLast { pauseActions.quit() } },
+            pause = ScriptPauseControl({ paused }, ::setPaused),
         ),
         saveData = scriptSaveData,
-        // Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id.
-        spawner = SceneScriptSpawner(
+        achievements = achievements,
+        quests = quests,
+        currency = currency,
+        shops = shops,
+        items = items,
+        weapons = weapons,
+        publish = eventSystem::publish,
+        spawner = scriptSpawner,
+        net = { netSession() },
+    )
+
+    /** Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id. */
+    private val scriptSpawner: SceneScriptSpawner by lazy {
+        SceneScriptSpawner(
             PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
                 logger.logError("Prefab '$ref' could not be loaded", e)
             },
             enginePrefab = { type -> PrefabsGenerator(this).spawn(type) },
             resolveAssets = { go -> sceneManager.resolveReferences(go) },
-        ),
-    )
+        )
+    }
+
+    /**
+     * A run's online session (`ctx.net`) over [platform]: the host's scene loads go through the scripts' scene loading,
+     * replicated prefabs spawn like `ctx.scene.spawn` into the current scene, and the local player's input is the
+     * input system's. Join codes go through the project's online service when its Online settings configure one
+     * ([OnlineJoinCodes]), so `visibility = "code"` works without Steam. Pass it to `PlatformRuntime(net = ...)`, which
+     * steps it while the run lasts.
+     */
+    fun newNetSession(platform: PlatformServices): NetSession {
+        val warn: (String) -> Unit = { logger.log(it, LogLevel.WARN) }
+        return NetSession(
+            platform,
+            NetWorld(
+                loadScene = { name -> systemManager.getSystem<ScriptingSystem>()?.requestScene?.invoke(name) ?: false },
+                entities = ScriptNetEntities(scriptSpawner, { sceneManager.currentScene }, warn),
+                input = { systemManager.getSystem<InputSystem>()?.reader },
+            ),
+            joinCodes = OnlineJoinCodes.create(),
+            log = { logger.logGame("Online: $it", LogLevel.WARN) },
+        )
+    }
 
     private fun initializeSystems() {
         val debugRenderer = if (headless) null else renderer.renderResources.renderers.debug
         val physicsSystem = PhysicsSystem(debugRenderer, eventSystem)
         val inputSystem = createInputSystem()
-        // Registered before any project loads its binding profile. InputSampleSystem applies the presets again on scene
-        // load, for presets registered later.
         CharacterActions.register(inputSystem.actionMap)
-        EngineWiring.registerInteraction() // GPL-27: the interact action, every game
+        EngineWiring.registerInteraction()
         ActionPresets.applyTo(inputSystem.actionMap)
         val destructionDust = DestructionDustSystem(eventSystem)
         val respawnSystem = EngineWiring.connectWater(RespawnSystem(), eventSystem)
@@ -370,6 +472,14 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         )
         val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
         val combatSystem = EngineWiring.combat(eventSystem, physicsSystem)
+        Weapons.register()
+        val projectilePrefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
+            logger.logError("Projectile prefab '$ref' could not be loaded", e)
+        }
+        val weaponSystem = WeaponSystem(eventSystem, { physicsSystem.queries }, weapons, combatSystem) {
+            projectilePrefabs.instantiate(it)
+        }
+            .also(::addSaveParticipant)
         val debugLines = DebugDrawSettings.sink(DebugLines { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
         val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
         val destructionSystem = EngineWiring.destruction(
@@ -380,25 +490,25 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             warn = { logger.log(it, LogLevel.WARN) },
             debris = debrisSystem,
             models = assetsManager::resolveModel,
-        ).also(::addSaveParticipant) // ECS-42: the pause menu's Save and Load keep broken props
+        ).also(::addSaveParticipant)
         val engineSystems = listOfNotNull(
-            gameObjectManager, // Core
+            gameObjectManager,
             TransformSystem(),
-            SceneCheckSystem { logger.log(it, LogLevel.WARN) }, // ECS-45: setup mistakes such as a second Ocean, in the Console
+            SceneCheckSystem { logger.log(it, LogLevel.WARN) },
             cameraManager,
             inputSystem,
             inputSampleSystem,
             InputContextSystem(inputSystem.contexts, inputSystem.projectActions::context),
             if (headless) null else createAudioSystem(physicsSystem),
             EnvironmentSystem(),
-            EnvironmentClockSystem(), // wind/water clock, before physics (REN-29 §5.3)
-            TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3)
-            FoliageSystem(physicsQueries = { physicsSystem.queries }, assetPaths = { assetsManager.paths }).also { foliageSystem = it }, // places foliage patches' cells before rendering reads them (REN-29 §4.4)
+            EnvironmentClockSystem(),
+            TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }),
+            FoliageSystem(physicsQueries = { physicsSystem.queries }, assetPaths = { assetsManager.paths }).also { foliageSystem = it },
             TerrainStreamingSystem(
                 cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) },
                 source = ::storedChunks,
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
-            ), // streams terrain chunks around the camera and StreamingFocus entities (REN-28 §15)
+            ),
             TerrainScatterEntitySystem(
                 PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
                     logger.logError("Scatter prefab '$ref' could not be loaded", e)
@@ -406,10 +516,12 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) },
             ),
             physicsSystem,
-            // Right after the physics step: impacts and explosions damage and break destructible props.
             destructionSystem,
             debrisSystem,
             combatSystem,
+            weaponSystem,
+            ProjectileSystem(eventSystem) { physicsSystem.queries },
+            WeaponPickupSystem(eventSystem, weapons, items),
             navigationSystem,
             AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines),
             GroundProbeSystem(physicsSystem.groundQueries),
@@ -417,9 +529,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             PhysicsFrameSystem(physicsSystem),
             DayNightCycleSystem(),
             DirectionalLightSystem(cameraManager),
-            // Water bails and respawns, before the players move.
             respawnSystem,
-            // Parkour moves start before on-foot movement and place the body while they play.
             TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries, debugLines),
             SwimSystem(cameraManager, inputSampleSystem, { physicsSystem.waterQueries }, events = eventSystem,
                 outOfBreath = { respawnSystem.forceBail(it) },
@@ -432,7 +542,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             CharacterMotionSystem(),
             MountSystem(eventSystem) { point -> destructionDust.burst(point, "dirt") },
             MountFollowSystem(),
-            // Flicks go on top of the poses the systems above and the cameras set.
             FlickRestoreSystem(),
             FlickSystem(),
             FollowCameraSystem(
@@ -440,13 +549,11 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 eventSystem,
                 waterQueries = { physicsSystem.waterQueries },
             ),
-            // After gameplay sets goals, before animation solves.
             IkSetupSystem(),
             AnimationSystem(FrustumVisibility { cameraManager.camera.projection to cameraManager.camera.view }).also {
                 it.eventSystem = eventSystem
                 it.ikDebugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
             },
-            // Probes the ground under the animated feet (LATE_UPDATE) for the next solve.
             FootIkSystem(physicsSystem.groundQueries).also {
                 it.debugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
             },
@@ -462,11 +569,12 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             loadTexture = assetsManager::getTexture,
             clothing = EngineWiring.clothingMeshes(assetsManager.vaoLoader),
         ) + listOfNotNull(
-            // The Netcode demo runs only near the active camera.
             LoopbackPredictionSystem { cameraManager.transform.worldMatrix.getTranslation(cameraEye) },
-            // Look only while a right-button press that started in the game view is held.
             CameraControlSystem(ReaderFlyInputSource(inputSystem.reader)),
             CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
+                eventSystem.publish(CameraAction.SetCamera(camera, transform))
+            },
+            CutsceneSystem(inputSystem.reader, eventSystem, { cameraManager.camera }) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
             TakeControlSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
@@ -485,7 +593,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         engineSystems.forEach {
             systemManager.addSystem(it)
         }
-        // After the systems they wire to (input sample, physics, respawn); idle in scenes without their components.
         BuiltInFeatures.install(this)
         systemManager.start()
     }
@@ -515,11 +622,12 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
     private fun uiSystems(inputSystem: InputSystem): List<System> {
         val framebuffer = if (headless) null else renderer.frameBuffer
-        (inputSystem.reader as? ActionInputReader)?.let {
-            UiActions.bindDefaults(it.actions)
-            InventoryScreen.bindDefaults(it.actions)
-            CameraCycle.bindDefaults(it.actions)
-            TakeControl.bindDefaults(it.actions)
+        val actionMap = (inputSystem.reader as? ActionInputReader)?.actions
+        actionMap?.let {
+            UiActions.bindDefaults(it)
+            CameraCycle.bindDefaults(it)
+            CutsceneActions.bindDefaults(it)
+            TakeControl.bindDefaults(it)
         }
         val pauseMenu = createPauseMenu()
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
@@ -532,7 +640,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 setFrozen = ::setPaused,
                 inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
                 nameOf = { gameStrings.getString(it) },
-            ),
+            ).also { screen ->
+                screen.defineAction = { actionMap?.let(InventoryScreen::bindDefaults) }
+            },
             ContainerScreenSystem(
                 eventSystem, items,
                 inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
@@ -540,12 +650,14 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             ),
             SpawnLoadingSystem(
                 playing = { runtimePlaying },
-                // Never lifts a pause the player chose in the pause menu meanwhile.
                 setFrozen = { frozen -> if (frozen || !pauseMenu.isOpen) setPaused(frozen) },
                 prefetch = { systemManager.getSystem<TerrainStreamingSystem>()?.prefetchFocuses() },
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ),
-            // Map markers are placed before layout.
+            AchievementToastSystem(eventSystem, achievements),
+            QuestUiSystem(eventSystem, quests),
+            CurrencyUiSystem(eventSystem, currency, shops, items, text = { gameStrings.getString(it) }),
+            WeaponUiSystem(eventSystem),
             UiMapSystem(),
             UiLayoutSystem(
                 screen = {
@@ -554,20 +666,35 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 dpiScale = { uiDisplay.dpiScale },
             ),
             UiInputSystem(
-                ReaderUiInputSource(inputSystem.reader)
+                uiInputSource(inputSystem)
             ).also {
                 it.events = eventSystem
                 it.authoring = { uiAuthoring && !runtimePlaying }
-                it.onPause = pauseMenu::open
+                it.onPause = { requestPause(PauseSource.KEY) }
             },
         ) + if (headless) emptyList() else uiRenderSystems(inputSystem)
+    }
+
+    /** Typed text and Backspace reach game text inputs unless an editor overlay (ImGui) owns the keyboard. */
+    private fun uiInputSource(inputSystem: InputSystem): ReaderUiInputSource {
+        val provider = inputSystem.inputProvider
+        val keys = provider.keyListener
+        return ReaderUiInputSource(
+            inputSystem.reader,
+            typed = { provider.consumeTypedText().takeUnless { keys.captureKeyboard() }.orEmpty() },
+            erase = {
+                !keys.captureKeyboard() &&
+                    (provider.keyBeginPress(UI_KEY_BACKSPACE) || provider.isKeyRepeated(UI_KEY_BACKSPACE))
+            },
+            gamepad = { inputSystem.schemes.active == InputScheme.GAMEPAD },
+        )
     }
 
     /** The UI and overlay drawing, which a headless engine has none of. */
     private fun uiRenderSystems(inputSystem: InputSystem): List<System> {
         val geometry = renderer.renderResources.renderPasses.geometry
         var font: UiFont? = null
-        val customFonts = HashMap<String, UiFont?>() // a null entry: loaded and failed, not retried each frame
+        val customFonts = HashMap<String, UiFont?>()
         return listOf(
             UiRenderSystem(
                 drawList = { geometry.renderer2D.ui },
@@ -598,6 +725,16 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         jobSystem.update()
         assetsManager.pollHotReload()
         if (!headless) assetsManager.pollShaderChanges()
+    }
+
+    /** One simulation frame of the current scene without drawing it, for an operation that plays inside the editor. */
+    fun stepSimulation(dt: Float) {
+        val scene = sceneManager.currentScene ?: return
+        systemManager.update(dt)
+        scene.isRunning = runtimePlaying
+        if (runtimePlaying && !systemManager.paused) scene.update(dt)
+        inputProvider.endFrame()
+        while (afterFrame.isNotEmpty()) afterFrame.removeFirst().invoke()
     }
 
     private fun updateRunningState(dt: Float) {
@@ -641,14 +778,12 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         release("input") { inputProvider.detach() }
         release("events") { eventSystem.destroy() }
         release("jobs") { jobSystem.destroy() }
-        // Statics that would keep this engine and its scene reachable once it is gone (an Android player relaunched
-        // in the same process)
         release("statics") {
             if (CharacterConfigs.reader === characterReader) CharacterConfigs.reader = null
             if (MainThread.violationHandler === violationHandler) MainThread.violationHandler = {}
             SceneSun.forget()
         }
-        if (!headless) MainThread.unbind() // a headless engine never bound it: another engine may own it
+        if (!headless) MainThread.unbind()
     }
 
     private fun release(what: String, action: () -> Unit) {

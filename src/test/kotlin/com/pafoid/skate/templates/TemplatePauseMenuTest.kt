@@ -17,6 +17,8 @@ import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UiFactory
+import com.pafoid.skate.engine.ui.UiKind
 import com.pafoid.skate.engine.ui.definition
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import java.io.File
@@ -48,6 +50,8 @@ class TemplatePauseMenuTest {
      * the menu shows.
      */
     private fun levelWithASkater() = Scene("Level").apply {
+        isRunning = true
+        addChild(UiFactory.create(UiKind.PAUSE_MENU))
         addChild(GameObject("Skater").addComponent(SkateStateComponent()))
     }
 
@@ -59,7 +63,7 @@ class TemplatePauseMenuTest {
             .also { it.init(levelWithASkater()) }
     }
 
-    private fun rows(menu: PauseMenuSystem) = PauseMenu.definition(menu.menu).map { it.name }
+    private fun rows(menu: PauseMenuSystem) = PauseMenu.definition(menu.menu!!).map { it.name }
 
     private val head = listOf("Title", PauseMenu.RESUME)
     private val tail = listOf(PauseMenu.QUIT, PauseMenu.VOLUME_LABEL, PauseMenu.VOLUME)
@@ -95,8 +99,8 @@ class TemplatePauseMenuTest {
     fun TemplatePauseMenu_PanelFitsTheShownRows() {
         TemplateRegistry.ids().forEach { id ->
             val menu = menuOf(id)
-            val entries = PauseMenu.definition(menu.menu)
-            val panel = PauseMenu.find(menu.menu, PauseMenu.PANEL)!!.getComponent<UIElementComponent>()!!.height
+            val entries = PauseMenu.definition(menu.menu!!)
+            val panel = PauseMenu.find(menu.menu!!, PauseMenu.PANEL)!!.getComponent<UIElementComponent>()!!.height
             // Padding 2 x 32 plus the built-in menu's 6 units of slack, then each row and the spacing between rows.
             val fit = 70f + entries.sumOf { it.height.toDouble() }.toFloat() + PauseMenu.SPACING * (entries.size - 1)
             assertEquals(fit, panel, 0.01f, "panel height of $id")

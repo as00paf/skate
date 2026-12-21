@@ -14,7 +14,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** `skate ops`, `skate op` and `skate batch`, generated from [EditorOperations.all]. */
 class OperationCommandsTest {
     private val dir: File = Files.createTempDirectory("skate-cli-ops").toFile()
     private val out = mutableListOf<String>()
@@ -93,7 +92,7 @@ class OperationCommandsTest {
                 """
                 # read the project
                 {"op": "project.info"}
-                {"op": "entity.get", "args": {"scene": "FeatureShowcase", "path": "[Physics] Box_0"}}
+                {"op": "entity.get", "args": {"scene": "FeatureShowcase", "path": "[Physics] Area/[Physics] Box_0"}}
 
                 {"op": "scene.entities", "args": {"scene": "Nope"}}
                 {"op": "scene.list"}
@@ -110,7 +109,6 @@ class OperationCommandsTest {
         assertEquals(1, runner.batch(project, File(dir, "none.jsonl"), dryRun = false))
     }
 
-    /** Every file of the project folder (scenes, project file), by relative path. */
     private fun snapshot(project: String): Map<String, ByteArray> {
         val root = File(project).let { if (it.isDirectory) it else it.parentFile }
         return root.walkTopDown().filter { it.isFile }.associate { it.relativeTo(root).path to it.readBytes() }
@@ -146,7 +144,6 @@ class OperationCommandsTest {
 
     @Test
     fun DryRun_PutsBackTheFilesOperationsWriteThemselves() {
-        // scene.create and material.saveFile write their file without the session's save.
         val project = showcase()
         val root = File(project).parentFile
         val params = """{"baseColor":[0.9,0.9,1.0,1.0]}"""
@@ -170,7 +167,6 @@ class OperationCommandsTest {
         assertTrue("Before" in existing.readText())
         assertTrue(!File(root, "Assets/Materials/DryNew").exists(), "the folder the run made goes too")
 
-        // The same batch, failing on its last line, puts them back too.
         batch.appendText("\n" + """{"op": "scene.entities", "args": {"scene": "Nope"}}""")
         assertEquals(1, runner.batch(project, batch, dryRun = false))
         assertUnchanged(before, project)

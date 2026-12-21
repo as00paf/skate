@@ -30,7 +30,6 @@ class EventSystem(private val logger: LoggerService = LoggerService()) {
         val eventClass = event::class
         val eventListeners = listeners[eventClass] ?: return
 
-        // Iterating a copy-on-write snapshot allows (un)subscribing from within a listener
         for (entry in eventListeners) {
             try {
                 entry.listener(event)

@@ -19,10 +19,8 @@ import java.io.File
 sealed interface CliCommand {
     data object Help : CliCommand
 
-    /**
-     * `skate --version`: prints [com.pafoid.skate.engine.BuildConfig.ENGINE_VERSION] alone,
-     * so install scripts can read it.
-     */
+    data class CommandHelp(val text: String) : CliCommand
+
     data object Version : CliCommand
     data class Create(
         val name: String,
@@ -31,11 +29,6 @@ sealed interface CliCommand {
     ) : CliCommand
     data class Validate(val project: String) : CliCommand
     data class Pack(val project: String, val stats: Boolean = false) : CliCommand
-    /**
-     * [target] null: pack only, as before `project.export` (the editor's export) took over. [androidSdk]: the Android
-     * SDK folder for [ExportTarget.ANDROID]; null finds it (ANDROID_HOME, ANDROID_SDK_ROOT, the default install).
-     * [bundle]: an App Bundle (.aab, Google Play) instead of an APK; [ExportTarget.ANDROID] only.
-     */
     data class Export(
         val project: String,
         val output: String,
@@ -44,12 +37,18 @@ sealed interface CliCommand {
         val bundle: Boolean = false,
     ) : CliCommand
     data class Sample(val dir: String, val name: String = CliArguments.DEFAULT_SAMPLE) : CliCommand
-    data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float, val input: String? = null, val track: String? = null) : CliCommand
+    data class Run(
+        val project: String,
+        val scene: String?,
+        val frames: Int,
+        val dt: Float,
+        val input: String? = null,
+        val track: String? = null,
+        val clients: Int? = null,
+        val latencyMs: Int? = null,
+        val loss: Float? = null,
+    ) : CliCommand
 
-    /**
-     * `skate test`: [scenarios] empty runs every scenario of the project; [windowed] also runs the windowed ones;
-     * [updateBaselines] rewrites the image baselines from this run's shots.
-     */
     data class Test(
         val project: String,
         val scenarios: List<String> = emptyList(),
@@ -57,9 +56,9 @@ sealed interface CliCommand {
         val updateBaselines: Boolean = false,
     ) : CliCommand
 
-    /** [grep]: words every listed operation contains ([OperationSearch]); null lists them all. */
     data class Ops(val area: String? = null, val grep: String? = null) : CliCommand
     data class AiUpdate(val project: String, val force: Boolean = false) : CliCommand
+    data class OnlineSyncBoards(val project: String) : CliCommand
     data class Op(val id: String, val project: String, val args: JsonObject, val dryRun: Boolean = false) : CliCommand
     data class Batch(val project: String, val file: String, val dryRun: Boolean = false) : CliCommand
 }
@@ -99,12 +98,13 @@ object CliArguments {
                                                     Bundle <name>.aab for Google Play instead, signed with the
                                                     project's upload key (password in SKATE_APK_STORE_PASSWORD)
           run <project> [--scene <name>] [--frames <n>] [--dt <seconds>] [--input <timeline.jsonl>]
-                 [--track <path,...>]
+                 [--track <path,...>] [--clients <n> [--latency <ms>] [--loss <0..1>]]
                                                     Play a copy of a scene headless as the game does (physics,
                                                     systems, scripts) and print engine stats (scene.run); fails when
                                                     the game's Code/ or a script does not compile or throws;
                                                     --input presses project input actions by frame; --track
-                                                    prints entities' end positions
+                                                    prints entities' end positions; --clients runs a host and n
+                                                    clients over an in-process network and prints PASS/FAIL lines
           test <project> [<scenario>...] [--windowed] [--update-baselines]
                                                     Run scenario files and check their expectations (scenario.run,
                                                     docs/scenarios.md); default every Scenarios/*.scenario.json;
@@ -123,12 +123,15 @@ object CliArguments {
           ai update <project> [--force]             Update the project's AI files (AGENTS.md, skills, agents) to
                                                     this engine's kit; files you changed are kept, with the new
                                                     version beside them as <file>.new, unless --force
+          online sync-boards <project>              Send the project's leaderboards (Online settings) to the Skate
+                                                    online service (online.syncBoards); needs the service admin's
+                                                    SKATE_ONLINE_ADMIN_TOKEN in the environment
           version, --version                        Print the engine version and exit
           help, --help, -h                          Show this help
 
-        <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test
-        and ai update are aliases of the operations project.create, project.validate, project.pack, project.export,
-        scene.run, scenario.run and project.updateAiFiles; they print the operation's JSON result (validate prints its errors and
+        <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test,
+        ai update and online sync-boards are aliases of the operations project.create, project.validate, project.pack,
+        project.export, scene.run, scenario.run, project.updateAiFiles and online.syncBoards; they print the operation's JSON result (validate prints its errors and
         warnings). See docs/cli.md.
     """.trimIndent()
 
@@ -136,7 +139,8 @@ object CliArguments {
         if (args.isEmpty()) return CliCommand.Help
         val name = args.first()
         val rest = args.drop(1)
-        return when (name) {
+        val wantsHelp = name !in HELP_WORDS && rest.any { it in HELP_WORDS }
+        return (if (wantsHelp) commandHelp(name, rest) else null) ?: when (name) {
             "help", "--help", "-h" -> CliCommand.Help
             "version", "--version" -> CliCommand.Version.also { parseArgs(name, rest, emptySet()).noPositionals() }
             "create" -> parseCreate(rest)
@@ -148,6 +152,7 @@ object CliArguments {
             "sample" -> parseSample(rest)
             "ops" -> parseOps(rest)
             "ai" -> parseAi(rest)
+            "online" -> parseOnline(rest)
             "op" -> parseOp(rest)
             "batch" -> parseArgs(name, rest, emptySet(), flags = setOf(DRY_RUN)).let {
                 if (it.positionals.size != 2) throw CliParseException("'batch' expects <project> <file.jsonl>")
@@ -157,7 +162,22 @@ object CliArguments {
         }
     }
 
-    /** `ops [--area <a>] [--grep <words>...]`: words after the grep value join the query, so quotes are optional. */
+    private val HELP_WORDS = setOf("--help", "-h")
+
+    private fun commandHelp(name: String, rest: List<String>): CliCommand.CommandHelp? {
+        val sub = rest.firstOrNull()?.takeUnless { it.startsWith("-") }
+        val keys = if (name == "ai" || name == "online") listOfNotNull(sub?.let { "$name $it" }, name) else listOf(name)
+        val lines = usage.lines()
+        for (key in keys) {
+            val start = lines.indexOfFirst { it.startsWith("  $key ") || it.startsWith("  $key,") }
+            if (start < 0) continue
+            val block = lines.drop(start + 1).takeWhile { it.startsWith("   ") }
+            val text = (listOf("Usage: skate ${lines[start].trimStart()}") + block).joinToString("\n")
+            return CliCommand.CommandHelp(text)
+        }
+        return null
+    }
+
     private fun parseOps(rest: List<String>): CliCommand.Ops {
         val parsed = parseArgs("ops", rest, setOf("--area", "--grep"))
         val grep = parsed.options["--grep"]
@@ -185,7 +205,13 @@ object CliArguments {
         return CliCommand.AiUpdate(parsed.positional(), "--force" in parsed.flags)
     }
 
-    /** `op <id> <project>` then the operation's own options, typed by its [OpParam]s. */
+    private fun parseOnline(rest: List<String>): CliCommand {
+        val sub = rest.firstOrNull()
+            ?: throw CliParseException("'online' expects a subcommand: online sync-boards <project>")
+        if (sub != "sync-boards") throw CliParseException("Unknown 'online' subcommand '$sub' (available: sync-boards)")
+        return CliCommand.OnlineSyncBoards(parseArgs("online sync-boards", rest.drop(1), emptySet()).positional())
+    }
+
     private fun parseOp(rest: List<String>): CliCommand.Op {
         val id = rest.firstOrNull() ?: throw CliParseException("'op' expects <id> <project> (see 'skate ops')")
         val op = EditorOperations.find(id) ?: throw CliParseException("Unknown operation '$id' (see 'skate ops')")
@@ -248,7 +274,6 @@ object CliArguments {
         val parsed = parseArgs(
             "create", rest,
             valueOptions = setOf("--dir", "--template", "--physics", "--graphics", "--fps", "--engine-defaults", "--splash"),
-            // --ai-files: the default now, still accepted
             flags = setOf("--ai-files", "--no-ai-files", "--vcs"),
         )
         val o = parsed.options
@@ -286,16 +311,29 @@ object CliArguments {
         enumValues<E>().firstOrNull { it.name.equals(value, ignoreCase = true) }
             ?: throw CliParseException("$option must be one of ${enumValues<E>().joinToString("|") { it.name.lowercase() }}, not '$value'")
 
+    private val runOptions = setOf(
+        "--scene", "--frames", "--dt", "--input", "--track", "--clients", "--latency", "--loss",
+    )
+
     private fun parseRun(rest: List<String>): CliCommand.Run {
-        val parsed = parseArgs("run", rest, setOf("--scene", "--frames", "--dt", "--input", "--track"))
-        val frames = parsed.options["--frames"]?.let {
-            it.toIntOrNull()?.takeIf { n -> n > 0 } ?: throw CliParseException("--frames must be a positive integer")
-        } ?: DEFAULT_FRAMES
-        val dt = parsed.options["--dt"]?.let {
-            it.toFloatOrNull()?.takeIf { v -> v > 0f } ?: throw CliParseException("--dt must be a positive number")
-        } ?: DEFAULT_DT
-        return CliCommand.Run(parsed.positional(), parsed.options["--scene"], frames, dt, parsed.options["--input"], parsed.options["--track"])
+        val parsed = parseArgs("run", rest, runOptions)
+        val frames = parsed.checked("--frames", "a positive integer") { it.toIntOrNull()?.takeIf { n -> n > 0 } }
+        val dt = parsed.checked("--dt", "a positive number") { it.toFloatOrNull()?.takeIf { v -> v > 0f } }
+        val clients = parsed.checked("--clients", "a positive integer") { it.toIntOrNull()?.takeIf { n -> n > 0 } }
+        val latency = parsed.checked("--latency", "0 or more milliseconds") { it.toIntOrNull()?.takeIf { n -> n >= 0 } }
+        val loss = parsed.checked("--loss", "a number from 0 to 1") { it.toFloatOrNull()?.takeIf { v -> v in 0f..1f } }
+        if (clients == null && (latency != null || loss != null)) {
+            throw CliParseException("--latency and --loss need --clients")
+        }
+        val options = parsed.options
+        return CliCommand.Run(
+            parsed.positional(), options["--scene"], frames ?: DEFAULT_FRAMES, dt ?: DEFAULT_DT,
+            options["--input"], options["--track"], clients, latency, loss,
+        )
     }
+
+    private fun <T : Any> Parsed.checked(option: String, what: String, read: (String) -> T?): T? =
+        options[option]?.let { read(it) ?: throw CliParseException("$option must be $what") }
 
     private class Parsed(
         val command: String,

@@ -3,10 +3,6 @@ package com.pafoid.skate.cli
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OperationDocs
 
-/**
- * `docs/cli.md`, generated from [CliArguments.usage] and [EditorOperations.all]; `CliDocsTest` rewrites the file when
- * it is stale, so the reference never drifts from the registry.
- */
 object CliDocs {
     const val PATH = "docs/cli.md"
 
@@ -22,6 +18,12 @@ object CliDocs {
         appendLine("(Linux, macOS) once, open a new terminal, and `skate` runs from any folder, such as the game's own: the engine")
         appendLine("assets are found from the install, not from the working directory. From an engine checkout, `gradlew.bat")
         appendLine("installDist` builds the same install in `build/install/skate`.")
+        appendLine()
+        appendLine("In WSL, `bin/skate`, `bin/skate-mcp` and `bin/skate-editor` of a Windows install run their `.bat`")
+        appendLine("through `cmd.exe` (the install's native libraries are Windows-only): absolute WSL paths in the")
+        appendLine("arguments become Windows paths, and from a Linux folder (`/home/...`) the folder is mapped to a")
+        appendLine("temporary drive letter, so relative paths work but the paths printed back start with that letter.")
+        appendLine("`SKATE_NO_WSL_DELEGATE=1` runs Linux Java instead.")
         appendLine()
         appendLine("## Commands")
         appendLine()

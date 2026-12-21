@@ -58,6 +58,18 @@ class CharacterAnimationSystemTest {
     }
 
     @Test
+    fun Apply_ClipRateReachesTheAnimatorAndResetsWithTheNextRequest() {
+        val animator = animator()
+        val animation = CharacterAnimationComponent()
+        animation.request(CharacterMotion("WALK", animation = "walking", animationRate = 0.4f))
+        CharacterAnimationDriver.apply(animation, animator)
+        assertEquals(0.4f, animator.playbackSpeed)
+
+        frame(animation, animator, "IDLE", "idle")
+        assertEquals(1f, animator.playbackSpeed)
+    }
+
+    @Test
     fun Apply_SameStateDoesNotRequestAgain_AMountChangeDoes() {
         val animator = animator()
         val animation = CharacterAnimationComponent()

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -55,6 +56,22 @@ class EngineScriptGameTest {
         services.game.quit!!()
 
         assertEquals(0, quits, "never in the middle of the frame's systems")
+    }
+
+    /** `ctx.game.paused` is the pause menu's freeze: only in Play, and stopping Play clears it. */
+    @Test
+    fun Paused_IsThePauseMenusFreeze_OnlyInPlay() {
+        val pause = services.game.pause!!
+
+        pause.setPaused(true)
+        assertFalse(pause.paused(), "outside Play a pause is ignored")
+
+        engine.runtimePlaying = true
+        pause.setPaused(true)
+        assertTrue(engine.paused)
+        assertTrue(pause.paused())
+        pause.setPaused(false)
+        assertFalse(engine.systemManager.paused)
     }
 
     @Test

@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.ui
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
@@ -20,8 +19,8 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputContext
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -51,13 +50,17 @@ class InventoryScreenSystemTest {
         })
         addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack("hat", 1))))
     }
-    private val scene = Scene("Level").apply { addChild(player); isRunning = true }
+    private val scene = playingLevel(UiKind.INVENTORY_SCREEN).apply { addChild(player) }
     private val system = InventoryScreenSystem(
         events, items,
         slotsOf = inventorySystem.slotsOf,
         openPressed = { openPressed },
         setFrozen = { frozen = it },
     ).also { it.init(scene) }
+    private val screen get() = system.screen!!
+
+    private fun status() =
+        InventoryScreen.find(screen, InventoryScreen.STATUS)!!.getComponent<UITextComponent>()!!.key
 
     private val screenSize = UiScreenSize(1920, 1080)
     private val layout = UiLayoutSystem(screen = { screenSize })
@@ -82,11 +85,11 @@ class InventoryScreenSystemTest {
     /** One UI frame: the screen syncs, layout runs, then the input. */
     private fun frame(f: UiInputFrame) {
         system.update(0f)
-        layout.layoutCanvas(system.screen, screenSize)
-        input.process(listOf(system.screen), f)
+        layout.layoutCanvas(screen, screenSize)
+        input.process(listOf(screen), f)
     }
 
-    private fun button(name: String) = InventoryScreen.find(system.screen, name)!!
+    private fun button(name: String) = InventoryScreen.find(screen, name)!!
 
     private fun clickOn(name: String) {
         val r = button(name).getComponent<UIElementComponent>()!!.rect
@@ -101,7 +104,7 @@ class InventoryScreenSystemTest {
 
     private fun nav(d: UiDirection) = frame(UiInputFrame(navigate = setOf(d)))
     private fun confirm() = frame(UiInputFrame(confirm = true))
-    private fun focused() = UiTree.elements(system.screen).firstOrNull { it.go.uId == input.focusedId }?.go?.name
+    private fun focused() = UiTree.elements(screen).firstOrNull { it.go.uId == input.focusedId }?.go?.name
 
     @Test
     fun actionOpens_FreezesTheGame_AndShowsTheOwnersItems() {
@@ -162,7 +165,6 @@ class InventoryScreenSystemTest {
     @Test
     fun gamepad_NavigatesAndConfirms_ToEquipAndMove() {
         open()
-        // The first focus of the modal screen is its top-left slot: the HEAD equipment slot.
         assertEquals(InventoryScreen.EQUIP_PREFIX + "HEAD", focused())
         nav(UiDirection.DOWN)
         assertEquals(InventoryScreen.SLOT_PREFIX + 0, focused())
@@ -190,7 +192,7 @@ class InventoryScreenSystemTest {
         clickOn(InventoryScreen.SLOT_PREFIX + 1)
         clickOn(InventoryScreen.EQUIP_PREFIX + "HEAD")
 
-        assertEquals("inventory.refused.not_equippable", InventoryScreen.find(system.screen, InventoryScreen.STATUS)!!.getComponent<UITextComponent>()!!.key)
+        assertEquals("inventory.refused.not_equippable", status())
         assertEquals(InventoryTarget.Slot(1), system.held)
         assertTrue(requests.isEmpty(), "refused before any request")
     }
@@ -205,7 +207,7 @@ class InventoryScreenSystemTest {
         clickOn(InventoryScreen.SLOT_PREFIX + 1)
 
         assertEquals("hat", equipped["HEAD"]?.itemId, "no free slot: still worn")
-        assertEquals("inventory.refused.inventory_full", InventoryScreen.find(system.screen, InventoryScreen.STATUS)!!.getComponent<UITextComponent>()!!.key)
+        assertEquals("inventory.refused.inventory_full", status())
     }
 
     @Test
@@ -236,16 +238,16 @@ class InventoryScreenSystemTest {
         frame(UiInputFrame(r.x + 1, r.y + 1))
         frame(UiInputFrame(r.x + 2, r.y + 2))
 
-        val details = InventoryScreen.find(system.screen, InventoryScreen.DETAILS)!!.getComponent<UITextComponent>()!!
+        val details = InventoryScreen.find(screen, InventoryScreen.DETAILS)!!.getComponent<UITextComponent>()!!
         assertEquals("inventory.details", details.key)
         assertEquals("item.board", details.args[0])
-        val durability = InventoryScreen.find(system.screen, InventoryScreen.DURABILITY)!!.getComponent<UITextComponent>()!!
+        val durability = InventoryScreen.find(screen, InventoryScreen.DURABILITY)!!.getComponent<UITextComponent>()!!
         assertEquals("inventory.durability", durability.key)
         assertEquals(listOf("4", "10"), durability.args)
     }
 
     @Test
-    fun notPlaying_DoesNotOpen_AndStoppingClosesAndDetaches() {
+    fun notPlaying_DoesNotOpen_AndStoppingCloses() {
         scene.isRunning = false
         open()
         assertFalse(system.isOpen)
@@ -253,11 +255,11 @@ class InventoryScreenSystemTest {
         scene.isRunning = true
         open()
         assertTrue(system.isOpen)
-        assertNotNull(system.screen.parent)
+        assertSame(scene, screen.parent)
         scene.isRunning = false
         system.update(0f)
         assertFalse(system.isOpen)
-        assertNull(system.screen.parent)
+        assertSame(scene, screen.parent, "the scene keeps its own screen")
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.core
 
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.util.IllegalFormatException
@@ -32,7 +33,6 @@ class StringManager(
 
     private val current = AtomicReference(Snapshot(initialLocale, emptyMap()))
 
-    // Writer-side state, guarded by this manager's monitor (loadStrings / addStrings / setLocale).
     private var targetLocale = initialLocale
     private var base: StringSource? = null
     private val extras = mutableListOf<StringSource>()
@@ -95,9 +95,17 @@ class StringManager(
         logger.log("Failed to load strings table $table from $label (locale $targetLocale)", LogLevel.ERROR, source = logSource, throwable = e)
     }.also { result ->
         result.duplicates.forEach { (key, tables) ->
+            if (isGameOverride(tables)) return@forEach
             logger.log("String key $key is defined in several tables: $tables", LogLevel.WARN, source = logSource)
         }
     }
+
+    /**
+     * An exported game packs its own `strings.properties` with the engine's tables in one source: a game key there
+     * overriding one engine table is the documented way to change engine text, not a duplicate.
+     */
+    private fun isGameOverride(tables: List<String>): Boolean =
+        ProjectLayout.STRINGS_FILE in tables && tables.count { it != ProjectLayout.STRINGS_FILE } <= 1
 
     fun hasString(key: String): Boolean = current.get().table.containsKey(key)
 
@@ -107,6 +115,12 @@ class StringManager(
     fun getString(key: String, vararg formatArgs: Any): String {
         val snap = current.get()
         return format(snap, key, lookup(snap, key), formatArgs)
+    }
+
+    /** [getString] with its format args as a list. */
+    fun format(key: String, formatArgs: List<Any>): String {
+        val snap = current.get()
+        return format(snap, key, lookup(snap, key), formatArgs.toTypedArray())
     }
 
     private fun lookup(snap: Snapshot, key: String): String =
@@ -131,7 +145,14 @@ class StringManager(
      * Picks `key.<category>` by the current locale's plural rule (`zero` wins for 0 when defined), falling back to
      * `key.other`. The first format argument is the quantity.
      */
-    fun getQuantityString(key: String, quantity: Int, vararg formatArgs: Any): String {
+    fun getQuantityString(key: String, quantity: Int, vararg formatArgs: Any): String =
+        quantityString(key, quantity, formatArgs)
+
+    /** [getQuantityString] with its other format args as a list. */
+    fun formatQuantity(key: String, quantity: Int, formatArgs: List<Any>): String =
+        quantityString(key, quantity, formatArgs.toTypedArray())
+
+    private fun quantityString(key: String, quantity: Int, formatArgs: Array<out Any>): String {
         val snap = current.get()
         val table = snap.table
         val candidates = listOfNotNull(
@@ -140,6 +161,7 @@ class StringManager(
             "$key.other",
         )
         val resourceKey = candidates.firstOrNull { table.containsKey(it) } ?: "$key.other"
-        return format(snap, resourceKey, lookup(snap, resourceKey), arrayOf(quantity, *formatArgs))
+        val args = Array(formatArgs.size + 1) { if (it == 0) quantity else formatArgs[it - 1] }
+        return format(snap, resourceKey, lookup(snap, resourceKey), args)
     }
 }

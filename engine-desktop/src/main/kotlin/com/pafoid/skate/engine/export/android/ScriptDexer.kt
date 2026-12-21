@@ -98,7 +98,6 @@ class D8(private val d8Jar: File, private val androidJar: File?, private val jav
             }
             if (process.exitValue() != 0) throw IOException("d8 failed (exit ${process.exitValue()}): ${log.readText().trim()}")
             val dexFiles = output.listFiles { f -> f.extension == ScriptDexer.DEX }.orEmpty()
-            // A script's classes fit one dex (64K methods); several would need a multi-dex loader
             return dexFiles.singleOrNull()?.readBytes()
                 ?: throw IOException("d8 wrote ${dexFiles.size} dex files, expected 1")
         } finally {

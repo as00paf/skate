@@ -10,13 +10,17 @@ import com.pafoid.skate.editor.commands.project.SetDisplaySettingsCommand
 import com.pafoid.skate.editor.commands.project.SetGameLanguageCommand
 import com.pafoid.skate.editor.commands.project.SetGraphicsBackendCommand
 import com.pafoid.skate.editor.commands.project.SetNetConfigCommand
+import com.pafoid.skate.editor.commands.project.SetOnlineSettingsCommand
 import com.pafoid.skate.editor.commands.project.SetPauseMenuEntryShownCommand
+import com.pafoid.skate.editor.commands.project.SetPauseMenuOptionShownCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsRateCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsSolverIterationsCommand
+import com.pafoid.skate.editor.commands.project.SetProjectDisplayModeCommand
 import com.pafoid.skate.editor.commands.project.SetProjectGraphicsQualityCommand
 import com.pafoid.skate.editor.commands.project.SetProjectIconCommand
 import com.pafoid.skate.editor.commands.project.SetProjectLanguagesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectLodCommand
+import com.pafoid.skate.editor.commands.project.SetProjectMetadataCommand
 import com.pafoid.skate.editor.commands.project.SetProjectMsaaSamplesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectPhysicsBackendCommand
 import com.pafoid.skate.editor.commands.project.SetProjectScenesCommand
@@ -25,13 +29,16 @@ import com.pafoid.skate.editor.commands.project.SetProjectSplashCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTargetFpsCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTextureQualityCommand
 import com.pafoid.skate.editor.commands.project.SetRandomSeedCommand
+import com.pafoid.skate.editor.commands.project.SetSceneTestFlagCommand
 import com.pafoid.skate.editor.commands.project.SetSteamSettingsCommand
+import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.project.ProjectImages
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.platform.SteamSettings
@@ -42,6 +49,8 @@ import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.settings.ShadowQuality
 import com.pafoid.skate.engine.settings.TextureQuality
+import com.pafoid.skate.engine.ui.FrameRateOption
+import com.pafoid.skate.engine.ui.FullscreenOption
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
@@ -88,6 +97,10 @@ internal fun <T> OpArgs.decode(name: String, serializer: KSerializer<T>): T {
 
 internal fun OpArgs.optFloat(name: String): Float? = (json(name) as? JsonPrimitive)?.let {
     it.contentOrNull?.toFloatOrNull() ?: throw OpFailure("'$name' must be a number")
+}
+
+internal fun OpArgs.optBool(name: String): Boolean? = (json(name) as? JsonPrimitive)?.let {
+    it.booleanOrNull ?: it.contentOrNull?.toBooleanStrictOrNull() ?: throw OpFailure("'$name' must be true or false")
 }
 
 internal fun OpArgs.optInt(name: String): Int? = (json(name) as? JsonPrimitive)?.let {
@@ -148,6 +161,30 @@ object ProjectSettingsOps {
         }
     }
 
+    data class Metadata(val name: String?, val version: String?, val description: String?)
+
+    val setMetadata = object : Operation<Metadata>(
+        "project.setMetadata", "Name, version and description of the project", OpKind.EDIT,
+        listOf(
+            OpParam("name", OpParamType.STRING, required = false, doc = "Project name (not blank)"),
+            OpParam("version", OpParamType.STRING, required = false, doc = "Project version"),
+            OpParam("description", OpParamType.STRING, required = false, doc = "Project description"),
+        ),
+    ) {
+        override fun parse(args: OpArgs) = Metadata(args.optString("name"), args.optString("version"), args.optString("description"))
+        override fun run(session: EditorSession, args: Metadata): OpResult {
+            val project = session.project
+            if (args.name != null && args.name.isBlank()) throw OpFailure("'name' must not be blank")
+            val command = SetProjectMetadataCommand(
+                project,
+                args.name ?: project.name,
+                args.version ?: project.version,
+                args.description ?: project.description,
+            )
+            return session.edit(command.takeUnless { it.isNoOp })
+        }
+    }
+
     val setTargetFps = object : Operation<Int>(
         "project.setTargetFps", "Frame cap of the exported game (0: uncapped)", OpKind.EDIT,
         listOf(required("fps", OpParamType.INT, "Frames per second")),
@@ -191,23 +228,29 @@ object ProjectSettingsOps {
         }
     }
 
-    val addScene = object : Operation<String>(
+    data class AddScene(val scene: String, val test: Boolean? = null)
+
+    val addScene = object : Operation<AddScene>(
         "project.addScene",
         "Adds a scene file to the project's scene list, which the project opens " +
-            "(the default scene if the list was empty)",
+            "(the default scene if the list was empty); test flags it as a test scene, which exports leave out",
         OpKind.EDIT,
         listOf(
             required(
                 "scene", OpParamType.PATH,
                 "Scene file path (absolute or in the project), or the name of a scene in the scenes folder",
             ),
+            OpParam(
+                "test", OpParamType.BOOL, required = false,
+                doc = "Flag (true) or unflag (false) the scene as a test scene",
+            ),
         ),
     ) {
-        override fun parse(args: OpArgs) = args.string("scene")
-        override fun run(session: EditorSession, args: String): OpResult {
+        override fun parse(args: OpArgs) = AddScene(args.string("scene"), args.optBool("test"))
+        override fun run(session: EditorSession, args: AddScene): OpResult {
             val project = session.project
-            val file = sceneFileArgument(project.getProjectDirectory(), args)
-            if (file.extension != "scene") throw OpFailure("'$args' is not a .scene file")
+            val file = sceneFileArgument(project.getProjectDirectory(), args.scene)
+            if (file.extension != "scene") throw OpFailure("'${args.scene}' is not a .scene file")
             if (!file.isFile) throw OpFailure("Scene file not found: ${file.path}")
             if (!file.startsWith(project.getProjectDirectory().absoluteFile.normalize())) {
                 throw OpFailure("${file.path} is outside the project: copy it into ${ProjectLayout.SCENES_DIR}/ first")
@@ -215,9 +258,36 @@ object ProjectSettingsOps {
             runCatching { session.engine.serializer.decodeFile<Scene?>(FileKind.SCENE, file.readText()) }.onFailure {
                 throw OpFailure("${file.name} is not a valid scene: ${it.message?.lineSequence()?.firstOrNull()}")
             }
-            if (ProjectSceneList.lists(project, file)) return edited(false)
-            val after = project.copy().also { ProjectSceneList.add(it, file) }.let { ProjectSceneList.State.of(it) }
+            val after = project.copy().also {
+                ProjectSceneList.add(it, file)
+                args.test?.let { test -> TestScenes.setTest(it, file, test) }
+            }.let { ProjectSceneList.State.of(it) }
+            if (after == ProjectSceneList.State.of(project)) return edited(false)
             return session.edit(SetProjectScenesCommand(project, after))
+        }
+    }
+
+    data class SetSceneTest(val scene: String, val test: Boolean)
+
+    val setSceneTest = object : Operation<SetSceneTest>(
+        "project.setSceneTest",
+        "Flags (or unflags) a scene of the project's scene list as a test scene: " +
+            "exports leave it out unless excludedScenes says otherwise",
+        OpKind.EDIT,
+        listOf(
+            required("scene", OpParamType.PATH, "Scene name or file path, as listed in the project"),
+            required("test", OpParamType.BOOL, "true flags the scene, false unflags it"),
+        ),
+    ) {
+        override fun parse(args: OpArgs) = SetSceneTest(args.string("scene"), args.bool("test", true))
+        override fun run(session: EditorSession, args: SetSceneTest): OpResult {
+            val project = session.project
+            val dir = project.getProjectDirectory()
+            val file = project.scenesPath.map { ProjectSceneList.resolve(it, dir) }
+                .firstOrNull { it.path == args.scene || it.nameWithoutExtension == args.scene || it.name == args.scene }
+                ?: throw OpFailure("Scene '${args.scene}' is not in the project (${project.scenesPath.joinToString()})")
+            if (TestScenes.isTest(project, file) == args.test) return edited(false)
+            return session.edit(SetSceneTestFlagCommand(project, file, args.test))
         }
     }
 
@@ -262,7 +332,9 @@ object ProjectSettingsOps {
     }
 
     val setNetConfig = object : Operation<NetConfig>(
-        "project.setNetConfig", "Multiplayer settings: tick rate, snapshots, interpolation, players", OpKind.EDIT,
+        "project.setNetConfig",
+        "Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions",
+        OpKind.EDIT,
         listOf(required("config", OpParamType.JSON, "The whole network block, as in the .skateproject file")),
     ) {
         override fun parse(args: OpArgs) = args.decode("config", NetConfig.serializer())
@@ -277,6 +349,30 @@ object ProjectSettingsOps {
         override fun parse(args: OpArgs) = args.decode("settings", SteamSettings.serializer())
         override fun run(session: EditorSession, args: SteamSettings) =
             session.edit(SetSteamSettingsCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
+    val setOnlineSettings = object : Operation<OnlineSettings>(
+        "project.setOnlineSettings",
+        "Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its " +
+            "problems when not usable",
+        OpKind.EDIT,
+        listOf(
+            required(
+                "settings", OpParamType.JSON,
+                "The whole online block, as in the .skateproject file: serviceUrl, gameId, leaderboards[] " +
+                    "({id, order: ascending|descending, minScore, maxScore, display: number|timeMs}), " +
+                    "leaderboardBackend: service|steam",
+            ),
+        ),
+    ) {
+        override fun parse(args: OpArgs): OnlineSettings {
+            val settings = args.decode("settings", OnlineSettings.serializer())
+            val issues = settings.issues()
+            if (issues.isNotEmpty()) throw OpFailure("'settings' is not usable: ${issues.joinToString()}")
+            return settings
+        }
+        override fun run(session: EditorSession, args: OnlineSettings) =
+            session.edit(SetOnlineSettingsCommand(session.project, args).takeUnless { it.isNoOp })
     }
 
     /** A null [aspect] or [barColor] keeps the project's current value. */
@@ -319,6 +415,35 @@ object ProjectSettingsOps {
         }
     }
 
+    /** A null value keeps the project's current one; at least one is set. */
+    data class DisplayMode(val fullscreen: Boolean?, val vsync: Boolean?)
+
+    val setDisplay = object : Operation<DisplayMode>(
+        "project.setDisplay",
+        "Whether the exported game opens fullscreen (else windowed) and waits for vsync",
+        OpKind.EDIT,
+        listOf(
+            OpParam(
+                "fullscreen", OpParamType.BOOL, required = false,
+                doc = "true: fullscreen, false: windowed (default: the current one)",
+            ),
+            OpParam(
+                "vsync", OpParamType.BOOL, required = false,
+                doc = "true: wait for vsync (default: the current one)",
+            ),
+        ),
+    ) {
+        override fun parse(args: OpArgs): DisplayMode {
+            val mode = DisplayMode(args.optBool("fullscreen"), args.optBool("vsync"))
+            if (mode.fullscreen == null && mode.vsync == null) throw OpFailure("Give 'fullscreen', 'vsync' or both")
+            return mode
+        }
+        override fun run(session: EditorSession, args: DisplayMode): OpResult {
+            val command = SetProjectDisplayModeCommand(session.project, args.fullscreen, args.vsync)
+            return session.edit(command.takeUnless { it.isNoOp })
+        }
+    }
+
     val setAndroidSettings = object : Operation<AndroidSettings>(
         "project.setAndroidSettings", "Android export: package id, keystore and key alias (passwords are never saved)", OpKind.EDIT,
         listOf(required("settings", OpParamType.JSON, "The whole android block, as in the .skateproject file")),
@@ -344,6 +469,33 @@ object ProjectSettingsOps {
         }
         override fun run(session: EditorSession, args: PauseEntry) =
             session.edit(SetPauseMenuEntryShownCommand(session.gameSettings(), args.entry, args.shown).takeUnless { it.isNoOp })
+    }
+
+    data class PauseOption(val option: String, val shown: Boolean)
+
+    val setPauseMenuOptionShown = object : Operation<PauseOption>(
+        "project.setPauseMenuOptionShown",
+        "Shows or hides a game option row of the pause menu (game.settings.json hiddenOptions)",
+        OpKind.EDIT,
+        listOf(
+            required(
+                "option", OpParamType.STRING,
+                "Option id: ${FrameRateOption.OPTION_ID}, ${FullscreenOption.OPTION_ID} or one the game registers",
+            ),
+            required("shown", OpParamType.BOOL, "false hides the row"),
+        ),
+    ) {
+        override fun parse(args: OpArgs): PauseOption {
+            val option = args.string("option").trim()
+            if (option.isEmpty()) {
+                throw OpFailure("'option' must name a game option id, e.g. ${FrameRateOption.OPTION_ID}")
+            }
+            return PauseOption(option, args.bool("shown", true))
+        }
+        override fun run(session: EditorSession, args: PauseOption): OpResult {
+            val command = SetPauseMenuOptionShownCommand(session.gameSettings(), args.option, args.shown)
+            return session.edit(command.takeUnless { it.isNoOp })
+        }
     }
 
     val setGameLanguage = object : Operation<String>(
@@ -436,10 +588,11 @@ object ProjectSettingsOps {
     private val MSAA_CHOICES = listOf(0, 1, 2, 4, 8)
 
     val all: List<Operation<*>> = listOf(
-        setGraphicsBackend, setIcon, setSplash, setTargetFps, setPhysicsBackend, setRandomSeed, setDefaultScene,
-        addScene,
-        setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setAndroidSettings, setDisplayAspect,
-        setPauseMenuEntryShown,
+        setGraphicsBackend, setIcon, setSplash, setMetadata, setTargetFps, setPhysicsBackend, setRandomSeed,
+        setDefaultScene,
+        addScene, setSceneTest,
+        setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setOnlineSettings,
+        setAndroidSettings, setDisplayAspect, setDisplay, setPauseMenuEntryShown, setPauseMenuOptionShown,
         setGameLanguage, setLanguages, setGraphicsQuality, setMsaaSamples, setTextureQuality, setShadowQuality, setLod,
     )
 }

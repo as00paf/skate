@@ -14,6 +14,9 @@ import org.joml.Vector4f
 import kotlin.math.roundToInt
 
 private val FOCUS_DEFAULT_COLOR = Vector4f(1f, 0.8f, 0.2f, 1f)
+private val KEYBOARD_PANEL_COLOR = Vector4f(0.05f, 0.05f, 0.07f, 0.95f)
+private val KEYBOARD_KEY_COLOR = Vector4f(0.2f, 0.2f, 0.25f, 1f)
+private val KEYBOARD_LABEL_COLOR = Vector4f(1f, 1f, 1f, 1f)
 
 /**
  * Records every visible canvas into the [UiDrawList] returned by [drawList] (screen pixels, origin top-left).
@@ -41,7 +44,9 @@ class UiRenderSystem(
 
     fun draw(list: UiDrawList, canvasObjects: List<GameObject>) {
         for (canvasGo in canvasObjects.sortedBy { it.getComponent<UICanvasComponent>()?.sortOrder ?: 0 }) {
-            for (node in UiTree.elements(canvasGo)) drawNode(list, node)
+            val nodes = UiTree.elements(canvasGo)
+            for (node in nodes) drawNode(list, node)
+            for (node in nodes) node.go.getComponent<UITextInputComponent>()?.let { t -> drawKeyboard(list, t, node) }
         }
     }
 
@@ -60,6 +65,7 @@ class UiRenderSystem(
         go.getComponent<UISliderComponent>()?.let { drawSlider(list, it, x, y, w, h, o) }
         go.getComponent<UIButtonComponent>()?.let { drawButton(list, it, n, x, y, w, h, s) }
         go.getComponent<UIListComponent>()?.let { drawRows(list, it, x, y, w, h, s, o) }
+        go.getComponent<UITextInputComponent>()?.let { drawTextInput(list, it, n, UiRectF(x, y, w, h)) }
         go.getComponent<UITextComponent>()?.let { t ->
             if (t.key.isNotEmpty()) {
                 label(list, resolve(t.key, t.args, t.quantity), x, y, w, h, t.fontSize * s, t.alignX, t.alignY, t.color, o, t.fontPath)
@@ -70,10 +76,55 @@ class UiRenderSystem(
 
     private fun focusColorOf(go: GameObject): Vector4f = go.getComponent<UIButtonComponent>()?.focusColor ?: FOCUS_DEFAULT_COLOR
 
-    private fun resolve(key: String, args: List<String>, quantity: Int? = null): String = expand(
-        if (quantity != null) strings.getQuantityString(key, quantity, *args.toTypedArray())
-        else if (args.isEmpty()) strings.getString(key) else strings.getString(key, *args.toTypedArray())
-    )
+    /**
+     * The field, then the typed text (its end stays in view when it is wider than the field) or the placeholder,
+     * and a caret after the text while the field takes typing or its keyboard is open.
+     */
+    private fun drawTextInput(list: UiDrawList, t: UITextInputComponent, n: UiNodeRef, px: UiRectF) {
+        val s = n.canvas.scale
+        val o = n.opacity
+        quad(list, px.x, px.y, px.w, px.h, t.fieldColor, o)
+        val pad = 12f * s
+        val x = px.x + pad
+        val innerW = px.w - 2 * pad
+        val cellH = t.fontSize * s
+        if (t.text.isEmpty() && t.placeholderKey.isNotEmpty()) {
+            val hint = Vector4f(t.textColor).also { it.w *= UITextInputComponent.PLACEHOLDER_ALPHA }
+            label(list, expand(strings.getString(t.placeholderKey)), x, px.y, innerW, px.h, cellH, 0f, 0.5f, hint, o)
+        }
+        val f = font() ?: return
+        val textW = if (t.text.isEmpty()) 0f else f.measure(t.text, cellH)
+        if (t.text.isNotEmpty()) {
+            label(list, t.text, x, px.y, innerW, px.h, cellH, if (textW > innerW) 1f else 0f, 0.5f, t.textColor, o)
+        }
+        if (t.typing || t.keyboardOpen) {
+            val caretH = f.lineHeight(cellH)
+            quad(list, x + minOf(textW, innerW), px.y + (px.h - caretH) / 2f, maxOf(2f, 2f * s), caretH, t.textColor, o)
+        }
+    }
+
+    private fun drawKeyboard(list: UiDrawList, t: UITextInputComponent, n: UiNodeRef) {
+        val state = t.keyboard ?: return
+        val s = n.canvas.scale
+        val o = n.opacity
+        val panel = UiOnScreenKeyboard.panelRect(n.canvas.rootRect)
+        quad(list, panel.x * s, panel.y * s, panel.w * s, panel.h * s, KEYBOARD_PANEL_COLOR, o)
+        val selected = UiOnScreenKeyboard.keyAt(state)
+        for ((key, r) in UiOnScreenKeyboard.keyRects(panel)) {
+            val kx = r.x * s
+            val ky = r.y * s
+            val kw = r.w * s
+            val kh = r.h * s
+            quad(list, kx, ky, kw, kh, if (key == selected) FOCUS_DEFAULT_COLOR else KEYBOARD_KEY_COLOR, o)
+            val text = key.action.labelKey?.let { strings.getString(it) }
+                ?: UiOnScreenKeyboard.charOf(key, state.lowerCase).toString()
+            val labelColor = if (key == selected) KEYBOARD_PANEL_COLOR else KEYBOARD_LABEL_COLOR
+            label(list, text, kx, ky, kw, kh, kh * 0.55f, 0.5f, 0.5f, labelColor, o)
+        }
+    }
+
+    private fun resolve(key: String, args: List<String>, quantity: Int? = null): String =
+        expand(UiTextArgs.text(strings, key, args, quantity))
 
     private fun expand(text: String): String = actions?.expand(text) ?: text
 
@@ -119,7 +170,9 @@ class UiRenderSystem(
             UiButtonVisual.NORMAL -> b.normalColor
         }
         quad(list, x, y, w, h, bg, n.opacity)
-        if (b.labelKey.isNotEmpty()) label(list, expand(strings.getString(b.labelKey)), x, y, w, h, b.fontSize * scale, 0.5f, 0.5f, b.labelColor, n.opacity)
+        if (b.labelKey.isEmpty()) return
+        val text = resolve(b.labelKey, b.labelArgs)
+        label(list, text, x, y, w, h, b.fontSize * scale, 0.5f, 0.5f, b.labelColor, n.opacity)
     }
 
     private fun drawRows(list: UiDrawList, l: UIListComponent, x: Float, y: Float, w: Float, h: Float, scale: Float, o: Float) {

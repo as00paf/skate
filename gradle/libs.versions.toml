@@ -29,6 +29,20 @@ bundletool = "1.18.3"
 # Lint: detekt (Apache-2.0) 1.23.8 is built with Kotlin 2.0.21, the version above; its formatting rule set runs ktlint's
 # (MIT) 0.50 rules
 detekt = "1.23.8"
+# Engine tests start the online service (services/online, its own build) in-process on Netty. Equal to that
+# build's ktorVersion (OnlineServiceTestOnlyGuardTest checks it); tests only, never on an engine main classpath.
+ktor = "3.0.1"
+
+# Build tools and extra libraries that build.gradle.kts files used to pin inline
+commons-compress = "1.26.2"
+jacoco = "0.8.12"
+jts = "1.20.0"
+graal-polyglot = "24.1.1"
+typescript-webjar = "5.6.3"
+luaj = "3.0.1"
+android-build-tools = "36.0.0"
+android-ndk = "30.0.16248370"
+android-cmake = "4.1.2"
 
 [libraries]
 lwjgl-bom = { group = "org.lwjgl", name = "lwjgl-bom", version.ref = "lwjgl" }
@@ -71,12 +85,20 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit" }
 netty-transport = { group = "io.netty", name = "netty-transport", version.ref = "netty" }
 netty-buffer = { group = "io.netty", name = "netty-buffer", version.ref = "netty" }
+ktor-server-netty = { group = "io.ktor", name = "ktor-server-netty", version.ref = "ktor" }
 steamworks4j = { group = "com.code-disaster.steamworks4j", name = "steamworks4j", version.ref = "steamworks4j" }
 javamp3 = { group = "fr.delthas", name = "javamp3", version.ref = "javamp3" }
 imageio-webp = { group = "com.twelvemonkeys.imageio", name = "imageio-webp", version.ref = "imageio-webp" }
 jgit = { group = "org.eclipse.jgit", name = "org.eclipse.jgit", version.ref = "jgit" }
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 detekt-formatting = { group = "io.gitlab.arturbosch.detekt", name = "detekt-formatting", version.ref = "detekt" }
+
+commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commons-compress" }
+jts-core = { group = "org.locationtech.jts", name = "jts-core", version.ref = "jts" }
+graal-polyglot = { group = "org.graalvm.polyglot", name = "polyglot", version.ref = "graal-polyglot" }
+graal-js-community = { group = "org.graalvm.polyglot", name = "js-community", version.ref = "graal-polyglot" }
+typescript-webjar = { group = "org.webjars.npm", name = "typescript", version.ref = "typescript-webjar" }
+luaj = { group = "org.luaj", name = "luaj-jse", version.ref = "luaj" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

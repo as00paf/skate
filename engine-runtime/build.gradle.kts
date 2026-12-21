@@ -22,7 +22,7 @@ dependencies {
     implementation(libs.libbulletjme)
     implementation(libs.joltjni)
     implementation(libs.snaploader)
-    implementation("org.luaj:luaj-jse:3.0.1")
+    implementation(libs.luaj)
     implementation(libs.netty.transport)
     implementation(libs.netty.buffer)
     implementation(libs.javamp3)
@@ -49,6 +49,12 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
+    // The online service (services/online, the included build `online`) for tests that start it in-process
+    // and talk to it with the engine's client. Tests only: OnlineServiceTestOnlyGuardTest keeps it off main.
+    testImplementation("com.pafoid.skate.online:online")
+    testImplementation(libs.ktor.server.netty)
+    // MainSources: the runtime tests that also scan the engine's sources
+    testImplementation(testFixtures(project(":guards")))
     // testFixtures: GpuTest, GlobalStateGuard (auto-registered through its META-INF/services entry and
     // junit-platform.properties) and the fakes and builders tests in several modules use
     testFixturesApi(libs.junit.jupiter)

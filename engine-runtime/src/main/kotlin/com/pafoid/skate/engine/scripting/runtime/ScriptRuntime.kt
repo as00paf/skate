@@ -8,6 +8,11 @@ import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.events.PhysicsEvent
+import com.pafoid.skate.engine.scripting.api.NoScriptAchievements
+import com.pafoid.skate.engine.scripting.api.NoScriptCurrency
+import com.pafoid.skate.engine.scripting.api.NoScriptQuests
+import com.pafoid.skate.engine.scripting.api.NoScriptShop
+import com.pafoid.skate.engine.scripting.api.NoScriptWeapons
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvents
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -94,6 +99,15 @@ class ScriptRuntime(
     /** Contact callbacks ([PhysicsEventBindings]) for the scripts of an entity, sent after [engineEvents]. */
     private val entityCalls = ConcurrentLinkedQueue<EntityCall>()
 
+    /** True while a script's `onCreate` runs: its `ctx.events.emit` calls go to [createEvents]. */
+    private var inOnCreate = false
+
+    /**
+     * Events emitted in `onCreate`, held until no script of the scene still waits for its first `onCreate`
+     * ([flushCreateEvents]), so a script created later in the same frame (or once its compile ends) receives them.
+     */
+    private val createEvents = mutableListOf<() -> Unit>()
+
     val isCompiling: Boolean get() = precompiling.get() > 0 || instances.values.any { it.compiling }
 
     /** Warms the hosts' caches for [paths] on [compileExecutor]; results and errors are discarded. */
@@ -133,6 +147,7 @@ class ScriptRuntime(
         }
 
         applyCompiled()
+        flushCreateEvents()
         announceSlowCompiles()
         sendEngineEvents()
 
@@ -180,6 +195,20 @@ class ScriptRuntime(
         engineEvents.add(uiFocusChangeOf(from, to, services.facadeEnv))
     }
 
+    /**
+     * Calls the handlers of the queued engine events and nothing else: the game is paused, so scripts neither update
+     * nor start, and their time stands still.
+     */
+    fun sendEvents() {
+        sendEngineEvents()
+        flushDestroyed()
+    }
+
+    /** Queues [ScriptUiEvents.TEXT_SUBMITTED] for the text input [input] holding [text], sent like [post]. */
+    fun postUiTextSubmit(input: GameObject, text: String) {
+        engineEvents.add(uiTextSubmitOf(input, text, services.facadeEnv))
+    }
+
     /** A handler that throws disables its own script. */
     private fun sendEngineEvents() {
         while (true) {
@@ -199,6 +228,9 @@ class ScriptRuntime(
 
     private fun flushDestroyed() = pendingDestroy.flush()
 
+    /** The scripts' `ctx.leaderboards` calls not answered yet. */
+    val pendingOnline = PendingOnlineCalls()
+
     /** Destroys every script (play stopped); reverse creation order. */
     fun stop() {
         instances.values.reversed().forEach { destroy(it) }
@@ -207,7 +239,9 @@ class ScriptRuntime(
         pendingDestroy.clear()
         engineEvents.clear()
         entityCalls.clear()
+        createEvents.clear()
         eventBus.clear()
+        pendingOnline.forget()
         accumulator = 0f
         time.elapsed = 0f
     }
@@ -285,9 +319,27 @@ class ScriptRuntime(
                     val seconds = (clock() - instance.compileStarted) / 1e9
                     logSink(LogLevel.INFO, "[${instance.component.path}] Compiled in ${"%.1f".format(Locale.ROOT, seconds)} s, running")
                 }
-                call(instance) { s, ctx -> s.onCreate(ctx) }
+                callOnCreate(instance)
             }
         }
+    }
+
+    private fun callOnCreate(instance: Instance) {
+        inOnCreate = true
+        try {
+            call(instance) { s, ctx -> s.onCreate(ctx) }
+        } finally {
+            inOnCreate = false
+        }
+    }
+
+    /** Sends the [createEvents] once every script of the scene has run its first `onCreate` (or failed). */
+    private fun flushCreateEvents() {
+        if (createEvents.isEmpty()) return
+        if (instances.values.any { it.compiling && it.script == null && !it.failed }) return
+        val held = createEvents.toList()
+        createEvents.clear()
+        held.forEach { it() }
     }
 
     /**
@@ -342,7 +394,7 @@ class ScriptRuntime(
         instance.reloads++
         instance.context = buildContext(instance.component)
         logSink(LogLevel.INFO, "[${instance.component.path}] Reloaded")
-        call(instance) { s, ctx -> s.onCreate(ctx) }
+        callOnCreate(instance)
     }
 
     private fun instantiate(instance: Instance, result: ScriptLoadResult, markFailed: Boolean = true): Script? {
@@ -411,8 +463,10 @@ class ScriptRuntime(
         }
         val events = object : ScriptEvents {
             override fun on(name: String, handler: (Any?) -> Unit) = eventBus.on(owner, name, handler)
-            override fun emit(name: String, payload: Any?) =
-                eventBus.emit(name, payload) { _, t -> fail(owner, errorFrom(path, t)) }
+            override fun emit(name: String, payload: Any?) {
+                val send = { eventBus.emit(name, payload) { _, t -> fail(owner, errorFrom(path, t)) } }
+                if (inOnCreate) createEvents.add(send) else send()
+            }
 
             override fun publishNoise(position: Vector3f, loudness: Float) {
                 if (!position.isFinite() || !loudness.isFinite() || loudness <= 0f) return
@@ -420,7 +474,12 @@ class ScriptRuntime(
             }
         }
         val input = ScriptInputScope(services.input, services.inputContexts, "script:$path", services.projectContext).also { owner.input = it }
-        return ScriptContextImpl(
+        lateinit var built: ScriptContext
+        val leaderboards =
+            GameScriptLeaderboards(
+                services.leaderboards, { block -> callback(owner, built, block) }, log::warn, pendingOnline,
+            )
+        built = ScriptContextImpl(
             entity = entity,
             scene = ScriptSceneImpl(
                 sceneRoot, services.scenes, ::requestDestroy, services.facadeEnv, services.spawner, log::warn,
@@ -437,7 +496,36 @@ class ScriptRuntime(
             saves = GameScriptSaves(services.saves, sceneRoot, log::warn, services.saveData.values),
             navigation = services.navigation,
             game = GameScriptGame(services.game, log::warn),
+            leaderboards = leaderboards,
+            achievements = services.achievements?.let { GameScriptAchievements(it, events::on) }
+                ?: NoScriptAchievements,
+            quests = services.quests?.let { GameScriptQuests(it, events::on) } ?: NoScriptQuests,
+            currency = services.currency?.let { GameScriptCurrency(it, events::on) } ?: NoScriptCurrency,
+            shop = services.shops?.let { shops ->
+                services.items?.let { GameScriptShop(shops, it, component.gameObject!!, events::on, log::warn) }
+            } ?: NoScriptShop,
+            weapons = services.weapons?.let {
+                GameScriptWeapons(component.gameObject!!, it, services.items, services.publish, events::on, log::warn)
+            } ?: NoScriptWeapons,
+            stats = GameScriptStats(component.gameObject!!, events::on, log::warn),
+            net = GameScriptNet(
+                services.net, input, services.facadeEnv, { block -> callback(owner, built, block) }, log::warn,
+            ),
         )
+        return built
+    }
+
+    /**
+     * Runs a late callback (a leaderboard answer, a net message) of [owner] made through [context]; dropped once the
+     * script was destroyed, failed or reloaded since. An exception it throws fails the script with its file and line.
+     */
+    private fun callback(owner: Instance, context: ScriptContext, block: () -> Unit) {
+        if (!owner.live || owner.context !== context) return
+        try {
+            block()
+        } catch (t: Throwable) {
+            fail(owner, errorFrom(owner.component.path, t))
+        }
     }
 }
 
@@ -465,7 +553,6 @@ internal class EntityDestroyQueue(private val root: () -> GameObject, private va
         val batch = pending.toList()
         pending.clear()
         batch.forEach { go ->
-            // Already gone with a parent destroyed earlier in this batch.
             if (!inScene(go, sceneRoot)) return@forEach
             go.parent?.removeChild(go)
             destroyTree(go)

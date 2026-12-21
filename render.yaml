@@ -1,0 +1,44 @@
+# Render Blueprint of the Skate online service (leaderboards and join codes): docs/online-service.md.
+# The human creates it once (Render dashboard > New > Blueprint > this repository) and types ADMIN_TOKEN there.
+# No secret is written here: DATABASE_URL comes from the database below, ADMIN_TOKEN is entered in the dashboard.
+#
+# Free tier for the trial (human, 2026-12-17): the web service sleeps after 15 minutes without requests and takes up
+# to a minute to wake, and the free database is deleted 30 days after it was created. For real players, change both
+# plans (web: starter, database: basic-256mb) as docs/online-service.md "Leaving the free tier" says.
+services:
+  - type: web
+    name: skate-online
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: master
+    dockerContext: ./services/online
+    dockerfilePath: ./services/online/Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - services/online/**
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: skate-online-db
+          property: connectionString
+      - key: ADMIN_TOKEN
+        sync: false
+      # The player's public address comes from Cloudflare's CF-Connecting-IP, which Render's edge sets and a client
+      # cannot (Cloudflare refuses the request, error 1000). X-Forwarded-For gave internal 10.x addresses here.
+      # Checked on the live service, 2026-12-18 (docs/online-service.md "Client address").
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+
+databases:
+  - name: skate-online-db
+    plan: free
+    region: virginia
+    databaseName: skate_online
+    user: skate_online
+    # Reachable only from the service, over Render's private network
+    ipAllowList: []

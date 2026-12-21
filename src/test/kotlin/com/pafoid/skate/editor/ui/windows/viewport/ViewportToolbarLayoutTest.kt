@@ -2,6 +2,8 @@ package com.pafoid.skate.editor.ui.windows.viewport
 
 import com.pafoid.skate.editor.imgui.FullScreenButton
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.settings.AspectPreset
+import com.pafoid.skate.editor.settings.ViewportAspect
 import com.pafoid.skate.editor.systems.PlayMode
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -46,7 +48,7 @@ class ViewportToolbarLayoutTest {
         PlayMode.entries.forEach { mode ->
             listOf(
                 ToolbarButton.PLAY_PAUSE, ToolbarButton.RECORD_INPUT, ToolbarButton.PHYSICS_DEBUG,
-                ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT,
+                ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.GAME_UI, ToolbarButton.SCREENSHOT,
                 ToolbarButton.FULL_SCREEN, ToolbarButton.HELP,
             ).forEach {
                 assertTrue(ViewportToolbarLayout.isEnabled(it, mode, canReset = false), "$it in $mode")
@@ -79,12 +81,21 @@ class ViewportToolbarLayoutTest {
             listOf(
                 ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE, ToolbarButton.MEASURE,
                 ToolbarButton.PLAY_PAUSE, ToolbarButton.STOP, ToolbarButton.RECORD_INPUT,
-                ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN,
+                ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.GAME_UI, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN,
+                ToolbarButton.ASPECT,
                 ToolbarButton.GIZMO_SPACE, ToolbarButton.SNAP,
                 ToolbarButton.HELP,
             ),
             ViewportToolbarLayout.GROUPS.flatten(),
         )
+    }
+
+    @Test
+    fun AspectProbe_SaysThePresetOrProjectAndTheNotch() {
+        assertEquals("project", ViewportToolbarLayout.aspectProbeValue(ViewportAspect()))
+        val phone = ViewportAspect(AspectPreset.PHONE_9_19_5, simulateSafeArea = true)
+        assertEquals("9:19.5+safe", ViewportToolbarLayout.aspectProbeValue(phone))
+        assertEquals("32:9", ViewportToolbarLayout.aspectProbeValue(ViewportAspect(AspectPreset.SUPERWIDE_32_9)))
     }
 
     @Test

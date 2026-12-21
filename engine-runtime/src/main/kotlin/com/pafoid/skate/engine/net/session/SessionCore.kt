@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.net.session
 
 import com.pafoid.skate.engine.net.HostEndpoint
+import com.pafoid.skate.engine.net.JoinMessages
 import com.pafoid.skate.engine.net.LobbySession
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.platform.LobbyVisibility
@@ -20,6 +21,7 @@ internal class SessionCore(
     val link = SessionLink(log) { name, data -> listeners.toList().forEach { it(name, data) } }
     val parts: SessionParts
     val codes = SessionCodes(this)
+    val lobbies = SessionLobbies(this)
     private val inbox = ConcurrentLinkedQueue<() -> Unit>()
 
     var lobby: LobbySession? = null
@@ -43,7 +45,8 @@ internal class SessionCore(
         val scenes = SceneSync(link, players, world.loadScene)
         val objects = NetObjects(link, players, world)
         val sync = SessionObjectSync(link, scenes, world, objects)
-        parts = SessionParts(link, players, SharedState(link), NetMessages(link, players), scenes, sync)
+        val inputs = NetInputs(link, players, config, world.input)
+        parts = SessionParts(link, players, scenes, sync, inputs)
         players.reset(HOST_ID, localName)
     }
 
@@ -88,9 +91,22 @@ internal class SessionCore(
         link.emit(FAILED, mapOf("reason" to reason))
     }
 
+    /** Why a new host or join is refused now, or null. */
+    fun busy(): String? = when (status) {
+        NetStatus.OFFLINE, NetStatus.FAILED -> null
+        else -> "already ${status.wireName}; leave first"
+    }
+
+    /** Logs [refusal] for [what]; true when there is one. */
+    fun refused(what: String, refusal: String?): Boolean {
+        if (refusal != null) log("$what refused: $refusal")
+        return refusal != null
+    }
+
     /** Closes whatever runs and goes back to one local player, then reports [status] and [failure]. */
     fun end(status: NetStatus, failure: String?) {
         codes.end()
+        lobbies.newAttempt()
         host?.stop()
         client?.stop()
         lobby?.leave()
@@ -116,25 +132,53 @@ internal class SessionStarter(private val core: SessionCore) {
         core.localName = options["name"]?.toString()?.takeIf { it.isNotBlank() } ?: core.platform.localUserName
         core.end(NetStatus.OFFLINE, null)
         core.codes.newAttempt()
+        core.lobbies.newAttempt()
     }
 
-    fun host(maxPlayers: Int, visibility: String) {
+    fun host(maxPlayers: Int, visibility: String, tags: Map<String, String>) {
         val cfg = core.config()
         val lobby = newLobby()
-        lobby.host(maxPlayers, lobbyVisibility(visibility), cfg.port)
+        val data = if (lobby.usesPlatform) core.lobbies.hostData(visibility, tags) else emptyMap()
+        lobby.host(maxPlayers, lobbyVisibility(visibility), cfg.port, data)
         core.status = NetStatus.HOSTING
         awaitLobby(maxPlayers, publishCode = visibility == VISIBILITY_CODE)
     }
 
     fun joinCode(code: String) {
         core.status = NetStatus.JOINING
-        core.codes.resolve(code)
+        if (core.lobbies.available) core.lobbies.resolve(code, ::joinLobby) else core.codes.resolve(code)
+    }
+
+    /** Joins a platform lobby, then its host over the platform's peer network. */
+    fun joinLobby(lobbyId: Long) {
+        core.status = NetStatus.JOINING
+        val lobby = newLobby()
+        lobby.join(lobbyId)
+        awaitJoin(lobby)
+    }
+
+    private fun awaitJoin(lobby: LobbySession) {
+        if (core.lobby !== lobby) return
+        when (val s = lobby.state) {
+            is LobbySession.State.Ready -> {
+                val host = HostEndpoint(s.address, core.config().port)
+                val unreachable = JoinMessages.PLATFORM_HOST_UNREACHABLE
+                val c = SessionClient(core.parts, core.config(), core.localName, listOf(host), unreachable) {
+                    s.transport
+                }
+                core.client = c
+                core.onClientStep(c.start())
+            }
+            is LobbySession.State.Failed -> core.fail(s.reason)
+            else -> core.post { awaitJoin(lobby) }
+        }
     }
 
     fun connect(candidates: List<HostEndpoint>) {
         core.status = NetStatus.JOINING
         val lobby = newLobby()
-        val c = SessionClient(core.parts, core.config(), core.localName, candidates) {
+        val unreachable = JoinMessages.unreachableHost(candidates.first().port)
+        val c = SessionClient(core.parts, core.config(), core.localName, candidates, unreachable) {
             lobby.joinDirect(it.host, it.port)
             (lobby.state as LobbySession.State.Ready).transport
         }
@@ -145,10 +189,15 @@ internal class SessionStarter(private val core: SessionCore) {
     /** Platform lobbies answer later (on the platform's callbacks): check again at each step until then. */
     private fun awaitLobby(maxPlayers: Int, publishCode: Boolean) {
         val lobby = core.lobby ?: return
+        awaitLobby(lobby, maxPlayers, publishCode)
+    }
+
+    private fun awaitLobby(lobby: LobbySession, maxPlayers: Int, publishCode: Boolean) {
+        if (core.lobby !== lobby) return
         when (val s = lobby.state) {
             is LobbySession.State.Ready -> startHost(s, maxPlayers, publishCode)
             is LobbySession.State.Failed -> core.fail(s.reason)
-            else -> core.post { awaitLobby(maxPlayers, publishCode) }
+            else -> core.post { awaitLobby(lobby, maxPlayers, publishCode) }
         }
     }
 
@@ -159,7 +208,10 @@ internal class SessionStarter(private val core: SessionCore) {
         h.start(ready.port)
         core.status = NetStatus.HOSTING
         core.link.emit(HOSTED, emptyMap())
-        if (publishCode && ready.lobby == null) core.codes.publish(core.config(), ready.port)
+        when {
+            ready.lobby != null -> core.lobbies.hosted()
+            publishCode -> core.codes.publish(core.config(), ready.port)
+        }
     }
 
     private fun newLobby(): LobbySession {
@@ -169,8 +221,12 @@ internal class SessionStarter(private val core: SessionCore) {
     }
 }
 
+/**
+ * A code game is a public lobby that [SessionLobbies.find] filters out: invisible lobbies would also hide it from
+ * friends, but whether Steam's lobby search finds them is unverified (docs/online-join-codes.md, Steam builds).
+ */
 private fun lobbyVisibility(visibility: String) = when (visibility) {
-    VISIBILITY_PUBLIC -> LobbyVisibility.PUBLIC
+    VISIBILITY_PUBLIC, VISIBILITY_CODE -> LobbyVisibility.PUBLIC
     VISIBILITY_FRIENDS -> LobbyVisibility.FRIENDS_ONLY
     else -> LobbyVisibility.PRIVATE
 }

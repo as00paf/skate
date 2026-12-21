@@ -32,14 +32,14 @@ class ExportedGameSettingsTest {
     }
 
     @Test
-    fun Fullscreen_DefaultsToFalse() {
+    fun Fullscreen_DefaultsToTrue() {
         val project = Project(
             name = "Test Project",
             projectPath = "test",
             defaultScene = "scene",
             scenesPath = emptyList(),
         )
-        assertFalse(project.fullscreen)
+        assertTrue(project.fullscreen)
     }
 
     @Test
@@ -73,7 +73,6 @@ class ExportedGameSettingsTest {
             scenesPath = emptyList(),
             physicsFPS = 0,
         )
-        // The GameMain guard: 0 → skip setting (keeps default 1/60s).
         assertTrue(project.physicsFPS <= 0)
     }
 
@@ -123,7 +122,6 @@ class ExportedGameSettingsTest {
             supportedLanguages = listOf("en", "fr"),
             startupLanguage = "de",
         )
-        // The game checks: if not in supportedLanguages, use DEFAULT_LOCALE.
         val effective = if (project.startupLanguage.isNotEmpty() && project.startupLanguage in project.supportedLanguages) {
             project.startupLanguage
         } else {
@@ -259,7 +257,6 @@ class ExportedGameSettingsTest {
             supportedLanguages = emptyList(),
             startupLanguage = "en",
         )
-        // Empty supportedLanguages: the game should not crash.
         val effective = if (project.startupLanguage.isNotEmpty() && project.supportedLanguages.isNotEmpty() && project.startupLanguage in project.supportedLanguages) {
             project.startupLanguage
         } else {

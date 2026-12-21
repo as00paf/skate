@@ -8,20 +8,22 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | Member | Meaning |
 |---|---|
 | `ctx.entity` (`id`, `name`, `transform.position/rotation/scale`, `getComponent`, `hasComponent`) | The entity the script is attached to |
-| `getComponent("RigidBody")` (`mass`, `linearVelocity`, `angularVelocity`, `teleport(position, rotation?)`) | Rigid body. In Play the physics step owns the transform, so move a body with `teleport`: it moves it (rotation in Euler degrees, optional), stops it and restarts its interpolation; false and no move for NaN or infinite input (SCR-16). TypeScript takes `{ x, y, z }` objects for vectors |
+| `getComponent("RigidBody")` (`mass`, `linearVelocity`, `angularVelocity`, `gravityScale`, `useCCD`, `teleport(position, rotation?)`) | Rigid body. In Play the physics step owns the transform, so move a body with `teleport`: it moves it (rotation in Euler degrees, optional), stops it and restarts its interpolation; false and no move for NaN or infinite input (SCR-16). `gravityScale` multiplies the world gravity on the body (0 floats, negative rises; NaN is ignored) and `useCCD = true` makes a fast, small body (a snowball) sweep its path instead of passing through thin walls; both apply at once, on a body spawned this frame too (SCR-51). A character body reads `useCCD` false and ignores writes. TypeScript takes `{ x, y, z }` objects for vectors |
 | `ctx.scene.find(name)` / `findAll(name)` / `destroy(entity)` | Look up other entities; `destroy` removes an entity and its children once every script has run this frame (their scripts get `onDestroy` next frame) and returns false for the scene root or an entity no longer in the scene (SCR-14). In a project-script system the entities go once the system's step has run (SCR-38) |
 | `ctx.scene.restart()` | Restarts the running scene exactly as the pause menu's Restart does, once this frame is done: an exported game restores the current scene as it was when it became current (and replays the same random values), editor Play restarts from the pre-play state. Several calls in one frame restart once. False when the game cannot restart (SCR-24) |
 | `ctx.scene.load(name)` | Switches to the scene named `name` (its file name, `Level1` for `Assets/Scenes/Level1.scene`) once this frame is done; every host, Lua included. An exported game opens only its start scene, so it loads the scene from the pack and closes the current one: a level loaded again starts fresh. Editor Play switches between the open scenes. False when no such scene exists (SCR-39) |
 | `getComponent("Health")` (`current`, `max`, `dead`) | Health of an entity with a `HealthComponent`, read only: combat (hits, damage) changes it, scripts read it. `dead` turns true once `current` reaches 0. Kotlin: `getComponent<ScriptHealth>()` (SCR-24) |
 | `ctx.input` (`isKeyDown`, `isKeyPressed`, `isKeyReleased`, `isMouseButtonDown`, `action`, `isActionDown`, `wasActionPressed`, `pushContext`, `popContext`, `player`, `playerCount`, `isConnected`) | Input; key codes are GLFW codes, e.g. Space = 32. `pushContext(id, priority, blocking)` puts an input context on the stack (`blocking`: `"none"`, `"consume"` or `"all"`) and returns a handle for `popContext`. `pushContext(id)` alone uses the priority and blocking the project sets for that context (Project Settings > Input); a context the project does not define gets `0, "consume"` (SCR-10). The runtime pops a script's contexts when it is destroyed, hot reloaded or fails (INP-10). Local multiplayer is one gamepad per player: `ctx.input.player(n)` (0-based, 0 = first gamepad) reads the same actions from that player's pad only (its key and mouse reads are always false; the keyboard stays with `ctx.input`), `isConnected` is false while their pad is unplugged (their input is then neutral) and `playerCount` counts the players with a pad (INP-34). |
 | `ctx.physics` (`gravity`, `raycast`, `raycastHit(from, to)`, `overlapBox(center, halfExtents, yawDegrees)`) | Physics queries; `raycast` returns the hit distance, `raycastHit` the hit itself (`entity`, null on terrain; `point`, `normal`, `distance`) or null (SCR-14); `overlapBox` returns the entities touching the box, nearest first (SCR-12) |
-| `ctx.events` (`on`, `emit`) | Custom string-keyed events |
+| `ctx.events` (`on`, `emit`) | Custom string-keyed events. Scripts run `onCreate` in scene order, and an event emitted in `onCreate` is held until every script of the scene has run its first `onCreate` (one still compiling included), then sent before any `onUpdate`: a script created later still receives it if it subscribes in its own `onCreate`. Events emitted anywhere else are sent at once (SCR-54) |
 | `ctx.time` (`deltaTime`, `fixedDeltaTime`, `elapsed`) | Timing |
 | `ctx.log` (`info`, `warn`, `error`) | Writes to the console Engine tab |
 | `ctx.random` (`nextInt(until)`, `nextInt(from, until)`, `nextFloat`, `range(min, max)`, `chance(p)`, `seed`, `stream(name)`, `reseed(seed)`) | Seeded random (ECS-14). `ctx.random` itself is this script's own stream (named `script.<FileName>`); `stream(name)` is a named stream shared by every script and independent of all others. The same seed (Project Settings > Random, `-Dskate.seed`, or `randomSeed` in `game.settings.json`) replays the same values on every Play run |
 | `ctx.saves` (`save(slot)`, `load(slot)`, `exists(slot)`, `slots()`, `delete(slot)`) | Save slots of the running game (AST-60 `GameSaves`: terrain state, game clock, registered save sections). Slot names are 1 to 64 letters, digits, `-` or `_`. Slots live in the open project's save folder (`%APPDATA%\<project name>\Saves` on Windows, else `~/.<project name>/saves`), shared with the pause menu (SCR-17). `load` applies the slot at once. Failures (empty slot, another engine version's save, bad name) return false and log a warning; they never stop the script (SCR-15) |
 | `ctx.saves.data` (Lua and TypeScript: `ctx.saves.get(key)`, `set(key, value)`, `remove(key)`) | The game's own values (coins, unlocked levels, the player's position), shared by every script across scenes, kept in every slot `save` writes and put back by `load` and the pause menu's Load; event `saves.loaded` follows each load. Values: null, booleans, numbers, text, `Vector3f` (Lua: a table with `x`, `y`, `z`), lists and string-keyed maps of these; another type is left out of the save with a warning. Emptied when Play starts (SCR-40) |
-| `ctx.game` (`masterVolume`, `language`, `setLanguage(code)`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40) |
+| `ctx.game` (`masterVolume`, `language`, `setLanguage(code)`, `paused`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40); `paused = true` freezes the game as the pause menu does (physics, animation and script updates stop) and `false` resumes it; while paused, scripts still get their events (`game.pause_requested` with `source` `key`, `back` or `background`, `ui.clicked`) but not `onUpdate`, so a script's own pause screen can resume; outside Play it stays false (SCR-49) |
+| `ctx.leaderboards` (`submit(board, score, details, onDone)`, `top(board, count, onResult)`, `aroundMe(board, range, onResult)`, `setName(name, onDone)`, `isOnline`, `name`) | The game's online leaderboards on the Skate online service, declared in the project's Online settings; a local board on the player's computer answers (`online = false`) when the service is unreachable or not configured, and offline scores are sent when it answers again. Calls return at once; the callback runs later on the game's thread, and is dropped if the script was destroyed or reloaded meanwhile. Undeclared boards and out-of-bounds scores answer `ok = false` with a console line (SCR-46) |
+| `ctx.net` (`host(options)`, `join(code)`, `joinAddress(address)`, `leave()`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
 ## Snippets (also offered by completion: type `onUpdate`, `if`, `for`)
@@ -70,24 +72,26 @@ end
 ## Spawning, enabling and reparenting (SCR-43)
 
 `ctx.scene.spawn(prefab, position?, parent?)` creates a prefab in the running scene at once and returns its entity:
-a project prefab by asset path (`Prefabs/Snowball.prefab`) or an engine prefab by id (`crate`, `barrel`, `bench`,
-`point_light`, `spawn_point`, any id of the editor's prefab library, case ignored). `position` is a world position
-(the prefab's own when left out); `parent` hangs it under another entity. Its scripts start on the next frame, and a
-dynamic body exists once physics has stepped: set its velocity from the next frame. `spawnPrimitive(shape, position?,
-parent?, body?)` creates a `cube` (1 m), `sphere` (1 m across), `cylinder` (1 m across, 2 m tall) or `plane`
-(10 m × 10 m) with a fitting collider and a `"static"` (default), `"dynamic"` or `"none"` body. Both return null and
+a project prefab by asset path relative to the project folder (`Assets/Prefabs/Snowball.prefab`) or an engine prefab
+by id (`crate`, `barrel`, `bench`, `point_light`, `spawn_point`, any id of the editor's prefab library, case ignored).
+`position` is a world position (the prefab's own when left out); `parent` hangs it under another entity. Its scripts
+start on the next frame, and a dynamic body exists once physics has stepped: set its velocity from the next frame.
+`spawnPrimitive(shape, position?, parent?, body?)` creates a `cube` (1 m), `sphere` (1 m across), `cylinder` (1 m
+across, 2 m tall) or `plane` (10 m × 10 m) with a fitting collider and a `"static"` (default), `"dynamic"` or `"none"` body. Both return null and
 warn in the console for an unknown prefab or shape, a NaN position or a parent outside the scene.
 
 `entity.active = false` disables an entity: systems skip it, its own scripts get `onDestroy` (and `onCreate` again
 when it is active), and it and its children are not drawn; children keep their own flag. `entity.visible = false`
 only hides it. `entity.parent` is the entity it hangs under (null at the top); `entity.setParent(other)` moves it
 under `other` (null: the top of the scene) and keeps its world position unless the second argument is false. It
-returns false, and nothing moves, for a cycle or an entity outside the running scene.
+returns false, and nothing moves, for a cycle or an entity outside the running scene. `entity.children` lists the
+entities directly under it, in hierarchy order (a 1-based table in Lua, an array in TypeScript): find a part of a
+spawned prefab by name with `children.firstOrNull { it.name == "Wheel" }` instead of a scene-wide `find` (SCR-51).
 
 ```kotlin
 onUpdate { ctx, _ ->
     if (!ctx.input.wasActionPressed("fire")) return@onUpdate
-    val ball = ctx.scene.spawn("Prefabs/Snowball.prefab", ctx.entity.transform.position) ?: return@onUpdate
+    val ball = ctx.scene.spawn("Assets/Prefabs/Snowball.prefab", ctx.entity.transform.position) ?: return@onUpdate
     val hand = ctx.scene.find("Hand") ?: return@onUpdate
     ball.setParent(hand) // carried until thrown: ball.setParent(null)
 }
@@ -207,6 +211,11 @@ These work the same in Kotlin Script, Lua and TypeScript.
   `key` is the string-table key, `args` the strings that fill its placeholders (a 1-based table in Lua, an array in
   TypeScript), `color` an RGBA `{ x, y, z, w }` (a field write such as `color.w = 0.5` stores it; `w` defaults to 1) and
   `visible` shows or hides the element.
+- **UI button label (SCR-53):** `getComponent<ScriptUiButton>()` / `getComponent("UiButton")` on an entity with a UI
+  Button. `labelKey` is the label's string-table key and `labelArgs` the strings that fill its placeholders (a 1-based
+  table in Lua, an array in TypeScript). An arg written `@some.key` is that key's text in the current language, so
+  `hud.picked=Picked up %s` with `labelArgs = listOf("@items.sword")` reads "Picked up Sword" (`@@` starts a plain
+  value beginning with `@`). The new label is drawn from the next frame.
   - Without a controller the setters return false and the getters read 0 or false. The controller is built on the
     first frame, so a script that sets parameters in `onCreate` should check the result and set them again in
     `onUpdate`. A NaN or infinite float is refused (false).
@@ -248,6 +257,66 @@ end
 function onUpdate(ctx, dt)
   local animator = ctx.entity.getComponent("Animator")
   if animator then animator.setBool("crouch", ctx.input.isActionDown("crouch")) end
+end
+```
+
+## Ragdolls, particles, follow camera and mounts (SCR-44)
+
+These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions with a dot: `ragdoll.goLimp()`).
+
+- **Ragdoll:** `getComponent<ScriptRagdoll>()` / `getComponent("Ragdoll")` on an entity with a Ragdoll.
+  - `goLimp()` lets physics drive the bones (`RAGDOLL`); `power()` goes limp with joint motors reaching for the
+    animation pose (`POWERED`, plain limp on a physics backend without motors); `recover()` gives the bones back to the
+    animation (`ANIMATED`). Each returns false when the ragdoll is already in that state.
+  - `recover()` stands the character up at the entity's own position, not where the bones fell: teleport its body
+    first (`getComponent<ScriptRigidBody>()?.teleport(...)`) to get up where it landed.
+  - `state`, `limp` and `bonesBuilt` (the bones are built on the first physics step of Play) read it.
+- **Particle emitter:** `getComponent<ScriptParticleEmitter>()` / `getComponent("ParticleEmitter")`.
+  - `burst(count)` spawns `count` particles at once on the next particle update, without starting or restarting
+    emission: a snow puff or sparks from an emitter set to Play On Start off and Emission Rate 0. It is capped by the
+    emitter's Max Particles.
+  - `play()` starts from the beginning (its own Burst Count, then its rate), `stop()` stops emitting and lets the live
+    particles finish, `clear()` removes them. `isPlaying`, `particleCount` and `emissionRate` (writable) read it.
+- **Follow camera:** `getComponent<ScriptFollowCamera>()` / `getComponent("FollowCamera")` on the camera.
+  - `shake(amount)` adds 0 to 1 of shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion); `trauma` is what is left.
+  - `target` is the entity it follows, looked up by name (give targets unique names). Setting it eases the camera over
+    to the new target. `distance` is the orbit distance.
+- **Mount rider:** `getComponent<ScriptMountRider>()` / `getComponent("MountRider")` on the rider.
+  - `mount()` gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is
+    dropped under the feet first); `dismount()` gets off and leaves the mount where it is. Both return false when there
+    is nothing to do (already riding, no mount in the scene, not riding, MountRider disabled).
+  - `mounted` changes after that update. `carried`, `mountObject` (the board or sled entity) and `distance` read it.
+  - On a player skater, a `mount()` or `dismount()` made in the same frame as the player's mount button press wins: the
+    press is ignored for that frame.
+  - A request made while the skater swims is lost: the skate controller does not run in water. Check `mounted` once the
+    skater is out of the water and call it again.
+  - An AI or cutscene skater (no enabled Player Controller, or its skate controller disabled) gets on or off the same
+    way, through the mount system.
+
+```kotlin
+onCollisionEnter { ctx, hit ->
+    if (hit.impulse < 400f) return@onCollisionEnter
+    ctx.entity.getComponent<ScriptMountRider>()?.dismount()
+    ctx.entity.getComponent<ScriptRagdoll>()?.goLimp()
+    ctx.scene.find("SnowPuff")?.getComponent<ScriptParticleEmitter>()?.burst(40)
+    ctx.scene.find("Camera")?.getComponent<ScriptFollowCamera>()?.shake(0.5f)
+    ctx.state["crashedAt"] = ctx.time.elapsed
+}
+onUpdate { ctx, _ ->
+    val crashedAt = ctx.state["crashedAt"] as? Float ?: return@onUpdate
+    if (ctx.time.elapsed - crashedAt < 2f) return@onUpdate
+    ctx.entity.getComponent<ScriptRagdoll>()?.recover()
+    ctx.entity.getComponent<ScriptMountRider>()?.mount()
+    ctx.state.remove("crashedAt")
+}
+```
+
+```lua
+function onUpdate(ctx, dt)
+  if ctx.input.wasActionPressed("crash") then
+    ctx.entity.getComponent("Ragdoll").goLimp()
+    ctx.scene.find("Camera").getComponent("FollowCamera").shake(0.5)
+  end
 end
 ```
 
@@ -295,6 +364,131 @@ function onUpdate(ctx, dt)
 end
 ```
 
+## Leaderboards (SCR-46)
+
+Declare each board in Project Settings > Online (id, sort order, score bounds) and run `skate online sync-boards`.
+One board per level and mode is a naming convention (`bluebird.timetrial`). Show "Local" when `online` is false: the
+service did not answer and the list comes from this computer. The optional arguments may be left out before the
+callback in every language.
+
+```kotlin
+onUpdate { ctx, _ ->
+    if (ctx.input.wasActionPressed("finish")) {
+        val timeMs = (ctx.time.elapsed * 1000).toInt()
+        ctx.leaderboards.submit("bluebird.timetrial", timeMs) { r ->
+            if (r.ok) ctx.log.info("Rank ${r.rank}${if (r.improved) " (new best)" else ""}")
+            ctx.leaderboards.aroundMe("bluebird.timetrial") { page ->
+                val title = if (page.online) "Online" else "Local"
+                page.entries.forEach { e -> ctx.log.info("$title ${e.rank}. ${e.name} ${e.score}${if (e.isMe) " <" else ""}") }
+            }
+        }
+    }
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.leaderboards.top("bluebird.timetrial", 5, function(page)
+    for i, e in ipairs(page.entries) do ctx.log.info(e.rank .. ". " .. e.name .. " " .. e.score) end
+  end)
+  ctx.leaderboards.submit("bluebird.timetrial", 61250, {20100, 41000}, function(r) ctx.log.info("rank " .. r.rank) end)
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.leaderboards.setName("Ada", (ok: boolean) => ctx.log.info(ok ? "named" : "name refused"));
+  ctx.leaderboards.top("bluebird.timetrial", (page: any) =>
+    page.entries.forEach((e: any) => ctx.log.info(`${e.rank}. ${e.name} ${e.score}`)));
+}
+```
+
+### Testing leaderboards in headless runs (SCR-55)
+
+`scene.run`, `skate run --scene` and `skate test` run the same `ctx.leaderboards` as Play, with three differences
+that make a run repeatable:
+
+- **Never the live service.** A headless run answers from a local board kept in the run's temporary folder: it starts
+  empty on every run and never touches the player's own identity or scores. Its answers have `online = false`.
+- **A test service on request.** Set `SKATE_ONLINE_URL` to a service you run yourself, and the run talks to it with
+  the project's game id and boards instead. A test double is a small HTTP server that speaks the `/v1` routes of
+  `docs/online-service.md` that the leaderboards use (`POST /v1/installs`, `PUT /v1/installs/me/name`,
+  `GET /v1/games/<game>/boards`, `POST .../boards/<board>/scores`, `GET .../boards/<board>/top` and `.../around`),
+  keeps everything in memory and can seed rival scores. Start it before the run and stop it after:
+
+  ```bash
+  python3 Tools/fake_online.py 8765 fake.log seed &
+  SKATE_ONLINE_URL=http://localhost:8765 skate test .
+  ```
+
+- **Answers on the next frame.** A headless run waits for the answers of the scripts' leaderboard calls before each
+  frame's scripts run (at most 10 s; the local board answers when the service is slower, as in the game). A callback
+  therefore runs the frame after its call, however fast the run goes, and a scenario can check its result at a fixed
+  frame. In Play and the exported game the answer comes when the service sends it.
+
+A game test logs the board it got (`ctx.log.info("PASS board " + page.entries.size)`) and the scenario checks that
+line, or checks the UI text the callback wrote (`Leaderboard: loading...` replaced by the rows).
+
+## Online games (SCR-47)
+
+`ctx.net` is the game's online session (docs/design/NET-22.md §3). The host hosts, players join by code or by address
+(`joinAddress("203.0.113.5")`, UDP 27015 by default), and every game gets the same events on `ctx.events`:
+`net.hosted`, `net.connected`, `net.failed {reason}`, `net.disconnected {reason}`, `net.code {code}`,
+`net.playerJoined {id}`, `net.playerLeft {id, reason}`, `net.playerChanged {id}`, `net.shared {key}`,
+`net.sceneReady` and `net.inviteAccepted {id, joined}`. An accepted Steam invite joins at once when the game is offline
+(`joined` true). In a game it only reports, and the script may `leave()` then `joinLobby(id)`. A game started from a
+Steam invite joins its lobby by itself.
+
+- **Shared match state** `ctx.net.shared`: the host writes and every player reads (phase, countdown, standings). A
+  client's writes are refused. Assign a new list or map to change one.
+- **Messages** `send(name, payload, to)` and `on(name) { from, payload -> }`: reliable and ordered. A client sends to
+  the host only. The host sends to one player, or to everyone (itself included) when `to` is null.
+- **Per-player input** `ctx.net.input(id)`: on the host, each player's actions listed in the project's net actions;
+  `input(localPlayer.id)` is `ctx.input`.
+- **Spawning** `ctx.net.spawn(prefab, owner, position, rotation)` (host): the prefab appears for everyone, owned by
+  `owner`. `isMine(entity)` tells the owner's game apart (offline always true).
+- **Replicated fields**: a project script declares which fields of its component replicate,
+  `hooks.component("Racer", mapOf("lap" to 0, "alive" to true), replicated = listOf("lap", "alive"))` (Lua and
+  TypeScript: a list as the third argument). On entities with a NetworkIdentity, the host's values reach every player
+  (the owner's, with owner authority), only when they change and also for late joiners.
+
+Values sent over the network are null, booleans, numbers, text, vectors (sent as `{x, y, z}` maps) and lists or
+string-keyed maps of those, at most 1000 bytes each. In Lua, `ctx.net.shared` is a live table that cannot be
+iterated. In TypeScript, payloads and event data are plain objects.
+
+```kotlin
+onCreate { ctx ->
+    ctx.events.on("net.playerJoined") { p ->
+        val id = ((p as Map<*, *>)["id"] as Number).toInt()
+        ctx.net.spawn("Prefabs/racer.prefab", owner = id)
+        if (ctx.net.players.size == 2) ctx.net.shared["phase"] = "countdown"
+    }
+    ctx.net.on("throw") { from, payload -> ctx.net.send("hit", mapOf("by" to from, "at" to payload)) }
+    ctx.net.host(mapOf("maxPlayers" to 4, "visibility" to "code"))
+}
+onUpdate { ctx, _ ->
+    ctx.net.players.forEach { p -> if (ctx.net.input(p.id)?.wasActionPressed("cb.throw") == true) ctx.log.info("${p.name} threw") }
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.events.on("net.connected", function() ctx.net.send("hello", { team = "red" }) end)
+  ctx.events.on("net.shared", function(p)
+    if p.key == "phase" then ctx.log.info("phase " .. ctx.net.shared.phase) end
+  end)
+  ctx.net.joinAddress("192.168.1.20")
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.net.on("hit", (from: number, p: any) => ctx.log.info(`hit by ${p.by}`));
+  ctx.events.on("net.failed", (e: any) => ctx.log.warn(`could not join: ${e.reason}`));
+  ctx.net.join("K7Q2XD");
+}
+```
+
 ## Exported games (SCR-19)
 
 The export compiles every packed `.kts` script to classes (`skate/scripts/` in `game.bin`: one jar per script source and an index keyed by the source's SHA-256), so the game runs Kotlin scripts without the Kotlin compiler. That is what Android needs (TLG-12), and desktop games use it too. The editor still compiles at run time and hot reloads. An exported game whose script has no precompiled class (an export made before SCR-19) compiles it at run time on desktop. A script that does not compile at export is logged as a warning and fails the same way in the game. Lua scripts are packed as source and interpreted. TypeScript and JavaScript scripts cannot run on Android: the Android export stops with a message naming them (`androidUnsupportedScripts`).
@@ -311,20 +505,28 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `achievements` | `val achievements: ScriptAchievements` | The game's achievements: report, unlock, progress, isUnlocked, onUnlocked. |
+| `currency` | `val currency: ScriptCurrency` | The player's wallet: balance, add, spend, canAfford, onChanged. |
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
-| `game` | `val game: ScriptGame` | The game's player settings and quitting: masterVolume, language, setLanguage, quit. |
+| `game` | `val game: ScriptGame` | The game's player settings, pause and quitting: masterVolume, language, setLanguage, paused, quit. |
 | `input` | `val input: ScriptInput` | Keyboard, mouse and named-action input. |
+| `leaderboards` | `val leaderboards: ScriptLeaderboards` | Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name. |
 | `log` | `val log: ScriptLog` | Writes to the editor console (Engine tab). |
 | `navigation` | `val navigation: ScriptNavigation` | Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable. |
+| `net` | `val net: ScriptNet` | The online session: host, join, players, shared state, messages, per-player input, spawning; offline one local host. |
 | `physics` | `val physics: ScriptPhysics` | Physics queries such as gravity and raycasts. |
 | `properties` | `val properties: Map<String, String>` | Inspector-exposed string values stored on the script component. |
+| `quests` | `val quests: ScriptQuests` | The game's quests: start, report, complete, fail, state, progress, onCompleted. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
 | `reloadCount` | `val reloadCount: Int` | How many times this script was hot reloaded; 0 on first creation. |
 | `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
+| `shop` | `val shop: ScriptShop` | The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. |
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
+| `stats` | `val stats: ScriptStats` | The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged. |
 | `time` | `val time: ScriptTime` | Frame timing. |
+| `weapons` | `val weapons: ScriptWeapons` | The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit. |
 
 ## `Map`
 
@@ -340,6 +542,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `get` | `operator fun get(key: String): Any?` | Value for the key, or null. |
 | `containsKey` | `fun containsKey(key: String): Boolean` | True when the key exists. |
 | `put` | `fun put(key: String, value: Any?): Any?` | Stores a value under the key. |
+
+## `ScriptAchievements`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `isUnlocked` | `fun isUnlocked(id: String): Boolean` | True once the achievement is unlocked. |
+| `onUnlocked` | `fun onUnlocked(handler: (id: String) -> Unit): Unit` | Calls the handler with the id of each achievement unlocked, before a script update; removed with the script. |
+| `progress` | `fun progress(id: String): Int` | The achievement's progress, from 0 to its goal. |
+| `report` | `fun report(id: String, amount: Int): Unit` | Adds an amount (default 1) to an achievement's progress; reaching its goal unlocks it. Unknown ids are logged once. |
+| `unlock` | `fun unlock(id: String): Unit` | Unlocks the achievement at once; unlocking twice does nothing. |
 
 ## `ScriptAction`
 
@@ -427,12 +639,23 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `other` | `val other: ScriptEntity` | The other entity. |
 | `self` | `val self: ScriptEntity` | The entity this report is for; for trigger events, the trigger. |
 
+## `ScriptCurrency`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `add` | `fun add(id: String, amount: Long): Long` | Adds to a currency, limited by its maximum; returns the amount added. |
+| `balance` | `fun balance(id: String): Long` | The balance of a currency; 0 for an unknown one. |
+| `canAfford` | `fun canAfford(cost: Map<String, Number>): Boolean` | Whether the wallet holds every amount of the cost (currency id to amount). |
+| `onChanged` | `fun onChanged(handler: (currency: String, old: Long, new: Long) -> Unit): Unit` | Calls the handler with the currency, its old and new balance, before a script update; removed with the script. |
+| `spend` | `fun spend(id: String, amount: Long): Boolean` | Takes an amount of a currency; false, with no change, when the balance is short. |
+
 ## `ScriptEntity`
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn. |
-| `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody"); null when absent. |
+| `children` | `val children: List<ScriptEntity>` | The entities directly under this one, in hierarchy order; empty without children. |
+| `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody", "Ragdoll", "ParticleEmitter", "FollowCamera", "MountRider"); null when absent. |
 | `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
 | `getComponent` | `fun <T : Any> getComponent(type: KClass<T>): T?` | Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it. |
 | `hasComponent` | `fun hasComponent(type: KClass<*>): Boolean` | True when the entity has the given component. |
@@ -451,12 +674,22 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `on` | `fun on(name: String, handler: (Any?) -> Unit): Unit` | Subscribes to a custom event; removed when the script is destroyed. |
 | `publishNoise` | `fun publishNoise(position: Vector3f, loudness: Float): Unit` | Makes a noise at a position that AIs hear within loudness (m) times their hearing range. |
 
+## `ScriptFollowCamera`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `distance` | `var distance: Float` | Orbit distance from the target (m); negative, NaN or infinite values are ignored. |
+| `shake` | `fun shake(amount: Float): Boolean` | Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a non-positive amount. |
+| `target` | `var target: ScriptEntity?` | Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target. |
+| `trauma` | `val trauma: Float` | Shake left to play, 0 to 1; decays over time. |
+
 ## `ScriptGame`
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `language` | `val language: String` | Language of the game's UI text, e.g. en or fr. |
 | `masterVolume` | `var masterVolume: Float` | Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored. |
+| `paused` | `var paused: Boolean` | Freezes (true) or resumes (false) the game like the pause menu; paused scripts get events, not onUpdate. |
 | `quit` | `fun quit(): Boolean` | Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable. |
 | `setLanguage` | `fun setLanguage(language: String): Boolean` | Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code. |
 
@@ -474,7 +707,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `action` | `fun action(id: String, keys: List<Int>, buttons: List<Int>, axes: List<Int>): ScriptAction` | Builds an action for actionPreset from key codes, gamepad buttons and gamepad axes. |
 | `actionPreset` | `fun actionPreset(id: String, actions: List<ScriptAction>): Boolean` | Registers input actions under a preset id; actions the project already defines keep their bindings. |
-| `component` | `fun component(type: String, fields: Map<String, Any?>): Boolean` | Registers a data-only component type (script:Name) whose fields and types come from the defaults map. |
+| `component` | `fun component(type: String, fields: Map<String, Any?>, replicated: List<String>): Boolean` | Registers a data-only component type (script:Name) whose fields and types come from the defaults map; replicated fields sync online. |
 | `itemSet` | `fun itemSet(id: String, paths: List<String>): Boolean` | Registers an item set: item definition files by project-relative path. |
 | `on` | `fun on(event: String, handler: (Any?) -> Unit): Unit` | Calls the handler with the payload of each engine or project event of that name. |
 | `option` | `fun option(id: String, values: List<String>, default: String, labelKey: String, onChange: (String) -> Unit): Boolean` | Registers a pause menu option cycling through values; onChange gets the chosen value. |
@@ -498,6 +731,43 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `pushContext` | `fun pushContext(context: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
 | `wasActionPressed` | `fun wasActionPressed(name: String): Boolean` | True on the frame the named action was pressed. |
 
+## `ScriptLeaderboardEntry`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `details` | `val details: List<Int>` | The values submitted with the score (splits, laps). |
+| `isMe` | `val isMe: Boolean` | True for this player's own entry. |
+| `name` | `val name: String` | The player's display name. |
+| `rank` | `val rank: Int` | Rank on the board, 1 for the best. |
+| `score` | `val score: Int` | The score, in the board's unit (points, milliseconds). |
+
+## `ScriptLeaderboardResult`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entries` | `val entries: List<ScriptLeaderboardEntry>` | The rows, best first. |
+| `online` | `val online: Boolean` | False when the local board answered: label the list "Local". |
+
+## `ScriptLeaderboardSubmit`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `improved` | `val improved: Boolean` | True when the score beat the player's previous best. |
+| `ok` | `val ok: Boolean` | False when the score was refused (undeclared board, out of bounds). |
+| `online` | `val online: Boolean` | False when the score was kept locally, to be sent when the service answers. |
+| `rank` | `val rank: Int` | The player's rank on the board (the local board when offline). |
+
+## `ScriptLeaderboards`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `aroundMe` | `fun aroundMe(board: String, range: Int, onResult: (ScriptLeaderboardResult) -> Unit): Unit` | The player's entry with up to range entries above and below (0 to 25, default 4), to the callback. |
+| `isOnline` | `val isOnline: Boolean` | False while the service is unreachable or not configured; the local board answers. |
+| `name` | `val name: String` | The player's display name on the boards. |
+| `setName` | `fun setName(name: String, onDone: (Boolean) -> Unit): Unit` | Changes the player's display name; the callback gets false when it is refused. |
+| `submit` | `fun submit(board: String, score: Int, details: List<Int>, onDone: (ScriptLeaderboardSubmit) -> Unit): Unit` | Submits a score (and up to 8 details) on a declared board; the callback gets ok, online, rank, improved. |
+| `top` | `fun top(board: String, count: Int, onResult: (ScriptLeaderboardResult) -> Unit): Unit` | The best entries of a board (count 1 to 100, default 10), to the callback. |
+
 ## `ScriptLog`
 
 | Member | Signature | Description |
@@ -512,6 +782,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `color` | `var color: Vector4f` | Base color, RGBA in [0, 1]; reads a copy, assign to change it. |
 | `emissive` | `var emissive: Vector3f` | Emissive color, RGB (black = no glow); reads a copy, assign to change it. |
+
+## `ScriptMountRider`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `carried` | `val carried: Boolean` | True while the mount is recalled and carried in hand. |
+| `dismount` | `fun dismount(): Boolean` | Gets off at the next gameplay update, leaving the mount where it is; false when not riding or MountRider disabled. |
+| `distance` | `val distance: Float` | Distance to the mount (m) as of the last gameplay update; NaN without a mount. |
+| `mount` | `fun mount(): Boolean` | Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding, no mount or MountRider disabled. |
+| `mountObject` | `val mountObject: ScriptEntity?` | The mount (board, sled) in the scene, or null when the scene has none by that name. |
+| `mounted` | `val mounted: Boolean` | True while riding; mount() and dismount() show here after the next gameplay update. |
 
 ## `ScriptNavAgent`
 
@@ -544,6 +825,76 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `isWalkable` | `fun isWalkable(position: Vector3f): Boolean` | True when the position stands on walkable floor. |
 | `nearestWalkable` | `fun nearestWalkable(position: Vector3f, maxDistance: Float): Vector3f?` | Walkable point nearest a position within maxDistance (default 2 m), or null. |
 
+## `ScriptNet`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `acceptingPlayers` | `var acceptingPlayers: Boolean` | Host: false refuses new players. |
+| `addresses` | `val addresses: List<String>` | Host: the local and public addresses players can join by. |
+| `code` | `val code: String?` | The hosted game's join code, null when there is none. |
+| `despawn` | `fun despawn(entity: ScriptEntity): Boolean` | Host or offline: removes the entity for everyone. |
+| `failure` | `val failure: String?` | Why the last join failed or the game ended; null after a clean leave. |
+| `findGames` | `fun findGames(tags: Map<String, String>, onResult: (List<ScriptNetGame>) -> Unit): Unit` | Lists public Steam games whose tags include the given ones, to the callback; empty without Steam. |
+| `host` | `fun host(options: Map<String, Any?>): Boolean` | Starts hosting; options maxPlayers, visibility (public, friends, code), name, tags. Then net.hosted or net.failed. |
+| `input` | `fun input(playerId: Int): ScriptInput?` | A player's actions on the host (any player); elsewhere only the local player's. Null otherwise. |
+| `invite` | `fun invite(): Boolean` | Opens Steam's invite-friends dialog for the game in progress; false offline or without Steam. |
+| `isHost` | `val isHost: Boolean` | True on the host, and offline (the local game is its own host). |
+| `isMine` | `fun isMine(entity: ScriptEntity): Boolean` | True when the local player owns the entity; offline always true. |
+| `isOnline` | `val isOnline: Boolean` | True while hosting or connected; false offline and while joining. |
+| `join` | `fun join(code: String): Boolean` | Joins by join code (Steam or the online service). Then net.connected or net.failed. |
+| `joinAddress` | `fun joinAddress(address: String): Boolean` | Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016. |
+| `joinGame` | `fun joinGame(game: ScriptNetGame): Boolean` | Joins a game from findGames. |
+| `joinLobby` | `fun joinLobby(lobbyId: String): Boolean` | Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first). |
+| `leave` | `fun leave(): Unit` | Ends the session (the host's leaving ends it for everyone) and goes back offline. |
+| `loadScene` | `fun loadScene(name: String): Boolean` | Host: every player loads the scene; net.sceneReady once all did. Offline: a plain load. |
+| `localPlayer` | `val localPlayer: ScriptNetPlayer` | This game's player. |
+| `on` | `fun on(name: String, handler: (from: Int, payload: Any?) -> Unit): Unit` | Handles a message by name: the handler gets the sender's player id and the payload. |
+| `owner` | `fun owner(entity: ScriptEntity): Int?` | The id of the player who owns the entity; null when it is not replicated. |
+| `player` | `fun player(id: Int): ScriptNetPlayer?` | The player with this id, or null. |
+| `players` | `val players: List<ScriptNetPlayer>` | The players in join order, the host first; offline only the local player. |
+| `send` | `fun send(name: String, payload: Any?, to: Int?): Boolean` | Sends a reliable message: a client to the host; the host to one player id, or everyone for null. |
+| `setOwner` | `fun setOwner(entity: ScriptEntity, playerId: Int): Boolean` | Host: gives the entity to another player (a steal). |
+| `setPlayerData` | `fun setPlayerData(key: String, value: Any?): Boolean` | Sets a key of the local player's data (team, cosmetics), seen by everyone; null removes it. |
+| `setReady` | `fun setReady(ready: Boolean): Unit` | Sets the local player's ready flag, seen by everyone. |
+| `shared` | `val shared: MutableMap<String, Any?>` | Match state the host writes and everyone reads; net.shared {key} on change. Assign new lists or maps to change them. |
+| `spawn` | `fun spawn(prefab: String, owner: Int, position: Vector3f?, rotation: Vector3f?): ScriptEntity?` | Host: spawns a prefab for everyone, owned by a player (0 the host), at a position and rotation. |
+| `status` | `val status: String` | offline, hosting, joining, connected or failed. |
+| `time` | `val time: Double` | Match clock in seconds: the host's tick; clients use their estimate of it. |
+
+## `ScriptNetGame`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `hostName` | `val hostName: String` | The host's name. |
+| `id` | `val id: String` | The Steam lobby id, as text. |
+| `maxPlayers` | `val maxPlayers: Int` | Most players the game takes. |
+| `players` | `val players: Int` | Players in the game. |
+| `tags` | `val tags: Map<String, String>` | The host's tags (mode, map). |
+
+## `ScriptNetPlayer`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `data` | `val data: Map<String, Any?>` | What the player set with setPlayerData. |
+| `id` | `val id: Int` | The player's id: 0 for the host. |
+| `isHost` | `val isHost: Boolean` | True for the host. |
+| `isLocal` | `val isLocal: Boolean` | True for this game's player. |
+| `name` | `val name: String` | The player's name (Steam persona or the name option). |
+| `pingMs` | `val pingMs: Int` | Round trip to the host in milliseconds. |
+| `ready` | `val ready: Boolean` | The player's ready flag. |
+
+## `ScriptParticleEmitter`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `burst` | `fun burst(count: Int): Boolean` | Spawns count particles at once on the next particle update, without (re)starting emission; false under 1. |
+| `clear` | `fun clear(): Unit` | Removes every live particle at once. |
+| `emissionRate` | `var emissionRate: Float` | Particles per second while playing; negative, NaN or infinite values are ignored. |
+| `isPlaying` | `val isPlaying: Boolean` | True while the emitter emits; live particles may outlast it. |
+| `particleCount` | `val particleCount: Int` | Particles alive now. |
+| `play` | `fun play(): Unit` | Starts emitting from the beginning (its burst, then its rate), clearing live particles. |
+| `stop` | `fun stop(): Unit` | Stops emitting; live particles finish their lives. |
+
 ## `ScriptPhysics`
 
 | Member | Signature | Description |
@@ -552,6 +903,29 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `overlapBox` | `fun overlapBox(center: Vector3f, halfExtents: Vector3f, yawDegrees: Float): List<ScriptEntity>` | Entities touching a box (center, halfExtents, yaw degrees), nearest first. |
 | `raycast` | `fun raycast(from: Vector3f, to: Vector3f): Float?` | Distance to the closest hit along from->to, or null. |
 | `raycastHit` | `fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit?` | Closest hit along from->to (entity, point, normal, distance), or null. |
+
+## `ScriptQuests`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `complete` | `fun complete(quest: String, objective: String): Unit` | Completes an objective of the quest at once. |
+| `fail` | `fun fail(id: String): Unit` | Fails the quest. |
+| `onCompleted` | `fun onCompleted(handler: (id: String) -> Unit): Unit` | Calls the handler with the id of each quest completed, before a script update; removed with the script. |
+| `progress` | `fun progress(quest: String, objective: String): Int` | The progress of an objective of the quest, from 0 to its goal. |
+| `report` | `fun report(quest: String, objective: String, amount: Int): Unit` | Adds to the progress of an objective of the quest; reaching its goal completes the objective. |
+| `start` | `fun start(id: String): Unit` | Starts the quest when it is available. |
+| `state` | `fun state(id: String): String` | The state of the quest: locked, available, active, completed or failed. |
+
+## `ScriptRagdoll`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `bonesBuilt` | `val bonesBuilt: Boolean` | True once the physics system built the bones (first physics step of Play). |
+| `goLimp` | `fun goLimp(): Boolean` | Goes limp (RAGDOLL): the bones fall with their current motion; false when already limp. |
+| `limp` | `val limp: Boolean` | True in RAGDOLL and POWERED. |
+| `power` | `fun power(): Boolean` | Goes limp with motors (POWERED) reaching for the animation pose; false when already powered. |
+| `recover` | `fun recover(): Boolean` | Back to ANIMATED at the entity's own position (teleport its body first); false when already animated. |
+| `state` | `val state: String` | ANIMATED (animation drives the bones), RAGDOLL (limp) or POWERED (limp, motors pull toward the animation pose). |
 
 ## `ScriptRandom`
 
@@ -590,9 +964,11 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `angularVelocity` | `var angularVelocity: Vector3f` | Angular velocity in rad/s. |
+| `gravityScale` | `var gravityScale: Float` | Multiplies the world gravity on this body (0 floats, negative rises); live, in Play too. |
 | `linearVelocity` | `var linearVelocity: Vector3f` | Linear velocity in m/s. |
 | `mass` | `var mass: Float` | Mass in kilograms. |
 | `teleport` | `fun teleport(position: Vector3f, rotation: Vector3f?): Boolean` | Moves the body to a position (and Euler rotation in degrees), stopped; false for NaN or infinite input. |
+| `useCCD` | `var useCCD: Boolean` | Continuous collision: a fast, small body sweeps its path instead of passing through thin walls; always false on a character body. |
 
 ## `ScriptSaves`
 
@@ -626,6 +1002,39 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `spawn` | `fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity?` | Creates a prefab (project asset path, or engine id such as "crate") at a world position, under an optional parent; null (warned) when it cannot. |
 | `spawnPrimitive` | `fun spawnPrimitive(shape: String, position: Vector3f?, parent: ScriptEntity?, body: String): ScriptEntity?` | Creates a cube, sphere, cylinder or plane with a collider and a static, dynamic or no body; null (warned) for an unknown shape. |
 
+## `ScriptShop`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `buy` | `fun buy(shop: String, item: String, quantity: Int): Boolean` | Buys items from a shop into this entity's inventory; false, with no change, when it cannot. |
+| `onPurchased` | `fun onPurchased(handler: (shop: String, item: String, quantity: Int) -> Unit): Unit` | Calls the handler with the shop, item and quantity of each purchase, before a script update; removed with the script. |
+| `sell` | `fun sell(shop: String, item: String, quantity: Int): Boolean` | Sells items from this entity's inventory back to a shop. |
+| `stock` | `fun stock(shop: String, item: String): Int` | What is left of an item in a shop: -1 when unlimited. |
+
+## `ScriptStatModifier`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `amount` | `val amount: Float` | The amount added, added as a fraction, or multiplied by. |
+| `duration` | `val duration: Float` | Seconds until it expires; 0 or less lasts until removed. |
+| `maxStacks` | `val maxStacks: Int` | How many applications of the stackKey stack; more refresh the duration. |
+| `op` | `val op: String` | The operation: add, percentAdd or multiply. |
+| `stackKey` | `val stackKey: String` | Applications sharing this key stack (and are removed by it); empty: no stacking. |
+| `stat` | `val stat: String` | The stat the modifier applies to. |
+
+## `ScriptStats`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `addModifier` | `fun addModifier(stat: String, op: String, amount: Float, source: String, duration: Float): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
+| `addModifier` | `fun addModifier(modifier: ScriptStatModifier): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
+| `base` | `fun base(stat: String): Float` | The base value of a stat, before modifiers. |
+| `get` | `fun get(stat: String): Float` | The final value of a stat: base, modifiers and limits applied; 0 for an unknown stat. |
+| `of` | `fun of(entity: ScriptEntity): ScriptStats` | The stats of another entity. |
+| `onChanged` | `fun onChanged(handler: (stat: String, old: Float, new: Float) -> Unit): Unit` | Calls the handler with the stat and its old and new values whenever one changes, before a script update; removed with the script. |
+| `removeBySource` | `fun removeBySource(source: String): Int` | Removes every modifier applied with the source; returns how many. |
+| `setBase` | `fun setBase(stat: String, value: Float): Unit` | Sets the base value of a declared stat. |
+
 ## `ScriptSystemContext`
 
 | Member | Signature | Description |
@@ -652,6 +1061,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `position` | `val position: Vector3f` | World position, mutable and backed by the entity's transform. |
 | `rotation` | `val rotation: Vector3f` | Euler angles in degrees. |
 | `scale` | `val scale: Vector3f` | Scale per axis. |
+
+## `ScriptUiButton`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `labelArgs` | `var labelArgs: List<String>` | Values filling the label's placeholders; an @some.key arg is that key's text. |
+| `labelKey` | `var labelKey: String` | String-table key of the button's label, translated in the current language. |
 
 ## `ScriptUiClick`
 
@@ -684,6 +1100,21 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `key` | `var key: String` | String-table key of the text shown, translated in the current language. |
 | `visible` | `var visible: Boolean` | Whether the UI element is shown. |
 
+## `ScriptUiTextInput`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `keyboardOpen` | `val keyboardOpen: Boolean` | True while the text input's on-screen keyboard is open. |
+| `maxLength` | `val maxLength: Int` | Most characters the text input takes. |
+| `text` | `var text: String` | What the player typed; setting it is clipped to maxLength characters. |
+
+## `ScriptUiTextSubmit`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entity` | `val entity: ScriptEntity` | The submitted text input's entity (event ui.text_submitted). |
+| `text` | `val text: String` | The text the input held when submitted. |
+
 ## `ScriptVehicle`
 
 | Member | Signature | Description |
@@ -696,6 +1127,29 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `steering` | `var steering: Float` | -1 (left) to 1 (right). |
 | `throttle` | `var throttle: Float` | -1 (reverse) to 1 (forward); set every frame. |
 | `wheels` | `val wheels: List<ScriptWheel>` | Each wheel's state after the last physics step, in wheel order. |
+
+## `ScriptWeaponAmmo`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `magazine` | `val magazine: Int` | The rounds loaded in the weapon. |
+| `reserve` | `val reserve: Int` | The ammo item's count in the inventory; -1 for a weapon with no ammo item. |
+
+## `ScriptWeapons`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `active` | `val active: String` | The id of the weapon in hand; empty when none. |
+| `ammo` | `fun ammo(weapon: String): ScriptWeaponAmmo` | The ammo of a weapon, or of the one in hand when empty. |
+| `fire` | `fun fire(hold: Boolean): Unit` | Shoots on the next update as a trigger press; hold keeps it held for an automatic weapon. |
+| `give` | `fun give(weapon: String, ammo: Int): Boolean` | Adds a weapon and rounds of its ammo item to the inventory; false when nothing was given. |
+| `has` | `fun has(weapon: String): Boolean` | Whether the weapon is carried. |
+| `onFired` | `fun onFired(handler: (weapon: String) -> Unit): Unit` | Calls the handler with the weapon id of each shot this entity fires, before a script update; removed with the script. |
+| `onHit` | `fun onHit(handler: (weapon: String, target: ScriptEntity, damage: Float) -> Unit): Unit` | Calls the handler with the weapon, target and damage of each hit this entity lands, before a script update; removed with the script. |
+| `owned` | `val owned: List<String>` | The ids of the carried weapons, in slot order. |
+| `releaseFire` | `fun releaseFire(): Unit` | Lets go of the trigger held by fire(hold). |
+| `reload` | `fun reload(): Unit` | Reloads the weapon in hand on the next update. |
+| `switchTo` | `fun switchTo(weapon: String): Boolean` | Takes a weapon in hand; false, with no change, when it is not carried. |
 
 ## `ScriptWheel`
 

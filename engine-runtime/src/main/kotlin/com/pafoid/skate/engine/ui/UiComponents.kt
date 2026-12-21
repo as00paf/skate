@@ -16,11 +16,11 @@ import kotlin.jvm.Transient as JvmTransient
 const val UI_MAX_EXTENT = 16384.0
 
 /** Root of a screen-space UI tree; its descendants carrying [UIElementComponent] belong to this canvas. */
+@Suppress("LongParameterList")
 @Serializable
 class UICanvasComponent(
     var sortOrder: Int = 0,
     var scaleMode: UiScaleMode = UiScaleMode.SCALE_WITH_SCREEN,
-    // The canvas scale divides by these: never zero.
     @Range(min = 1.0) var referenceWidth: Float = 1920f,
     @Range(min = 1.0) var referenceHeight: Float = 1080f,
     var match: Float = 0.5f,
@@ -55,13 +55,13 @@ class UICanvasComponent(
 }
 
 /** Rect transform and interaction flags shared by every UI element. See [UiNodeSpec] for the anchor semantics. */
+@Suppress("LongParameterList")
 @Serializable
 class UIElementComponent(
     var anchorMinX: Float = 0f, var anchorMinY: Float = 0f,
     var anchorMaxX: Float = 0f, var anchorMaxY: Float = 0f,
     var pivotX: Float = 0f, var pivotY: Float = 0f,
     var x: Float = 0f, var y: Float = 0f,
-    // A size delta: negative on stretched anchors (see [stretched]), so the bound is the widest canvas, not zero.
     @Range(min = -UI_MAX_EXTENT) var width: Float = 100f, @Range(min = -UI_MAX_EXTENT) var height: Float = 100f,
     var layout: UiLayoutGroup = UiLayoutGroup(),
     var visible: Boolean = true,
@@ -106,7 +106,10 @@ class UIElementComponent(
     }
 }
 
-/** Text drawn from a [StringManager] key; never holds user-visible literals. */
+/**
+ * Text drawn from a [StringManager] key; never holds user-visible literals. [args] fill the key's placeholders in
+ * order; an arg written `@some.key` is that key's text in the current locale ([UiTextArgs]).
+ */
 @Serializable
 class UITextComponent(
     var key: String = "",
@@ -132,12 +135,12 @@ class UIImageComponent(
     @Transient @JvmTransient var texture: Texture? = null
 }
 
-/** Clickable element: draws its background per state and a centered label from [labelKey]. */
+/** Clickable element: draws its background per state and a centered label from [labelKey] and [labelArgs]. */
+@Suppress("LongParameterList")
 @Serializable
 class UIButtonComponent(
     var labelKey: String = "",
     @Contextual var normalColor: Vector4f = Vector4f(0.2f, 0.2f, 0.25f, 0.9f),
-    // Hover and pressed must read as different at a glance, also over dark scenes.
     @Contextual var hoverColor: Vector4f = Vector4f(0.3f, 0.45f, 0.8f, 0.95f),
     @Contextual var pressedColor: Vector4f = Vector4f(0.12f, 0.2f, 0.45f, 1f),
     @Contextual var disabledColor: Vector4f = Vector4f(0.15f, 0.15f, 0.15f, 0.5f),
@@ -145,7 +148,16 @@ class UIButtonComponent(
     @Contextual var labelColor: Vector4f = Vector4f(1f, 1f, 1f, 1f),
     @Range(min = 1.0) var fontSize: Float = 32f,
 ) : Component() {
+    /** Fill [labelKey]'s placeholders like [UITextComponent.args]: `@some.key` args are localized too. */
+    var labelArgs: List<String> = emptyList()
+
     @Transient @JvmTransient var hovered = false
+
+    /** Changes the label at runtime (a script, a menu): it is drawn from the next frame. */
+    fun setLabel(key: String, args: List<String> = emptyList()) {
+        labelKey = key
+        labelArgs = args.toList()
+    }
     @Transient @JvmTransient var pressed = false
     @Transient @JvmTransient var onClick: (() -> Unit)? = null
 }
@@ -189,7 +201,7 @@ class UiListItem(val key: String, val args: List<String> = emptyList())
 @Serializable
 class UIListComponent(
     var items: List<UiListItem> = emptyList(),
-    @Range(min = 1.0) var itemHeight: Float = 40f, // scrolling divides by it
+    @Range(min = 1.0) var itemHeight: Float = 40f,
     var selectedIndex: Int = 0,
     var scroll: Float = 0f,
     @Contextual var selectionColor: Vector4f = Vector4f(0.9f, 0.6f, 0.1f, 0.6f),

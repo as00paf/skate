@@ -2,6 +2,8 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -31,7 +33,7 @@ class MountSystem(
     /** The physics frame sync and the board's visual follow read the bodies after they moved. */
     override val runsBefore: List<KClass<out System>> get() = listOf(PhysicsFrameSystem::class, MountFollowSystem::class)
 
-    private val riders = query(MountRiderComponent::class, RigidBody3D::class, topLevelOnly = true)
+    private val riders = query(MountRiderComponent::class, RigidBody3D::class, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
         if (!scene.isRunning) return
@@ -39,10 +41,12 @@ class MountSystem(
             val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled } ?: return@forEach
             val character = go.getComponent<RigidBody3D>() ?: return@forEach
             val intent = go.getComponent<MotionIntent>()
-            val request = intent?.mount ?: MountRequest.NONE
+            val scripted = scriptedRequest(go, rider)
+            val request = intent?.mount?.takeIf { it != MountRequest.NONE } ?: scripted
             intent?.mount = MountRequest.NONE
             val mountObject = findMountObject(scene, rider.mountTargetName, go) ?: return@forEach
             val mount = mountObject.getComponent<RigidBody3D>() ?: return@forEach
+            if (scripted != MountRequest.NONE) rider.mounted = scripted == MountRequest.MOUNT
             val input = go.getComponent<InputStateComponent>()
             if (input != null && MountMath.recall(input.recallPressed, rider.mounted, rider.carried, input.mountPressed,
                     mount.getWorldPosition().distance(character.getWorldPosition()), rider.range)) {
@@ -55,6 +59,17 @@ class MountSystem(
             if (rider.mounted) rider.carried = false
             syncMount(go, rider, mount, character)
         }
+    }
+
+    /**
+     * Takes [MountRiderComponent.requested] when the skate controller does not read it this frame
+     * ([skateControllerReadsIntent]): an AI or cutscene skater, a disabled controller, a plain character. MOUNT snaps
+     * the rider onto its mount, DISMOUNT just lets go; [update] sets [MountRiderComponent.mounted] once the mount is
+     * found.
+     */
+    private fun scriptedRequest(go: GameObject, rider: MountRiderComponent): MountRequest {
+        if (rider.requested == MountRequest.NONE || skateControllerReadsIntent(go)) return MountRequest.NONE
+        return rider.requested.also { rider.requested = MountRequest.NONE }
     }
 
     private fun recall(go: GameObject, rider: MountRiderComponent, mountObject: GameObject, mount: RigidBody3D) {
@@ -109,7 +124,11 @@ class MountSystem(
 }
 
 internal fun findMountObject(scene: GameObject, name: String, self: GameObject): GameObject? =
-    if (name.isBlank()) null else scene.children.firstOrNull { it !== self && it.name == name }
+    if (name.isBlank()) {
+        null
+    } else {
+        (scene as? Scene)?.findByName(name, self) ?: scene.children.firstOrNull { it !== self && it.name == name }
+    }
 
 /** Distance from [character] to [rider]'s mount body, or NaN when the scene has none; 0 while it is carried. */
 fun mountDistance(scene: GameObject, go: GameObject, rider: MountRiderComponent, character: RigidBody3D): Float =

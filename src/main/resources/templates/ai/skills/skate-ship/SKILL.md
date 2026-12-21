@@ -1,6 +1,6 @@
 ---
 name: skate-ship
-description: "Shipping the game: export targets (Windows, Linux, macOS, Android APK and App Bundle), packing, splash, icon, Steam settings, multiplayer settings and the release checklist. Use for exports, packing, Android builds, Steam and multiplayer settings. Not for game content (skate-scenes, skate-scripting) or testing the game itself (skate-testing)."
+description: "Shipping the game: export targets (Windows, Linux, macOS, Android APK and App Bundle), packing, splash, icon, Steam settings and the release checklist. Use for exports, packing, Android builds and Steam settings. Not for game content (skate-scenes, skate-scripting), online play and leaderboards (skate-online) or testing the game itself (skate-testing)."
 ---
 
 # Skate Ship
@@ -13,7 +13,7 @@ validates it, packs it and writes the build. The CLI alias is `skate export`.
 
 1. `skate validate .` with no errors. Fix warnings too: a missing asset warning is a hole in the shipped game.
 2. A smoke run of every scene (skate-testing) with no errors in the logs.
-3. The game's identity: icon, splash, default scene, target FPS, graphics defaults (below).
+3. The game's identity: icon, splash, default scene, fullscreen, target FPS, graphics defaults (below).
 4. `skate pack . --stats` to see the pack size and index cost before the first full export.
 5. Export each target. Keep `Builds/` out of git (the kit's `.gitignore` does it).
 6. Start the exported build once on each desktop target you can run, and install the Android build on a device.
@@ -37,7 +37,7 @@ WINDOWS` runs the operation itself, with the options the alias does not expose:
   needs Java 17 on the player's machine.
 - `--onlyReferenced` (default true): packs only assets a scene, prefab or script references. An asset loaded only by
   a name built at run time is then missing: reference it from a scene, or export with `--onlyReferenced false`.
-- `--compress` (default true), `--embedPack` (pack inside the game jar), `--excludedScenes` (test scenes out).
+- `--compress` (default true), `--embedPack` (pack inside the game jar), `--excludedScenes` (test scenes out), `--server` (desktop: also write a dedicated multiplayer server in `server/`, see the online docs).
 - The default output folder is the project's `Builds/`.
 
 The export validates first and stops on errors, so a failed export usually means `skate validate .` fails too.
@@ -49,6 +49,8 @@ The export validates first and stops on errors, so a failed export usually means
 | Window and executable icon | `project.setIcon --path Assets/Textures/icon.png` (an image outside the project is copied in) |
 | Splash at start | `project.setSplash --path Assets/Textures/splash.png --seconds 2` (empty path: none) |
 | First scene | `project.setDefaultScene --scene Scenes/Menu.scene` (skate-project) |
+| Fullscreen or windowed, vsync | `project.setDisplay --fullscreen true --vsync true` (either one alone keeps the other) |
+| Letterbox to a fixed aspect | `project.setDisplayAspect --mode FIXED --aspect 16:9` |
 | Frame cap, graphics defaults | `project.setTargetFps`, `project.setGraphicsQuality`, `project.setGraphicsBackend` (skate-project) |
 | Languages offered and the start language | `project.setLanguages --languages en,fr --startup en` (skate-game-ui) |
 
@@ -73,13 +75,11 @@ The export validates first and stops on errors, so a failed export usually means
 use your own for release. Achievement ids must match the ones set up in Steamworks. Development runs also need a
 `steam_appid.txt` in the working folder; the game writes it there when it starts with Steam on.
 
-## Multiplayer settings
+## Online games
 
-`project.setNetConfig --config '{...}'` takes the project's whole network block: `tickRate` (60), `snapshotRate`
-(20), `interpolationDelayMs` (100), `maxPlayers` (16), `lagCompensationMs` (250), `inputRedundancy` (3),
-`maxPredictionMs` (3000), `transport` (`AUTO` picks Steam when it runs, else direct UDP), `port` (27015) and
-`lobbyVisibility`. Read the current block from the `.skateproject` file and send it back changed. Replicated
-entities carry a `NetworkIdentity` (its `prefabId` names the prefab clients spawn) and a `NetState`.
+Network and Online settings, join codes, port forwarding, leaderboards and the board sync are in skate-online. Before
+an online release: `skate op online.syncBoards .` after any board change, and test two exported builds on two
+computers (skate-online, Testing).
 
 ## Worked example
 
@@ -90,6 +90,7 @@ and `Assets/strings_fr.properties` (skate-game-ui) must exist first.
 {"op": "project.setIcon", "args": {"path": "Assets/Textures/icon.png"}}
 {"op": "project.setSplash", "args": {"path": "Assets/Textures/splash.png", "seconds": 1.5}}
 {"op": "project.setLanguages", "args": {"languages": "en,fr", "startup": "en"}}
+{"op": "project.setDisplay", "args": {"fullscreen": true, "vsync": true}}
 {"op": "project.setAndroidSettings", "args": {"settings": {"packageId": "com.example.mygame", "keystorePath": "", "keyAlias": ""}}}
 {"op": "project.setSteamSettings", "args": {"settings": {"enabled": false, "appId": 0, "achievements": [{"id": "FIRST_WIN", "note": "Win the first level"}]}}}
 {"op": "project.validate", "args": {}}
@@ -103,6 +104,8 @@ Then `skate export . --out Builds/windows --target windows` and start the game f
 - An asset loaded only by a string the script builds (`"Assets/Sounds/" + name`): left out by `--onlyReferenced`.
 - A keystore or `game.bin` committed to git. Keep both out.
 - Shipping a debug-signed Android bundle: Play refuses it.
+- A game that opens in a window: the project's `fullscreen` is off. Check it in the `.skateproject` and set it
+  with `project.setDisplay --fullscreen true` before the export.
 
 ## References
 

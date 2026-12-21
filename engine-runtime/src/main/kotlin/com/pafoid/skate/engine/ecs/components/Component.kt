@@ -26,6 +26,9 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
+import com.pafoid.skate.engine.ui.ContainerScreenComponent
+import com.pafoid.skate.engine.ui.InventoryScreenComponent
+import com.pafoid.skate.engine.ui.PauseMenuComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -36,6 +39,7 @@ import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UITextInputComponent
 import kotlinx.serialization.Polymorphic
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -93,12 +97,18 @@ abstract class Component {
                 is FlickComponent -> ComponentType.FLICK
                 is FootIkComponent -> ComponentType.FOOT_IK
                 is CameraCycleComponent -> ComponentType.CAMERA_CYCLE
+                is CutsceneComponent -> ComponentType.CUTSCENE
                 is CameraFocusComponent -> ComponentType.CAMERA_FOCUS
                 is FreeFlyCameraComponent -> ComponentType.FREE_FLY_CAMERA
                 is InventoryComponent -> ComponentType.INVENTORY
                 is EquipmentComponent -> ComponentType.EQUIPMENT
                 is BoneAttachment -> ComponentType.BONE_ATTACHMENT
                 is HealthComponent -> ComponentType.HEALTH
+                is StatsComponent -> ComponentType.STATS
+                is WalletComponent -> ComponentType.WALLET
+                is WeaponHolderComponent -> ComponentType.WEAPON_HOLDER
+                is WeaponPickupComponent -> ComponentType.WEAPON_PICKUP
+                is ProjectileComponent -> ComponentType.PROJECTILE
                 is InteractableComponent -> ComponentType.INTERACTABLE
                 is PickupComponent -> ComponentType.PICKUP
                 is GridLines -> ComponentType.GRID_LINES
@@ -162,6 +172,10 @@ abstract class Component {
                 is UIProgressBarComponent -> ComponentType.UI_PROGRESS_BAR
                 is UISliderComponent -> ComponentType.UI_SLIDER
                 is UITextComponent -> ComponentType.UI_TEXT
+                is UITextInputComponent -> ComponentType.UI_TEXT_INPUT
+                is PauseMenuComponent -> ComponentType.PAUSE_MENU
+                is InventoryScreenComponent -> ComponentType.INVENTORY_SCREEN
+                is ContainerScreenComponent -> ComponentType.CONTAINER_SCREEN
                 else -> null
             }
         }

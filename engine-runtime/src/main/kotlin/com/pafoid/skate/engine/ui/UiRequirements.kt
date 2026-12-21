@@ -16,7 +16,7 @@ object UiRequirements {
 
     /** Components that draw or react to input and therefore need a rect. */
     fun isWidget(c: Component) = c is UIButtonComponent || c is UITextComponent || c is UIImageComponent ||
-        c is UISliderComponent || c is UIProgressBarComponent || c is UIListComponent
+        c is UISliderComponent || c is UIProgressBarComponent || c is UIListComponent || c is UITextInputComponent
 
     fun hasWidget(go: GameObject) = go.components.any { isWidget(it) }
 
@@ -27,6 +27,7 @@ object UiRequirements {
         is UISliderComponent -> 400f to 40f
         is UIProgressBarComponent -> 400f to 30f
         is UIListComponent -> 400f to 240f
+        is UITextInputComponent -> 400f to 64f
         else -> 200f to 200f
     }
 
@@ -54,8 +55,10 @@ object UiRequirements {
         val out = ArrayList<Component>()
         when (added) {
             is UIButtonComponent -> if (added.labelKey.isEmpty()) added.labelKey = UiFactory.DEFAULT_BUTTON_KEY
+            is UITextInputComponent -> if (added.placeholderKey.isEmpty()) {
+                added.placeholderKey = UiFactory.DEFAULT_TEXT_INPUT_KEY
+            }
             is UITextComponent -> if (added.key.isEmpty()) added.key = UiFactory.DEFAULT_TEXT_KEY
-            // A canvas the editor adds fits any screen ratio; scenes saved before keep BLEND.
             is UICanvasComponent -> added.screenMatch = UiScreenMatch.EXPAND
             else -> Unit
         }

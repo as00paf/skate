@@ -35,6 +35,23 @@ class UndoRedoManagerTest {
     }
 
     @Test
+    fun UndoRedoManager_AppliedListenersSeeExecuteUndoAndRedo() {
+        val manager = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
+        val seen = mutableListOf<Command>()
+        manager.addAppliedListener { seen += it }
+        val state = mutableListOf<String>()
+        val cmd = MockCommand(state, "A")
+        val once = MockExecuteOnlyCommand(state, "B")
+
+        manager.executeCommand(cmd)
+        manager.executeCommand(once)
+        manager.undo()
+        manager.redo()
+
+        assertEquals(listOf<Command>(cmd, once, cmd, cmd), seen)
+    }
+
+    @Test
     fun `test undo redo`() {
         val manager = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
         val state = mutableListOf<String>()

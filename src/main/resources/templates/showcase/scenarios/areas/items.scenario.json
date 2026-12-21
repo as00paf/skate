@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Items] Mannequin": {
+      "[Items] Area/[Items] Mannequin": {
         "at": [
           16,
           0,
@@ -13,7 +13,7 @@
         ],
         "within": 0.02
       },
-      "[Items] Chest": {
+      "[Items] Area/[Items] Chest": {
         "at": [
           18.5,
           0.35,
@@ -21,7 +21,7 @@
         ],
         "within": 0.02
       },
-      "[Items] Player (T, then F picks up, B opens the equip screen)": {
+      "[Items] Area/[Items] Player (T, then F picks up, B opens the equip screen)": {
         "at": [
           14.4,
           0,

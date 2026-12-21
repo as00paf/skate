@@ -39,8 +39,11 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 
 private const val SCENE = "FeatureShowcase"
-private const val BOX = "[Physics] Box_0"
-private const val OTHER_BOX = "[Physics] Box_4"
+private const val BOX = "[Physics] Area/[Physics] Box_0"
+
+/** Failures name the entity, not its path. */
+private const val BOX_NAME = "[Physics] Box_0"
+private const val OTHER_BOX = "[Physics] Area/[Physics] Box_4"
 
 /** The component and prefab operations on a headless session; each test undoes its edits. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -110,7 +113,7 @@ class ComponentPrefabOpsTest {
     fun Add_RefusesUnknownTypesAndSceneComponentsOnEntities() {
         assertEquals(OpResult.Failed("Unknown component type 'Nope'"), call(ComponentOps.add, "scene" to SCENE, "entity" to BOX, "type" to "Nope"))
         val sceneOnly = call(ComponentOps.add, "scene" to SCENE, "entity" to BOX, "type" to "EnvironmentComponent")
-        assertEquals(OpResult.Failed("EnvironmentComponent cannot be added to '$BOX'"), sceneOnly)
+        assertEquals(OpResult.Failed("EnvironmentComponent cannot be added to '$BOX_NAME'"), sceneOnly)
     }
 
     @Test
@@ -139,7 +142,10 @@ class ComponentPrefabOpsTest {
         val bad = call(ComponentOps.set, "scene" to SCENE, "entity" to BOX, "component" to "RigidBody3D", "fields" to Json.parseToJsonElement("""{"mass": "heavy"}"""))
         assertTrue(bad is OpResult.Failed && bad.message.startsWith("'mass' is not valid"), "$bad")
         val missing = call(ComponentOps.set, "scene" to SCENE, "entity" to BOX, "component" to "AudioComponent", "fields" to Json.parseToJsonElement("""{"volume": 1}"""))
-        assertTrue(missing is OpResult.Failed && missing.message.startsWith("No component 'AudioComponent' on '$BOX'"), "$missing")
+        assertTrue(
+            missing is OpResult.Failed && missing.message.startsWith("No component 'AudioComponent' on '$BOX_NAME'"),
+            "$missing",
+        )
     }
 
     @Test
@@ -199,7 +205,10 @@ class ComponentPrefabOpsTest {
         session.undo()
         assertEquals(text, prefabFile.readText())
 
-        assertEquals(OpResult.Failed("'$BOX' is not a prefab instance"), call(PrefabOps.revertOverrides, "scene" to SCENE, "entity" to BOX))
+        assertEquals(
+            OpResult.Failed("'$BOX_NAME' is not a prefab instance"),
+            call(PrefabOps.revertOverrides, "scene" to SCENE, "entity" to BOX),
+        )
     }
 
     private fun live(marker: PrefabInstance): Set<String> {
