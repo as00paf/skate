@@ -12,7 +12,7 @@ import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.cos
 
-enum class TraversalState { NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN, POLE, BARS, SWING }
+enum class TraversalState { NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN, POLE, BARS, SWING, WALL_RUN_SIDE }
 
 enum class TraversalEvent {
     /** Locomotion moves the character. */
@@ -66,11 +66,13 @@ data class TraversalInput(
  * - a low step STEPs UP; a jump at a ledge at `wallRunSpeed` runs up the wall; a jump at a climbable wall or ladder
  *   climbs it (toward goes up, away down until the ground, crouch lets go, the top is climbed onto when there is room);
  *   a POLE likewise, but crouch slides down it and jump leaps off;
+ * - in the air, with `wallRun`, a wall beside the body near parallel to the run is run along (WALL_RUN_SIDE) until
+ *   it ends, the run's time is up or the ground; jump kicks off it, crouch drops;
  * - in the air, with `climb`, a pole ahead, monkey BARS above or a SWING bar is caught; with `airGrab`, a ledge ahead.
  *   On BARS the stick moves the hands along, crouch or jump lets go. On a SWING the stick pumps, jump lets go with the
  *   swing's speed, crouch drops. Nothing is caught under `regrabDelay` after the last move.
  */
-class TraversalStep(private val queries: ScenePhysicsQueries) {
+class TraversalStep(internal val queries: ScenePhysicsQueries) {
 
     private val probes = IkProbes(queries)
     private val point = Vector3f()
@@ -90,6 +92,7 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
             TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.POLE -> onWall(c, body, input, dt)
             TraversalState.BARS -> onBars(c, body, input, dt)
             TraversalState.SWING -> swinging(c, body, input, dt)
+            TraversalState.WALL_RUN_SIDE -> sideRunning(c, body, input, dt)
             TraversalState.NONE -> idle(c, body, input)
         }
         c.placedFeet = if (c.active) Vector3f(body.feet) else null
@@ -132,6 +135,10 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
                 ?.takeIf { it.kind == ClimbKind.POLE }?.let { return startClimb(c, body, it) }
             OverheadPlanner.find(body.feet, input.forward, input.speed, c.overheadTuning, queries, input.layerMask, input.exclude)
                 ?.let { return startOverhead(c, body, it) }
+        }
+        if (c.wallRun) {
+            SideWallRunPlanner.find(body.feet, input.forward, input.speed, c.sideWallRun, queries, input.layerMask, input.exclude)
+                ?.let { return startSideRun(c, body, it) }
         }
         if (!c.ledge || !c.airGrab) return TraversalEvent.NONE
         val reading = sensor.sense(body.feet, input.forward, layerMask = input.layerMask, exclude = input.exclude)
@@ -206,17 +213,6 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
         body.kinematic = true
         body.face(hold.yaw)
         body.place(Vector3f(hold.feet), ZERO)
-        return TraversalEvent.STARTED
-    }
-
-    private fun startOverhead(c: TraversalComponent, body: TraversalBody, hold: BarHold): TraversalEvent {
-        c.barHold = hold
-        c.state = if (hold.kind == ClimbKind.SWING) TraversalState.SWING else TraversalState.BARS
-        c.pose = ""
-        c.time = 0f
-        body.kinematic = true
-        body.face(hold.yaw)
-        body.place(hold.feet(c.overheadTuning.handReach), ZERO)
         return TraversalEvent.STARTED
     }
 
@@ -428,49 +424,13 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
         return TraversalEvent.MOVING
     }
 
-    /** The stick moves the hands along the bars while the bars go on; crouch or jump lets go. */
-    private fun onBars(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float): TraversalEvent {
-        val hold = c.barHold ?: return finish(c, body, null, null)
-        val t = c.overheadTuning
-        if (input.dropPressed || input.jumpPressed) return finish(c, body, hold.feet(t.handReach), ZERO)
-        val stick = Vector3f(input.move).setComponent(1, 0f)
-        if (stick.length() < c.ledgeTuning.stickThreshold) {
-            c.pose = ""
-            body.place(hold.feet(t.handReach), ZERO)
-            return TraversalEvent.MOVING
-        }
-        val next = Vector3f(hold.hands).fma(t.barsSpeed * dt, stick.normalize())
-        val bar = OverheadPlanner.barsAt(next, t, queries, input.layerMask, input.exclude)
-        if (bar == null) {
-            body.place(hold.feet(t.handReach), ZERO)
-            return TraversalEvent.MOVING
-        }
-        hold.hands.set(bar)
-        hold.along.set(stick)
-        body.face(hold.yaw)
-        moveTo(body, hold.feet(t.handReach), dt)
-        return TraversalEvent.MOVING
-    }
-
-    /** A pendulum about the bar: the stick along the swing pumps it, jump lets go with its speed, crouch drops. */
-    private fun swinging(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float): TraversalEvent {
-        val hold = c.barHold ?: return finish(c, body, null, null)
-        val t = c.overheadTuning
-        if (input.jumpPressed) return finish(c, body, hold.feet(t.handReach), OverheadPlanner.release(hold, t))
-        if (input.dropPressed) return finish(c, body, hold.feet(t.handReach), hold.swingVelocity(t.handReach))
-        OverheadPlanner.swing(hold, input.move.dot(hold.along), t, dt)
-        c.time += dt
-        moveTo(body, hold.feet(t.handReach), dt)
-        return TraversalEvent.MOVING
-    }
-
     /** Moving at the speed that took it there this frame. */
-    private fun moveTo(body: TraversalBody, to: Vector3f, dt: Float) {
+    internal fun moveTo(body: TraversalBody, to: Vector3f, dt: Float) {
         velocity.set(to).sub(body.feet).div(dt.coerceAtLeast(MIN_DT))
         body.place(to, velocity)
     }
 
-    private fun finish(c: TraversalComponent, body: TraversalBody, at: Vector3f?, exit: Vector3f?): TraversalEvent {
+    internal fun finish(c: TraversalComponent, body: TraversalBody, at: Vector3f?, exit: Vector3f?): TraversalEvent {
         if (at != null && exit != null) body.place(Vector3f(at), Vector3f(exit))
         body.kinematic = false
         c.state = TraversalState.NONE
@@ -479,6 +439,7 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
         c.path = null
         c.climbHold = null
         c.barHold = null
+        c.sideRun = null
         c.move = null
         c.pose = ""
         c.time = 0f

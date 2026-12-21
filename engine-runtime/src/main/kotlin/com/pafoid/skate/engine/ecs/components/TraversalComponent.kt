@@ -13,6 +13,8 @@ import com.pafoid.skate.engine.gameplay.traversal.MoveClip
 import com.pafoid.skate.engine.gameplay.traversal.MoveClipSource
 import com.pafoid.skate.engine.gameplay.traversal.MovePath
 import com.pafoid.skate.engine.gameplay.traversal.OverheadTuning
+import com.pafoid.skate.engine.gameplay.traversal.SideRun
+import com.pafoid.skate.engine.gameplay.traversal.SideWallRunTuning
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBands
 import com.pafoid.skate.engine.gameplay.traversal.TraversalResult
 import com.pafoid.skate.engine.gameplay.traversal.TraversalSensor
@@ -45,6 +47,8 @@ class TraversalComponent(
     @Range(min = 0.0, max = 5.0) var regrabDelay: Float = 0.5f,
     var stepUp: Boolean = true,
     var wallRun: Boolean = true,
+    /** In the air beside a wall, on with [wallRun]. */
+    var sideWallRun: SideWallRunTuning = SideWallRunTuning(),
     var climb: Boolean = true,
     var climbTuning: ClimbTuning = ClimbTuning(),
     /** Monkey bars and swing bars (Climbable BARS and SWING); on with [climb]. */
@@ -55,7 +59,7 @@ class TraversalComponent(
     var headLook: HeadLookTuning = HeadLookTuning(),
     /**
      * Animation clip (controller state request) per move state name, and per variant: SHIMMY_LEFT (shimmying left),
-     * WALL_CLIMB_DOWN (climbing a wall down), POLE_SLIDE (sliding down a pole).
+     * WALL_CLIMB_DOWN (climbing a wall down), POLE_SLIDE (sliding down a pole), WALL_RUN_SIDE_LEFT (the wall on the left).
      */
     var animations: Map<String, String> = LinkedHashMap(DEFAULT_ANIMATIONS),
 ) : Component() {
@@ -75,6 +79,7 @@ class TraversalComponent(
     @Transient var sensor: TraversalSensor? = null
     @Transient var climbHold: ClimbHold? = null
     @Transient var barHold: BarHold? = null
+    @Transient var sideRun: SideRun? = null
     @Transient var move: ClipMove? = null
     @Transient var pose: String = ""
     @Transient var lastClimbRefusal: ClimbRefusal? = null
@@ -106,6 +111,7 @@ class TraversalComponent(
         sensor?.reset()
         climbHold = null
         barHold = null
+        sideRun = null
         move = null
         pose = ""
         lastClimbRefusal = null
@@ -134,10 +140,13 @@ class TraversalComponent(
             POLE_SLIDE to "pole_slide",
             TraversalState.BARS.name to "monkey_bars",
             TraversalState.SWING.name to "rope_swing",
+            TraversalState.WALL_RUN_SIDE.name to "wall_run_side",
+            WALL_RUN_SIDE_LEFT to "wall_run_side_left",
         )
 
         const val SHIMMY_LEFT = "SHIMMY_LEFT"
         const val WALL_CLIMB_DOWN = "WALL_CLIMB_DOWN"
         const val POLE_SLIDE = "POLE_SLIDE"
+        const val WALL_RUN_SIDE_LEFT = "WALL_RUN_SIDE_LEFT"
     }
 }
