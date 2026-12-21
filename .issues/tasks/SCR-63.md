@@ -1,6 +1,6 @@
 id: SCR-63
 title: Dedup (SCR): PrecompiledScripts.kt, TypeScriptHost.kt, ProjectModuleHost.kt
-status: doing
+status: done
 priority: P3
 assignee: skate-scripting
 deps: AST-97
