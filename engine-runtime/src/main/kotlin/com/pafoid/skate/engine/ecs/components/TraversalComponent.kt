@@ -31,7 +31,6 @@ import org.joml.Vector3f
  * clip's root movement when the Animator has the clip ([animations]), bent onto the obstacle by the clip's warp
  * windows; without the clip it follows a built-in path with the clip's measurements.
  */
-// One serialized field per tunable; the signature changed with each new tunable.
 @Suppress("LongParameterList")
 @Serializable
 class TraversalComponent(

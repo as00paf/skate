@@ -9,8 +9,6 @@ import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.gameplay.quests.QuestState
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -37,8 +35,6 @@ object QuestOps {
     private data class Loaded(val file: File, val stamp: Long, val length: Long, val set: QuestSet)
 
     private var loaded: Loaded? = null
-
-    private val setJson = Json { ignoreUnknownKeys = true }
 
     fun load(session: EditorSession): QuestSet {
         val file = file(session)
@@ -107,24 +103,14 @@ object QuestOps {
         }
     }
 
-    val define = object : Operation<JsonElement>(
+    val define = definitionSetOperation(
         "quests.define",
         "Replaces the game's quest definitions with a whole quest set ({\"quests\": [...]}, as the .quests file " +
             "holds it) and writes the file; refused when invalid; one undo step",
-        OpKind.EDIT,
-        listOf(OpParam("set", OpParamType.JSON, required = true, doc = "The whole quest set")),
-    ) {
-        override fun parse(args: OpArgs) = args.json("set") ?: throw OpFailure("Missing 'set'")
-
-        override fun run(session: EditorSession, args: JsonElement): OpResult {
-            val set = try {
-                setJson.decodeFromJsonElement(QuestSet.serializer(), args)
-            } catch (e: IllegalArgumentException) {
-                throw OpFailure("'set' is not a valid quest set: ${e.message}").apply { initCause(e) }
-            }
-            return replace(session, set)
-        }
-    }
+        "quest set",
+        QuestSet.serializer(),
+        QuestOps::replace,
+    )
 
     /** One edit of the definitions; the window calls it through [define]. */
     fun replace(session: EditorSession, set: QuestSet): OpResult {

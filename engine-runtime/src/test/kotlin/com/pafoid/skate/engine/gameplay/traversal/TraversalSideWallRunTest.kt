@@ -11,7 +11,6 @@ class TraversalSideWallRunTest {
     private val dt = 1f / 60f
     private val world = BoxWorld().apply {
         box("Floor", Vector3f(-10f, -1f, -10f), Vector3f(10f, 0f, 30f))
-        // On the runner's right (-X when facing +Z), from z = 0 to z = 8, 3 m high.
         box("Wall", Vector3f(-1f, 0f, 0f), Vector3f(-0.5f, 3f, 8f))
     }
     private val step = TraversalStep(world)

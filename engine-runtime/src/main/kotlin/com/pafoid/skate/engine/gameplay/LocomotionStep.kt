@@ -168,7 +168,6 @@ class LocomotionStep {
             animation = c.animations[state],
             verticalVelocity = verticalVelocity,
             crouch = c.posture != Posture.STAND,
-            // A posture's own clip plays at its authored speed.
             animationRate = if (state == current.name) LocomotionMath.animationRate(current, c.speed, c) else 1f,
         )
     }

@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.appearance
 
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.serialization.Vector2fSerializer
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.render.material.CompositeLayer
 import kotlinx.serialization.Serializable
@@ -31,7 +32,7 @@ object Tattoos {
     fun load(path: String, read: (String) -> String? = CharacterConfigs::readText): TattooDef? {
         val text = runCatching { read(path) }.getOrNull()
             ?: return null.also { logger.warning("Tattoo '$path' not found") }
-        return runCatching { CharacterConfigs.json.decodeFromString(TattooDef.serializer(), text) }
+        return runCatching { engineJson.decodeFromString(TattooDef.serializer(), text) }
             .onFailure { logger.warning("Tattoo '$path' is not valid: ${it.message}") }.getOrNull()
     }
 

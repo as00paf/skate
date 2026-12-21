@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.skate.input
 import com.pafoid.skate.editor.project.EngineAssetCopier
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.ConfigProperties
@@ -106,8 +107,8 @@ class ControlTuningTest {
     @Test
     fun `the controls section round trips through the config file`() {
         val config = SkateControllerConfig(controls = mapOf("buttons" to TrickInputSettings(directionThreshold = 0.7f)))
-        val text = CharacterConfigs.json.encodeToString(config)
-        assertEquals(config.controls, CharacterConfigs.json.decodeFromString<SkateControllerConfig>(text).controls)
+        val text = engineJson.encodeToString(config)
+        assertEquals(config.controls, engineJson.decodeFromString<SkateControllerConfig>(text).controls)
         assertEquals(config.controls, ControlTuning.decode("x", text))
     }
 }
