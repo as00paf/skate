@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
+import com.pafoid.skate.engine.ecs.components.ClothComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
@@ -192,6 +193,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(Animator::class)
             subclass(SpriteRenderer::class)
             subclass(RagdollComponent::class)
+            subclass(ClothComponent::class)
             subclass(ParticleEmitter::class)
             subclass(WaterComponent::class)
             subclass(OceanComponent::class)

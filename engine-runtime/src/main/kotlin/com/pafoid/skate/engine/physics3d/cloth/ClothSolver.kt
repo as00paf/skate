@@ -71,7 +71,7 @@ class ClothSolver(val topology: ClothTopology, val profile: ClothProfile, val fi
         if (!initialized || exceeds(targetFrom, targetTo, profile.resetDistance)) reset()
         val dt = frameDt.coerceIn(0f, fixedDt * MAX_STEPS_PER_FRAME)
         if (dt > 0f) {
-            val subs = halved(profile.subSteps)
+            val subs = halved(profile.subSteps, lowQuality)
             val hs = fixedDt / subs
             val accBefore = accumulator
             accumulator += dt
@@ -93,6 +93,9 @@ class ClothSolver(val topology: ClothTopology, val profile: ClothProfile, val fi
     /** The solver's last step; what collision and max distance were enforced on. */
     fun position(i: Int, out: Vector3f): Vector3f = out.set(x[i * 3], x[i * 3 + 1], x[i * 3 + 2])
 
+    /** The animated target last set by [setTarget]. */
+    fun target(i: Int, out: Vector3f): Vector3f = out.set(targetTo[i * 3], targetTo[i * 3 + 1], targetTo[i * 3 + 2])
+
     fun velocity(i: Int, out: Vector3f): Vector3f = out.set(v[i * 3], v[i * 3 + 1], v[i * 3 + 2])
 
     fun renderPosition(i: Int, out: Vector3f): Vector3f {
@@ -106,8 +109,6 @@ class ClothSolver(val topology: ClothTopology, val profile: ClothProfile, val fi
         )
     }
 
-    private fun halved(count: Int) = if (lowQuality) max(1, count / 2) else max(1, count)
-
     private fun subStep(h: Float, f: Float) {
         subTo.copyInto(subFrom)
         for (j in 0 until n * 3) subTo[j] = lerp(targetFrom[j], targetTo[j], f)
@@ -118,7 +119,7 @@ class ClothSolver(val topology: ClothTopology, val profile: ClothProfile, val fi
         air.accelerate(topology, profile, x, invMass, accel)
         integrate(inertia, h)
         lambda.fill(0f)
-        repeat(halved(profile.iterations)) {
+        repeat(halved(profile.iterations, lowQuality)) {
             solveDistances(topology.edges, x, invMass, lambda, h)
             for (i in 0 until n) if (invMass[i] != 0f) capsules.collide(x, base, subTo, i * 3)
         }
@@ -173,6 +174,8 @@ private const val MIN_MASS = 1e-3f
 private const val TICKS_PER_SECOND = 60f
 
 private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+private fun halved(count: Int, low: Boolean) = if (low) max(1, count / 2) else max(1, count)
 
 private fun exceeds(from: FloatArray, to: FloatArray, distance: Float): Boolean {
     val limit = distance * distance
