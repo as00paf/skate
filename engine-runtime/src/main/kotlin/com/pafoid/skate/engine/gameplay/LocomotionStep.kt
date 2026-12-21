@@ -31,6 +31,10 @@ object LocomotionMath {
 
     fun acceleration(grounded: Boolean, c: LocomotionComponent): Float = c.acceleration * if (grounded) 1f else c.airControl
 
+    /** Braking is stronger than the push, so a run starts fast and stops with weight but not instantly. */
+    fun groundRate(speed: Float, target: Float, c: LocomotionComponent): Float =
+        if (target < speed) c.deceleration else c.acceleration
+
     fun airborneTime(previous: Float, grounded: Boolean, dt: Float): Float = if (grounded) 0f else previous + dt
 
     fun jumpSpeed(height: Float, gravity: Float): Float = sqrt(2f * gravity.coerceAtLeast(0f) * height.coerceAtLeast(0f))
@@ -100,7 +104,7 @@ class LocomotionStep {
             MotionMath.cameraRelativeDirection(input.cameraForward, input.cameraRight, input.move, direction)
             if (direction.lengthSquared() > 0f) {
                 if (input.grounded) {
-                    c.speed = MotionMath.approach(c.speed, target, accel * dt)
+                    c.speed = MotionMath.approach(c.speed, target, LocomotionMath.groundRate(c.speed, target, c) * dt)
                     velocity = Vector3f(direction).mul(c.speed)
                 } else {
                     LocomotionMath.airVelocity(input.horizontalVelocity, direction, target, accel * dt, air)
@@ -108,9 +112,11 @@ class LocomotionStep {
                     velocity = Vector3f(air.x, 0f, air.y)
                 }
                 targetYaw = MotionMath.yawOfDirection(direction)
+                c.heading.set(direction)
             }
         } else if (input.grounded) {
-            c.speed = 0f
+            c.speed = MotionMath.approach(c.speed, 0f, c.deceleration * dt)
+            if (c.speed > 0f && c.heading.lengthSquared() > 0f) velocity = Vector3f(c.heading).mul(c.speed)
         }
 
         // A first-person aim turns the body to the look at once, moving or not: it strafes.

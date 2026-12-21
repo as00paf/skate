@@ -2,8 +2,8 @@
     "startMounted": false,
     "onFoot": {
         "walkSpeed": 2.5,
-        "runSpeed": 7.5,
-        "acceleration": 20.0,
+        "runSpeed": 8.0,
+        "acceleration": 32.0,
         "rotationSpeed": 10.0,
         "moveDeadZone": 0.15,
         "runInputThreshold": 0.65,
@@ -14,6 +14,7 @@
         "jumpReleaseScale": 0.5,
         "minAirTime": 0.15,
         "airControl": 0.3,
+        "deceleration": 28.0,
         "ground": {
             "footOffset": 0.0,
             "probeStartHeight": 0.1,

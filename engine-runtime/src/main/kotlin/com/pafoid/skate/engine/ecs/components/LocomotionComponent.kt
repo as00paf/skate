@@ -7,11 +7,15 @@ import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
+// One serialized field per tunable; the signature changed with each new tunable.
+@Suppress("LongParameterList")
 @Serializable
 class LocomotionComponent(
     @Range(min = 0.0) var walkSpeed: Float = 2.5f,
-    @Range(min = 0.0) var runSpeed: Float = 7.5f,
-    @Range(min = 0.0) var acceleration: Float = 20f,
+    @Range(min = 0.0) var runSpeed: Float = 8f,
+    @Range(min = 0.0) var acceleration: Float = 32f,
+    /** Ground braking when the stick is released or eased (m/s²): lower slides further. */
+    @Range(min = 0.0) var deceleration: Float = 28f,
     @Range(min = 0.0) var rotationSpeed: Float = 10f,
     /** Stick deflection (0..1) below which the character stands still. */
     @Range(min = 0.0, max = 1.0) var moveDeadZone: Float = 0.15f,
@@ -69,6 +73,9 @@ class LocomotionComponent(
     var jumpRising: Boolean = false
 
     @Transient
+    val heading: org.joml.Vector3f = org.joml.Vector3f()
+
+    @Transient
     var speedScale: Float = 1f
 
     val look: LookTuning get() = LookTuning(lookStickSensitivity, lookMouseSensitivity)
@@ -77,6 +84,7 @@ class LocomotionComponent(
         walkSpeed = config.walkSpeed
         runSpeed = config.runSpeed
         acceleration = config.acceleration
+        deceleration = config.deceleration
         rotationSpeed = config.rotationSpeed
         moveDeadZone = config.moveDeadZone
         runInputThreshold = config.runInputThreshold
@@ -94,7 +102,8 @@ class LocomotionComponent(
 
     fun toPreset(ground: GroundConfig = GroundConfig()): LocomotionConfig = LocomotionConfig(
         walkSpeed, runSpeed, acceleration, rotationSpeed, moveDeadZone, runInputThreshold, jumpHeight, takeOffTime,
-        coyoteTime, jumpBufferTime, jumpReleaseScale, minAirTime, airControl, ground, look, LinkedHashMap(animations),
+        coyoteTime, jumpBufferTime, jumpReleaseScale, minAirTime, airControl, deceleration, ground, look,
+        LinkedHashMap(animations),
     )
 
     override fun reset() {
@@ -102,6 +111,7 @@ class LocomotionComponent(
         stateTime = 0f
         previousState = null
         speed = 0f
+        heading.zero()
         airborneTime = 0f
         jumpBuffer = 0f
         jumpRising = false
