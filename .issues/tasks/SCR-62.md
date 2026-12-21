@@ -1,6 +1,6 @@
 id: SCR-62
 title: Script host files in one package
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
