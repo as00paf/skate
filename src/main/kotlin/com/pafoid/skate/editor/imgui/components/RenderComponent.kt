@@ -231,6 +231,12 @@ internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Eng
             if (ImGui.sliderFloat("##value", v, 0f, 1f)) preview(d.copy(alphaCutoff = v[0]))
         }
     }
+    if (d.alphaMode == AlphaMode.BLEND) {
+        row("transmission", s("transmission"), "material.transmission.tooltip") {
+            val v = floatArrayOf(d.transmission)
+            if (ImGui.sliderFloat("##value", v, 0f, 1f)) preview(d.copy(transmission = v[0]))
+        }
+    }
     row("doubleSided", s("doubleSided"), "material.doubleSided.tooltip") {
         if (ImGui.checkbox("##value", d.doubleSided)) preview(d.copy(doubleSided = !d.doubleSided))
     }

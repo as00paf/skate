@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
 import com.pafoid.skate.engine.assets.data.Shader
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -15,6 +16,7 @@ import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.data.Renderable2D
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
+import com.pafoid.skate.engine.render.lighting.ModelBounds
 import com.pafoid.skate.engine.render.renderer.MeshCuller
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
@@ -26,6 +28,8 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.state.DrawQueue
 import com.pafoid.skate.engine.render.state.SortKey
+import com.pafoid.skate.engine.render.state.TransparentOrder
+import org.joml.Matrix4f
 import org.joml.Vector3f
 
 /**
@@ -56,6 +60,7 @@ class GeometryPass(
     private val drawQueue = DrawQueue<SceneFrame.DrawItem>()
     private val renderables = ArrayList<Renderable2D>()
     private val cameraPosition = Vector3f()
+    private val center = Vector3f()
 
     /** Meshes outside the camera frustum are not drawn (opaque and blended); off draws every rendered mesh. */
     val culler = MeshCuller()
@@ -82,7 +87,7 @@ class GeometryPass(
         val cmd = RhiContext.require().commandList()
         cmd.beginPass(if (useFbo) frameBuffer.target else null, clear = clear, viewport = presentedViewport.of(frameBuffer, useFbo))
 
-        // Opaque draws sorted by program → material → mesh; blended draws keep scene order for the transparent pass
+        // Opaque draws sorted by program → material → mesh; blended draws go to the transparent pass far to near
         drawQueue.clear()
         culler.begin(camera.projection, camera.view)
         instancing.begin()
@@ -128,7 +133,8 @@ class GeometryPass(
         val batched = instancing && model != null &&
             this.instancing.accepts(renderComponent, model, skinned, customProgram = program != null)
         when {
-            isBlended(renderComponent) -> sceneFrame.transparent.add(0L, item)
+            isBlended(renderComponent) ->
+                sceneFrame.transparent.add(transparentKey(model, transform.worldMatrix, cameraPosition, center), item)
             batched -> this.instancing.add(item)
             else -> {
                 val programId = if (program == null) 0 else sceneFrame.programId(reference)
@@ -173,6 +179,15 @@ class GeometryPass(
         private const val INSTANCED_PROGRAM_ID = 0xFFFF
 
         val DEFAULT_SKY_COLOR = Vector3f(0.2f, 0.2f, 0.2f)
+
+        /**
+         * Far to near by the distance from the camera to the model's bounds centre, or to its origin without bounds.
+         */
+        internal fun transparentKey(model: `3dModel`?, world: Matrix4f, camera: Vector3f, scratch: Vector3f): Long {
+            val bounds = model?.let(ModelBounds::of)?.takeIf { it.radius > 0f }
+            if (bounds != null) bounds.toWorld(world, scratch) else world.getTranslation(scratch)
+            return TransparentOrder.key(scratch.distanceSquared(camera))
+        }
 
         /** Its effective material is the override or the first part's. */
         fun isBlended(renderComponent: RenderComponent): Boolean {

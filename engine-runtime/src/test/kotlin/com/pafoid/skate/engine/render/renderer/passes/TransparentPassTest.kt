@@ -15,9 +15,11 @@ import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.state.TransparentOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -84,6 +86,40 @@ class TransparentPassTest {
         verify(exactly = 1) { program.start() } // one program switch for both draws
         assertEquals(listOf("begin backbuffer layer=0 clear=false viewport=null", "end"), device.events.filter { it.startsWith("begin") || it == "end" }.map { it.replace(Regex("viewport=.*"), "viewport=null") })
         assertEquals(0, frame.transparent.size)
+    }
+
+    @Test
+    fun Transparent_DrawsFarToNear_WhateverTheSceneOrder() {
+        frame.begin(Scene(), CameraComponent(), Vector3f(), null)
+        val program = mockk<Shader>(relaxed = true)
+        val near = item("near", program)
+        val far = item("far", program)
+        frame.transparent.add(TransparentOrder.key(4f), near)
+        frame.transparent.add(TransparentOrder.key(100f), far)
+
+        pass().execute(Scene())
+
+        verify(ordering = io.mockk.Ordering.ORDERED) {
+            modelRenderer.render(far.transform, far.renderComponent, program, any(), any(), any())
+            modelRenderer.render(near.transform, near.renderComponent, program, any(), any(), any())
+        }
+    }
+
+    @Test
+    fun Transparent_Key_UsesTheBoundsCentre_OrTheOriginWithoutBounds() {
+        val camera = Vector3f()
+        val scratch = Vector3f()
+        // A mesh around (0, 0, -10) placed at the origin is farther than a bare origin 5 m away
+        val part = mockk<MeshPart>(relaxed = true) {
+            every { vertices } returns floatArrayOf(-1f, 0f, -11f, 1f, 0f, -9f)
+        }
+        val model = mockk<`3dModel`>(relaxed = true) { every { mesh } returns listOf(part) }
+        val meshKey = GeometryPass.transparentKey(model, Matrix4f(), camera, scratch)
+        assertEquals(Vector3f(0f, 0f, -10f), scratch)
+        val bareKey = GeometryPass.transparentKey(null, Matrix4f().translation(0f, 0f, -5f), camera, scratch)
+        assertEquals(TransparentOrder.key(100f), meshKey)
+        assertEquals(TransparentOrder.key(25f), bareKey)
+        assertTrue(meshKey < bareKey, "the farther one sorts first")
     }
 
     @Test
