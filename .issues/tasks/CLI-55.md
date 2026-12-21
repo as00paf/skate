@@ -1,6 +1,6 @@
 id: CLI-55
 title: Dedup: CLI/MCP JSON and play ops reuse GameAutomationConfig and GameSceneRestart
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: AST-97, TLG-154

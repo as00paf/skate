@@ -1,15 +1,19 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
@@ -143,6 +147,42 @@ class PhysicsSystemSurfaceTest {
         val (rock, ice) = bodies.mapIndexed { i, b -> b.getWorldPosition().z - start[i] }
         assertTrue(ice > 2f * rock, "$backend: ice side $ice m vs rock side $rock m")
         assertTrue(rock > 0.1f, "$backend: the rock crate moved ($rock m)")
+    }
+
+    /** The default car, small-chassised on Simple (VehicleScenarioTest), [y] metres up at [x]. */
+    private fun car(backend: PhysicsBackend, x: Float, y: Float) = GameObject("Car").apply {
+        addComponent(Transform(Vector3f(x, y, 0f)))
+        addComponent(RigidBody3D(1000f))
+        val simple = backend == PhysicsBackend.SIMPLE
+        addComponent(BoxCollider3D(if (simple) Vector3f(0.2f, 0.1f, 0.2f) else Vector3f(1f, 0.3f, 1.8f)))
+        addComponent(VehicleComponent())
+    }
+
+    /** Wheels on terrain read its splat surface, wheels on a mesh body its material's (PhysicsSystem's lookup). */
+    @ParameterizedTest
+    @MethodSource("backends")
+    fun wheelStates_ReadTheSurfaceUnderEachWheel_TerrainSplatAndMeshMaterial(backend: PhysicsBackend) {
+        val ground = terrain(Vector3f(-16f, 0f, 0f), layer = 1, surface = "ice")
+        val deck = GameObject("Deck").apply {
+            addComponent(Transform(Vector3f(16f, -0.5f, 0f)))
+            addComponent(RigidBody3D(0f, BodyType.Static))
+            addComponent(BoxCollider3D(Vector3f(6f, 0.5f, 6f)))
+            addComponent(RenderComponent(material = Material().apply { surface = "metal" }))
+        }
+        val onIce = car(backend, x = -16f, y = 2f)
+        val onDeck = car(backend, x = 16f, y = 2f)
+        val w = world(ground, deck, onIce, onDeck, physics3d = PhysicsBackends.create(backend))
+        w.scene.isRunning = true
+        repeat(90) { w.manager.update(1f / 60f) }
+
+        for ((car, surface) in listOf(onIce to "ice", onDeck to "metal")) {
+            val states = requireNotNull(car.getComponent<VehicleComponent>()) { "${car.name}: vehicle" }.wheelStates
+            assertEquals(4, states.size, "$backend")
+            states.forEachIndexed { i, s ->
+                assertTrue(s.grounded, "$backend: ${car.name} wheel $i grounded at ${s.contactPoint}")
+                assertEquals(surface, s.contactSurface, "$backend: wheel $i at ${s.contactPoint}")
+            }
+        }
     }
 
     companion object {

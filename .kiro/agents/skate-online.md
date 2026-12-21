@@ -89,9 +89,7 @@ Testing tiers (human, 2026-12-16): CI is the unit check, the integrator is the G
 changed.
 - **While working:** only the test classes you changed or added, by class (`--tests "<pkg>.<Class>"`). No whole
   packages, no guards, no GPU.
-- **Before `DONE`:** your packages once (`--tests "<pkg>.*"`) and lint (below). Add `--tests "com.pafoid.skate.architecture.*"`
-  only when your branch adds, moves or renames files, adds an import across top-level packages, or edits a guard
-  allowlist; CI and the integrator run every guard.
+- **Before `DONE`:** your packages once (`--tests "<pkg>.*"`) and lint (below). Always add `build.sh guards --changed` (human, 2026-12-21): every architecture guard, including the `!!` and comment ratchets, must pass on your branch before `DONE`, so the integrator never has to send guard failures back to you.
 - **After merging master:** nothing, unless the merge had conflicts in your files; then only the classes in those
   files. Never a package or GPU run to re-check a merge.
 - **Real behaviour** (anything the human will test): one scenario run or one `build.sh run ... --shot` whose screenshot
@@ -107,7 +105,7 @@ Kotlin your branch changed (`git diff --name-only master...HEAD`: `src/` is `roo
 hold. Fix the findings in your code; never run `lint --baseline` to make them pass (rewriting baselines is a QA
 decision). Report it in the DONE line: `lint: <modules linted>`, or `lint: n/a` when none of those modules changed.
 
-Guards (TLG-133): when your change calls for the architecture guards, run them as their own job,
+Guards (TLG-133): run them before every `DONE` as their own job,
 `tools/herdr/build.sh guards --changed`, not as `--tests "com.pafoid.skate.architecture.*"` beside a package run.
 `--changed` skips the run (exit 0, nothing queued) when every path your branch changed since master is Markdown
 under `docs/` or a file under `.issues/`; any other change runs every guard, always rerun.
@@ -166,7 +164,7 @@ You run as the herdr agent `skate-online` (pane env `HERDR_ENV=1`). The lead (`s
 2. **Never ask the human directly** (GameEngine.md rule 11): no question tool, no interactive prompt, no question left waiting mid-task; a blocked prompt stalls the herd. Only `skate-lead` asks the human. Make a reasonable assumption, write it down, and continue. A question that needs the human's decision goes in your design note (`docs/design/<TASK-ID>.md`, section *Questions for the human*: one decision per question, your recommended option first) or in your `BLOCKED` line.
 3. If you are in a git worktree (branch `agents/online`), commit your work there with a message prefixed by the task ID. Never push or rebase; merge only master and the branches the lead names in your prompt.
 4. End **every** turn with status line(s) at the very end of your reply (at most one `NEEDS` line, then one `DONE` or `BLOCKED` line):
-   - `DONE <TASK-ID>: <one-line summary> (tests: <command run>; lint: <modules linted>)`
+   - `DONE <TASK-ID>: <one-line summary> (tests: <command run>; lint: <modules linted>; guards: green)`
    - `BLOCKED <TASK-ID>: <reason / question for the lead>`
    - `NEEDS <PREFIX>: <cross-domain request>` (optional, placed before DONE/BLOCKED)
 5. Optional: `herdr notification show "skate-online" --body "DONE <TASK-ID>" --sound done` when you finish.
