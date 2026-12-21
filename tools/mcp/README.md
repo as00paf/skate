@@ -94,6 +94,13 @@ completes later.
 | `audio_editComponent` | edit | An Audio Source's settings (clips, bus, volume, looping, 3D attenuation...) | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`fields`* (object): Field values to change, as entity.get shows them; other fields keep their value |
 | `audio_editReverbZone` | edit | A Reverb Zone's preset, radius, priority and levels | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`fields`* (object): Field values to change, as entity.get shows them; other fields keep their value |
 
+### cache
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `cache_clear` | file | Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone, not even with --dry-run |  |
+| `cache_stats` | query | Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget |  |
+
 ### code
 
 | Tool | Kind | Description | Arguments |

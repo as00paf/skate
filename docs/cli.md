@@ -69,13 +69,18 @@ Commands:
   online sync-boards <project>              Send the project's leaderboards (Online settings) to the Skate
                                             online service (online.syncBoards); needs the service admin's
                                             SKATE_ONLINE_ADMIN_TOKEN in the environment
+  cache stats <project>                     Print the project's import cache (.skate/cache/import): path,
+                                            entries, bytes per kind and the size budget (cache.stats)
+  cache clear <project>                     Delete the project's import cache (cache.clear); always safe,
+                                            the next imports cook again
   version, --version                        Print the engine version and exit
   help, --help, -h                          Show this help
 
 <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test,
-ai update and online sync-boards are aliases of the operations project.create, project.validate, project.pack,
-project.export, scene.run, scenario.run, project.updateAiFiles and online.syncBoards; they print the operation's JSON result (validate prints its errors and
-warnings). See docs/cli.md.
+ai update, online sync-boards, cache stats and cache clear are aliases of the operations project.create,
+project.validate, project.pack, project.export, scene.run, scenario.run, project.updateAiFiles,
+online.syncBoards, cache.stats and cache.clear; they print the operation's JSON result (validate prints its
+errors and warnings). See docs/cli.md.
 ```
 
 `skate op <id> <project>` opens the project in a fresh headless editor session, runs the operation and saves
@@ -341,6 +346,16 @@ A Reverb Zone's preset, radius, priority and levels
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Entity path, Parent/Child |
 | `--fields` | json | yes | Field values to change, as entity.get shows them; other fields keep their value |
+
+### cache
+
+#### `cache.clear` (file)
+
+Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone, not even with --dry-run
+
+#### `cache.stats` (query)
+
+Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget
 
 ### code
 

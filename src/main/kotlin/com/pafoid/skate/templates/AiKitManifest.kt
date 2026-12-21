@@ -81,7 +81,7 @@ object AiKitManifest {
     val skills: List<AiSkill> = listOf(
         AiSkill(
             "skate-project",
-            areas = listOf("project", "asset", "file", "input", "achievements"),
+            areas = listOf("project", "asset", "file", "input", "achievements", "cache"),
             components = listOf(ComponentCategory.INPUT),
             extraReferences = listOf(AiReference("templates.md", "Project templates", "{{templates}}")),
         ),

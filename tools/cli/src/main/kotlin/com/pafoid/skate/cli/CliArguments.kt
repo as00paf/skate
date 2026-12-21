@@ -59,6 +59,8 @@ sealed interface CliCommand {
     data class Ops(val area: String? = null, val grep: String? = null) : CliCommand
     data class AiUpdate(val project: String, val force: Boolean = false) : CliCommand
     data class OnlineSyncBoards(val project: String) : CliCommand
+    data class CacheStats(val project: String) : CliCommand
+    data class CacheClear(val project: String) : CliCommand
     data class Op(val id: String, val project: String, val args: JsonObject, val dryRun: Boolean = false) : CliCommand
     data class Batch(val project: String, val file: String, val dryRun: Boolean = false) : CliCommand
 }
@@ -126,13 +128,18 @@ object CliArguments {
           online sync-boards <project>              Send the project's leaderboards (Online settings) to the Skate
                                                     online service (online.syncBoards); needs the service admin's
                                                     SKATE_ONLINE_ADMIN_TOKEN in the environment
+          cache stats <project>                     Print the project's import cache (.skate/cache/import): path,
+                                                    entries, bytes per kind and the size budget (cache.stats)
+          cache clear <project>                     Delete the project's import cache (cache.clear); always safe,
+                                                    the next imports cook again
           version, --version                        Print the engine version and exit
           help, --help, -h                          Show this help
 
         <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test,
-        ai update and online sync-boards are aliases of the operations project.create, project.validate, project.pack,
-        project.export, scene.run, scenario.run, project.updateAiFiles and online.syncBoards; they print the operation's JSON result (validate prints its errors and
-        warnings). See docs/cli.md.
+        ai update, online sync-boards, cache stats and cache clear are aliases of the operations project.create,
+        project.validate, project.pack, project.export, scene.run, scenario.run, project.updateAiFiles,
+        online.syncBoards, cache.stats and cache.clear; they print the operation's JSON result (validate prints its
+        errors and warnings). See docs/cli.md.
     """.trimIndent()
 
     fun parse(args: List<String>): CliCommand {
@@ -153,6 +160,7 @@ object CliArguments {
             "ops" -> parseOps(rest)
             "ai" -> parseAi(rest)
             "online" -> parseOnline(rest)
+            "cache" -> parseCache(rest)
             "op" -> parseOp(rest)
             "batch" -> parseArgs(name, rest, emptySet(), flags = setOf(DRY_RUN)).let {
                 if (it.positionals.size != 2) throw CliParseException("'batch' expects <project> <file.jsonl>")
@@ -163,10 +171,11 @@ object CliArguments {
     }
 
     private val HELP_WORDS = setOf("--help", "-h")
+    private val SUBCOMMAND_GROUPS = setOf("ai", "online", "cache")
 
     private fun commandHelp(name: String, rest: List<String>): CliCommand.CommandHelp? {
         val sub = rest.firstOrNull()?.takeUnless { it.startsWith("-") }
-        val keys = if (name == "ai" || name == "online") listOfNotNull(sub?.let { "$name $it" }, name) else listOf(name)
+        val keys = if (name in SUBCOMMAND_GROUPS) listOfNotNull(sub?.let { "$name $it" }, name) else listOf(name)
         val lines = usage.lines()
         for (key in keys) {
             val start = lines.indexOfFirst { it.startsWith("  $key ") || it.startsWith("  $key,") }
@@ -210,6 +219,17 @@ object CliArguments {
             ?: throw CliParseException("'online' expects a subcommand: online sync-boards <project>")
         if (sub != "sync-boards") throw CliParseException("Unknown 'online' subcommand '$sub' (available: sync-boards)")
         return CliCommand.OnlineSyncBoards(parseArgs("online sync-boards", rest.drop(1), emptySet()).positional())
+    }
+
+    private fun parseCache(rest: List<String>): CliCommand {
+        val sub = rest.firstOrNull()
+            ?: throw CliParseException("'cache' expects a subcommand: cache stats|clear <project>")
+        val project = { parseArgs("cache $sub", rest.drop(1), emptySet()).positional() }
+        return when (sub) {
+            "stats" -> CliCommand.CacheStats(project())
+            "clear" -> CliCommand.CacheClear(project())
+            else -> throw CliParseException("Unknown 'cache' subcommand '$sub' (available: stats, clear)")
+        }
     }
 
     private fun parseOp(rest: List<String>): CliCommand.Op {
