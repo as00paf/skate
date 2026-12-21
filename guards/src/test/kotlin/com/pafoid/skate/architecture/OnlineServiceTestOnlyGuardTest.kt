@@ -13,7 +13,7 @@ import java.io.File
  * - No Kotlin file under any module's `src/main` imports `com.pafoid.skate.online`.
  * - In every module's `build.gradle.kts`, the service and the Ktor libraries are declared only on test
  *   configurations (`testImplementation`, `testRuntimeOnly`, ...); `testFixtures*` would hand them to other modules.
- * - The catalog's `ktor` version equals the service build's `ktorVersion` (that build cannot read the catalog).
+ * - The catalog's `ktor` version equals the service build's own catalog `ktor` (that build cannot read the engine's).
  */
 class OnlineServiceTestOnlyGuardTest {
 
@@ -42,9 +42,9 @@ class OnlineServiceTestOnlyGuardTest {
     @Test
     fun KtorVersion_MatchesTheServiceBuild() {
         val catalog = catalogKtor(File(SourceModules.repo, "gradle/libs.versions.toml").readText())
-        val service = serviceKtor(File(SourceModules.repo, "services/online/build.gradle.kts").readText())
-        assertNotNull(service, "services/online/build.gradle.kts: no `val ktorVersion = \"...\"`")
-        assertEquals(service, catalog, "gradle/libs.versions.toml ktor must equal services/online's ktorVersion")
+        val service = catalogKtor(File(SourceModules.repo, "services/online/gradle/libs.versions.toml").readText())
+        assertNotNull(service, "services/online/gradle/libs.versions.toml: no `ktor = \"...\"`")
+        assertEquals(service, catalog, "gradle/libs.versions.toml ktor must equal services/online's catalog ktor")
     }
 
     @Test
@@ -67,10 +67,9 @@ class OnlineServiceTestOnlyGuardTest {
     }
 
     @Test
-    fun VersionReaders_FindBothVersions() {
+    fun VersionReader_FindsTheCatalogVersion() {
         assertEquals("3.0.1", catalogKtor("kotlin = \"2.0.21\"\nktor = \"3.0.1\"\n"))
         assertEquals(null, catalogKtor("ktor-x = \"1\"\n"))
-        assertEquals("3.0.1", serviceKtor("val ktorVersion = \"3.0.1\"\n"))
     }
 
     private companion object {
@@ -90,8 +89,5 @@ class OnlineServiceTestOnlyGuardTest {
 
         fun catalogKtor(toml: String): String? =
             Regex("""(?m)^ktor\s*=\s*"([^"]+)"""").find(toml)?.groupValues?.get(1)
-
-        fun serviceKtor(script: String): String? =
-            Regex("""val\s+ktorVersion\s*=\s*"([^"]+)"""").find(script)?.groupValues?.get(1)
     }
 }

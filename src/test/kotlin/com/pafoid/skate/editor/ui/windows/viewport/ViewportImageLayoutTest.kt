@@ -11,6 +11,13 @@ import org.junit.jupiter.api.Test
 
 class ViewportImageLayoutTest {
     @Test
+    fun FullscreenRect_FollowsTheWorkAreaAndMapsThePointerFromItsOrigin() {
+        val rect = ViewportImageLayout.fullscreenRect(0f, 8f, 1920f, 1072f)
+        assertEquals(ViewRect(0f, 8f, 1920f, 1072f), rect)
+        assertEquals(960f to 536f, com.pafoid.skate.engine.input.ViewportPointerMapping.local(960f, 544f, rect))
+    }
+
+    @Test
     fun ImageRect_Free_IsTheWholePanel() {
         assertEquals(ViewRect(0f, 0f, 1000.5f, 400f), ViewportImageLayout.imageRect(1000.5f, 400f, 0f))
     }

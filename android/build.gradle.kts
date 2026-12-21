@@ -22,7 +22,7 @@ android {
     namespace = "com.pafoid.skate.android"
     // The build host has only platform android-37; AGP 8.13 was tested up to 36 and only warns.
     compileSdk = 37
-    buildToolsVersion = "36.0.0"
+    buildToolsVersion = libs.versions.android.build.tools.get()
 
     defaultConfig {
         applicationId = "com.pafoid.skate.player"
@@ -38,11 +38,11 @@ android {
     }
 
     // OpenAL Soft with its Oboe (AAudio) backend and the JNI binding AndroidAudioDevice calls (src/main/cpp)
-    ndkVersion = "30.0.16248370"
+    ndkVersion = libs.versions.android.ndk.get()
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
-            version = "4.1.2"
+            version = libs.versions.android.cmake.get()
             // Not android/.cxx: the downloaded sources hold Kotlin samples, which the repository's source guards
             // would scan. Under build/ they go with a clean (AGP warns), and are downloaded again.
             buildStagingDirectory = layout.buildDirectory.dir("cxx").get().asFile

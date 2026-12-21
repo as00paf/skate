@@ -42,9 +42,9 @@ dependencies {
     runtimeOnly(libs.joltjni) { artifact { classifier = "ReleaseSp" } }
 
     implementation(libs.steamworks4j)
-    implementation("org.graalvm.polyglot:polyglot:24.1.1")
-    implementation("org.graalvm.polyglot:js-community:24.1.1")
-    implementation("org.webjars.npm:typescript:5.6.3")
+    implementation(libs.graal.polyglot)
+    implementation(libs.graal.js.community)
+    implementation(libs.typescript.webjar)
     implementation(libs.imageio.webp)
 
     // Tests: the desktop tests move here from the root project (the natives are above). The test setup itself (JUnit,
