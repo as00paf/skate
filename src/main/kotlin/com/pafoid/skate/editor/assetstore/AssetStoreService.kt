@@ -87,6 +87,18 @@ class AssetStoreService(
         search(query.copy(kind = kind))
     }
 
+    val kinds: List<StoreAssetKind> =
+        StoreAssetKind.entries.filter { kind -> registry.providers.any { kind in it.kinds } }
+
+    fun providersFor(kind: StoreAssetKind): List<AssetStoreProvider> = registry.providers.filter { kind in it.kinds }
+
+    fun selectKind(kind: StoreAssetKind) {
+        if (kind == query.kind) return
+        val target = provider.takeIf { kind in it.kinds } ?: providersFor(kind).firstOrNull() ?: return
+        providerId = target.id
+        search(query.copy(kind = kind))
+    }
+
     fun search(newQuery: StoreQuery) {
         query = newQuery.copy(cursor = null)
         results = emptyList()

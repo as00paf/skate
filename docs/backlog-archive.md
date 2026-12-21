@@ -1070,6 +1070,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-67** `P0` Scene mutation off the main thread: find and fix the worker-thread addComponent/addChild on MainScene
   - Do: console shows '[ERROR] Scene mutation (addComponent/addChild on MainScene) must run on the main thread (was DefaultDispatcher-worker-1)'. Find the code path that mutates the scene from a coroutine worker (editor load, import, project open) and move it to the main thread (or the sanctioned queue).
   - Done when: the errors no longer appear when opening a project and pressing Play; a regression test covers the path.
+- [x] **ECS-69** `P2` Transform rotation stored as a quaternion: design note
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.1 (human 2026-12-21: store a quaternion): design note docs/design/<ID>.md: Transform stores a quaternion, inspector shows and edits Euler degrees, scene files may keep degrees (ECS-09), list every PHY/ANI/GPL/EDT reader that converts to Euler today and the migration slices with owners.
+  - Done when: design approved by the lead, slices filed.
+  - Result: approved 2026-12-21 (keep both rotation and orientation). Slices: ECS-77 ECS-78 PHY-82 ANI-71 GPL-110 EDT-273 SCR-65 NET-38 REN-129 QA-82
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1371,6 +1375,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-79** `P0` Showcase Destruction scenario fails on master (crates land off by 0.04-0.35 on x)
   - Do: master CI (since the 60b-73 merge, also PR #251) fails scenarios Scenarios/areas/destruction.scenario.json: medium crate at x=23.647 (expected 23.1-23.3), strong crate at x=24.537 (expected 24.3-24.5), deterministic across reruns. Bisect between master before 60b-73 (917ff23fb era, CI green) and now (git log, tools/herdr/build.sh) to find what moved the crates (physics step, crate placement in the showcase Destruction area, a StatsSystem/currency system ordering change, or the scenario bounds) and fix the cause; only widen bounds if the new landing is the correct behaviour. Run the scenario via the skate CLI 'skate test' locally.
   - Done when: Scenarios/areas/destruction.scenario.json passes locally and on CI; the cause is named in the commit message.
+- [x] **PHY-80** `P2` AUD-32e: WheelState contact point and surface
+  - Do: docs/design/AUD-32.md slice AUD-32e: WheelState.contactPoint and contactSurface (mesh material surface, terrain via contactSurfaces, null when airborne) on Raycast, Bullet and Jolt.
+  - Done when: all three backends fill both fields, parity tests green.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1625,6 +1632,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-68** `P1` Characters glide when the joystick is only slightly moved (animation not playing while the model moves)
   - Do: in all templates the locomotion blend must play walk at low speed: blend by actual speed with a minimum walk threshold and speed-matched playback; no foot sliding.
   - Done when: slight joystick shows a slow walk in Parkour, FPS and Skate characters; test covers the blend.
+- [x] **ANI-69** `P1` Fix Mixamo jump animation (not in place) in templates; tell the human if a fresh download is needed
+  - Do: the jump animation drifts as if exported without Mixamo 'In Place'. Fix by stripping root motion on import if possible; otherwise tell the lead which clips to re-download.
+  - Done when: jump is in place across templates, or the lead has a list of clips to re-download.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1740,6 +1750,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (AUD row): cached ComponentQuery with ALL nesting and world positions; listener is the first enabled in pre-order.
   - Done when: emitters and listener nested one group deep work; test.
   - Deps: ECS-66
+- [x] **AUD-32** `P2` Surface-material footsteps, tyre and wheel sounds: material-to-sound mapping (design note first)
+  - Do: associate sounds with ground material types: footsteps (Parkour), tyres (Racing), skate wheels (Skate). Design note also assesses a sound-map texture (blend asphalt/puddle/broken glass) vs material zones, with a recommendation.
+  - Done when: design approved, then a first slice playing material-based footsteps in Parkour.
+  - Result: approved 2026-12-21 (zones, LAYER, stride fallback). Slices: 32a=GPL-107, 32b=AUD-33, 32c=SMP-52, 32d=AUD-34, 32e=PHY-80, 32f=AUD-35, 32g=SMP-53, 32h=GPL-108+AUD-36. Out of scope: vehicle engine sound.
 
 ## Input — `INP` (`skate-input`)
 
@@ -2691,6 +2705,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: ctx.weapons give/fire/reload/ammo/onFired/onHit (docs/design/GPL-90.md 3.7).
   - Done when: script tests cover each call.
   - Deps: GPL-90
+- [x] **SCR-62** `P2` Script host files in one package
+  - Do: move all script-host classes (kts host, hot reload, compilation, errors) into a single package; update imports, docs and architecture guards.
+  - Done when: one package, build and script tests green.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -3794,6 +3811,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-262** `P0` Fullscreen viewport in Play: F12 cannot restore it, and the mouse uses the non-fullscreen coordinates
   - Do: when Play is pressed and the viewport is fullscreen, F12 must restore the layout and viewport mouse coordinates must follow the fullscreen rect.
   - Done when: F12 restores, picking/mouse input are correct in fullscreen; test covers the coordinate mapping.
+- [x] **EDT-264** `P1` Consolidate commands, operations, actions, events: design note
+  - Do: human 2026-12-20: Command, EditorOperation/EditorOperations, EditorAction(Handler), EditorEvents overlap. Write docs/design/EDT-consolidation.md mapping each concept, overlaps and dead code (EditorActionHandler has dead code because handlers are not standardized), and a target model with the fewest concepts, plus migration slices with owners (EDT, CLI).
+  - Done when: design approved by the lead; slices filed.
+  - Result: approved 2026-12-21 (all four recommended answers). Slices: EDT-a=EDT-265, CLI-a=CLI-53, EDT-c=EDT-266, EDT-b1=EDT-267, EDT-b2=EDT-268, EDT-b3=EDT-269, EDT-d=EDT-270, CLI-b=CLI-54, QA-a=QA-81.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4659,6 +4680,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-77** `P1` Guard: comments are KDoc on public API in engine modules only (tighten rule 13)
   - Do: human 2026-12-20: the only acceptable comments are KDoc on public APIs in the engine modules (engine-runtime public API). Update GameEngine.md rule 13 and copilot-instructions Key conventions, extend the comment guard to fail on inline // comments elsewhere (ratchet with a baseline listing today's offenders so it can only shrink).
   - Done when: guard fails on new inline comments; rule documented in both files; baseline file in place.
+- [x] **QA-78** `P1` Guard: ban non-null assertions (!!) in Kotlin, with a ratchet baseline
+  - Do: human 2026-12-20: !! is a code smell. Add the rule to GameEngine.md and copilot-instructions, enable detekt UnsafeCallOnNullableType/ExclamationOnNullable or a guard test with a baseline of today's occurrences.
+  - Done when: new !! fails the build; rule written.
+- [x] **QA-79** `P2` Duplicated code audit (e.g. json handling found in 17 files) and extraction plan
+  - Do: find duplicated utilities (json parsing/serialization first) via graphify and a clone detector; propose shared helpers in the owning module; file slices per owner.
+  - Done when: report in docs/audit/duplication.md with slices filed.
+- [x] **QA-80** `P2` Audit: deviations from standard game-engine norms
+  - Do: identify where and why our engine deviates from industry norms (ECS model, scene/prefab model, asset pipeline, render graph, input, physics stepping, editor conventions); list each with the norm, our choice and whether it looks intentional, in docs/audit/engine-norms.md so the human can confirm or correct.
+  - Done when: document delivered.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -5100,6 +5130,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice 90f of docs/design/GPL-90.md: CLI/MCP operations weapon.list, weapon.give, weapon.ammo.set (rule 15 parity).
   - Done when: operations work headless and over MCP with tests.
   - Deps: GPL-90
+- [x] **CLI-53** `P1` EDT-264 slice CLI-a: EditorSession.run entry point, EditorService, action handler allowlist
+  - Do: docs/design/EDT-consolidation.md slice CLI-a: EditorSession.run(op, args) (moves runInEditor from SaveOps into the framework; one failure report: log + toast, dialog for errorTitleKey), EditorService (start/close). Extend CliMcpParityGuardTest with ActionHandlerAllowlist (frozen list of remaining *ActionHandler classes and *Action request types, each with its slice task).
+  - Done when: session.run exists with tests, the allowlist guard fails on a new handler or request type.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
