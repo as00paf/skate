@@ -24,8 +24,8 @@ import java.util.concurrent.ConcurrentHashMap
  * are saved as `engine:<logical path>`, and a load → save round trip keeps them that way. Only values under
  * [PATH_KEYS] are rewritten in saved JSON; a guard test keeps that list in sync.
  *
- * Scenes and prefabs save a project model as its GUID ([referenceJson]), so a rename or move in the Project
- * window keeps them working; [absoluteJson] turns the GUID back into the model's current path.
+ * Scenes and prefabs save a project model or character config as its GUID ([referenceJson]), so a rename or move in
+ * the Project window keeps them working; [absoluteJson] turns the GUID back into the file's current path.
  */
 class AssetPaths {
     /** Null with no project, and in an exported game. */
@@ -188,6 +188,7 @@ class AssetPaths {
         val PATH_KEYS = setOf(
             "path", "filePath", "soundFilePath", "clips", "texturePath", "controllerPath", "materialPath",
             "defaultScene", "scenesPath", "iconPath", "splashPath", "projectPath", "ambienceClip", "splashClips", "fontPath",
+            "controlsPath",
         )
 
         private val MODEL_EXTENSIONS = setOf("obj", "gltf", "dae", "fbx")
@@ -196,7 +197,11 @@ class AssetPaths {
 
         private val GUID_REFERENCED = FileType.MODEL_3D.extensions.toSet()
 
-        fun isModelReference(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
+        /** `SkateTrickInputComponent.controlsPath` reads them through `CharacterConfigs`, which takes the loaded path. */
+        private val GUID_REFERENCED_SUFFIXES = listOf(".character.json")
+
+        fun isModelReference(path: String): Boolean =
+            path.substringAfterLast('.').lowercase() in GUID_REFERENCED || GUID_REFERENCED_SUFFIXES.any { path.endsWith(it, ignoreCase = true) }
 
         private val WINDOWS_ABSOLUTE = Regex("^[A-Za-z]:[\\\\/]")
 
