@@ -66,7 +66,8 @@ open class GameObject(
 
     /**
      * Children in order. Runtime-only ones ([isRuntimeOnly]) are skipped when saving, so scene files, prefabs, the
-     * clipboard and Play snapshots never contain them.
+     * clipboard and Play snapshots never contain them. So are destroyed ones ([isDead]) that `GameObjectManager` has
+     * not swept yet.
      */
     @Serializable(with = PersistentChildrenSerializer::class)
     val children = mutableListOf<GameObject>()
@@ -198,7 +199,7 @@ internal object PersistentChildrenSerializer : KSerializer<MutableList<GameObjec
     private val delegate by lazy { ListSerializer(GameObject.serializer()) }
     override val descriptor: SerialDescriptor get() = delegate.descriptor
     override fun serialize(encoder: Encoder, value: MutableList<GameObject>) =
-        delegate.serialize(encoder, value.filterNot { it.isRuntimeOnly })
+        delegate.serialize(encoder, value.filterNot { it.isRuntimeOnly || it.isDead })
     override fun deserialize(decoder: Decoder): MutableList<GameObject> = delegate.deserialize(decoder).toMutableList()
 }
 

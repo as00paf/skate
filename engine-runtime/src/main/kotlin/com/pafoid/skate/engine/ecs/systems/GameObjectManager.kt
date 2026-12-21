@@ -22,8 +22,22 @@ class GameObjectManager : System(priority = ExecutionPriority.EARLY) {
         }
     }
 
+    /** Runs in edit mode too, but only to sweep destroyed objects: objects update in Play only. */
+    override val runsInEditMode: Boolean get() = true
+
+    /** Sweeps dead objects at every depth, then updates the top-level objects in Play. */
     override fun update(dt: Float) {
-        val iterator = scene.children.iterator()
+        sweepDead(scene)
+        if (!scene.isRunning) return
+        for (go in scene.children.toTypedArray()) go.update(dt)
+    }
+
+    /**
+     * Removes every [GameObject.isDead] object from its parent's children, at any depth, and detaches it; the
+     * subtree of a dead object goes with it.
+     */
+    private fun sweepDead(node: GameObject) {
+        val iterator = node.children.iterator()
         while (iterator.hasNext()) {
             val go = iterator.next()
             if (go.isDead) {
@@ -32,7 +46,7 @@ class GameObjectManager : System(priority = ExecutionPriority.EARLY) {
                 EcsChanges.touch()
                 continue
             }
-            go.update(dt)
+            sweepDead(go)
         }
     }
 
