@@ -391,7 +391,7 @@ Sets values of an entity's material override (colour, PBR factors, alpha, textur
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Entity path in the scene, Parent/Child |
-| `--values` | json | yes | Any of baseColor [r,g,b,a], baseColorFactor, metallic, roughness, emissive [r,g,b], doubleSided, alphaMode (OPAQUE\|MASK\|BLEND), alphaCutoff, shader, surface, and the texture paths baseColorTexture, normalMap, metallicRoughnessTexture, aoTexture, emissiveTexture (null clears) |
+| `--values` | json | yes | Any of baseColor [r,g,b,a], baseColorFactor, metallic, roughness, emissive [r,g,b], doubleSided, alphaMode (OPAQUE\|MASK\|BLEND), alphaCutoff, transmission (glass, 0..1, alphaMode BLEND only), shader, surface, and the texture paths baseColorTexture, normalMap, metallicRoughnessTexture, aoTexture, emissiveTexture (null clears) |
 
 ### `material.save` (file)
 
