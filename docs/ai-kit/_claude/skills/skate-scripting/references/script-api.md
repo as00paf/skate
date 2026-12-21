@@ -660,6 +660,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `angularVelocity` | `val angularVelocity: Float` | Spin speed in rad/s, positive when rolling forward. |
 | `compression` | `val compression: Float` | Suspension compression from full extension, in metres. |
+| `contactPoint` | `val contactPoint: Vector3f?` | World point where the wheel touches the ground (a copy); null when airborne. |
+| `contactSurface` | `val contactSurface: String?` | Surface id under the wheel (asphalt, grass...); null if airborne or unknown. |
 | `grounded` | `val grounded: Boolean` | True when the wheel touches the ground. |
 | `lateralSlip` | `val lateralSlip: Float` | Slip angle in radians: high while drifting. |
 | `load` | `val load: Float` | Force pressing the wheel on the ground, in newtons. |

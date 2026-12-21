@@ -723,6 +723,8 @@ internal object LuaContextWrapper {
         set("load", num(w.load.toDouble()))
         set("longitudinalSlip", num(w.longitudinalSlip.toDouble()))
         set("lateralSlip", num(w.lateralSlip.toDouble()))
+        w.contactPoint?.let { set("contactPoint", vectorProxy(it)) }
+        w.contactSurface?.let { set("contactSurface", LuaValue.valueOf(it)) }
     }
 
     private fun rigidBody(b: ScriptRigidBody): LuaTable = object : LuaTable() {

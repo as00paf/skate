@@ -262,6 +262,12 @@ interface ScriptWheel {
 
     /** Angle between the wheel's heading and its ground velocity, in radians: high while drifting. */
     val lateralSlip: Float
+
+    /** World-space point where the wheel touches the ground (a copy); null while not [grounded]. */
+    val contactPoint: Vector3f?
+
+    /** Surface id under the wheel (`"asphalt"`, `"grass"`...); null while not [grounded] or when none is known. */
+    val contactSurface: String?
 }
 
 interface ScriptScene {

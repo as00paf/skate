@@ -318,6 +318,8 @@ internal object Docs {
         "ScriptWheel.load" to "Force pressing the wheel on the ground, in newtons.",
         "ScriptWheel.longitudinalSlip" to "Slip ratio along the wheel: high while spinning up or locked.",
         "ScriptWheel.lateralSlip" to "Slip angle in radians: high while drifting.",
+        "ScriptWheel.contactPoint" to "World point where the wheel touches the ground (a copy); null when airborne.",
+        "ScriptWheel.contactSurface" to "Surface id under the wheel (asphalt, grass...); null if airborne or unknown.",
         "ScriptEvents.on" to "Subscribes to a custom event; removed when the script is destroyed.",
         "ScriptEvents.emit" to "Raises a custom event with an optional payload.",
         "ScriptTime.deltaTime" to "Seconds since the previous frame.",

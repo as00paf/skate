@@ -107,6 +107,8 @@ private class WheelSnapshot(state: WheelState?) : ScriptWheel {
     override val load = state?.load ?: 0f
     override val longitudinalSlip = state?.longitudinalSlip ?: 0f
     override val lateralSlip = state?.lateralSlip ?: 0f
+    override val contactPoint = state?.takeIf { it.grounded }?.contactPoint?.let(::Vector3f)
+    override val contactSurface = state?.takeIf { it.grounded }?.contactSurface
 }
 
 internal fun vehicleFacadeOf(go: GameObject): VehicleFacade? =
