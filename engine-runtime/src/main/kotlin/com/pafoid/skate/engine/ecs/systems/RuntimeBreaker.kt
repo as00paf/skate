@@ -34,9 +34,10 @@ import org.joml.Vector3f
 import kotlin.math.abs
 
 /**
- * - **Waiting:** the prop stays visible and solid until its pieces are ready (normally 1–3 fixed steps). After
- *   [DestructionSettings.fallbackSteps] steps of a running job without a result it is removed instead; the job still
- *   finishes and its result is cached.
+ * - **Waiting:** the prop stays visible and solid until its pieces are ready: the first fixed step after the job
+ *   starts, awaiting a slower job (up to 10 s, far past a loaded CI runner) so a run does not depend on wall time.
+ *   After [DestructionSettings.fallbackSteps] steps of a running job without a result it is removed instead; the job
+ *   still finishes and its result is cached.
  * - **Seed and point:** a first break draws its seed from the random stream `destruction/<GUID>/0` (or takes the one
  *   passed to `breakNow`, a server's) and snaps the impact point, in the prop's frame, to 5 cm. The seed also carries
  *   the piece count (its low 6 bits), so the saved `fractureSeed` and `fracturePoint` give the same cut again.
@@ -174,9 +175,9 @@ internal class RuntimeBreaker(
                 iterator.remove()
                 continue
             }
-            when (val outcome = w.ticket.outcome) {
+            when (val outcome = outcomeOf(w)) {
                 null -> {
-                    if (w.ticket.started && ++w.steps >= limits.fallbackSteps && !w.rebuild) {
+                    if (w.ticket.started && w.steps >= limits.fallbackSteps && !w.rebuild) {
                         iterator.remove()
                         host.warnOnce("late", "A runtime fracture took longer than ${limits.fallbackSteps} steps: '${w.target.name}' was removed instead (later breaks of the same kind use the finished result)")
                         remove(w.target, w.destructible, w.point, w.impulse, w.seed)
@@ -194,6 +195,12 @@ internal class RuntimeBreaker(
             }
         }
         service.pump()
+    }
+
+    private fun outcomeOf(w: Waiting): RuntimeFractureService.Outcome? {
+        if (w.ticket.started) w.steps++
+        if (w.steps == RESULT_STEP) w.ticket.await(AWAIT_MILLIS)
+        return if (w.steps >= RESULT_STEP) w.ticket.outcome else null
     }
 
     private fun finish(w: Waiting, result: RuntimeFracture.Result.Pieces) {
@@ -378,6 +385,10 @@ internal class RuntimeBreaker(
     private fun Float.nonZero() = if (abs(this) < 1e-6f) 1e-6f else this
 
     companion object {
+        /** Pieces apply at this step of a started job whatever the worker speed: no dependence on wall time. */
+        private const val RESULT_STEP = 1
+        private const val AWAIT_MILLIS = 10_000L
+
         fun makeMarker(go: GameObject) {
             go.removeComponent(RigidBody3D::class)
             go.components.filter { it is Collider3D }.forEach { go.removeComponent(it) }

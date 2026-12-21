@@ -38,6 +38,18 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"CharacterAnimationComponent"` |  |
 
+### `CutsceneComponent` (Cutscene)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `cutscene` | Cutscene |  | The timeline: its keys on camera, animation, audio and event tracks. |
+| `cameraName` | String | `""` | Camera object the cutscene moves. It becomes the active camera while playing; the previous camera returns afterwards. Leave empty for no camera track. |
+| `autoPlay` | Boolean | `false` | Start the cutscene when the game starts. |
+| `playActionId` | String | `""` | Input action that starts the cutscene (for example cutscene.play: V). Leave empty to start it from a script or Auto Play. |
+| `skipActionId` | String | `"cutscene.skip"` | Input action that skips the cutscene (default cutscene.skip: Enter or gamepad Start). Leave empty for none. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"CutsceneComponent"` | Name of this cutscene, sent with its events and its finished event. |
+
 ### `FootIkComponent` (Foot IK)
 
 | Field | Type | Default | Description |

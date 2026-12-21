@@ -126,21 +126,15 @@ class FeatureShowcaseTest {
                 assertEquals(area.label, FeatureShowcase.areaLabelOf(it.name), "${it.name} under ${area.key}")
             }
         }
-        fun rootOnly(go: GameObject) =
-            go.components.any { c -> FeatureShowcase.ROOT_ONLY_COMPONENTS.any { it.isInstance(c) } }
         val groups = FeatureShowcase.AREAS.map(FeatureShowcase::areaName)
         val nested = scene.children.filter { it.name in groups }.flatMap { it.children }
-        assertEquals(emptyList<String>(), nested.filter(::rootOnly).map { it.name }, "the engine drives these at root")
         val rows = scene.children.map { it.name }
-        assertTrue(rows.size < 100, "top-level rows: ${rows.size} $rows")
+        assertTrue(rows.size < 60, "top-level rows: ${rows.size} $rows")
         listOf(
             FeatureShowcase.REVERB_ZONE, FeatureShowcase.POOL, FeatureShowcase.SWIM_WATER,
             FeatureShowcase.SURFACES_BOARD, FeatureShowcase.WALKER, FeatureShowcase.VEHICLE_CAR,
-        ).forEach { assertTrue(it in rows, it) }
-        val strays = scene.children.filter { go ->
-            FeatureShowcase.areaLabelOf(go.name) != null && go.name !in groups &&
-                !rootOnly(go) && go.name != FeatureShowcase.SURFACES_BOARD
-        }
+        ).forEach { assertTrue(it in nested.map { go -> go.name }, it) }
+        val strays = scene.children.filter { go -> FeatureShowcase.areaLabelOf(go.name) != null && go.name !in groups }
         assertEquals(emptyList<String>(), strays.map { it.name })
     }
 
@@ -201,6 +195,7 @@ class FeatureShowcaseTest {
         val cameras = listOf(
             "Camera", FeatureShowcase.ITEMS_PLAYER_CAMERA, FeatureShowcase.SURFACES_CAMERA,
             FeatureShowcase.RATIOS_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA, FeatureShowcase.WALKER_CAMERA,
+            FeatureShowcase.CUTSCENE_CAMERA, FeatureShowcase.WEAPONS_CAMERA,
         )
         // The area groups (SMP-31) set the hierarchy order, not the generation order.
         assertEquals(cameras.sorted(), withComponent<CameraComponent>().map { it.name }.sorted())
@@ -232,7 +227,7 @@ class FeatureShowcaseTest {
     fun `physics bodies are no demo object's child and the animated character stays at the root`() {
         val nested = demo().flatMap { it.children }
         assertTrue(nested.none { o -> o.components.any { it is RigidBody3D || it is Animator } })
-        val character = scene.children.single { it.name == "[Animation] Character" }
+        val character = demo().single { it.name == "[Animation] Character" }
         assertTrue(character.getComponent<Animator>()!!.isPlaying)
         // Generated as a path reference; the skeleton is built when the scene opens and loads the model.
         assertEquals(EngineDefaults.Models.JAMES, character.getComponent<RenderComponent>()!!.model!!.path)
@@ -241,7 +236,8 @@ class FeatureShowcaseTest {
 
     @Test
     fun `animation area has an IkSetup example with chains and targets`() {
-        val ik = scene.children.single { it.name == FeatureShowcase.IK_CHARACTER }.getComponent<com.pafoid.skate.engine.ecs.components.IkSetup>()!!
+        val ik = demo().single { it.name == FeatureShowcase.IK_CHARACTER }
+            .getComponent<com.pafoid.skate.engine.ecs.components.IkSetup>()!!
         assertTrue(ik.chains.size >= 2)
         ik.chains.forEach { c ->
             val target = demo().firstOrNull { it.name == c.target }
@@ -263,7 +259,8 @@ class FeatureShowcaseTest {
             val ik = character.getComponent<com.pafoid.skate.engine.ecs.components.FootIkComponent>()!!
             assertTrue(ik.debugDraw && ik.swingLookahead > 0f && ik.maxHipDrop > 0f, name)
         }
-        val standing = scene.children.single { it.name == FeatureShowcase.STAIRS_STANDING }.getComponent<Transform>()!!.translation
+        val standing = demo().single { it.name == FeatureShowcase.STAIRS_STANDING }
+            .getComponent<Transform>()!!.translation
         assertEquals(2 * FeatureShowcase.STAIRS_RISER, standing.y, 1e-4f, "stands on the second step, one foot over the first")
     }
 

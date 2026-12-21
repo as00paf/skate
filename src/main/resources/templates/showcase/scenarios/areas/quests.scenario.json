@@ -1,0 +1,66 @@
+{
+  "name": "Showcase Quests: the orb hunt started, three orbs collected and the orbs and the finale finished with the quests actions, no error",
+  "scene": "FeatureShowcase",
+  "frames": 90,
+  "input": [
+    {
+      "frame": 10,
+      "action": "showcase.quests.start",
+      "tap": true
+    },
+    {
+      "frame": 20,
+      "action": "showcase.quests.report",
+      "tap": true
+    },
+    {
+      "frame": 30,
+      "action": "showcase.quests.report",
+      "tap": true
+    },
+    {
+      "frame": 40,
+      "action": "showcase.quests.report",
+      "tap": true
+    },
+    {
+      "frame": 50,
+      "action": "showcase.quests.finish",
+      "tap": true
+    },
+    {
+      "frame": 60,
+      "action": "showcase.quests.finish",
+      "tap": true
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Quests] Area/[Quests] Orb 1": {
+        "at": [
+          -16.0,
+          -2,
+          -19
+        ],
+        "within": 0.02
+      },
+      "[Quests] Area/[Quests] Orb 2": {
+        "at": [
+          -15.1,
+          -2,
+          -19
+        ],
+        "within": 0.02
+      },
+      "[Quests] Area/[Quests] Orb 3": {
+        "at": [
+          -14.2,
+          -2,
+          -19
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

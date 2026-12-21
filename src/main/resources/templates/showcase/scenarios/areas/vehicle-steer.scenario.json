@@ -37,7 +37,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Vehicle] Car": {
+      "[Vehicle] Area/[Vehicle] Car": {
         "min": [
           4.0,
           0.3,

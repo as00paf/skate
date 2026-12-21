@@ -319,7 +319,7 @@ class SceneManager(
             systemManager.loadScene(new)
             eventSystem.publish(SceneAction.Changed(new))
         }
-        logger.log("Replaced scene: ${new.name}", LogLevel.INFO)
+        logger.log("Scene restored: ${new.name}", LogLevel.INFO)
         return true
     }
 

@@ -55,7 +55,7 @@ class SampleTemplatesTest {
                 .forEach { assertTrue(it in types, "missing $it") }
             val legend = canvas.children.single { it.name == FeatureShowcase.LEGEND_PANEL }.children.map { it.name }
             assertTrue(FeatureShowcase.focusButtonName("vehicle") in legend, legend.toString())
-            val music = scene.children.single { it.name == "[Audio] Emitter3D" }.components
+            val music = scene.findFirstByName("[Audio] Emitter3D")!!.components
                 .filterIsInstance<AudioComponent>().single()
             assertTrue(music.soundFilePath.replace('\\', '/').endsWith(EngineDefaults.logicalPath(EngineDefaults.Sounds.MUSIC)!!), music.soundFilePath)
             val focus = scene.children.single { it.name == "Camera" }.components

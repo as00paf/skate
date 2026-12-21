@@ -172,7 +172,7 @@ class MountAndRespawnSystemsTest {
         val spawn = Vector3f(-5f, 1f, 3f)
         scene.addChild(GameObject("Spawn").apply {
             tag = PrefabsGenerator.SPAWN_POINT_TAG
-            addComponent(Transform(Vector3f(spawn)).also { it.worldMatrix.translation(spawn).rotateY(1.2f) })
+            addComponent(Transform(Vector3f(spawn), rotation = Vector3f(0f, Math.toDegrees(1.2).toFloat(), 0f)))
         })
         val system = RespawnSystem().also { it.init(scene) }
 

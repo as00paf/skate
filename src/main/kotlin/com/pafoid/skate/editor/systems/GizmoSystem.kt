@@ -39,7 +39,7 @@ class GizmoSystem(
     private val editorCamera: EditorCamera,
     private val inputState: EditorInputState,
 ) {
-    var usingGizmo = NONE
+    var usingGizmo = TRANSLATE_GIZMO
 
     /** UI authoring gizmo; while it claims the mouse the 3D gizmos stay idle. */
     var uiGizmo: UiRectGizmo? = null
@@ -54,6 +54,8 @@ class GizmoSystem(
     val scaleSnap: Float get() = if (snapEnabled) settingsManager.editorSettings.gizmoSnap.scale else 0f
     /** UI rect gizmo snap step in canvas units; 0 while snapping is off. */
     val uiSnap: Float get() = if (snapEnabled) settingsManager.editorSettings.gizmoSnap.ui else 0f
+
+    val snapSteps get() = settingsManager.editorSettings.gizmoSnap
 
     fun toggleSnap() {
         snapEnabled = !snapEnabled
@@ -215,11 +217,7 @@ class GizmoSystem(
     }
 
     fun toggleGizmo(gizmo: Int) {
-        usingGizmo = if (usingGizmo == gizmo) {
-            NONE
-        } else {
-            gizmo
-        }
+        usingGizmo = gizmo
     }
 }
 

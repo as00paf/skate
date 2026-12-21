@@ -161,7 +161,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `streaming` | TerrainStreaming | `AUTO` | Loads only the chunks near the camera. Auto turns it on for large terrains. |
 | `seedName` | String | `""` | Name of this terrain's random stream. Empty uses the object name the first time; it is then kept when the object is renamed. |
 | `seedOffset` | Int | `0` | Gives this terrain a different shape without changing the project seed. 0 keeps the plain seed. |
-| `rerollButton` | String | `""` | Runtime UI button that rerolls this terrain (a new Seed Offset) when clicked in Play. Empty = none. |
+| `rerollButton` | String | `""` | Runtime UI button that rerolls this terrain (a new Seed offset) when clicked in Play. Empty = none. |
 | `castShadows` | Boolean | `true` | The terrain casts sun shadows on itself and on other objects. |
 | `collider` | Boolean | `true` | Builds a heightfield collider so objects can stand and roll on the terrain. |
 | `asset` | String | `""` | The .skterrain file that keeps this terrain's sculpted heights and painted biomes. Without one, only the procedural ground is saved with the scene. |
@@ -824,6 +824,41 @@ default shown.
 | `debugDraw` | Boolean | `false` | In Play, draws what the sensor reads ahead: a line to the edge (blue a step, orange a vault, green a ledge, grey refused), its wall normal and the vault landing in yellow. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"TraversalComponent"` |  |
+
+### `WalletComponent` (Wallet)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `balances` | Map<String, Long> | `{}` | What this object holds of each currency, in minor units. Spent or earned through transfers by game code. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"WalletComponent"` |  |
+
+### `WeaponHolderComponent` (Weapon Holder)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `weapons` | List<String> | `[]` | Ids of the weapons this object carries, from the game's .weapons asset. |
+| `active` | Int | `0` | Index of the weapon in hand. |
+| `eyeHeight` | Float | `1.6` | Height above the object where shots start, along the camera aim. |
+| `fireAction` | String | `"weapon.fire"` | Input action that fires. |
+| `reloadAction` | String | `"weapon.reload"` | Input action that reloads. |
+| `nextAction` | String | `"weapon.next"` | Input action that switches to the next weapon. |
+| `previousAction` | String | `"weapon.prev"` | Input action that switches to the previous weapon. |
+| `magazines` | Map<String, Int> | `{}` | Rounds left in each carried weapon's magazine. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"WeaponHolderComponent"` |  |
+
+### `WeaponPickupComponent` (Weapon Pickup)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `weaponId` | String | `""` | Weapon given to whoever touches this pickup. |
+| `ammoItem` | String | `""` | Inventory item given as reserve ammo. |
+| `ammoCount` | Int | `0` | How many ammo items come with the weapon. |
+| `radius` | Float | `1.2` | Distance within which a holder picks it up. |
+| `respawnSeconds` | Float | `0` | Seconds before the pickup comes back; 0 consumes it. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"WeaponPickupComponent"` |  |
 
 ## Scene
 

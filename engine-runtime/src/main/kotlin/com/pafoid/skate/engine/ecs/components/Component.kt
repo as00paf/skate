@@ -97,12 +97,18 @@ abstract class Component {
                 is FlickComponent -> ComponentType.FLICK
                 is FootIkComponent -> ComponentType.FOOT_IK
                 is CameraCycleComponent -> ComponentType.CAMERA_CYCLE
+                is CutsceneComponent -> ComponentType.CUTSCENE
                 is CameraFocusComponent -> ComponentType.CAMERA_FOCUS
                 is FreeFlyCameraComponent -> ComponentType.FREE_FLY_CAMERA
                 is InventoryComponent -> ComponentType.INVENTORY
                 is EquipmentComponent -> ComponentType.EQUIPMENT
                 is BoneAttachment -> ComponentType.BONE_ATTACHMENT
                 is HealthComponent -> ComponentType.HEALTH
+                is StatsComponent -> ComponentType.STATS
+                is WalletComponent -> ComponentType.WALLET
+                is WeaponHolderComponent -> ComponentType.WEAPON_HOLDER
+                is WeaponPickupComponent -> ComponentType.WEAPON_PICKUP
+                is ProjectileComponent -> ComponentType.PROJECTILE
                 is InteractableComponent -> ComponentType.INTERACTABLE
                 is PickupComponent -> ComponentType.PICKUP
                 is GridLines -> ComponentType.GRID_LINES

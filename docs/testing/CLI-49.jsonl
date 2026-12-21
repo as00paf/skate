@@ -1,0 +1,6 @@
+# CLI-49 acceptance: create a cube, select it, move it in the inspector, play, take a shot. Run: skate batch <project> docs/testing/CLI-49.jsonl (the shot needs a display).
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"cube","name":"Crate"}}
+{"op":"editor.select","args":{"entity":"Crate"}}
+{"op":"editor.inspector.set","args":{"component":"Transform","fields":{"translation":"0,2,0"}}}
+{"op":"editor.play","args":{"frames":30}}
+{"op":"editor.shot","args":{"frames":0,"width":320,"height":180}}

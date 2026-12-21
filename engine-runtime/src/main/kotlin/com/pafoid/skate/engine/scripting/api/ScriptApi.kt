@@ -57,6 +57,24 @@ interface ScriptContext {
     /** The game's online leaderboards, with a local board when the service is unreachable. */
     val leaderboards: ScriptLeaderboards get() = NoScriptLeaderboards
 
+    /** The game's achievements: report progress, unlock, read, and observe unlocks. */
+    val achievements: ScriptAchievements get() = NoScriptAchievements
+
+    /** The game's quests: start, report, complete, fail, state, progress, and observe completions. */
+    val quests: ScriptQuests get() = NoScriptQuests
+
+    /** The player's wallet: balance, add, spend, canAfford, onChanged. */
+    val currency: ScriptCurrency get() = NoScriptCurrency
+
+    /** The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. */
+    val shop: ScriptShop get() = NoScriptShop
+
+    /** The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit. */
+    val weapons: ScriptWeapons get() = NoScriptWeapons
+
+    /** The attributes of this entity: get, setBase, addModifier, removeBySource, onChanged. */
+    val stats: ScriptStats get() = NoScriptStats
+
     /** The game's online session: host, join, players, shared state, messages, per-player input, spawning. */
     val net: ScriptNet get() = NoScriptNet
 }

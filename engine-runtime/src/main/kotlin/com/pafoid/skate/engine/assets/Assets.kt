@@ -68,6 +68,7 @@ object Assets {
     }
     object Fonts {
         const val FONTS_FILE = "/fonts/Font Awesome 7 Free-Solid-900.otf"
+        const val TEXT_GLYPHS_FILE = "/fonts/VictorMono-Regular.ttf"
     }
     object Animations {
         const val IDLE_0 = "assets/Animations/idle_0.fbx"

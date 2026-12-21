@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -8,7 +9,9 @@ import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -181,5 +184,52 @@ class ProjectSceneListOpsTest {
         val outsideArgs = """{"scene":"${outside.invariantSeparatorsPath}"}"""
         assertTrue("outside the project" in failure(ProjectSettingsOps.addScene, outsideArgs))
         assertTrue("not a .scene file" in failure(ProjectSettingsOps.addScene, """{"scene":"Assets/x.png"}"""))
+    }
+
+    private fun isTest(name: String) = TestScenes.isTest(session.project, File(scenesDir, "$name.scene"))
+
+    private fun packedScenes(args: String): List<String> {
+        val out = File(dir, "pack-${System.nanoTime()}")
+        val extra = if (args.isEmpty()) "" else ",$args"
+        val outDir = out.invariantSeparatorsPath
+        ok(ExportOps.export, """{"target":"PACK_ONLY","outputDir":"$outDir","onlyReferenced":false$extra}""")
+        return Json.parseToJsonElement(File(out, "manifest.json").readText()).jsonObject["entries"]!!.jsonArray
+            .map { it.jsonObject["path"]!!.jsonPrimitive.content }.filter { it.endsWith(".scene") }
+    }
+
+    @Test
+    fun TestScenes_AddSceneAndSaveAsFlagTheScene_AndUndoClearsIt() {
+        ok(SceneOps.saveAs, """{"scene":"$main","path":"Scenes/Race","test":true}""")
+        assertTrue(isTest("Race"))
+        assertTrue(session.undo())
+        assertFalse(isTest("Race"))
+
+        File(scenesDir, "$main.scene").copyTo(File(scenesDir, "Orphan.scene"))
+        assertTrue(ok(ProjectSettingsOps.addScene, """{"scene":"Orphan","test":true}""").changed)
+        assertTrue(isTest("Orphan"))
+        assertFalse(ok(ProjectSettingsOps.addScene, """{"scene":"Orphan","test":true}""").changed)
+        assertTrue(ok(ProjectSettingsOps.setSceneTest, """{"scene":"Orphan","test":false}""").changed)
+        assertFalse(isTest("Orphan"))
+        assertTrue("not in the project" in failure(ProjectSettingsOps.setSceneTest, """{"scene":"Nope","test":true}"""))
+        val elsewhere = File(dir, "x/Out").invariantSeparatorsPath
+        val message = failure(SceneOps.saveAs, """{"scene":"Race","path":"$elsewhere","test":true}""")
+        assertTrue("test scene is a scene of the project" in message, message)
+    }
+
+    @Test
+    fun TestScenes_DuplicateAsTestCopiesTheSceneAsATestScene() {
+        ok(SceneOps.duplicateAsTest, """{"scene":"$main"}""")
+        assertEquals(listOf("$main.scene", "${main}_Test.scene"), listed())
+        assertTrue(isTest("${main}_Test"))
+    }
+
+    @Test
+    fun TestScenes_ExportSkipsFlaggedScenesUnlessExcludedScenesSaysOtherwise() {
+        session.engine.sceneManager.flushSaves()
+        File(scenesDir, "$main.scene").copyTo(File(scenesDir, "Race.scene"))
+        ok(ProjectSettingsOps.addScene, """{"scene":"Race","test":true}""")
+
+        assertEquals(listOf("Scenes/$main.scene"), packedScenes(""))
+        assertEquals(listOf("Scenes/$main.scene", "Scenes/Race.scene"), packedScenes("\"excludedScenes\":\"\""))
     }
 }

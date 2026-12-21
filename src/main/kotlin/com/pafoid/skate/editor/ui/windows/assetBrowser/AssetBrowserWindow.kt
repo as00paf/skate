@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.assets.ProjectShaders
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.EngineAssetAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.WindowAction
@@ -19,11 +20,12 @@ import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import imgui.ImGui
+import imgui.flag.ImGuiCol
 import imgui.type.ImString
 import java.io.File
 
 class AssetBrowserWindow(
-    engine: Engine,
+    private val engine: Engine,
     private val undoRedoManager: UndoRedoManager,
 ) : EditorWindow("window.asset_browser", true) {
     private val stringManager = engine.stringManager
@@ -34,13 +36,18 @@ class AssetBrowserWindow(
     private val scan = AssetBrowserScan(
         runIO = { job -> engine.jobSystem.runIO { job() } },
         build = { listing.build(engine.assetsManager.paths.projectRoot) },
-        publish = { found ->
-            tabs.forEach { (folder, tab) -> tab.entries = found[folder].orEmpty() }
-            updatable = EngineCopyMenu.updatable(found.values.flatten())
+        publish = { scanned ->
+            found = scanned
+            publishEntries()
+            updatable = EngineCopyMenu.updatable(scanned.values.flatten())
         },
     )
 
     private val events = engine.eventSystem
+
+    private val sourceState = AssetSourceState()
+
+    private var found: Map<AssetFolder, List<BrowserEntry>> = emptyMap()
 
     private var updatable: List<File> = emptyList()
 
@@ -57,6 +64,7 @@ class AssetBrowserWindow(
         tabs.values.forEach {
             it.onNewShader = newShader
             it.requestRefresh = scan::request
+            it.sourceState = sourceState
         }
         tabs[AssetFolder.MODELS]?.onCityImport = { engine.eventSystem.publish(WindowAction.Show(CityImportWindow.NAME)) }
         // New Item (Items tab) and New Damage Types (Data tab)
@@ -72,6 +80,13 @@ class AssetBrowserWindow(
 
     fun refreshAssets() = scan.request()
 
+    private fun publishEntries() {
+        val hasProject = engine.assetsManager.paths.projectRoot != null
+        tabs.forEach { (folder, tab) ->
+            tab.entries = AssetSourceFilter.apply(found[folder].orEmpty(), sourceState.source, hasProject)
+        }
+    }
+
     override val icon: String = Icons.FILE_IMAGE
 
     override val relatedWindows: List<String> = listOf("window.project", "window.properties")
@@ -80,12 +95,16 @@ class AssetBrowserWindow(
         scan.update()
         if (beginWindow(stringManager)) {
             header(stringManager) { renderHeaderTools() }
+            sourceSwitch()
             updatesBanner()
 
             if (ImGui.beginTabBar("AssetBrowserTabs")) {
                 tabs.forEach { (folder, tab) ->
                     val label = stringManager.label(AssetBrowserTabs.labelKey(folder), "${AssetBrowserTabs.icon(folder)} ")
-                    if (ImGui.beginTabItem(label)) {
+                    val selected = ImGui.beginTabItem(label)
+                    val key = AssetBrowserTabs.labelKey(folder)
+                    UiProbe.item(key, stringManager.getString(key), folder.dirName, if (selected) "selected" else null)
+                    if (selected) {
                         tab.imgui(folder.name.lowercase(), searchText)
                         ImGui.endTabItem()
                     }
@@ -108,9 +127,27 @@ class AssetBrowserWindow(
                         folder, engine.assetsManager, engine.stringManager, engine.eventSystem,
                         // A project's physics backend is the factory's default while it is open (outdated cities)
                         cities = CityEntries { if (engine.assetsManager.paths.projectRoot != null) Physics3DFactory.defaultBackend else null },
+                        modelThumbnails = if (folder == AssetFolder.MODELS) ModelThumbnails(engine) else null,
                     )
                 }
             }
+    }
+
+    private fun sourceSwitch() {
+        if (engine.assetsManager.paths.projectRoot == null) return
+        for (source in AssetSource.entries) {
+            val selected = sourceState.source == source
+            if (selected) ImGui.pushStyleColor(ImGuiCol.Button, ImGui.getColorU32(ImGuiCol.ButtonActive))
+            val clicked = stringManager.tipped(ImGui.smallButton(stringManager.label(source.labelKey)), source.labelKey)
+            if (selected) ImGui.popStyleColor()
+            UiProbe.item(source.labelKey, stringManager.getString(source.labelKey), if (selected) "selected" else null)
+            if (clicked && !selected) {
+                sourceState.source = source
+                publishEntries()
+            }
+            ImGui.sameLine()
+        }
+        ImGui.newLine()
     }
 
     private fun updatesBanner() {
@@ -132,6 +169,7 @@ class AssetBrowserWindow(
         val refresh = "${Icons.ARROW_ROTATE}##asset_browser_refresh"
         ImGui.setNextItemWidth((ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(refresh)).coerceAtLeast(80f))
         ImGui.inputTextWithHint("##asset_browser_search", "${Icons.SEARCH} ${stringManager.getString("lbl.search")}...", searchText)
+        UiProbe.item("lbl.search", stringManager.getString("lbl.search"), value = searchText.get())
         Tooltips.show(stringManager, "tooltip.search_assets")
         ImGui.sameLine()
         if (stringManager.tippedWith(ImGui.button(refresh), "tooltip.refresh_assets")) {

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -28,6 +29,7 @@ class AnimationsTab(
             previewAnimation(file)
         }
         Tooltips.always(file.name)
+        UiProbe.item(null, file.name)
 
         if (ImGui.beginPopupContextItem(contextPopupId("animation"))) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.PLAY} ${stringManager.getString("context.asset_browser.preview_animation")}"), "context.asset_browser.preview_animation")) {

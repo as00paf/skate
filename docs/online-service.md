@@ -98,11 +98,13 @@ Game and board ids use letters, digits and `. _ -`, at most 64 characters.
 Ban a cheating install (its scores leave every board at once) or an IP address (every request from it gets `403`):
 
 ```bash
-export SKATE_ONLINE_URL=https://<your service>.onrender.com
-curl -X POST "$SKATE_ONLINE_URL/v1/admin/bans" \
+export SKATE_SERVICE_URL=https://<your service>.onrender.com
+curl -X POST "$SKATE_SERVICE_URL/v1/admin/bans" \
   -H "Authorization: Bearer $SKATE_ONLINE_ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"installId":"<install id>","ip":"203.0.113.66"}'
 ```
+
+The snippet uses `SKATE_SERVICE_URL`, not `SKATE_ONLINE_URL`: headless runs (`skate run`, `skate test`) read their service URL from `SKATE_ONLINE_URL`, so exporting it for the live service would make a later run in the same shell talk to the live service.
 
 Send `"banned":false` with the same ids to lift a ban. Install ids are not shown on the boards; find them in the
 database (Render dashboard > `skate-online-db` > Connect, `SELECT id, name FROM installs WHERE name = '...'`).

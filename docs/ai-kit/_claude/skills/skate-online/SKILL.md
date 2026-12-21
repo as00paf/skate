@@ -20,8 +20,9 @@ so write every game as an online game with one player. Kotlin names below; Lua a
 - `project.setOnlineSettings --settings '{...}'`: `serviceUrl` and `gameId` of the Skate online service (not secret),
   and `leaderboards[]`: `{"id": "race.time", "order": "ascending", "minScore": 1000, "maxScore": 600000, "display":
   "timeMs"}`. A board must be declared here, or submits are refused. A blank `serviceUrl` keeps every board local.
-- After changing the boards, `skate op online.syncBoards .` sends them to the service (needs the service owner's
-  `SKATE_ONLINE_ADMIN_TOKEN` in the environment; never commit it).
+- Boards reach the service only with `skate op online.syncBoards .` (the `skate online sync-boards` step). **The
+  human runs it**, in his own shell with his own `SKATE_ONLINE_ADMIN_TOKEN`; an agent never runs it, never reads or
+  sets the token and never commits it. After changing the boards, ask him to run it.
 
 ## Hosting and joining
 
@@ -47,6 +48,14 @@ game through the firewall. Joiners need nothing. Carrier-grade NAT (most mobile 
 need none of this: Steam's relay carries the traffic. Tell players the steps in the game's help: the engine's guide
 `docs/online-join-codes.md` (Skate engine repository) has the router steps, and the error a joiner sees is "Could
 not reach the host. The host must forward UDP port 27015 to their computer."
+
+## Dedicated server
+
+Export with `server=true` (`project.export`, or `skate export --server`; desktop targets) to get a `server/` folder:
+`skate-server.jar`, `start-server.bat`/`.sh` and `server.properties` (`port`, `maxPlayers`, `scene`, `name`,
+`visibility`; flags `--port`, `--max-players`, `--scene`, `--name`, `--visibility`, `--code` override it). It runs the
+game with no window, player, camera or input, prints the join code, and stops on `stop` or Ctrl+C. The server has no
+player of its own, so spawn players on the net.playerJoined event, never at start.
 
 ## Lobby and players
 
@@ -128,6 +137,13 @@ online.jsonl`). The two actions must exist in the project's input actions (skate
   reports `PASS`/`FAIL` lines under `net` (every client connected, sees every player, loaded the host's scene) and
   fails on a `FAIL`. The input timeline and the game code (`Code/`) run on the host only, and scripts still see
   `ctx.net` offline in such a run: test the session's script logic in the exported builds.
+- With `clients`, every peer engine has its own `ctx.net` session: `ctx.net.isHost` is true on the host and false on
+  each client, and a `ctx.net.shared` field the host sets reaches the clients' scripts.
+- Test leaderboards without the live service: a headless run never calls the project's `serviceUrl`. With no
+  `SKATE_ONLINE_URL` a local board answers (`online` false: assert on the "Local" path). To test the online path,
+  start a fake service (the `/v1` routes of `docs/online-service.md`) and set `SKATE_ONLINE_URL` to it for the run.
+  A callback runs the frame after its call, so run enough frames (`--frames 5` or more) before you check it. With
+  `clients`, the host owns the client and the clients share it.
 - Test the offline path too: a plain `scene.run` is a one-player game (the host). A script that only works online
   is a bug.
 - The real check is two builds: export (skate-ship), host on one computer, join from another by LAN address, then by

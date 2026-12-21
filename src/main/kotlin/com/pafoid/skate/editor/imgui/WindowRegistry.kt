@@ -7,6 +7,11 @@ import com.pafoid.skate.editor.help.HelpArticleLoader
 import com.pafoid.skate.editor.help.HelpArticleSource
 import com.pafoid.skate.editor.help.HelpRouter
 import com.pafoid.skate.editor.operations.AssetOps
+import com.pafoid.skate.editor.operations.CurrencyOps
+import com.pafoid.skate.editor.operations.QuestOps
+import com.pafoid.skate.editor.operations.ScenarioOps
+import com.pafoid.skate.editor.operations.ShopOps
+import com.pafoid.skate.editor.operations.WeaponOps
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.operations.succeeded
 import com.pafoid.skate.editor.systems.ProjectManager
@@ -35,10 +40,15 @@ import com.pafoid.skate.editor.ui.windows.help.HelpWindow
 import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.editor.ui.windows.play.PlayChangesDialog
+import com.pafoid.skate.editor.ui.windows.project.AchievementsWindow
+import com.pafoid.skate.editor.ui.windows.project.CurrenciesWindow
 import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectSettingsWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectWizardWindow
+import com.pafoid.skate.editor.ui.windows.project.QuestsWindow
+import com.pafoid.skate.editor.ui.windows.project.ShopsWindow
+import com.pafoid.skate.editor.ui.windows.project.WeaponsWindow
 import com.pafoid.skate.editor.ui.windows.rendergraph.RenderGraphWindow
 import com.pafoid.skate.editor.ui.windows.scene.GameViewWindow
 import com.pafoid.skate.editor.ui.windows.scene.PlacementWindow
@@ -49,6 +59,8 @@ import com.pafoid.skate.editor.ui.windows.scripting.ScriptEditorWindow
 import com.pafoid.skate.editor.ui.windows.scripting.ShellWindow
 import com.pafoid.skate.editor.ui.windows.search.SearchEverywhereWindow
 import com.pafoid.skate.editor.ui.windows.settings.EditorSettingsWindow
+import com.pafoid.skate.editor.ui.windows.tests.ScenarioTests
+import com.pafoid.skate.editor.ui.windows.tests.ScenarioTestsWindow
 import com.pafoid.skate.editor.ui.windows.vcs.BranchStatusButton
 import com.pafoid.skate.editor.ui.windows.vcs.CommitDialog
 import com.pafoid.skate.editor.ui.windows.vcs.ConflictsDialog
@@ -56,7 +68,10 @@ import com.pafoid.skate.editor.ui.windows.vcs.VcsModals
 import com.pafoid.skate.editor.ui.windows.vcs.VersionControlWindow
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.io.File
+import java.util.concurrent.Executors
 
 class WindowRegistry(
     engine: Engine,
@@ -70,6 +85,12 @@ class WindowRegistry(
     private val saveConfig: (File, String) -> Boolean = { file, text ->
         AssetOps.saveConfigFile.runInEditor(session, AssetOps.ConfigFile(null, text, file)).succeeded
     }
+
+    private val scenarioTests = ScenarioTests(
+        projectManager::getProjectDirectory,
+        { path -> ScenarioOps.run.invoke(session, buildJsonObject { put("scenarios", path) }) },
+        Executors.newSingleThreadExecutor { r -> Thread(r, "scenario-tests").apply { isDaemon = true } },
+    )
 
     private val vcsModals = VcsModals(engine.stringManager, engine.eventSystem, editor.vcsSession)
 
@@ -87,6 +108,11 @@ class WindowRegistry(
         RenderGraphWindow(engine),
         PostProcessWindow(engine, hasProject = projectManager::hasProject),
         PlacementWindow(engine, hasProject = projectManager::hasProject),
+        AchievementsWindow(engine, hasProject = projectManager::hasProject),
+        QuestsWindow(engine, hasProject = projectManager::hasProject) { QuestOps.service(session) },
+        CurrenciesWindow(engine, hasProject = projectManager::hasProject) { CurrencyOps.service(session) },
+        WeaponsWindow(engine, hasProject = projectManager::hasProject) { WeaponOps.library(session) },
+        ShopsWindow(engine, hasProject = projectManager::hasProject) { ShopOps.service(session) },
         PlayChangesDialog(engine, editor.playModeHandler.playChangesReview),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
@@ -95,6 +121,7 @@ class WindowRegistry(
         ScriptEditorWindow(engine, projectManager, editor.settingsManager),
         ShellWindow(engine, projectManager),
         VersionControlWindow(engine, projectManager, editor.vcsSession, vcsModals),
+        ScenarioTestsWindow(engine, scenarioTests, projectManager::hasProject),
         CommitDialog(engine, editor.vcsSession, vcsModals, projectManager::hasProject),
         ConflictsDialog(engine, editor.vcsSession, vcsModals),
         ExportWizardWindow(engine, projectManager, editor.settingsManager),

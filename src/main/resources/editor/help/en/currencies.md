@@ -1,0 +1,19 @@
+# Currencies
+
+The Currencies window edits the game's currencies, saved in `Assets/Data/game.currencies` (one file per game). Open it from **View > Windows > Project > Currencies**.
+
+## Edit currencies
+
+**Add Currency** adds one. Open a currency to set its name and symbol keys (strings keys, translated by your game), its **Initial**, **Min** and **Max** balance, its **Decimals** and whether it is **Persistent** (kept in saves). **Up**, **Down** and **Remove** reorder and delete currencies. Each edit is **one step you can undo** with Ctrl+Z. An invalid set (blank or repeated ids, an initial balance outside min and max) is refused and the reason is logged.
+
+## Try a balance
+
+**+10**, **-10** and **Reset** change the player's balance as game code would; **Reset All** puts every balance back to its initial value. These are undoable too.
+
+## Wallets
+
+A **Wallet** component on any object, such as a merchant or a chest, holds that object's balance of each currency. Edit it in the Properties window.
+
+## From the command line
+
+The same actions exist as operations for the CLI and MCP: `currency.list`, `currency.define`, `currency.add`, `currency.spend`, `currency.set` and `currency.reset`.

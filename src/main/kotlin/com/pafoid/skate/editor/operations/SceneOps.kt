@@ -2,9 +2,13 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.project.CreateSceneCommand
 import com.pafoid.skate.editor.commands.project.DeleteSceneCommand
+import com.pafoid.skate.editor.commands.project.DuplicateSceneAsTestCommand
 import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.commands.project.RenameSceneCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneAsCommand
+import com.pafoid.skate.editor.commands.project.SaveSceneCommand
+import com.pafoid.skate.editor.commands.project.SetSceneTestFlagCommand
+import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.Scene
 import kotlinx.serialization.json.JsonPrimitive
@@ -83,12 +87,13 @@ object SceneOps {
     }
 
     /** [path] is the new `.scene` file; the scene takes its name. */
-    data class SaveAs(val name: String, val path: String, val scene: Scene? = null)
+    data class SaveAs(val name: String, val path: String, val scene: Scene? = null, val test: Boolean? = null)
 
     val saveAs = object : Operation<SaveAs>(
         "scene.saveAs",
         "Writes an open scene to another .scene file and renames the scene after it; " +
-            "a file in the scenes folder joins the project's scene list",
+            "a file in the scenes folder joins the project's scene list; " +
+            "test flags it as a test scene, which exports leave out",
         OpKind.FILE,
         listOf(
             sceneParam,
@@ -96,9 +101,15 @@ object SceneOps {
                 "path", OpParamType.PATH, required = true,
                 doc = "Target .scene file; a relative path is in the project folder",
             ),
+            OpParam(
+                "test", OpParamType.BOOL, required = false,
+                doc = "Flag the new scene file as a test scene (needs a file in the scenes folder)",
+            ),
         ),
     ) {
-        override fun parse(args: OpArgs) = SaveAs(args.string("scene"), args.string("path"))
+        override fun parse(args: OpArgs) = SaveAs(
+            args.string("scene"), args.string("path"), test = args.optBool("test"),
+        )
         override fun run(session: EditorSession, args: SaveAs): OpResult {
             val scene = args.scene ?: session.scene(args.name)
             if (scene.prefabSource != null) throw OpFailure("Save As is not available for a prefab: Save writes its .prefab")
@@ -108,20 +119,54 @@ object SceneOps {
                 throw OpFailure("Save As writes scenes: prefab.create writes an entity as a .prefab")
             }
             val file = if (target.extension == "scene") target else File(target.path + ".scene")
+            val project = session.project
+            val inScenes = file.absoluteFile.normalize() ==
+                ProjectSceneList.sceneFile(project, file.nameWithoutExtension)
+            if (args.test != null && !inScenes) {
+                throw OpFailure("A test scene is a scene of the project: save it to ${ProjectLayout.SCENES_DIR}/")
+            }
             file.absoluteFile.parentFile?.mkdirs()
             session.execute(SaveSceneAsCommand(scene, file.path, session.engine.serializer, session.engine.logger))
             // The editor writes scenes to the scenes folder: a copy elsewhere is not a scene of the project.
-            val project = session.project
-            val inScenes = file.absoluteFile.normalize() == ProjectSceneList.sceneFile(project, scene.name)
             if (inScenes && !ProjectSceneList.lists(project, file)) {
                 ProjectSceneList.add(project, file)
+                session.projects.isProjectDirty = true
+            }
+            if (args.test != null && TestScenes.isTest(project, file) != args.test) {
+                session.execute(SetSceneTestFlagCommand(project, file, args.test))
                 session.projects.isProjectDirty = true
             }
             return OpResult.Ok(JsonPrimitive(scene.name))
         }
     }
 
-    val all: List<Operation<*>> = listOf(create, rename, delete, saveAs)
+    data class DuplicateAsTest(val name: String, val scene: Scene? = null)
+
+    val duplicateAsTest = object : Operation<DuplicateAsTest>(
+        "scene.duplicateAsTest",
+        "Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene " +
+            "(exports leave it out); returns the copy's file",
+        OpKind.FILE, listOf(sceneParam),
+    ) {
+        override fun parse(args: OpArgs) = DuplicateAsTest(args.string("scene"))
+        override fun run(session: EditorSession, args: DuplicateAsTest): OpResult {
+            val scene = args.scene ?: session.scene(args.name)
+            if (scene.prefabSource != null) throw OpFailure("Duplicate as test is not available for a prefab")
+            val project = session.project
+            val file = ProjectSceneList.sceneFile(project, scene.name)
+            if (!ProjectSceneList.lists(project, file)) {
+                throw OpFailure("Scene '${scene.name}' is not in the project's scene list")
+            }
+            session.execute(SaveSceneCommand(scene, session.projects, session.engine.sceneManager))
+            if (!file.exists()) throw OpFailure("Scene '${scene.name}' has no file to copy")
+            val command = DuplicateSceneAsTestCommand(project, file)
+            session.execute(command)
+            session.projects.isProjectDirty = true
+            return OpResult.Ok(JsonPrimitive(command.copy?.path))
+        }
+    }
+
+    val all: List<Operation<*>> = listOf(create, rename, delete, saveAs, duplicateAsTest)
 
     private fun checkSceneName(name: String) {
         if (name.isBlank() || name.any { it in "/\\:*?\"<>|" }) throw OpFailure("Invalid scene name '$name'")

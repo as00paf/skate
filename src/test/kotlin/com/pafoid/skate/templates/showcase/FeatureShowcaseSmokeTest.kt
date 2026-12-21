@@ -38,6 +38,7 @@ import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.IkSetup
@@ -58,10 +59,14 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
+import com.pafoid.skate.engine.ecs.components.StatsComponent
+import com.pafoid.skate.engine.ecs.components.TakeControlComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
+import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
@@ -86,8 +91,12 @@ import com.pafoid.skate.engine.environment.WindCycle
 import com.pafoid.skate.engine.events.DestructibleDamaged
 import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.events.WaterEntered
+import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
+import com.pafoid.skate.engine.gameplay.currency.CurrencySet
+import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.getAllChildren
@@ -109,8 +118,12 @@ import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.post.PostProcessResolver
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.ui.CurrencyWidget
 import com.pafoid.skate.engine.ui.MapTransform
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.QuestJournalWidget
+import com.pafoid.skate.engine.ui.QuestTrackerWidget
+import com.pafoid.skate.engine.ui.ShopWidget
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -123,12 +136,12 @@ import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiMapSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.templates.WeaponSamples
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.templates.editorEngine
 import com.pafoid.skate.templates.pathEchoAssets
 import io.mockk.every
 import io.mockk.mockk
-import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -254,7 +267,6 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(File(dir, "Smoke/Scenes/${FeatureShowcase.SCENE_NAME}.scene").exists())
         scene = sceneManager.openScenes.single { it.name == FeatureShowcase.SCENE_NAME }
         sceneManager.switchScene(scene)
-        pinDestructionSeeds()
 
         scene.demoObjects().forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
         // The editor reads models' CPU meshes from the open project; a loaded scene's absolute model paths resolve
@@ -264,17 +276,6 @@ open class FeatureShowcaseSmokeTest {
         events.subscribe<DestructibleDamaged> { damaged += it }
         events.subscribe<WaterEntered> { watersEntered += it.water.name to it.body.name }
         repeat(PLAY_FRAMES) { i -> frame(); sample(i) }
-    }
-
-    /**
-     * A runtime break draws its seed from the object's GUID, and a created project gives every object a new random
-     * GUID, so each run cut the props differently: about 1 seed in 50 cuts the statue into 3 pieces, which failed CI
-     * once. Fixed, name-based GUIDs make every break, and its piece count, the same on every run and machine.
-     */
-    private fun pinDestructionSeeds() {
-        scene.demoObjects().filter { it.getComponent<DestructibleComponent>() != null }.forEach { go ->
-            go.guid = java.util.UUID.nameUUIDFromBytes("showcase-smoke:${go.name}".toByteArray()).toString()
-        }
     }
 
     @AfterAll
@@ -301,7 +302,8 @@ open class FeatureShowcaseSmokeTest {
                 rotations.getOrPut(go.name) { mutableListOf() }.add(Vector3f(t.rotation))
             }
         }
-        scene.children.firstNotNullOfOrNull { it.getComponent<Animator>() }?.let { animationTimes.add(it.currentTime) }
+        scene.demoObjects().firstNotNullOfOrNull { it.getComponent<Animator>() }
+            ?.let { animationTimes.add(it.currentTime) }
         if (frame >= NETCODE_WARMUP_FRAMES) {
             val server = obj(FeatureShowcase.NETCODE_SERVER).getComponent<Transform>()!!.pos()
             netcodeErrors += obj(FeatureShowcase.NETCODE_PREDICTED).getComponent<Transform>()!!.pos().distance(server)
@@ -483,6 +485,127 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(!panel.visible, "the panel opened by itself")
         val script = obj(FeatureShowcase.ONLINE_STATION).getComponent<ScriptComponent>()!!
         assertEquals(FeatureShowcase.ONLINE_SCRIPT, File(script.path).name, script.path)
+    }
+
+    /**
+     * The room declares a counter (goal 3) and a one-shot in the project's `game.achievements`, which decodes and
+     * validates; its stars, trophy case, hidden list and script are in the scene. The actions run in
+     * `areas/achievements`.
+     */
+    @Test
+    @Order(4)
+    fun Showcase_Achievements_RoomHasACounterAOneShotAndAList() {
+        val set = AchievementSet.decode(File(dir, "Smoke/Assets/Data/${AchievementSet.FILE_NAME}").readText())
+        assertEquals(emptyList<String>(), set.validate())
+        val goals = set.achievements.associate { it.id to it.goal }
+        assertEquals(FeatureShowcase.ACHIEVEMENTS_STAR_GOAL, goals[FeatureShowcase.ACHIEVEMENTS_STARS])
+        assertEquals(1, goals[FeatureShowcase.ACHIEVEMENTS_TROPHY])
+        FeatureShowcase.ACHIEVEMENTS_STARS_NAMES.forEach { obj(it) }
+        obj(FeatureShowcase.ACHIEVEMENTS_TROPHY_CASE)
+        obj(FeatureShowcase.ACHIEVEMENTS_SIGN)
+        val canvas = obj(FeatureShowcase.ACHIEVEMENTS_CANVAS)
+        FeatureShowcase.ACHIEVEMENTS_ROWS.forEach { row ->
+            assertNotNull(canvas.getAllChildren().single { it.name == row }.getComponent<UITextComponent>(), row)
+        }
+        assertTrue(!canvas.getComponent<UICanvasComponent>()!!.visible, "the list opened by itself")
+        val script = obj(FeatureShowcase.ACHIEVEMENTS_STATION).getComponent<ScriptComponent>()!!
+        assertEquals(FeatureShowcase.ACHIEVEMENTS_SCRIPT, File(script.path).name, script.path)
+        assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.ACHIEVEMENTS_STAR_ACTION })
+    }
+
+    /** The station declares stats, pads, the hidden readout and the script; the actions run in `areas/stats`. */
+    @Test
+    @Order(4)
+    fun Showcase_Stats_StationHasStatsPadsAndAReadout() {
+        val stats = obj(FeatureShowcase.STATS_STATION).getComponent<StatsComponent>()!!
+        assertEquals(FeatureShowcase.STATS_LINES, stats.stats)
+        assertEquals(2f, stats.set.value(FeatureShowcase.STATS_DAMAGE))
+        listOf(FeatureShowcase.STATS_SPEED_PAD, FeatureShowcase.STATS_STRENGTH_PAD, FeatureShowcase.STATS_CLEAR_PAD,
+            FeatureShowcase.STATS_SIGN).forEach { obj(it) }
+        val canvas = obj(FeatureShowcase.STATS_CANVAS)
+        FeatureShowcase.STATS_ROWS.forEach { row ->
+            assertNotNull(canvas.getAllChildren().single { it.name == row }.getComponent<UITextComponent>(), row)
+        }
+        assertTrue(!canvas.getComponent<UICanvasComponent>()!!.visible, "the readout opened by itself")
+        val script = obj(FeatureShowcase.STATS_STATION).getComponent<ScriptComponent>()!!
+        assertEquals(FeatureShowcase.STATS_SCRIPT, File(script.path).name, script.path)
+        assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.STATS_SPEED_ACTION })
+    }
+
+    /** The station, orbs, pads, hidden journal and tracker and the script exist; the actions run in `areas/quests`. */
+    @Test
+    @Order(4)
+    fun Showcase_Quests_StationHasOrbsPadsJournalAndTracker() {
+        obj(FeatureShowcase.QUESTS_STATION)
+        (FeatureShowcase.QUESTS_ORB_NAMES + listOf(FeatureShowcase.QUESTS_DELIVERY_PAD,
+            FeatureShowcase.QUESTS_FINALE_PAD, FeatureShowcase.QUESTS_SIGN)).forEach { obj(it) }
+        val canvas = obj(FeatureShowcase.QUESTS_CANVAS)
+        val journal = canvas.getAllChildren().single { it.tag == QuestJournalWidget.NAME }
+        assertNotNull(journal.getComponent<UIListComponent>())
+        assertTrue(!canvas.getComponent<UICanvasComponent>()!!.visible, "the journal opened by itself")
+        val tracker = obj(FeatureShowcase.QUESTS_TRACKER_CANVAS)
+        assertEquals(QuestTrackerWidget.NAME, tracker.tag)
+        assertTrue(!tracker.getComponent<UICanvasComponent>()!!.visible, "the tracker opened by itself")
+        val script = obj(FeatureShowcase.QUESTS_STATION).getComponent<ScriptComponent>()!!
+        assertEquals(FeatureShowcase.QUESTS_SCRIPT, File(script.path).name, script.path)
+        assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.QUESTS_START_ACTION })
+    }
+
+    @Test
+    @Order(4)
+    fun Showcase_Currency_StationHasCoinsMerchantShopAndHud() {
+        val station = obj(FeatureShowcase.CURRENCY_STATION)
+        assertNotNull(station.getComponent<InventoryComponent>())
+        assertEquals(FeatureShowcase.CURRENCY_SCRIPT, File(station.getComponent<ScriptComponent>()!!.path).name)
+        (FeatureShowcase.CURRENCY_COIN_NAMES + listOf(FeatureShowcase.CURRENCY_MERCHANT, FeatureShowcase.CURRENCY_SIGN))
+            .forEach { obj(it) }
+        val canvas = obj(FeatureShowcase.CURRENCY_CANVAS)
+        assertTrue(canvas.getAllChildren().any { it.tag == ShopWidget.NAME })
+        assertTrue(!canvas.getComponent<UICanvasComponent>()!!.visible, "the shop opened by itself")
+        val hud = obj(FeatureShowcase.CURRENCY_HUD_CANVAS)
+        assertEquals(CurrencyWidget.NAME, hud.tag)
+        assertTrue(!hud.getComponent<UICanvasComponent>()!!.visible, "the balance opened by itself")
+        assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.CURRENCY_BUY_ACTION })
+    }
+
+    @Test
+    fun Showcase_Weapons_RangeHasPlayerPickupsAndTargetsAndTheWeaponSetIsValid() {
+        val player = obj(FeatureShowcase.WEAPONS_PLAYER)
+        assertEquals(listOf(WeaponSamples.PISTOL), player.getComponent<WeaponHolderComponent>()!!.weapons)
+        assertNotNull(player.getComponent<TakeControlComponent>())
+        val eyes = obj(FeatureShowcase.WEAPONS_CAMERA).getComponent<FirstPersonCameraComponent>()!!
+        assertEquals(FeatureShowcase.WEAPONS_PLAYER, eyes.targetName)
+        val offered = FeatureShowcase.WEAPONS_PICKUP_NAMES.map { obj(it).getComponent<WeaponPickupComponent>()!! }
+        val guns = setOf(WeaponSamples.RIFLE, WeaponSamples.SHOTGUN, WeaponSamples.LAUNCHER)
+        assertEquals(guns, offered.map { it.weaponId }.filter { it.isNotEmpty() }.toSet())
+        (FeatureShowcase.WEAPONS_CRATE_NAMES + FeatureShowcase.WEAPONS_DUMMY_NAMES).forEach {
+            assertNotNull(obj(it).getComponent<HealthComponent>(), it)
+        }
+        obj(FeatureShowcase.WEAPONS_BACKSTOP)
+        val ammo = WeaponSamples.AMMO_ITEMS.map { it.id }.toSet()
+        assertEquals(emptyList<String>(), WeaponSamples.weaponSet().validate { it in ammo })
+    }
+
+    @Test
+    fun Showcase_Currency_DefinitionsAreValidAndTheHatIsAffordableFromTheCoins() {
+        val currencies = FeatureShowcase.currencySet()
+        val shops = FeatureShowcase.shopSet()
+        assertEquals(emptyList<String>(), currencies.validate())
+        assertEquals(emptyList<String>(), shops.validate())
+        assertEquals(currencies, CurrencySet.decode(currencies.encode()))
+        assertEquals(shops, ShopSet.decode(shops.encode()))
+        val price = shops.shops.single().entries.single().price.getValue(FeatureShowcase.CURRENCY_COINS)
+        assertTrue(price <= FeatureShowcase.CURRENCY_COIN_NAMES.size * FeatureShowcase.CURRENCY_COIN_VALUE)
+    }
+
+    @Test
+    fun Showcase_Quests_DefinitionsAreValidAndFinaleFollowsTheOrbHunt() {
+        val set = FeatureShowcase.questSet()
+        assertEquals(emptyList<String>(), set.validate())
+        assertEquals(set, QuestSet.decode(set.encode()))
+        val finale = set.quests.single { it.id == FeatureShowcase.QUESTS_FINALE }
+        assertEquals(listOf(FeatureShowcase.QUESTS_ORBS), finale.requires)
+        assertTrue(finale.autoStart)
     }
 
     @Test
@@ -1025,7 +1148,12 @@ open class FeatureShowcaseSmokeTest {
             assertEquals(com.pafoid.skate.engine.gameplay.interaction.Interaction.OPEN to FeatureShowcase.ITEMS_CHEST_REACH, open.actionId to open.radius, "the chest opens")
         }
         val list = scene.children.flatMap { generateSequence(listOf(it)) { l -> l.flatMap { c -> c.children }.takeIf { n -> n.isNotEmpty() } }.flatten().toList() }
-            .firstNotNullOf { it.getComponent<UIListComponent>() }
+            .first {
+                it.getComponent<UIListComponent>() != null && it.tag != QuestJournalWidget.NAME &&
+                    it.tag != ShopWidget.NAME && it.parent?.tag != QuestTrackerWidget.NAME &&
+                    it.parent?.tag != CurrencyWidget.NAME
+            }
+            .getComponent<UIListComponent>()!!
         assertEquals(3, list.items.size)
     }
 
@@ -1112,14 +1240,13 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(FeatureShowcase.SURFACES_CAMERA in obj(FeatureShowcase.CAMERA_CYCLE).getComponent<CameraCycleComponent>()!!.cameraNames)
     }
 
-    /** The skater and board are placed by their world matrices (what the probe reads), then put back. */
+    /** The skater and board are placed by their world poses (what the probe reads), then put back. */
     @Test
     @Order(19)
     fun Showcase_Surfaces_TheSkatersProbeReadsEachGround_OnFootAndOnTheBoard() {
         val pad = FeatureShowcase.AREAS.single { it.key == "surfaces" }.center
         val skater = obj(FeatureShowcase.SURFACES_SKATER)
-        val board = obj(FeatureShowcase.SURFACES_BOARD).getComponent<Transform>()!!
-        val feet = skater.getComponent<Transform>()!!
+        val boardObject = obj(FeatureShowcase.SURFACES_BOARD)
         val character = SkateCharacter.of(skater) ?: error("the Surfaces skater has no skate components")
         val probe = SkateSurfaceSystem(physics.groundQueries, physics.surfaceQueries).also { it.init(scene) }
         val patchZ = FeatureShowcase.SURFACE_FAR_Z + FeatureShowcase.SURFACE_PATCH_SIZE / 2f
@@ -1133,24 +1260,31 @@ open class FeatureShowcaseSmokeTest {
         ) + FeatureShowcase.SURFACE_LANES.mapIndexed { i, id ->
             Triple(FeatureShowcase.SURFACE_LANES_X + (i + 0.5f) * FeatureShowcase.SURFACE_LANE_WIDTH, -4f, FeatureShowcase.SURFACE_LIFT) to id
         }
-        val feetAt = Matrix4f(feet.worldMatrix)
-        val boardAt = Matrix4f(board.worldMatrix)
+        val feetAt = Vector3f(skater.getComponent<Transform>()!!.translation)
+        val boardAt = Vector3f(boardObject.getComponent<Transform>()!!.translation)
         try {
             grounds.forEach { (p, id) ->
                 // Two steps 0.3 m apart: a new surface counts after 0.2 m on it (border hysteresis)
-                listOf(0f, 0.3f).forEach { dx -> feet.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third, p.second)); probe.update(DT) }
+                listOf(0f, 0.3f).forEach { dx ->
+                    skater.setWorldPose(Vector3f(pad).add(p.first + dx, p.third, p.second), skater.worldRotation)
+                    probe.update(DT)
+                }
                 assertEquals(id, character.skate.groundSurface?.id, "on foot at $p")
             }
             assertEquals(FeatureShowcase.SURFACES_BOARD, character.rider.mountTargetName)
             character.mounted = true
             grounds.reversed().forEach { (p, id) ->
-                listOf(0f, 0.3f).forEach { dx -> board.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third + 0.06f, p.second)); probe.update(DT) }
+                listOf(0f, 0.3f).forEach { dx ->
+                    val at = Vector3f(pad).add(p.first + dx, p.third + 0.06f, p.second)
+                    boardObject.setWorldPose(at, boardObject.worldRotation)
+                    probe.update(DT)
+                }
                 assertEquals(id, character.skate.groundSurface?.id, "on the board at $p")
             }
         } finally {
             character.mounted = false
-            feet.worldMatrix.set(feetAt)
-            board.worldMatrix.set(boardAt)
+            skater.getComponent<Transform>()!!.translation.set(feetAt)
+            boardObject.getComponent<Transform>()!!.translation.set(boardAt)
         }
     }
 }

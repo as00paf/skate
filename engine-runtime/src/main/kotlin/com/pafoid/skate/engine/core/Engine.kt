@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.animation.FrustumVisibility
+import com.pafoid.skate.engine.animation.cutscene.CutsceneActions
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
@@ -23,6 +24,7 @@ import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CameraProbe
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
+import com.pafoid.skate.engine.ecs.systems.CutsceneSystem
 import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionDustSystem
 import com.pafoid.skate.engine.ecs.systems.DirectionalLightSystem
@@ -49,6 +51,7 @@ import com.pafoid.skate.engine.ecs.systems.ParticleSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.PrefabFileResolver
+import com.pafoid.skate.engine.ecs.systems.ProjectileSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.ReaderFlyInputSource
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
@@ -64,6 +67,8 @@ import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.ecs.systems.TrailStampSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.ecs.systems.TraversalSystem
+import com.pafoid.skate.engine.ecs.systems.WeaponPickupSystem
+import com.pafoid.skate.engine.ecs.systems.WeaponSystem
 import com.pafoid.skate.engine.ecs.systems.compileThread
 import com.pafoid.skate.engine.ecs.systems.storedChunks
 import com.pafoid.skate.engine.events.CameraAction
@@ -74,11 +79,18 @@ import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.gameplay.DebugLines
+import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
+import com.pafoid.skate.engine.gameplay.currency.CurrencyService
+import com.pafoid.skate.engine.gameplay.currency.ShopService
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.gameplay.quests.QuestService
+import com.pafoid.skate.engine.gameplay.stats.StatsSaves
+import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
+import com.pafoid.skate.engine.gameplay.weapons.Weapons
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
@@ -112,8 +124,10 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
 import com.pafoid.skate.engine.scripting.runtime.ScriptPauseControl
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.ui.AchievementToastSystem
 import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.ContainerScreenSystem
+import com.pafoid.skate.engine.ui.CurrencyUiSystem
 import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.InventoryScreen
@@ -122,6 +136,7 @@ import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.PauseRequested
 import com.pafoid.skate.engine.ui.PauseSource
+import com.pafoid.skate.engine.ui.QuestUiSystem
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UI_KEY_BACKSPACE
@@ -132,6 +147,7 @@ import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiMapSystem
 import com.pafoid.skate.engine.ui.UiRenderSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
+import com.pafoid.skate.engine.ui.WeaponUiSystem
 import com.pafoid.skate.engine.ui.readFontImportSettings
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
@@ -329,6 +345,38 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         if (saveParticipants.addIfAbsent(participant)) gameSaves?.register(participant)
     }
 
+    /** The game's achievements; a game host gives it an [AchievementSet]. Progress is kept in every save slot. */
+    val achievements = AchievementService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** Base values and timed modifiers of the active scene's `StatsComponent`s, kept in every save slot. */
+    val statsSaves = StatsSaves({ sceneManager.currentScene }) { logger.log(it, LogLevel.WARN) }
+        .also { addSaveParticipant(it) }
+
+    /** The game's quests; a game host gives it a [QuestSet]. State and progress are kept in every save slot. */
+    val quests = QuestService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** The game's currencies; a game host gives it a `CurrencySet`. Balances are kept in every save slot. */
+    val currency = CurrencyService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** The game's weapons; a game host gives it a `WeaponSet`. */
+    val weapons = WeaponLibrary { logger.log(it, LogLevel.WARN) }
+
+    /** The game's shops; a game host gives it a `ShopSet`. Remaining stock is kept in every save slot. */
+    val shops = ShopService(
+        currency,
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
     /** The scripts' `ctx.saves.data`, kept in every save slot. */
     val scriptSaveData = ScriptSaveData { logger.log(it, LogLevel.WARN) }.also { addSaveParticipant(it) }
 
@@ -368,6 +416,13 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             pause = ScriptPauseControl({ paused }, ::setPaused),
         ),
         saveData = scriptSaveData,
+        achievements = achievements,
+        quests = quests,
+        currency = currency,
+        shops = shops,
+        items = items,
+        weapons = weapons,
+        publish = eventSystem::publish,
         spawner = scriptSpawner,
         // The run's session, started with the platform services (PlatformRuntime with newNetSession), or this
         // engine's own (netSession).
@@ -426,6 +481,14 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         )
         val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
         val combatSystem = EngineWiring.combat(eventSystem, physicsSystem)
+        Weapons.register()
+        val projectilePrefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
+            logger.logError("Projectile prefab '$ref' could not be loaded", e)
+        }
+        val weaponSystem = WeaponSystem(eventSystem, { physicsSystem.queries }, weapons, combatSystem) {
+            projectilePrefabs.instantiate(it)
+        }
+            .also(::addSaveParticipant)
         val debugLines = DebugDrawSettings.sink(DebugLines { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
         val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
         val destructionSystem = EngineWiring.destruction(
@@ -466,6 +529,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             destructionSystem,
             debrisSystem,
             combatSystem,
+            weaponSystem,
+            ProjectileSystem(eventSystem) { physicsSystem.queries },
+            WeaponPickupSystem(eventSystem, weapons, items),
             navigationSystem,
             AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines),
             GroundProbeSystem(physicsSystem.groundQueries),
@@ -525,6 +591,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
+            CutsceneSystem(inputSystem.reader, eventSystem, { cameraManager.camera }) { camera, transform ->
+                eventSystem.publish(CameraAction.SetCamera(camera, transform))
+            },
             TakeControlSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
@@ -575,6 +644,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         actionMap?.let {
             UiActions.bindDefaults(it)
             CameraCycle.bindDefaults(it)
+            CutsceneActions.bindDefaults(it)
             TakeControl.bindDefaults(it)
         }
         val pauseMenu = createPauseMenu()
@@ -604,6 +674,10 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 prefetch = { systemManager.getSystem<TerrainStreamingSystem>()?.prefetchFocuses() },
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ),
+            AchievementToastSystem(eventSystem, achievements),
+            QuestUiSystem(eventSystem, quests),
+            CurrencyUiSystem(eventSystem, currency, shops, items, text = { gameStrings.getString(it) }),
+            WeaponUiSystem(eventSystem),
             // Map markers are placed before layout.
             UiMapSystem(),
             UiLayoutSystem(
@@ -672,6 +746,16 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         jobSystem.update()
         assetsManager.pollHotReload()
         if (!headless) assetsManager.pollShaderChanges()
+    }
+
+    /** One simulation frame of the current scene without drawing it, for an operation that plays inside the editor. */
+    fun stepSimulation(dt: Float) {
+        val scene = sceneManager.currentScene ?: return
+        systemManager.update(dt)
+        scene.isRunning = runtimePlaying
+        if (runtimePlaying && !systemManager.paused) scene.update(dt)
+        inputProvider.endFrame()
+        while (afterFrame.isNotEmpty()) afterFrame.removeFirst().invoke()
     }
 
     private fun updateRunningState(dt: Float) {
