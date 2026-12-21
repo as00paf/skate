@@ -41,6 +41,24 @@ data class SurfaceAudioConfig(
     val maxGrindPitch: Float = 1.2f,
     /** Impact speed (m/s) at and above which a landing plays at full volume. */
     val fullLandSpeed: Float = 6f,
+    /**
+     * Characters (a `GroundStateComponent` and a body, not mounted, not swimming) step and land on their own
+     * ([FootstepCadence]); false leaves only animation markers.
+     */
+    val characterFootsteps: Boolean = true,
+    /** Seconds after a `footstep` marker during which the character makes no stride steps of its own. */
+    val footstepMarkerTimeout: Float = 1f,
+    /** Metres between stride steps at a walk and at [fullFootstepSpeed]. */
+    val minStrideLength: Float = 0.8f,
+    val maxStrideLength: Float = 1.6f,
+    /** Character speed (m/s) at which footsteps are loudest and the stride longest. */
+    val fullFootstepSpeed: Float = 7f,
+    /** Below this speed (m/s) a standing character makes no stride steps. */
+    val minFootstepSpeed: Float = 0.5f,
+    /** Footstep gain at a crawl; 1 at [fullFootstepSpeed]. */
+    val minFootstepGain: Float = 0.4f,
+    /** A character touching down slower than this (m/s, a step off a kerb) plays no landing. */
+    val minLandSpeed: Float = 2.5f,
     /** How fast a loop layer's gain moves towards its target, in gain per second (border cross-fade, take-off). */
     val fadePerSecond: Float = 6f,
     /** A body whose contact has not been reported for this many seconds fades out (it stopped publishing or left). */

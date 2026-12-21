@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.audio.ClipPicker
 import com.pafoid.skate.engine.audio.DestructionAudioConfig
 import com.pafoid.skate.engine.audio.DestructionSoundKind
 import com.pafoid.skate.engine.audio.DestructionSounds
+import com.pafoid.skate.engine.audio.FootstepCadence
 import com.pafoid.skate.engine.audio.ReverbZoneResolver
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.SoundImportSettingsCache
@@ -40,8 +41,11 @@ import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.AudioListener
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
@@ -53,6 +57,8 @@ import com.pafoid.skate.engine.events.SurfaceContact
 import com.pafoid.skate.engine.events.SurfaceLanded
 import com.pafoid.skate.engine.events.SwimSurfaced
 import com.pafoid.skate.engine.events.WaterEntered
+import com.pafoid.skate.engine.gameplay.CharacterBodies
+import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.surface.SurfaceBlend
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
@@ -64,6 +70,7 @@ import org.joml.Vector3f
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.atan2
+import kotlin.math.sqrt
 
 /**
  * Sources with `playOnAwake` start when the scene starts running and every voice is released when it stops, which
@@ -127,8 +134,17 @@ class AudioSystem(
 
     var surfaceAudio = SurfaceAudioConfig()
 
-    /** A null surface is looked up at the position. */
-    private class SurfaceHit(val position: Vector3f, val surface: String?, val kind: SurfaceSoundKind, val volume: Float)
+    /**
+     * A null surface is looked up at the position. A footstep marker names the animated object in [character]: the
+     * character owning it gives the surface underfoot and the volume.
+     */
+    private class SurfaceHit(
+        val position: Vector3f,
+        val surface: String?,
+        val kind: SurfaceSoundKind,
+        val volume: Float,
+        val character: GameObject? = null,
+    )
 
     private class SurfaceBody {
         val roll = SurfaceLoopMix()
@@ -150,6 +166,10 @@ class AudioSystem(
     private val surfacePicker = ClipPicker()
     private val surfaceBlend = SurfaceBlend()
     private var nextSurfaceKey = -2
+
+    private val characters = query(GroundStateComponent::class)
+    private val footsteps = mutableMapOf<Int, FootstepCadence>()
+    private val seenCharacters = mutableSetOf<Int>()
 
     var destructionAudio = DestructionAudioConfig()
 
@@ -184,8 +204,11 @@ class AudioSystem(
             if (!footstep && !SwimSounds.isStroke(e.name)) return@subscribe
             val m = e.gameObject.getComponent<Transform>()?.worldMatrix ?: return@subscribe
             val at = Vector3f(m.m30(), m.m31(), m.m32())
-            if (footstep) pendingSurfaceHits.add(SurfaceHit(at, null, SurfaceSoundKind.FOOTSTEP, 1f))
-            else pendingSwim.add(SwimEvent.Stroke(at))
+            if (footstep) {
+                pendingSurfaceHits.add(SurfaceHit(at, null, SurfaceSoundKind.FOOTSTEP, 1f, e.gameObject))
+            } else {
+                pendingSwim.add(SwimEvent.Stroke(at))
+            }
         }
         eventSystem?.subscribe<BreathChanged> { pendingSwim.add(SwimEvent.Breath(it.body, it.fraction, it.warning)) }
         eventSystem?.subscribe<SwimSurfaced> { pendingSwim.add(SwimEvent.Surfaced(it.body)) }
@@ -762,8 +785,10 @@ class AudioSystem(
             if (surfaceBodies.isNotEmpty() || engineSounds.values.any { it.kind.surface }) releaseSurfaces()
             pendingSurfaceHits.clear()
             pendingContacts.clear()
+            footsteps.clear()
             return
         }
+        if (config.characterFootsteps) updateCharacters(config) else footsteps.clear()
         startSurfaceHits(config)
         while (true) {
             val c = pendingContacts.poll() ?: break
@@ -789,20 +814,20 @@ class AudioSystem(
         while (true) {
             val hit = pendingSurfaceHits.poll() ?: break
             if (started >= config.maxOneShotsPerFrame) continue
-            val surface = surfaceFor(hit.surface, hit.position.x, hit.position.z)
-            val volume = if (hit.kind == SurfaceSoundKind.LAND) {
-                config.landVolume * SurfaceSounds.landGain(hit.volume, config.fullLandSpeed)
-            } else {
-                config.footstepVolume * hit.volume
-            }
+            val owner = hit.character?.let(::groundOwner)
+            if (owner != null) footsteps.getOrPut(owner.uId) { FootstepCadence() }.marker(clock)
+            val position = owner?.worldPosition ?: hit.position
+            val surfaceId = owner?.getComponent<GroundStateComponent>()?.groundSurface ?: hit.surface
+            val surface = surfaceFor(surfaceId, position.x, position.z)
+            val volume = oneShotVolume(hit, owner, config)
             val clips = config.clips(surface, hit.kind)
             if (clips.isEmpty()) continue
             val clip = surfacePicker.pick(SurfaceSounds.setName(surface, hit.kind).hashCode(), "", clips)
             val key = takeSurfaceKey()
-            val gain = splashGain(hit.position, volume, config.minDistance, config.maxDistance)
+            val gain = splashGain(position, volume, config.minDistance, config.maxDistance)
             val sound = startEngineSound(key, clip, looping = false, config.oneShotPriority, gain) ?: continue
             EngineSound(
-                sound, hit.position, volume, EngineSoundKind.SURFACE_ONE_SHOT, clip, config.minDistance, config.maxDistance,
+                sound, position, volume, EngineSoundKind.SURFACE_ONE_SHOT, clip, config.minDistance, config.maxDistance,
             ).also {
                 engineSounds[key] = it
                 applyEngineSound(key, it, gain)
@@ -811,6 +836,67 @@ class AudioSystem(
             started++
         }
     }
+
+    /**
+     * Steps and landings of every character standing on its own feet ([FootstepCadence]), queued as surface hits on
+     * the ground probe's surface (null: the terrain at the character).
+     */
+    private fun updateCharacters(config: SurfaceAudioConfig) {
+        characters.forEach { go ->
+            val ground = go.getComponent<GroundStateComponent>()?.takeIf { it.enabled } ?: return@forEach
+            val body = CharacterBodies.of(go)?.takeIf { CharacterBodies.inWorld(it) } ?: return@forEach
+            seenCharacters += go.uId
+            val cadence = footsteps.getOrPut(go.uId) { FootstepCadence() }
+            val v = CharacterBodies.velocity(body)
+            val footing = when {
+                !canStep(go) -> FootstepCadence.Footing.OFF_FEET
+                ground.isGrounded -> FootstepCadence.Footing.STANDING
+                else -> FootstepCadence.Footing.AIRBORNE
+            }
+            val kind = cadence.update(frameDt, clock, footing, v, config) ?: return@forEach
+            val volume = if (kind == SurfaceSoundKind.LAND) {
+                cadence.impactSpeed
+            } else {
+                FootstepCadence.footstepGain(horizontalSpeed(v), config)
+            }
+            pendingSurfaceHits.add(SurfaceHit(Vector3f(go.worldPosition), ground.groundSurface, kind, volume))
+        }
+        footsteps.keys.retainAll(seenCharacters)
+        seenCharacters.clear()
+    }
+
+    /** Riding a board or vehicle, or swimming: the feet are not on the ground. */
+    private fun canStep(go: GameObject): Boolean {
+        val mounted = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.mounted == true
+        val swim = go.getComponent<SwimComponent>()?.takeIf { it.enabled }
+        val swimming = swim != null && swim.state != SwimState.NONE
+        return !mounted && !swimming
+    }
+
+    /** The marker's object or its nearest ancestor with a ground probe. */
+    private fun groundOwner(go: GameObject): GameObject? {
+        var at: GameObject? = go
+        while (at != null) {
+            if (at.getComponent<GroundStateComponent>() != null) return at
+            at = at.parent
+        }
+        return null
+    }
+
+    /** A marker footstep on a character scales with its speed; full volume for a character without a body. */
+    private fun oneShotVolume(hit: SurfaceHit, owner: GameObject?, config: SurfaceAudioConfig): Float =
+        when (hit.kind) {
+            SurfaceSoundKind.LAND -> config.landVolume * SurfaceSounds.landGain(hit.volume, config.fullLandSpeed)
+            else -> config.footstepVolume * (owner?.let { speedGain(it, config) } ?: hit.volume)
+        }
+
+    /** Null without a body in the world. */
+    private fun speedGain(character: GameObject, config: SurfaceAudioConfig): Float? {
+        val body = CharacterBodies.of(character)?.takeIf { CharacterBodies.inWorld(it) } ?: return null
+        return FootstepCadence.footstepGain(horizontalSpeed(CharacterBodies.velocity(body)), config)
+    }
+
+    private fun horizontalSpeed(v: Vector3f): Float = sqrt(v.x * v.x + v.z * v.z)
 
     private fun updateSurfaceBody(body: SurfaceBody, config: SurfaceAudioConfig) {
         val p = body.position
