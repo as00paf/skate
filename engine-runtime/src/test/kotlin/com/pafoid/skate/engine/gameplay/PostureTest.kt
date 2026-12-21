@@ -13,8 +13,12 @@ class PostureTest {
     private val step = LocomotionStep()
     private val c = LocomotionComponent()
 
-    private fun input(y: Float = 1f, x: Float = 0f, crouch: Boolean = false, sprint: Boolean = true, overhead: Float = Float.NaN, crouched: Boolean = false) =
-        CharacterInput(move = Vector2f(x, y), digitalMove = true, sprint = sprint, crouch = crouch, crouched = crouched, overheadClearance = overhead)
+    private fun input(crouch: Boolean = false, sprint: Boolean = true, overhead: Float = Float.NaN,
+        crouched: Boolean = false) =
+        CharacterInput(
+            move = Vector2f(0f, 1f), digitalMove = true, sprint = sprint, crouch = crouch, crouched = crouched,
+            overheadClearance = overhead,
+        )
 
     private fun runUp(frames: Int = 60) = repeat(frames) { step.update(c, input(), dt) }
 
@@ -36,7 +40,8 @@ class PostureTest {
         val m = step.update(c, input(sprint = false, crouched = true), dt)
         assertEquals(Posture.STAND, c.posture)
         assertFalse(m.crouch, "asks the body to stand: it does once there is room")
-        assertEquals(c.walkSpeed * c.crouchSpeedScale, m.horizontalVelocity!!.length(), 1e-3f, "still down: the crouched speed")
+        assertEquals(c.walkSpeed * c.crouchSpeedScale, m.horizontalVelocity!!.length(), 1e-3f,
+            "still down: the crouched speed")
     }
 
     @Test
@@ -46,7 +51,8 @@ class PostureTest {
         val start = step.update(c, input(crouch = true), dt)
         assertEquals(Posture.SLIDE, c.posture)
         assertTrue(start.crouch)
-        assertTrue(start.horizontalVelocity!!.length() > c.runSpeed, "the slide starts faster than the run: ${start.horizontalVelocity}")
+        assertTrue(start.horizontalVelocity!!.length() > c.runSpeed,
+            "the slide starts faster than the run: ${start.horizontalVelocity}")
         var last = start.horizontalVelocity!!.length()
         var frames = 0
         while (c.posture == Posture.SLIDE && frames < 600) {
@@ -77,7 +83,7 @@ class PostureTest {
         runUp()
         step.update(c, input(crouch = true), dt)
         val before = Vector3f(c.heading)
-        step.update(c, input(y = 0f, x = 1f, crouch = true), dt)
+        step.update(c, input(crouch = true).copy(move = Vector2f(1f, 0f)), dt)
         val turned = before.angle(c.heading)
         assertEquals(c.postureTuning.slideSteer * dt, turned, 1e-4f)
     }
@@ -104,7 +110,8 @@ class PostureTest {
     fun Posture_StandsInTheAir_AndJumpLeavesTheSlide() {
         runUp()
         step.update(c, input(crouch = true), dt)
-        step.update(c, CharacterInput(move = Vector2f(0f, 1f), digitalMove = true, sprint = true, crouch = true, jumpPressed = true), dt)
+        step.update(c, CharacterInput(move = Vector2f(0f, 1f), digitalMove = true, sprint = true, crouch = true,
+            jumpPressed = true), dt)
         assertEquals(LocomotionState.TAKEOFF, c.state)
         assertEquals(Posture.STAND, c.posture)
     }

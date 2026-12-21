@@ -31,6 +31,8 @@ import org.joml.Vector3f
  * clip's root movement when the Animator has the clip ([animations]), bent onto the obstacle by the clip's warp
  * windows; without the clip it follows a built-in path with the clip's measurements.
  */
+// One serialized field per tunable; the signature changed with each new tunable.
+@Suppress("LongParameterList")
 @Serializable
 class TraversalComponent(
     var vault: Boolean = true,
@@ -60,7 +62,8 @@ class TraversalComponent(
     /**
      * Animation clip (controller state request) per move state name, and per variant (the defaults hold the states with
      * a shipped clip; the [UNCLIPPED] ones keep the current clip until mapped here): SHIMMY_LEFT (shimmying left),
-     * WALL_CLIMB_DOWN (climbing a wall down), POLE_SLIDE (sliding down a pole), WALL_RUN_SIDE_LEFT (the wall on the left).
+     * WALL_CLIMB_DOWN (climbing a wall down), POLE_SLIDE (sliding down a pole), WALL_RUN_SIDE_LEFT (the wall on the
+     * left).
      */
     var animations: Map<String, String> = LinkedHashMap(DEFAULT_ANIMATIONS),
 ) : Component() {
@@ -79,8 +82,6 @@ class TraversalComponent(
     @Transient var lastReading: TraversalResult = TraversalResult.NOTHING
     @Transient var sensor: TraversalSensor? = null
     @Transient var climbHold: ClimbHold? = null
-    @Transient var barHold: BarHold? = null
-    @Transient var sideRun: SideRun? = null
     @Transient var move: ClipMove? = null
     @Transient var pose: String = ""
     @Transient var lastClimbRefusal: ClimbRefusal? = null
@@ -89,8 +90,14 @@ class TraversalComponent(
     /** A body found far from where the move last put the feet was teleported, which ends the move. */
     @Transient var placedFeet: Vector3f? = null
     @Transient val clipCache: MutableMap<String, MoveClip?> = HashMap()
+
+    @Transient var barHold: BarHold? = null
+
+    @Transient var sideRun: SideRun? = null
+
     /** Free height above the feet (m), NaN when open; read by on-foot locomotion to crawl. */
     @Transient var overhead: Float = Float.NaN
+
     /** Width of the ground across the heading (m), NaN when wide; read by on-foot locomotion to balance. */
     @Transient var groundWidth: Float = Float.NaN
 
@@ -142,12 +149,12 @@ class TraversalComponent(
         const val SHIMMY_LEFT = "SHIMMY_LEFT"
         const val WALL_CLIMB_DOWN = "WALL_CLIMB_DOWN"
         const val POLE_SLIDE = "POLE_SLIDE"
+        const val WALL_RUN_SIDE_LEFT = "WALL_RUN_SIDE_LEFT"
 
         /** No engine clip yet. */
         val UNCLIPPED: Set<String> = setOf(
-            TraversalState.POLE.name, POLE_SLIDE, TraversalState.BARS.name, TraversalState.SWING.name, TraversalState.WALL_RUN_SIDE.name,
-            WALL_RUN_SIDE_LEFT,
+            TraversalState.POLE.name, POLE_SLIDE, TraversalState.BARS.name, TraversalState.SWING.name,
+            TraversalState.WALL_RUN_SIDE.name, WALL_RUN_SIDE_LEFT,
         )
-        const val WALL_RUN_SIDE_LEFT = "WALL_RUN_SIDE_LEFT"
     }
 }

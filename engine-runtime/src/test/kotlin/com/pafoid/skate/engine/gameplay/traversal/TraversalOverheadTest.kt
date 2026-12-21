@@ -20,17 +20,21 @@ class TraversalOverheadTest {
     private val north = Vector3f(0f, 0f, 1f)
     private val c = TraversalComponent()
 
-    private fun input(grounded: Boolean, jump: Boolean = false, drop: Boolean = false, move: Vector3f = Vector3f(), speed: Float = 0f) =
+    private fun input(grounded: Boolean, jump: Boolean = false, drop: Boolean = false, move: Vector3f = Vector3f(),
+        speed: Float = 0f) =
         TraversalInput(north, speed, grounded = grounded, jumpPressed = jump, move = move, dropPressed = drop)
 
     /** 0.1 m square, its near face at z = 0.5, up to 4 m. */
-    private fun pole() = world.box("Pole", Vector3f(-0.05f, 0f, 0.5f), Vector3f(0.05f, 4f, 0.6f)).addComponent(ClimbableComponent(ClimbKind.POLE))
+    private fun pole() = world.box("Pole", Vector3f(-0.05f, 0f, 0.5f), Vector3f(0.05f, 4f, 0.6f))
+        .addComponent(ClimbableComponent(ClimbKind.POLE))
 
     /** Monkey bars at 2.4 m from z = -1 to z = 5. */
-    private fun bars() = world.box("Bars", Vector3f(-0.3f, 2.4f, -1f), Vector3f(0.3f, 2.5f, 5f)).addComponent(ClimbableComponent(ClimbKind.BARS))
+    private fun bars() = world.box("Bars", Vector3f(-0.3f, 2.4f, -1f), Vector3f(0.3f, 2.5f, 5f))
+        .addComponent(ClimbableComponent(ClimbKind.BARS))
 
     /** A bar across X at z = 1, 2.6 m up. */
-    private fun swingBar() = world.box("Swing", Vector3f(-1f, 2.6f, 0.95f), Vector3f(1f, 2.66f, 1.05f)).addComponent(ClimbableComponent(ClimbKind.SWING))
+    private fun swingBar() = world.box("Swing", Vector3f(-1f, 2.6f, 0.95f), Vector3f(1f, 2.66f, 1.05f))
+        .addComponent(ClimbableComponent(ClimbKind.SWING))
 
     @Test
     fun Pole_JumpAtItClimbs_CrouchSlidesDownFast_JumpLeapsOffBackward() {
@@ -45,7 +49,8 @@ class TraversalOverheadTest {
         val top = b.position.y
         step.update(c, b, input(grounded = false, drop = true), dt)
         assertEquals("POLE_SLIDE", c.poseName)
-        assertEquals(top - c.climbTuning.poleSlideSpeed * dt, b.position.y, 1e-4f, "crouch slides down, it does not let go")
+        assertEquals(top - c.climbTuning.poleSlideSpeed * dt, b.position.y, 1e-4f,
+            "crouch slides down, it does not let go")
         assertTrue(c.active)
         assertEquals(TraversalEvent.FINISHED, step.update(c, b, input(grounded = false, jump = true), dt))
         assertFalse(b.kinematic)
@@ -78,7 +83,8 @@ class TraversalOverheadTest {
         val b = SlidingBody(Vector3f(0f, 0.5f, 0f), Vector3f(0f, 3f, 0f))
         assertEquals(TraversalEvent.STARTED, step.update(c, b, input(grounded = false), dt))
         assertEquals(TraversalState.BARS, c.state)
-        assertEquals(2.4f - c.overheadTuning.handReach, b.position.y, 1e-4f, "hangs by the hands from the bars' underside")
+        assertEquals(2.4f - c.overheadTuning.handReach, b.position.y, 1e-4f,
+            "hangs by the hands from the bars' underside")
         repeat(60) { step.update(c, b, input(grounded = false, move = north), dt) }
         assertEquals(c.overheadTuning.barsSpeed, b.position.z, 0.05f, "a second along at the bars' speed")
         repeat(300) { step.update(c, b, input(grounded = false, move = north), dt) }
@@ -102,7 +108,8 @@ class TraversalOverheadTest {
             peak = maxOf(peak, hold.angle)
         }
         assertTrue(peak > 0.5f, "swings forward: $peak")
-        assertEquals(c.overheadTuning.handReach, b.position.distance(hold.hands), 1e-3f, "the body stays at arm's length from the bar")
+        assertEquals(c.overheadTuning.handReach, b.position.distance(hold.hands), 1e-3f,
+            "the body stays at arm's length from the bar")
         var guard = 0
         while (hold.rate <= 0f && guard++ < 600) step.update(c, b, input(grounded = false, move = north), dt)
         assertEquals(TraversalEvent.FINISHED, step.update(c, b, input(grounded = false, jump = true), dt))
@@ -124,10 +131,11 @@ class TraversalOverheadTest {
     @Test
     fun Overhead_NothingCaughtOnTheGroundOrAboveAPlainCeiling() {
         world.box("Ceiling", Vector3f(-1f, 2.4f, -1f), Vector3f(1f, 2.5f, 1f))
-        assertNull(OverheadPlanner.find(Vector3f(0f, 0.3f, 0f), north, 0f, OverheadTuning(), world, -1, null))
+        assertNull(OverheadPlanner.find(Vector3f(0f, 0.3f, 0f), north, 0f, OverheadTuning(), Probe(world)))
         bars()
-        assertNotNull(OverheadPlanner.find(Vector3f(0f, 0.3f, 3f), north, 0f, OverheadTuning(), world, -1, null))
+        assertNotNull(OverheadPlanner.find(Vector3f(0f, 0.3f, 3f), north, 0f, OverheadTuning(), Probe(world)))
         val b = SlidingBody(Vector3f(0f, 0f, 3f), Vector3f())
-        assertEquals(TraversalEvent.NONE, step.update(c, b, input(grounded = true), dt), "standing under the bars: a jump catches them")
+        assertEquals(TraversalEvent.NONE, step.update(c, b, input(grounded = true), dt),
+            "standing under the bars: a jump catches them")
     }
 }

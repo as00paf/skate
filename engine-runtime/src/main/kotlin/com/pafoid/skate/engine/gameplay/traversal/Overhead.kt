@@ -7,8 +7,7 @@ import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.STANDARD_GRAVITY
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
-import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.physics3d.PhysicsHit
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 import kotlin.math.atan2
@@ -39,7 +38,9 @@ data class OverheadTuning(
  */
 class BarHold(val kind: ClimbKind, hands: Vector3f, along: Vector3f, val obstacle: GameObject?) {
     val hands = Vector3f(hands)
-    val along: Vector3f = Vector3f(along).setComponent(1, 0f).let { if (it.lengthSquared() < 1e-8f) it.set(0f, 0f, 1f) else it.normalize() }
+    val along: Vector3f = Vector3f(along).setComponent(1, 0f).let {
+        if (it.lengthSquared() < 1e-8f) it.set(0f, 0f, 1f) else it.normalize()
+    }
     var angle = 0f
     var rate = 0f
 
@@ -53,30 +54,35 @@ class BarHold(val kind: ClimbKind, hands: Vector3f, along: Vector3f, val obstacl
         out.set(along).mul(cos(angle) * rate * reach).add(0f, sin(angle) * rate * reach, 0f)
 }
 
-/** Pure over [ScenePhysicsQueries], so a fake world tests it. */
+/** Pure over [Probe], so a fake world tests it. */
 object OverheadPlanner {
 
     /**
      * A bar straight above the hands within [OverheadTuning.catchReach], else one ahead of them. A swing caught on the
      * way keeps the run-up: [speed] along [forward] starts it swinging.
      */
-    fun find(
-        feet: Vector3f, forward: Vector3f, speed: Float, t: OverheadTuning, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
-    ): BarHold? {
+    fun find(feet: Vector3f, forward: Vector3f, speed: Float, t: OverheadTuning, probe: Probe): BarHold? {
         val dir = Vector3f(forward).setComponent(1, 0f)
         if (dir.lengthSquared() < 1e-8f) return null
         dir.normalize()
         val hands = Vector3f(feet).add(0f, t.handReach, 0f)
-        val up = queries.raycast(Vector3f(hands).sub(0f, t.catchReach, 0f), Vector3f(hands).add(0f, t.catchReach, 0f), layerMask, exclude)
-        val hit = up?.takeIf { overheadOf(it.gameObject) != null }
-            ?: AHEAD_HEIGHTS.asSequence().mapNotNull { dy ->
-                val from = Vector3f(hands).add(0f, dy, 0f)
-                queries.raycast(from, Vector3f(from).fma(t.catchReach, dir), layerMask, exclude)
-            }.firstOrNull { overheadOf(it.gameObject) != null }
-            ?: return null
-        val kind = overheadOf(hit.gameObject) ?: return null
-        val hold = BarHold(kind, hit.point, dir, hit.gameObject)
-        if (kind == ClimbKind.SWING) {
+        val hit = barAbove(hands, t.catchReach, probe) ?: barAhead(hands, dir, t.catchReach, probe)
+        return hit?.let { hold(it, feet, dir, speed, t) }
+    }
+
+    private fun barAbove(hands: Vector3f, reach: Float, probe: Probe): PhysicsHit? =
+        probe.ray(Vector3f(hands).sub(0f, reach, 0f), Vector3f(hands).add(0f, reach, 0f))
+            ?.takeIf { overheadOf(it.gameObject) != null }
+
+    private fun barAhead(hands: Vector3f, dir: Vector3f, reach: Float, probe: Probe): PhysicsHit? =
+        AHEAD_HEIGHTS.asSequence().mapNotNull { dy ->
+            val from = Vector3f(hands).add(0f, dy, 0f)
+            probe.ray(from, Vector3f(from).fma(reach, dir))
+        }.firstOrNull { overheadOf(it.gameObject) != null }
+
+    private fun hold(hit: PhysicsHit, feet: Vector3f, dir: Vector3f, speed: Float, t: OverheadTuning): BarHold {
+        val hold = BarHold(overheadOf(hit.gameObject) ?: ClimbKind.BARS, hit.point, dir, hit.gameObject)
+        if (hold.kind == ClimbKind.SWING) {
             val rel = Vector3f(feet).sub(hold.hands)
             hold.angle = atan2(rel.dot(hold.along), -rel.y).coerceIn(-t.swingMaxAngle, t.swingMaxAngle)
             hold.rate = speed.coerceAtLeast(0f) / t.handReach
@@ -85,10 +91,9 @@ object OverheadPlanner {
     }
 
     /** The bars' underside over [hands] (moved there), null when the bars do not reach. */
-    fun barsAt(hands: Vector3f, t: OverheadTuning, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?): Vector3f? {
-        val hit = queries.raycast(Vector3f(hands).sub(0f, BAR_PROBE, 0f), Vector3f(hands).add(0f, BAR_PROBE, 0f), layerMask, exclude)
-            ?: return null
-        return if (overheadOf(hit.gameObject) == ClimbKind.BARS) Vector3f(hit.point) else null
+    fun barsAt(hands: Vector3f, probe: Probe): Vector3f? {
+        val hit = probe.ray(Vector3f(hands).sub(0f, BAR_PROBE, 0f), Vector3f(hands).add(0f, BAR_PROBE, 0f))
+        return if (hit != null && overheadOf(hit.gameObject) == ClimbKind.BARS) Vector3f(hit.point) else null
     }
 
     /**
@@ -116,7 +121,9 @@ object OverheadPlanner {
     }
 
     private fun overheadOf(go: GameObject?): ClimbKind? =
-        go?.getComponent<ClimbableComponent>()?.takeIf { it.enabled && (it.kind == ClimbKind.BARS || it.kind == ClimbKind.SWING) }?.kind
+        go?.getComponent<ClimbableComponent>()?.takeIf { it.enabled && it.kind in OVERHEAD }?.kind
+
+    private val OVERHEAD = setOf(ClimbKind.BARS, ClimbKind.SWING)
 
     /** Three rays, so a thin bar is not missed between two frames of a jump. */
     private val AHEAD_HEIGHTS = floatArrayOf(0f, -0.2f, 0.2f).toList()

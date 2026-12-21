@@ -63,9 +63,11 @@ class TraversalSideWallRunTest {
     fun SideWallRun_NotWhenSlow_FacingTheWall_OrOnTheGround() {
         val slow = SlidingBody(Vector3f(0f, 0.8f, 1f), Vector3f(0f, 0f, 2f))
         assertEquals(TraversalEvent.NONE, step.update(c, slow, input(speed = 2f), dt))
-        val facing = SideWallRunPlanner.find(Vector3f(0f, 0.8f, 1f), Vector3f(-1f, 0f, 0f), 7f, c.sideWallRun, world, -1, null)
+        val facing = SideWallRunPlanner.find(Vector3f(0f, 0.8f, 1f), Vector3f(-1f, 0f, 0f), 7f, c.sideWallRun,
+            Probe(world))
         assertEquals(null, facing, "the wall ahead is not run along")
         val grounded = SlidingBody(Vector3f(0f, 0f, 1f), Vector3f(0f, 0f, 7f))
-        assertEquals(TraversalEvent.NONE, step.update(c, grounded, TraversalInput(north, 7f, grounded = true, jumpPressed = false), dt))
+        assertEquals(TraversalEvent.NONE, step.update(c, grounded, TraversalInput(north, 7f, grounded = true,
+            jumpPressed = false), dt))
     }
 }

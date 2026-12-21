@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
+import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.LocomotionStep
 import com.pafoid.skate.engine.gameplay.STANDARD_GRAVITY
@@ -52,10 +53,7 @@ class LocomotionSystem(
 
             val character = CharacterInputs.build(
                 input, ground, body, cameraManager.camera, inputSample, faceYaw = controller.aimYaw, gravity = gravityOn(body),
-            ).let { built ->
-                val around = go.getComponent<TraversalComponent>()
-                built.copy(overheadClearance = around?.overhead ?: Float.NaN, groundWidth = around?.groundWidth ?: Float.NaN)
-            }
+            ).let { surroundings(go, it) }
             val before = locomotion.state
             val motion = step.update(locomotion, character, dt)
             // Standing up waits while something is overhead.
@@ -67,6 +65,12 @@ class LocomotionSystem(
             // After the request, which clears the floats: the combat layer's aim follows the character's aim.
             controller.aimPitch.takeUnless { it.isNaN() }?.let { animation.setFloat(CombatAnimation.AIM_PITCH, it) }
         }
+    }
+
+    /** What the traversal probes found over the head and under the feet, for the posture and balance. */
+    private fun surroundings(go: GameObject, input: CharacterInput): CharacterInput {
+        val around = go.getComponent<TraversalComponent>() ?: return input
+        return input.copy(overheadClearance = around.overhead, groundWidth = around.groundWidth)
     }
 
     /** The scene's gravity strength times [body]'s own gravity scale. */

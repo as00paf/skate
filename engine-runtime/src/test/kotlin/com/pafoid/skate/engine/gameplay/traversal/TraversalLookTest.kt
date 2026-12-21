@@ -11,7 +11,8 @@ class TraversalLookTest {
     private val north = Vector3f(0f, 0f, 1f)
     private val c = TraversalComponent()
 
-    private fun near(expected: Vector3f, actual: Vector3f) = assertEquals(0f, expected.distance(actual), 1e-4f, "$actual")
+    private fun near(expected: Vector3f, actual: Vector3f) = assertEquals(0f, expected.distance(actual), 1e-4f,
+        "$actual")
 
     @Test
     fun Look_WithNothingAhead_LooksDownTheWayAFewStridesOn() {
@@ -24,13 +25,15 @@ class TraversalLookTest {
         c.lastReading = TraversalResult(TraversalMove.VAULT, Vector3f(0f, 1f, 2f), Vector3f(0f, 0f, -1f), 1f, 2f)
         near(Vector3f(0f, 1f, 2f), TraversalLook.target(feet, north, c))
         c.lastReading = TraversalResult(TraversalMove.VAULT, Vector3f(0f, 1f, 20f), Vector3f(0f, 0f, -1f), 1f, 20f)
-        near(Vector3f(0f, c.headLook.eyeHeight - c.headLook.dropAhead, c.headLook.distance), TraversalLook.target(feet, north, c))
+        near(Vector3f(0f, c.headLook.eyeHeight - c.headLook.dropAhead, c.headLook.distance), TraversalLook.target(feet,
+            north, c))
     }
 
     @Test
     fun Look_WhileHanging_AtTheHands_AndClimbing_UpTheWall() {
         c.state = TraversalState.HANG
-        c.hold = LedgeHold(Vector3f(0f, 2f, 1f), Vector3f(0f, 0f, -1f), Vector3f(-1f, 0f, 0f), -5f, 5f, 2f, null).also { it.offset = 1f }
+        c.hold = LedgeHold(Vector3f(0f, 2f, 1f), Vector3f(0f, 0f, -1f), Vector3f(-1f, 0f, 0f), -5f, 5f, 2f,
+            null).also { it.offset = 1f }
         near(Vector3f(-1f, 2f, 1f), TraversalLook.target(feet, north, c))
         c.hold = null
         c.state = TraversalState.WALL_CLIMB

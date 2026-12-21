@@ -20,7 +20,9 @@ object LocomotionMath {
         sprint || (!digital && magnitude > c.runInputThreshold)
 
     /** In the air it keeps the walk or run speed it asks for. */
-    fun targetSpeed(state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false): Float = when (state) {
+    fun targetSpeed(
+        state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false,
+    ): Float = when (state) {
         LocomotionState.RUN -> c.runSpeed
         LocomotionState.WALK -> c.walkSpeed
         LocomotionState.TAKEOFF, LocomotionState.AIR -> if (runs(magnitude, sprint, c, digital)) c.runSpeed else c.walkSpeed
@@ -91,13 +93,19 @@ class LocomotionStep {
         c.previousState = machine.previous
         if (changed && current == LocomotionState.TAKEOFF) c.jumpBuffer = 0f
         val verticalVelocity = verticalVelocity(c, input, changed, current)
-        updateFall(c, input, changed, current)
-        updatePosture(c, input, current, dt)
-        landed(c, current, verticalVelocity, dt)?.let { return it }
-        if (c.posture == Posture.SLIDE) return slide(c, input, current, verticalVelocity, dt)
+        PostureSteps.updateFall(c, input, changed, current, machine.previous)
+        PostureSteps.updatePosture(c, input, current, dt)
+        val special = PostureSteps.landed(c, current, verticalVelocity, dt)
+            ?: if (c.posture == Posture.SLIDE) PostureSteps.slide(c, input, current, verticalVelocity, dt) else null
+        return special ?: walk(c, input, current, verticalVelocity, dt)
+    }
 
+    private fun walk(
+        c: LocomotionComponent, input: CharacterInput, current: LocomotionState, verticalVelocity: Float, dt: Float,
+    ): CharacterMotion {
         c.balancing = PostureMath.balances(input.grounded, c.posture, input.groundWidth, c.postureTuning)
-        var target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove) * postureScale(c, input)
+        val scale = PostureSteps.postureScale(c, input)
+        var target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove) * scale
         if (c.balancing) target = minOf(target, c.postureTuning.balanceSpeed)
         val accel = LocomotionMath.acceleration(input.grounded, c)
         val controllable = LocomotionMath.hasInput(context.magnitude, c) && accel > 0f && current != LocomotionState.IDLE
@@ -125,7 +133,7 @@ class LocomotionStep {
 
         // A first-person aim turns the body to the look at once, moving or not: it strafes.
         val aimed = !input.faceYaw.isNaN()
-        val state = stateName(c, current, input)
+        val state = PostureSteps.stateName(c, current, input)
         return CharacterMotion(
             state = state,
             horizontalVelocity = velocity,
@@ -135,98 +143,6 @@ class LocomotionStep {
             animation = c.animations[state],
             verticalVelocity = verticalVelocity,
             crouch = c.posture != Posture.STAND,
-        )
-    }
-
-    private fun updatePosture(c: LocomotionComponent, input: CharacterInput, current: LocomotionState, dt: Float) {
-        val pressed = input.crouch && !c.crouchHeld
-        c.crouchHeld = input.crouch
-        val airborne = current == LocomotionState.TAKEOFF || current == LocomotionState.AIR
-        val next = PostureMath.next(
-            c.posture, c.postureTime, input.crouch, pressed, input.grounded, airborne, c.speed, input.overheadClearance, c.postureTuning,
-        )
-        if (next == c.posture) {
-            c.postureTime += dt
-            return
-        }
-        if (next == Posture.SLIDE) {
-            c.speed = PostureMath.slideEntrySpeed(c.speed, c.postureTuning)
-            if (c.heading.lengthSquared() < 1e-8f) MotionMath.directionOfYaw(input.yaw, c.heading)
-        }
-        c.posture = next
-        c.postureTime = 0f
-    }
-
-    /** At touchdown after a fall from `rollMinHeight`: a roll when moving, else a hard landing. */
-    private fun updateFall(c: LocomotionComponent, input: CharacterInput, changed: Boolean, current: LocomotionState) {
-        if (current == LocomotionState.TAKEOFF || current == LocomotionState.AIR) {
-            c.landing = Landing.NONE
-            if (!input.grounded) c.fallSpeed = maxOf(c.fallSpeed, -input.verticalSpeed)
-            return
-        }
-        if (changed && machine.previous == LocomotionState.AIR) {
-            c.landing = LandingMath.on(c.fallSpeed, input.gravity, c.speed, c.landingTuning)
-            c.landingTime = 0f
-            if (input.horizontalVelocity.lengthSquared() > 1e-4f) c.heading.set(input.horizontalVelocity.x, 0f, input.horizontalVelocity.y).normalize()
-            if (c.landing == Landing.ROLL) c.speed *= c.landingTuning.rollSpeedKeep.coerceIn(0f, 1f)
-            if (c.landing == Landing.HARD) c.speed = 0f
-        }
-        c.fallSpeed = 0f
-    }
-
-    /** Null when no landing plays: a roll carries on straight, a hard landing holds still. */
-    private fun landed(c: LocomotionComponent, current: LocomotionState, verticalVelocity: Float, dt: Float): CharacterMotion? {
-        if (c.landing == Landing.NONE) return null
-        if (c.landingTime >= LandingMath.duration(c.landing, c.landingTuning)) {
-            c.landing = Landing.NONE
-            return null
-        }
-        c.landingTime += dt
-        val roll = c.landing == Landing.ROLL
-        val key = if (roll) LandingMath.ROLL else LandingMath.HARD_LAND
-        val state = key.takeIf { c.animations.containsKey(it) } ?: current.name
-        return CharacterMotion(
-            state = state,
-            horizontalVelocity = if (roll) Vector3f(c.heading).mul(c.speed) else Vector3f(),
-            targetYaw = if (roll && c.heading.lengthSquared() > 0f) MotionMath.yawOfDirection(c.heading) else Float.NaN,
-            yawRate = c.rotationSpeed,
-            animation = c.animations[state],
-            verticalVelocity = verticalVelocity,
-            crouch = roll,
-        )
-    }
-
-    /** Standing up waits under a ceiling: until the body is up, it moves as crouched. */
-    private fun bodyPosture(c: LocomotionComponent, input: CharacterInput): Posture =
-        if (c.posture == Posture.STAND && input.crouched && input.grounded) Posture.CROUCH else c.posture
-
-    private fun postureScale(c: LocomotionComponent, input: CharacterInput): Float = when (bodyPosture(c, input)) {
-        Posture.CROUCH -> c.crouchSpeedScale.coerceIn(0f, 1f)
-        Posture.CRAWL -> c.postureTuning.crawlSpeedScale.coerceIn(0f, 1f)
-        Posture.STAND, Posture.SLIDE -> 1f
-    }
-
-    /** The posture's own name when the animation map has a clip for it, else the locomotion state's. */
-    private fun stateName(c: LocomotionComponent, current: LocomotionState, input: CharacterInput? = null): String {
-        val posture = if (input == null) c.posture else bodyPosture(c, input)
-        return PostureMath.animationKey(posture, current != LocomotionState.IDLE, c.balancing)?.takeIf { c.animations.containsKey(it) } ?: current.name
-    }
-
-    /** Braking along the heading, which the stick bends only a little. */
-    private fun slide(c: LocomotionComponent, input: CharacterInput, current: LocomotionState, verticalVelocity: Float, dt: Float): CharacterMotion {
-        val t = c.postureTuning
-        MotionMath.cameraRelativeDirection(input.cameraForward, input.cameraRight, input.move, direction)
-        if (LocomotionMath.hasInput(context.magnitude, c)) PostureMath.steer(c.heading, direction, t.slideSteer * dt)
-        c.speed = MotionMath.approach(c.speed, 0f, t.slideFriction * dt)
-        val state = stateName(c, current)
-        return CharacterMotion(
-            state = state,
-            horizontalVelocity = Vector3f(c.heading).mul(c.speed),
-            targetYaw = MotionMath.yawOfDirection(c.heading),
-            yawRate = c.rotationSpeed,
-            animation = c.animations[state],
-            verticalVelocity = verticalVelocity,
-            crouch = true,
         )
     }
 

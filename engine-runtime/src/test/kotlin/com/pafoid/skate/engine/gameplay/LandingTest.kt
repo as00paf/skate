@@ -10,15 +10,19 @@ import kotlin.math.sqrt
 class LandingTest {
     private val dt = 1f / 60f
     private val step = LocomotionStep()
-    private val c = LocomotionComponent().apply { animations = animations + (LandingMath.ROLL to "roll") + (LandingMath.HARD_LAND to "hard landing") }
+    private val c = LocomotionComponent().apply {
+        animations = animations + (LandingMath.ROLL to "roll") + (LandingMath.HARD_LAND to "hard landing")
+    }
 
     /** Falls for [frames] at [vy] m/s (down negative) moving at [vz] m/s along -Z, then touches down. */
     private fun fallThenLand(vy: Float, vz: Float, frames: Int = 30): CharacterMotion {
         val move = if (vz != 0f) Vector2f(0f, 1f) else Vector2f()
         repeat(frames) {
-            step.update(c, CharacterInput(move = move, sprint = true, digitalMove = true, grounded = false, verticalSpeed = vy, horizontalVelocity = Vector2f(0f, -vz)), dt)
+            step.update(c, CharacterInput(move = move, sprint = true, digitalMove = true, grounded = false,
+                verticalSpeed = vy, horizontalVelocity = Vector2f(0f, -vz)), dt)
         }
-        return step.update(c, CharacterInput(move = move, sprint = true, digitalMove = true, grounded = true, horizontalVelocity = Vector2f(0f, -vz)), dt)
+        return step.update(c, CharacterInput(move = move, sprint = true, digitalMove = true, grounded = true,
+            horizontalVelocity = Vector2f(0f, -vz)), dt)
     }
 
     private fun speedFrom(height: Float) = -sqrt(2f * STANDARD_GRAVITY * height)
@@ -30,11 +34,14 @@ class LandingTest {
         assertEquals("ROLL", m.state)
         assertEquals("roll", m.animation)
         assertTrue(m.crouch, "rolls low")
-        assertTrue(m.horizontalVelocity!!.length() >= 0.8f * 8f * c.landingTuning.rollSpeedKeep, "keeps going: ${m.horizontalVelocity}")
+        assertTrue(m.horizontalVelocity!!.length() >= 0.8f * 8f * c.landingTuning.rollSpeedKeep,
+            "keeps going: ${m.horizontalVelocity}")
         assertTrue(m.horizontalVelocity!!.z < 0f, "along the fall's heading")
         var frames = 1
-        while (c.landing != Landing.NONE && frames < 300) { step.update(c, CharacterInput(move = Vector2f(0f, 1f), sprint = true, digitalMove = true), dt); frames++ }
-        assertEquals(c.landingTuning.rollTime / dt, frames.toFloat(), 2f, "the roll lasts its time, then running resumes")
+        while (c.landing != Landing.NONE && frames < 300) { step.update(c, CharacterInput(move = Vector2f(0f, 1f),
+            sprint = true, digitalMove = true), dt); frames++ }
+        assertEquals(c.landingTuning.rollTime / dt, frames.toFloat(), 2f,
+            "the roll lasts its time, then running resumes")
     }
 
     @Test
@@ -65,12 +72,15 @@ class LandingTest {
     @Test
     fun Balance_OnANarrowGround_CapsTheSpeed_AndNamesTheState() {
         c.animations = c.animations + (PostureMath.BALANCE to "balance")
-        var m = step.update(c, CharacterInput(move = Vector2f(0f, 1f), sprint = true, digitalMove = true, groundWidth = 0.3f), dt)
-        repeat(60) { m = step.update(c, CharacterInput(move = Vector2f(0f, 1f), sprint = true, digitalMove = true, groundWidth = 0.3f), dt) }
+        var m = step.update(c, CharacterInput(move = Vector2f(0f, 1f), sprint = true, digitalMove = true,
+            groundWidth = 0.3f), dt)
+        repeat(60) { m = step.update(c, CharacterInput(move = Vector2f(0f, 1f), sprint = true, digitalMove = true,
+            groundWidth = 0.3f), dt) }
         assertTrue(c.balancing)
         assertEquals("BALANCE", m.state)
         assertEquals(c.postureTuning.balanceSpeed, m.horizontalVelocity!!.length(), 1e-3f)
-        m = step.update(c, CharacterInput(move = Vector2f(0f, 1f), sprint = true, digitalMove = true, groundWidth = 0.8f), dt)
+        m = step.update(c, CharacterInput(move = Vector2f(0f, 1f), sprint = true, digitalMove = true,
+            groundWidth = 0.8f), dt)
         assertEquals("RUN", m.state, "wider than the max: off the beam")
     }
 }

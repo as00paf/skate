@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay
 
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.Range
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
@@ -38,23 +39,21 @@ data class PostureTuning(
 object PostureMath {
 
     /**
-     * [overhead] is the free height above the feet (NaN: nothing within the probe). The body's own crouch is not an
-     * input: the posture asks the body to crouch, and a body that cannot stand up yet stays down by itself.
+     * The next posture from the component's current one and the input's crouch and [CharacterInput.overheadClearance]
+     * (NaN: nothing within the probe). The body's own crouch is not an input: the posture asks the body to crouch, and
+     * a body that cannot stand up yet stays down by itself.
      */
-    @Suppress("LongParameterList")
-    fun next(
-        current: Posture, time: Float, crouchHeld: Boolean, crouchPressed: Boolean, grounded: Boolean, airborne: Boolean,
-        speed: Float, overhead: Float, t: PostureTuning,
-    ): Posture {
-        if (!grounded || airborne) return Posture.STAND
+    fun next(c: LocomotionComponent, input: CharacterInput, crouchPressed: Boolean, airborne: Boolean): Posture {
+        val t = c.postureTuning
+        val overhead = input.overheadClearance
         val low = !overhead.isNaN() && overhead < t.crawlClearance
-        val down = crouchHeld || low
-        if (current == Posture.SLIDE) {
-            if (time < t.slideMaxTime && speed > t.slideEndSpeed) return Posture.SLIDE
-            return settle(down, low)
+        val sliding = c.posture == Posture.SLIDE && c.postureTime < t.slideMaxTime && c.speed > t.slideEndSpeed
+        val slides = crouchPressed && c.posture == Posture.STAND && c.speed >= t.slideMinSpeed
+        return when {
+            !input.grounded || airborne -> Posture.STAND
+            sliding || slides -> Posture.SLIDE
+            else -> settle(input.crouch || low, low)
         }
-        if (crouchPressed && current == Posture.STAND && speed >= t.slideMinSpeed) return Posture.SLIDE
-        return settle(down, low)
     }
 
     private fun settle(down: Boolean, low: Boolean) = when {
@@ -63,7 +62,8 @@ object PostureMath {
         else -> Posture.CROUCH
     }
 
-    fun slideEntrySpeed(speed: Float, t: PostureTuning): Float = maxOf(speed, minOf(speed + t.slideBoost, t.slideMaxSpeed))
+    fun slideEntrySpeed(speed: Float, t: PostureTuning): Float =
+        maxOf(speed, minOf(speed + t.slideBoost, t.slideMaxSpeed))
 
     /** [heading] turned toward [wanted] (both horizontal) by at most [maxTurn] radians, in place. */
     fun steer(heading: Vector3f, wanted: Vector3f, maxTurn: Float): Vector3f {

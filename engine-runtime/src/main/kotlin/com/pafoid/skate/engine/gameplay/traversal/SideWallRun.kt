@@ -2,8 +2,6 @@ package com.pafoid.skate.engine.gameplay.traversal
 
 import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.gameplay.MotionMath
-import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
-import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -27,7 +25,10 @@ data class SideWallRunTuning(
 )
 
 /** [normal] points from the wall to the character; [along] is the run's horizontal direction on the wall. */
-class SideRun(val normal: Vector3f, val along: Vector3f, var speed: Float, var rise: Float) {
+class SideRun(val normal: Vector3f, val along: Vector3f, var speed: Float, val tuning: SideWallRunTuning) {
+    var rise = tuning.lift
+    var time = 0f
+
     /** The wall is on the character's left. */
     val leftSide: Boolean get() = Vector3f(along).cross(UP).dot(normal) > 0f
     val yaw: Float get() = MotionMath.yawOfDirection(along)
@@ -37,7 +38,7 @@ class SideRun(val normal: Vector3f, val along: Vector3f, var speed: Float, var r
     }
 }
 
-/** Pure over [ScenePhysicsQueries], so a fake world tests it. */
+/** Pure over [Probe], so a fake world tests it. */
 object SideWallRunPlanner {
 
     sealed interface Step {
@@ -46,51 +47,58 @@ object SideWallRunPlanner {
     }
 
     /** A wall beside the body, near parallel to [forward], at [speed] fast enough: the run along it. */
-    fun find(
-        feet: Vector3f, forward: Vector3f, speed: Float, t: SideWallRunTuning, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
-    ): SideRun? {
-        if (!t.enabled || speed < t.minSpeed) return null
+    fun find(feet: Vector3f, forward: Vector3f, speed: Float, t: SideWallRunTuning, probe: Probe): SideRun? {
         val dir = Vector3f(forward).setComponent(1, 0f)
-        if (dir.lengthSquared() < 1e-8f) return null
+        if (!t.enabled || speed < t.minSpeed || dir.lengthSquared() < 1e-8f) return null
         dir.normalize()
         val right = LedgePlanner.rightOf(dir)
-        for (side in floatArrayOf(1f, -1f)) {
-            val normal = wallNormal(feet, Vector3f(right).mul(side), t.reach, queries, layerMask, exclude) ?: continue
-            if (abs(normal.dot(dir)) > MAX_FACING) continue
-            val along = Vector3f(dir).fma(-dir.dot(normal), normal).normalize()
-            return SideRun(normal, along, speed, t.lift)
-        }
-        return null
+        val normal = SIDES.asSequence().mapNotNull { wallNormal(feet, Vector3f(right).mul(it), t.reach, probe) }
+            .firstOrNull { abs(it.dot(dir)) <= MAX_FACING }
+        return normal?.let { SideRun(it, Vector3f(dir).fma(-dir.dot(it), it).normalize(), speed, t) }
     }
 
-    /** Ends at [SideWallRunTuning.maxTime], where the wall ends, on the ground, on crouch (falls) or jump (kicks off). */
-    @Suppress("LongParameterList")
-    fun advance(
-        run: SideRun, feet: Vector3f, time: Float, jump: Boolean, drop: Boolean, t: SideWallRunTuning, dt: Float,
-        queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
-    ): Step {
+    /** Ends at the run's max time, where the wall ends, on the ground, on crouch (falls) or jump (kicks off). */
+    fun advance(run: SideRun, feet: Vector3f, input: TraversalInput, dt: Float, probe: Probe): Step {
+        val t = run.tuning
+        run.time += dt
+        val running = Vector3f(run.along).mul(run.speed)
+        return when {
+            input.jumpPressed -> Step.End(Vector3f(feet), running.fma(t.kickOut, run.normal).add(0f, t.kickUp, 0f))
+            input.dropPressed || run.time >= t.maxTime ->
+                Step.End(Vector3f(feet), running.add(0f, run.rise, 0f).add(run.normal))
+            else -> glide(run, feet, dt, probe)
+        }
+    }
+
+    private fun glide(run: SideRun, feet: Vector3f, dt: Float, probe: Probe): Step {
         val velocity = Vector3f(run.along).mul(run.speed).add(0f, run.rise, 0f)
-        if (jump) return Step.End(Vector3f(feet), Vector3f(run.along).mul(run.speed).fma(t.kickOut, run.normal).add(0f, t.kickUp, 0f))
-        if (drop || time >= t.maxTime) return Step.End(Vector3f(feet), velocity.fma(1f, run.normal))
-        run.rise -= t.gravity * dt
+        run.rise -= run.tuning.gravity * dt
         val next = Vector3f(feet).fma(dt, Vector3f(run.along).mul(run.speed).add(0f, run.rise, 0f))
-        if (wallNormal(next, Vector3f(run.normal).negate(), t.reach, queries, layerMask, exclude) == null) return Step.End(Vector3f(feet), velocity)
-        if (run.rise < 0f) {
-            val ground = ClimbPlanner.groundUnder(feet, feet.y - next.y + GROUND_REACH, queries, layerMask, exclude)
-            if (ground != null) return Step.End(Vector3f(feet.x, ground.y, feet.z), Vector3f(run.along).mul(run.speed))
+        val ground = if (run.rise < 0f) {
+            val below = feet.y - next.y + GROUND_REACH
+            ClimbPlanner.groundUnder(feet, below, probe.queries, probe.layerMask, probe.exclude)
+        } else {
+            null
         }
-        return Step.Run(next)
+        return when {
+            wallNormal(next, Vector3f(run.normal).negate(), run.tuning.reach, probe) == null ->
+                Step.End(Vector3f(feet), velocity)
+            ground != null -> Step.End(Vector3f(feet.x, ground.y, feet.z), Vector3f(run.along).mul(run.speed))
+            else -> Step.Run(next)
+        }
     }
 
-    private fun wallNormal(feet: Vector3f, toward: Vector3f, reach: Float, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?): Vector3f? {
+    private fun wallNormal(feet: Vector3f, toward: Vector3f, reach: Float, probe: Probe): Vector3f? {
         val from = Vector3f(feet).add(0f, PROBE_HEIGHT, 0f)
-        val hit = queries.raycast(from, Vector3f(from).fma(reach, toward), layerMask, exclude) ?: return null
-        if (abs(hit.normal.y) >= WALL_MAX_UP) return null
-        return Vector3f(hit.normal).setComponent(1, 0f).normalize()
+        val hit = probe.ray(from, Vector3f(from).fma(reach, toward))?.takeIf { abs(it.normal.y) < WALL_MAX_UP }
+        return hit?.let { Vector3f(it.normal).setComponent(1, 0f).normalize() }
     }
+
+    private val SIDES = listOf(1f, -1f)
 
     /** Above the feet: the hips. */
     private const val PROBE_HEIGHT = 1f
+
     /** |cos| between the wall's normal and the run: above this the wall is ahead, not beside. */
     private const val MAX_FACING = 0.5f
     private const val WALL_MAX_UP = 0.3f

@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
 import com.pafoid.skate.engine.gameplay.traversal.ClimbPlanner
 import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
+import com.pafoid.skate.engine.gameplay.traversal.Probe
 import com.pafoid.skate.engine.gameplay.traversal.Surroundings
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBody
 import com.pafoid.skate.engine.gameplay.traversal.TraversalDebugDraw
@@ -91,9 +92,7 @@ class TraversalSystem(
                 else -> return@forEach
             }
             if (c.clipSource == null) c.clipSource = animatorClips(go)
-            c.overhead = if (c.active) Float.NaN else Surroundings.overhead(moved.feet, OVERHEAD_REACH, queries, mask, rigid)
-            val beam = go.getComponent<LocomotionComponent>()?.postureTuning?.balanceMaxWidth ?: 0f
-            c.groundWidth = if (c.active || !character.grounded) Float.NaN else Surroundings.groundWidth(moved.feet, traversal.forward, beam, queries, mask, rigid)
+            sense(c, go, moved.feet, traversal, Probe(queries, mask, rigid))
             // A swimmer does no parkour, except climbing out at an edge with a jump at the surface.
             val swim = go.getComponent<SwimComponent>()?.takeIf { it.active }
             val event = when {
@@ -106,36 +105,52 @@ class TraversalSystem(
             val ik = go.getComponent<IkSetup>()
             if (c.active) {
                 characterAnimationOf(go).request(CharacterMotion(c.poseName, animation = c.animationOf(c.poseName)))
-                c.plan?.let { plan ->
-                    val weight = VaultPlanner.handWeight(plan, c.time)
-                    ik?.setGoal(TraversalGoals.LEFT_HAND, plan.leftHand, weight = weight)
-                    ik?.setGoal(TraversalGoals.RIGHT_HAND, plan.rightHand, weight = weight)
-                }
-                val hold = c.hold
-                if (ik != null && hold != null) {
-                    if (c.state == TraversalState.WALL_RUN || c.state == TraversalState.DROP) {
-                        // The hands on the edge; the clip's IK curves fade them in and out.
-                        ik.setGoal(TraversalGoals.LEFT_HAND, hold.leftHand(c.ledgeTuning), weight = 1f)
-                        ik.setGoal(TraversalGoals.RIGHT_HAND, hold.rightHand(c.ledgeTuning), weight = 1f)
-                    } else {
-                        LedgePlanner.goals(hold, c.state, c.time, c.ledgeTuning, queries, mask, rigid)
-                            .forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
-                    }
-                }
-                c.barHold?.let { bar ->
-                    val right = LedgePlanner.rightOf(bar.along).mul(c.climbTuning.handSpread)
-                    ik?.setGoal(TraversalGoals.LEFT_HAND, Vector3f(bar.hands).sub(right), weight = 1f)
-                    ik?.setGoal(TraversalGoals.RIGHT_HAND, Vector3f(bar.hands).add(right), weight = 1f)
-                }
-                val climbing = c.climbHold
-                if (ik != null && climbing != null) {
-                    ClimbPlanner.goals(climbing, c.climbTuning, queries, mask, rigid).forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
-                }
             }
+            if (c.active && ik != null) handGoals(c, ik, mask, rigid)
             if (event == TraversalEvent.FINISHED) TraversalGoals.ALL.forEach { ik?.clearGoal(it) }
-            if (ik != null) {
-                if (c.headLook.enabled) ik.setGoal(TraversalGoals.LOOK, TraversalLook.target(moved.feet, traversal.forward, c)) else ik.clearGoal(TraversalGoals.LOOK)
+            when {
+                ik == null -> Unit
+                c.headLook.enabled ->
+                    ik.setGoal(TraversalGoals.LOOK, TraversalLook.target(moved.feet, traversal.forward, c))
+                else -> ik.clearGoal(TraversalGoals.LOOK)
             }
+        }
+    }
+
+    /** What is over the head and how wide the ground underfoot is, for the on-foot posture and balance. */
+    private fun sense(c: TraversalComponent, go: GameObject, feet: Vector3f, traversal: TraversalInput, probe: Probe) {
+        c.overhead = if (c.active) Float.NaN else Surroundings.overhead(feet, OVERHEAD_REACH, probe)
+        val beam = go.getComponent<LocomotionComponent>()?.postureTuning?.balanceMaxWidth ?: 0f
+        val onFoot = !c.active && traversal.grounded
+        c.groundWidth = if (onFoot) Surroundings.groundWidth(feet, traversal.forward, beam, probe) else Float.NaN
+    }
+
+    /** The hands on the vault, the edge, the bar or the wall. */
+    private fun handGoals(c: TraversalComponent, ik: IkSetup, mask: Int, rigid: IPhysicsBody3D) {
+        c.plan?.let { plan ->
+            val weight = VaultPlanner.handWeight(plan, c.time)
+            ik.setGoal(TraversalGoals.LEFT_HAND, plan.leftHand, weight = weight)
+            ik.setGoal(TraversalGoals.RIGHT_HAND, plan.rightHand, weight = weight)
+        }
+        val hold = c.hold
+        if (hold != null) {
+            if (c.state == TraversalState.WALL_RUN || c.state == TraversalState.DROP) {
+                // The hands on the edge; the clip's IK curves fade them in and out.
+                ik.setGoal(TraversalGoals.LEFT_HAND, hold.leftHand(c.ledgeTuning), weight = 1f)
+                ik.setGoal(TraversalGoals.RIGHT_HAND, hold.rightHand(c.ledgeTuning), weight = 1f)
+            } else {
+                LedgePlanner.goals(hold, c.state, c.time, c.ledgeTuning, queries, mask, rigid)
+                    .forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
+            }
+        }
+        c.barHold?.let { bar ->
+            val right = LedgePlanner.rightOf(bar.along).mul(c.climbTuning.handSpread)
+            ik.setGoal(TraversalGoals.LEFT_HAND, Vector3f(bar.hands).sub(right), weight = 1f)
+            ik.setGoal(TraversalGoals.RIGHT_HAND, Vector3f(bar.hands).add(right), weight = 1f)
+        }
+        c.climbHold?.let { climbing ->
+            ClimbPlanner.goals(climbing, c.climbTuning, queries, mask, rigid)
+                .forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
         }
     }
 

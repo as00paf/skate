@@ -22,8 +22,8 @@ import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
-import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
@@ -81,6 +81,7 @@ object ParkourTemplate : ProjectTemplate {
     const val RUNNER_MASS = 80f
     const val RUNNER_HEIGHT = 1.82f
     const val RUNNER_RADIUS = 0.25f
+
     /** Snappier than the default: the runner faces a new direction in a few frames. */
     const val RUNNER_TURN_RATE = 16f
     const val RUNNER_AUTO_VAULT_SPEED = 4f
@@ -138,6 +139,7 @@ object ParkourTemplate : ProjectTemplate {
     const val CLIMB_WALL_Z = -94f
     const val CLIMB_WALL_HEIGHT = 3.2f
     const val LADDER_Z = -106f
+
     /** High enough that running off the platform's far side lands with a roll. */
     const val LADDER_HEIGHT = 3f
     const val LADDER_HALF_WIDTH = 0.3f
@@ -148,10 +150,12 @@ object ParkourTemplate : ProjectTemplate {
     const val POOL_FREEBOARD = 0.3f
     const val POOL_DEPTH = 3f
     const val SLIDE_Z = -138f
+
     /** Over the crawl clearance (a crouch, not a crawl), under the standing capsule. */
     const val SLIDE_BOTTOM = 1.4f
     const val SLIDE_DEPTH = 1f
     const val CRAWL_Z = -150f
+
     /** Lower than the crawl clearance. */
     const val CRAWL_BOTTOM = 1.2f
     const val CRAWL_DEPTH = 5f
@@ -170,6 +174,7 @@ object ParkourTemplate : ProjectTemplate {
     const val SWING_HEIGHT = 2.6f
     const val SIDE_WALL_Z = -222f
     const val SIDE_WALL_PIT = 10f
+
     /** The wall's inner face, on the runner's right (+X facing -Z). */
     const val SIDE_WALL_X = 1.2f
     const val SIDE_WALL_HEIGHT = 4f
@@ -241,7 +246,8 @@ object ParkourTemplate : ProjectTemplate {
         add(CourseBox("Floor", Vector3f(-HALF_WIDTH, -0.5f, POOL_NEAR_Z), Vector3f(HALF_WIDTH, 0f, FLOOR_START_Z), FLOOR))
         var near = POOL_FAR_Z
         (PITS + (FLOOR_END_Z to FLOOR_END_Z)).forEachIndexed { i, (pitNear, pitFar) ->
-            add(CourseBox("Floor beyond the pool $i", Vector3f(-HALF_WIDTH, -0.5f, pitNear), Vector3f(HALF_WIDTH, 0f, near), FLOOR))
+            add(CourseBox("Floor beyond the pool $i", Vector3f(-HALF_WIDTH, -0.5f, pitNear), Vector3f(HALF_WIDTH, 0f,
+                near), FLOOR))
             near = pitFar
         }
         add(across(VAULT, VAULT_Z, VAULT_DEPTH, 0f, VAULT_HEIGHT, ORANGE))
@@ -276,12 +282,15 @@ object ParkourTemplate : ProjectTemplate {
             Vector3f(HALF_WIDTH + POOL_WALL, 0f, POOL_NEAR_Z + POOL_WALL), TILE))
         add(across(SLIDE, SLIDE_Z, SLIDE_DEPTH, SLIDE_BOTTOM, WALL_HEIGHT + 0.2f, PURPLE))
         add(across(CRAWL, CRAWL_Z, CRAWL_DEPTH, CRAWL_BOTTOM, CRAWL_BOTTOM + 0.4f, PURPLE))
-        add(CourseBox(BALANCE, Vector3f(-BEAM_HALF_WIDTH, -0.3f, BALANCE_Z - BALANCE_LENGTH), Vector3f(BEAM_HALF_WIDTH, 0f, BALANCE_Z), BROWN))
-        add(CourseBox(POLE, Vector3f(-POLE_HALF, 0f, POLE_Z - 2f * POLE_HALF), Vector3f(POLE_HALF, POLE_HEIGHT, POLE_Z), STEEL, ClimbKind.POLE))
+        add(CourseBox(BALANCE, Vector3f(-BEAM_HALF_WIDTH, -0.3f, BALANCE_Z - BALANCE_LENGTH), Vector3f(BEAM_HALF_WIDTH,
+            0f, BALANCE_Z), BROWN))
+        add(CourseBox(POLE, Vector3f(-POLE_HALF, 0f, POLE_Z - 2f * POLE_HALF), Vector3f(POLE_HALF, POLE_HEIGHT,
+            POLE_Z), STEEL, ClimbKind.POLE))
         add(CourseBox(BARS, Vector3f(-BARS_HALF_WIDTH, BARS_HEIGHT, BARS_Z - BARS_LENGTH - 1f), Vector3f(BARS_HALF_WIDTH, BARS_HEIGHT + 0.08f, BARS_Z + 1f),
             STEEL, ClimbKind.BARS))
         add(across(SWING, SWING_Z - 0.5f, 0.08f, SWING_HEIGHT, SWING_HEIGHT + 0.08f, STEEL, ClimbKind.SWING))
-        add(CourseBox(SIDE_WALL, Vector3f(SIDE_WALL_X, -1f, SIDE_WALL_Z - SIDE_WALL_PIT - 1f), Vector3f(SIDE_WALL_X + 0.5f, SIDE_WALL_HEIGHT, SIDE_WALL_Z + 1f), RED))
+        add(CourseBox(SIDE_WALL, Vector3f(SIDE_WALL_X, -1f, SIDE_WALL_Z - SIDE_WALL_PIT - 1f),
+            Vector3f(SIDE_WALL_X + 0.5f, SIDE_WALL_HEIGHT, SIDE_WALL_Z + 1f), RED))
     }
 
     val START: Vector3f get() = Vector3f(0f, 0.05f, 0f)
@@ -299,7 +308,8 @@ object ParkourTemplate : ProjectTemplate {
         "parkour.hint.drop=Drop: grab the green wall, then Ctrl (or S) to let go; grab again and climb",
         "parkour.hint.shimmy=Low roof: grab the wall, shimmy right with D to the open end, then climb",
         "parkour.hint.climb=Climbing wall: Space at it, W climbs up, S down, Ctrl lets go",
-        "parkour.hint.ladder=Ladder: walk into the yellow ladder in the middle, W to climb, then run off the far side: a roll",
+        "parkour.hint.ladder=Ladder: walk into the yellow ladder in the middle, W to climb, " +
+            "then run off the far side: a roll",
         "parkour.hint.pool=Pool: run and jump in to dive, swim across, Space at the far edge to climb out",
         "parkour.hint.slide=Slide: run (Shift) and press Ctrl to slide under the purple bar",
         "parkour.hint.crawl=Crawl: hold Ctrl and crawl through the low tunnel",
@@ -324,7 +334,8 @@ object ParkourTemplate : ProjectTemplate {
             InstructionLine("move", listOf(CharacterActions.MOVE_Y, CharacterActions.MOVE_X), "move, shimmy", "se déplacer, longer"),
             InstructionLine("run", listOf(CharacterActions.SPRINT), "run", "courir"),
             InstructionLine("jump", listOf(CharacterActions.JUMP), "jump, vault, grab, climb", "sauter, franchir, s'agripper, grimper"),
-            InstructionLine("drop", listOf(CharacterActions.CROUCH), "crouch, slide, crawl, let go", "s'accroupir, glisser, ramper, lâcher prise"),
+            InstructionLine("drop", listOf(CharacterActions.CROUCH), "crouch, slide, crawl, let go",
+                "s'accroupir, glisser, ramper, lâcher prise"),
             InstructionLine("restart", listOf(RESTART_ACTION), "restart", "recommencer"),
         ),
     )
@@ -348,8 +359,9 @@ object ParkourTemplate : ProjectTemplate {
         listOf(course(prefabs, File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").absolutePath))
 
     override fun configure(project: Project) {
-        project.description = "Parkour arena: one station per traversal move (vault, step up, wall run, ledge, drop, shimmy, climbing wall, " +
-            "ladder and roll, pool, slide, crawl, balance beam, pole, monkey bars, swing, side wall run)"
+        project.description = "Parkour arena: one station per traversal move (vault, step up, wall run, ledge, drop, " +
+            "shimmy, climbing wall, ladder and roll, pool, slide, crawl, balance beam, pole, monkey bars, swing, " +
+            "side wall run)"
     }
 
     private fun box(b: CourseBox, glow: Float = 0f) = GameObject(b.name)
@@ -391,7 +403,8 @@ object ParkourTemplate : ProjectTemplate {
         scene.children.add(box(CourseBox(GOAL, Vector3f(-GOAL_HALF, 0f, GOAL_Z - GOAL_HALF), Vector3f(GOAL_HALF, 0.04f, GOAL_Z + GOAL_HALF), YELLOW), glow = 1.2f))
 
         val clips = listOf(
-            EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE,
+            EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP,
+            EngineDefaults.Animations.FALLING_IDLE,
             EngineDefaults.Animations.LANDING,
         ) + RUNNER_PARKOUR_CLIPS.map(MixamoParkourClips::reference)
         scene.children.add(prefabs.spawnAnimatedCharacter(RUNNER, START, EngineDefaults.Animations.WALKING, clips).apply {
@@ -403,13 +416,15 @@ object ParkourTemplate : ProjectTemplate {
             addComponent(SwimComponent())
             addComponent(GroundStateComponent())
             addComponent(LocomotionComponent().apply {
-                animations = animations + mapOf("IDLE" to "idle_0", LandingMath.ROLL to "roll_to_run", LandingMath.HARD_LAND to "hard landing")
+                animations = animations + mapOf("IDLE" to "idle_0", LandingMath.ROLL to "roll_to_run",
+                    LandingMath.HARD_LAND to "hard landing")
                 rotationSpeed = RUNNER_TURN_RATE
             })
             addComponent(CharacterAnimationComponent())
             addComponent(FootIkComponent())
             addComponent(TraversalComponent().apply {
-                animations = animations + mapOf(TraversalState.SHIMMY.name to "shimmy_right", TraversalState.SWING.name to "rope_swing")
+                animations = animations + mapOf(TraversalState.SHIMMY.name to "shimmy_right",
+                    TraversalState.SWING.name to "rope_swing")
                 autoVaultSpeed = RUNNER_AUTO_VAULT_SPEED
             })
             // Hands on edges, bars and walls, and the head on what comes next.

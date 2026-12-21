@@ -24,12 +24,20 @@ object TraversalLook {
 
     fun target(feet: Vector3f, forward: Vector3f, c: TraversalComponent, out: Vector3f = Vector3f()): Vector3f {
         val t = c.headLook
-        c.plan?.let { return out.set(it.landing).add(0f, t.eyeHeight - t.dropAhead, 0f) }
-        c.hold?.let { return it.point(out) }
-        c.barHold?.let { return out.set(it.hands).fma(t.distance / 2f, it.along) }
-        c.climbHold?.let { return out.set(it.feet).add(0f, c.climbTuning.handHeight + t.climbLookUp, 0f).fma(-c.climbTuning.wallGap, it.normal) }
+        val plan = c.plan
+        val hold = c.hold
+        val bar = c.barHold
+        val climb = c.climbHold
         val reading = c.lastReading
-        if (!c.active && reading.move != TraversalMove.NONE && reading.edge.distance(feet) <= t.distance) return out.set(reading.edge)
-        return out.set(feet).fma(t.distance, forward).add(0f, t.eyeHeight - t.dropAhead, 0f)
+        return when {
+            plan != null -> out.set(plan.landing).add(0f, t.eyeHeight - t.dropAhead, 0f)
+            hold != null -> hold.point(out)
+            bar != null -> out.set(bar.hands).fma(t.distance / 2f, bar.along)
+            climb != null -> out.set(climb.feet).add(0f, c.climbTuning.handHeight + t.climbLookUp, 0f)
+                .fma(-c.climbTuning.wallGap, climb.normal)
+            !c.active && reading.move != TraversalMove.NONE && reading.edge.distance(feet) <= t.distance ->
+                out.set(reading.edge)
+            else -> out.set(feet).fma(t.distance, forward).add(0f, t.eyeHeight - t.dropAhead, 0f)
+        }
     }
 }
