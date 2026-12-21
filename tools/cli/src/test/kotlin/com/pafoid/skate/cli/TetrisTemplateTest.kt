@@ -188,7 +188,12 @@ class TetrisTemplateTest {
         (TetrisTemplate.HUD_TEXTS + TetrisTemplate.OVERLAY_TEXTS).forEach { text(it) }
         TetrisTemplate.OVERLAY_TEXTS.forEach { assertFalse(visible(it), "$it shows before the game starts") }
         val strings = File(project.parentFile, "Assets/strings.properties").readText()
-        listOf("tetris.score=", "tetris.over=", "tetris.paused=", "tetris.next=").forEach { assertTrue(it in strings, it) }
+        val french = File(project.parentFile, "Assets/strings_fr.properties").readText()
+        TetrisTemplate.STRINGS.keys.forEach { key ->
+            assertTrue("$key=" in strings, "en $key")
+            assertTrue("$key=" in french, "fr $key")
+        }
+        assertTrue(File(project.parentFile, "Assets/${TetrisTemplate.BLOCK_TEXTURE}").length() > 0, "no block texture")
     }
 
     @Test
@@ -208,11 +213,19 @@ class TetrisTemplateTest {
         frame()
         assertEquals(4, piece().size)
         var pieces = 0
+        var popup = false
+        var flashed = false
         while (number("LinesText") < 20 && pieces < 300) {
             playOnePiece()
             pieces++
+            popup = popup || visible("ClearText")
+            flashed = flashed || named("Flash_").any(::shown)
             assertTrue(errors.isEmpty(), errors.toString())
         }
+        assertTrue(popup, "no line-clear popup")
+        assertTrue(flashed, "no flash over the cleared rows")
+        val levelUp = scene.children.first { it.name == "SfxLevel" }.getComponent<AudioComponent>()!!
+        assertTrue(levelUp.playRequested, "no level-up sound")
         assertTrue(number("LinesText") >= 20, "only ${number("LinesText")} lines in $pieces pieces")
         assertTrue(number("ScoreText") > 20 * 100, "score ${number("ScoreText")}")
         assertTrue(number("LevelText") >= 3, "level ${number("LevelText")}")
