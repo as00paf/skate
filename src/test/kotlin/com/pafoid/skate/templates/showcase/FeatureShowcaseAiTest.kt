@@ -66,10 +66,17 @@ class FeatureShowcaseAiTest {
     private val rig = DiskSceneRig(dir)
     private var world: IPhysics3D? = null
 
-    /** The showcase as a new project saves it, read back from disk. */
+    /**
+     * The showcase as a new project saves it, read back from disk and prepared as the scene manager prepares it: parents
+     * linked and every component initialised, so a nested Transform (the guard's route points) follows its parent.
+     */
     private val saved: Scene by lazy {
         rig.writeDefaultScenes()
-        rig.read(FeatureShowcase.SCENE_NAME).also { TransformSystem().apply { init(it) }.update(0f) }
+        rig.read(FeatureShowcase.SCENE_NAME).also { scene ->
+            scene.linkChildren()
+            scene.descendants().forEach { go -> go.components.forEach { it.init(go) } }
+            TransformSystem().apply { init(scene) }.update(0f)
+        }
     }
 
     @AfterAll
@@ -92,8 +99,14 @@ class FeatureShowcaseAiTest {
                 abs(other.center.z - area.center.z) >= other.size.z + area.size.z
             assertTrue(apart, "the AI pad overlaps ${other.key}")
         }
-        val floorHalf = FeatureShowcase.FLOOR_HALF
-        assertTrue(area.center.x + area.size.x <= FeatureShowcase.FLOOR_CENTER.x + floorHalf.x, "on the floor")
+        val nav = FeatureShowcase.AI_NAVIGATION_SIZE
+        listOf(-1f, 1f).forEach { sx ->
+            listOf(-1f, 1f).forEach { sz ->
+                val x = area.center.x + sx * nav.x / 2f
+                val z = area.center.z + sz * nav.z / 2f
+                assertTrue(FeatureShowcase.isOnFloor(x, z), "navigation corner ($x, $z) on a floor")
+            }
+        }
 
         val navigation = obj(scene, FeatureShowcase.AI_NAVIGATION).getComponent<NavigationComponent>()!!
         assertTrue(navigation.debugDraw, "the grid shows in Play")
@@ -147,7 +160,8 @@ class FeatureShowcaseAiTest {
         walker.getComponent<Transform>()!!.translation.set(local(WALKER_SPOT.x, 0.05f, WALKER_SPOT.z))
         val play = Scene("ai-play").apply { addComponent(ScenePhysicsComponent()) }
         val ai = loaded.demoObjects().filter { it.name.startsWith("[AI] ") }
-        (listOf(obj(loaded, "Floor"), walker) + ai).forEach { play.addChild(it) }
+        val floor = obj(loaded, FeatureShowcase.zoneFloorName(ShowcaseLayout.placement("ai").zone))
+        (listOf(floor, walker) + ai).forEach { play.addChild(it) }
 
         val events = EventSystem()
         val physicsWorld = PhysicsBackends.create(PhysicsBackend.BULLET).also { world = it }
@@ -178,6 +192,9 @@ class FeatureShowcaseAiTest {
         val rusherBody = rusher.getComponent<CharacterBody3D>()!!
         val guardBody = guard.getComponent<CharacterBody3D>()!!
         val guardStart = Vector3f(guardBody.getWorldPosition())
+        val route = obj(play, FeatureShowcase.AI_GUARD_ROUTE).children
+            .map { it.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f()) }
+        assertEquals(FeatureShowcase.AI_ROUTE.map { local(it.x, it.y, it.z) }, route, "the patrol walks the area's route")
         val states = LinkedHashSet<AiState>()
         var spotted = false
         var guardWalked = 0f

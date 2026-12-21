@@ -347,11 +347,12 @@ class FeatureShowcaseTest {
         traversal.reset()
 
         // The vault box moved onto the top leaves the edge free to grab but no room to stand: the climb is refused.
-        assertEquals(10.8f, face, 1e-4f)
-        assertEquals(17f, start.z, 1e-4f)
+        val animation = ShowcaseLayout.center("animation")
+        assertEquals(animation.x - 2.7f, face, 1e-4f)
+        assertEquals(animation.z + 2.5f, start.z, 1e-4f)
         val vaultBox = demo().single { it.name == FeatureShowcase.VAULT_BOX }
         world.boxes.removeIf { it.go === vaultBox }
-        world.add(vaultBox, Vector3f(9.9f, 2.55f, 17f), FeatureShowcase.VAULT_BOX_HALF)
+        world.add(vaultBox, Vector3f(animation).add(-3.6f, 2.55f, 2.5f), FeatureShowcase.VAULT_BOX_HALF)
         body.place(Vector3f(face + 0.4f, 0f, start.z), Vector3f())
         assertEquals(com.pafoid.skate.engine.gameplay.traversal.TraversalEvent.STARTED, frame(jump = true), "grabs (refusal: ${traversal.lastLedgeRefusal})")
         repeat(60) { frame() }

@@ -127,6 +127,63 @@ class ShowcaseLayoutTest {
     }
 
     @Test
+    fun `the characters zone holds its four areas, each footprint clear of every other footprint`() {
+        val characters = ShowcaseLayout.placements(ShowcaseLayout.CHARACTERS)
+        assertEquals(CHARACTERS_AREAS, characters.map { it.area }.toSet())
+        ShowcaseLayout.PLACEMENTS.forEach { other ->
+            characters.filter { it !== other }.forEach { p ->
+                val gap = p.footprint.gapTo(other.footprint)
+                assertTrue(gap >= ShowcaseLayout.FOOTPRINT_CLEARANCE, "${p.area}/${other.area} gap $gap")
+            }
+        }
+    }
+
+    @Test
+    fun `the AI area lies east of the animation area, out of its enemies' sight from the Walker's spot`() {
+        val animation = ShowcaseLayout.footprint("animation")
+        val ai = ShowcaseLayout.placement("ai")
+        assertTrue(ai.footprint.minX > animation.maxX, "AI ${bounds(ai.footprint)} east of ${bounds(animation)}")
+        assertTrue(ai.center.z in animation.minZ..animation.maxZ, "AI on the animation row")
+        val scene = showcase()
+        val walker = scene.findFirstByName(FeatureShowcase.WALKER)!!.getComponent<Transform>()!!.translation
+        val sight = maxOf(FeatureShowcase.AI_GUARD_SIGHT, FeatureShowcase.AI_RUSHER_SIGHT)
+        listOf(FeatureShowcase.AI_GUARD, FeatureShowcase.AI_RUSHER).forEach { name ->
+            val at = scene.findFirstByName(name)!!.getComponent<Transform>()!!.translation
+            assertTrue(at.distance(walker) > sight, "$name sees the Walker's spot")
+        }
+    }
+
+    @Test
+    fun `the weapons lane runs along the characters zone's far edge, its backstop facing open floor`() {
+        val weapons = ShowcaseLayout.footprint("weapons")
+        val floor = ShowcaseLayout.floor(ShowcaseLayout.CHARACTERS)!!
+        assertEquals(floor.minZ, weapons.minZ - ShowcaseLayout.ZONE_FLOOR_MARGIN, 1e-4f)
+        ShowcaseLayout.placements(ShowcaseLayout.CHARACTERS).filter { it.area != "weapons" }.forEach { p ->
+            assertTrue(p.footprint.minZ > weapons.maxZ, "${p.area} north of the lane")
+        }
+    }
+
+    @Test
+    fun `the characters floor covers its pads, meets the legacy floor's left edge and stays off the island and swim basin`() {
+        assertEquals(FeatureShowcase.FLOOR_CENTER.x - FeatureShowcase.FLOOR_HALF.x, ShowcaseLayout.LEGACY_FLOOR_LEFT_EDGE)
+        val floor = ShowcaseLayout.floor(ShowcaseLayout.CHARACTERS)!!
+        assertEquals(ShowcaseLayout.LEGACY_FLOOR_LEFT_EDGE, floor.maxX)
+        assertTrue(floor.minZ >= FeatureShowcase.FLOOR_FAR_EDGE, "floor $floor reaches past the legacy far edge")
+        ShowcaseLayout.placements(ShowcaseLayout.CHARACTERS).forEach { p -> assertTrue(covers(floor, p.footprint), p.area) }
+        assertTrue(floor.gapTo(ShowcaseLayout.footprint("swim")) > 0f, "floor $floor meets the swim basin")
+        val island = FeatureShowcase.ISLAND_CENTER
+        val half = FeatureShowcase.ISLAND_HALF_SIZE
+        val islandBox = Footprint(island.x - half, island.x + half, island.z - half, island.z + half)
+        assertTrue(floor.gapTo(islandBox) > 0f, "floor $floor meets the island")
+        val scene = showcase()
+        val box = scene.children.single { it.name == FeatureShowcase.zoneFloorName(ShowcaseLayout.CHARACTERS) }
+        val t = box.getComponent<Transform>()!!
+        assertEquals(floor.centerX, t.translation.x, 1e-4f)
+        assertEquals(floor.centerZ, t.translation.z, 1e-4f)
+        assertEquals((floor.maxZ - floor.minZ) / 2f, t.scale.z, 1e-4f)
+    }
+
+    @Test
     fun `the audio area keeps an empty slot for the puddle demo, clear of every other pad`() {
         val audio = ShowcaseLayout.placement("audio")
         val slot = ShowcaseLayout.AUDIO_PUDDLE_SLOT.movedBy(audio.center)
@@ -201,26 +258,25 @@ class ShowcaseLayoutTest {
     }
 
     private companion object {
+        val CHARACTERS_AREAS = setOf("animation", "ai", "prefabs", "weapons")
+
         val SYSTEMS_AREAS = setOf(
             "coop", "quests", "achievements", "currency", "stats", "online", "ratios", "netcode", "audio",
         )
 
         val KNOWN_CLASHES = mapOf(
-            "lights" to setOf("shadows", "physics", "joints", "nature", "weapons"),
-            "shadows" to setOf("materials", "physics", "joints", "vehicle", "nature", "terrain", "city", "weapons"),
-            "materials" to setOf("particles", "joints", "vehicle", "terrain", "items", "city", "weapons"),
-            "particles" to setOf("vehicle", "terrain", "items", "postfx", "weapons"),
-            "physics" to setOf("joints", "prefabs", "weapons"),
-            "joints" to setOf("vehicle", "prefabs", "weapons"),
-            "vehicle" to setOf("prefabs", "animation", "fog", "weapons"),
-            "prefabs" to setOf("surfaces", "swim"),
-            "animation" to setOf("fog", "surfaces", "destruction", "ai"),
-            "fog" to setOf("surfaces", "destruction", "ai"),
+            "lights" to setOf("shadows", "physics", "joints", "nature"),
+            "shadows" to setOf("materials", "physics", "joints", "vehicle", "nature", "terrain", "city"),
+            "materials" to setOf("particles", "joints", "vehicle", "terrain", "items", "city"),
+            "particles" to setOf("vehicle", "terrain", "items", "postfx"),
+            "physics" to setOf("joints"),
+            "joints" to setOf("vehicle"),
+            "vehicle" to setOf("fog"),
+            "fog" to setOf("surfaces", "destruction"),
             "nature" to setOf("terrain", "city"),
             "terrain" to setOf("items", "city"),
             "items" to setOf("postfx"),
-            "surfaces" to setOf("destruction", "swim", "ai"),
-            "destruction" to setOf("ai"),
+            "surfaces" to setOf("destruction", "swim"),
         )
 
         val KNOWN_SPILLS = setOf(
