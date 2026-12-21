@@ -53,12 +53,12 @@ A task body has `- Do:` (concrete steps) and `- Done when:` (verifiable acceptan
 
 **PR size rules** (human, 2026-11-06/2026-11-07)
 
-1. Keep PRs under **50 changed files** (aim for at most ~60 and **3–6 tasks**). Round 27 was 190 files — too many.
+1. Keep PRs to about **100 changed files** and **8–10 tasks** (human, 2026-12-21; was 50–60 files and 3–6 tasks). Round 27 was 190 files — too many.
 2. Anything larger is split across multiple tasks (one per task branch) or commits. The lead enforces this during integration: a branch over the limit is split before it is merged.
 3. When a task spans many files, create sub-tasks with clear boundaries (e.g. "core logic", "editor integration", "export support"), each independently testable and reviewable.
 4. Each agent's worktree branch contains its domain's changes, plus small edits in other domains' files when they are about its own domain (human, 2026-12-21: e.g. skate-animation changing the editor's animation windows), named in the commit message; other cross-domain changes go to separate tasks.
 5. For rewrites (`REWRITE`), the design note must be approved before any code is written, and the rewrite is split into **testable slices of ≤50 files each**. No slice spans more than two domains (e.g. engine + editor).
-6. Integrate early and often: the lead opens a PR as soon as a coherent group of verified tasks is ready instead of batching a whole round, and splits a large round into **several PRs by area** (e.g. physics, editor windows, assets), **each based on the previous merged master**. Check the size with `git diff --stat origin/master...HEAD` before opening a PR.
+6. Integrate early and often: the lead opens a PR as soon as a coherent group of verified tasks is ready instead of batching a whole round, and opens one PR per round. Split a round only when it is over the size limit or when two of its branches change the same area; then the parts go in parallel when they do not overlap, and one after another only when one part needs the other (human, 2026-12-21). Check the size with `git diff --stat origin/master...HEAD` before opening a PR.
 
 ---
 

@@ -1,6 +1,6 @@
 id: ANI-73
 title: AnimationLoader drops the hips translation of every FBX clip
-status: doing
+status: done
 priority: P1
 assignee: skate-animation
 deps: 
