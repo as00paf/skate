@@ -70,7 +70,6 @@ class SkateLandingLookSystem : System(priority = ExecutionPriority.DEFAULT) {
     private val defaultGravity = ScenePhysicsComponent().gravity
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         val gravity = scene.getComponent<ScenePhysicsComponent>()?.gravity ?: defaultGravity
         skaters.forEach { go ->
             val setup = go.getComponent<IkSetup>() ?: return@forEach
