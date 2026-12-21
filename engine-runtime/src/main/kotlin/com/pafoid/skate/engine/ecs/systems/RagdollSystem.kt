@@ -58,7 +58,6 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
     }
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         ragdolls.forEach { go ->
             val ragdoll = go.getComponent<RagdollComponent>() ?: return@forEach
             val skeletonComp = go.getComponent<SkeletonComponent>() ?: return@forEach
