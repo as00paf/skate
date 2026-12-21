@@ -19,6 +19,9 @@ import com.github.stephengold.joltjni.enumerate.ETransmissionMode
 import com.pafoid.skate.engine.ecs.components.CurvePoint
 import com.pafoid.skate.engine.ecs.components.TransmissionMode
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.physics3d.ContactSurface
+import com.pafoid.skate.engine.physics3d.ContactSurfaces
+import com.pafoid.skate.engine.physics3d.wheelSurface
 import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.acos
@@ -41,6 +44,7 @@ internal class JoltVehicle private constructor(
     private val wheels: List<Wheel> = (0 until constraint.countWheels()).map { constraint.getWheel(it) }
     private val tempR = RVec3()
     private val tempV = Vec3()
+    private val scratchSurface = ContactSurface()
 
     var added = false
 
@@ -62,7 +66,13 @@ internal class JoltVehicle private constructor(
         controller.setHandBrakeInput(vehicle.handBrake.coerceIn(0f, 1f))
     }
 
-    fun read(vehicle: VehicleComponent, dt: Float) {
+    /** [surfaces] and [handleOf] (a body id's handle) give each grounded wheel its `contactSurface`. */
+    fun read(
+        vehicle: VehicleComponent,
+        dt: Float,
+        surfaces: ContactSurfaces?,
+        handleOf: (Int) -> JoltRigidBodyHandle?,
+    ) {
         val states = vehicle.ensureWheelStates()
         val linear = chassis.linearVelocity
         val angular = chassis.angularVelocity
@@ -81,7 +91,10 @@ internal class JoltVehicle private constructor(
             if (out.grounded) {
                 // Slip as WheelWV::Update computes it (Jolt does not expose its value)
                 w.getContactPosition(tempR)
-                val contact = Vector3f(tempR.xx().toFloat(), tempR.yy().toFloat(), tempR.zz().toFloat())
+                val contact = out.contactPoint.set(tempR.xx().toFloat(), tempR.yy().toFloat(), tempR.zz().toFloat())
+                // An unknown body (removed this step) has no surface; terrain (no GameObject) reads the lookup
+                val ground = handleOf(w.contactBodyId)
+                out.contactSurface = ground?.let { surfaces.wheelSurface(it.gameObject, contact, scratchSurface) }
                 val relative = Vector3f(angular).cross(Vector3f(contact).sub(center)).add(linear)
                 w.getContactPointVelocity(tempV)
                 relative.sub(tempV.x, tempV.y, tempV.z)
@@ -95,6 +108,8 @@ internal class JoltVehicle private constructor(
                 val speed = relative.length()
                 out.lateralSlip = if (speed < 1e-3f) 0f else acos((abs(longitudinalSpeed) / speed).coerceAtMost(1f))
             } else {
+                out.contactPoint.zero()
+                out.contactSurface = null
                 out.longitudinalSlip = 0f
                 out.lateralSlip = 0f
             }

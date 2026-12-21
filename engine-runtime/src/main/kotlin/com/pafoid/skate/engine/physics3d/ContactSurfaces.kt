@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.physics3d
 
+import com.pafoid.skate.engine.ecs.GameObject
+import org.joml.Vector3f
 import kotlin.math.max
 
 /** A surface's response at one contact point: what [ContactSurfaces.lookup] fills. */
@@ -9,6 +11,9 @@ class ContactSurface {
 
     /** Fraction of speed a body touching the surface loses per second ([RollingDrag]). */
     var rollingResistance = 0f
+
+    /** Id of the surface (a `SurfaceType` id, for wheel read-backs and audio); null: unknown. */
+    var surface: String? = null
 }
 
 /**
@@ -17,6 +22,24 @@ class ContactSurface {
  */
 fun interface ContactSurfaces {
     fun lookup(x: Float, y: Float, z: Float, out: ContactSurface): Boolean
+
+    /** Surface id of [gameObject] at a contact on it (its mesh material's surface); null: unknown. */
+    fun surfaceOf(gameObject: GameObject, x: Float, y: Float, z: Float): String? = null
+}
+
+/**
+ * Surface id under a wheel touching [ground] at [point], the same on every backend: a body's from
+ * [ContactSurfaces.surfaceOf], terrain's (no GameObject) from [ContactSurfaces.lookup], as its friction is.
+ */
+internal fun ContactSurfaces?.wheelSurface(ground: GameObject?, point: Vector3f, scratch: ContactSurface): String? {
+    val surfaces = this ?: return null
+    return when {
+        ground != null -> surfaces.surfaceOf(ground, point.x, point.y, point.z)
+        else -> {
+            scratch.surface = null
+            if (surfaces.lookup(point.x, point.y, point.z, scratch)) scratch.surface else null
+        }
+    }
 }
 
 /** Rolling resistance as a speed drag, the same on every backend (Jolt has no rolling friction). */
