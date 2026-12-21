@@ -90,7 +90,6 @@ class SwiftShaderLinkGpuTest {
 
     @Test
     fun theDesktopArraySizes_StillFailThere() {
-        // What this test guards against: without GlslToGles.ES30_LIMITS, the default shader exceeds the driver's budget
         val desktop = GlslToGles.ES30_LIMITS.mapValues { (name, _) -> DESKTOP_SIZES.getValue(name) }
         fun undo(glsl: String) = GlslToGles.ES30_LIMITS.entries.fold(glsl) { text, (name, limit) ->
             text.replace(Regex("""(#define\s+$name\s+)$limit\b"""), "$1${desktop.getValue(name)}")

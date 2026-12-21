@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** No engine pass draws plain instanced meshes, so [InstancedCubesPass] does it with `ModelRenderer.drawInstanced`. */
 @GpuTest
 class VulkanInstancingTerrainParityGpuTest {
 
@@ -57,7 +56,6 @@ class VulkanInstancingTerrainParityGpuTest {
     private val instancedPasses = { pass: String -> pass == "GeometryPass" || pass == "ShadowPass" || pass == InstancedCubesPass.NAME }
 
     private fun Engine.addTerrain() {
-        // Each harness run creates a project with a new random seed: pin it so both backends build the same heights
         random.reseed(SEED)
         val scene = sceneManager.currentScene!!
         scene.addChild(GameObject("[VK-09] Hills").addComponent(Transform().apply { translation.set(0f, -2f, -70f) })
@@ -66,7 +64,7 @@ class VulkanInstancingTerrainParityGpuTest {
             assertNotNull(assetsManager.getShaderVariant(EngineDefaults.Shaders.TERRAIN, setOf(feature)).rhi, feature.name)
         }
         update(1f / 60f)
-        renderer.renderResources.renderPasses.picking.renderNow(scene) // runs the PICKING variants
+        renderer.renderResources.renderPasses.picking.renderNow(scene)
     }
 
     private val passesAdded = ArrayList<InstancedCubesPass>()

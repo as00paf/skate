@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** Window help lives in Markdown articles, so no editor string table keeps the old `help.<id>.*` popover text. */
 class UnusedHelpStringsGuardTest {
     private val popoverKey = Regex("""^help\.[a-z_]+\.(what|how|related)\s*=""", RegexOption.MULTILINE)
 

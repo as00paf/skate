@@ -17,7 +17,6 @@ class FrameClockTest {
 
     @Test
     fun LongUptimes_KeepMillisecondPrecision() {
-        // A Float clock (the old Time.getTime) loses the millisecond after about 2 hours; the host clock is a Double.
         var now = 100_000.0
         val clock = FrameClock { now }
         now += 0.001

@@ -4,12 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * mockk keeps a reference to each call argument, and render code reuses scratch vectors and matrices. A
- * `verify { shader.uploadVec3f("uColor", expected) }` therefore compares against the scratch value at the end of the
- * test, not at the upload, and passes or fails for the wrong reason. Render tests record uploads as copies with
- * `engine.render.shader.ShaderUploads` instead. Inside a verify block the value argument may only be `any()`.
- */
 class ShaderUploadVerifyGuardTest {
 
     @Test
@@ -50,7 +44,6 @@ class ShaderUploadVerifyGuardTest {
         private val UPLOAD = Regex("""\b(uploadVec[234]f|uploadMat4f)\s*\(""")
         private val ANY = Regex("""any\s*(?:<[^>]*>)?\s*\(\s*\)""")
 
-        /** `<line> <function>` for each vector or matrix upload inside a verify block whose value is not `any()`. */
         fun verifiedByReference(text: String): List<String> {
             val code = scanKotlinSource(text).code
             return VERIFY.findAll(code).flatMap { verify ->
@@ -66,7 +59,6 @@ class ShaderUploadVerifyGuardTest {
             }.toList()
         }
 
-        /** The `{` of the verify lambda, after an optional `(...)` argument list. */
         private fun lambdaStart(code: String, from: Int): Int? {
             var i = from
             while (i < code.length && code[i].isWhitespace()) i++
@@ -77,7 +69,6 @@ class ShaderUploadVerifyGuardTest {
             return if (i < code.length && code[i] == '{') i else null
         }
 
-        /** Index just past the bracket matching the one at [open]. */
         private fun matching(code: String, open: Int, l: Char, r: Char): Int {
             var depth = 0
             for (i in open until code.length) {

@@ -5,19 +5,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * GameEngine.md rule 16: Python lives only in the places the policy allows, and every generator under
- * `tools/scripts/` has a docstring that gives its purpose, a usage line and its dependencies.
- *
- * Allowed, at any depth below the folder unless noted: `src/main/resources/blender` and `src/main/resources/mocap`
- * (third-party tools the editor runs), `tools/herdr` and `.github/workflows` (herd and CI tooling), directly in
- * `tools/scripts` (asset generators), directly in `android/tools`, and in a module's `src/test/resources` folder that
- * holds a README (fixture generators).
- *
- * Dependencies: every import that is not the standard library (a third-party package or a sibling script) must be
- * named in the docstring (a module name or its package, such as `PIL` or `Pillow`). A script that imports
- * only the standard library already says what it needs.
- */
 class PythonPlacementGuardTest {
     @Test
     fun PythonPlacement_OnlyInAllowedPlaces() {
@@ -38,7 +25,6 @@ class PythonPlacementGuardTest {
 
     @Test
     fun PythonPlacement_ListingIsLive() {
-        // A broken listing (wrong working directory) would make both guards pass on nothing.
         val files = pythonFiles()
         assertTrue("tools/herdr/builder.py" in files, "the listing misses tools/herdr/builder.py: $files")
     }
@@ -86,11 +72,6 @@ class PythonPlacementGuardTest {
 
     private fun hasReadme(dir: File) = dir.listFiles().orEmpty().any { it.isFile && it.name.startsWith("README", ignoreCase = true) }
 
-    /**
-     * Every file in the checkout outside build output and hidden folders (except `.github`), committed or not, so a
-     * stray file fails before it is committed. Not `git ls-files`: a herd worktree's `.git` names a WSL path that the
-     * Windows git the tests run beside cannot open.
-     */
     private fun trackedFiles(): List<String> {
         val root = File(".").canonicalFile
         return root.walkTopDown()
@@ -116,7 +97,6 @@ internal fun isAllowedPythonPath(path: String, folderHasReadme: (String) -> Bool
 private fun isTestResource(path: String) =
     SourceModules.all.any { path.startsWith(SourceModules.path(it, "src/test/resources/")) }
 
-/** What a `tools/scripts` generator's docstring lacks: purpose, usage line, named dependencies. Empty when complete. */
 internal fun generatorDocstringProblems(fileName: String, source: String, siblingModules: Set<String>): List<String> {
     val docstring = moduleDocstring(source) ?: return listOf("no module docstring")
     val problems = mutableListOf<String>()
@@ -146,7 +126,6 @@ private fun moduleDocstring(source: String): String? {
     return if (end < 0) null else rest.substring(quote.length, end)
 }
 
-/** Top-level module names of every `import a.b, c` and `from a import b` line; relative imports are skipped. */
 private fun importedModules(source: String): Set<String> = source.lines().flatMap { line ->
     val code = line.substringBefore('#').trim()
     when {
@@ -156,13 +135,11 @@ private fun importedModules(source: String): Set<String> = source.lines().flatMa
     }
 }.map { it.substringBefore('.') }.filter { it.isNotEmpty() }.toSet()
 
-/** Package names a docstring may use for an import (`pip install` names). */
 private val distributionNames = mapOf(
     "PIL" to listOf("Pillow"), "cv2" to listOf("OpenCV", "opencv-python"), "yaml" to listOf("PyYAML"),
     "skimage" to listOf("scikit-image"), "sklearn" to listOf("scikit-learn"), "bpy" to listOf("Blender"),
 )
 
-/** The Python 3 standard library modules a generator plausibly imports (subset of `sys.stdlib_module_names`). */
 private val pythonStdlib = setOf(
     "__future__", "abc", "argparse", "array", "ast", "asyncio", "base64", "binascii", "bisect", "bz2", "calendar",
     "cmath", "codecs", "collections", "colorsys", "concurrent", "configparser", "contextlib", "copy", "csv", "ctypes",

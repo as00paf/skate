@@ -100,7 +100,6 @@ object GameplayEventBindings {
         mapOf("event" to r.eventName) + request(r, env)
 
     private val all: List<GameplayEventBinding<*>> = listOf(
-        // Inventory
         bind(InventoryRequest.Add::class) { e, env -> request(e, env) },
         bind(InventoryRequest.Remove::class) { e, env -> request(e, env) },
         bind(InventoryRequest.Move::class) { e, env -> request(e, env) },
@@ -113,7 +112,6 @@ object GameplayEventBindings {
         bind(ItemUnequipped::class) { e, env -> mapOf("owner" to env.entity(e.owner), "slotId" to e.slotId, "stack" to stack(e.stack)) },
         bind(InventoryFull::class) { e, env -> mapOf("owner" to env.entity(e.owner), "itemId" to e.itemId, "overflow" to e.overflow) },
         bind(InventoryRefused::class) { e, env -> mapOf("request" to inventoryRequest(e.request, env), "reason" to e.reason) },
-        // Combat
         bind(HitEvent::class) { e, env ->
             mapOf(
                 "attacker" to env.entityOrNull(e.attacker), "target" to env.entity(e.target), "amount" to e.amount,
@@ -126,7 +124,6 @@ object GameplayEventBindings {
         },
         bind(DamagedEvent::class) { e, env -> mapOf("target" to env.entity(e.target), "applied" to e.applied, "remaining" to e.remaining) },
         bind(DiedEvent::class) { e, env -> mapOf("target" to env.entity(e.target), "killer" to env.entityOrNull(e.killer)) },
-        // Weapons
         bind(WeaponFired::class) { e, env ->
             mapOf(
                 "holder" to env.entity(e.holder), "weaponId" to e.weaponId,
@@ -161,7 +158,6 @@ object GameplayEventBindings {
                 "ammoItem" to e.ammoItem, "ammo" to e.ammo,
             )
         },
-        // Interaction
         bind(PauseRequested::class) { e, _ -> mapOf("source" to e.source.name.lowercase()) },
         bind(ContainerOpened::class) { e, env -> mapOf("opener" to env.entity(e.opener), "container" to env.entity(e.container)) },
         bind(InteractionFocusChanged::class) { e, env ->
@@ -170,7 +166,6 @@ object GameplayEventBindings {
         bind(InteractEvent::class) { e, env ->
             mapOf("interactor" to env.entity(e.interactor), "target" to env.entity(e.target), "actionId" to e.actionId)
         },
-        // Tricks, mounts, swimming
         bind(TrickCompleted::class) { e, _ -> mapOf("trickName" to e.trickName, "score" to e.score, "style" to e.style) },
         bind(MountRecalled::class) { e, env ->
             mapOf("rider" to env.entity(e.rider), "mount" to env.entity(e.mount), "from" to copy(e.from), "to" to copy(e.to))
@@ -178,13 +173,11 @@ object GameplayEventBindings {
         bind(BreathChanged::class) { e, env -> mapOf("body" to env.entity(e.body), "fraction" to e.fraction, "warning" to e.warning) },
         bind(SwimSurfaced::class) { e, env -> mapOf("body" to env.entity(e.body)) },
         bind(SwimDived::class) { e, env -> mapOf("body" to env.entity(e.body), "diveIn" to e.diveIn) },
-        // AI
         bind(NoiseEvent::class) { e, env ->
             mapOf("position" to copy(e.position), "loudness" to e.loudness, "source" to env.entityOrNull(e.source))
         },
         bind(AiStateChanged::class) { e, env -> AiStateChange(env.entity(e.ai), e.from.name, e.to.name) },
         bind(AiTargetSpotted::class) { e, env -> AiTargetSpottedPayload(env.entity(e.ai), env.entity(e.target)) },
-        // Achievements and stats
         bind(AchievementProgressed::class) { e, _ -> mapOf("id" to e.id, "value" to e.value, "goal" to e.goal) },
         bind(AchievementUnlocked::class) { e, _ ->
             mapOf(
@@ -198,7 +191,6 @@ object GameplayEventBindings {
                 "stat" to e.stat, "old" to e.old, "new" to e.new,
             )
         },
-        // Currency, shops and quests
         bind(CurrencyChanged::class) { e, _ ->
             mapOf("currency" to e.currency, "old" to e.old, "new" to e.new, "delta" to e.delta, "reason" to e.reason)
         },

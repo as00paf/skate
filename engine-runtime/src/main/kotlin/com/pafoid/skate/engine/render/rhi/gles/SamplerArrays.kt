@@ -35,8 +35,6 @@ internal object SamplerArrays {
         val code = codeMask(source)
         val uses = Regex("""\b$name\b""").findAll(source).map { it.range.first }.filter { code[it] }.toList()
         var text = source
-        // Last use first: the text before a use never changes, and a rewritten inner call is already constant when
-        // its enclosing call is expanded.
         for (at in uses.asReversed()) {
             fun fail(why: String): Nothing = throw IllegalArgumentException(
                 "GLSL line ${sourceLine(lineOf(text, at))}: sampler array '$name' $why; GLSL ES 3.00 (GL ES 3.0) " +

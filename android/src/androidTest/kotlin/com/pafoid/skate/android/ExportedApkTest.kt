@@ -13,18 +13,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The FeatureShowcase exported as its own APK installs and plays: the build assembles `showcase-export.apk` from the
- * player's debug APK (the template) and the showcase pack with `ApkAssembler` (package id, label, version, the
- * scripts' dex, zipalign, the debug keystore), and the test APK carries it.
- */
 @RunWith(AndroidJUnit4::class)
 class ExportedApkTest : ExportedGameTest("showcase-export.apk", "com.skate.featureshowcase.test", 10203, "1.2.3")
 
-/**
- * An exported game the test APK carries as the asset [apkAsset]. Installed through the shell (as `adb install` does),
- * it reports the export's version, launches, logs its scene playing and keeps running.
- */
 abstract class ExportedGameTest(
     private val apkAsset: String,
     private val packageId: String,
@@ -55,11 +46,9 @@ abstract class ExportedGameTest(
 
         shell("logcat -c")
         val started = shell("am start -W -n $packageId/$ACTIVITY")
-        // A cold emulator often answers `Status: timeout`; the pid and the play log below are what count
         assertTrue("am start: $started", AmStart.launched(started))
         val pid = awaitPid()
 
-        // The player logs this line once the pack's default scene has loaded and the game loop starts
         val playing = awaitLog(pid) { "${EngineGame.PLAYING_LOG} '$SCENE'" in it }
         assertTrue("the exported game plays its scene (log: ${logOf(pid).takeLast(MAX_LOG)})", playing)
 
@@ -70,7 +59,6 @@ abstract class ExportedGameTest(
         SCRIPT_ERRORS.forEach { error -> assertFalse("no '$error' (log: ${log.takeLast(MAX_LOG)})", error in log) }
     }
 
-    /** `pm install -S <size>` reading the APK from stdin, as `adb install` streams it. */
     private fun install(): String {
         val size = instrumentation.context.assets.openFd(apkAsset).use { it.length }
         val (stdout, stdin, stderr) = instrumentation.uiAutomation.executeShellCommandRwe("pm install -S $size")
@@ -111,12 +99,9 @@ abstract class ExportedGameTest(
         const val ACTIVITY = "com.pafoid.skate.android.PlayerActivity"
         const val SCENE = "FeatureShowcase"
 
-        /** What `PrecompiledKotlinScriptHost` reports when a script's class or dex is missing. */
         val SCRIPT_ERRORS = listOf("was not precompiled", "Precompiled script", "Cannot load precompiled script")
 
-        /** `am start -W` may return before the process exists on a cold emulator. */
         const val START_TIMEOUT_MILLIS = 120_000L
-        /** The showcase loads its scene, terrain and textures first; a cold emulator is slow (ShowcasePlayerTest). */
         const val LOAD_TIMEOUT_MILLIS = 300_000L
         const val RUNNING_CHECK_MILLIS = 10_000L
         const val POLL_MILLIS = 500L

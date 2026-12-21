@@ -36,7 +36,7 @@ class FoliageSystemTest {
 
     @Test
     fun APatch_IsPlacedOverFrames_ThenKeptUntilItsInputsChange() {
-        val (go, patch) = patch() // 64 m: 16 cells, 4 per frame
+        val (go, patch) = patch()
         frame()
         assertTrue(patch.runtime.cells.isEmpty(), "not complete yet: nothing swapped in")
         repeat(3) { frame() }
@@ -70,7 +70,7 @@ class FoliageSystemTest {
         assertTrue(patch.runtime.cells.isEmpty())
 
         patch.enabled = true
-        patch.placement = FoliagePlacement.TERRAIN // its probe comes with REN-29 task 6
+        patch.placement = FoliagePlacement.TERRAIN
         frame()
         assertTrue(patch.runtime.cells.isEmpty())
         assertTrue(patch.runtime.key != null, "settled: not retried every frame")
@@ -97,7 +97,6 @@ class FoliageMaskSidecarTest {
         val full = xs()
         assertTrue(full.size > 100, "no mask: ${full.size}")
 
-        // Left half painted out (texel x 0 is the patch's -X side)
         val mask = com.pafoid.skate.engine.assets.foliage.DensityMask(16, 16)
         for (z in 0 until 16) for (x in 0 until 8) mask[x, z] = 0f
         val file = java.io.File(project, com.pafoid.skate.engine.assets.foliage.FoliageMasks.maskPath("Scenes/meadow.scene", go.guid, 0))
@@ -116,7 +115,6 @@ class FoliageMaskSidecarTest {
         store.write("guid-1", byteArrayOf(1, 2, 3))
         assertTrue(java.io.File(project, "Scenes/meadow.scene.foliage/guid-1/placement.bin").isFile)
         assertEquals(listOf<Byte>(1, 2, 3), store.read("guid-1")?.toList())
-        // An exported game (no project) reads, never writes
         val game = com.pafoid.skate.engine.render.vegetation.FoliageCacheStore.sidecar(com.pafoid.skate.engine.assets.project.AssetPaths(), "Scenes/other.scene")
         game.write("guid-2", byteArrayOf(4))
         assertTrue(!java.io.File(project, "Scenes/other.scene.foliage").exists())

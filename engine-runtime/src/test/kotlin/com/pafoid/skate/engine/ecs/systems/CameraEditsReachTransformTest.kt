@@ -39,11 +39,10 @@ class CameraEditsReachTransformTest {
             cam.components.add(camera); camera.init(cam)
             listOf(skater, other, cam).forEach(scene::addChild)
             cycle.init(scene); follow.init(scene)
-            update() // frames run before the edit: the first one only records the camera's settings
+            update()
             if (mode != Mode.EDIT) {
                 scene.isRunning = true
                 update()
-                // Moving target: the camera is mid-ease, so an edit that only eased would not land on the new pose.
                 skater.getComponent<Transform>()!!.translation.add(0f, 0f, 2f)
                 update()
             }
@@ -90,8 +89,8 @@ class CameraEditsReachTransformTest {
         "distance" to { it.distance += 2f },
         "pivotHeight" to { it.pivotHeight += 0.8f },
         "pitch" to { it.pitch += 10f },
-        "maxPitch" to { it.maxPitch = 5f }, // below pitch: clamps it
-        "minPitch" to { it.minPitch = 20f }, // above pitch: clamps it
+        "maxPitch" to { it.maxPitch = 5f },
+        "minPitch" to { it.minPitch = 20f },
         "followSharpness" to { it.followSharpness = 0f },
         "presetSharpness" to { it.presetSharpness = 0f },
     )

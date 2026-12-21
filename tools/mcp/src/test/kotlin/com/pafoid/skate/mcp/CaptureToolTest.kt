@@ -21,7 +21,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** `scene_capture` returns its PNG as MCP image content (on a fake render host); logged errors mark the result. */
 class CaptureToolTest {
     private var errors = emptyList<String>()
     private var frameSize = 8 to 4
@@ -43,7 +42,6 @@ class CaptureToolTest {
         override fun close() = Unit
     }
 
-    /** No ffmpeg: `scene_record` keeps the frames and the sheet. */
     private val noFfmpeg = FfmpegEncoder(locate = { null })
 
     private val server = SkateMcpServer(

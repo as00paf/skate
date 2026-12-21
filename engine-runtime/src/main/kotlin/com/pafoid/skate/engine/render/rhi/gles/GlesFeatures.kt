@@ -36,7 +36,6 @@ data class GlesFeatures(
 
         /** [astc]: the device listed and accepted ASTC 4x4 (GlesDevice probes it; the extension list is not enough). */
         fun of(extensions: Set<String>, astc: Boolean = false, es32: Boolean = true): GlesFeatures {
-            // On 3.2 float color buffers are core; a 3.0 context needs the extension
             val float = es32 || COLOR_BUFFER_FLOAT in extensions
             return GlesFeatures(
                 depthClamp = DEPTH_CLAMP in extensions,

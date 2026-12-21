@@ -37,7 +37,6 @@ class EnvironmentSystem : System(priority = ExecutionPriority.EARLY) {
         buttons.forEach { go ->
             if (go.name != name) return@forEach
             val button = go.getComponent<UIButtonComponent>() ?: return@forEach
-            // Resolve the component on click: it may be replaced after binding (e.g. re-added in the inspector).
             if (button.onClick == null) button.onClick = { getEnvironmentComponent()?.let(FogCycle::next) }
         }
     }

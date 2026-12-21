@@ -37,7 +37,6 @@ class ClientPredictor(
         -1
     }
 
-    // Reused buffers: predict/reconcile/render run every tick and allocate nothing per step.
     private val state = IntArray(schema.fieldCount)
     private val previous = IntArray(schema.fieldCount)
     private val visual = IntArray(schema.fieldCount)
@@ -154,7 +153,7 @@ class ServerInputQueue(private val maxBuffered: Int = 8) {
             newestSeq = c.seq
             queue.addLast(c)
         }
-        while (queue.size > maxBuffered) lastProcessedSeq = queue.removeFirst().seq // too far behind: skip oldest
+        while (queue.size > maxBuffered) lastProcessedSeq = queue.removeFirst().seq
     }
 
     fun take(): InputCommand? {

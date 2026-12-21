@@ -42,7 +42,6 @@ import kotlinx.serialization.Serializable
 class Spinner(var degreesPerSecond: Float = 90f, var label: String = "new") : Component()
 """
 
-// The throw is on line 13: the error must name it.
 private const val GAME = """package game
 
 import com.pafoid.skate.engine.core.Engine
@@ -68,7 +67,6 @@ object MyGame : GameModule {
 const val EXPLODE = false
 """
 
-// First runs after Second although it is installed first: runsAfter names a module system type.
 private const val ORDERED_GAME = """package game
 
 import com.pafoid.skate.engine.core.Engine
@@ -93,8 +91,6 @@ object MyGame : GameModule {
 }
 """
 
-// One install per engine: each engine gets its own system, and a Ping published on an engine reaches that
-// engine's handler.
 private const val PING_GAME = """package game
 
 import com.pafoid.skate.engine.core.Engine
@@ -304,7 +300,6 @@ class ProjectModuleHostTest {
         val engine = Engine()
         host.startPlay(engine)
 
-        // install is all or nothing: the first First is removed again.
         assertTrue(engine.systemManager.systems.none { it.javaClass.name == "game.First" })
         val message = errors.single().message
         assertTrue(message.contains("game.First") && message.contains("${project.name}/Code (Play)"), message)

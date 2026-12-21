@@ -29,13 +29,8 @@ import org.lwjgl.system.FunctionProvider
 import java.nio.ByteBuffer
 import java.util.concurrent.CopyOnWriteArrayList
 
-/**
- * Hidden GLFW windows with an ES 3.2 context from the desktop driver. Entry points come from GLFW, not LWJGL's GLES
- * loader, which would load an ANGLE `libGLESv2.dll`.
- */
 object GlesTestContext {
     init {
-        // Without it, GLES's static initializer loads libGLESv2.dll (ANGLE), which the build host does not have
         Configuration.OPENGLES_EXPLICIT_INIT.set(true)
     }
 
@@ -48,7 +43,6 @@ object GlesTestContext {
         glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_TRUE)
     }
 
-    /** Whether GLFW and the driver give an ES 3.2 context; the current context stays current. */
     val available: Boolean by lazy {
         if (!glfwInit()) return@lazy false
         val current = glfwGetCurrentContext()
@@ -59,17 +53,12 @@ object GlesTestContext {
         window != 0L
     }
 
-    /** GL errors the driver reported through KHR_debug on any context loaded by [loadFunctions]. */
     val errors = CopyOnWriteArrayList<String>()
 
     private val errorCallback = GLDebugMessageCallback.create { _, type, _, _, length, message, _ ->
         if (type == GL_DEBUG_TYPE_ERROR) errors += GLDebugMessageCallback.getMessage(length, message)
     }
 
-    /**
-     * LWJGL cannot hold desktop GL and GLES at once (both claim the same missing-function table), so GL is unloaded
-     * first; [unloadFunctions] brings it back for later GL tests in the same fork.
-     */
     fun loadFunctions() {
         if (GLES.getFunctionProvider() == null) {
             if (GL.getFunctionProvider() != null) GL.destroy()
@@ -88,7 +77,6 @@ object GlesTestContext {
         GL.create()
     }
 
-    /** Destroy it with glfwDestroyWindow. */
     fun createWindow(width: Int = 64, height: Int = 64): Long {
         hints()
         val window = glfwCreateWindow(width, height, "gles", 0, 0)

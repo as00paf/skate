@@ -80,7 +80,6 @@ class LoopbackPredictionSession(
         pendingSeconds += seconds
         val tickSeconds = 1.0 / config.tickRate
         var ticks = 0
-        // The epsilon keeps equal rates at exactly one tick per call despite float rounding of the frame time
         while (pendingSeconds >= tickSeconds - TICK_EPSILON_SECONDS) {
             step()
             pendingSeconds -= tickSeconds

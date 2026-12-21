@@ -23,11 +23,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.File
 
-/**
- * `skate ops`, `skate op`, `skate batch` and the command aliases: [EditorOperations] on a headless session. Results
- * go to [out] as one JSON value per operation, engine logs to [log]; edits are saved when every operation succeeded,
- * unless it is a dry run. [newSession] is the session with no project, for `project.create`.
- */
 class OperationRunner(
     private val out: (String) -> Unit = ::println,
     private val err: (String) -> Unit = { System.err.println(it) },
@@ -35,7 +30,6 @@ class OperationRunner(
     private val openSession: (File) -> EditorSession = { headlessEditorSession(it) { text, _ -> log(text) } },
     private val newSession: () -> EditorSession = { emptyHeadlessEditorSession { text, _ -> log(text) } },
 ) {
-    /** `skate ops`: every operation of [area] (all when null), or only those matching [grep] ([OperationSearch]). */
     fun list(area: String?, grep: String? = null): Int {
         val areas = EditorOperations.all.map { it.area }.distinct()
         if (area != null && area !in areas) {
@@ -59,13 +53,9 @@ class OperationRunner(
     fun run(id: String, project: String, args: JsonObject, dryRun: Boolean): Int =
         withSession(project, dryRun) { session -> invoke(session, id, args) }
 
-    /** A command alias ([CliCommand.operationCall]). */
-    fun call(call: OperationCall): Int = withSession(call.project, dryRun = false) { session -> invoke(session, call.op, call.args) }
+    fun call(call: OperationCall): Int =
+        withSession(call.project, dryRun = false) { session -> invoke(session, call.op, call.args) }
 
-    /**
-     * `skate validate`: `project.validate`, printed as lines, exit code 1 when the project is invalid. A project the
-     * editor cannot open is invalid too.
-     */
     fun validate(project: String): Int {
         val session = try {
             openSession(File(project))
@@ -94,7 +84,6 @@ class OperationRunner(
         }
     }
 
-    /** One `{"op": <id>, "args": {...}}` per line; blank lines and lines starting with `#` are skipped. */
     fun batch(project: String, file: File, dryRun: Boolean): Int {
         if (!file.isFile) {
             err("skate: batch file not found: ${file.path}")
@@ -110,13 +99,11 @@ class OperationRunner(
                 return 2
             }
         }
-        // A batch that fails saves nothing either: the files its first lines wrote go back too.
         return withSession(project, dryRun, rollback = true) { session ->
             calls.all { (id, args) -> invoke(session, id, args) }
         }
     }
 
-    /** The result's `errors`, one line each: a string as it is, a `{path, line, column, message}` as `path:line:column: message`. */
     private fun errorLines(data: JsonElement): List<String> =
         ((data as? JsonObject)?.get("errors") as? JsonArray).orEmpty().map { e ->
             val o = e as? JsonObject ?: return@map (e as? JsonPrimitive)?.contentOrNull ?: e.toString()
@@ -130,7 +117,6 @@ class OperationRunner(
         return when (result) {
             is OpResult.Ok -> {
                 out(result.data.toString())
-                // A pixel operation that logged errors: the result (and its files) are there, the run is still a failure.
                 if (result.hasErrors) {
                     err("skate: $id: errors were logged (see \"errors\" in the result)")
                     errorLines(result.data).forEach { err("  $it") }
@@ -144,10 +130,6 @@ class OperationRunner(
         }
     }
 
-    /**
-     * Runs [body] on a session of [project] and saves its edits when it succeeds, unless [dryRun]. A dry run, and a
-     * failed run when [rollback], also puts back the files operations wrote themselves ([ProjectRollback]).
-     */
     private fun withSession(
         project: String?,
         dryRun: Boolean,
@@ -160,14 +142,12 @@ class OperationRunner(
             err("skate: ${e.message}")
             return 1
         }
-        // After the open: files the open itself writes are not the operations'.
         val snapshot =
             ProjectRollback.takeIf(project != null && (dryRun || rollback)) { session.projectFile.parentFile }
         var code = 1
         try {
             code = runAndSave(session, dryRun, body)
         } finally {
-            // Scene files are written on a background thread: all of them must be on disk before the rollback.
             if (snapshot != null) runCatching { session.engine.sceneManager.flushSaves() }
             session.close()
             if (snapshot != null) {
@@ -177,7 +157,6 @@ class OperationRunner(
         return code
     }
 
-    /** Runs [body], then saves the session's edits unless [dryRun]; the exit code. */
     private fun runAndSave(session: EditorSession, dryRun: Boolean, body: (EditorSession) -> Boolean): Int = try {
         if (!body(session)) {
             1

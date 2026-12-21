@@ -9,11 +9,6 @@ import com.pafoid.skate.engine.input.RawInput
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 
-/**
- * A template's scripts read [actions] through the engine's action reader and device tracking, as in Play, from the
- * keys and gamepad buttons (`GamepadConstants`) the test holds. A held key presses its action once: hold it, run a
- * frame, release it, run another to press again.
- */
 class TemplateInput(actions: ProjectActionSet) {
     val keys = mutableSetOf<Int>()
     val buttons = mutableSetOf<Int>()
@@ -39,6 +34,5 @@ class TemplateInput(actions: ProjectActionSet) {
 
     val script: ScriptInput = ReaderScriptInput(reader)
 
-    /** Once a frame: after the test set what is held, before the scripts run. */
     fun update() = reader.update()
 }

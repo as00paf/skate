@@ -17,10 +17,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * `skate test` (CLI-18): scenario files run headless on a real project, as CI runs them. A ball falls onto the
- * ground; the passing scenario exits 0, a wrong box exits 1 naming the scenario's line.
- */
 class ScenarioCliTest {
     private val dir: File = Files.createTempDirectory("skate-cli-scenarios").toFile()
     private val out = mutableListOf<String>()
@@ -34,7 +30,6 @@ class ScenarioCliTest {
 
     private fun skate(vararg args: String): Int = runner.call(CliArguments.parse(args.toList()).operationCall()!!)
 
-    /** One batch line; an argument is a string or a JSON value. */
     private fun op(id: String, vararg args: Pair<String, Any>): String = buildJsonObject {
         put("op", id)
         put("args", buildJsonObject { args.forEach { (k, v) -> put(k, v as? JsonElement ?: JsonPrimitive("$v")) } })

@@ -141,7 +141,6 @@ class ScriptVehiclePhysicsTest {
 
         assertEquals(0, facade.groundedWheels)
         assertEquals(0f, facade.speed)
-        // One entry per wheel, zero before the first step, then a copy of each state
         assertEquals(4, facade.wheels.size)
         assertTrue(facade.wheels.none { it.grounded || it.compression != 0f })
         vehicle.wheelStates = vehicle.wheels.map { WheelState() }
