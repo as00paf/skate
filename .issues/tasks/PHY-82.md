@@ -1,6 +1,6 @@
 id: PHY-82
 title: ECS-69 PHY: physics writes orientation
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: ECS-77

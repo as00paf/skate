@@ -1,6 +1,6 @@
 id: ECS-72
 title: ECS cleanup: remove Component.update / GameObject.update
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 

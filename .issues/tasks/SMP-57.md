@@ -1,6 +1,6 @@
 id: SMP-57
 title: Showcase: place AUD-34's SurfaceZone demo in AUDIO_PUDDLE_SLOT and refresh the surfaces shot baseline
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: AUD-34, SMP-46
