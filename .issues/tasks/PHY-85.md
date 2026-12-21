@@ -1,8 +1,8 @@
 id: PHY-85
 title: Cloth S3: ClothComponent and ClothSystem
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: PHY-84
 note: 
 created: 2026-12-21

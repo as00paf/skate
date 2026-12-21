@@ -1,6 +1,6 @@
 id: PHY-84
 title: Cloth S1: ClothProfile and XPBD ClothSolver
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 
