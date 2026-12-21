@@ -49,7 +49,6 @@ internal object SwapchainPolicy {
         for (wanted in intArrayOf(VK_FORMAT_B8G8R8A8_UNORM, VK_FORMAT_R8G8B8A8_UNORM)) {
             formats.firstOrNull { it.first == wanted && it.second == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR }?.let { return it }
         }
-        // A single UNDEFINED entry means any format is fine
         if (formats.size == 1 && formats[0].first == VK_FORMAT_UNDEFINED) return VK_FORMAT_B8G8R8A8_UNORM to VK_COLOR_SPACE_SRGB_NONLINEAR_KHR
         return formats[0]
     }

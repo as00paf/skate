@@ -24,14 +24,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * The ocean views of OceanGpuTest on both backends: the island alone, the island with its sea (the R8 shore mask
- * sampled in both stages, an inland basin left dry), and two views 3 m under the sea (fog mode 4, Snell's window). The
- * last view adds a turned pool that cuts the ocean, so the uOceanCutA/B arrays are live.
- *
- * Driving state, asserted equal before the pixels: the shore mask's texels, its sea test at the basin and offshore, and
- * the ocean's draws per view.
- */
 @GpuTest
 class VulkanOceanParityGpuTest {
     private val passes = { pass: String -> pass == "GeometryPass" || pass == "TerrainPass" || pass == "WaterPass" }
@@ -39,7 +31,6 @@ class VulkanOceanParityGpuTest {
     private val eye = Vector3f(1000f, 120f, 0.01f)
     private var ocean: OceanComponent? = null
 
-    /** Per backend: mask hash, sea at the basin and offshore, then the ocean's draws per view. */
     private val states = ArrayList<List<Any>>()
     private val state = ArrayList<Any>()
 
@@ -67,7 +58,6 @@ class VulkanOceanParityGpuTest {
         val mask = checkNotNull(o.runtime.awaitMask()) { "a mask over the terrain" }
         state += mask.texels(4f).contentHashCode()
         state.add(listOf(mask.isSea(at.x, at.z), mask.isSea(at.x + 70f, at.z)))
-        // The OCEAN + PICKING variant draws on this backend too
         renderer.renderResources.renderPasses.picking.renderNow(scene)
     }
 
@@ -78,7 +68,6 @@ class VulkanOceanParityGpuTest {
         ParityView("under-up", MAIN, passes) { state += it.draws(); it.look(Vector3f(1150f, -3f, 0f), Vector3f(1150f, 10f, 0.01f)) },
         ParityView("pool-cut", MAIN, passes) { e ->
             state += e.draws()
-            // A turned pool on the open sea, its surface 1 m below sea level: it shows only where the ocean is cut out
             val pool = WaterComponent(sizeX = 24f, sizeZ = 12f, depth = 3f, cutsOcean = true)
             e.sceneManager.currentScene!!.addChild(GameObject("Pool").addComponent(Transform(Vector3f(1072f, -1f, 25f), rotation = Vector3f(0f, 30f, 0f))).addComponent(pool))
             e.update(1f / 60f)
@@ -110,8 +99,6 @@ class VulkanOceanParityGpuTest {
         println("VK-17 the pool changes %d pixels of the island-sea view".format(cut))
         assertTrue(cut > 1280 * 720 / 200, "the pool and its ocean cut draw: $cut")
 
-        // Ahead, 3 m under the sea, the whole view is the water's fog: one colour by design, which the harness's
-        // flat-frame guard would refuse. Same tolerance, and the frame must be the blue fog, not a clear colour.
         val fogged = views.single { it.name == "under-ahead" }
         val fog = FrameDiff(gl.getValue(fogged.name), vk.getValue(fogged.name))
         val ahead = vk.getValue(fogged.name)
