@@ -1474,13 +1474,12 @@ object FeatureShowcase {
 
     fun overviewTarget() = focusTargetLookingAt(OVERVIEW, OVERVIEW_EYE, OVERVIEW_LOOK_AT, focusButtonName(OVERVIEW))
 
-    /** Far enough back that the pad plus a margin fits the default 45 degree vertical field of view at 16:9. */
     fun focusTarget(area: Area): CameraFocusTarget {
         if (area.key == "city") return cityFocusTarget(area)
-        val lookAt = Vector3f(area.center).add(0f, 1f, 0f)
-        val distance = maxOf(area.size.x * 1.7f, area.size.z * 2.6f) + 3f
-        val pitch = Math.toRadians(FOCUS_PITCH.toDouble())
-        val eye = Vector3f(0f, sin(pitch).toFloat(), cos(pitch).toFloat()).mul(distance).add(lookAt)
+        val footprint = ShowcaseLayout.footprint(area.key)
+        val lookAt = ShowcaseFraming.lookAt(footprint)
+        val distance = ShowcaseFraming.distanceToFit(footprint, FOCUS_PITCH)
+        val eye = ShowcaseFraming.backDirection(FOCUS_PITCH).mul(distance).add(lookAt)
         return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
     }
 

@@ -599,14 +599,16 @@ class FeatureShowcaseTest {
     }
 
     @Test
-    fun `each focus view frames its whole pad, centred, from above`() {
+    fun `each focus view frames its whole footprint, centred, from above`() {
         FeatureShowcase.AREAS.filter { it.key != "city" }.forEach { area ->
             val pose = FeatureShowcase.focusTarget(area)
-            assertTrue(pose.position.y > area.center.y + 2f && pose.position.z > area.center.z, "${area.key} eye ${pose.position}")
-            val centre = ndc(pose, Vector3f(area.center).add(0f, 1f, 0f))
+            val footprint = ShowcaseLayout.footprint(area.key)
+            val above = pose.position.y > area.center.y + 2f && pose.position.z > footprint.maxZ
+            assertTrue(above, "${area.key} ${pose.position}")
+            val centre = ndc(pose, Vector3f(footprint.centerX, 1f, footprint.centerZ))
             assertEquals(0f, centre.x, 1e-3f, area.key)
             assertEquals(0f, centre.y, 1e-3f, area.key)
-            corners(area).forEach { c ->
+            (ShowcaseFraming.corners(footprint) + corners(area)).forEach { c ->
                 val p = ndc(pose, c)
                 assertTrue(kotlin.math.abs(p.x) < 1f && kotlin.math.abs(p.y) < 1f, "${area.key} corner $c off screen: $p")
             }

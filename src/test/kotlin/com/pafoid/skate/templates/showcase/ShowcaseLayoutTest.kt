@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.templates.blankAssets
+import com.pafoid.skate.templates.showcase.ShowcaseLayout.Footprint
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -15,18 +16,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ShowcaseLayoutTest {
-
-    private class Box(val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float) {
-        fun contains(p: Vector3f) = p.x in minX..maxX && p.z in minZ..maxZ
-        fun gapTo(o: Box): Float = maxOf(maxOf(o.minX - maxX, minX - o.maxX), maxOf(o.minZ - maxZ, minZ - o.maxZ))
-    }
-
-    private fun footprint(p: ShowcaseLayout.Placement): Box {
-        val c = p.center
-        val hx = p.halfSize.x + ShowcaseLayout.FOOTPRINT_MARGIN
-        val hz = p.halfSize.z + ShowcaseLayout.FOOTPRINT_MARGIN
-        return Box(c.x - hx, c.x + hx, c.z - hz, c.z + hz)
-    }
 
     @Test
     fun `every area has exactly one placement and reads its centre and pad size from it`() {
@@ -64,10 +53,11 @@ class ShowcaseLayoutTest {
     }
 
     @Test
-    fun `no two footprints come closer than the clearance, apart from the known clashes`() {
+    fun `no two pads come closer than the clearance, apart from the known clashes`() {
         val placements = ShowcaseLayout.PLACEMENTS
         val clashes = placements.flatMapIndexed { i, a ->
-            placements.drop(i + 1).filter { b -> footprint(a).gapTo(footprint(b)) < ShowcaseLayout.FOOTPRINT_CLEARANCE }
+            placements.drop(i + 1)
+                .filter { b -> a.padFootprint.gapTo(b.padFootprint) < ShowcaseLayout.FOOTPRINT_CLEARANCE }
                 .map { b -> pair(a.area, b.area) }
         }.toSet()
         val known = KNOWN_CLASHES.flatMap { (a, bs) -> bs.map { pair(a, it) } }.toSet()
@@ -78,30 +68,52 @@ class ShowcaseLayoutTest {
     @Test
     fun `every object of an area stands inside its footprint, apart from the known spills`() {
         val scene = showcase()
-        val spills = FeatureShowcase.AREAS.associate { area ->
-            val box = footprint(ShowcaseLayout.placement(area.key))
+        val spills = FeatureShowcase.AREAS.flatMap { area ->
+            val box = ShowcaseLayout.footprint(area.key)
             val group = scene.children.single { it.name == FeatureShowcase.areaName(area) }
-            area.key to group.children
+            group.children
                 .filter { it.getComponent<UICanvasComponent>() == null }
                 .mapNotNull { go -> go.getComponent<Transform>()?.let { go.name to it.translation } }
                 .filterNot { (_, at) -> box.contains(at) }
-                .map { it.first }
-        }.filterValues { it.isNotEmpty() }
-        val unexpected = spills.filterKeys { it !in KNOWN_SPILLS }
-        assertEquals(emptyMap<String, List<String>>(), unexpected, "objects outside their area's footprint")
-        val fixed = (KNOWN_SPILLS - spills.keys).sorted()
+                .map { "${area.key}: ${it.first}" }
+        }.toSet()
+        assertEquals(emptyList<String>(), (spills - KNOWN_SPILLS).sorted(), "objects outside their area's footprint")
+        val fixed = (KNOWN_SPILLS - spills).sorted()
         assertEquals(emptyList<String>(), fixed, "fixed spills: remove them from KNOWN_SPILLS")
     }
 
     @Test
     fun `footprint gap is the distance between the nearest edges`() {
-        val a = Box(0f, 2f, 0f, 2f)
-        assertEquals(3f, a.gapTo(Box(5f, 6f, 0f, 2f)))
-        assertEquals(1f, a.gapTo(Box(3f, 4f, -1f, 3f)))
-        assertTrue(a.gapTo(Box(1f, 3f, 1f, 3f)) < 0f, "overlap")
+        val a = Footprint(0f, 2f, 0f, 2f)
+        assertEquals(3f, a.gapTo(Footprint(5f, 6f, 0f, 2f)))
+        assertEquals(1f, a.gapTo(Footprint(3f, 4f, -1f, 3f)))
+        assertTrue(a.gapTo(Footprint(1f, 3f, 1f, 3f)) < 0f, "overlap")
         assertTrue(a.contains(Vector3f(2f, 9f, 0f)))
         assertTrue(!a.contains(Vector3f(2.1f, 0f, 0f)))
     }
+
+    @Test
+    fun `an area without a declared footprint reaches one margin past its pad, a declared one moves with its centre`() {
+        val zone = ShowcaseLayout.Zone("test", Vector3f(10f, 0f, 20f))
+        val pad = ShowcaseLayout.Placement("pad", zone, Vector3f(), Vector3f(3f, 0f, 2f)).footprint
+        assertEquals(listOf(6f, 14f, 17f, 23f), bounds(pad))
+        val declared = ShowcaseLayout.Placement(
+            "x", zone, Vector3f(1f, 0f, 0f), Vector3f(1f, 0f, 1f), Footprint(-2f, 8f, -30f, 3f),
+        )
+        assertEquals(listOf(9f, 19f, -10f, 23f), bounds(declared.footprint))
+        assertEquals(listOf(9f, 13f, 18f, 22f), bounds(declared.padFootprint))
+    }
+
+    @Test
+    fun `every footprint covers its pad`() {
+        ShowcaseLayout.PLACEMENTS.forEach { p ->
+            val pad = p.padFootprint
+            val fp = p.footprint
+            assertTrue(fp.minX <= pad.minX && fp.maxX >= pad.maxX && fp.minZ <= pad.minZ && fp.maxZ >= pad.maxZ, p.area)
+        }
+    }
+
+    private fun bounds(f: Footprint) = listOf(f.minX, f.maxX, f.minZ, f.maxZ)
 
     private fun pair(a: String, b: String) = if (a < b) "$a/$b" else "$b/$a"
 
@@ -149,6 +161,14 @@ class ShowcaseLayoutTest {
             "stats" to setOf("ratios"),
         )
 
-        val KNOWN_SPILLS = setOf("animation", "fog", "terrain", "items", "city", "surfaces", "swim")
+        val KNOWN_SPILLS = setOf(
+            "terrain: [Terrain] Island",
+            "terrain: [Terrain] Sea",
+            "terrain: [Terrain] Island Ramp",
+            "city: [City] Causeway East",
+            "city: [City] Causeway North",
+            "city: [City] Outskirts",
+            "items: ${FeatureShowcase.SPARRING_CRATE}",
+        )
     }
 }
