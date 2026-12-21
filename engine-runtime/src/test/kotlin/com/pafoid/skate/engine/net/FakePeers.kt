@@ -99,7 +99,6 @@ class FakePlatform(private val hub: FakePeerHub, val peer: FakePeer) : PlatformS
         override fun getData(key: String) = lobbyId?.let { hub.lobbyData[it]?.get(key) }
         override fun list(filters: Map<String, String>, onResult: (List<LobbyInfo>) -> Unit) {
             deferred += {
-                // Like Steam, a lobby whose last member left is gone.
                 val found = hub.lobbyData.filter { (id, d) ->
                     hub.lobbyMembers[id].orEmpty().isNotEmpty() && filters.all { (k, v) -> d[k] == v }
                 }

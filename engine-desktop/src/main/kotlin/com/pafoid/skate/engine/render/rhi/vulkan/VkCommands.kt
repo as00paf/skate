@@ -259,7 +259,6 @@ internal class VkCommandList(
         }
         val sr = srcRect ?: IntRect(0, 0, src.width, src.height)
         val dr = dstRect ?: IntRect(0, 0, dstWidth, dstHeight)
-        // A rect past the destination (a window size that is not the swapchain's yet) is clipped like GL
         val c = blitClip
         if (!VkOrientation.clipBlit(sr.x, sr.y, sr.width, sr.height, dr.x, dr.y, dr.width, dr.height, dstWidth, dstHeight, c)) return
         from.transition(cmd, from.sampledLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, 0, 1)
@@ -331,7 +330,6 @@ internal object VkPipelineBuilder {
         colorRefs[0].attachment(0).layout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
         val subpass = VkSubpassDescription.calloc(1, s)
         subpass[0].pipelineBindPoint(VK_PIPELINE_BIND_POINT_GRAPHICS).colorAttachmentCount(1).pColorAttachments(colorRefs)
-        // The acquire semaphore is waited at COLOR_ATTACHMENT_OUTPUT: the layout transition must come after it
         create(core, s, attachments, subpass)
     }
 
@@ -402,7 +400,6 @@ internal object VkPipelineBuilder {
         val layout = input.layout.desc
         val provided = layout.bindings.flatMap { b -> b.attributes.map { it.location } }.toSet()
         val missing = compiled.vertexReflection.vertexInputs.filter { it.location !in provided }
-        // Only the attributes the vertex shader reads: the others raise a validation performance warning
         val consumed = compiled.vertexReflection.vertexInputs.map { it.location }.toSet()
         val bindings = VkVertexInputBindingDescription.calloc(layout.bindings.size + missing.size, s)
         val attributeCount = layout.bindings.sumOf { b -> b.attributes.count { it.location in consumed } } + missing.size
@@ -433,8 +430,6 @@ internal object VkPipelineBuilder {
         val raster = VkPipelineRasterizationStateCreateInfo.calloc(s).`sType$Default`()
             .depthClampEnable(state.depth.clamp && core.depthClamp)
             .polygonMode(VK_POLYGON_MODE_FILL).cullMode(VkTranslate.cullMode(state.cull))
-            // GL's counter-clockwise front faces: they stay counter-clockwise in framebuffer space under the back
-            // buffer's flipped viewport, and become clockwise in GL-ordered targets ([VkOrientation])
             .frontFace(if (VkOrientation.frontFaceCounterClockwise(topFirst)) VK_FRONT_FACE_COUNTER_CLOCKWISE else VK_FRONT_FACE_CLOCKWISE)
             .depthBiasEnable(offset != null).depthBiasSlopeFactor(offset?.factor ?: 0f).depthBiasConstantFactor(offset?.units ?: 0f)
             .lineWidth(if (state.topology == Topology.LINES && core.wideLines) state.lineWidth else 1f)

@@ -271,13 +271,11 @@ private fun buildHostAccess(): HostAccess {
     }
     Vector3f::class.java.fields.forEach { builder.allowAccess(it) }
     Vector4f::class.java.fields.forEach { builder.allowAccess(it) }
-    // A plain `{ x, y, z }` object is accepted wherever the API takes a Vector3f (teleport targets, raycasts).
     builder.targetTypeMapping(
         Value::class.java, Vector3f::class.java,
         { v -> !v.isHostObject && v.hasMember("x") && v.hasMember("y") && v.hasMember("z") },
         { v -> Vector3f(v.getMember("x").asDouble().toFloat(), v.getMember("y").asDouble().toFloat(), v.getMember("z").asDouble().toFloat()) },
     )
-    // A plain `{ x, y, z, w }` object is accepted as a color (UiText.color); w defaults to 1.
     builder.targetTypeMapping(
         Value::class.java, Vector4f::class.java,
         { v -> !v.isHostObject && v.hasMember("x") && v.hasMember("y") && v.hasMember("z") },
@@ -286,7 +284,6 @@ private fun buildHostAccess(): HostAccess {
             Vector4f(v.getMember("x").asDouble().toFloat(), v.getMember("y").asDouble().toFloat(), v.getMember("z").asDouble().toFloat(), w.toFloat())
         },
     )
-    // JS numbers are doubles: 0.3 has no exact float, and Graal refuses lossy conversions unless mapped.
     builder.targetTypeMapping(
         Value::class.java, Float::class.javaObjectType,
         { v -> v.isNumber && !v.fitsInFloat() && v.fitsInDouble() },
@@ -294,7 +291,6 @@ private fun buildHostAccess(): HostAccess {
     )
     builder.allowAccess(Map::class.java.getMethod("get", Any::class.java))
     builder.allowAccess(Map::class.java.getMethod("put", Any::class.java, Any::class.java))
-    // ctx.net: shared state and received maps are read whole (keys) and edited (remove).
     builder.allowAccess(Map::class.java.getMethod("keySet"))
     builder.allowAccess(Map::class.java.getMethod("remove", Any::class.java))
     builder.allowAccess(Map::class.java.getMethod("containsKey", Any::class.java))

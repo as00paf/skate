@@ -22,7 +22,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** `create`, `sample`, `validate`, `pack`, `export` and `run` run their operations. */
 class CommandAliasesTest {
     private val dir = Files.createTempDirectory("skate-cli").toFile()
     private val out = mutableListOf<String>()

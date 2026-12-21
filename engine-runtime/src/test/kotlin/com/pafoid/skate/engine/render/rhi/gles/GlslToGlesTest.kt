@@ -159,7 +159,6 @@ class GlslToGlesTest {
     fun Translate_KeepsTheOriginalLineNumbersAfterTheInsertedLines() {
         val out = GlslToGles.translate(vertex).lines()
         val directive = out.indexOfFirst { it.startsWith("#line") }
-        // The line after the directive is the original line 3 (`#define WIND`)
         assertEquals("#line 3", out[directive])
         assertEquals("#define WIND", out[directive + 1])
         assertEquals(vertex.lines().size, out.size - directive - 1 + 2)
@@ -208,7 +207,6 @@ class GlslToGlesTest {
 
     @Test
     fun Es30Limits_KeepTheLimitedShadersUnderTheirDesktopSizes() {
-        // Lower only: the CPU side keeps sizing its buffers for the desktop arrays
         assertTrue(GlslToGles.ES30_LIMITS.getValue("MAX_LIGHTS") < 64)
         assertTrue(GlslToGles.ES30_LIMITS.getValue("MAX_LOCAL_SHADOW_LAYERS") < 18)
         assertTrue(GlslToGles.ES30_LIMITS.getValue("MAX_BONES") < 100)

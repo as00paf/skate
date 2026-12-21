@@ -26,7 +26,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The `navigation_bake` tool on the MCP session: baked headless, undoable, saved with `save`. */
 class NavigationToolsTest {
     private val dir: File = Files.createTempDirectory("skate-mcp-navigation").toFile()
     private val server = SkateMcpServer()

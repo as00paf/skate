@@ -25,7 +25,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.Locale
 
-/** The player's present path (EngineGame's GameLoop target): a FIXED project letterboxes on a phone's wide screen. */
 class FramePresenterTest {
     private val fixed169 = DisplaySettings(AspectMode.FIXED, 16f / 9f, "#204060")
 
@@ -33,7 +32,6 @@ class FramePresenterTest {
     fun fixed169_onAWidePhone_clearsTheBarsThenBlitsIntoTheLetterboxRect() {
         val run = runFrame(fixed169, SurfaceSize(2400, 1080))
 
-        // 1080 * 16/9 = 1920 wide, centred: (2400 - 1920) / 2 = 240 on each side
         val view = IntRect(240, 0, 1920, 1080)
         assertEquals(1920 to 1080, run.frameSize)
         assertEquals(
@@ -51,11 +49,9 @@ class FramePresenterTest {
     fun fixed169_onATallSurface_barsAreAboveAndBelow() {
         val run = runFrame(fixed169, SurfaceSize(1080, 1080))
 
-        // 1080 / (16/9) = 607.5 -> 608 high, centred: (1080 - 608) / 2 = 236 from the bottom
         val view = IntRect(0, 236, 1080, 608)
         assertEquals("blit 1080x608 -> null dst=$view LINEAR", run.commands.calls.last())
         assertEquals(3, run.commands.calls.size)
-        // Pointer rect is top-left origin: 1080 - 236 - 608 = 236 from the top
         assertEquals(ViewRect(0f, 236f, 1080f, 608f), run.pointerRect)
     }
 
@@ -66,11 +62,6 @@ class FramePresenterTest {
         assertEquals(listOf("blit 2400x1080 -> null dst=${IntRect(0, 0, 2400, 1080)} LINEAR"), run.commands.calls)
     }
 
-    /**
-     * The present before letterboxing, for an ADAPTIVE project (the Feature Showcase): every frame one LINEAR blit of
-     * the whole scene frame to the back buffer at its own size, never a pass on the back buffer; the pointer rect was
-     * the whole pointer area.
-     */
     @Test
     fun adaptive_presentsEveryFrameExactlyAsBefore_throughARotation() {
         val surfaces = listOf(SurfaceSize(2400, 1080), SurfaceSize(2400, 1080), SurfaceSize(1080, 2400))
@@ -102,7 +93,6 @@ class FramePresenterTest {
 
     private class Run(val commands: RecordingCommands, val frameSize: Pair<Int, Int>, val pointerRect: ViewRect)
 
-    /** Frames of the GameLoop EngineGame runs, its target presenting as EngineGame's does. */
     private fun runFrame(display: DisplaySettings, surface: SurfaceSize) = runFrames(display, listOf(surface))
 
     private fun runFrames(display: DisplaySettings, surfaces: List<SurfaceSize>): Run {

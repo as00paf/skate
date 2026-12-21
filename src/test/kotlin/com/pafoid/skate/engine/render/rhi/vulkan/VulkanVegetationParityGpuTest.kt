@@ -27,13 +27,6 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.abs
 
-/**
- * Vegetation on both backends: instanced grass with wind, a MESH patch of cubes, the bundled round trees and
- * trees drawn only as impostors (INSTANCED + IMPOSTOR) from an atlas each backend bakes itself.
- *
- * Driving state, asserted equal before the pixels: per view, a hash of every placed instance record and the instances
- * the vegetation pass drew; and the two baked atlases, texel by texel.
- */
 @GpuTest
 class VulkanVegetationParityGpuTest {
     private val dir = File("build/vk15").absoluteFile.also { it.mkdirs() }
@@ -42,7 +35,6 @@ class VulkanVegetationParityGpuTest {
     private val patches = ArrayList<FoliageComponent>()
     private var backend = "gl"
 
-    /** Per backend: per view, (placement hash, instances placed, instances drawn by the pass). */
     private val states = ArrayList<List<Triple<Int, Int, Int>>>()
     private var viewStates = ArrayList<Triple<Int, Int, Int>>()
     private val baked = ArrayList<Boolean>()
@@ -84,10 +76,6 @@ class VulkanVegetationParityGpuTest {
 
     private fun placed() = patches.sumOf { p -> p.runtime.cells.sumOf { it.instanceCount } }
 
-    /**
-     * Placement runs in FoliageSystem: frames until the placed set is the same for 10 frames in a row (the identity of
-     * the instances, not only their count), so both backends compare the same patch.
-     */
     private fun Engine.settle() {
         var last = placementHash(); var stable = 0
         repeat(240) {
@@ -100,7 +88,6 @@ class VulkanVegetationParityGpuTest {
         check(patches.isEmpty()) { "the foliage placement never settled" }
     }
 
-    /** The previous view's state, read at the next view's setup: by then its frames have been drawn. */
     private fun record() {
         viewStates += Triple(placementHash(), placed(), EngineStats.foliageInstances.get())
     }
@@ -129,7 +116,6 @@ class VulkanVegetationParityGpuTest {
         },
         ParityView("impostor-trees", MAIN, passes) { e ->
             record(); clean(); e.look(treeEye, treeTarget)
-            // The round tree's last LOD baked on this backend; the only mesh LOD is never chosen, so every tree is an impostor
             val type = checkNotNull(FoliageAssets.get(EngineDefaults.Foliage.TREE_ROUND, e.assetsManager.paths))
             val baker = checkNotNull(FoliageImpostors.baker) { "the render module registers the baker" }
             baked += baker.bake(type, atlas(backend))
@@ -175,7 +161,6 @@ class VulkanVegetationParityGpuTest {
         }
         val atlasReport = "atlas: coverage differs on %d of %d texels, mean %.3f, %.3f%% within 2, max %d".format(coverage, texels, sum.toDouble() / texels, 100.0 * within / texels, worst)
         println("VK-15 $atlasReport")
-        // Rasterization may differ on a silhouette edge; the tile is the same tree seen from the same 16 cameras
         assertTrue(coverage <= texels / 1000, "the atlases cover the same texels: $atlasReport")
         assertTrue(sum.toDouble() / texels <= 0.25 && within >= texels * 0.999, "the atlases match: $atlasReport")
 

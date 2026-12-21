@@ -59,7 +59,6 @@ class EngineReleaseTest {
         assertNull(scene.get(), "the sun cache still holds the scene")
     }
 
-    // Built in their own frames: a local slot of the test method would keep them reachable
     private fun destroyedEngine(): WeakReference<Engine> {
         val engine = Engine()
         engine.destroy()

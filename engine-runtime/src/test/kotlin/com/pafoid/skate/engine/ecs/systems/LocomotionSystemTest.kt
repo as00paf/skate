@@ -73,7 +73,6 @@ class LocomotionSystemTest {
 
     @Test
     fun AiWalker_WorldAxesMove_WalksTheSameWayWhateverTheCamera() {
-        // An AI's move is in world axes (y along +Z), so turning the camera must not turn the walk.
         fun walkWith(camera: CameraComponent): Vector3f {
             val scene = Scene("ai").apply { isRunning = true }
             val manager = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns camera }
@@ -103,7 +102,6 @@ class LocomotionSystemTest {
 
     @Test
     fun Walker_AnimatesThroughItsAnimationComponent() {
-        // LocomotionSystem only requests; CharacterAnimationSystem plays the clip (added when missing).
         val (go, _) = character()
         val animator = com.pafoid.skate.engine.ecs.components.Animator(
             animations = listOf("idle", "walking").map { com.pafoid.skate.engine.assets.data.models.animations.Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList(),
@@ -190,7 +188,6 @@ class LocomotionSystemTest {
         go.withSkateComponents()
         go.skater.mounted = true
         chain.init(scene)
-        // Stick forward past the push threshold pushes on the board (it would walk toward -Z on foot).
         go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
         repeat(5) { chain.update(dt) }
 

@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.io.path.readText
 
-/** Ground probing belongs to `GroundProbeSystem`; the physics system knows nothing about characters. */
 class PhysicsCharacterIndependenceGuardTest {
 
     @Test

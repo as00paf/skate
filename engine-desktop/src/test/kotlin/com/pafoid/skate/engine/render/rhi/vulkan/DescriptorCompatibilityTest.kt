@@ -19,7 +19,6 @@ class DescriptorCompatibilityTest {
 
     @Test
     fun PlainSampler_ReadsDepthWithoutCompare() {
-        // SSAO samples the scene depth through a sampler2D
         assertTrue(ok(TextureType.TEXTURE_2D, isDepth = true, compares = false, sampler(ImageDim.D2, shadow = false)))
     }
 

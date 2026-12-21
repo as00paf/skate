@@ -75,7 +75,6 @@ class UiLayoutRootRectTest {
             screenMatch = UiScreenMatch.EXPAND
         }
         val br = c.corner(1f, 1f)
-        // 2000 x 1100 minus a 100 px bottom inset: a 2000 x 1000 area, so scale 2 and the reference fits exactly
         layout.layoutCanvas(c, UiScreenSize(2000, 1100, UiInsets(bottom = 100)))
         val cc = c.canvasComponent()
         assertEquals(2f, cc.scale)

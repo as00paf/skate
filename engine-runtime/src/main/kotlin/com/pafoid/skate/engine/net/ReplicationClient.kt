@@ -253,8 +253,8 @@ class ReplicationClient(
                 MessageType.WELCOME -> {
                     clientId = r.readVarInt()
                     serverTickRate = r.readVarInt()
-                    r.readVarInt() // snapshot rate (server decides)
-                    r.readVarInt() // server tick at join; the first snapshot sets the clock
+                    r.readVarInt()
+                    r.readVarInt()
                     state = State.CONNECTED
                 }
                 MessageType.REJECT -> {
@@ -307,12 +307,11 @@ class ReplicationClient(
         schema.apply(go, initial)
         val mine = owner == clientId
         if (mine && authority == NetAuthority.OWNER) {
-            owned += netId // simulated here from the spawn pose
+            owned += netId
             interpolator.remove(netId)
             return
         }
         if (mine && attachPredicted(netId, go, initial)) return
-        // Snapshots that arrived before the spawn message already filled history; keep the newest as base sample.
         interpolator.add(netId, maxOf(clock.latestSnapshotTick, 1), initial)
     }
 
@@ -400,7 +399,7 @@ class ReplicationClient(
         pending.keys.removeAll { it <= tick }
 
         val baseline: Map<Int, IntArray>? = if (p.baselineTick == 0) null else history.firstOrNull { it.first == p.baselineTick }?.second
-        if (p.baselineTick != 0 && baseline == null) return // baseline evicted; wait for a full snapshot
+        if (p.baselineTick != 0 && baseline == null) return
 
         val full = HashMap<Int, IntArray>()
         baseline?.forEach { (id, s) -> if (id !in tombstones) full[id] = s }
@@ -413,7 +412,7 @@ class ReplicationClient(
         for ((id, s) in full) {
             when (id) {
                 predictedNetId -> predictor?.reconcile(p.ackedInput, s)
-                in owned -> Unit // simulated here; the host's copy only echoes the uploads
+                in owned -> Unit
                 else -> interpolator.add(id, tick, s)
             }
         }

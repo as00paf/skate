@@ -85,7 +85,6 @@ class TransformSystemParentCacheTest {
         val child = objectAt("child", 1f).also(parent::addChild)
         update(parent, child)
 
-        // Direct list edits (as PrefabService does on refresh) skip EcsChanges.touch().
         val replacement = Transform(translation = Vector3f(50f, 0f, 0f)).also { it.init(parent) }
         parent.components.removeAll { it is Transform }
         parent.components.add(replacement)
