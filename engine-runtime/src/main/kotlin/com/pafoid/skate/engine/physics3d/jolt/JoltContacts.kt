@@ -152,7 +152,6 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
             val key = pairKey(ids1[i], ids2[i])
             if (key != 0L) touchingNow.add(key)
         }
-        // Sleeping pairs: Jolt stops reporting them, Bullet does not
         touchingPrev.forEach { key ->
             if (!touchingNow.contains(key) && bothAsleep(key)) touchingNow.add(key)
         }
@@ -163,7 +162,6 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         synchronized(lock) { count = 0 }
         touchingPrev = touchingNow.also { touchingNow = touchingPrev }
 
-        // Dispatch last: listeners may add or remove bodies, which updates the sets above
         if (listener == null) return
         for (i in 0 until eventCount) {
             val e = events[i]
@@ -189,7 +187,6 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         }
         touchingPrev.retainWhere { lowId(it) != id && highId(it) != id }
         touchingNow.retainWhere { lowId(it) != id && highId(it) != id }
-        // Report after the sets are consistent: the listener may remove more bodies
         if (go != null) exits.forEach { listener?.onTriggerExit(it, go) }
     }
 
@@ -212,12 +209,10 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         val go2 = h2.gameObject ?: return
         when {
             h1.isTrigger && h2.isTrigger -> return
-            // A character reports its trigger overlaps itself (JoltPhysics3D), whatever the trigger's motion type
             (h1.isTrigger || h2.isTrigger) && (h1.isCharacterInner || h2.isCharacterInner) -> return
             h1.isTrigger -> queue(EVENT_ENTER, go1, go2)
             h2.isTrigger -> queue(EVENT_ENTER, go2, go1)
             else -> {
-                // a is the moving body (the lower ID if both move); the normal points away from b
                 val aIsFirst = h1.motionType != BodyType.Static
                 val (a, b) = if (aIsFirst) go1 to go2 else go2 to go1
                 val bId = if (aIsFirst) h2.id else h1.id
@@ -238,7 +233,6 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         val go2 = h2.gameObject ?: return
         when {
             h1.isTrigger && h2.isTrigger -> return
-            // A character reports its trigger overlaps itself (JoltPhysics3D), whatever the trigger's motion type
             (h1.isTrigger || h2.isTrigger) && (h1.isCharacterInner || h2.isCharacterInner) -> return
             h1.isTrigger -> queue(EVENT_EXIT, go1, go2)
             h2.isTrigger -> queue(EVENT_EXIT, go2, go1)
@@ -257,7 +251,6 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
             if (pairKey(ids1[i], ids2[i]) != key) continue
             val base = i * FLOATS
             if (kinds[i] == KIND_ADDED && !haveNormal) {
-                // Jolt's normal runs from its body 1 (lower ID) to body 2; flip it when a is body 1
                 val sign = if (aIsFirst == (ids1[i] == lowId(key))) -1f else 1f
                 tempNormal.set(data[base] * sign, data[base + 1] * sign, data[base + 2] * sign)
                 impulse = data[base + 3]

@@ -34,7 +34,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
 
-/** The generated city's chunk colliders are children of a scaled city root in the Feature Showcase. */
 class PhysicsSystemChildBodiesTest {
     @TempDir
     lateinit var projectDir: File
@@ -67,16 +66,13 @@ class PhysicsSystemChildBodiesTest {
     private fun ball(at: Vector3f, half: Float = 0.1f) = GameObject("Ball")
         .addComponent(Transform(Vector3f(at)))
         .addComponent(RigidBody3D(1f))
-        // Bullet's default 4 cm margin would be larger than a small box itself
         .addComponent(BoxCollider3D(Vector3f(half), margin = minOf(0.04f, half / 5f)))
 
-    /** Where a box of half size [half] rests on a surface at [top]: Simple collides boxes by their bounding sphere. */
     private fun restingY(backend: PhysicsBackend, top: Float, half: Float) =
         top + if (backend == PhysicsBackend.SIMPLE) half * kotlin.math.sqrt(3f) else half
 
     private fun ballY(go: GameObject) = go.getComponent<RigidBody3D>()!!.getWorldPosition().y
 
-    /** A 4 m x 1 m x 4 m static slab, a grandchild of a moved, turned and scaled-up hierarchy; its top is at y = 1. */
     private fun parentedSlab(): GameObject {
         val root = GameObject("Root").addComponent(Transform(Vector3f(10f, 0f, 0f), rotation = Vector3f(0f, 90f, 0f), scale = Vector3f(2f)))
         val group = GameObject("Group").addComponent(Transform(Vector3f(0f, 0.25f, 0f)))
@@ -91,7 +87,6 @@ class PhysicsSystemChildBodiesTest {
     @ParameterizedTest
     @MethodSource("backends")
     fun aStaticColliderOnAChildObject_CollidesInPlay_AtItsWorldPose(backend: PhysicsBackend) {
-        // Slab world box: centre (10, 0.5, 0), half extents 2 x 0.5 x 2 (scale 2); a ball dropped on it rests at y ~ 1.1
         val onSlab = ball(Vector3f(11f, 3f, 1f))
         val beside = ball(Vector3f(13.5f, 3f, 0f))
         val p = play(backend, parentedSlab(), onSlab, beside)
@@ -114,7 +109,6 @@ class PhysicsSystemChildBodiesTest {
         p.run(120)
         val world = child.getComponent<RigidBody3D>()!!.getWorldPosition()
         assertEquals(restingY(backend, 0.5f, 0.2f), world.y, 0.06f, "$backend: on the floor (box half size 0.1 x scale 2)")
-        // The parent's position is taken off and its scale divided out.
         val local = child.getComponent<Transform>()!!.translation
         assertEquals((world.y - 10f) / 2f, local.y, 1e-3f)
         assertEquals((world.x - 5f) / 2f, local.x, 1e-3f)
@@ -134,7 +128,6 @@ class PhysicsSystemChildBodiesTest {
         assertEquals(-10f, slab.getComponent<RigidBody3D>()!!.getWorldPosition().x, 1e-4f, "the body followed its parent's edit")
     }
 
-    /** A ball dropped on a scaled city's highest point rests on the city, not under it. */
     @ParameterizedTest
     @MethodSource("cityBackends")
     fun theShowcaseCity_IsSolid(backend: PhysicsBackend) {
@@ -154,7 +147,6 @@ class PhysicsSystemChildBodiesTest {
         assertTrue(cityBodies.isNotEmpty())
         assertTrue(cityBodies.all { it.rawBody != null }, "$backend: every city collider is in the world")
 
-        // The highest city surface under a grid of downward rays
         val world = worlds.last()
         val hits = (-30..30 step 3).flatMap { x -> (-30..30 step 3).mapNotNull { z ->
             world.raycast(Vector3f(x / 10f, 20f, z / 10f), Vector3f(x / 10f, -20f, z / 10f))
@@ -164,12 +156,10 @@ class PhysicsSystemChildBodiesTest {
         assertNotNull(top.gameObject)
         assertTrue(top.point.y > CITY_BASE + 0.05f, "$backend: a building stands above the base (${top.point})")
 
-        // Boxes dropped onto the highest roof and onto the lowest street end on the city, not under it
         val street = hits.minBy { it.point.y }
         val drops = listOf(top, street).map { hit ->
             ball(Vector3f(hit.point.x, hit.point.y + 0.1f, hit.point.z), half = 0.02f)
         }
-        // Added in edit mode, as dropped objects would be, then played
         p.scene.isRunning = false
         drops.forEach { p.scene.addChild(it) }
         p.run(1)
@@ -188,7 +178,6 @@ class PhysicsSystemChildBodiesTest {
         @JvmStatic
         fun backends(): List<PhysicsBackend> = PhysicsBackends.core() + PhysicsBackend.SIMPLE
 
-        /** Bullet and Jolt cities have triangle-mesh chunks; Simple's have box colliders under each chunk. */
         @JvmStatic
         fun cityBackends(): List<PhysicsBackend> = listOf(PhysicsBackend.BULLET, PhysicsBackend.JOLT, PhysicsBackend.SIMPLE)
     }

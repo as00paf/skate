@@ -75,7 +75,6 @@ class PhysicsBodyRegistrationTest {
 
     @Test
     fun sameSceneLoadedTwice_DoesNotDuplicate() {
-        // SceneManager.openScenes loads the first scene, then switchScene loads it again
         val scene = skateScene()
         load(scene)
         load(scene)
@@ -85,11 +84,9 @@ class PhysicsBodyRegistrationTest {
 
     @Test
     fun newProject_GeneratedScenesThenReloadedFromDisk_RegistersEachBodyOnce() {
-        // PrefabsGenerator.createDefaultScenes opens the in-memory scenes...
         val generated = skateScene()
         load(generated)
         load(generated)
-        // ...then ProjectManager.loadDefaultScenes opens the saved files: new instances at the same positions
         val reloaded = skateScene()
         load(reloaded)
 

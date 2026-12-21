@@ -59,11 +59,9 @@ object RagdollBuilder {
             .takeIf { it.first.isNotEmpty() }
             ?: plan(bones, autoProfile(skeleton)) // a profile naming none of this rig's bones
         val shares = plans.sumOf { it.share.toDouble() }.toFloat()
-        // Profile radii are in the rig's own units: a scaled character scales its capsules with its bones
         val objectScale = objectWorld.getScale(Vector3f()).let { (it.x + it.y + it.z) / 3f }
         val parents = parentsOf(skeleton)
 
-        // Bodies along their bones, at the bind pose
         val bodyWorld = HashMap<Bone, Matrix4f>()
         val boneWorld = Matrix4f()
         for (plan in plans) {
@@ -92,7 +90,6 @@ object RagdollBuilder {
             bodyWorld[plan.bone] = world
         }
 
-        // Joints at the child's origin, frames matching at rest
         for ((parent, child, limits) in joints) {
             val worldA = bodyWorld[parent] ?: continue
             val worldB = bodyWorld[child] ?: continue

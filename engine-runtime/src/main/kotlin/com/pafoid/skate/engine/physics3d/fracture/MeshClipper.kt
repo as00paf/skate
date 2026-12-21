@@ -11,7 +11,6 @@ import kotlin.math.sqrt
 internal class MeshClipper(private val pool: DoubleList) {
     enum class Outcome { UNCHANGED, CUT, EMPTY }
 
-    // The cell: positions (append-only), and triangle slots linked in surface order
     private var pos = DoubleList(4096)
     private var dead = BooleanArray(0)
     private var deadCount = 0
@@ -20,7 +19,6 @@ internal class MeshClipper(private val pool: DoubleList) {
     private var triMat = IntList(1024)
     private var nextTri = IntList(1024)
 
-    // The other half of each list, for compacting
     private var spareTriPos = IntList(4096)
     private var spareTriCorner = IntList(4096)
     private var spareTriMat = IntList(1024)
@@ -109,13 +107,10 @@ internal class MeshClipper(private val pool: DoubleList) {
             if (abs(v) <= eps) v = 0.0
             d[i] = v
             onPlane[i] = v == 0.0
-            // A live point outside is no longer used once this clip is done
             if (v > 0.0 && !dead[i]) { dead[i] = true; deadCount++; anyOut = true }
         }
-        // Every live triangle's points are live: with none outside, nothing changes
         if (!anyOut) return Outcome.UNCHANGED
         if (++stamp == Int.MAX_VALUE) {
-            // A clipper kept by a thread for its life: restart the stamps before they wrap
             remapStamp.fill(0); capStamp.fill(0); outStamp.fill(0)
             stamp = 1
         }
@@ -133,7 +128,6 @@ internal class MeshClipper(private val pool: DoubleList) {
             val in1 = d[i1] <= 0.0
             val in2 = d[i2] <= 0.0
             if (in0 && in1 && in2) {
-                // Kept whole; with two points on the plane it may border the cap
                 if ((if (d[i0] == 0.0) 1 else 0) + (if (d[i1] == 0.0) 1 else 0) + (if (d[i2] == 0.0) 1 else 0) >= 2) touched.add(t)
                 prev = t
                 t = next
@@ -145,7 +139,6 @@ internal class MeshClipper(private val pool: DoubleList) {
                 t = next
                 continue
             }
-            // Sutherland-Hodgman over the triangle's corners
             val tc = triCorner.data
             var n = 0
             for (k in 0 until 3) {
@@ -169,7 +162,6 @@ internal class MeshClipper(private val pool: DoubleList) {
                 }
             }
             if (n > 1 && polyPos[n - 1] == polyPos[0]) n--
-            // The fan's pieces: the first takes this slot, a second goes in a new slot right after it
             val material = triMat[t]
             var last = -1
             if (n >= 3) {
@@ -354,7 +346,6 @@ internal class MeshClipper(private val pool: DoubleList) {
     private fun cap(nx: Double, ny: Double, nz: Double, capMaterial: Int) {
         candidates.clear()
         directed.clear()
-        // Only triangles with two points on the plane can have an edge on it; in surface order
         val tp = triPos.data
         for (u in 0 until touched.size) {
             val base = touched[u] * 3
@@ -367,7 +358,6 @@ internal class MeshClipper(private val pool: DoubleList) {
                 }
             }
         }
-        // The cap runs each open edge the other way
         from.clear()
         to.clear()
         for (e in 0 until candidates.size step 2) {
@@ -379,7 +369,6 @@ internal class MeshClipper(private val pool: DoubleList) {
         val loops = chain(posCount)
         if (loops.isEmpty()) return
 
-        // Plane basis with u × v = n
         val ax = abs(nx); val ay = abs(ny); val az = abs(nz)
         val hx: Double; val hy: Double; val hz: Double
         if (ax <= ay && ax <= az) { hx = 1.0; hy = 0.0; hz = 0.0 } else if (ay <= az) { hx = 0.0; hy = 1.0; hz = 0.0 } else { hx = 0.0; hy = 0.0; hz = 1.0 }
@@ -395,14 +384,12 @@ internal class MeshClipper(private val pool: DoubleList) {
             val size = maxOf(posCount, px.size * 2)
             px = DoubleArray(size); py = DoubleArray(size); capCorner = IntArray(size); capStamp = IntArray(size)
         }
-        // Only loop points are read by the triangulator
         val p = pos.data
         for (loop in loops) for (q in loop) {
             px[q] = p[q * 3] * ux + p[q * 3 + 1] * uy + p[q * 3 + 2] * uz
             py[q] = p[q * 3] * vx + p[q * 3 + 1] * vy + p[q * 3 + 2] * vz
         }
         val triangles = CapTriangulator.triangulate(loops, px, py)
-        // One cap corner per point: the plane's normal and planar UVs
         for (i in triangles.indices step 3) {
             val slot = newSlot(capMaterial)
             for (k in 0 until 3) {
@@ -433,7 +420,6 @@ internal class MeshClipper(private val pool: DoubleList) {
             val size = maxOf(edges, nextOut.size * 2)
             nextOut = IntArray(size); used = BooleanArray(size)
         }
-        // Each point's outgoing edges, in edge order
         for (e in 0 until edges) {
             val f = from[e]
             nextOut[e] = -1

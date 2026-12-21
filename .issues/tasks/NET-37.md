@@ -1,8 +1,8 @@
 id: NET-37
 title: Dedup (NET): OnlineServiceClient.kt, ServiceJoinCodeResolver.kt
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-online
 deps: 
 note: 
 created: 2026-12-21

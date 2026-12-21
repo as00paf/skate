@@ -47,7 +47,6 @@ class RagdollBuilderTest {
         val positions = ragdoll.boneBodies.values.map { it.getLocation(Vector3f()) }
         assertTrue(positions.all { it.isFinite }, "positions $positions")
         assertTrue(positions.all { it.y < 9f }, "bones should fall, $positions")
-        // Joints keep the bones together (pivots are 0.3 m apart along each chain)
         val spread = positions.maxOf { a -> positions.maxOf { b -> a.distance(b) } }
         assertTrue(spread < 3f, "ragdoll flew apart: spread $spread")
     }
@@ -56,7 +55,6 @@ class RagdollBuilderTest {
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
     fun ragdoll_OtherRig_GetsABodyPerParentBoneJointedToItsAncestor(backend: PhysicsBackend) {
         physics = PhysicsBackends.create(backend)
-        // root -> spine -> neck -> head (leaf); root -> tail (leaf)
         val root = Bone(0, "root")
         val spine = Bone(1, "spine").also { root.children += it }
         val neck = Bone(2, "neck").also { spine.children += it }

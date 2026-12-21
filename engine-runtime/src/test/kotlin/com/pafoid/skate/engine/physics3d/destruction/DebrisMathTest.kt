@@ -14,7 +14,6 @@ class DebrisMathTest {
 
     @Test
     fun PieceVelocity_PropMotionPlusSpinPlusPushAwayFromThePoint() {
-        // Spinning about +Y at 2 rad/s, a piece 1 m along +X moves at 2 m/s along −Z; pushed 3 m/s away from the point
         val v = DebrisMath.pieceVelocity(
             linear = Vector3f(1f, 0f, 0f),
             angular = Vector3f(0f, 2f, 0f),
@@ -43,7 +42,6 @@ class DebrisMathTest {
         val fracture = FractureData(pieces = listOf(big, small, tiny))
 
         assertEquals(30f, DebrisMath.pieceMass(fracture, big, 40f, Vector3f(1f)), 0.01f)
-        // A static prop has no mass: 0.25 m³ scaled ×8 at 500 kg/m³
         assertEquals(1000f, DebrisMath.pieceMass(fracture, small, 0f, Vector3f(2f)), 0.01f)
         assertEquals(DEBRIS_MIN_PIECE_MASS, DebrisMath.pieceMass(fracture, tiny, 40f, Vector3f(1f)))
     }
@@ -56,7 +54,6 @@ class DebrisMathTest {
 
         val eviction = DebrisMath.evictionOrder(5, { frozen[it] }, { order[it] }, { volume[it] })
 
-        // Frozen 3 (spawned 2nd) and 1 (4th); then moving by volume, the 0.2 tie broken by spawn order
         assertEquals(listOf(3, 1, 2, 4, 0), eviction)
     }
 }

@@ -50,7 +50,6 @@ class DestructionPhysicsTest {
     @Test
     fun droppedCrate_BreaksOnTheFloorAndLosesItsBody() {
         box("Floor", Vector3f(0f, -0.5f, 0f), 0.5f, 0f).getComponent<Transform>()!!.scale.set(20f, 1f, 20f)
-        // 10 kg from 5 m: ≈ 97 N·s at impact, so ≈ 77 damage over the 20 N·s threshold breaks 50 integrity
         val crate = box("Crate", Vector3f(0f, 5.5f, 0f), 0.5f, 10f)
         crate.addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 50f, impactThreshold = 20f, impactDamagePerNs = 1f))
         start(Vector3f(0f, -9.81f, 0f))

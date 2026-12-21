@@ -64,8 +64,6 @@ class JoltBootstrapTest {
 
     @Test
     fun JoltBootstrap_FailureAfterTheFactory_RetryDoesNotCreateASecondFactory() {
-        // A retry used to call newFactory again, which returns false while the first factory exists: one early failure
-        // made Jolt unavailable for the rest of the JVM
         val steps = FakeSteps(failTypesOnce = true)
         val bootstrap = JoltBootstrap(steps)
 

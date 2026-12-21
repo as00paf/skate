@@ -140,6 +140,26 @@ class GameSceneRestartTest {
         assertEquals(Vector3f(1f, 2f, 3f), scenes.currentScene!!.children[0].getComponent<Transform>()!!.translation)
     }
 
+    @Test
+    fun Close_UnsubscribesAndDropsTheSnapshots_ASceneOpenedAfterIsNotRemembered() {
+        val events = EventSystem()
+        val scenes = manager(events)
+        val start = Scene("Start").apply { addChild(GameObject("Box").addComponent(Transform(Vector3f(1f, 2f, 3f)))) }
+        scenes.openScene(start)
+        val restart = GameSceneRestart(scenes, Serializer(), events)
+        val box = { scenes.currentScene!!.children[0].getComponent<Transform>()!!.translation }
+        box().set(5f, 5f, 5f)
+
+        restart.close()
+
+        val other = Scene("Other").apply { addChild(GameObject("Box").addComponent(Transform(Vector3f(7f, 7f, 7f)))) }
+        scenes.openScene(other)
+        assertEquals("Other", scenes.currentScene!!.name)
+        box().set(8f, 8f, 8f)
+        assertTrue(restart.restart(), "a closed restart still restores, from a fresh capture")
+        assertEquals(Vector3f(8f, 8f, 8f), box())
+    }
+
     private companion object {
         const val MENU_SCRIPT = "Assets/Scripts/Menu.lua"
         const val LEVEL_SCRIPT = "Assets/Scripts/Level.lua"

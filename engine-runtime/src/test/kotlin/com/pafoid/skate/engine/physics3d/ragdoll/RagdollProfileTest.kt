@@ -84,7 +84,6 @@ class RagdollProfileTest {
         assertEquals(listOf("Hips", "Spine", "Spine1", "LeftUpLeg"), partial.bodies.map { it.bone })
         assertEquals(listOf("Hips" to "Spine", "Spine" to "Spine1", "Hips" to "LeftUpLeg"), partial.joints.map { it.parent to it.child })
 
-        // root -> spine -> neck -> head (leaf); root -> tail (leaf)
         val root = Bone(0, "root")
         val spine = Bone(1, "spine").also { root.children += it }
         val neck = Bone(2, "neck").also { spine.children += it }

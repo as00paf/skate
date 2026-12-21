@@ -58,7 +58,6 @@ class HeadlessPhysicsSystemTest {
             addChild(crate)
         }
         manager.loadScene(scene)
-        // Edit mode, as in a navigation bake; the scene asks for debug drawing, which has nothing to draw with
         manager.update(1f / 60f)
 
         val down = system.queries.raycast(Vector3f(0f, 5f, 0f), Vector3f(0f, -5f, 0f))

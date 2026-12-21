@@ -25,7 +25,6 @@ class JoltJointsTest {
 
     @Test
     fun JoltJoints_SliderLimits_AreNegatedAndSwapped() {
-        // A may drop 2 m and rise 1 m: Jolt measures B relative to A
         assertEquals(-1f to 2f, JoltJoints.sliderLimits(-2f, 1f))
         assertEquals(-0f to 1f, JoltJoints.sliderLimits(-1f, 0f))
         val free = JoltJoints.sliderLimits(1f, -1f)

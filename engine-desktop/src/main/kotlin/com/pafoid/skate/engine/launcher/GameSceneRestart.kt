@@ -12,20 +12,23 @@ import java.util.IdentityHashMap
  * The exported game's Restart (pause menu and `ctx.scene.restart()`): the current scene goes back to how it was
  * when it first became current, so a restart after a script switched scenes restores that scene, not the start
  * scene. Each open scene keeps its snapshot until it closes; a scene loaded again from the pack is a new scene
- * and gets a new one.
+ * and gets a new one. The game's lives as long as its engine; a host that plays many runs on one engine (the
+ * editor's `scene.run`) [close]s it after each run, so it keeps no snapshot of an old one.
  */
 class GameSceneRestart(
     private val sceneManager: SceneManager,
     private val serializer: Serializer,
-    events: EventSystem,
-) {
+    private val events: EventSystem,
+) : AutoCloseable {
     private val snapshots = IdentityHashMap<Scene, ScenePlaySnapshot>()
     private var restoring = false
+    private val onChanged: (SceneAction.Changed) -> Unit = { if (!restoring) remember(it.scene) }
+    private val onClosed: (SceneAction.Closed) -> Unit = { snapshots.remove(it.scene) }
 
     init {
         sceneManager.currentScene?.let(::remember)
-        events.subscribe<SceneAction.Changed> { if (!restoring) remember(it.scene) }
-        events.subscribe<SceneAction.Closed> { snapshots.remove(it.scene) }
+        events.subscribe(SceneAction.Changed::class, onChanged)
+        events.subscribe(SceneAction.Closed::class, onClosed)
     }
 
     /** Restores the current scene; false when no scene is open. */
@@ -45,5 +48,12 @@ class GameSceneRestart(
 
     private fun remember(scene: Scene) {
         snapshots.getOrPut(scene) { ScenePlaySnapshot.capture(scene, serializer) }
+    }
+
+    /** Stops following scene changes and drops every snapshot; [restart] then captures the current scene anew. */
+    override fun close() {
+        events.unsubscribe(SceneAction.Changed::class, onChanged)
+        events.unsubscribe(SceneAction.Closed::class, onClosed)
+        snapshots.clear()
     }
 }

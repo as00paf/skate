@@ -59,7 +59,6 @@ object PrefracturedImport {
             val a = points[indices[t]]
             val b = points[indices[t + 1]]
             val c = points[indices[t + 2]]
-            // Six times the signed volume of the tetrahedron (origin, a, b, c)
             val v = a.x.toDouble() * (b.y * c.z - b.z * c.y) - a.y.toDouble() * (b.x * c.z - b.z * c.x) +
                 a.z.toDouble() * (b.x * c.y - b.y * c.x)
             volume += v

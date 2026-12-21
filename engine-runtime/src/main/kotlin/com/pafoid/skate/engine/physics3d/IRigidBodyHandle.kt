@@ -60,7 +60,6 @@ interface IRigidBodyHandle {
         applyCentralForce(force)
         val length = torque.length()
         if (length <= 0f || !length.isFinite()) return
-        // r is a unit arm perpendicular to the torque; f at r and -f at -r give 2 r x f = torque
         val arm = Vector3f(torque)
         if (abs(torque.x) < abs(torque.y)) arm.cross(1f, 0f, 0f) else arm.cross(0f, 1f, 0f)
         arm.normalize()

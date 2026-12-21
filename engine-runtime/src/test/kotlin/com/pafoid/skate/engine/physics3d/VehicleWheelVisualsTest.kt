@@ -52,7 +52,6 @@ class VehicleWheelVisualsTest {
         assertEquals(-0.65f, loaded.y, 1e-5f, "15 cm up the suspension")
         val fixed = pose(WheelState().apply { compression = 0.15f }, VehicleWheelComponent(followSuspension = false)).translation
         assertEquals(-0.8f, fixed.y, 1e-5f, "not following: stays at full extension")
-        // Under a scaled chassis the local position is divided back, so the wheel still lands at the mount
         val scaled = pose(WheelState(), parentScale = Vector3f(2f, 0.5f, 4f)).translation
         assertDirection(Vector3f(-0.4f, -1.6f, 0.3f), scaled)
     }
@@ -60,7 +59,6 @@ class VehicleWheelVisualsTest {
     @Test
     fun Pose_SteersRightTowardMinusX_AndARollForwardSpinsTheTopForward() {
         val right = pose(WheelState().apply { steerAngle = 0.5f }).quaternion()
-        // Forward (+Z) turns toward −X, the chassis's right side
         assertDirection(Vector3f(-kotlin.math.sin(0.5f), 0f, kotlin.math.cos(0.5f)), Vector3f(0f, 0f, 1f).rotate(right))
 
         val rolled = pose(WheelState().apply { rotationAngle = (PI / 2).toFloat() }).quaternion()
@@ -73,13 +71,11 @@ class VehicleWheelVisualsTest {
 
     @Test
     fun Pose_AppliesTheRestRotationBeforeSteeringAndSpin() {
-        // A cylinder standing on Y, laid on its side: its axis becomes the axle (X), then steering turns the axle
         val visual = VehicleWheelComponent(restRotation = Vector3f(0f, 0f, 90f))
         val axis = Vector3f(0f, 1f, 0f).rotate(pose(WheelState(), visual).quaternion())
         assertDirection(Vector3f(-1f, 0f, 0f), axis)
         val steered = Vector3f(0f, 1f, 0f).rotate(pose(WheelState().apply { steerAngle = 0.5f }, visual).quaternion())
         assertDirection(Vector3f(-kotlin.math.cos(0.5f), 0f, -kotlin.math.sin(0.5f)), steered)
-        // Spinning about the axle leaves the axle where it is
         val spun = Vector3f(0f, 1f, 0f).rotate(pose(WheelState().apply { rotationAngle = 1.3f }, visual).quaternion())
         assertDirection(Vector3f(-1f, 0f, 0f), spun)
     }
@@ -100,7 +96,6 @@ class VehicleWheelVisualsTest {
             val car = GameObject("Car").apply {
                 addComponent(Transform().apply { translation.set(0f, 1.2f, 0f) })
                 addComponent(body)
-                // Simple collides a dynamic body as its bounding sphere: a small chassis box keeps it off the ground
                 addComponent(BoxCollider3D(if (backend == PhysicsBackend.SIMPLE) Vector3f(0.2f, 0.1f, 0.2f) else Vector3f(1f, 0.3f, 1.8f)))
                 addComponent(vehicle)
             }
@@ -161,7 +156,6 @@ class VehicleWheelVisualsTest {
             rig.step()
             val after = rig.vehicle.wheelStates[2].rotationAngle
             turned += ((after - before + 2 * PI.toFloat()) % (2 * PI.toFloat()))
-            // The visual matches the state, and its top moves forward as the car drives forward
             val expected = Quaternionf().rotationX(after)
             assertDirection(Vector3f(0f, 1f, 0f).rotate(expected), Vector3f(0f, 1f, 0f).rotate(rig.wheel(2).quaternion()))
             val now = Vector3f(0f, 1f, 0f).rotate(rig.wheel(2).quaternion())
