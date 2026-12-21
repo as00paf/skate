@@ -67,7 +67,6 @@ class WindowFullscreenGpuTest {
             glfwPollEvents()
             assertWindowed(handle, project, work)
 
-            // Round trip: on again, then off again
             controller.setFullscreen(true)
             glfwPollEvents()
             assertEquals(primary, glfwGetWindowMonitor(handle))
@@ -103,7 +102,6 @@ class WindowFullscreenGpuTest {
         val bottom = y[0] + project.second + b[0]
         val rect = "window $left,$top-$right,$bottom in work area $wx,$wy-${wx + ww},${wy + wh}"
         assertTrue(left >= wx && top >= wy && right <= wx + ww && bottom <= wy + wh, rect)
-        // centred, to a pixel of rounding
         assertTrue(kotlin.math.abs((left - wx) - (wx + ww - right)) <= 1, "centred horizontally: $rect")
         assertTrue(kotlin.math.abs((top - wy) - (wy + wh - bottom)) <= 1, "centred vertically: $rect")
     }

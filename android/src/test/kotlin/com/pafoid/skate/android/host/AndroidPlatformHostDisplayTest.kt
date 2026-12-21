@@ -16,7 +16,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The safe area and density the activity reports reach the engine's UI screen source (`Engine.uiDisplay`). */
 class AndroidPlatformHostDisplayTest {
     private val host = AndroidPlatformHost(AndroidPlatformHostTest.FakeEgl())
     private val engine = Engine()
@@ -51,7 +50,6 @@ class AndroidPlatformHostDisplayTest {
             addComponent(UIElementComponent().placed(0f, 0f, 0f, 0f, 200f, 100f))
         }
         canvas.addChild(corner)
-        // The engine's screen source: the framebuffer size with the display's safe area (Engine.kt)
         layout.layoutCanvas(canvas, UiScreenSize(1000, 500, engine.uiDisplay.safeArea))
         assertEquals(UiRectF(120f, 40f, 200f, 100f), corner.getComponent<UIElementComponent>()!!.rect)
     }

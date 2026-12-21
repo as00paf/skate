@@ -90,7 +90,6 @@ class TrailStampSystemTest {
             val c = board.getComponent<TrailWriterComponent>()!!
             assertTrue(c.pending.isEmpty(), "nothing waits past the fixed step")
         }
-        // Wheel track at x = -1 ± 0.08; well behind the back wheel's start, along the path.
         assertTrue(depth(-1.08f, -1f) > 0f, "left wheel line: ${depth(-1.08f, -1f)}")
         assertTrue(depth(-0.92f, 0f) > 0f, "right wheel line")
         assertEquals(0f, depth(-1f, 0f), "nothing between the wheels")
@@ -119,7 +118,7 @@ class TrailStampSystemTest {
         manager.update(dt)
         assertTrue(depth(-3.11f, 2f) > 0f, "the right foot")
 
-        walker.moveTo(3f, 0.5f, 2f) // on the ramp
+        walker.moveTo(3f, 0.5f, 2f)
         events.publish(AnimationEvent(walker, "footstep_l", "walk"))
         manager.update(dt)
         assertEquals(0f, depth(3.11f, 2f), "the ramp shields the sand below")

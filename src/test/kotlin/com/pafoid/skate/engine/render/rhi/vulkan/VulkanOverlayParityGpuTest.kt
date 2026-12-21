@@ -73,7 +73,6 @@ class VulkanOverlayParityGpuTest {
             e.simulateParticles()
         },
         View("debug-grid", setOf(DEBUG)) { it.look(Vector3f(4f, 6f, 9f), Vector3f(0f, 0f, 0f)) },
-        // From high above the axes are entirely in front of the camera: no near-plane clipping (see DEBUG_TOLERANCE)
         View("debug-grid-above", setOf(DEBUG)) { it.look(Vector3f(3f, 30f, 12f), Vector3f(0f, 0f, 0f)) },
         View("debug-grid-grazing", setOf(DEBUG)) { it.look(Vector3f(0f, 0.35f, 6f), Vector3f(0f, 0.2f, -30f)) },
         View("debug-physics", setOf(DEBUG)) { e ->
@@ -98,7 +97,6 @@ class VulkanOverlayParityGpuTest {
         cameraManager.transform.rotation.set(target.rotation)
     }
 
-    /** The particle system is then disabled: in edit mode it would clear the particles. */
     private fun Engine.simulateParticles() {
         val scene = scene()
         scene.getAllComponents<ParticleEmitter>().forEachIndexed { i, emitter -> emitter.seed = 1000 + i }
@@ -217,14 +215,8 @@ class VulkanOverlayParityGpuTest {
         private const val PARTICLES = "ParticlePass"
         private const val DEBUG = "DebugPass"
 
-        /** Driver rounding on scattered pixels (blending, filtering), nothing visible. */
         val TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 2, minShareWithin = 0.999)
 
-        /**
-         * The editor's X/Z axes are 100 m ribbons a few centimetres wide; when one end is behind the camera, the drivers
-         * clip them at the near plane with different rounding, and the ribbon edge moves by a pixel or two (about 0.14%
-         * of the frame). A missing grid, axis or collider wireframe still fails by far.
-         */
         val DEBUG_TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 2, minShareWithin = 0.998)
     }
 }

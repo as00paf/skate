@@ -7,10 +7,6 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
 
-/**
- * Every button and menu item with a translated or icon label has a tooltip, through `tipped(...)` or a tooltip call
- * right after the statement. Data labels and the generic dialog buttons (OK, Cancel, Apply, Close) need none.
- */
 class TooltipGuardTest {
 
     private val root: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
@@ -67,7 +63,6 @@ class TooltipGuardTest {
                 val before = source.substring(lineStart, m.range.first)
                 if (before.trim().let { it.startsWith("//") || it.startsWith("*") || it.endsWith("fun") }) continue
                 if (Regex("""\btipped(With)?\s*\(""").containsMatchIn(before)) continue
-                // Wrapper opened on the previous line: `strings.tippedWith(\n    ImGui.button(...), ...)`.
                 if (Regex("""\btipped(With)?\(\s*$""").containsMatchIn(source.substring(maxOf(0, m.range.first - 120), m.range.first))) continue
                 val callEnd = closingParen(source, m.range.last + 1) ?: continue
                 val args = source.substring(m.range.last + 1, callEnd)
@@ -85,7 +80,6 @@ class TooltipGuardTest {
             if (i < src.length && src[i] == '{') i = closingBrace(src, i + 1) ?: return false
             val sameLine = src.substring(callEnd, src.indexOf('\n', callEnd).let { if (it < 0) src.length else it })
             if (TOOLTIP.containsMatchIn(sameLine) && !CONTROL.containsMatchIn(sameLine.drop(1))) return true
-            // The first statement after the control (style pops / closing braces aside) must be its tooltip.
             val rest = src.substring(minOf(i, src.length)).lines().let { if (src.getOrNull(i) == '\n') it.drop(1) else it.drop(1) }
             for (raw in rest.take(6)) {
                 val line = raw.trim()

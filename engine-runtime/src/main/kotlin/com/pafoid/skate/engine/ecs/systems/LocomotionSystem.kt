@@ -42,9 +42,7 @@ class LocomotionSystem(
         walkers.forEach { go ->
             val controller = go.getComponent<PlayerController>() ?: return@forEach
             if (!controller.enabled) return@forEach
-            // A game system already decided this character's motion this frame.
             if (go.getComponent<MotionIntent>()?.pending == true) return@forEach
-            // A parkour move places the body itself until it ends.
             if (go.getComponent<TraversalComponent>()?.active == true) return@forEach
             val locomotion = go.getComponent<LocomotionComponent>()?.takeIf { it.enabled } ?: return@forEach
             val ground = go.getComponent<GroundStateComponent>() ?: return@forEach
@@ -56,13 +54,11 @@ class LocomotionSystem(
             ).let { surroundings(go, it) }
             val before = locomotion.state
             val motion = step.update(locomotion, character, dt)
-            // Standing up waits while something is overhead.
             (body as? CharacterBody3D)?.crouching = motion.crouch
             noise(go, locomotion, before, dt)
             CharacterInputs.intentOf(go).set(motion)
             val animation = characterAnimationOf(go)
             animation.request(motion)
-            // After the request, which clears the floats: the combat layer's aim follows the character's aim.
             controller.aimPitch.takeUnless { it.isNaN() }?.let { animation.setFloat(CombatAnimation.AIM_PITCH, it) }
         }
     }

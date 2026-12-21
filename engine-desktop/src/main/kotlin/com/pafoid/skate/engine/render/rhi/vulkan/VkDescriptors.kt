@@ -203,7 +203,6 @@ internal fun descriptorType(kind: SpirvReflection.DescriptorKind) = when (kind) 
 
 internal class FrameSlot(core: VkCore, allocator: VkAllocator) : AutoCloseable {
     val ring = HostRing(allocator, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, core.minUniformAlignment)
-    // 16-byte aligned: index offsets need 4
     val vertexRing = HostRing(allocator, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT or VK_BUFFER_USAGE_INDEX_BUFFER_BIT, 16)
     val pools = DescriptorPools(core)
 

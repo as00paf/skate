@@ -17,11 +17,6 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import org.joml.Vector3f
 
-/**
- * The views of every FeatureShowcase area and MainScene that the full-frame parity tests render, for any pair of
- * backends. Each showcase view settles terrain streaming and records the settled state in [settled], which a test
- * compares across backends before the pixels.
- */
 class ShowcaseParityViews {
     val settled = LinkedHashMap<String, Any?>()
 
@@ -38,10 +33,6 @@ class ShowcaseParityViews {
     private fun view(name: String, scene: String, passes: (String) -> Boolean = allButDebug, setup: (Engine) -> Unit) =
         ParityView(name, scene, passes) { e -> e.defaults(); setup(e); if (scene == SHOWCASE) settled[name] = e.settleTerrain() }
 
-    /**
-     * Terrain streams on worker threads at a backend- and machine-dependent pace, so a fixed frame count could capture
-     * the hill half built. Zero-length frames keep water and other timed content put.
-     */
     private fun Engine.settleTerrain(): Any? {
         val terrains = sceneManager.currentScene!!.getAllComponents<TerrainComponent>()
         var stable = 0
@@ -64,7 +55,6 @@ class ShowcaseParityViews {
 
     val views: List<ParityView> = buildList {
         add(view("main-scene", MAIN) { e ->
-            // Runtime UI text (legend, HUD) from the game's string tables, as in an exported game; first view only.
             e.gameStrings.addStrings(Assets.Strings.GAME_STRINGS)
             e.look(Vector3f(6f, 4f, 8f), Vector3f(0f, 0.8f, 0f))
         })
@@ -73,7 +63,6 @@ class ShowcaseParityViews {
             e.look(Vector3f(skater).add(1.6f, 1.4f, 2.2f), Vector3f(skater).add(0f, 1f, 0f))
             e.animate()
         })
-        // SSAO with a radius that actually samples the scene
         add(view("main-post-all", MAIN) { e ->
             e.look(Vector3f(6f, 4f, 8f), Vector3f(0f, 0.8f, 0f))
             e.renderer.renderResources.renderPasses.postProcess.useSettings(PostProcessSettings().apply {
@@ -91,7 +80,6 @@ class ShowcaseParityViews {
             e.focus(area("physics"))
             e.sceneManager.currentScene?.getComponent<ScenePhysicsComponent>()?.debugEnabled = true
         })
-        // Last: the particle system stays paused after it (in edit mode it would clear the simulated particles)
         add(view("showcase-particles", SHOWCASE) { e -> e.focus(area("particles")); e.simulateParticles() })
     }
 

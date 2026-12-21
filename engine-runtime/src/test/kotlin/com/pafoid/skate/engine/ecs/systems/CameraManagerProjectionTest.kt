@@ -52,14 +52,12 @@ class CameraManagerProjectionTest {
 
     @Test
     fun CameraProjection_Orthographic_SpansOrthoSizeTimesZoomAtAnyResolution() {
-        // The extent is orthoSize (half height in metres) x zoom, not the framebuffer in pixels
         for ((w, h) in listOf(800 to 600, 1600 to 1200)) {
             val camera = project(CameraComponent(isOrthographic = true, zoom = 2f, orthoSize = 5f).apply {
                 viewportWidth = w
                 viewportHeight = h
             })
 
-            // Half extents: (5 * 2 * 4/3, 5 * 2)
             val corner = camera.projection.transformProject(Vector3f(10f * 4f / 3f, 10f, -1f))
             assertEquals(1f, corner.x, 1e-5f)
             assertEquals(1f, corner.y, 1e-5f)

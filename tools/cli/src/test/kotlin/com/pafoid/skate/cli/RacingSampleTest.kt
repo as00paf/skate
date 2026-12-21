@@ -142,7 +142,6 @@ class RacingSampleTest {
         assertEquals(YELLOW, banner(1))
         assertNotEquals(YELLOW, banner(0))
 
-        // Skipping gate 1: gates 2 and 3 do not count, and the start line does not end the lap.
         through(2); through(3); through(0)
         assertEquals(listOf("1", "3"), hud("LapText").args, "a skipped gate means no lap")
         assertEquals(listOf("-"), hud("LastLapText").args)

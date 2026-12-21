@@ -11,7 +11,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** scene.array and scene.dropToSurface from `skate batch`: a dry run saves nothing, a real run saves both. */
 class PlacementCliTest {
     private val dir: File = Files.createTempDirectory("skate-cli-placement").toFile()
     private val out = mutableListOf<String>()
@@ -58,10 +57,8 @@ class PlacementCliTest {
         assertFalse(err.any { it.contains("Failed") }, err.joinToString())
     }
 
-    /** One batch line: [op] on [scene] with the other [args] (JSON members). */
     private fun step(op: String, scene: String, args: String) = """{"op": "$op", "args": {"scene": "$scene", $args}}"""
 
-    /** Every file under the project folder (skipping the editor's own .skate cache) with its bytes. */
     private fun snapshot(project: File): Map<String, String> {
         val root = if (project.isDirectory) project else project.parentFile
         return root.walkTopDown()

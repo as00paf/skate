@@ -14,7 +14,6 @@ import com.pafoid.skate.engine.scripting.api.ScriptLeaderboards
  * the engine throws on (it should not) is logged through [warn] and answered as refused. Each call is counted in
  * [calls] until the engine answers it.
  */
-// An engine call must never reach the script as an exception, whatever it throws.
 @Suppress("TooGenericExceptionCaught")
 class GameScriptLeaderboards(
     private val source: () -> GameLeaderboards,

@@ -162,13 +162,11 @@ class ActionInputReader(
 
     override fun isActionDown(name: String): Boolean = isScriptedDown(name) || bindingsOf(name).any { isDown(it) }
 
-    // A scripted value belongs to no device, so it is down in every scheme: switching device keeps it held.
     private fun isActionDown(name: String, scheme: InputScheme): Boolean =
         isScriptedDown(name) || bindingsOf(name, scheme).any { isDown(it) }
 
     override fun wasActionPressed(name: String): Boolean {
         if (watched.add(name)) {
-            // The first query is never an edge: a key already held when play starts (E, Space) is not a press.
             val down = isActionDown(name)
             downNow[name] = down
             wasDown[name] = down

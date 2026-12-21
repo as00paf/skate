@@ -18,11 +18,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The showcase pack's game module loads on ART as an exported game loads it: `module.json` from the pack,
- * its classes from the dex the build made of `module.jar` (`ScriptDexer`, a test asset beside `showcase.bin`), in
- * memory, with no compiler. Its component type then decodes in scenes. `ShowcasePlayerTest` runs its system.
- */
 @RunWith(AndroidJUnit4::class)
 class ShowcaseModuleTest {
     private val testApk = PlayerFiles(InstrumentationRegistry.getInstrumentation().context)
@@ -41,7 +36,6 @@ class ShowcaseModuleTest {
             ) { "the module registers from its dex" }
             try {
                 assertEquals(info.entry, host.entry)
-                // The probe (android/showcase-module) until the showcase has its own Code/
                 if (info.entry == PROBE_ENTRY) {
                     val probe = serializer.json.decodeFromString(PolymorphicSerializer(Component::class), """{"type":"$PROBE_COMPONENT","label":"dex"}""")
                     assertFalse("the module's component type is registered", probe is MissingComponent)
@@ -60,7 +54,6 @@ class ShowcaseModuleTest {
         const val PROBE_COMPONENT = "androidprobe.ProbeComponent"
         const val PROBE_SYSTEM = "androidprobe.ProbeSystem"
 
-        /** The entry point of [files]' showcase pack's module; null when it has none. */
         fun moduleEntry(files: PlayerFiles): String? = checkNotNull(files.openPack(PACK)).use { source ->
             PackedGame.read(source, Serializer()).readBytes(PackedGameModule.INFO_PATH)?.let(PackedGameModule::decode)?.entry
         }

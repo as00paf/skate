@@ -28,12 +28,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
 
-/**
- * Android's own event objects through the player activity into the engine's input, read as the engine's frame does
- * (an `InputProvider` on the Android backend). The game is held so the test thread is the only frame thread. The
- * emulator has no gamepad to plug, so the pad is one that sends input without having been announced, and unplugging
- * goes through the activity's device listener.
- */
 @RunWith(AndroidJUnit4::class)
 class AndroidInputDeviceTest {
     private val hold = CountDownLatch(1)
@@ -154,7 +148,6 @@ class AndroidInputDeviceTest {
     }
 
     private companion object {
-        /** A device id no real device has on the emulator. */
         const val FAKE_PAD = 4242
     }
 }

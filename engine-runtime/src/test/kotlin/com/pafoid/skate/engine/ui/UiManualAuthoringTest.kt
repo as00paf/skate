@@ -142,7 +142,6 @@ class UiManualAuthoringTest {
         inner.add(UICanvasComponent())
         inner.add(UIButtonComponent())
         constantPixel(inner)
-        // The outer canvas does not adopt the inner one; it keeps drawing as its own tree.
         assertEquals(1, drawnQuads(outer, inner))
         assertTrue(UiTree.elements(outer).isEmpty())
     }

@@ -71,7 +71,6 @@ class InputSampleSystem(
 
     override fun init(scene: Scene) {
         super.init(scene)
-        // A new scene (Play snapshot, restart, scene switch): game presets' actions, and no context left held.
         applyPresets()
         releaseAll()
     }
@@ -87,7 +86,6 @@ class InputSampleSystem(
         inputs.forEach { go ->
             val state = go.getComponent<InputStateComponent>() ?: return@forEach
             if (state.source.drivenElsewhere) {
-                // Handed over from the player (Take Control's release source): the last keys must not keep driving it.
                 if (state.sampledLocally) state.reset()
                 return@forEach
             }
@@ -97,7 +95,6 @@ class InputSampleSystem(
             }
             when (state.source) {
                 InputSource.LOCAL -> {
-                    // Objects without locomotion get the default look tuning.
                     val look = go.getComponent<LocomotionComponent>()?.look ?: LookTuning()
                     sample(state, look)
                     if (leases != null) owners.getOrPut(state, ::Owners).look = look
@@ -148,7 +145,6 @@ class InputSampleSystem(
             reader.actionValue(CharacterActions.LOOK_X) * look.stickSensitivity,
             reader.actionValue(CharacterActions.LOOK_Y) * look.stickSensitivity,
         )
-        // Nothing captures the cursor in Play yet: a right-button drag orbits like a captured mouse.
         if (reader.isCursorCaptured() || reader.isMouseButtonDown(LOOK_DRAG_BUTTON)) {
             state.cameraLook.x += reader.mouseDeltaX() * look.mouseSensitivity
             state.cameraLook.y += reader.mouseDeltaY() * look.mouseSensitivity

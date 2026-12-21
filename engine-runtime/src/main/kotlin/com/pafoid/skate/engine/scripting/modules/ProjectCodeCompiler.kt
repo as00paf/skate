@@ -30,7 +30,6 @@ val FORBIDDEN_MODULE_PACKAGES = listOf(
     "org.lwjgl",
     "imgui",
     "com.jme3",
-    // Joined so the Jolt layering guard, which matches the package name, does not count this list as an import.
     "com.github.stephengold" + ".joltjni",
     "org.luaj",
 ).map { it.replace('.', '/') + "/" }
