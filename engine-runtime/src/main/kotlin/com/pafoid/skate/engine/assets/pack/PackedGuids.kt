@@ -14,12 +14,11 @@ object PackedGuids {
     const val PACK_PATH = "skate/guids.json"
     const val TYPE = "JSON"
 
-    private val json = Json { prettyPrint = false }
     private val serializer = MapSerializer(String.serializer(), String.serializer())
 
-    fun encode(table: Map<String, String>): ByteArray = json.encodeToString(serializer, table.toSortedMap()).toByteArray(Charsets.UTF_8)
+    fun encode(table: Map<String, String>): ByteArray = Json.encodeToString(serializer, table.toSortedMap()).toByteArray(Charsets.UTF_8)
 
-    fun decode(bytes: ByteArray): Map<String, String> = json.decodeFromString(serializer, bytes.toString(Charsets.UTF_8))
+    fun decode(bytes: ByteArray): Map<String, String> = Json.decodeFromString(serializer, bytes.toString(Charsets.UTF_8))
 
     fun input(table: Map<String, String>): PackInput = PackInput(PACK_PATH, PACK_PATH, TYPE, encode(table))
 

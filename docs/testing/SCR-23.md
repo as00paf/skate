@@ -6,7 +6,7 @@ on desktop `.ts` and `.js` scripts behave exactly as before. Nothing in the edit
 
 ## A. Automated checks
 
-1. `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.scripting.ScriptHostDiscoveryTest"`
+1. `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.scripting.host.ScriptHostDiscoveryTest"`
    Expected: exit 0, `tests: 5 run, 0 failures`:
    - the service file yields `TypeScriptHost` for `.ts` and `.js`;
    - two registries get separate host instances;
