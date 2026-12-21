@@ -14,7 +14,6 @@ import com.pafoid.skate.editor.events.ProjectEvent.MoveFileRequested
 import com.pafoid.skate.editor.events.ProjectEvent.OpenProjectRequested
 import com.pafoid.skate.editor.events.ProjectEvent.RenameFileRequested
 import com.pafoid.skate.editor.events.ProjectEvent.SaveRequested
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.loading.LoadingOperation
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.ScenePrefetch
@@ -37,6 +36,7 @@ import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.PreparedProject
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -78,8 +78,8 @@ class ProjectActionHandler(
         val file = File(event.projectPath)
         openWithLoading(file, { prepared -> ProjectLifecycleOps.open.runInEditor(session, ProjectLifecycleOps.Open(file, prepared)) is OpResult.Ok }) { opened ->
             if (opened) {
-                eventSystem.publish(WindowAction.Hide("window.project_wizard"))
-                eventSystem.publish(WindowAction.ShowDefault)
+                EditorViews.windows.hide("window.project_wizard")
+                EditorViews.windows.showDefault()
             }
         }
     }
@@ -182,8 +182,8 @@ class ProjectActionHandler(
             }
         }
         eventSystem.subscribe<ProjectEvent.Closed> {
-            eventSystem.publish(WindowAction.HideAll)
-            eventSystem.publish(WindowAction.Show("window.project_wizard"))
+            EditorViews.windows.hideAll()
+            EditorViews.windows.show("window.project_wizard")
         }
         eventSystem.subscribe<SaveRequested> {
             executeOnMainThread { SaveOps.saveProject.runInEditor(session, Unit) }
@@ -372,8 +372,8 @@ class ProjectActionHandler(
 
     private fun reportCreated(result: OpResult?) {
         if (result is OpResult.Ok) {
-            eventSystem.publish(WindowAction.Hide("window.project_wizard"))
-            eventSystem.publish(WindowAction.ShowDefault)
+            EditorViews.windows.hide("window.project_wizard")
+            EditorViews.windows.showDefault()
         }
     }
 

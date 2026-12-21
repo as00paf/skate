@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.events
 
-import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabType
@@ -8,16 +7,9 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.events.Event
-import com.pafoid.skate.engine.render.data.LightType
-import com.pafoid.skate.engine.ui.UiKind
 import org.joml.Vector3f
 
 sealed class ViewportAction(eventName: String) : Event(eventName) {
-    data class CreateEmpty(val scene: Scene) : ViewportAction("viewport.create_empty")
-    data class CreatePrimitive(val name: String, val type: PrimitiveType, val halfExtents: Vector3f) :
-        ViewportAction("viewport.create_primitive")
-    data class CreateUi(val kind: UiKind, val parent: GameObject? = null) : ViewportAction("viewport.create_ui")
-    data class CreateEmptyChild(val parent: GameObject) : ViewportAction("viewport.create_empty_child")
     data class AddComponent(val gameObject: GameObject, val create: () -> Component) : ViewportAction("viewport.add_component")
     data class RemoveComponent(val component: Component) :
         ViewportAction("viewport.remove_component")
@@ -35,13 +27,7 @@ sealed class ViewportAction(eventName: String) : Event(eventName) {
     data class SetComponentEnabled(val component: Component, val enabled: Boolean) :
         ViewportAction("viewport.set_component_enabled")
 
-    data class CreateLight(val name: String, val type: LightType) : ViewportAction("viewport.create_light")
-    data class CreateCamera(val scene: Scene) : ViewportAction("viewport.create_camera")
-    data object FocusSelected : ViewportAction("viewport.focus_selected")
-    data object FrameAll : ViewportAction("viewport.frame_all")
-
     data class StartRename(val gameObject: GameObject) : ViewportAction("viewport.start_rename")
-    data object ResetCamera : ViewportAction("viewport.reset_camera")
 
     data class SpawnPrefab(
         val prefabType: PrefabType,
@@ -58,9 +44,6 @@ sealed class ViewportAction(eventName: String) : Event(eventName) {
     data class ResetTransform(val gameObject: GameObject) : ViewportAction("viewport.reset_transform")
 
     data class TabSelected(val scene: Scene) : ViewportAction("scene.action.tab_selected")
-    data class ToggleGizmo(val gizmoId: Int) : ViewportAction("viewport.toggle_gizmo")
-    data object TogglePhysicsDebug : ViewportAction("viewport.toggle_physics_debug")
-    data object ScreenshotRequested : ViewportAction("viewport.screenshot_requested")
 
     data class CutClipboard(val gameObject: GameObject) : ViewportAction("viewport.cut_clipboard")
     data class CopyClipboard(val gameObject: GameObject) : ViewportAction("viewport.copy_clipboard")
@@ -69,7 +52,4 @@ sealed class ViewportAction(eventName: String) : Event(eventName) {
     data class GameObjectSelected(val gameObject: GameObject) : ViewportAction("editor.gameobject_selected")
     data class MultiSelectionChanged(val selectedObjects: List<GameObject>) : ViewportAction("editor.multi_selection_changed")
     data object SelectionCleared : ViewportAction("editor.selection_cleared")
-
-    data object ToggleFullScreen : ViewportAction("editor.toggle_fullscreen")
-
 }

@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.commands.input.BindingOperation
-import com.pafoid.skate.editor.events.ConsoleAction
 import com.pafoid.skate.editor.events.KeyBindingsAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.ModalPopup
@@ -152,7 +151,7 @@ class ActionBindingsPanel(
         tip("tip.keybindings.profile_delete")
         ImGui.sameLine()
         if (ImGui.button(s("btn.keybindings.profile_export") + "##kb_prof_export")) {
-            events.publish(ConsoleAction.CopyToClipboard(map.toProfile(profileName.get()).toJson()))
+            ImGui.setClipboardText(map.toProfile(profileName.get()).toJson())
             status = s("msg.keybindings.profile_copied")
         }
         tip("tip.keybindings.profile_export")

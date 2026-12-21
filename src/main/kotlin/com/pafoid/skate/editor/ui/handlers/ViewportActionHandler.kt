@@ -1,37 +1,24 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
 import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.commands.render.DrawDistance
-import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.ViewportAction.AddComponent
 import com.pafoid.skate.editor.events.ViewportAction.ApplyAnimation
-import com.pafoid.skate.editor.events.ViewportAction.CreateCamera
-import com.pafoid.skate.editor.events.ViewportAction.CreateEmpty
-import com.pafoid.skate.editor.events.ViewportAction.CreateEmptyChild
-import com.pafoid.skate.editor.events.ViewportAction.CreateLight
-import com.pafoid.skate.editor.events.ViewportAction.CreatePrimitive
 import com.pafoid.skate.editor.events.ViewportAction.Delete
 import com.pafoid.skate.editor.events.ViewportAction.DropSound
 import com.pafoid.skate.editor.events.ViewportAction.DropTexture
 import com.pafoid.skate.editor.events.ViewportAction.Duplicate
-import com.pafoid.skate.editor.events.ViewportAction.FocusSelected
-import com.pafoid.skate.editor.events.ViewportAction.FrameAll
 import com.pafoid.skate.editor.events.ViewportAction.GameObjectSelected
 import com.pafoid.skate.editor.events.ViewportAction.PasteClipboard
 import com.pafoid.skate.editor.events.ViewportAction.RemoveComponent
 import com.pafoid.skate.editor.events.ViewportAction.RenameGameObject
 import com.pafoid.skate.editor.events.ViewportAction.Reparent
-import com.pafoid.skate.editor.events.ViewportAction.ResetCamera
 import com.pafoid.skate.editor.events.ViewportAction.ResetTransform
-import com.pafoid.skate.editor.events.ViewportAction.ScreenshotRequested
 import com.pafoid.skate.editor.events.ViewportAction.SelectionCleared
 import com.pafoid.skate.editor.events.ViewportAction.SetGameObjectEnabled
 import com.pafoid.skate.editor.events.ViewportAction.SpawnPrefab
-import com.pafoid.skate.editor.events.ViewportAction.ToggleGizmo
 import com.pafoid.skate.editor.events.ViewportAction.ToggleLock
-import com.pafoid.skate.editor.events.ViewportAction.TogglePhysicsDebug
 import com.pafoid.skate.editor.events.ViewportAction.ToggleVisibility
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.operations.AnimationOps
@@ -49,6 +36,8 @@ import com.pafoid.skate.editor.systems.DuplicateRepeat
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.ViewportControls
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
@@ -74,10 +63,10 @@ import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.ModelColliders
-import com.pafoid.skate.engine.render.data.LightType
 import org.joml.Vector3f
 import java.io.File
 
+@Suppress("TooManyFunctions") // the scene view's camera verbs (ViewportControls) and its remaining event handlers
 class ViewportActionHandler(
     private val engine: Engine,
     private val undoRedoManager: UndoRedoManager,
@@ -87,7 +76,7 @@ class ViewportActionHandler(
     private val gizmoSystem: GizmoSystem,
     /** The editor's one session (Editor.kt): object edits run the entity operations on it. */
     private val session: EditorSession,
-) {
+) : ViewportControls {
     private val eventSystem = engine.eventSystem
     private val logger = engine.logger
     private val sceneManager = engine.sceneManager
@@ -106,23 +95,6 @@ class ViewportActionHandler(
 
         eventSystem.subscribe<SelectionCleared> {
             sceneManager.currentScene?.selectedGameObject = null
-        }
-
-        eventSystem.subscribe<ScreenshotRequested> {
-            viewportRenderer.captureScreenshot()
-        }
-
-        eventSystem.subscribe<CreateEmpty> { event ->
-            handleCreateEmpty(event.scene)
-        }
-        eventSystem.subscribe<CreatePrimitive> { event ->
-            handleCreatePrimitive(event.name, event.type, event.halfExtents)
-        }
-        eventSystem.subscribe<CreateLight> { event ->
-            handleCreateLight(event.name, event.type)
-        }
-        eventSystem.subscribe<CreateCamera> { event ->
-            handleCreateCamera(event.scene)
         }
 
         eventSystem.subscribe<SpawnPrefab> { event ->
@@ -179,13 +151,6 @@ class ViewportActionHandler(
             val scene = sceneManager.currentScene ?: return@subscribe
             handleReparent(SelectionLogic.targets(scene, event.child), event.newParent, scene)
         }
-        eventSystem.subscribe<ViewportAction.CreateUi> { event ->
-            val scene = sceneManager.currentScene ?: return@subscribe
-            EntityOps.createUi.runInEditor(session, EntityOps.CreateUi(EntityOps.SceneRef.of(scene), event.kind, event.parent ?: scene.selectedGameObject))
-        }
-        eventSystem.subscribe<CreateEmptyChild> { event ->
-            handleCreateEmptyChild(event.parent)
-        }
         eventSystem.subscribe<ViewportAction.CutClipboard> { event ->
             handleCutClipboard(event.gameObject)
         }
@@ -201,47 +166,16 @@ class ViewportActionHandler(
         eventSystem.subscribe<ResetTransform> { event ->
             handleResetTransform(event.gameObject)
         }
-        eventSystem.subscribe<TogglePhysicsDebug> {
-            undoRedoManager.executeCommand(TogglePhysicsDebugCommand(engine.systemManager))
-        }
-        eventSystem.subscribe<ToggleGizmo> { event ->
-            gizmoSystem.toggleGizmo(event.gizmoId)
-        }
-
-        eventSystem.subscribe<FocusSelected> {
-            handleFocusSelected()
-        }
-        eventSystem.subscribe<FrameAll> {
-            val scene = sceneManager.currentScene
-            if (scene != null && !editorCamera.frameAll(scene)) logger.logEditor("Frame All: nothing visible to frame")
-        }
-        eventSystem.subscribe<ResetCamera> {
-            handleResetCamera()
-        }
+        EditorViews.viewport = this
     }
 
-    private fun handleCreateEmpty(scene: Scene) {
-        val newObj = GameObject("GameObject")
-        add(scene, listOf(newObj))
-        logger.logEditor("Created empty GameObject: ${newObj.name}")
-    }
+    override fun screenshot() = viewportRenderer.captureScreenshot()
 
-    private fun handleCreatePrimitive(name: String, type: PrimitiveType, halfExtents: Vector3f) {
-        val scene = sceneManager.currentScene ?: return
-        EntityOps.createPrimitive.runInEditor(session, EntityOps.CreatePrimitive(EntityOps.SceneRef.of(scene), name, type, halfExtents))
-        logger.logEditor("Created primitive: $name")
-    }
+    override fun toggleGizmo(gizmoId: Int) = gizmoSystem.toggleGizmo(gizmoId)
 
-    private fun handleCreateLight(name: String, type: LightType) {
-        val scene = sceneManager.currentScene ?: return
-        EntityOps.createLight.runInEditor(session, EntityOps.CreateLight(EntityOps.SceneRef.of(scene), name, type))
-        logger.logEditor("Created light: $name")
-    }
-
-    private fun handleCreateCamera(scene: Scene) {
-        val add = ComponentOps.Add(ComponentOps.LiveOwner(scene), { CameraComponent.editorDefault() })
-        ComponentOps.add.runInEditor(session, add)
-        logger.logEditor("Created camera: ${CameraComponent::class.simpleName}")
+    override fun frameAll() {
+        val scene = sceneManager.currentScene
+        if (scene != null && !editorCamera.frameAll(scene)) logger.logEditor("Frame All: nothing visible to frame")
     }
 
     private fun handleSpawnPrefab(prefabType: PrefabType, position: Vector3f?, material: MaterialType?, scene: Scene) {
@@ -307,13 +241,6 @@ class ViewportActionHandler(
         EntityOps.rename.runInEditor(session, EntityOps.Rename(EntityOps.Targets.of(scene, listOf(gameObject)), newName))
     }
 
-    private fun handleCreateEmptyChild(parent: GameObject) {
-        val scene = sceneManager.currentScene ?: return
-        val childObj = GameObject("GameObject")
-        childObj.addComponent(Transform())
-        add(scene, listOf(childObj), parent)
-    }
-
     private fun handleCutClipboard(go: GameObject) {
         val scene = sceneManager.currentScene ?: return
         val targets = SelectionLogic.targets(scene, go)
@@ -361,7 +288,7 @@ class ViewportActionHandler(
         EntityOps.transform.runInEditor(session, EntityOps.TransformEdit(entries = listOf(TransformCommand.Entry(gameObject, oldTransform, newTransform))))
     }
 
-    private fun handleFocusSelected() {
+    override fun focusSelected() {
         val selected = sceneManager.currentScene?.selectedGameObject ?: return
         val transform = selected.getComponent<Transform>() ?: return
         val pos = transform.translation
@@ -372,7 +299,7 @@ class ViewportActionHandler(
         logger.logEditor("Focused on: ${selected.name}")
     }
 
-    private fun handleResetCamera() {
+    override fun resetCamera() {
         editorCamera.transform.translation.set(0f, 5f, 20f) // Should be initial values from scene file
         editorCamera.transform.rotation.set(0f, 0f, 0f)
         logger.logEditor("Reset camera")

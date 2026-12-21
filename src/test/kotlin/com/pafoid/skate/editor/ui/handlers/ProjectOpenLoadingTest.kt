@@ -3,13 +3,14 @@ package com.pafoid.skate.editor.ui.handlers
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.LoadingEvent
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.LoadingScreenState
 import com.pafoid.skate.editor.loading.WorkerStepExecutor
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.RecordingWindows
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -72,6 +73,7 @@ class ProjectOpenLoadingTest {
 
     @AfterEach
     fun cleanup() {
+        EditorViews.reset()
         executor.shutdown()
         runCatching { dir.deleteRecursively() }
     }
@@ -178,8 +180,7 @@ class ProjectOpenLoadingTest {
     @Test
     fun CloseProjectRequested_ClosesTheProject_AndShowsTheWizard() {
         assertTrue(projects.createProject("Closed", dir).isSuccess)
-        val shown = mutableListOf<String>()
-        events.subscribe<WindowAction.Show> { shown += it.name }
+        val shown = RecordingWindows.install().shown
 
         events.publish(ProjectEvent.CloseProjectRequested)
 

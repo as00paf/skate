@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.ui.windows.vcs
 
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.VcsAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -10,6 +9,7 @@ import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.theme.ThemeColors
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.vcs.BranchButtonModel
 import com.pafoid.skate.editor.vcs.BranchPopupModel
 import com.pafoid.skate.editor.vcs.BranchPopupModel.Action
@@ -57,7 +57,7 @@ class BranchStatusButton(
         hadUnsavedScenes = unsaved
         val state = session.state
         if (state.loaded && !state.busy && conflictPrompt.shouldOpen(state.conflicts)) {
-            eventSystem.publish(WindowAction.Show(VcsWindows.CONFLICTS))
+            EditorViews.windows.show(VcsWindows.CONFLICTS)
         }
     }
 
@@ -91,7 +91,7 @@ class BranchStatusButton(
         when {
             clicked && label.click == BranchButtonModel.Click.CONFLICTS -> {
                 session.requestRefresh()
-                eventSystem.publish(WindowAction.Show(VcsWindows.CONFLICTS))
+                EditorViews.windows.show(VcsWindows.CONFLICTS)
             }
             clicked || rightClicked -> openPopup()
         }
@@ -216,7 +216,7 @@ class BranchStatusButton(
 
     private fun show(window: String) {
         session.requestRefresh()
-        eventSystem.publish(WindowAction.Show(window))
+        EditorViews.windows.show(window)
     }
 
     private companion object {

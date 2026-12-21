@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.vcs
 
 import com.pafoid.skate.editor.data.EditorShortcuts
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -10,6 +9,9 @@ import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.theme.ThemeColors
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.ActionContext
+import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.vcs.CommitGraph
 import com.pafoid.skate.editor.vcs.DiffSlot
 import com.pafoid.skate.editor.vcs.GitLogFilter
@@ -116,13 +118,24 @@ class VersionControlWindow(
         if (strings.tipped(ImGui.button(strings.label("vcs.refresh", "${Icons.ROTATE} ")), "vcs.refresh")) session.refresh()
         ImGui.endDisabled()
         ImGui.sameLine()
+        fetchButton()
+        ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("vcs.popup.commit", "${Icons.CHECK} ")), "vcs.popup.commit")) {
-            eventSystem.publish(WindowAction.Show(VcsWindows.COMMIT))
+            EditorViews.windows.show(VcsWindows.COMMIT)
         }
         if (state.busy) {
             ImGui.sameLine()
             ImGui.textDisabled(strings.getString("vcs.busy"))
         }
+    }
+
+    private fun fetchButton() {
+        val fetch = EditorActions.get(EditorActions.VCS_FETCH)
+        ImGui.beginDisabled(!fetch.enabled(ActionContext()))
+        if (strings.tipped(ImGui.button(strings.label(fetch.labelKey, "${fetch.icon} ")), fetch.labelKey)) {
+            EditorActions.runIfEnabled(fetch.id)
+        }
+        ImGui.endDisabled()
     }
 
     private fun updateCache() {
@@ -244,7 +257,7 @@ class VersionControlWindow(
     private fun listMenu() {
         if (!ImGui.beginPopupContextWindow("##vcs_log_space", ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) return
         if (strings.tipped(ImGui.menuItem(strings.label("vcs.popup.commit", "${Icons.CHECK} "), EditorShortcuts.VCS_COMMIT.display(), false, true), "vcs.popup.commit", EditorShortcuts.VCS_COMMIT)) {
-            eventSystem.publish(WindowAction.Show(VcsWindows.COMMIT))
+            EditorViews.windows.show(VcsWindows.COMMIT)
         }
         if (strings.tipped(ImGui.menuItem(strings.label("vcs.refresh", "${Icons.ROTATE} "), null, false, !session.state.busy), "vcs.refresh")) session.refresh()
         val filtered = branchFilter != null || textFilter.get().isNotBlank()

@@ -1,13 +1,14 @@
 package com.pafoid.skate.editor
 
 import com.pafoid.skate.editor.commands.scene.SwitchSceneCommand
-import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.operations.InputTimelines
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.findProjectFile
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -74,7 +75,7 @@ class EditorLaunchStartup(
         launch.input?.let { startInput(it, projectDir) }
         if (launch.play) {
             // Queued like the Play button: the controller runs it at the start of the next frame.
-            events.publish(PlayModeAction.Play)
+            EditorViews.play.request(PlayRequest.Play)
             log("play requested in scene ${sceneManager.currentScene?.name}")
         }
     }

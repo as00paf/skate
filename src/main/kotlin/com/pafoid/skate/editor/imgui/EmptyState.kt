@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
@@ -41,7 +41,7 @@ object EmptyState {
     fun noProject(strings: StringManager, eventSystem: EventSystem) = render(
         strings, Icons.FOLDER_OPEN, "empty.no_project", "empty.no_project.hint",
         listOf(
-            Action("empty.no_project.new", Icons.PLUS) { eventSystem.publish(WindowAction.Show("window.project_wizard")) },
+            Action("empty.no_project.new", Icons.PLUS) { EditorViews.windows.show("window.project_wizard") },
             Action("empty.no_project.open", Icons.FOLDER_OPEN) { eventSystem.publish(ProjectEvent.OpenProjectFileRequested) },
         ),
     )

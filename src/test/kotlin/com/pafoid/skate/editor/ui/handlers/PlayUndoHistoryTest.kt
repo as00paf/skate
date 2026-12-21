@@ -6,8 +6,8 @@ import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Chang
 import com.pafoid.skate.editor.commands.objects.RenameGameObjectCommand
 import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.events.PlayChangesAction
-import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -54,8 +54,8 @@ class PlayUndoHistoryTest {
     private fun lamp() = lampObject().getComponent<PointLightComponent>()!!
     private fun x() = lampObject().getComponent<Transform>()!!.translation.x
 
-    private fun act(action: PlayModeAction) {
-        events.publish(action)
+    private fun act(action: PlayRequest) {
+        handler.request(action)
         handler.update()
     }
 
@@ -75,8 +75,8 @@ class PlayUndoHistoryTest {
         undo.executeCommand(RenameGameObjectCommand(lampObject(), "Lantern", "Lamp"))
         setIntensity(2f)
 
-        act(PlayModeAction.Play)
-        act(PlayModeAction.Stop)
+        act(PlayRequest.Play)
+        act(PlayRequest.Stop)
 
         assertNotSame(before, lampObject(), "Stop puts a restored copy in place")
         assertEquals(3, undo.getUndoCount())
@@ -93,11 +93,11 @@ class PlayUndoHistoryTest {
     @Test
     fun PlayUndoHistory_PlayStepsAndResets_LeaveTheEditHistory() {
         setIntensity(2f)
-        act(PlayModeAction.Play)
+        act(PlayRequest.Play)
         moveTo(5f)
-        act(PlayModeAction.Reset)
+        act(PlayRequest.Reset)
         moveTo(6f)
-        act(PlayModeAction.Stop)
+        act(PlayRequest.Stop)
 
         assertEquals(1, undo.getUndoCount(), "Play's own steps are gone; the edit step is back")
         undo.undo()
@@ -107,9 +107,9 @@ class PlayUndoHistoryTest {
     @Test
     fun PlayUndoHistory_KeepAfterStop_IsOneStepOnTopOfTheEditHistory() {
         moveTo(3f)
-        act(PlayModeAction.Play)
+        act(PlayRequest.Play)
         setIntensity(4f)
-        act(PlayModeAction.Stop)
+        act(PlayRequest.Stop)
 
         val row = handler.playChangesReview.rows.single()
         events.publish(PlayChangesAction.Keep(listOfNotNull(handler.playChangesReview.take(row))))
@@ -125,11 +125,11 @@ class PlayUndoHistoryTest {
     @Test
     fun PlayUndoHistory_PlayAgainAfterPlayEndedWithoutStop_KeepsEveryStep() {
         moveTo(3f)
-        act(PlayModeAction.Play)
+        act(PlayRequest.Play)
         playing = false // Play ended on its own (a script quit): nothing was restored
         moveTo(4f)
-        act(PlayModeAction.Play)
-        act(PlayModeAction.Stop)
+        act(PlayRequest.Play)
+        act(PlayRequest.Stop)
 
         assertEquals(2, undo.getUndoCount())
         undo.undo()

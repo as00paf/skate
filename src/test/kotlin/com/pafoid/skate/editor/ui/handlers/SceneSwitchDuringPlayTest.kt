@@ -1,8 +1,9 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.systems.PlayMode
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -14,6 +15,7 @@ import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.getComponent
 import io.mockk.every
 import org.joml.Vector3f
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
@@ -37,7 +39,11 @@ class SceneSwitchDuringPlayTest {
     init {
         events.subscribe<EngineAction.SetRuntimePlaying> { playing = it.playing }
         rig.sceneActions(projectIn(null))
+        EditorViews.play = playMode
     }
+
+    @AfterEach
+    fun tearDown() = EditorViews.reset()
 
     private fun scene(name: String, y: Float) = Scene(name).apply {
         addChild(GameObject("Box").addComponent(Transform(Vector3f(0f, y, 0f))))
@@ -51,7 +57,7 @@ class SceneSwitchDuringPlayTest {
         sceneManager.openScene(main)
         sceneManager.openScene(showcase)
         sceneManager.switchScene(main)
-        events.publish(PlayModeAction.Play)
+        playMode.request(PlayRequest.Play)
         playMode.update()
         main.children[0].getComponent<Transform>()!!.translation.y = -10f
         return main to showcase
@@ -149,10 +155,8 @@ class SceneSwitchDuringPlayTest {
     fun SceneSwitch_ScriptSwitchDuringPlay_KeepsTheNewScenesCamera() {
         val (_, showcase) = playOnMain()
         val gameCamera = CameraComponent()
-        // A scene switched to mid-Play is not running until its first frame
         assertFalse(showcase.isRunning)
 
-        // CameraManager.init picks the new scene's camera when the switch reloads the systems
         cameras.camera = gameCamera
         sceneManager.switchScene(showcase)
 
@@ -177,7 +181,7 @@ class SceneSwitchDuringPlayTest {
     fun SceneSwitch_StopThen_RunsAfterTheRestore() {
         playOnMain()
         var boxYSeenByAction = 0f
-        events.publish(PlayModeAction.StopThen { boxYSeenByAction = sceneManager.currentScene!!.boxY() })
+        playMode.request(PlayRequest.StopThen { boxYSeenByAction = sceneManager.currentScene!!.boxY() })
 
         playMode.update()
 

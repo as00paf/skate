@@ -4,9 +4,7 @@ import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.CodeEvent
-import com.pafoid.skate.editor.events.ConsoleAction
 import com.pafoid.skate.editor.events.ScriptEditorAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
@@ -15,6 +13,8 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.scripting.code.CodeErrorRow
+import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogEntry
@@ -136,7 +136,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
 
     private fun publishCopySelected() {
         val text = selection.copyText(shownRows, ::consoleRowText) ?: return
-        eventSystem.publish(ConsoleAction.CopyToClipboard(text))
+        ImGui.setClipboardText(text)
     }
 
     private fun renderSearchRow() {
@@ -158,7 +158,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
 
         MImGui.sameLineIfFits(clearBtnWidth)
         if (MImGui.fitButton(clearLabel)) {
-            eventSystem.publish(ConsoleAction.ClearLogs)
+            EditorActions.runIfEnabled("console.clear")
             selection.clear()
         }
         UiProbe.item("lbl.clear", stringManager.getString("lbl.clear"))
@@ -240,7 +240,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
                 if (row.file != null) Tooltips.showIfPresent(stringManager, "lbl.console.code.open.tooltip")
                 if (clicked && row.file != null) {
                     eventSystem.publish(ScriptEditorAction.Open(row.file, row.line))
-                    eventSystem.publish(WindowAction.Show(ScriptEditorActionHandler.WINDOW))
+                    EditorViews.windows.show(ScriptEditorActionHandler.WINDOW)
                 }
             }
         }
@@ -339,7 +339,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.COPY} ${stringManager.getString("context.console.copy_all")}", "", false, logs.isNotEmpty()), "context.console.copy_all")) {
                 val sb = StringBuilder()
                 logs.forEach { sb.append(consoleRowText(it)).append('\n') }
-                eventSystem.publish(ConsoleAction.CopyToClipboard(sb.toString()))
+                ImGui.setClipboardText(sb.toString())
             }
             ImGui.separator()
             if (stringManager.tipped(ImGui.menuItem("${Icons.CHECK} ${stringManager.getString("context.console.select_all")}", stringManager.getString("shortcut.select_all"), false, filteredLogs.isNotEmpty()), "context.console.select_all")) {
@@ -349,7 +349,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
                 selection.clear()
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.TRASH} ${stringManager.getString("context.console.clear_all_logs")}"), "context.console.clear_all_logs")) {
-                eventSystem.publish(ConsoleAction.ClearLogs)
+                EditorActions.runIfEnabled("console.clear")
                 selection.clear()
             }
             ImGui.endPopup()

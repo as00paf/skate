@@ -4,16 +4,15 @@ import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.PlacementAction
 import com.pafoid.skate.editor.events.ViewportAction.Delete
 import com.pafoid.skate.editor.events.ViewportAction.Duplicate
-import com.pafoid.skate.editor.events.ViewportAction.FocusSelected
-import com.pafoid.skate.editor.events.ViewportAction.FrameAll
 import com.pafoid.skate.editor.events.ViewportAction.PasteClipboard
-import com.pafoid.skate.editor.events.ViewportAction.ResetCamera
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.CONTENT_AREA_START_Y
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.MenuTarget
 import com.pafoid.skate.editor.ui.windows.scene.PlacementWindow
 import com.pafoid.skate.engine.assets.prefab.PrefabCategory
 import com.pafoid.skate.engine.core.EventSystem
@@ -53,20 +52,14 @@ class ViewportContextMenu(
      */
     fun renderCreateItems(scene: Scene?) {
         val target = MenuTarget(scene)
-        val empty = MenuEntries.entry(MenuEntries.CREATE_EMPTY)
-        if (stringManager.tipped(ImGui.menuItem("${Icons.PLUS} ${stringManager.getString(empty.labelKey)}", EditorShortcuts.CREATE_EMPTY.display()), empty.tooltipKey, EditorShortcuts.CREATE_EMPTY)) {
-            empty.event(target)?.let(eventSystem::publish)
-        }
+        MenuItems.render(stringManager, EditorActions.get(EditorActions.CREATE_EMPTY), target, icon = Icons.PLUS)
 
-        submenu("context.viewport.create_3d_object", Icons.CUBE, MenuEntries.GROUP_3D, target)
-        submenu("context.viewport.create_light", Icons.SUN, MenuEntries.GROUP_LIGHT, target)
+        submenu("context.viewport.create_3d_object", Icons.CUBE, EditorActions.GROUP_3D, target)
+        submenu("context.viewport.create_light", Icons.SUN, EditorActions.GROUP_LIGHT, target)
 
-        UiCreateMenu.render(stringManager, eventSystem, null)
+        UiCreateMenu.render(stringManager, null)
 
-        val camera = MenuEntries.entry(MenuEntries.CREATE_CAMERA)
-        if (stringManager.tipped(ImGui.menuItem("${Icons.CAMERA} ${stringManager.getString(camera.labelKey)}"), camera.tooltipKey)) {
-            camera.event(target)?.let(eventSystem::publish)
-        }
+        MenuItems.render(stringManager, EditorActions.get(EditorActions.CREATE_CAMERA), target, icon = Icons.CAMERA)
 
         ImGui.separator()
 
@@ -74,8 +67,8 @@ class ViewportContextMenu(
         if (ImGui.beginMenu(stringManager.label("context.viewport.create_obstacle", "${Icons.GEAR} "))) {
             PrefabCategory.entries.filter { it != PrefabCategory.PLAYER }.forEach { category ->
                 if (ImGui.beginMenu(stringManager.getString("lbl.prefabs.${category.name.lowercase()}"))) {
-                    MenuEntries.group("${MenuEntries.GROUP_PREFAB}.${category.name.lowercase()}").forEach {
-                        MenuItems.render(stringManager, eventSystem, it, target, tooltipOnly = true)
+                    EditorActions.group("${EditorActions.GROUP_PREFAB}.${category.name.lowercase()}").forEach {
+                        MenuItems.render(stringManager, it, target, SPAWN_TOOLTIP, tooltipOnly = true)
                     }
                     ImGui.endMenu()
                 }
@@ -86,7 +79,7 @@ class ViewportContextMenu(
 
     private fun submenu(labelKey: String, icon: String, group: String, target: MenuTarget) {
         if (!ImGui.beginMenu(stringManager.label(labelKey, "$icon "))) return
-        MenuEntries.group(group).forEach { MenuItems.render(stringManager, eventSystem, it, target) }
+        EditorActions.group(group).forEach { MenuItems.render(stringManager, it, target) }
         ImGui.endMenu()
     }
 
@@ -95,13 +88,13 @@ class ViewportContextMenu(
         val hasSelection = selectedObject != null
 
         if (stringManager.tipped(ImGui.menuItem("${Icons.EYE} ${stringManager.getString("context.viewport.focus_selected")}", EditorShortcuts.FOCUS.display(), false, hasSelection), "context.viewport.focus_selected", EditorShortcuts.FOCUS)) {
-            eventSystem.publish(FocusSelected)
+            EditorActions.runIfEnabled("viewport.focus_selected")
         }
         if (stringManager.tipped(ImGui.menuItem("${Icons.EXPAND} ${stringManager.getString("context.viewport.frame_all")}", EditorShortcuts.FRAME_ALL.display(), false, scene != null), "context.viewport.frame_all", EditorShortcuts.FRAME_ALL)) {
-            eventSystem.publish(FrameAll)
+            EditorActions.runIfEnabled("viewport.frame_all")
         }
         if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.viewport.reset_camera")}", EditorShortcuts.CAMERA_RESET.display()), "context.viewport.reset_camera", EditorShortcuts.CAMERA_RESET)) {
-            eventSystem.publish(ResetCamera)
+            EditorActions.runIfEnabled("viewport.reset_camera")
         }
 
         ImGui.separator()
@@ -113,7 +106,7 @@ class ViewportContextMenu(
             scene?.let { eventSystem.publish(PlacementAction.DropToSurface(it.selectedGameObjects)) }
         }
         if (stringManager.tipped(ImGui.menuItem("${Icons.RULER} ${stringManager.getString("context.viewport.placement")}"), "context.viewport.placement")) {
-            eventSystem.publish(WindowAction.Show(PlacementWindow.NAME))
+            EditorViews.windows.show(PlacementWindow.NAME)
         }
         if (stringManager.tipped(ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.viewport.paste")}", EditorShortcuts.PASTE.display(), false, scene != null), "context.viewport.paste", EditorShortcuts.PASTE)) {
             eventSystem.publish(PasteClipboard())
@@ -124,5 +117,9 @@ class ViewportContextMenu(
         if (stringManager.tipped(ImGui.menuItem("${Icons.TRASH} ${stringManager.getString("context.viewport.delete")}", EditorShortcuts.DELETE.display(), false, hasSelection), "context.viewport.delete", EditorShortcuts.DELETE)) {
             scene?.let { s -> selectedObject?.let { eventSystem.publish(Delete(it, s)) } }
         }
+    }
+
+    private companion object {
+        const val SPAWN_TOOLTIP = "context.viewport.spawn_prefab.tooltip"
     }
 }

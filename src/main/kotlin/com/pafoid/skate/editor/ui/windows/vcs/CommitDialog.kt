@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.ui.windows.vcs
 
 import com.pafoid.skate.editor.events.VcsAction
 import com.pafoid.skate.editor.events.VcsCommitted
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -12,6 +11,7 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.theme.ThemeColors
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.vcs.BranchButtonModel
 import com.pafoid.skate.editor.vcs.ChangeEntry
 import com.pafoid.skate.editor.vcs.ChangeKind
@@ -88,7 +88,7 @@ class CommitDialog(
             textColored(ThemeColors.danger, "${Icons.WARNING} " + strings.getString("vcs.commit.conflicts_banner", state.conflicts.size))
             ImGui.sameLine()
             if (strings.tipped(ImGui.smallButton(strings.label("vcs.popup.resolve", "${Icons.WARNING} ")), "vcs.popup.resolve")) {
-                eventSystem.publish(WindowAction.Show(VcsWindows.CONFLICTS))
+                EditorViews.windows.show(VcsWindows.CONFLICTS)
             }
         }
     }

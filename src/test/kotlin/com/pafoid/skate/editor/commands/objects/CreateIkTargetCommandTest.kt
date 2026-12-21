@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.editor.commands.editor.ToggleIkDebugCommand
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.ik.IkPreset
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
@@ -12,9 +11,7 @@ import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
-import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -56,15 +53,5 @@ class CreateIkTargetCommandTest {
         assertEquals("Left foot target 2", second.target!!.name)
         assertTrue(CreateIkTargetCommand(setup, "Tail", objects).isNoOp)
         assertNull(CreateIkTargetCommand(setup, "Tail", objects).target)
-    }
-
-    @Test
-    fun ToggleIkDebug_FlipsTheAnimationSystemsDebugLines() {
-        val animation = AnimationSystem()
-        val systems = SystemManager().apply { addSystem(animation) }
-        ToggleIkDebugCommand(systems).execute()
-        assertTrue(animation.drawIkDebug)
-        ToggleIkDebugCommand(systems).undo()
-        assertFalse(animation.drawIkDebug)
     }
 }

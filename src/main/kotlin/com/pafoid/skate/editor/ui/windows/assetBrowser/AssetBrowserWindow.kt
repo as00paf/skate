@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.assets.ProjectShaders
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.EngineAssetAction
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -14,6 +13,7 @@ import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.assets.NewGameplayAsset
 import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.engine.assets.project.AssetFolder
@@ -66,7 +66,7 @@ class AssetBrowserWindow(
             it.requestRefresh = scan::request
             it.sourceState = sourceState
         }
-        tabs[AssetFolder.MODELS]?.onCityImport = { engine.eventSystem.publish(WindowAction.Show(CityImportWindow.NAME)) }
+        tabs[AssetFolder.MODELS]?.onCityImport = { EditorViews.windows.show(CityImportWindow.NAME) }
         // New Item (Items tab) and New Damage Types (Data tab)
         tabs.forEach { (folder, tab) ->
             val asset = NewGameplayAsset.forFolder(folder) ?: return@forEach

@@ -1,9 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.viewport
 
-import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiCol
@@ -12,7 +11,6 @@ import imgui.flag.ImGuiCol
 object RecordInputButton {
     fun render(
         stringManager: StringManager,
-        eventSystem: EventSystem,
         recording: Boolean,
         canStart: Boolean,
         size: Float,
@@ -25,7 +23,7 @@ object RecordInputButton {
         val tooltipKey =
             if (recording) "tooltip.viewport_toolbar.record_input_stop" else "tooltip.viewport_toolbar.record_input"
         if (stringManager.tippedWith(ImGui.button(Icons.CIRCLE + "##recordInput", size, size), tooltipKey)) {
-            eventSystem.publish(PlayModeAction.ToggleInputRecording)
+            EditorActions.runIfEnabled("play.record_input")
         }
         if (recording) ImGui.popStyleColor(2)
         ImGui.endDisabled()

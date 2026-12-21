@@ -9,12 +9,11 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.EDITOR_MENU_BAR_HEIGHT
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.editor.ui.menus.AboutModal
-import com.pafoid.skate.editor.ui.menus.EditMenuBuilder
 import com.pafoid.skate.editor.ui.menus.FileMenuBuilder
 import com.pafoid.skate.editor.ui.menus.HamburgerMenuModel
 import com.pafoid.skate.editor.ui.menus.HelpMenuBuilder
-import com.pafoid.skate.editor.ui.menus.PlayMenuBuilder
 import com.pafoid.skate.editor.ui.menus.RecentProjectsMenu
 import com.pafoid.skate.editor.ui.menus.SettingsMenuBuilder
 import com.pafoid.skate.editor.ui.menus.ToolsMenuBuilder
@@ -45,16 +44,14 @@ class EditorMenuBar(
     private var appIconTexId = -1
 
     private val aboutModal = AboutModal(stringManager)
-    private val fileMenu = FileMenuBuilder(stringManager, eventSystem, projectManager, settingsManager, sceneManager)
-    private val editMenu = EditMenuBuilder(stringManager, sceneManager, eventSystem)
+    private val fileMenu = FileMenuBuilder(stringManager, eventSystem, projectManager, settingsManager)
     private val viewMenu = ViewMenuBuilder(
-        stringManager, eventSystem, windowRegistry,
+        stringManager, windowRegistry,
         toolBarsShown = { editor.settingsManager.editorSettings.showToolWindowBars },
         setToolBarsShown = { shown -> editor.settingsManager.update { it.copy(showToolWindowBars = shown) } },
     )
-    private val playMenu = PlayMenuBuilder(stringManager, eventSystem, editor.playModeHandler.controller)
-    private val settingsMenu = SettingsMenuBuilder(stringManager, settingsManager, eventSystem)
-    private val toolsMenu = ToolsMenuBuilder(stringManager, eventSystem)
+    private val settingsMenu = SettingsMenuBuilder(stringManager, settingsManager)
+    private val toolsMenu = ToolsMenuBuilder(stringManager)
     private val helpMenu = HelpMenuBuilder(stringManager, aboutModal)
     private val recentProjectsMenu = RecentProjectsMenu(
         stringManager, eventSystem,
@@ -109,9 +106,9 @@ class EditorMenuBar(
         if (ImGui.beginPopup("main_hamburger_menu")) {
             UiProbe.scope(UiPath.MENU) {
                 fileMenu.render()
-                editMenu.render()
+                HamburgerMenuRenderer.menu(stringManager, HamburgerMenuModel.EDIT, { null })
                 viewMenu.render()
-                playMenu.render()
+                HamburgerMenuRenderer.menu(stringManager, HamburgerMenuModel.PLAY, { null })
                 settingsMenu.render()
                 toolsMenu.render()
                 helpMenu.render()
@@ -190,7 +187,7 @@ object HamburgerMenuRenderer {
             when (entry) {
                 HamburgerMenuModel.Separator -> separatorPending = true
                 is HamburgerMenuModel.Item -> {
-                    val action = actions(entry.id) ?: continue
+                    val action = actions(entry.id) ?: entry.action?.let { EditorActions.menuAction(it) } ?: continue
                     beforeDrawing()
                     item(strings, entry, action)
                 }
@@ -216,9 +213,9 @@ object HamburgerMenuRenderer {
     private fun item(strings: StringManager, item: HamburgerMenuModel.Item, action: MenuAction) {
         val label = (item.icon?.let { "$it " } ?: "") + strings.getString(item.labelKey) + "##" + item.id
         val ticked = item.kind != HamburgerMenuModel.Kind.ACTION && action.checked
-        val clicked = ImGui.menuItem(label, item.shortcut?.display() ?: "", ticked, action.enabled)
+        val clicked = ImGui.menuItem(label, item.keys?.display() ?: "", ticked, action.enabled)
         UiProbe.item(item.id, label, alsoKey = item.labelKey)
-        Tooltips.show(strings, item.tooltipKey, item.shortcut)
+        Tooltips.show(strings, item.tooltipKey, item.keys)
         if (clicked) action.run()
     }
 }

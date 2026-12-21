@@ -5,15 +5,17 @@ import com.pafoid.skate.editor.data.EditorInputState
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.ViewportCameraGate
 import com.pafoid.skate.editor.data.ViewportFocusReport
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.systems.EditorSettingsManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.WindowControls
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.input.InputProvider
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -42,9 +44,16 @@ class EditorInputHandlerMaximizeTest {
         every { input.isControlKeyDown() } returns false
         every { input.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT) } answers { shift }
         every { input.keyBeginPress(any()) } answers { firstArg<Int>() == GLFW.GLFW_KEY_SPACE }
-        events.subscribe<WindowAction.ToggleMaximizeFocused> { toggles++ }
-        EditorInputHandler(mockk(relaxed = true), EditorInputState(), engine, settingsManager, focus) { textInput }
+        EditorViews.windows = object : WindowControls by WindowControls.None {
+            override fun toggleMaximizeFocused() {
+                toggles++
+            }
+        }
+        EditorInputHandler(EditorInputState(), engine, settingsManager, focus) { textInput }
     }
+
+    @AfterEach
+    fun tearDown() = EditorViews.reset()
 
     @Test
     fun `shift space asks to maximize the focused window`() {

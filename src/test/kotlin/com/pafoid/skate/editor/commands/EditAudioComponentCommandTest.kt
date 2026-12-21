@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.commands.objects.EditAudioComponentCommand
 import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.UndoRedoAction
 import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -93,10 +92,10 @@ class EditAudioComponentCommandTest {
         h.events.publish(AudioAction.EditComponent(component, AudioComponentSettings.of(component).copy(bus = BusId.MUSIC, dopplerFactor = 0f)))
         assertEquals(BusId.MUSIC, component.bus)
         assertEquals(0f, component.dopplerFactor)
-        h.events.publish(UndoRedoAction.Undo)
+        h.undo.undo()
         assertEquals(BusId.SFX, component.bus)
         assertEquals(1f, component.dopplerFactor)
-        h.events.publish(UndoRedoAction.Redo)
+        h.undo.redo()
         assertEquals(BusId.MUSIC, component.bus)
     }
 
@@ -109,7 +108,7 @@ class EditAudioComponentCommandTest {
         assertEquals(0.3f, h.project.gameplaySettings.audio.musicVolume)
         verify(exactly = 1) { h.projects.saveProject() }
 
-        h.events.publish(UndoRedoAction.Undo)
+        h.undo.undo()
         assertEquals(AudioSettings().musicVolume, h.audio.mixer.bus(BusId.MUSIC).volume)
         assertFalse(h.audio.mixer.bus(BusId.SFX).muted)
         verify(exactly = 2) { h.projects.saveProject() }

@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.capture.CapturedFrame
 import com.pafoid.skate.templates.EmptyTemplate
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
@@ -97,20 +98,28 @@ class EditorPlayShotOpsTest {
 
     private class FakeHost : EditorUiHost {
         val played = mutableListOf<Int>()
-        val clicked = mutableListOf<String>()
+        val ran = mutableListOf<String>()
 
         override fun play(frames: Int, dt: Float) {
             played += frames
         }
 
-        override fun menu(path: String) {
-            if (path != "create/cube") throw OpFailure("No menu item '$path'")
-            clicked += path
+        override fun action(id: String, args: JsonObject) {
+            if (id != "create.3d.cube") throw OpFailure("No action '$id'")
+            ran += id
         }
+
+        override fun actions() = listOf(
+            UiAction(
+                "create.3d.cube", "Cube", enabled = true, shortcut = null, params = emptyMap(),
+                operation = "entity.create_primitive",
+            ),
+            UiAction("edit.undo", "Undo", enabled = false, shortcut = "Ctrl+Z", params = emptyMap(), operation = null),
+        )
     }
 
     @Test
-    fun EditorPlayAndMenu_InTheEditorWindow_UseTheHost() {
+    fun EditorPlayAndAction_InTheEditorWindow_UseTheHost() {
         val host = FakeHost()
         session.uiHost = host
         try {
@@ -118,17 +127,24 @@ class EditorPlayShotOpsTest {
             assertEquals(listOf(12), host.played)
             assertEquals("editor", played.data.jsonObject["player"]!!.jsonPrimitive.content)
             assertTrue(played.data.jsonObject["restored"]!!.jsonPrimitive.boolean)
-            assertTrue(call("editor.menu", """{"item":"Create/Cube"}""") is OpResult.Ok)
-            assertEquals(listOf("create/cube"), host.clicked)
-            assertTrue(call("editor.menu", """{"item":"nope/x"}""") is OpResult.Failed)
+            assertTrue(call("editor.action", """{"id":"create.3d.cube"}""") is OpResult.Ok)
+            assertEquals(listOf("create.3d.cube"), host.ran)
+            assertTrue(call("editor.action", """{"id":"nope"}""") is OpResult.Failed)
+            val listed = (call("editor.actions", "{}") as OpResult.Ok).data.jsonArray.map { it.jsonObject }
+            assertEquals(listOf("create.3d.cube", "edit.undo"), listed.map { it["id"]!!.jsonPrimitive.content })
+            assertEquals("entity.create_primitive", listed[0]["operation"]!!.jsonPrimitive.content)
+            assertEquals("Ctrl+Z", listed[1]["shortcut"]!!.jsonPrimitive.content)
+            assertTrue(!listed[1]["enabled"]!!.jsonPrimitive.boolean)
         } finally {
             session.uiHost = null
         }
     }
 
     @Test
-    fun EditorMenu_Headless_FailsNamingTheEditorWindow() {
-        val failed = call("editor.menu", """{"item":"create/cube"}""") as OpResult.Failed
-        assertTrue(failed.message.contains("editor window"), failed.message)
+    fun EditorActionAndActions_Headless_FailNamingTheEditorWindow() {
+        listOf(call("editor.action", """{"id":"create.3d.cube"}"""), call("editor.actions", "{}")).forEach {
+            val failed = it as OpResult.Failed
+            assertTrue(failed.message.contains("editor window"), failed.message)
+        }
     }
 }

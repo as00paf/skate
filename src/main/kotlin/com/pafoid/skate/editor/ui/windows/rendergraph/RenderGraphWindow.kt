@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.rendergraph
 
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.RenderGraphAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.ImGuiIds
@@ -10,6 +9,8 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.RenderPassToggles
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.render.graph.PassInfo
 import com.pafoid.skate.engine.render.graph.PassTimings
@@ -183,7 +184,10 @@ class RenderGraphWindow(
             is GraphHit.Expander -> info.passes[hit.node].id.let { if (!expanded.remove(it)) expanded += it }
             is GraphHit.Stage -> info.passes[hit.node].let { pass ->
                 val stage = pass.stages[hit.stage]
-                if (stage.canToggle) engine.eventSystem.publish(RenderGraphAction.SetPassEnabled(pass.id, !stage.enabled, stage.id))
+                if (stage.canToggle) {
+                    val scene = engine.sceneManager.currentScene
+                    RenderPassToggles.setEnabled(graph, pass.id, !stage.enabled, stage.id, scene)
+                }
             }
             is GraphHit.Pin -> highlighted = hit.resource.takeIf { it != highlighted }
             is GraphHit.Node -> info.passes[hit.node].id.let { selected = it.takeIf { id -> id != selected } }
@@ -192,7 +196,7 @@ class RenderGraphWindow(
     }
 
     private fun setPass(pass: PassInfo, enabled: Boolean) {
-        if (!pass.required) engine.eventSystem.publish(RenderGraphAction.SetPassEnabled(pass.id, enabled))
+        if (!pass.required) RenderPassToggles.setEnabled(graph, pass.id, enabled)
     }
 
     private fun hoverTooltip(info: RenderGraphInfo, hit: GraphHit?) {
@@ -430,7 +434,10 @@ class RenderGraphWindow(
             ImGui.sameLine()
             MImGui.warningText(strings.getString("lbl.render_graph.passes_off", off))
             ImGui.sameLine()
-            if (strings.tipped(ImGui.smallButton("${strings.getString("lbl.render_graph.enable_all")}##rg_enable_all"), "lbl.render_graph.enable_all")) engine.eventSystem.publish(RenderGraphAction.EnableAll)
+            val enableAll = ImGui.smallButton("${strings.getString("lbl.render_graph.enable_all")}##rg_enable_all")
+            if (strings.tipped(enableAll, "lbl.render_graph.enable_all")) {
+                EditorActions.runIfEnabled("render.enable_all_passes")
+            }
         }
         if (info.passes.any { it.id == PICKING_ID && !it.enabled }) {
             ImGui.sameLine()

@@ -7,7 +7,6 @@ import com.pafoid.skate.editor.commands.project.OpenSceneFileCommand
 import com.pafoid.skate.editor.commands.project.ReopenAllScenesCommand
 import com.pafoid.skate.editor.commands.scene.SwitchSceneCommand
 import com.pafoid.skate.editor.events.EditorError
-import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.ViewportAction.TabSelected
 import com.pafoid.skate.editor.gizmos.EditorCamera
@@ -27,6 +26,8 @@ import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.systems.PlayModeGuards
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
@@ -127,8 +128,6 @@ class SceneActionHandler(
             handleOpenFailed(event.reason)
         }
         eventSystem.subscribe<SceneAction.Changed> { event ->
-            // In Play, CameraManager.init already chose the new scene's camera. A scene a script switches to is not
-            // running until its first frame, so the Play flag decides, not the scene's.
             if (!engine.runtimePlaying) {
                 engine.cameraManager.camera = editorCamera.camera
                 engine.cameraManager.transform = editorCamera.transform
@@ -145,7 +144,7 @@ class SceneActionHandler(
     }
 
     private fun userSceneChange(change: () -> Unit) {
-        if (engine.runtimePlaying) eventSystem.publish(PlayModeAction.StopThen(change)) else change()
+        if (engine.runtimePlaying) EditorViews.play.request(PlayRequest.StopThen(change)) else change()
     }
 
     private fun userSceneChange(scene: Scene, switch: (Scene) -> Unit) = userSceneChange {

@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.assetimport.blender.BlenderSync
 import com.pafoid.skate.editor.data.EditorInputState
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.ViewportFocusReport
+import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.imgui.ImGuiLayer
@@ -29,9 +30,10 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.editor.systems.UnsavedProject
 import com.pafoid.skate.editor.systems.UnsavedScenes
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.RenderPassToggles
 import com.pafoid.skate.editor.ui.handlers.CodeActionHandler
 import com.pafoid.skate.editor.ui.handlers.EditorActionHandler
-import com.pafoid.skate.editor.ui.handlers.EditorEventHandler
 import com.pafoid.skate.editor.ui.handlers.EditorInputHandler
 import com.pafoid.skate.editor.ui.handlers.PlayModeHandler
 import com.pafoid.skate.editor.ui.handlers.VcsActionHandler
@@ -68,7 +70,7 @@ class Editor(
         Tooltips.enabled = { settingsManager.editorSettings.showTooltips }
         ImGuiStyleManager.uiScale = { settingsManager.editorSettings.fontSize }
         ImGuiStyleManager.appearance = { settingsManager.editorSettings.appearance }
-        EditorPauseActions.install(engine.pauseActions, engine.eventSystem)
+        EditorPauseActions.install(engine.pauseActions)
         // The game's language lives in the project's game settings, never in the editor's.
         GameSettingsBinding.install(engine.eventSystem, engine.gameLocale, engine.logger)
         // One pointer for picking, gizmos and runtime UI: ImGui's mouse is in the same desktop space as the
@@ -122,7 +124,7 @@ class Editor(
     }
 
     init {
-        editorSession.uiHost = EditorWindowHost(engine.eventSystem, engine.sceneManager, playModeHandler)
+        editorSession.uiHost = EditorWindowHost(engine.stringManager, playModeHandler)
     }
 
     init {
@@ -143,7 +145,7 @@ class Editor(
 
     val editorInputHandler =
         EditorInputHandler(
-            undoRedoManager, editorInputState, engine, settingsManager, viewportFocus,
+            editorInputState, engine, settingsManager, viewportFocus,
             textInputActive = { imgui.ImGui.getIO().wantTextInput },
         )
     val editorCamera = EditorCamera(engine, editorInputState) { settingsManager.editorSettings.camera }
@@ -185,14 +187,21 @@ class Editor(
     val blenderSync = BlenderSync(engine, projectManager, { settingsManager.editorSettings })
 
     val imGuiLayer = ImGuiLayer(engine, this, projectManager)
-    val editorEventHandler = EditorEventHandler(engine.eventSystem, imGuiLayer.fullScreen)
+
+    init {
+        EditorViews.engine = engine
+        EditorViews.session = editorSession
+        EditorViews.windows = imGuiLayer
+        EditorViews.play = playModeHandler
+        EditorViews.vcs = vcsActionHandler
+        engine.eventSystem.subscribe<ProjectEvent.Opened> { RenderPassToggles.enableAll(engine.renderer.renderGraph) }
+    }
 
     fun init(window: Window) {
         // Menus, tooltips and the Key Bindings window show the live bindings.
         EditorShortcuts.mappings = { settingsManager.editorSettings.editorInputMappings }
         engine.cameraManager.camera = editorCamera.camera
         engine.cameraManager.transform = editorCamera.transform
-        editorEventHandler.init()
 
         engine.jobSystem.runIO {
             settingsManager.loadSettings()
@@ -248,6 +257,7 @@ class Editor(
     )
 
     fun destroy() {
+        EditorViews.reset()
         playModeHandler.shutdown()
         // Keep the current scene's editor camera for the next session.
         editorActionHandler.sceneActionHandler.cameraMemory.flush()

@@ -18,11 +18,6 @@ class CliMcpParityGuardTest {
 
     private val exempt: Map<String, String> = mapOf(
         "CompositeCommand" to "groups other commands; its parts are routed",
-        "ClearLogsCommand" to "view-only: editor console",
-        "CopyToClipboardCommand" to "view-only: clipboard",
-        "SetRenderPassEnabledCommand" to "view-only: render graph debug view",
-        "ToggleIkDebugCommand" to "view-only: debug overlay",
-        "TogglePhysicsDebugCommand" to "view-only: debug overlay",
         "OpenSceneCommand" to "scene tabs: a session opens every scene of the project",
         "OpenSceneFileCommand" to "scene tabs: a session opens every scene of the project",
         "CloseSceneCommand" to "scene tabs",
@@ -56,7 +51,6 @@ class CliMcpParityGuardTest {
     private val migrating: Map<String, String> = emptyMap()
 
     private val actionHandlers: Map<String, String> = buildMap {
-        slice("EDT-266", "ConsoleActionHandler", "RenderGraphActionHandler")
         slice("EDT-267", "AchievementActionHandler", "AiFilesActionHandler", "AnimatorActionHandler",
             "AudioActionHandler", "CurrencyActionHandler", "EnvironmentActionHandler", "InputSettingsActionHandler",
             "JointActionHandler", "KeyBindingsActionHandler", "OceanActionHandler", "PlacementActionHandler",
@@ -71,12 +65,10 @@ class CliMcpParityGuardTest {
 
     private val requestTypes: Map<String, String> = buildMap {
         requests("EDT-267", "AchievementAction", "Reset", "Unlock")
-        requests("EDT-267", "AnimatorAction", "CreateIkTarget", "SetController", "SetLod", "SetMask", "SetRootMotion",
-            "ToggleIkDebug")
+        requests("EDT-267", "AnimatorAction", "CreateIkTarget", "SetController", "SetLod", "SetMask", "SetRootMotion")
         requests("EDT-267", "AudioAction", "EditBuses", "EditComponent", "EditReverbZone")
         requests("EDT-268", "CityImportAction", "AddToScene", "Open", "Regenerate")
         requests("EDT-269", "ComponentFieldAction", "Edited", "Reset", "Set")
-        requests("EDT-266", "ConsoleAction", "ClearLogs", "CopyToClipboard")
         requests("EDT-267", "CurrencyAction", "Add", "Define", "DefineShops", "Reset", "SetBalance", "Spend")
         requests("EDT-268", "EngineAssetAction", "CopyIntoProject", "ReplaceWithEngine")
         requests("EDT-267", "EnvironmentAction", "ApplyPresetRequested")
@@ -89,34 +81,26 @@ class CliMcpParityGuardTest {
         requests("EDT-267", "OceanAction", "RaiseDrawDistance")
         requests("EDT-267", "PlacementAction", "AlignAlongPath", "Array", "DropToSurface")
         requests("EDT-269", "PlayChangesAction", "Keep")
-        requests("EDT-266", "PlayModeAction", "Pause", "Play", "Reset", "Stop", "StopThen", "ToggleInputRecording",
-            "TogglePause", "TogglePlay")
         requests("EDT-267", "PostProcessAction", "SetDefaults", "SetScene")
         requests("EDT-267", "PrefabAction", "ApplyOverrides", "OpenEditScene", "RevertAll", "RevertOverride")
         requests("EDT-267", "QuestAction", "Complete", "Define", "Fail", "Reset", "Start")
-        requests("EDT-266", "RenderGraphAction", "EnableAll", "SetPassEnabled")
         requests("EDT-267", "ScriptEditorAction", "Create", "EditProperties", "Open", "Save", "Saved", "SetPath")
         requests("EDT-268", "TerrainAction", "ApplyPreset", "ClearTrails", "CreateAsset", "FlattenUnder", "Reroll",
             "SaveAsset", "SetStamps")
         requests("EDT-267", "TransformAction", "Dragged", "Edited", "UiRectEdited")
-        requests("EDT-266", "UndoRedoAction", "ClearHistory", "Redo", "RedoTo", "Undo", "UndoTo")
-        requests("EDT-270", "VcsAction", "AbortMerge", "Commit", "CreateBranch", "DeleteBranch", "Discard", "Fetch",
+        requests("EDT-270", "VcsAction", "AbortMerge", "Commit", "CreateBranch", "DeleteBranch", "Discard",
             "Initialize", "Merge", "Pull", "Push", "Resolve", "SetRemote", "SignIn", "SignOut", "SwitchBranch")
         requests("EDT-267", "VehicleAction", "ApplyPreset", "FitWheels")
-        requests("EDT-269", "ViewportAction", "AddComponent", "ApplyAnimation", "CopyClipboard", "CreateCamera",
-            "CreateEmpty", "CreateEmptyChild", "CreateLight", "CreatePrimitive", "CreateUi", "CutClipboard", "Delete",
-            "DeleteConfirmed", "DropModel", "DropSound", "DropTexture", "Duplicate", "FocusSelected", "FrameAll",
-            "GameObjectSelected", "MultiSelectionChanged", "PasteClipboard", "RemoveComponent", "RenameGameObject",
-            "Reparent", "ResetCamera", "ResetTransform", "ScreenshotRequested", "SelectionCleared",
-            "SetComponentEnabled", "SetGameObjectEnabled", "SpawnPrefab", "StartRename",
-            "TabSelected", "ToggleFullScreen", "ToggleGizmo", "ToggleLock", "TogglePhysicsDebug", "ToggleVisibility")
+        requests("EDT-269", "ViewportAction", "AddComponent", "ApplyAnimation", "CopyClipboard", "CutClipboard",
+            "Delete", "DeleteConfirmed", "DropModel", "DropSound", "DropTexture", "Duplicate", "GameObjectSelected",
+            "MultiSelectionChanged", "PasteClipboard", "RemoveComponent", "RenameGameObject", "Reparent",
+            "ResetTransform", "SelectionCleared", "SetComponentEnabled", "SetGameObjectEnabled", "SpawnPrefab",
+            "StartRename", "TabSelected", "ToggleLock", "ToggleVisibility")
         requests("EDT-267", "WaterAction", "EditWaves")
         requests("EDT-267", "WeaponAction", "Define")
-        requests("EDT-266", "WindowAction", "HelpForFocused", "Hide", "HideAll", "ResetLayout", "RestoreMaximized",
-            "Show", "ShowDefault", "ToggleMaximizeFocused", "ToggleToolWindow")
     }
 
-    private val consolidationTasks = setOf("EDT-266", "EDT-267", "EDT-268", "EDT-269", "EDT-270")
+    private val consolidationTasks = setOf("EDT-267", "EDT-268", "EDT-269", "EDT-270")
 
     private fun MutableMap<String, String>.slice(task: String, vararg names: String) = names.forEach { put(it, task) }
 
@@ -269,7 +253,7 @@ class CliMcpParityGuardTest {
         val user = "class Window {\n fun click() = bus.publish(FooAction.Set(1))\n}"
         val expected = setOf("FooAction", "BarAction") to setOf("FooAction.Set", "FooAction.Reset")
         assertEquals(expected, requestTypesIn(listOf(events, user)))
-        assertTrue(requestTypes.size > 150 && "ViewportAction.Delete" in requestTypes, "listed ${requestTypes.size}")
+        assertTrue(requestTypes.size > 100 && "ViewportAction.Delete" in requestTypes, "listed ${requestTypes.size}")
     }
 
     private val handlerClass =

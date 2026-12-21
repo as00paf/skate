@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.input
 
-import com.pafoid.skate.editor.events.ConsoleAction
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -138,10 +137,8 @@ class InputTestPanel(
             MImGui.successText("  ${jid + 1}: ${GLFW.glfwGetJoystickName(jid) ?: s("lbl.input_testing.unknown_device")}")
             ImGui.sameLine()
             if (ImGui.smallButton(s("btn.input_testing.copy_info") + "##pad$jid")) {
-                events.publish(
-                    ConsoleAction.CopyToClipboard(
-                        InputTestingModel.deviceInfo(jid, GLFW.glfwGetJoystickName(jid), input.getAxes(jid), input.getButtons(jid)),
-                    ),
+                ImGui.setClipboardText(
+                    InputTestingModel.deviceInfo(jid, GLFW.glfwGetJoystickName(jid), input.getAxes(jid), input.getButtons(jid)),
                 )
             }
             tip("tip.input_testing.copy_info")
@@ -272,7 +269,7 @@ class InputTestPanel(
         if (strings.tipped(ImGui.button(s("btn.input_testing.clear")), "btn.input_testing.clear")) log.clear()
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(s("btn.input_testing.copy_log")), "btn.input_testing.copy_log")) {
-            events.publish(ConsoleAction.CopyToClipboard(log.lines.joinToString("\n") { it.line(::actionName) }))
+            ImGui.setClipboardText(log.lines.joinToString("\n") { it.line(::actionName) })
         }
         val flags = ImGuiTableFlags.RowBg or ImGuiTableFlags.ScrollY or ImGuiTableFlags.BordersInnerV
         if (ImGui.beginTable("##inputLog", 2, flags, 0f, 180f)) {

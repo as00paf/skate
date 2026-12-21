@@ -6,10 +6,8 @@ import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.KeyCombo
 import com.pafoid.skate.editor.events.TerrainAction
 import com.pafoid.skate.editor.events.ViewportAction
-import com.pafoid.skate.editor.events.ViewportAction.CreateEmpty
 import com.pafoid.skate.editor.events.ViewportAction.Delete
 import com.pafoid.skate.editor.events.ViewportAction.Duplicate
-import com.pafoid.skate.editor.events.ViewportAction.FocusSelected
 import com.pafoid.skate.editor.events.ViewportAction.GameObjectSelected
 import com.pafoid.skate.editor.events.ViewportAction.PasteClipboard
 import com.pafoid.skate.editor.events.ViewportAction.RenameGameObject
@@ -28,10 +26,11 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.terrain.TerrainEditing
+import com.pafoid.skate.editor.ui.actions.ActionContext
+import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.MenuTarget
 import com.pafoid.skate.editor.ui.handlers.TerrainActionHandler
-import com.pafoid.skate.editor.ui.menus.MenuEntries
 import com.pafoid.skate.editor.ui.menus.MenuItems
-import com.pafoid.skate.editor.ui.menus.MenuTarget
 import com.pafoid.skate.editor.ui.menus.UiCreateMenu
 import com.pafoid.skate.editor.ui.menus.ViewportContextMenu
 import com.pafoid.skate.engine.core.Engine
@@ -181,7 +180,12 @@ class SceneHierarchyWindow(
 
         if (scene.persistentChildren.none { it.isTopLevel }) {
             EmptyState.render(stringManager, Icons.CUBE, "empty.hierarchy", "empty.hierarchy.hint",
-                listOf(EmptyState.Action("empty.hierarchy.create", Icons.PLUS) { eventSystem.publish(CreateEmpty(scene)) }))
+                listOf(
+                    EmptyState.Action("empty.hierarchy.create", Icons.PLUS) {
+                        EditorActions.runIfEnabled(EditorActions.CREATE_EMPTY, ActionContext(MenuTarget(scene)))
+                    },
+                ),
+            )
         } else if (filter.isNotEmpty() && flatObjectList.none { it.name.contains(filter, ignoreCase = true) }) {
             EmptyState.noResults(stringManager) { searchQuery.set("") }
         } else if (ImGui.beginTable(tableId, 3, TABLE_FLAGS)) {
@@ -218,7 +222,7 @@ class SceneHierarchyWindow(
 
         ImGui.sameLine()
         if (stringManager.tippedWith(ImGui.button(Icons.PLUS), "tooltip.hierarchy.add_gameobject")) {
-            eventSystem.publish(CreateEmpty(scene))
+            EditorActions.runIfEnabled(EditorActions.CREATE_EMPTY, ActionContext(MenuTarget(scene)))
         }
 
         ImGui.sameLine()
@@ -485,11 +489,11 @@ class SceneHierarchyWindow(
         // Item menu: create, main actions, clipboard, tree, then the destructive Delete last.
         if (ImGui.beginPopupContextItem(contextPopupId("hierarchy", obj.uId))) {
             if (ImGui.beginMenu(stringManager.label("context.hierarchy.create_empty_child", "${Icons.PLUS} "))) {
-                val emptyChild = MenuEntries.entry(MenuEntries.CREATE_EMPTY_CHILD)
-                MenuItems.render(stringManager, eventSystem, emptyChild, MenuTarget(sceneManager.currentScene, obj))
+                val emptyChild = EditorActions.get(EditorActions.CREATE_EMPTY_CHILD)
+                MenuItems.render(stringManager, emptyChild, MenuTarget(sceneManager.currentScene, obj))
                 ImGui.endMenu()
             }
-            UiCreateMenu.render(stringManager, eventSystem, obj)
+            UiCreateMenu.render(stringManager, obj)
 
             ImGui.separator()
 
@@ -508,7 +512,7 @@ class SceneHierarchyWindow(
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.EYE} ${stringManager.getString("context.hierarchy.focus_in_viewport")}", EditorShortcuts.FOCUS.display()), "context.hierarchy.focus_in_viewport", EditorShortcuts.FOCUS)) {
                 eventSystem.publish(GameObjectSelected(obj))
-                eventSystem.publish(FocusSelected)
+                EditorActions.runIfEnabled("viewport.focus_selected")
             }
             val lockKey = if (obj.isLocked) "context.hierarchy.unlock" else "context.hierarchy.lock"
             val lockLabel = "${if (obj.isLocked) Icons.UNLOCK else Icons.LOCK} ${stringManager.getString(lockKey)}"

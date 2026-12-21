@@ -235,27 +235,66 @@ object EditorAutomationOps {
         }
     }
 
-    data class Menu(val item: String)
+    data class Action(val id: String, val args: JsonObject)
 
-    val menu = object : Operation<Menu>(
-        "editor.menu",
-        "Clicks a menu item of the editor window, as a user does: the same event the menu sends. 'item' is " +
-            "menu/item: play/play_pause, play/stop, play/reset, edit/undo, edit/redo, edit/copy, edit/paste, " +
-            "edit/duplicate, edit/delete (the selection), file/save_scene, file/save_project, file/new_scene, " +
-            "create/empty, create/cube, create/sphere, create/cylinder, create/plane, create/camera, " +
-            "create/directional_light, create/point_light, create/spot_light. Needs the editor window: a CLI or " +
-            "MCP session has none and fails",
+    private fun EditorSession.host(id: String): EditorUiHost =
+        uiHost ?: throw OpFailure("$id needs the editor window; this session is headless (use entity.* and scene.*)")
+
+    val action = object : Operation<Action>(
+        "editor.action",
+        "Runs an editor action by id, as a person does from a menu, the search palette, a shortcut or a toolbar " +
+            "button: create.3d.cube, edit.undo, edit.delete (the selection), scene.save, play.toggle, " +
+            "window.show {name}, viewport.frame_all, vcs.fetch... editor.actions lists them all with their " +
+            "arguments. " +
+            "View actions (windows, Play, camera, debug overlays) add no Undo entry. Needs the editor window: a CLI " +
+            "or MCP session has none and fails",
         OpKind.EDIT,
-        listOf(OpParam("item", OpParamType.STRING, required = true, doc = "menu/item, e.g. create/cube")),
+        listOf(
+            OpParam("id", OpParamType.STRING, required = true, doc = "action id, e.g. create.3d.cube"),
+            OpParam(
+                "args", OpParamType.JSON, required = false,
+                doc = "the action's arguments, e.g. {\"name\":\"window.console\"}",
+            ),
+        ),
     ) {
-        override fun parse(args: OpArgs) = Menu(args.string("item").trim().lowercase())
-
-        override fun run(session: EditorSession, args: Menu): OpResult {
-            val host = session.uiHost
-                ?: throw OpFailure("$id needs the editor window; this session is headless (use entity.*)")
-            host.menu(args.item)
-            return OpResult.Ok(buildJsonObject { put("item", args.item) })
+        override fun parse(args: OpArgs): Action {
+            val extra = args.json("args") ?: JsonObject(emptyMap())
+            val obj = extra as? JsonObject ?: throw OpFailure("$id: 'args' must be an object")
+            return Action(args.string("id").trim(), obj)
         }
+
+        override fun run(session: EditorSession, args: Action): OpResult {
+            session.host(id).action(args.id, args.args)
+            return OpResult.Ok(buildJsonObject { put("action", args.id) })
+        }
+    }
+
+    val actions = object : Operation<Unit>(
+        "editor.actions",
+        "Lists the editor's actions (what editor.action runs): id, label, whether it can run now, its shortcut, " +
+            "its arguments and, for a Create action, the operation it runs. Needs the editor window",
+        OpKind.QUERY,
+    ) {
+        override fun parse(args: OpArgs) = Unit
+
+        override fun run(session: EditorSession, args: Unit): OpResult = OpResult.Ok(
+            buildJsonArray {
+                session.host(id).actions().forEach { a ->
+                    add(
+                        buildJsonObject {
+                            put("id", a.id)
+                            put("label", a.label)
+                            put("enabled", a.enabled)
+                            a.shortcut?.let { put("shortcut", it) }
+                            if (a.params.isNotEmpty()) {
+                                put("params", buildJsonObject { a.params.forEach { (k, v) -> put(k, v) } })
+                            }
+                            a.operation?.let { put("operation", it) }
+                        },
+                    )
+                }
+            },
+        )
     }
 
     val shot = object : Operation<CaptureOps.Capture>(
@@ -274,5 +313,5 @@ object EditorAutomationOps {
             CaptureOps.capture.run(session, args.copy(scene = session.sceneOrCurrent(args.scene).name))
     }
 
-    val all: List<Operation<*>> = listOf(select, inspectorSet, menu, play, shot)
+    val all: List<Operation<*>> = listOf(select, inspectorSet, action, actions, play, shot)
 }

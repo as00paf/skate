@@ -10,7 +10,6 @@ import com.pafoid.skate.editor.events.ProjectEvent.DeleteFileRequested
 import com.pafoid.skate.editor.events.ProjectEvent.MoveFileRequested
 import com.pafoid.skate.editor.events.ProjectEvent.RenameFileRequested
 import com.pafoid.skate.editor.events.ScriptEditorAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
@@ -25,6 +24,7 @@ import com.pafoid.skate.editor.scripting.code.CodeTemplates
 import com.pafoid.skate.editor.systems.FileSystemScanner
 import com.pafoid.skate.editor.systems.FileTypeResolver
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
 import com.pafoid.skate.editor.ui.windows.assetBrowser.BrowserEmptyState
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceItem
@@ -345,14 +345,14 @@ class ProjectWindow(
                     CodeTemplates.isCodeFile(item.file, projectManager.getProjectDirectory())
                 ) {
                     eventSystem.publish(ScriptEditorAction.Open(item.file))
-                    eventSystem.publish(WindowAction.Show(ScriptEditorActionHandler.WINDOW))
+                    EditorViews.windows.show(ScriptEditorActionHandler.WINDOW)
                 } else {
                     openInExternalEditor(item.file)
                 }
             }
             FileType.SHADER -> {
                 eventSystem.publish(ScriptEditorAction.Open(item.file))
-                eventSystem.publish(WindowAction.Show(ScriptEditorActionHandler.WINDOW))
+                EditorViews.windows.show(ScriptEditorActionHandler.WINDOW)
             }
             FileType.SCRIPT_JAVA, FileType.JSON,
             FileType.CONFIG, FileType.TEXT, FileType.UNKNOWN -> {

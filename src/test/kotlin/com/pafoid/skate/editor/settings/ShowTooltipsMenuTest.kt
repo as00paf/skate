@@ -32,7 +32,7 @@ class ShowTooltipsMenuTest {
     fun ShowTooltips_MenuItemTurnsEveryExplanationOffAndOn() {
         val settings = manager().apply { loadSettings() }
         Tooltips.enabled = { settings.editorSettings.showTooltips }
-        val menu = SettingsMenuBuilder(mockk(relaxed = true), settings, events)
+        val menu = SettingsMenuBuilder(mockk(relaxed = true), settings)
         assertTrue(menu.action("show_tooltips")!!.checked)
 
         menu.action("show_tooltips")!!.run()
@@ -50,7 +50,7 @@ class ShowTooltipsMenuTest {
     @Test
     fun ShowTooltips_OffSurvivesARestart() {
         val settings = manager().apply { loadSettings() }
-        SettingsMenuBuilder(mockk(relaxed = true), settings, events).action("show_tooltips")!!.run()
+        SettingsMenuBuilder(mockk(relaxed = true), settings).action("show_tooltips")!!.run()
         assertFalse(manager().apply { loadSettings() }.editorSettings.showTooltips)
     }
 }

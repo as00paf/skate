@@ -1,32 +1,31 @@
 package com.pafoid.skate.editor.systems
 
-import com.pafoid.skate.editor.events.PlayModeAction
-import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.events.Event
+import com.pafoid.skate.editor.ui.actions.PlayControls
+import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class EditorPauseActionsTest {
-    private val events = EventSystem()
-    private val published = mutableListOf<Event>()
-    private val actions = PauseMenuActions().also { EditorPauseActions.install(it, events) }
-
-    init {
-        events.subscribe(PlayModeAction.Reset::class) { published += it }
-        events.subscribe(PlayModeAction.Play::class) { published += it }
-        events.subscribe(PlayModeAction.Stop::class) { published += it }
+    private val requests = mutableListOf<PlayRequest>()
+    private val play = object : PlayControls {
+        override val mode = PlayMode.PLAYING
+        override val canReset = true
+        override fun request(request: PlayRequest) {
+            requests += request
+        }
     }
+    private val actions = PauseMenuActions().also { EditorPauseActions.install(it) { play } }
 
     @Test
     fun Restart_ResetsToThePrePlaySnapshotAndKeepsPlaying() {
         actions.restart()
-        assertEquals(listOf(PlayModeAction.Reset, PlayModeAction.Play), published)
+        assertEquals(listOf(PlayRequest.Reset, PlayRequest.Play), requests)
     }
 
     @Test
     fun Quit_Stops() {
         actions.quit()
-        assertEquals(listOf<Event>(PlayModeAction.Stop), published)
+        assertEquals(listOf<PlayRequest>(PlayRequest.Stop), requests)
     }
 }

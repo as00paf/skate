@@ -2,13 +2,13 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.ScriptEditorAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Ref
 import com.pafoid.skate.editor.operations.ScriptOps
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.scripting.ScriptTemplates
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.EventSystem
 import java.io.File
 
@@ -49,7 +49,7 @@ class ScriptEditorActionHandler(
         }
         if (!save(file, ScriptTemplates.template())) return
         eventSystem.publish(ScriptEditorAction.Open(file))
-        eventSystem.publish(WindowAction.Show(WINDOW))
+        EditorViews.windows.show(WINDOW)
     }
 
     companion object {

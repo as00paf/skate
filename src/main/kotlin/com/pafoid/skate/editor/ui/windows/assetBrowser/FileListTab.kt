@@ -3,12 +3,12 @@ package com.pafoid.skate.editor.ui.windows.assetBrowser
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.CityImportAction
 import com.pafoid.skate.editor.events.FractureAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.project.AssetFolder
@@ -108,7 +108,7 @@ class FileListTab(
 
     private fun open(snapshot: File) {
         val events = eventSystem ?: return
-        events.publish(WindowAction.Show(CityImportWindow.NAME))
+        EditorViews.windows.show(CityImportWindow.NAME)
         events.publish(CityImportAction.Open(snapshot))
     }
 

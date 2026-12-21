@@ -1,24 +1,18 @@
 package com.pafoid.skate.editor
 
-import com.pafoid.skate.editor.data.PrimitiveType
-import com.pafoid.skate.editor.events.PlayModeAction
-import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.UndoRedoAction
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.operations.EditorUiHost
 import com.pafoid.skate.editor.operations.OpFailure
+import com.pafoid.skate.editor.operations.UiAction
+import com.pafoid.skate.editor.ui.actions.ActionContext
+import com.pafoid.skate.editor.ui.actions.ActionFailure
+import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.editor.ui.handlers.PlayModeHandler
-import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.SceneManager
-import com.pafoid.skate.engine.events.SceneAction
-import com.pafoid.skate.engine.render.data.LightType
-import org.joml.Vector3f
+import com.pafoid.skate.engine.core.StringManager
+import kotlinx.serialization.json.JsonObject
 
-/** The editor operations' view of the running window: its Play and the events its menus send. */
+/** The editor operations' view of the running window: its Play and its [EditorActions]. */
 class EditorWindowHost(
-    private val events: EventSystem,
-    private val scenes: SceneManager,
+    private val strings: StringManager,
     private val playMode: PlayModeHandler,
 ) : EditorUiHost {
     override fun play(frames: Int, dt: Float) {
@@ -27,44 +21,26 @@ class EditorWindowHost(
         }
     }
 
-    override fun menu(path: String) {
-        val click = items[path] ?: throw OpFailure("No menu item '$path' (items: ${items.keys.joinToString()})")
-        click()
+    override fun action(id: String, args: JsonObject) {
+        if (EditorActions.find(id) == null) throw OpFailure("No action '$id' (editor.actions lists them)")
+        try {
+            EditorActions.run(id, ActionContext(args = args))
+        } catch (e: ActionFailure) {
+            throw OpFailure("$id: ${e.message}").apply { initCause(e) }
+        }
     }
 
-    private fun selected() = scenes.currentScene?.selectedGameObject
-    private fun scene() = scenes.currentScene ?: throw OpFailure("No scene is open")
-
-    private fun primitive(name: String, type: PrimitiveType, halfExtents: Vector3f) =
-        { events.publish(ViewportAction.CreatePrimitive(name, type, halfExtents)) }
-
-    private fun light(name: String, type: LightType) = { events.publish(ViewportAction.CreateLight(name, type)) }
-
-    private fun onSelection(action: (GameObject) -> Unit) = {
-        action(selected() ?: throw OpFailure("Nothing is selected"))
+    override fun actions(): List<UiAction> {
+        val ctx = ActionContext()
+        return EditorActions.all.map { action ->
+            UiAction(
+                id = action.id,
+                label = strings.getString(action.labelKey),
+                enabled = runCatching { action.enabled(ctx) }.getOrDefault(false),
+                shortcut = action.shortcut?.display()?.takeIf { action.shortcut?.combo()?.isBound == true },
+                params = action.params,
+                operation = EditorActions.operationOf(action.id),
+            )
+        }
     }
-
-    private val items: Map<String, () -> Unit> = mapOf(
-        "play/play_pause" to { events.publish(PlayModeAction.Play) },
-        "play/stop" to { events.publish(PlayModeAction.Stop) },
-        "play/reset" to { events.publish(PlayModeAction.Reset) },
-        "edit/undo" to { events.publish(UndoRedoAction.Undo) },
-        "edit/redo" to { events.publish(UndoRedoAction.Redo) },
-        "edit/copy" to onSelection { events.publish(ViewportAction.CopyClipboard(it)) },
-        "edit/paste" to { events.publish(ViewportAction.PasteClipboard()) },
-        "edit/duplicate" to onSelection { events.publish(ViewportAction.Duplicate(it)) },
-        "edit/delete" to onSelection { events.publish(ViewportAction.Delete(it, scene())) },
-        "file/save_scene" to { events.publish(SceneAction.SaveRequested(scene())) },
-        "file/save_project" to { events.publish(ProjectEvent.SaveRequested) },
-        "file/new_scene" to { events.publish(SceneAction.CreateRequested) },
-        "create/empty" to { events.publish(ViewportAction.CreateEmpty(scene())) },
-        "create/cube" to primitive("Cube", PrimitiveType.CUBE, Vector3f(0.5f, 0.5f, 0.5f)),
-        "create/sphere" to primitive("Sphere", PrimitiveType.SPHERE, Vector3f(0.5f, 0.5f, 0.5f)),
-        "create/cylinder" to primitive("Cylinder", PrimitiveType.CYLINDER, Vector3f(0.5f, 1f, 0.5f)),
-        "create/plane" to primitive("Plane", PrimitiveType.PLANE, Vector3f(5f, 0f, 5f)),
-        "create/camera" to { events.publish(ViewportAction.CreateCamera(scene())) },
-        "create/directional_light" to light("DirectionalLight", LightType.DIRECTIONAL),
-        "create/point_light" to light("PointLight", LightType.POINT),
-        "create/spot_light" to light("SpotLight", LightType.SPOT),
-    )
 }

@@ -1,10 +1,9 @@
 package com.pafoid.skate.editor.ui.menus
 
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.HamburgerMenuRenderer
 import com.pafoid.skate.editor.imgui.MenuAction
 import com.pafoid.skate.editor.systems.EditorSettingsManager
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.utils.UnitSystem
 
@@ -15,7 +14,6 @@ import com.pafoid.skate.engine.utils.UnitSystem
 class SettingsMenuBuilder(
     private val stringManager: StringManager,
     private val settingsManager: EditorSettingsManager,
-    private val eventSystem: EventSystem,
 ) {
     fun render() = HamburgerMenuRenderer.menu(stringManager, HamburgerMenuModel.SETTINGS, ::action)
 
@@ -42,9 +40,9 @@ class SettingsMenuBuilder(
             "show_frame_time" -> MenuAction(checked = settings.showFrameTime) {
                 settingsManager.update { it.copy(showFrameTime = !it.showFrameTime) }
             }
-            "editor_settings" -> MenuAction { eventSystem.publish(WindowAction.Show("window.editor_settings")) }
-            "project_settings" -> MenuAction { eventSystem.publish(WindowAction.Show("window.project_settings")) }
-            "keybindings" -> MenuAction { eventSystem.publish(WindowAction.Show("window.keybindings")) }
+            "editor_settings" -> MenuAction { EditorViews.windows.show("window.editor_settings") }
+            "project_settings" -> MenuAction { EditorViews.windows.show("window.project_settings") }
+            "keybindings" -> MenuAction { EditorViews.windows.show("window.keybindings") }
             else -> null
         }
     }

@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.ui.windows.debug
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.CommandNames
-import com.pafoid.skate.editor.events.UndoRedoAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -19,7 +18,6 @@ class CommandHistoryWindow(
 ) : EditorWindow("window.command_history", true) {
 
     private val stringManager = engine.stringManager
-    private val eventSystem = engine.eventSystem
 
     private var scrollToBottom = false
     private val undoStackHeight = 250f
@@ -92,7 +90,7 @@ class CommandHistoryWindow(
 
         if (undoCount > 0 || redoCount > 0) {
             if (ImGui.button("${Icons.TRASH} ${stringManager.getString("btn.clear_history")}")) {
-                eventSystem.publish(UndoRedoAction.ClearHistory)
+                undoRedoManager.clear()
             }
             Tooltips.text(stringManager.getString("tooltip.command_history.clear"))
         } else {
@@ -120,12 +118,12 @@ class CommandHistoryWindow(
             // Executed commands are rendered in white (default) — can be undone
             if (ImGui.selectable(label, false)) {
                 // Publish "undo to here" event: undo until stack has `i` entries
-                eventSystem.publish(UndoRedoAction.UndoTo(i))
+                undoRedoManager.undoTo(i)
                 scrollToBottom = true
             }
             Tooltips.text(stringManager.getString("lbl.command_history.shortcuts"))
             stepMenu("##undo_to_$i", "context.command_history.undo_to", Icons.UNDO) {
-                eventSystem.publish(UndoRedoAction.UndoTo(i))
+                undoRedoManager.undoTo(i)
             }
         }
 
@@ -154,12 +152,12 @@ class CommandHistoryWindow(
             ImGui.pushStyleColor(ImGuiCol.Text, 0.5f, 0.5f, 0.5f, 1f)
             if (ImGui.selectable(label, false)) {
                 // Publish "redo to here" event: redo until stack has `i` entries
-                eventSystem.publish(UndoRedoAction.RedoTo(i))
+                undoRedoManager.redoTo(i)
                 scrollToBottom = true
             }
             ImGui.popStyleColor()
             stepMenu("##redo_to_$i", "context.command_history.redo_to", Icons.REDO) {
-                eventSystem.publish(UndoRedoAction.RedoTo(i))
+                undoRedoManager.redoTo(i)
             }
         }
 

@@ -1,8 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.systems.PlayEditHistory
 import com.pafoid.skate.editor.systems.PlayInputRecorder
 import com.pafoid.skate.editor.systems.PlayMode
@@ -10,6 +8,9 @@ import com.pafoid.skate.editor.systems.PlayModeController
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.systems.playchanges.PlayChangeTracker
 import com.pafoid.skate.editor.systems.playchanges.PlayChangesReview
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.PlayControls
+import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.editor.ui.windows.play.PlayChangesDialog
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
@@ -34,10 +35,10 @@ class PlayModeHandler(
     private val undoRedoManager: UndoRedoManager,
     private val projectDir: () -> File? = { null },
     private val onInputRecorded: (File) -> Unit = {},
-) {
+) : PlayControls {
     private val eventSystem = engine.eventSystem
     private val sceneManager = engine.sceneManager
-    private val pending = ArrayDeque<PlayModeAction>()
+    private val pending = ArrayDeque<PlayRequest>()
 
     private val platform = PlatformRuntime(
         addSystem = { engine.systemManager.addSystem(it) },
@@ -78,14 +79,6 @@ class PlayModeHandler(
 
     fun init() {
         undoRedoManager.addAppliedListener { if (controller.mode != PlayMode.EDIT) playChanges.record(it) }
-        eventSystem.subscribe<PlayModeAction.Play> { pending.addLast(it) }
-        eventSystem.subscribe<PlayModeAction.Pause> { pending.addLast(it) }
-        eventSystem.subscribe<PlayModeAction.TogglePause> { pending.addLast(it) }
-        eventSystem.subscribe<PlayModeAction.Stop> { pending.addLast(it) }
-        eventSystem.subscribe<PlayModeAction.TogglePlay> { pending.addLast(it) }
-        eventSystem.subscribe<PlayModeAction.Reset> { pending.addLast(it) }
-        eventSystem.subscribe<PlayModeAction.StopThen> { pending.addLast(it) }
-        eventSystem.subscribe<PlayModeAction.ToggleInputRecording> { pending.addLast(it) }
         eventSystem.subscribe<ProjectEvent.Closing> {
             pending.clear()
             pendingTimeline = null
@@ -95,6 +88,14 @@ class PlayModeHandler(
             controller.stop()
             editHistory.drop()
         }
+    }
+
+    override val mode: PlayMode get() = controller.mode
+
+    override val canReset: Boolean get() = controller.canReset
+
+    override fun request(request: PlayRequest) {
+        pending.addLast(request)
     }
 
     /**
@@ -149,16 +150,16 @@ class PlayModeHandler(
         }
     }
 
-    private fun run(action: PlayModeAction) {
+    private fun run(action: PlayRequest) {
         when (action) {
-            PlayModeAction.Play -> controller.play()
-            PlayModeAction.Pause -> controller.pause()
-            PlayModeAction.TogglePause -> controller.togglePause()
-            PlayModeAction.Stop -> {
+            PlayRequest.Play -> controller.play()
+            PlayRequest.Pause -> controller.pause()
+            PlayRequest.TogglePause -> controller.togglePause()
+            PlayRequest.Stop -> {
                 finishInputTake()
                 stop()
             }
-            PlayModeAction.TogglePlay -> {
+            PlayRequest.TogglePlay -> {
                 if (controller.mode != PlayMode.EDIT) {
                     finishInputTake()
                     stop()
@@ -166,15 +167,15 @@ class PlayModeHandler(
                     controller.play()
                 }
             }
-            PlayModeAction.Reset -> if (controller.canReset) {
+            PlayRequest.Reset -> if (controller.canReset) {
                 // The take replays from the scene's start: a reset ends it where the scene went back.
                 finishInputTake()
                 controller.reset()
                 // The reset scene has none of the edits made so far.
                 playChanges.begin()
             }
-            PlayModeAction.ToggleInputRecording -> toggleInputTake()
-            is PlayModeAction.StopThen -> {
+            PlayRequest.ToggleInputRecording -> toggleInputTake()
+            is PlayRequest.StopThen -> {
                 finishInputTake()
                 stop()
                 action.then()
@@ -191,7 +192,7 @@ class PlayModeHandler(
         val changes = playChanges.resolve(captured, sceneManager.openScenes)
         if (changes.isEmpty()) return
         playChangesReview.show(changes)
-        eventSystem.publish(WindowAction.Show(PLAY_CHANGES_WINDOW))
+        EditorViews.windows.show(PLAY_CHANGES_WINDOW)
     }
 
     /**

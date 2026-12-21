@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor
 
-import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.WorkerStepExecutor
@@ -9,6 +8,9 @@ import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.PlayControls
+import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.editor.ui.handlers.PlayModeHandler
 import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -66,11 +68,17 @@ class EditorLaunchStartupTest {
         ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, executor), session = EditorSession(engine, projects, undo))
         events.subscribe<EngineAction.SetRuntimePlaying> { playing = it.playing }
         events.subscribe<ProjectEvent.LaunchProjectRequested> { launchRequests += it }
-        events.subscribe<PlayModeAction.Play> { sceneAtPlay += sceneManager.currentScene?.name }
+        EditorViews.play = object : PlayControls by playMode {
+            override fun request(request: PlayRequest) {
+                if (request == PlayRequest.Play) sceneAtPlay += sceneManager.currentScene?.name
+                playMode.request(request)
+            }
+        }
     }
 
     @AfterEach
     fun cleanup() {
+        EditorViews.reset()
         executor.shutdown()
         runCatching { dir.deleteRecursively() }
     }

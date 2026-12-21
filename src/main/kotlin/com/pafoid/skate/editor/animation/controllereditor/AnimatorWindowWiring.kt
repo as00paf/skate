@@ -3,10 +3,10 @@ package com.pafoid.skate.editor.animation.controllereditor
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.events.AnimatorAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UnsavedAsset
 import com.pafoid.skate.editor.systems.UnsavedKind
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine
@@ -35,7 +35,7 @@ object AnimatorWindowWiring {
             val path = e.path ?: e.animator?.controllerPath
             e.animator?.let { controller.preview = it }
             if (path != null) controller.open(path)
-            engine.eventSystem.publish(WindowAction.Show(WINDOW))
+            EditorViews.windows.show(WINDOW)
         }
         engine.eventSystem.subscribe<AnimatorControllerSaved> { e -> reload(engine, projectManager.getProjectDirectory(), e.file) }
         editor.unsavedAssets.register {

@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.ui.menus
 
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.project.RecentProjectDisplayInfo
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.project.Project
@@ -48,13 +48,13 @@ class RecentProjectsMenu(
             events.publish(ProjectEvent.OpenProjectFileRequested)
         }
         if (strings.tipped(ImGui.menuItem(strings.getString("menu.file.new_project") + "..."), "menu.file.new_project")) {
-            events.publish(WindowAction.Show("window.project_wizard"))
+            EditorViews.windows.show("window.project_wizard")
         }
     }
 
     fun pick(entry: Entry): Boolean {
         if (!entry.opens) return false
-        events.publish(WindowAction.Hide("window.project_wizard"))
+        EditorViews.windows.hide("window.project_wizard")
         events.publish(ProjectEvent.OpenProjectRequested(entry.path))
         return true
     }

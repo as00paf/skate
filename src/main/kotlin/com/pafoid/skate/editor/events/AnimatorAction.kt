@@ -14,5 +14,4 @@ sealed class AnimatorAction(eventName: String) : Event(eventName) {
     data class SetLod(val animator: Animator, val lod: AnimationLodSettings) : AnimatorAction("animator.set_lod")
     data class SetRootMotion(val animator: Animator, val settings: RootMotionSettings) : AnimatorAction("animator.set_root_motion")
     data class CreateIkTarget(val setup: IkSetup, val chainName: String) : AnimatorAction("animator.create_ik_target")
-    data object ToggleIkDebug : AnimatorAction("animator.toggle_ik_debug")
 }

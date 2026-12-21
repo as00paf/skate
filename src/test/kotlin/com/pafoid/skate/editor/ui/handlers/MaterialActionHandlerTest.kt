@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.events.MaterialAction
-import com.pafoid.skate.editor.events.UndoRedoAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
@@ -75,9 +74,9 @@ class MaterialActionHandlerTest {
         override.baseColor.set(0f)
         assertEquals(Vector4f(1f), part.baseColor, "The shared model material is never edited")
 
-        events.publish(UndoRedoAction.Undo)
+        undo.undo()
         assertNull(rc.material)
-        events.publish(UndoRedoAction.Redo)
+        undo.redo()
         assertSame(override, rc.material)
     }
 
@@ -90,9 +89,9 @@ class MaterialActionHandlerTest {
         after.applyTo(m) // the inspector previewed it already
         events.publish(MaterialAction.Edit(m, before, after, "Gold Ball"))
         assertEquals(1, undo.getUndoCount())
-        events.publish(UndoRedoAction.Undo)
+        undo.undo()
         assertEquals(0.5f, m.roughnessFactor)
-        events.publish(UndoRedoAction.Redo)
+        undo.redo()
         assertEquals(0.9f, m.roughnessFactor)
     }
 
@@ -108,7 +107,7 @@ class MaterialActionHandlerTest {
         assertEquals(target.absolutePath, rc.materialPath)
         assertEquals(1f, MaterialAsset.load(target).toMaterial { null }.metallicFactor)
 
-        events.publish(UndoRedoAction.Undo)
+        undo.undo()
         assertNull(rc.materialPath, "Undo unlinks")
         assertTrue(target.isFile, "Undo never deletes the file")
     }
@@ -130,7 +129,7 @@ class MaterialActionHandlerTest {
         events.publish(MaterialAction.Load(rc))
         assertEquals(Vector4f(1f, 0f, 0f, 1f), rc.material!!.baseColor)
         assertEquals(file.absolutePath, rc.materialPath)
-        events.publish(UndoRedoAction.Undo)
+        undo.undo()
         assertNull(rc.material)
         assertNull(rc.materialPath)
     }
@@ -148,7 +147,7 @@ class MaterialActionHandlerTest {
         val loaded = rc.material
         events.publish(MaterialAction.Load(rc, file.absolutePath))
         assertSame(loaded, rc.material, "REN-50: the same file picked again changes nothing")
-        events.publish(UndoRedoAction.Undo)
+        undo.undo()
         assertNull(rc.materialPath, "one undo step for the pick")
     }
 
@@ -171,8 +170,8 @@ class MaterialActionHandlerTest {
         assertNull(rc.materialPath)
         events.publish(MaterialAction.RemoveOverride(rc))
         assertNull(rc.material)
-        events.publish(UndoRedoAction.Undo)
-        events.publish(UndoRedoAction.Undo)
+        undo.undo()
+        undo.undo()
         assertSame(m, rc.material)
         assertEquals("x.skmat", rc.materialPath)
     }

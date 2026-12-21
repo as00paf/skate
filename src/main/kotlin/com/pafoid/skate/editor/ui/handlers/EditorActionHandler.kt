@@ -33,10 +33,6 @@ class EditorActionHandler(
     private val subscribers: List<Any> = listOf(
         ProjectActionHandler(engine, projectManager, settingsManager, undoRedoManager, stringManager, loading, closeGuard, session),
         EnvironmentActionHandler(session, engine.eventSystem),
-        ConsoleActionHandler(engine.eventSystem, engine.logger, undoRedoManager),
-        RenderGraphActionHandler(engine.eventSystem, undoRedoManager, { engine.renderer.renderGraph }) {
-            engine.sceneManager.currentScene
-        },
         InputSettingsActionHandler(engine.eventSystem, session),
         TransformActionHandler(engine.eventSystem, session),
         AchievementActionHandler(engine.eventSystem, session),
@@ -53,7 +49,7 @@ class EditorActionHandler(
         ScriptEditorActionHandler(engine.eventSystem, session),
         JointActionHandler(engine.eventSystem, session),
         VehicleActionHandler(engine.eventSystem, session),
-        AnimatorActionHandler(engine.eventSystem, session, engine.systemManager),
+        AnimatorActionHandler(engine.eventSystem, session),
         AudioActionHandler(engine.eventSystem, session),
         MaterialActionHandler(
             engine.eventSystem, session, engine.logger,

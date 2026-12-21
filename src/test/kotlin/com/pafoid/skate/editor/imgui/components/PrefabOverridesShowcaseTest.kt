@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.PrefabAction
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
@@ -11,6 +10,7 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.editor.ui.handlers.PlayModeHandler
 import com.pafoid.skate.editor.ui.handlers.PrefabActionHandler
 import com.pafoid.skate.engine.assets.Assets
@@ -183,7 +183,7 @@ class PrefabOverridesShowcaseTest {
         val playMode = PlayModeHandler(engine, history).also { it.init() }
         val started = mutableListOf<EngineAction.SetRuntimePlaying>()
         events.subscribe<EngineAction.SetRuntimePlaying> { started += it }
-        events.publish(PlayModeAction.Play)
+        playMode.request(PlayRequest.Play)
         playMode.update()
         assertTrue(started.isEmpty(), "Play started on a prefab stage")
 
