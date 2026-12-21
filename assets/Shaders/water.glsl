@@ -248,27 +248,40 @@ vec2 projectToUv(vec3 viewPos)
     return clip.xy / clip.w * 0.5 + 0.5;
 }
 
-// Screen-space reflection (task 8): view-space march against the scene depth copy, binary refine; rgb = radiance,
-// a = confidence (0 on a miss, faded at screen edges and for rays toward the camera)
+// Interleaved gradient noise: each pixel starts its march at a different fraction of a step, so the step pattern
+// does not band the reflection
+float ssrDither()
+{
+    return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+}
+
+// Screen-space reflection (task 8): view-space march against the scene depth copy, binary refine; rgb =
+// radiance, a = confidence (0 on a miss, faded at screen edges, far along the ray and for rays toward the camera).
+// The steps grow quadratically from a few centimetres next to the surface, where floating objects and walls meet it,
+// to a few metres at SSR_MAX_DISTANCE, so the same step count finds both.
+const float SSR_MAX_DISTANCE = 60.0;
+const float SSR_DETAIL = 0.3; // share of the detail normal the SSR ray follows
+
 vec4 screenSpaceReflection(vec3 worldPos, vec3 R)
 {
     if (!uSsrEnabled || uSsrSteps <= 0) return vec4(0.0);
     vec3 origin = (viewMatrix * vec4(worldPos, 1.0)).xyz;
     vec3 dir = normalize(mat3(viewMatrix) * R);
     if (dir.z > 0.6) return vec4(0.0); // towards the camera: nothing on screen to reflect
-    float maxDistance = 40.0;
-    float stepLength = maxDistance / float(uSsrSteps);
-    float t = stepLength * 0.5;
+    float steps = float(uSsrSteps);
+    float jitter = ssrDither();
     float prevT = 0.0;
     for (int i = 0; i < 64; ++i) {
         if (i >= uSsrSteps) break;
+        float s = (float(i) + jitter) / steps;
+        float t = SSR_MAX_DISTANCE * s * s + 0.02;
         vec3 p = origin + dir * t;
         if (p.z > -uNearFar.x) break;
         vec2 uv = projectToUv(p);
         if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) break;
-        float sceneZ = linearDepth(texture(uSceneDepth, uv).r);
-        float rayZ = -p.z;
-        if (rayZ > sceneZ && rayZ - sceneZ < 0.5 + t * 0.05) {
+        float behind = -p.z - linearDepth(texture(uSceneDepth, uv).r);
+        // Crossed a surface during this step: the ray is behind it by no more than the step's own depth change
+        if (behind > 0.0 && behind < (t - prevT) * abs(dir.z) + 0.15 + t * 0.02) {
             float lo = prevT, hi = t;
             for (int r = 0; r < 5; ++r) {
                 float mid = 0.5 * (lo + hi);
@@ -277,11 +290,11 @@ vec4 screenSpaceReflection(vec3 worldPos, vec3 R)
             }
             vec2 hitUv = projectToUv(origin + dir * hi);
             vec2 edge = smoothstep(vec2(0.0), vec2(0.08), hitUv) * (1.0 - smoothstep(vec2(0.92), vec2(1.0), hitUv));
-            float fade = edge.x * edge.y * (1.0 - smoothstep(0.2, 0.6, dir.z)) * (1.0 - hi / maxDistance);
+            float fade = edge.x * edge.y * (1.0 - smoothstep(0.2, 0.6, dir.z))
+                * (1.0 - smoothstep(0.7 * SSR_MAX_DISTANCE, SSR_MAX_DISTANCE, hi));
             return vec4(iblDecode(texture(uSceneColor, hitUv).rgb), clamp(fade, 0.0, 1.0));
         }
         prevT = t;
-        t += stepLength;
     }
     return vec4(0.0);
 }
@@ -347,7 +360,11 @@ void main()
     vec3 R = reflect(-V, N);
     R.y = abs(R.y);
     vec3 envReflection = uEnvEnabled == 1 ? iblSpecularRadiance(R, uWaterRoughness) * uEnvReflection : uFogColor * 0.8;
-    vec4 ssr = screenSpaceReflection(fWorldPos, R);
+    // SSR follows the waves and only part of the detail ripples, so the reflected objects stay recognisable
+    vec3 Nssr = normalize(geomN + vec3(-slope.x, 0.0, -slope.y) * SSR_DETAIL);
+    vec3 Rssr = reflect(-V, Nssr);
+    Rssr.y = abs(Rssr.y);
+    vec4 ssr = screenSpaceReflection(fWorldPos, Rssr);
     vec3 reflection = mix(envReflection, ssr.rgb, ssr.a);
 
     float NdotV = max(dot(N, V), 0.0);

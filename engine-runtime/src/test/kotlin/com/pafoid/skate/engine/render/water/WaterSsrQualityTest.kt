@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessQualityCap
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
+import com.pafoid.skate.engine.render.renderer.passes.WaterPass
 import com.pafoid.skate.engine.render.rhi.BlitMask
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -18,7 +19,7 @@ class WaterSsrQualityTest {
             PostProcessQuality.LOW to 0,
             PostProcessQuality.MEDIUM to 16,
             PostProcessQuality.HIGH to 32,
-            PostProcessQuality.ULTRA to 32,
+            PostProcessQuality.ULTRA to 64,
         )
         for ((quality, steps) in expected) {
             val settings = PostProcessSettings()
@@ -28,6 +29,13 @@ class WaterSsrQualityTest {
             assertEquals(steps, settings.copy().ssrSteps, "copied")
         }
         assertEquals(PostProcessSettings.SSR_STEPS_MEDIUM, PostProcessSettings().apply { ssrSteps = 0; reset() }.ssrSteps)
+    }
+
+    @Test
+    fun Ssr_UltraSteps_AreTheShaderLoopBound() {
+        assertEquals(WaterPass.MAX_SSR_STEPS, PostProcessSettings.SSR_STEPS_ULTRA)
+        val glsl = File("assets/Shaders/water.glsl").readText()
+        assertTrue("for (int i = 0; i < ${WaterPass.MAX_SSR_STEPS}; ++i)" in glsl)
     }
 
     @Test
