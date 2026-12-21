@@ -19,7 +19,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** The `input_editBindings` and `input_editProjectActions` tools on the MCP session, saved to the project. */
 class InputToolsTest {
     private val dir: File = Files.createTempDirectory("skate-mcp-input").toFile()
     private val server = SkateMcpServer()

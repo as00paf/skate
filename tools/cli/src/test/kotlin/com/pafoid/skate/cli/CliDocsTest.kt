@@ -17,7 +17,6 @@ class CliDocsTest {
         assertTrue(CliArguments.usage in docs, "the commands section is the usage text")
     }
 
-    /** docs/cli.md is generated: a stale copy is rewritten here, and the test fails so the new file gets committed. */
     @Test
     fun Reference_IsUpToDate() {
         val file = File(CliDocs.PATH)

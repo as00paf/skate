@@ -1,9 +1,5 @@
 package com.pafoid.skate.architecture
 
-/**
- * A Kotlin source split into code and comments. Both keep the source's length and line breaks (everything else is
- * blanked), so a match keeps its line. String literals are in neither, except the code inside a `${...}` template.
- */
 class KotlinSourceScan(val code: String, val comments: String)
 
 fun scanKotlinSource(text: String): KotlinSourceScan {
@@ -15,7 +11,6 @@ fun scanKotlinSource(text: String): KotlinSourceScan {
         comments.append(if (keep || kind == ScanKind.COMMENT) c else ' ')
     }
 
-    // One frame per open string literal; inside a `${` template it counts the braces opened there.
     val strings = ArrayDeque<ScanStringFrame>()
     var i = 0
     while (i < text.length) {

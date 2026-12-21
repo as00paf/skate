@@ -18,7 +18,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** `skate op scene.capture` (a pixel operation, on a fake render host here) and `skate run --input`. */
 class SceneCaptureCliTest {
     private val dir: File = Files.createTempDirectory("skate-cli-capture").toFile()
     private val out = mutableListOf<String>()
@@ -36,7 +35,6 @@ class SceneCaptureCliTest {
         override fun close() = Unit
     }
 
-    /** An ffmpeg that writes a one-byte mp4; null: not on the PATH. */
     private var ffmpeg: File? = File("ffmpeg")
     private val encoder = object : VideoEncoder {
         override fun unavailable(): String? = if (ffmpeg == null) FfmpegEncoder.NO_FFMPEG else null

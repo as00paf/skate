@@ -6,10 +6,6 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
 
-/**
- * EditorModal is AlwaysAutoResize: a fill-width (0f) child placed beside another item depends on the window width,
- * which depends on that child, so the dialog flickers. Side-by-side children get constant widths.
- */
 class AutoResizeModalGuardTest {
 
     private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
