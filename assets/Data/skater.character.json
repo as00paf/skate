@@ -37,7 +37,9 @@
             "WALK": "walking",
             "RUN": "running",
             "TAKEOFF": "jump",
-            "AIR": "falling idle"
+            "AIR": "falling idle",
+            "CROUCH_IDLE": "crouch_idle",
+            "CROUCH_WALK": "crouch_walk"
         }
     },
     "mount": {
