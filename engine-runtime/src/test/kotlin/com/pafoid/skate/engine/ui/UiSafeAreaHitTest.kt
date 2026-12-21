@@ -56,7 +56,6 @@ class UiSafeAreaHitTest {
             screenMatch = UiScreenMatch.EXPAND
             maxAspect = 2f
         }
-        // 3000 x 1000 bounded to 2:1: a 2000 x 1000 root from x = 500, scale 2, the button spans 500..900 x 0..200 px
         layout.layoutCanvas(c, UiScreenSize(3000, 1000))
         input.process(listOf(c), press(450f, 100f))
         input.process(listOf(c), release(450f, 100f))

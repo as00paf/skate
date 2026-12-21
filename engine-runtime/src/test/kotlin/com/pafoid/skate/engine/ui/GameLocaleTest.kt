@@ -21,7 +21,6 @@ class GameLocaleTest {
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
     private val dir: File = createTempDirectory("gui10").toFile()
 
-    // As Engine + Editor set them up: editor text in one manager, runtime UI text in the other.
     private val editorStrings = StringManager(logger).apply {
         loadStrings(Assets.Strings.EDITOR_STRINGS)
         setLocale("en")
@@ -79,7 +78,6 @@ class GameLocaleTest {
         assertEquals("en", editorStrings.locale, "a game action changed the editor's language")
         assertEquals(editorTitle, editorStrings.getString("menu.file"))
 
-        // Stop: nothing changes either way.
         scene.isRunning = false
         step()
         assertEquals("fr", gameStrings.locale)
@@ -93,7 +91,6 @@ class GameLocaleTest {
         gameLocale.toggle()
         assertTrue(file.isFile)
 
-        // Reopening the project (or relaunching the game) reads the game's locale back.
         val again = GameLocale(StringManager(logger).apply { addStrings(Assets.Strings.GAME_STRINGS) })
         again.attach(GameSettingsStore(file, logger))
         assertEquals("fr", again.strings.locale)
@@ -102,7 +99,6 @@ class GameLocaleTest {
 
     @Test
     fun ExportedGame_PackedTables_SwitchLanguageToo() {
-        // As in GameMain: the tables come from game.bin, the settings file sits next to it.
         val packed = PackedStrings.inputs(File(Assets.Strings.GAME_STRINGS)).associate { it.relativePath to it.bytes }
         val strings = StringManager(logger).apply { addStrings(PackedStrings.source(packed)) }
         val locale = GameLocale(strings).apply { attach(GameSettingsStore(gameSettingsFileIn(dir), logger)) }
