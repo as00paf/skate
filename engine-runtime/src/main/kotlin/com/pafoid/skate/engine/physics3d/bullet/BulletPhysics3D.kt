@@ -327,6 +327,9 @@ class BulletPhysics3D(
     private fun isQueryable(obj: PhysicsCollisionObject, layerMask: Int, excluded: PhysicsCollisionObject?): Boolean =
         obj !== excluded && obj.isContactResponse && (obj.collisionGroup and layerMask) != 0
 
+    /** A body whose handle was cleared elsewhere stays in the space; the next add or remove of its object drops it. */
+    private val ownedBodies = IdentityHashMap<GameObject, PhysicsRigidBody>()
+
     override fun add(go: GameObject) {
         val rb = go.getComponent<RigidBody3D>() ?: return
         val desc = BodyDescription.of(go) ?: return
@@ -359,6 +362,10 @@ class BulletPhysics3D(
         body.userObject = go
         // Pose first: the space computes the broadphase bounds on add, and queries see stale bounds until a step
         syncBodyProperties(body, rb, go)
+        ownedBodies.put(go, body)?.let {
+            physicsSpace.remove(it)
+            contactBodies.remove(it)
+        }
         physicsSpace.add(body)
         contactBodies.add(body)
     }
@@ -419,6 +426,10 @@ class BulletPhysics3D(
 
     override fun remove(go: GameObject) {
         forgetContacts(go)
+        ownedBodies.remove(go)?.let {
+            physicsSpace.remove(it)
+            contactBodies.remove(it)
+        }
         val rb = go.getComponent<RigidBody3D>()
         rb?.rawBody?.let {
             (it as? BulletRigidBodyHandle)?.let { handle ->
