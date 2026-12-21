@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import org.joml.Matrix4f
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -37,6 +38,19 @@ class CaptureCameraRigTest {
         assertMatrix(manager.camera.view, rig.camera.view, "view")
         assertEquals(Vector3f(3f, 4f, 5f), rig.transform.worldMatrix.getTranslation(Vector3f()))
         assertEquals(1280, rig.camera.viewportWidth)
+    }
+
+    @Test
+    fun Entity_UsesTheSourceQuaternionAsIs_NotRebuiltFromEuler() {
+        // Pitched past 90 degrees: its Euler view is a different triple, so a round trip through it would not be exact
+        val q = Quaternionf().rotationXYZ(Math.toRadians(100.0).toFloat(), 0.3f, -0.2f).normalize()
+        val pose = Transform().setOrientation(q).also { it.worldMatrix.translation(1f, 2f, 3f) }
+        val go = GameObject("Cam").addComponent(CameraComponent()).addComponent(pose)
+
+        rig.aim(CaptureCamera.Entity(go), 640, 480)
+
+        assertEquals(Quaternionf(pose.orientation), Quaternionf(rig.transform.orientation))
+        assertMatrix(Matrix4f().rotation(pose.orientation).translate(-1f, -2f, -3f), rig.camera.view, "view")
     }
 
     @Test
