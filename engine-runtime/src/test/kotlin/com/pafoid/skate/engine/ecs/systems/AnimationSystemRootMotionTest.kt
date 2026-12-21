@@ -86,10 +86,10 @@ class AnimationSystemRootMotionTest {
     @Test
     fun MoveTheObject_FacingComesFromTheOrientation_NotTheEulerY() {
         animator.rootMotion = RootMotionSettings(enabled = true, applyToObject = true)
-        // (180, 0, 180) is a half turn about Y written another way: Euler Y alone says 0
-        val transform = scene.children.single().getComponent<Transform>()!!.apply { rotation.set(180f, 0f, 180f) }
+        val transform = checkNotNull(scene.children.single().getComponent<Transform>()) { "Hero has a Transform" }
+        transform.rotation.set(180f, 0f, 180f)
         playHalfASecond()
-        assertEquals(-1f, transform.translation.z, 1e-3f, "facing -Z, a step forward is -Z")
+        assertEquals(-1f, transform.translation.z, 1e-3f, "(180, 0, 180) is a half turn about Y, Euler Y 0: forward is -Z")
         assertEquals(0f, transform.translation.x, 1e-3f)
     }
 
