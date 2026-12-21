@@ -11,7 +11,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** CLI-20: a `skate batch` script creates a cube, selects it and moves it in the inspector; the move is saved. */
 class EditorAutomationCliTest {
     private val dir: File = Files.createTempDirectory("skate-cli-editor-ops").toFile()
     private val out = mutableListOf<String>()

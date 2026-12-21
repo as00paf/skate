@@ -52,7 +52,6 @@ private const val MAX_SETTLE_FRAMES = 600
 
 class BigIslandSampleTest {
 
-    /** Downward rays against the island's height field, as the terrain's ground collider answers them in Play. */
     private class GroundPhysics(val terrain: () -> TerrainComponent) : ScriptPhysics {
         override val gravity = Vector3f(0f, -9.81f, 0f)
         override fun raycast(from: Vector3f, to: Vector3f): Float? {
@@ -85,7 +84,6 @@ class BigIslandSampleTest {
             listOf(build, stream, scatter).forEach { it.init(scene) }
         }
 
-        /** [keys] held for this frame only; [button] is a gamepad button. */
         fun frame(vararg keys: Int, button: Int? = null) {
             input.keys.clear()
             input.keys.addAll(keys.toList())
@@ -99,7 +97,6 @@ class BigIslandSampleTest {
             assertTrue(errors.isEmpty(), "script errors: $errors")
         }
 
-        /** Runs frames until [done], failing after [MAX_SETTLE_FRAMES]. */
         fun until(what: String, done: () -> Boolean) {
             var frames = 0
             while (!done()) {
@@ -212,7 +209,6 @@ class BigIslandSampleTest {
         val ground = play.terrain.runtime.heightField!!.heightAt(landed.x, landed.z)
         assertEquals(ground, landed.y, 0.3f, "the thrown crate rests on the ground")
 
-        // Scripts have no facade for taking an item yet: this is the engine call a pick-up would make
         assertTrue(taken.getComponent<ScatterItem>()!!.detach())
         assertEquals(ScatterRecordKind.TAKEN, store.record(takenKey)?.kind)
 

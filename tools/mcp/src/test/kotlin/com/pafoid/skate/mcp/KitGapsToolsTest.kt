@@ -14,11 +14,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * The AI kit's worked examples through the MCP tools (CLI-12): a solid primitive, a destructible, a catalog prefab
- * and the game's languages on the server's headless session, then `scene_run` playing physics and failing on a
- * throwing script.
- */
 class KitGapsToolsTest {
     private val dir: File = Files.createTempDirectory("skate-mcp-kit-gaps").toFile()
     private val server = SkateMcpServer()
@@ -44,7 +39,6 @@ class KitGapsToolsTest {
 
     private var projectDir: File? = null
 
-    /** Creates and opens project [name]; its default scene's name. */
     private fun open(name: String): String {
         val folder = dir.path.replace("\\", "\\\\")
         val created = Json.parseToJsonElement(ok("project.create", """{"name":"$name","folder":"$folder","copyEngineDefaults":false}""")).jsonObject

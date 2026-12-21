@@ -6,18 +6,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.file.Files
 
-/**
- * The engine lives in two modules: `engine-runtime` (every platform) and `engine-desktop`. A Kotlin file under the
- * editor's `src/main/kotlin/com/pafoid/skate/engine` (a branch that added it before the engine moved) would compile
- * silently into the editor; move it with `git mv` into the module where it belongs. The `game` package is going away:
- * no module's `src/main/kotlin/com/pafoid/skate/game` may gain a file beyond
- * [SourceModules.GAME_PACKAGE_ALLOWED].
- *
- * Tests live in the module of the code they test. The root project's `src/test/kotlin/com/pafoid/skate/engine` keeps
- * only the files listed in `src/test/resources/architecture/root-engine-tests.txt` (the engine tests from before the
- * move). The list only shrinks: a new engine test goes into `engine-runtime/src/test/kotlin` (or `engine-desktop`
- * when it needs desktop classes), and a moved or deleted file leaves the list.
- */
 class ModuleLayoutGuardTest {
 
     @Test
@@ -101,11 +89,9 @@ class ModuleLayoutGuardTest {
             return (engine + game).sorted()
         }
 
-        /** The root project's engine test files, relative to `com/pafoid/skate/` (`engine/render/XTest.kt`). */
         fun rootEngineTests(repo: File): List<String> =
             kotlinFiles(repo, "$ROOT_TESTS/engine").map { it.removePrefix("$ROOT_TESTS/") }.sorted()
 
-        /** A line per root engine test not on [listed] (with where it goes instead), then one for the stale entries. */
         fun ratchetProblems(found: List<String>, listed: Set<String>): List<String> {
             val added = found.filterNot { it in listed }.map { rel ->
                 "$ROOT_TESTS/$rel is a new engine test in the root project: move it to " +
