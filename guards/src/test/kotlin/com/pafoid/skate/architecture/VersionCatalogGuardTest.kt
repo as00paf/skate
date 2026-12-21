@@ -4,11 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * Every dependency, plugin and tool version in a `build.gradle.kts` comes from a version catalog
- * (`gradle/libs.versions.toml`; the standalone online service has its own), never a literal in the script.
- * Settings plugins cannot read a catalog and are exempt.
- */
 class VersionCatalogGuardTest {
 
     @Test

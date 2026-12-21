@@ -20,7 +20,6 @@ object ViewportImageLayout {
         return ViewRect(rect.x.toFloat(), top.toFloat(), rect.width.toFloat(), rect.height.toFloat())
     }
 
-    /** The image rect in desktop coordinates when the viewport fills the work area: no bars, whatever the preview. */
     fun fullscreenRect(screenX: Float, screenY: Float, width: Float, height: Float): ViewRect =
         ViewRect(screenX, screenY, width.coerceAtLeast(0f), height.coerceAtLeast(0f))
 

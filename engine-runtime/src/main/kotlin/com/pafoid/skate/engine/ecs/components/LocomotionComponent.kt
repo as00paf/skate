@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
-// One serialized field per tunable; the signature changed with each new tunable.
+/** One serialized field per tunable; the signature changed with each new tunable. */
 @Suppress("LongParameterList")
 @Serializable
 class LocomotionComponent(
