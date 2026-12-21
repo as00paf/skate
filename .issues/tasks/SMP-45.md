@@ -1,6 +1,6 @@
 id: SMP-45
 title: Showcase footprints and focus frames
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: SMP-44

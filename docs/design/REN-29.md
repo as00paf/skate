@@ -410,7 +410,9 @@ Water (§6) and buoyancy (§8) read the same clock, so what floats is what you s
   - **Screen-space reflections (SSR):** a view-space ray march against `SceneDepthCopy`, then a binary refine, with
     fades at screen edges and for rays facing the camera. On a miss it falls back to IBL. This is what reflects the
     surrounding geometry (rev 1 acceptance 1). Step counts come from the Graphics quality preset (REN-30 settings):
-    Low = IBL only, Medium = 16 steps, High = 32 steps.
+    Low = IBL only, Medium = 16 steps, High = 32 steps, Ultra = 64 (REN-126). REN-126: the steps grow quadratically
+    over 60 m from a few centimetres at the surface, so objects floating on it are found, with a per-pixel dithered
+    start; the SSR ray follows the waves and 30 % of the detail ripples, so the mirror image stays readable.
   - **Planar reflections (human, §14):** not now. SSR + IBL is the design; a per-water planar option is a later task
     only if pools look wrong.
 - **Lighting:** Fresnel–Schlick with F0 = 0.02, GGX sun specular, sun shadows via `sunShadow` (`lighting.glsl`), local

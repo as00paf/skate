@@ -58,7 +58,7 @@ class FontsourceProviderTest {
     fun Fontsource_Licenses_OflIsCommercialAndAnUnknownExpressionIsNeverListed() {
         val bebas = provider.search(StoreQuery(text = "bebas", kind = StoreAssetKind.FONT)).items.single()
         assertEquals(LicenseCatalog.OFL_1_1, bebas.license)
-        assertEquals(LicenseBadge.ATTRIBUTION, bebas.license!!.badge)
+        assertEquals(LicenseBadge.ATTRIBUTION, bebas.license?.badge)
         val ubuntu = provider.search(StoreQuery(text = "ubuntu", kind = StoreAssetKind.FONT)).items.single()
         assertEquals(LicenseCatalog.UFL_1_0, ubuntu.license)
         assertFalse("Odd Font" in titles(""))
@@ -130,7 +130,7 @@ class FontsourceProviderTest {
         val service = AssetStoreService(registry, http, InlineJobs, { events += it }, { project }, File(tmp, "cache"))
         service.search(StoreQuery(text = "bebas", kind = StoreAssetKind.FONT))
         service.select(service.results.single())
-        val details = service.details!!
+        val details = requireNotNull(service.details) { "no details for the selected font" }
         service.import(details, details.variants.first())
         val request = (events.single() as AssetStoreEvent.ImportRequested).request
 
@@ -138,7 +138,8 @@ class FontsourceProviderTest {
 
         val font = File(project, "Assets/Fonts/bebas-neue.ttf")
         assertTrue(font.isFile)
-        val entry = AttributionLedger.load(project).find("fontsource", "bebas-neue")!!
+        val ledger = AttributionLedger.load(project)
+        val entry = requireNotNull(ledger.find("fontsource", "bebas-neue")) { "no ledger entry" }
         assertEquals("OFL-1.1", entry.license.spdx)
         assertEquals(listOf("Assets/Fonts/bebas-neue.ttf"), entry.folders)
         val face = AwtFontSource().open(font, 32)
@@ -180,5 +181,6 @@ class FontsourceProviderTest {
     private fun text(name: String) = String(bytes(name))
 
     private fun bytes(name: String) =
-        FontsourceProviderTest::class.java.getResource("/assetstore/fontsource/$name")!!.readBytes()
+        FontsourceProviderTest::class.java.getResource("/assetstore/fontsource/$name")
+            .let { requireNotNull(it) { "missing fixture $name" } }.readBytes()
 }

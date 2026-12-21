@@ -1,8 +1,8 @@
 id: ANI-71
 title: ECS-69 ANI: animation uses orientation
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-animation
 deps: ECS-77
 note: 
 created: 2026-12-21
