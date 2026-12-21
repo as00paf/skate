@@ -38,7 +38,7 @@ class TraversalOverheadTest {
         val b = SlidingBody(Vector3f(0f, 0f, 0f), Vector3f())
         assertEquals(TraversalEvent.STARTED, step.update(c, b, input(grounded = true, jump = true), dt))
         assertEquals(TraversalState.POLE, c.state)
-        assertEquals("pole_climb", c.animationOf(c.poseName))
+        assertEquals("POLE", c.poseName)
         repeat(60) { step.update(c, b, input(grounded = false, move = north), dt) }
         val cycle = MoveClips.POLE
         assertEquals(cycle.travel.y / cycle.duration, b.position.y, 0.05f, "a second up at the pole clip's pace")
@@ -93,7 +93,7 @@ class TraversalOverheadTest {
         val b = SlidingBody(Vector3f(0f, 0.53f, 0.6f), Vector3f(0f, 1f, 5f))
         assertEquals(TraversalEvent.STARTED, step.update(c, b, input(grounded = false, speed = 5f), dt))
         assertEquals(TraversalState.SWING, c.state)
-        assertEquals("rope_swing", c.animationOf(c.poseName))
+        assertEquals("SWING", c.poseName)
         val hold = c.barHold!!
         assertTrue(hold.rate > 0f, "the run-up starts it swinging forward")
         var peak = 0f

@@ -97,7 +97,7 @@ class LocomotionStep {
         if (c.posture == Posture.SLIDE) return slide(c, input, current, verticalVelocity, dt)
 
         c.balancing = PostureMath.balances(input.grounded, c.posture, input.groundWidth, c.postureTuning)
-        var target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove) * postureScale(c)
+        var target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove) * postureScale(c, input)
         if (c.balancing) target = minOf(target, c.postureTuning.balanceSpeed)
         val accel = LocomotionMath.acceleration(input.grounded, c)
         val controllable = LocomotionMath.hasInput(context.magnitude, c) && accel > 0f && current != LocomotionState.IDLE
@@ -125,7 +125,7 @@ class LocomotionStep {
 
         // A first-person aim turns the body to the look at once, moving or not: it strafes.
         val aimed = !input.faceYaw.isNaN()
-        val state = stateName(c, current)
+        val state = stateName(c, current, input)
         return CharacterMotion(
             state = state,
             horizontalVelocity = velocity,
@@ -143,8 +143,7 @@ class LocomotionStep {
         c.crouchHeld = input.crouch
         val airborne = current == LocomotionState.TAKEOFF || current == LocomotionState.AIR
         val next = PostureMath.next(
-            c.posture, c.postureTime, input.crouch, pressed, input.crouched, input.grounded, airborne, c.speed, input.overheadClearance,
-            c.postureTuning,
+            c.posture, c.postureTime, input.crouch, pressed, input.grounded, airborne, c.speed, input.overheadClearance, c.postureTuning,
         )
         if (next == c.posture) {
             c.postureTime += dt
@@ -197,15 +196,21 @@ class LocomotionStep {
         )
     }
 
-    private fun postureScale(c: LocomotionComponent): Float = when (c.posture) {
+    /** Standing up waits under a ceiling: until the body is up, it moves as crouched. */
+    private fun bodyPosture(c: LocomotionComponent, input: CharacterInput): Posture =
+        if (c.posture == Posture.STAND && input.crouched && input.grounded) Posture.CROUCH else c.posture
+
+    private fun postureScale(c: LocomotionComponent, input: CharacterInput): Float = when (bodyPosture(c, input)) {
         Posture.CROUCH -> c.crouchSpeedScale.coerceIn(0f, 1f)
         Posture.CRAWL -> c.postureTuning.crawlSpeedScale.coerceIn(0f, 1f)
         Posture.STAND, Posture.SLIDE -> 1f
     }
 
     /** The posture's own name when the animation map has a clip for it, else the locomotion state's. */
-    private fun stateName(c: LocomotionComponent, current: LocomotionState): String =
-        PostureMath.animationKey(c.posture, current != LocomotionState.IDLE, c.balancing)?.takeIf { c.animations.containsKey(it) } ?: current.name
+    private fun stateName(c: LocomotionComponent, current: LocomotionState, input: CharacterInput? = null): String {
+        val posture = if (input == null) c.posture else bodyPosture(c, input)
+        return PostureMath.animationKey(posture, current != LocomotionState.IDLE, c.balancing)?.takeIf { c.animations.containsKey(it) } ?: current.name
+    }
 
     /** Braking along the heading, which the stick bends only a little. */
     private fun slide(c: LocomotionComponent, input: CharacterInput, current: LocomotionState, verticalVelocity: Float, dt: Float): CharacterMotion {

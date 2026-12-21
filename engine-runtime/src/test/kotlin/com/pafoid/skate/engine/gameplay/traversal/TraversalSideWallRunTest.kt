@@ -28,7 +28,7 @@ class TraversalSideWallRunTest {
         val b = SlidingBody(Vector3f(0f, 0.8f, 1f), Vector3f(0f, 2f, 7f))
         start(b)
         assertEquals(TraversalState.WALL_RUN_SIDE, c.state)
-        assertEquals("wall_run_side", c.animationOf(c.poseName), "the wall on the right")
+        assertEquals("WALL_RUN_SIDE", c.poseName, "the wall on the right")
         step.update(c, b, input(), dt)
         assertTrue(b.velocity.y > 0f, "lifts as it starts: ${b.velocity}")
         var frames = 0

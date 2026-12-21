@@ -506,11 +506,11 @@ default shown.
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"AttackComponent"` |  |
 
-### `ClimbableComponent` (Climbable (wall or ladder))
+### `ClimbableComponent` (Climbable (wall, ladder, pole, bars))
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `kind` | ClimbKind | `WALL` | Wall: climbed hand over hand with a jump at it. Ladder: climbed with a jump or by walking into it. |
+| `kind` | ClimbKind | `WALL` | Wall: climbed hand over hand with a jump at it. Ladder: climbed with a jump or by walking into it. Pole: climbed with a jump at it, crouch slides down, jump leaps off. Bars: monkey bars, caught by jumping under them, the stick moves along. Swing: a bar caught in the air that swings, jump lets go. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"ClimbableComponent"` |  |
 
@@ -586,8 +586,9 @@ default shown.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `walkSpeed` | Float | `2.5` | Walking speed in m/s. |
-| `runSpeed` | Float | `7.5` | Running speed in m/s, with sprint held or the stick pushed past the run threshold. |
-| `acceleration` | Float | `20` | How fast the character reaches its walk or run speed, in m/s per second. |
+| `runSpeed` | Float | `8` | Running speed in m/s, with sprint held or the stick pushed past the run threshold. |
+| `acceleration` | Float | `32` | How fast the character reaches its walk or run speed, in m/s per second. |
+| `deceleration` | Float | `28` | How fast the character brakes on the ground when the stick is released or eased, in m/s per second. Lower values slide further. |
 | `rotationSpeed` | Float | `10` | How fast the character turns toward where it moves (higher turns faster). |
 | `moveDeadZone` | Float | `0.15` | Stick deflection below which movement input is ignored (0 to 1). |
 | `runInputThreshold` | Float | `0.65` | Stick deflection above which the character runs without sprint held (0 to 1). |
@@ -603,6 +604,8 @@ default shown.
 | `landNoise` | Float | `8` | How far AIs hear a landing, in metres. 0: silent. |
 | `lookStickSensitivity` | Float | `2` | Degrees the camera turns per frame at full look-stick deflection. |
 | `lookMouseSensitivity` | Float | `0.1` | Degrees the camera turns per unit of mouse motion while the cursor is captured. |
+| `postureTuning` | PostureTuning |  | Crouch held crouches; crouch pressed while running slides; crouched under a low ceiling crawls. |
+| `landingTuning` | LandingTuning |  | How a high fall lands: a roll that keeps the momentum when moving, a hard landing when standing still. |
 | `animations` | Map<String, String> |  | Animation clip or controller request for each state (Idle, Walk, Run, Take-off, Air). |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"LocomotionComponent"` |  |
@@ -817,9 +820,12 @@ default shown.
 | `regrabDelay` | Float | `0.5` | Seconds after a move ends (a drop or a let-go) before a ledge can be caught in the air again. |
 | `stepUp` | Boolean | `true` | Walking into a knee-high step steps up onto it (between Step Up Min Height and the sensor's step height). |
 | `wallRun` | Boolean | `true` | A jump at a ledge while running (Wall Run Speed or faster) runs up the wall onto its top instead of grabbing it. |
+| `sideWallRun` | SideWallRunTuning |  | In the air beside a wall near parallel to the run, the character runs along it. Jump kicks off, crouch drops. On with Wall Run. |
 | `climb` | Boolean | `true` | Climb walls and ladders that have a Climbable component: jump at them (or walk into a ladder). Stick toward it climbs up, away climbs down, crouch lets go. |
 | `climbTuning` | ClimbTuning |  | How step-ups, wall runs and climbing move the body: heights, speeds, reach, the gap to the wall and how far a clip may bend. |
+| `overheadTuning` | OverheadTuning |  | Monkey bars and swing bars (Climbable Bars and Swing), caught in the air with Climb on. |
 | `climbOut` | Boolean | `true` | A swimmer (Swim component) climbs out of the water onto an edge with a jump at the surface. Works with Ledges off. |
+| `headLook` | HeadLookTuning |  | Turns the head (the look IK chain) toward what the character is about to use: the move's target, the obstacle ahead, or the way ahead. |
 | `animations` | Map<String, String> |  | Animation clip per move state (VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN) and per variant (SHIMMY_LEFT, WALL_CLIMB_DOWN). |
 | `debugDraw` | Boolean | `false` | In Play, draws what the sensor reads ahead: a line to the edge (blue a step, orange a vault, green a ledge, grey refused), its wall normal and the vault landing in yellow. |
 | `enabled` | Boolean | `true` |  |

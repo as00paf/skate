@@ -409,7 +409,7 @@ object ParkourTemplate : ProjectTemplate {
             addComponent(CharacterAnimationComponent())
             addComponent(FootIkComponent())
             addComponent(TraversalComponent().apply {
-                animations = animations + (TraversalState.SHIMMY.name to "shimmy_right")
+                animations = animations + mapOf(TraversalState.SHIMMY.name to "shimmy_right", TraversalState.SWING.name to "rope_swing")
                 autoVaultSpeed = RUNNER_AUTO_VAULT_SPEED
             })
             // Hands on edges, bars and walls, and the head on what comes next.

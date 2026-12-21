@@ -58,7 +58,8 @@ class TraversalComponent(
     /** Drives the `look` IK goal (`IkPreset.PARKOUR`). */
     var headLook: HeadLookTuning = HeadLookTuning(),
     /**
-     * Animation clip (controller state request) per move state name, and per variant: SHIMMY_LEFT (shimmying left),
+     * Animation clip (controller state request) per move state name, and per variant (the defaults hold the states with
+     * a shipped clip; the [UNCLIPPED] ones keep the current clip until mapped here): SHIMMY_LEFT (shimmying left),
      * WALL_CLIMB_DOWN (climbing a wall down), POLE_SLIDE (sliding down a pole), WALL_RUN_SIDE_LEFT (the wall on the left).
      */
     var animations: Map<String, String> = LinkedHashMap(DEFAULT_ANIMATIONS),
@@ -136,17 +137,17 @@ class TraversalComponent(
             WALL_CLIMB_DOWN to "wall_down",
             TraversalState.LADDER.name to "ladder",
             TraversalState.WALL_RUN.name to "wall_run_climb",
-            TraversalState.POLE.name to "pole_climb",
-            POLE_SLIDE to "pole_slide",
-            TraversalState.BARS.name to "monkey_bars",
-            TraversalState.SWING.name to "rope_swing",
-            TraversalState.WALL_RUN_SIDE.name to "wall_run_side",
-            WALL_RUN_SIDE_LEFT to "wall_run_side_left",
         )
 
         const val SHIMMY_LEFT = "SHIMMY_LEFT"
         const val WALL_CLIMB_DOWN = "WALL_CLIMB_DOWN"
         const val POLE_SLIDE = "POLE_SLIDE"
+
+        /** No engine clip yet. */
+        val UNCLIPPED: Set<String> = setOf(
+            TraversalState.POLE.name, POLE_SLIDE, TraversalState.BARS.name, TraversalState.SWING.name, TraversalState.WALL_RUN_SIDE.name,
+            WALL_RUN_SIDE_LEFT,
+        )
         const val WALL_RUN_SIDE_LEFT = "WALL_RUN_SIDE_LEFT"
     }
 }

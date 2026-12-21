@@ -38,17 +38,17 @@ data class PostureTuning(
 object PostureMath {
 
     /**
-     * [overhead] is the free height above the feet (NaN: nothing within the probe). [bodyCrouched] is the capsule still
-     * crouched after crouch was let go: something overhead keeps it down.
+     * [overhead] is the free height above the feet (NaN: nothing within the probe). The body's own crouch is not an
+     * input: the posture asks the body to crouch, and a body that cannot stand up yet stays down by itself.
      */
     @Suppress("LongParameterList")
     fun next(
-        current: Posture, time: Float, crouchHeld: Boolean, crouchPressed: Boolean, bodyCrouched: Boolean, grounded: Boolean,
-        airborne: Boolean, speed: Float, overhead: Float, t: PostureTuning,
+        current: Posture, time: Float, crouchHeld: Boolean, crouchPressed: Boolean, grounded: Boolean, airborne: Boolean,
+        speed: Float, overhead: Float, t: PostureTuning,
     ): Posture {
         if (!grounded || airborne) return Posture.STAND
         val low = !overhead.isNaN() && overhead < t.crawlClearance
-        val down = crouchHeld || bodyCrouched || low
+        val down = crouchHeld || low
         if (current == Posture.SLIDE) {
             if (time < t.slideMaxTime && speed > t.slideEndSpeed) return Posture.SLIDE
             return settle(down, low)

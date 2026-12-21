@@ -31,10 +31,12 @@ class PostureTest {
     }
 
     @Test
-    fun Crouch_StaysDownWhileTheBodyIsHeldCrouchedByACeiling() {
-        step.update(c, input(sprint = false, crouch = true), dt)
-        step.update(c, input(sprint = false, crouched = true), dt)
-        assertEquals(Posture.CROUCH, c.posture, "the capsule could not stand: still crouched")
+    fun Crouch_LetGo_AsksToStand_ButMovesCrouchedWhileACeilingKeepsTheBodyDown() {
+        repeat(60) { step.update(c, input(sprint = false, crouch = true, crouched = true), dt) }
+        val m = step.update(c, input(sprint = false, crouched = true), dt)
+        assertEquals(Posture.STAND, c.posture)
+        assertFalse(m.crouch, "asks the body to stand: it does once there is room")
+        assertEquals(c.walkSpeed * c.crouchSpeedScale, m.horizontalVelocity!!.length(), 1e-3f, "still down: the crouched speed")
     }
 
     @Test
