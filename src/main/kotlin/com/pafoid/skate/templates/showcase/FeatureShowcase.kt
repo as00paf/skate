@@ -46,9 +46,12 @@ import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.audio.BusId
+import com.pafoid.skate.engine.audio.OverlaySurfaces
 import com.pafoid.skate.engine.audio.ReverbPreset
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.StreamMode
+import com.pafoid.skate.engine.audio.SurfaceZone
+import com.pafoid.skate.engine.audio.SurfaceZoneMode
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
@@ -475,6 +478,19 @@ object FeatureShowcase {
         return target
     }
     const val REVERB_ZONE = "[Audio] Reverb zone"
+    /** Surface zones in [ShowcaseLayout.AUDIO_PUDDLE_SLOT], walked across toward -Z. */
+    const val ASPHALT_STRIP = "[Audio] Asphalt strip"
+    const val PUDDLE_ZONE = "[Audio] Puddle zone (Layer)"
+    const val GLASS_ZONE = "[Audio] Glass shards zone (Layer)"
+    const val GRAVEL_ZONE = "[Audio] Gravel zone (Replace)"
+    const val ASPHALT_STRIP_HALF_X = 1.2f
+    const val ASPHALT_STRIP_HALF_Z = 3.8f
+    const val ASPHALT_STRIP_LIFT = 0.03f
+    /** An engine-only character at the strip's south end, its input source None: press T near it in Play. */
+    const val AUDIO_WALKER = "[Audio] Walker (T, then W across the zones)"
+    const val AUDIO_WALKER_CAMERA = "[Audio] Walker camera"
+    /** Inside the audio footprint, which sizes the Systems floor; the follow camera eases out to its own distance. */
+    const val AUDIO_WALKER_CAMERA_BACK = 1.4f
     const val INPUT_CONTEXT = "[Input] Context"
     const val ATTACHED = "[Animation] Head attachment"
 
@@ -1946,6 +1962,55 @@ object FeatureShowcase {
                     maxDistance = 25f, dopplerFactor = 0f, playOnAwake = true,
                 )))
             add(node(REVERB_ZONE, at("audio", 0f, 1f, 0f)).addComponent(ReverbZone(preset = ReverbPreset.CAVE, radius = 4f)))
+            surfaceZones()
+        }
+
+        /** An asphalt strip along Z in [ShowcaseLayout.AUDIO_PUDDLE_SLOT]; from its south end: glass, puddle, gravel. */
+        private fun surfaceZones() {
+            val slot = ShowcaseLayout.AUDIO_PUDDLE_SLOT
+            val centerX = (slot.minX + slot.maxX) / 2f
+            val centerZ = (slot.minZ + slot.maxZ) / 2f
+            val strip = staticBox(
+                ASPHALT_STRIP, at("audio", centerX, ASPHALT_STRIP_LIFT / 2f, centerZ),
+                Vector3f(ASPHALT_STRIP_HALF_X, ASPHALT_STRIP_LIFT / 2f, ASPHALT_STRIP_HALF_Z), Vector4f(0.24f, 0.24f, 0.27f, 1f),
+            )
+            add(surfaced(strip, SurfaceTypes.ASPHALT.id))
+            fun zone(name: String, z: Float, half: Float, component: SurfaceZone, color: Vector4f) {
+                val size = Vector3f(ASPHALT_STRIP_HALF_X - 0.1f, 1f, half)
+                val pos = at("audio", centerX, ASPHALT_STRIP_LIFT, centerZ + z)
+                add(GameObject(name).addComponent(Transform(pos, size)).addComponent(component))
+                val decal = Material(baseColor = color, roughnessFactor = 0.1f, alphaMode = AlphaMode.BLEND)
+                val decalPos = Vector3f(pos).add(0f, 0.004f, 0f)
+                val decalSize = Vector3f(size.x, 0.003f, size.z)
+                add(mesh("$name decal", EngineDefaults.Models.CUBE, decalPos, decalSize, decal, castShadow = false))
+            }
+            val falloff = 0.2f
+            val glass = SurfaceZone(OverlaySurfaces.GLASS_SHARDS.id, SurfaceZoneMode.LAYER, falloff = falloff)
+            zone(GLASS_ZONE, 2.6f, 0.9f, glass, Vector4f(0.8f, 0.95f, 0.9f, 0.5f))
+            val puddle = SurfaceZone(OverlaySurfaces.PUDDLE.id, SurfaceZoneMode.LAYER, falloff = falloff)
+            zone(PUDDLE_ZONE, 0f, 1f, puddle, Vector4f(0.25f, 0.4f, 0.6f, 0.6f))
+            val gravel = SurfaceZone(SurfaceTypes.GRAVEL.id, SurfaceZoneMode.REPLACE, falloff = falloff)
+            zone(GRAVEL_ZONE, -2.6f, 0.9f, gravel, Vector4f(0.7f, 0.63f, 0.55f, 0.9f))
+            audioWalker(centerX, slot.maxZ + 0.6f)
+        }
+
+        /** Like the Items player: W walks it up the strip (-Z), its camera starts behind it. */
+        private fun audioWalker(x: Float, z: Float) {
+            val clips = listOf(EngineDefaults.Animations.WALKING, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
+            add(prefabs.spawnAnimatedCharacter(AUDIO_WALKER, at("audio", x, 0.05f, z), EngineDefaults.Animations.IDLE_0, clips).apply {
+                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
+                addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
+                addComponent(InputStateComponent(source = InputSource.NONE))
+                addComponent(PlayerController())
+                addComponent(GroundStateComponent())
+                addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
+                addComponent(CharacterAnimationComponent())
+                addComponent(TakeControlComponent(cameraName = AUDIO_WALKER_CAMERA))
+            })
+            add(GameObject(AUDIO_WALKER_CAMERA)
+                .addComponent(CameraComponent())
+                .addComponent(Transform(at("audio", x, 2.2f, z + AUDIO_WALKER_CAMERA_BACK)))
+                .addComponent(FollowCameraComponent(targetName = AUDIO_WALKER)))
         }
 
         /** The project defines no context of this id. */

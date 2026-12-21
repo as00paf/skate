@@ -12,12 +12,17 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SurfaceContact
 import com.pafoid.skate.engine.events.SurfaceLanded
+import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
@@ -53,7 +58,7 @@ class AudioSurfaceSoundsTest {
 
     private val sets = listOf(
         "surface.sand.footstep", "surface.rock.footstep", "surface.sand.land", "surface.coping.land",
-        "surface.sand.roll", "surface.rock.roll", "surface.sand.slide", "surface.rock.slide",
+        "surface.sand.roll", "surface.rock.roll", "surface.sand.slide", "surface.rock.slide", "surface.coping.grind",
     ).associateWith { listOf(clip(it)) }
 
     private fun buffer(set: String): Int = buffers.getValue(sets.getValue(set).single())
@@ -161,6 +166,93 @@ class AudioSurfaceSoundsTest {
         assertEquals(1, playing("surface.coping.land").size)
     }
 
+    private class Runner(val go: GameObject, val ground: GroundStateComponent, val body: FakeBodyHandle) {
+        fun stand(standing: Boolean) {
+            ground.ground = GroundInfo(found = true, distance = 0f, grounded = standing)
+        }
+    }
+
+    private fun runner(at: Vector3f, velocity: Vector3f = Vector3f(), surface: String? = null): Runner {
+        val body = FakeBodyHandle(at, linearVelocity = Vector3f(velocity))
+        val ground = GroundStateComponent().also { it.groundSurface = surface }
+        val go = GameObject("Runner").addComponent(Transform(at))
+            .addComponent(RigidBody3D(80f).also { it.rawBody = body })
+            .addComponent(ground)
+        scene.addChild(go)
+        return Runner(go, ground, body).also { it.stand(true) }
+    }
+
+    @Test
+    fun FootstepMarker_OnACharacter_PlaysTheMeshUnderItsFeet_NotTheTerrainBelow() {
+        val runner = runner(Vector3f(-7f, 4f, -4f), surface = "rock")
+        val model = GameObject("Model").addComponent(Transform())
+        runner.go.addChild(model)
+        frame()
+        events.publish(AnimationEvent(model, "footstep_l", "run"))
+        frame()
+        assertEquals(1, playing("surface.rock.footstep").size)
+        assertTrue(playing("surface.sand.footstep").isEmpty())
+
+        runner.ground.groundSurface = null
+        events.publish(AnimationEvent(model, "footstep_r", "run"))
+        frame()
+        assertEquals(1, playing("surface.sand.footstep").size)
+    }
+
+    @Test
+    fun FootstepMarker_IsLouderWhenRunning() {
+        val runner = runner(Vector3f(-7f, 0f, -4f))
+        events.publish(AnimationEvent(runner.go, "footstep", "walk"))
+        frame()
+        val slow = playing("surface.sand.footstep").single().gain
+        al.sources.values.forEach { it.state = AL_STOPPED }
+        frame()
+
+        runner.body.linearVelocity = Vector3f(7f, 0f, 0f)
+        events.publish(AnimationEvent(runner.go, "footstep", "run"))
+        frame()
+        val fast = playing("surface.sand.footstep").single().gain
+        assertTrue(fast > slow * 2f, "slow $slow, fast $fast")
+    }
+
+    @Test
+    fun RunnerWithoutMarkers_StepsByStride_OnTheSurfaceUnderIt() {
+        runner(Vector3f(-7f, 4f, -4f), velocity = Vector3f(3f, 0f, 0f), surface = "rock")
+        repeat(60) { frame() }
+        assertEquals(3, playing("surface.rock.footstep").size)
+        assertTrue(playing("surface.sand.footstep").isEmpty())
+    }
+
+    @Test
+    fun RunnerStandingStill_Mounted_OrWithCharacterFootstepsOff_MakesNoSteps() {
+        runner(Vector3f(-7f, 0f, -4f))
+        val rider = runner(Vector3f(-7f, 0f, -4f), velocity = Vector3f(3f, 0f, 0f))
+        rider.go.addComponent(MountRiderComponent(startMounted = true))
+        repeat(60) { frame() }
+        assertTrue(al.sources.isEmpty())
+
+        rider.go.getComponent<MountRiderComponent>()!!.mounted = false
+        system.surfaceAudio = system.surfaceAudio.copy(characterFootsteps = false)
+        repeat(60) { frame() }
+        assertTrue(al.sources.isEmpty())
+    }
+
+    @Test
+    fun RunnerTouchingDownAfterAFall_PlaysTheLandingSet() {
+        val runner = runner(Vector3f(-7f, 0f, -4f))
+        frame()
+        runner.stand(false)
+        runner.body.linearVelocity = Vector3f(0f, -8f, 0f)
+        repeat(30) { frame() }
+        assertTrue(al.sources.isEmpty())
+
+        runner.stand(true)
+        runner.body.linearVelocity = Vector3f()
+        frame()
+        assertEquals(1, playing("surface.sand.land").size)
+        assertTrue(playing("surface.sand.footstep").isEmpty())
+    }
+
     private fun roll(board: GameObject, x: Float, speed: Float = 8f, grounded: Boolean = true, slide: Float = 0f) {
         events.publish(SurfaceContact(board, Vector3f(x, 0f, -4f), rollSpeed = speed, slideSpeed = slide, grounded = grounded))
         frame()
@@ -226,6 +318,36 @@ class AudioSurfaceSoundsTest {
         repeat(60) { roll(board, -3f, speed = 4f, slide = 5f) }
         assertEquals(1, playing("surface.rock.slide").size)
         assertTrue(playing("surface.sand.slide").isEmpty())
+    }
+
+    private fun grind(board: GameObject, speed: Float, surface: String?) {
+        events.publish(SurfaceContact(board, Vector3f(-3f, 0f, -4f), 0f, surface = surface, grindSpeed = speed))
+        frame()
+    }
+
+    @Test
+    fun GrindLoop_PlaysTheRailsGrindSet_PitchedBySpeed_AndFadesWhenTheGrindEnds() {
+        val board = walker(Vector3f())
+        repeat(60) { grind(board, speed = 2f, surface = "coping") }
+        val loop = playing("surface.coping.grind").single()
+        assertTrue(loop.looping)
+        assertTrue(playing("surface.rock.roll").isEmpty(), "no roll on a grind")
+        val slowPitch = loop.pitch
+        val slowGain = loop.gain
+        repeat(60) { grind(board, speed = 6f, surface = "coping") }
+        assertTrue(loop.pitch > slowPitch)
+        assertTrue(loop.gain > slowGain)
+
+        repeat(60) { roll(board, -3f, speed = 4f) }
+        assertTrue(playing("surface.coping.grind").isEmpty(), "back on the wheels")
+        assertEquals(1, playing("surface.rock.roll").size)
+    }
+
+    @Test
+    fun GrindLoop_OnASurfaceWithoutAGrindSet_PlaysItsSlide() {
+        val board = walker(Vector3f())
+        repeat(60) { grind(board, speed = 5f, surface = null) }
+        assertEquals(1, playing("surface.rock.slide").size, "rock terrain under the ledge: rock's slide")
     }
 
     @Test

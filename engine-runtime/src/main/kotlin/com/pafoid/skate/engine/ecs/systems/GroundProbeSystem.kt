@@ -2,11 +2,13 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.ground.GroundDetector
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import org.joml.Vector3f
 
 /**
@@ -43,12 +45,15 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
             probedGround
         }
         // A sphere as wide as the ground samples, so a thin rail between the rays still counts as underfoot.
-        state.groundTag = queries.sphereCast(
+        val underfoot = queries.sphereCast(
             maxOf(config.sampleRadius, TAG_MIN_RADIUS),
             Vector3f(feet).add(0f, config.probeStartHeight + TAG_MIN_RADIUS, 0f),
             Vector3f(feet).sub(0f, config.snapDistance, 0f),
             mask, body,
-        )?.takeIf { it.normal.y > TAG_MIN_NORMAL_Y }?.gameObject?.tag?.takeIf { it.isNotEmpty() }
+        )?.takeIf { it.normal.y > TAG_MIN_NORMAL_Y }?.gameObject
+        state.groundTag = underfoot?.tag?.takeIf { it.isNotEmpty() }
+        state.groundSurface = underfoot?.takeIf { it.getComponent<TerrainComponent>() == null }
+            ?.let { SurfaceQueries.surfaceOfMesh(it).id }
 
         val velocity = CharacterBodies.velocity(body)
         state.stepAhead = if (config.stepUp) detector.findStep(feet, velocity.x, velocity.z) else null

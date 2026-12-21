@@ -13,8 +13,9 @@ class EngineDefaultsSoundsTest {
     @Test
     fun Sounds_ListTheSurfacePlaceholders() {
         assertEquals(SurfaceSounds.ALL_PLACEHOLDERS, EngineDefaults.Sounds.SURFACES)
-        assertEquals(126, EngineDefaults.Sounds.SURFACES.size, "18 surfaces with sounds, 7 clips each")
+        assertEquals(142, EngineDefaults.Sounds.SURFACES.size, "18 surfaces and 2 overlays, 7 clips each, and 2 grinds")
         assertTrue("engine:Sounds/Surfaces/sand/footstep_01.wav" in EngineDefaults.Sounds.SURFACES)
+        assertTrue("engine:Sounds/Surfaces/puddle/footstep_01.wav" in EngineDefaults.Sounds.SURFACES)
         assertTrue(EngineDefaults.Sounds.ALL.containsAll(EngineDefaults.Sounds.SURFACES))
         assertTrue(EngineDefaults.CATALOG.containsAll(EngineDefaults.Sounds.SURFACES), "catalog defaults: copied and packed")
     }
