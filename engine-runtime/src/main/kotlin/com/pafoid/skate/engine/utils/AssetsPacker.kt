@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.project.FileTypes
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.assets.serialization.prettyJson
 import com.pafoid.skate.engine.assets.surface.SurfaceAsset
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
@@ -445,8 +446,6 @@ class AssetsPacker(
 
         fun isRawOsmSnapshot(file: File): Boolean = file.name.lowercase().endsWith(OSM_SNAPSHOT_SUFFIX)
 
-        private val projectJson = Json { prettyPrint = true }
-
         /** A file that is not a JSON object is packed unchanged. */
         fun packedProject(bytes: ByteArray, project: Project, art: ExportArt): ByteArray {
             val root = runCatching { Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject }.getOrNull() ?: return bytes
@@ -456,7 +455,7 @@ class AssetsPacker(
                 "splashSeconds" to JsonPrimitive(art.splashSeconds),
                 "targetFps" to JsonPrimitive(Project.normalizedTargetFps(project.targetFps)),
             ))
-            return projectJson.encodeToString(JsonObject.serializer(), patched).toByteArray(Charsets.UTF_8)
+            return prettyJson.encodeToString(JsonObject.serializer(), patched).toByteArray(Charsets.UTF_8)
         }
 
         fun defaultOutputDir(project: Project): File = File(File(project.projectPath).parentFile, BUILDS_DIR)
