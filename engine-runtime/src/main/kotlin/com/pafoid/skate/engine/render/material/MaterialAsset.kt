@@ -56,6 +56,7 @@ data class MaterialAsset(
             doubleSided = doubleSided,
             alphaMode = alphaMode,
             alphaCutoff = alphaCutoff,
+            transmission = f(MaterialSchema.Companion.Param.TRANSMISSION)[0],
             shader = shader,
             surface = surface,
         )

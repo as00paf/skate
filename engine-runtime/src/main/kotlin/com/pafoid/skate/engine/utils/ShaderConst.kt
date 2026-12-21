@@ -87,6 +87,7 @@ object ShaderConst {
 
         const val ALPHA_MODE = "u_AlphaMode"
         const val ALPHA_CUTOFF = "u_AlphaCutoff"
+        const val TRANSMISSION = "u_Transmission"
 
         const val NORMAL_MAP = "u_NormalMap"
         const val HAS_NORMAL_MAP = "u_HasNormalMap"

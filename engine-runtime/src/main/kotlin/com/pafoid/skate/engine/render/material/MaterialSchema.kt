@@ -61,6 +61,7 @@ data class MaterialSchema(
             const val EMISSIVE_FACTOR = "emissiveFactor"
             const val ALPHA_MODE = "alphaMode"
             const val ALPHA_CUTOFF = "alphaCutoff"
+            const val TRANSMISSION = "transmission"
         }
 
         object Tex {
@@ -85,6 +86,7 @@ data class MaterialSchema(
                     srgbColor = true),
                 MaterialParamDef(Param.ALPHA_MODE, ParamType.INT, Uniforms.ALPHA_MODE, listOf(0f)),
                 MaterialParamDef(Param.ALPHA_CUTOFF, ParamType.FLOAT, Uniforms.ALPHA_CUTOFF, listOf(0.5f)),
+                MaterialParamDef(Param.TRANSMISSION, ParamType.FLOAT, Uniforms.TRANSMISSION, listOf(0f)),
             ),
             textures = listOf(
                 TextureSlotDef(Tex.BASE_COLOR, TextureSlots.BASE_COLOR, Uniforms.BASE_COLOR_TEXTURE,
