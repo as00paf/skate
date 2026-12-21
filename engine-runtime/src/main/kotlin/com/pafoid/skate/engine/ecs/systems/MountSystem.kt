@@ -2,6 +2,8 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -31,7 +33,7 @@ class MountSystem(
     /** The physics frame sync and the board's visual follow read the bodies after they moved. */
     override val runsBefore: List<KClass<out System>> get() = listOf(PhysicsFrameSystem::class, MountFollowSystem::class)
 
-    private val riders = query(MountRiderComponent::class, RigidBody3D::class, topLevelOnly = true)
+    private val riders = query(MountRiderComponent::class, RigidBody3D::class, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
         if (!scene.isRunning) return
@@ -122,7 +124,11 @@ class MountSystem(
 }
 
 internal fun findMountObject(scene: GameObject, name: String, self: GameObject): GameObject? =
-    if (name.isBlank()) null else scene.children.firstOrNull { it !== self && it.name == name }
+    if (name.isBlank()) {
+        null
+    } else {
+        (scene as? Scene)?.findByName(name, self) ?: scene.children.firstOrNull { it !== self && it.name == name }
+    }
 
 /** Distance from [character] to [rider]'s mount body, or NaN when the scene has none; 0 while it is carried. */
 fun mountDistance(scene: GameObject, go: GameObject, rider: MountRiderComponent, character: RigidBody3D): Float =

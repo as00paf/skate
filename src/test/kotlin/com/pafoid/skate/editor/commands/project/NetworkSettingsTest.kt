@@ -1,12 +1,15 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.project.ProjectFileReader
+import com.pafoid.skate.editor.ui.windows.project.NetFloatRow
 import com.pafoid.skate.editor.ui.windows.project.NetSettingRow
+import com.pafoid.skate.editor.ui.windows.project.parseNetActions
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.net.withMaxPlayers
+import com.pafoid.skate.engine.net.withNetActions
 import com.pafoid.skate.engine.net.withTickRate
 import com.pafoid.skate.engine.project.Project
 import org.junit.jupiter.api.AfterEach
@@ -72,5 +75,21 @@ class NetworkSettingsTest {
             }
             assertEquals(row.get(NetConfig()), row.get(row.reset(row.set(start, row.range.last))), row.key)
         }
+    }
+
+    @Test
+    fun OwnerAndActionRows_ClampAndSave() {
+        val serializer = Serializer()
+        val file = File(dir, "P.skateproject")
+        var config = NetFloatRow.MAX_OWNER_SPEED.set(NetConfig(), 5000f)
+        assertEquals(1000f, config.maxOwnerSpeed)
+        config = NetFloatRow.MAX_OWNER_JUMP.set(config, 0f)
+        assertEquals(0.5f, config.maxOwnerJump)
+        config = NetFloatRow.MAX_OWNER_SPEED.set(config, 25f)
+        config = config.withNetActions(parseNetActions(" jump, ,fire,jump "))
+        assertEquals(listOf("jump", "fire"), config.netActions)
+
+        file.writeText(serializer.encodeFile(FileKind.PROJECT, project(file.absolutePath).apply { network = config }))
+        assertEquals(config, ProjectFileReader.read(serializer, file).network)
     }
 }

@@ -139,6 +139,33 @@ class AnimatorWindowControllerTest {
     }
 
     @Test
+    fun Follow_ShowsTheSelectedAnimatorsController_OrAnEmptyStateWhenItHasNone() {
+        val w = controller()
+        val withController = GameObject("A").apply {
+            val animator = Animator(animations = mutableListOf())
+            animator.controllerPath = Assets.Configs.SKATER_CONTROLLER
+            addComponent(animator)
+        }
+        val without = GameObject("B").apply { addComponent(Animator(animations = mutableListOf())) }
+        val plain = GameObject("C")
+
+        w.follow(withController)
+        assertNotNull(w.document)
+        assertNull(w.animatorWithoutController)
+
+        w.follow(plain)
+        assertNotNull(w.document)
+
+        w.follow(without)
+        assertNull(w.document)
+        assertNotNull(w.animatorWithoutController)
+
+        w.follow(withController)
+        assertNotNull(w.document)
+        assertNull(w.animatorWithoutController)
+    }
+
+    @Test
     fun EngineDefault_IsReadOnly_AndAProjectCopyIsEditable() {
         val w = controller()
         val skater = Animator(animations = mutableListOf()).apply { controllerPath = Assets.Configs.SKATER_CONTROLLER }

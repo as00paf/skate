@@ -1,0 +1,19 @@
+{
+  "name": "Showcase Weapons: the range's backstop stands in place after the scene loads, no error",
+  "scene": "FeatureShowcase",
+  "frames": 40,
+  "input": [],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Weapons] Area/[Weapons] Backstop": {
+        "at": [
+          14.3,
+          1.5,
+          -5.0
+        ],
+        "within": 0.05
+      }
+    }
+  }
+}

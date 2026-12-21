@@ -229,6 +229,7 @@ class EngineGame(
             val priority = when (level) {
                 LogLevel.ERROR -> Log.ERROR
                 LogLevel.WARN -> Log.WARN
+                LogLevel.DEBUG -> Log.DEBUG
                 LogLevel.INFO, LogLevel.ACTION -> Log.INFO
             }
             Log.println(priority, ENGINE_TAG, text)

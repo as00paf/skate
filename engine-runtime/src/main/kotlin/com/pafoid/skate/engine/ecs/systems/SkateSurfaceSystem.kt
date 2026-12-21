@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
-import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.getComponent
@@ -31,7 +31,7 @@ class SkateSurfaceSystem(
     override val runsAfter: List<KClass<out System>> get() = listOf(SkateIntentSystem::class)
     override val runsBefore: List<KClass<out System>> get() = listOf(SkateStateSystem::class)
 
-    private val skaters = query(SkateStateComponent::class, RigidBody3D::class, topLevelOnly = true)
+    private val skaters = query(SkateStateComponent::class, RigidBody3D::class, nesting = Nesting.OUTERMOST)
     private val from = Vector3f()
     private val to = Vector3f()
 
@@ -41,7 +41,7 @@ class SkateSurfaceSystem(
             val skater = SkateCharacter.of(go)?.takeIf { it.skate.enabled } ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
             val anchor = (if (skater.mounted) findMountObject(scene, skater.rider.mountTargetName, go) else null) ?: go
-            val origin = anchor.getComponent<Transform>()?.worldMatrix?.getTranslation(from) ?: return@forEach
+            val origin = from.set(anchor.worldPosition)
             to.set(origin).sub(0f, PROBE_DOWN, 0f)
             origin.add(0f, PROBE_UP, 0f)
             val hit = ground.raycast(origin, to, body.collisionMask, body)

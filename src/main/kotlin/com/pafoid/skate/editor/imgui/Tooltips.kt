@@ -21,6 +21,16 @@ object Tooltips {
         ALWAYS,
     }
 
+    const val WRAP_EM = 45f
+
+    fun wrapped(text: String) {
+        ImGui.beginTooltip()
+        ImGui.pushTextWrapPos(ImGui.getFontSize() * WRAP_EM)
+        ImGui.textUnformatted(text)
+        ImGui.popTextWrapPos()
+        ImGui.endTooltip()
+    }
+
     fun keyFor(labelKey: String): String = labelKey + SUFFIX
 
     /**
@@ -28,19 +38,23 @@ object Tooltips {
      * and UI elements; `StringTablesTest` requires one for every `component.<Type>.<field>` and `ui.inspector.*`).
      */
     fun showIfPresent(strings: StringManager, tooltipKey: String) {
-        if (shows(Kind.ALWAYS) && ImGui.isItemHovered() && strings.hasString(tooltipKey)) ImGui.setTooltip(strings.getString(tooltipKey))
+        if (shows(Kind.ALWAYS) && ImGui.isItemHovered() && strings.hasString(tooltipKey)) {
+            wrapped(strings.getString(tooltipKey))
+        }
     }
 
     fun show(strings: StringManager, tooltipKey: String, shortcut: EditorShortcut? = null) {
-        if (shows(Kind.HELP) && ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.setTooltip(withShortcut(strings, strings.getString(tooltipKey), shortcut))
+        if (shows(Kind.HELP) && ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
+            wrapped(withShortcut(strings, strings.getString(tooltipKey), shortcut))
+        }
     }
 
     fun text(text: String) {
-        if (shows(Kind.HELP) && ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.setTooltip(text)
+        if (shows(Kind.HELP) && ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) wrapped(text)
     }
 
     fun always(text: String) {
-        if (ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.setTooltip(text)
+        if (ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) wrapped(text)
     }
 
     /**
@@ -49,7 +63,7 @@ object Tooltips {
      */
     fun set(kind: Kind, text: String): Boolean {
         if (!shows(kind)) return false
-        ImGui.setTooltip(text)
+        wrapped(text)
         return true
     }
 
@@ -64,6 +78,7 @@ fun StringManager.tipped(clicked: Boolean, labelKey: String, shortcut: EditorSho
 }
 
 fun StringManager.tippedWith(clicked: Boolean, tooltipKey: String, shortcut: EditorShortcut? = null): Boolean {
+    UiProbe.item(tooltipKey, getString(tooltipKey))
     Tooltips.show(this, tooltipKey, shortcut)
     return clicked
 }

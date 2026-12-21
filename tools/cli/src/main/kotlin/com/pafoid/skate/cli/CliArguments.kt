@@ -19,6 +19,8 @@ import java.io.File
 sealed interface CliCommand {
     data object Help : CliCommand
 
+    data class CommandHelp(val text: String) : CliCommand
+
     /**
      * `skate --version`: prints [com.pafoid.skate.engine.BuildConfig.ENGINE_VERSION] alone,
      * so install scripts can read it.
@@ -151,7 +153,8 @@ object CliArguments {
         if (args.isEmpty()) return CliCommand.Help
         val name = args.first()
         val rest = args.drop(1)
-        return when (name) {
+        val wantsHelp = name !in HELP_WORDS && rest.any { it in HELP_WORDS }
+        return (if (wantsHelp) commandHelp(name, rest) else null) ?: when (name) {
             "help", "--help", "-h" -> CliCommand.Help
             "version", "--version" -> CliCommand.Version.also { parseArgs(name, rest, emptySet()).noPositionals() }
             "create" -> parseCreate(rest)
@@ -171,6 +174,22 @@ object CliArguments {
             }
             else -> throw CliParseException("Unknown command '$name'")
         }
+    }
+
+    private val HELP_WORDS = setOf("--help", "-h")
+
+    private fun commandHelp(name: String, rest: List<String>): CliCommand.CommandHelp? {
+        val sub = rest.firstOrNull()?.takeUnless { it.startsWith("-") }
+        val keys = if (name == "ai" || name == "online") listOfNotNull(sub?.let { "$name $it" }, name) else listOf(name)
+        val lines = usage.lines()
+        for (key in keys) {
+            val start = lines.indexOfFirst { it.startsWith("  $key ") || it.startsWith("  $key,") }
+            if (start < 0) continue
+            val block = lines.drop(start + 1).takeWhile { it.startsWith("   ") }
+            val text = (listOf("Usage: skate ${lines[start].trimStart()}") + block).joinToString("\n")
+            return CliCommand.CommandHelp(text)
+        }
+        return null
     }
 
     /** `ops [--area <a>] [--grep <words>...]`: words after the grep value join the query, so quotes are optional. */

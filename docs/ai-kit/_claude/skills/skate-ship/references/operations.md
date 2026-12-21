@@ -6,12 +6,6 @@ Run one with `skate op <id> <project> --<option> <value>`, or call the MCP tool 
 `.` as `_`. Kinds: `query` reads only; `edit` is undoable; `file` writes files and cannot be undone;
 `async` waits for work that completes later.
 
-## online
-
-### `online.syncBoards` (file)
-
-Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board (a project with no boards, join codes only, just creates the game); needs SKATE_ONLINE_ADMIN_TOKEN in the environment
-
 ## project
 
 ### `project.export` (file)
@@ -27,7 +21,8 @@ Saves, validates, packs and exports the game
 | `--compress` | bool | no | Compress the pack (default true) |
 | `--onlyReferenced` | bool | no | Pack only referenced assets (default true) |
 | `--embedPack` | bool | no | Put the pack inside the game jar |
-| `--excludedScenes` | string | no | Comma-separated scene paths left out |
+| `--server` | bool | no | Also write server/ (dedicated server jar, start scripts, server.properties); desktop targets |
+| `--excludedScenes` | string | no | Comma-separated scene paths left out (default: the test scenes; empty leaves none out) |
 | `--androidSdk` | path | no | Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk) |
 | `--androidFormat` | string | no | Android target only: APK\|AAB (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore) |
 
@@ -64,22 +59,6 @@ Window and executable icon; an image outside the project is copied into Assets/T
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--path` | path | yes | Image file, or an engine default reference |
-
-### `project.setNetConfig` (edit)
-
-Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions
-
-| Option | Type | Required | Description |
-|--------|------|----------|-------------|
-| `--config` | json | yes | The whole network block, as in the .skateproject file |
-
-### `project.setOnlineSettings` (edit)
-
-Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable
-
-| Option | Type | Required | Description |
-|--------|------|----------|-------------|
-| `--settings` | json | yes | The whole online block, as in the .skateproject file: serviceUrl, gameId, leaderboards[] ({id, order: ascending\|descending, minScore, maxScore, display: number\|timeMs}), leaderboardBackend: service\|steam |
 
 ### `project.setSplash` (edit)
 

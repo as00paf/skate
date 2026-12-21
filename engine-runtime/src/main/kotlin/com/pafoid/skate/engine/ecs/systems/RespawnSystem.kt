@@ -3,11 +3,11 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.SwimComponent
-import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.gameplay.CharacterBodies
@@ -31,7 +31,7 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
 
     override val runsBefore: List<KClass<out System>> get() = listOf(LocomotionSystem::class)
 
-    private val players = query(PlayerController::class, IPhysicsBody3D::class, topLevelOnly = true)
+    private val players = query(PlayerController::class, IPhysicsBody3D::class, nesting = Nesting.OUTERMOST)
 
     private val startPoses = WeakHashMap<PlayerController, Pose>()
     private var events: EventSystem? = null
@@ -86,10 +86,10 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
     }
 
     private fun respawn(go: GameObject, controller: PlayerController, locomotion: LocomotionComponent?, body: IPhysicsBody3D) {
-        val spawn = scene.findFirstByTag(PrefabsGenerator.SPAWN_POINT_TAG)?.getComponent<Transform>()
+        val spawn = scene.findFirstByTag(PrefabsGenerator.SPAWN_POINT_TAG)
         val start = startPoses[controller]
-        val position = spawn?.worldMatrix?.getTranslation(Vector3f()) ?: start?.position ?: return
-        val rotation = spawn?.let { Quaternionf().rotateY(MotionMath.yawOfRotation(it.worldMatrix.getNormalizedRotation(Quaternionf()))) }
+        val position = spawn?.worldPosition ?: start?.position ?: return
+        val rotation = spawn?.let { Quaternionf().rotateY(MotionMath.yawOfRotation(it.worldRotation)) }
             ?: start?.rotation ?: Quaternionf()
         CharacterBodies.place(body, position, rotation, Vector3f(), stop = true)
         locomotion?.reset()

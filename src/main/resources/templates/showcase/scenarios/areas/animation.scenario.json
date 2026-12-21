@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Animation] Character": {
+      "[Animation] Area/[Animation] Character": {
         "at": [
           13.5,
           0,
@@ -13,7 +13,7 @@
         ],
         "within": 0.02
       },
-      "[Animation] Root motion (walks on the spot)": {
+      "[Animation] Area/[Animation] Root motion (walks on the spot)": {
         "at": [
           18.9,
           0,
@@ -21,7 +21,7 @@
         ],
         "within": 0.05
       },
-      "[Animation] Root motion moves the object (Play: walks forward)": {
+      "[Animation] Area/[Animation] Root motion moves the object (Play: walks forward)": {
         "min": [
           19.5,
           -0.1,
@@ -33,7 +33,7 @@
           28
         ]
       },
-      "[Animation] Motion warp (Play: first step lands on the marker)": {
+      "[Animation] Area/[Animation] Motion warp (Play: first step lands on the marker)": {
         "min": [
           22,
           -0.1,

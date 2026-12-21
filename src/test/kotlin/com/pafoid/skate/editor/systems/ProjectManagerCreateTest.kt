@@ -290,8 +290,8 @@ class ProjectManagerCreateTest {
         assertEquals("FeatureShowcase", sceneManager.currentScene?.name)
         assertTrue(!File(dir, "P/Scenes/MainScene.scene").exists())
         val showcase = sceneManager.openScenes.single { it.name == "FeatureShowcase" }
-        assertTrue(showcase.children.any { it.name == "[Vehicle] Car" })
-        val music = showcase.children.single { it.name == "[Audio] Emitter3D" }.components
+        assertTrue(showcase.findFirstByName("[Vehicle] Car") != null)
+        val music = showcase.findFirstByName("[Audio] Emitter3D")!!.components
             .filterIsInstance<AudioComponent>().single()
         assertTrue(File(music.soundFilePath).isFile, music.soundFilePath)
         assertTrue(music.soundFilePath.startsWith(File(dir, "P/Assets").absolutePath))

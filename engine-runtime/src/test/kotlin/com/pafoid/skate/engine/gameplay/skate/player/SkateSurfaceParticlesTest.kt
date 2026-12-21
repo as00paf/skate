@@ -52,8 +52,8 @@ class SkateSurfaceParticlesTest {
         .addComponent(RenderComponent(material = Material().apply { this.surface = surface }))
 
     private fun place(x: Float, z: Float) {
-        go.getComponent<Transform>()!!.worldMatrix.translation(x, 0.9f, z)
-        board.getComponent<Transform>()!!.worldMatrix.translation(x, 0.1f, z)
+        go.getComponent<Transform>()!!.translation.set(x, 0.9f, z)
+        board.getComponent<Transform>()!!.translation.set(x, 0.1f, z)
     }
 
     private fun frame(state: SkateState, grounded: Boolean = state != SkateState.AIR): List<SkateSurfaceParticlesSystem.Burst> {

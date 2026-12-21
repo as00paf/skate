@@ -4,10 +4,14 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.components.NonPickable
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.removeComponent
+import org.joml.Quaternionf
+import org.joml.Vector3f
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 class ComponentQueryTest {
@@ -127,5 +131,58 @@ class ComponentQueryTest {
 
         val top = ComponentQuery({ scene }, listOf(Transform::class, NonPickable::class), topLevelOnly = true)
         assertSame(both, top.entities.single())
+    }
+
+    @Test
+    fun ComponentQuery_OutermostHidesMatchesUnderAMatchButKeepsNestedOwners() {
+        val group = obj("group", withTransform = false)
+        val rig = obj("rig")
+        val socket = obj("socket")
+        val deep = obj("deep")
+        scene.addChild(group)
+        group.addChild(rig)
+        rig.addChild(socket)
+        socket.addChild(deep)
+        val all = ComponentQuery({ scene }, listOf(Transform::class), nesting = Nesting.ALL)
+        val outermost = ComponentQuery({ scene }, listOf(Transform::class), nesting = Nesting.OUTERMOST)
+
+        assertEquals(listOf(rig, socket, deep), all.entities)
+        assertEquals(listOf(rig), outermost.entities)
+    }
+
+    @Test
+    fun GameObject_WorldPoseAccessorsRoundTripUnderMovedAndRotatedParent() {
+        val group = obj("group")
+        val child = obj("child")
+        scene.addChild(group)
+        group.addChild(child)
+        val groupT = group.getComponent<Transform>()!!
+        groupT.translation.set(10f, 2f, -5f)
+        groupT.rotation.set(0f, 90f, 0f)
+
+        child.setWorldPose(Vector3f(10f, 2f, -8f), Quaternionf().rotateY(Math.toRadians(90.0).toFloat()))
+
+        assertEquals(0f, child.getComponent<Transform>()!!.translation.distance(Vector3f(3f, 0f, 0f)), 1e-4f)
+        assertEquals(0f, child.worldPosition.distance(Vector3f(10f, 2f, -8f)), 1e-4f)
+        val expected = Quaternionf().rotateY(Math.toRadians(90.0).toFloat())
+        assertEquals(1f, Math.abs(child.worldRotation.dot(expected)), 1e-4f)
+        assertEquals(0f, child.getComponent<Transform>()!!.rotation.length(), 1e-3f)
+    }
+
+    @Test
+    fun Scene_FindByNameResolvesAtAnyDepthShallowestFirstAndTracksChanges() {
+        val group = obj("group")
+        val deep = obj("target")
+        val shallow = obj("target")
+        scene.addChild(group)
+        group.addChild(deep)
+        assertSame(deep, scene.findByName("target"))
+        scene.addChild(shallow)
+        assertSame(shallow, scene.findByName("target"))
+        assertSame(deep, scene.findByName("target", exclude = shallow))
+        shallow.name = "renamed"
+        assertSame(deep, scene.findByName("target"))
+        scene.removeChild(group)
+        assertNull(scene.findByName("target"))
     }
 }

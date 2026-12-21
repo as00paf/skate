@@ -219,6 +219,42 @@ class SceneRunOpTest {
         }
     }
 
+    /** CLI-46: each peer's scripts see their own session as `ctx.net`; the host's shared state reaches the clients. */
+    @Test
+    fun SceneRun_Clients_GivesEachPeersScriptsItsOwnNetSession_AndTheHostsSharedFieldReachesTheClients() = withScript(
+        "NetRole",
+        """
+        local told = false
+        local seen = false
+        function onUpdate(ctx, dt)
+          local net = ctx.net
+          if not net.isOnline then return end
+          if not told then
+            told = true
+            ctx.log.info('NET isHost=' .. tostring(net.isHost))
+            if net.isHost then net.shared.phase = 'race' end
+          end
+          if not seen and not net.isHost and net.shared.phase == 'race' then
+            seen = true
+            ctx.log.info('NET shared phase=race')
+          end
+        end
+        """.trimIndent(),
+    ) {
+        val before = session.engine.logger.logs.size
+        val result = run(buildJsonObject { put("frames", 60); put("clients", 2) })
+        assertTrue(result is OpResult.Ok, "$result")
+        val logs = session.engine.logger.logs.drop(before).map { it.message }
+        fun logged(prefix: String, line: String) = logs.any { it.startsWith(prefix) && it.endsWith(line) }
+        assertTrue(logged("[Host] ", "NET isHost=true"), "$logs")
+        listOf("[Client 1] ", "[Client 2] ").forEach { client ->
+            assertTrue(logged(client, "NET isHost=false"), "$client is not the host: $logs")
+            assertTrue(logged(client, "NET shared phase=race"), "$client got the host's shared field: $logs")
+        }
+        assertFalse(logged("[Host] ", "NET isHost=false"), "$logs")
+        assertSame(null, session.playEngine().engine.netSession(), "the host engine gets the global ctx.net back")
+    }
+
     @Test
     fun SceneRun_Clients_FailsWithTheChecks_WhenNoClientConnects() {
         if (!session.projects.hasProject()) create()

@@ -125,6 +125,9 @@ class ProjectActionHandler(
         // Export dialog, Game section. An image picked outside the project is copied into Assets/Textures.
         eventSystem.subscribe<ProjectEvent.SetProjectIconRequested> { edit(ops.setIcon, it.iconPath) }
         eventSystem.subscribe<ProjectEvent.SetProjectSplashRequested> { edit(ops.setSplash, ProjectSettingsOps.Splash(it.splashPath, it.seconds)) }
+        eventSystem.subscribe<ProjectEvent.SetProjectMetadataRequested> {
+            edit(ops.setMetadata, ProjectSettingsOps.Metadata(it.name, it.version, it.description))
+        }
         eventSystem.subscribe<ProjectEvent.SetProjectTargetFpsRequested> { edit(ops.setTargetFps, it.fps) }
         eventSystem.subscribe<ProjectEvent.SetProjectPhysicsBackendRequested> { edit(ops.setPhysicsBackend, it.backend) }
         eventSystem.subscribe<ProjectEvent.SetRandomSeedRequested> { edit(ops.setRandomSeed, it.seed) }
@@ -134,9 +137,13 @@ class ProjectActionHandler(
         eventSystem.subscribe<ProjectEvent.SetCollisionLayersRequested> { edit(ops.setCollisionLayers, it.table) }
         eventSystem.subscribe<ProjectEvent.SetNetConfigRequested> { edit(ops.setNetConfig, it.config) }
         eventSystem.subscribe<ProjectEvent.SetSteamSettingsRequested> { edit(ops.setSteamSettings, it.settings) }
+        eventSystem.subscribe<ProjectEvent.SetOnlineSettingsRequested> { edit(ops.setOnlineSettings, it.settings) }
         eventSystem.subscribe<ProjectEvent.SetAndroidSettingsRequested> { edit(ops.setAndroidSettings, it.settings) }
         eventSystem.subscribe<ProjectEvent.SetPauseMenuEntryShownRequested> {
             edit(ops.setPauseMenuEntryShown, ProjectSettingsOps.PauseEntry(it.entry, it.shown))
+        }
+        eventSystem.subscribe<ProjectEvent.SetPauseMenuOptionShownRequested> {
+            edit(ops.setPauseMenuOptionShown, ProjectSettingsOps.PauseOption(it.option, it.shown))
         }
         eventSystem.subscribe<ProjectEvent.SetGameLanguageRequested> { edit(ops.setGameLanguage, it.locale) }
         // The project's physics rate drives the engine's fixed step while it is open.

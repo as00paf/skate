@@ -1,0 +1,22 @@
+// EDT-223 Inspector (Properties): the Sun with its light open, a mesh object ([Lights] Sphere) with its RenderComponent
+// and Transform open, a bad value ("abc") typed into a number field, then the Camera. Rows below the fold are not
+// reported to UiProbe (no scrolling), so only rows visible at the default layout are used. The component context
+// menu (right-click on a header) did not open from a script in job 20261218-150736-ux-reviewer-0406, so it is left out.
+// Run: --seconds 58, shots 12..50 s.
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/Sun"}
+{"op":"expect","path":"window.properties/lbl.name","text":"Sun"}
+{"op":"click","path":"window.properties/DirectionalLightComponent"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/[Lights] Sphere"}
+{"op":"click","path":"window.properties/RenderComponent"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.properties/RenderComponent"}
+{"op":"click","path":"window.properties/Transform"}
+{"op":"expect","path":"window.properties/Transform","text":"open"}
+{"op":"type","path":"window.properties/Transform/translation/X","text":"abc"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/Camera"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/[Shadows] Spot"}
+{"op":"wait","seconds":6}

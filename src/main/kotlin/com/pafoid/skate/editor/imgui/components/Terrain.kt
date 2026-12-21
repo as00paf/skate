@@ -33,9 +33,9 @@ import imgui.flag.ImGuiDir
 import imgui.type.ImInt
 
 /**
- * Terrain inspector: the terrain's settings (reflected, undone by the inspector tracker), a note when the sample
- * spacing is capped, presets and reroll, then the recipe, material layers, biomes and climate
- * ([TerrainSettingsInspector]), the terrain asset, the sculpt / paint / stamp tools and the stamp list.
+ * Terrain inspector: presets and reroll, the sculpt / paint / stamp tools, the recipe, material layers, biomes and
+ * climate ([TerrainSettingsInspector]), the terrain asset and the stamp list, then an Advanced section with the raw
+ * settings (reflected, undone by the inspector tracker) and the reroll controls.
  */
 fun TerrainComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -46,11 +46,6 @@ fun TerrainComponent.imgui(engine: Engine) {
         TerrainStampDraft.clear()
     }
 
-    reflectedImgui(engine, skip = SKIPPED_FIELDS)
-    if (spacingCapped()) {
-        MImGui.wrappedText(strings.getString("component.TerrainComponent.spacingCapped", effectiveSpacing()))
-        Tooltips.show(strings, "component.TerrainComponent.spacingCapped.tooltip")
-    }
     // A streamed terrain wants a 4 km draw distance, as the ocean does
     if (isStreamed()) drawDistanceNote(engine, engine.sceneManager.currentScene)
     memoryNote(engine)
@@ -62,17 +57,29 @@ fun TerrainComponent.imgui(engine: Engine) {
     }
     TerrainRerollModal.of(engine).render()
 
+    if (ImGui.collapsingHeader(strings.label("component.TerrainComponent.section.tools"))) {
+        toolsSection(strings, state)
+        trailsRows(engine)
+    }
     val settings = TerrainSettingsInspector(engine)
     settings.recipeSection(this)
     settings.layersSection(this)
     settings.biomesSection(this)
     settings.climateSection(this)
     if (sectionHeader(strings, "component.TerrainComponent.asset")) assetSection(engine)
-    if (ImGui.collapsingHeader(strings.label("component.TerrainComponent.section.tools"))) {
-        toolsSection(strings, state)
-        trailsRows(engine)
-    }
     if (sectionHeader(strings, "component.TerrainComponent.stamps")) stampsSection(engine, state)
+    if (sectionHeader(strings, "component.TerrainComponent.advanced")) advancedSection(engine)
+}
+
+private fun TerrainComponent.advancedSection(engine: Engine) {
+    val strings = engine.stringManager
+    reflectedImgui(engine, skip = SKIPPED_FIELDS + REROLL_FIELDS)
+    if (spacingCapped()) {
+        MImGui.wrappedText(strings.getString("component.TerrainComponent.spacingCapped", effectiveSpacing()))
+        Tooltips.show(strings, "component.TerrainComponent.spacingCapped.tooltip")
+    }
+    MImGui.labeledSeparator(strings.getString("component.TerrainComponent.section.reroll"))
+    reflectedImgui(engine, skip = SKIPPED_FIELDS + SETTING_FIELDS)
 }
 
 /**
@@ -146,6 +153,12 @@ private fun sectionHeader(strings: StringManager, labelKey: String): Boolean {
 }
 
 private val SKIPPED_FIELDS = setOf("asset", "biomeSource", "recipe", "stamps", "layers", "biomes", "climate")
+
+private val REROLL_FIELDS = setOf("seedName", "seedOffset", "rerollButton")
+
+private val SETTING_FIELDS = setOf(
+    "sizeMetres", "sampleSpacing", "heightScaleMetres", "chunkQuads", "source", "streaming", "castShadows", "collider",
+)
 
 private val presetIndex = ImInt(TerrainPreset.ISLAND.ordinal)
 
@@ -290,6 +303,7 @@ internal object TerrainStampDraft {
 private fun TerrainComponent.stampsSection(engine: Engine, state: TerrainToolState) {
     val strings = engine.stringManager
     val events = engine.eventSystem
+    MImGui.helpMarker(strings.getString("component.TerrainComponent.stamps.help"))
     if (state.selectedStamp !in stamps.indices) state.selectedStamp = -1
     stamps.forEachIndexed { i, s ->
         val text = strings.getString("component.TerrainComponent.stamp.row", i + 1, EnumLabels.of(strings, s.mode), EnumLabels.of(strings, s.footprint))

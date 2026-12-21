@@ -71,6 +71,119 @@ Enables or disables a component
 | `--component` | component | yes | Component type (BoxCollider3D) or the component's name |
 | `--enabled` | bool | yes | true or false |
 
+## currency
+
+### `currency.add` (edit)
+
+Adds to the player's balance, up to the currency's max; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--currency` | string | yes | Currency id, as currency.list shows it |
+| `--amount` | string | yes | Whole amount, in minor units |
+
+### `currency.define` (edit)
+
+Replaces the game's currency definitions with a whole set ({"currencies": [...]}, as the .currencies file holds it) and writes the file; refused when invalid; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole currency set |
+
+### `currency.list` (query)
+
+The game's currencies with the player's balance of each
+
+### `currency.reset` (edit)
+
+Puts every balance back to its initial value; one undo step
+
+### `currency.set` (edit)
+
+Sets the player's balance, clamped to the currency's bounds; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--currency` | string | yes | Currency id, as currency.list shows it |
+| `--amount` | string | yes | Whole amount, in minor units |
+
+### `currency.spend` (edit)
+
+Takes from the player's balance; refused when it would go under the currency's min; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--currency` | string | yes | Currency id, as currency.list shows it |
+| `--amount` | string | yes | Whole amount, in minor units |
+
+## editor
+
+### `editor.inspector.set` (edit)
+
+Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step. Values as entity.get shows them; Transform takes translation, rotation (Euler degrees) and scale as x,y,z
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name; default the open (current) scene |
+| `--component` | component | yes | Component type (Transform, BoxCollider3D) or the component's name |
+| `--fields` | json | yes | {"field": value, ...} |
+
+### `editor.menu` (edit)
+
+Clicks a menu item of the editor window, as a user does: the same event the menu sends. 'item' is menu/item: play/play_pause, play/stop, play/reset, edit/undo, edit/redo, edit/copy, edit/paste, edit/duplicate, edit/delete (the selection), file/save_scene, file/save_project, file/new_scene, create/empty, create/cube, create/sphere, create/cylinder, create/plane, create/camera, create/directional_light, create/point_light, create/spot_light. Needs the editor window: a CLI or MCP session has none and fails
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--item` | string | yes | menu/item, e.g. create/cube |
+
+### `editor.play` (query)
+
+Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection and the undo history are as they were (reported under 'restored'). Edits made before it play. In the editor window it plays through the editor's own Play ('player' editor; only scene, frames and dt apply); otherwise it reports what scene.run reports
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name (default: the project's default scene) |
+| `--frames` | int | no | Frames to run (default 60) |
+| `--dt` | float | no | Seconds per frame (default 1/60) |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed); a path may name an entity of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only when no scene current during the run held it |
+| `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The game module (Code/) installs on every peer; the input timeline and the project scripts run on the host. Each peer's scripts get their own session as ctx.net (isHost true only on the host) |
+| `--latencyMs` | int | no | With 'clients': one-way delay of every datagram in milliseconds (default 0) |
+| `--loss` | float | no | With 'clients': share of datagrams dropped, 0..1 (default 0; seeded, so a run repeats) |
+
+### `editor.select` (query)
+
+Selects objects in a scene, as a click in the Hierarchy does; the last one is the primary (the inspector's). No entity with mode replace clears the selection. Returns the selection
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name; default the open (current) scene |
+| `--entity` | entity | no | Object path, Parent/Child |
+| `--entities` | json | no | Several object paths, ["A", "B/C"] |
+| `--mode` | string | no | replace (default), add or remove |
+
+### `editor.shot` (file, needs display)
+
+Writes a PNG of the open scene (or 'scene') as the game draws it, edits not yet saved included: the game camera, or 'camera' / 'view'. 'frames' (default 1; 0 is the loaded state) simulates that many frames first. Needs a display; headless runs skip it. Same options and result as scene.capture, for one shot
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name (default: the project's default scene) |
+| `--frames` | int | no | Frames simulated before the shot (default 1; 0 is the loaded state) |
+| `--dt` | float | no | Seconds per simulated frame (default 1/60) |
+| `--camera` | entity | no | Draw from this entity's camera component instead of the game camera |
+| `--view` | string | no | Draw from a free camera at x,y,z; aim it with lookAt or yaw and pitch |
+| `--lookAt` | entity | no | With view: the entity the free camera looks at |
+| `--yaw` | float | no | With view: degrees, 0 looks along -Z, growing toward +X (default 0) |
+| `--pitch` | float | no | With view: degrees, above 0 looks down (default 0) |
+| `--fov` | float | no | With view: vertical field of view in degrees (default 60) |
+| `--ui` | bool | no | Draw the game UI (default true) |
+| `--width` | int | no | Image width in pixels (default 1280) |
+| `--height` | int | no | Image height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
+| `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
+
 ## entity
 
 ### `entity.create` (edit)
@@ -133,6 +246,8 @@ Duplicates an object next to the original
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Object path, Parent/Child |
+| `--offset` | string | no | x,y,z: the copy's move from the original, in its parent's space; default 1,0,0 |
+| `--rotation` | string | no | x,y,z: Euler degrees added to the copy's rotation; default 0,0,0 |
 
 ### `entity.get` (query)
 
@@ -382,6 +497,53 @@ Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene
 | `--position` | json | no | World position, as a scene file stores a vector; omit for the prefab's default |
 | `--material` | string | no | CONCRETE\|WOOD_BROWN\|WOOD_LIGHT\|WOOD_TAN\|WOOD_DARK\|METAL |
 
+## quests
+
+### `quests.complete` (edit)
+
+Completes an objective of an active quest; the quest completes with its last required objective; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--quest` | string | yes | Quest id, as quests.list shows it |
+| `--objective` | string | yes | Objective id of the quest |
+
+### `quests.define` (edit)
+
+Replaces the game's quest definitions with a whole quest set ({"quests": [...]}, as the .quests file holds it) and writes the file; refused when invalid; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole quest set |
+
+### `quests.fail` (edit)
+
+Fails an active quest; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--quest` | string | yes | Quest id, as quests.list shows it |
+
+### `quests.list` (query)
+
+The game's quests with their state (LOCKED|AVAILABLE|ACTIVE|COMPLETED|FAILED) and objective progress
+
+### `quests.reset` (edit)
+
+Clears the state and progress of a quest, or of every quest when no id is given; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--quest` | string | no | Quest id; omit to reset all |
+
+### `quests.start` (edit)
+
+Starts an available quest; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--quest` | string | yes | Quest id, as quests.list shows it |
+
 ## render
 
 ### `render.raiseFarPlane` (edit)
@@ -402,6 +564,30 @@ Adds an instance of a generated OpenStreetMap city prefab to a scene
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--prefab` | path | yes | The city's .prefab file, relative to the project |
+
+### `scene.alignAlongPath` (edit)
+
+Spreads the objects, in the given order, at equal distances along the polyline through the points (first object on the first point, last on the last); one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
+| `--points` | string | yes | World points in path order, at least 2: x,y,z;x,y,z;... (or a JSON array of [x,y,z]) |
+| `--faceAlong` | bool | no | Turn each object about Y so its local +Z points along the path; default false |
+
+### `scene.array` (edit)
+
+Array: count copies of each object (children and components included), each one step further than the last, under the original's parent; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
+| `--count` | int | yes | Copies of each object, 1..1000 |
+| `--offset` | string | no | x,y,z: the move between two copies, in the parent's space; default 1,0,0 |
+| `--rotation` | string | no | x,y,z: Euler degrees added at each copy; default 0,0,0 |
+| `--scale` | string | no | x,y,z: scale factor applied at each copy; default 1,1,1 |
 
 ### `scene.capture` (file, needs display)
 
@@ -438,6 +624,23 @@ Creates a scene file in the project's scenes folder, adds it to the project's sc
 ### `scene.delete` (file)
 
 Deletes an open scene, its file and its entry in the project's scene list (not the last open scene)
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+
+### `scene.dropToSurface` (edit)
+
+Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable or box collider under it, keeping its rotation; one undo step. 'missed' lists objects with nothing under them
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child; several separated by commas (or a JSON array of paths) |
+
+### `scene.duplicateAsTest` (file)
+
+Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene (exports leave it out); returns the copy's file
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -493,7 +696,7 @@ Renames an open scene, its file and its entry in the project's scene list
 
 ### `scene.run` (query)
 
-Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's. With 'clients' it runs a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's. ctx.leaderboards answer from a local board in that folder, or from the test service SKATE_ONLINE_URL names; never the project's own service. With 'clients' it runs a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -502,7 +705,7 @@ Plays a copy of a scene headless for some frames as the game does (physics, game
 | `--dt` | float | no | Seconds per frame (default 1/60) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
 | `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed); a path may name an entity of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only when no scene current during the run held it |
-| `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The input timeline and the game module (Code/) run on the host only |
+| `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The game module (Code/) installs on every peer; the input timeline and the project scripts run on the host. Each peer's scripts get their own session as ctx.net (isHost true only on the host) |
 | `--latencyMs` | int | no | With 'clients': one-way delay of every datagram in milliseconds (default 0) |
 | `--loss` | float | no | With 'clients': share of datagrams dropped, 0..1 (default 0; seeded, so a run repeats) |
 
@@ -516,12 +719,69 @@ Writes one open scene (or prefab) to its file
 
 ### `scene.saveAs` (file)
 
-Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list
+Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list; test flags it as a test scene, which exports leave out
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--path` | path | yes | Target .scene file; a relative path is in the project folder |
+| `--test` | bool | no | Flag the new scene file as a test scene (needs a file in the scenes folder) |
+
+## shop
+
+### `shop.define` (edit)
+
+Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole shop set |
+
+### `shop.list` (query)
+
+The game's shops with their entries: item, price, stock left and sell-back share
+
+## stats
+
+### `stats.list` (query)
+
+An entity's stats (base, final value, bounds) and the live modifiers with their remaining time
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+
+### `stats.modify` (edit)
+
+Adds a live modifier to a stat (op ADD|PERCENT_ADD|MULTIPLY, optional duration in seconds), or with no op removes every modifier of the source; one undo step. Modifiers are not saved with the scene
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--stat` | string | yes | Stat name, as stats.list shows it |
+| `--op` | string | no | ADD\|PERCENT_ADD\|MULTIPLY; omit to remove |
+| `--amount` | float | no | Modifier amount |
+| `--duration` | float | no | Seconds until it expires (default: never) |
+| `--source` | string | no | Who applied it (default: editor) |
+| `--stackKey` | string | no | Modifiers sharing a key stack |
+| `--maxStacks` | int | no | Stack limit of the key (default 1) |
+
+### `stats.set` (edit)
+
+Defines a stat or changes its base, bounds or derivation (derivedFrom, factor); one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--stat` | string | yes | Stat name, as stats.list shows it |
+| `--base` | float | no | Base value (default: unchanged, 0 if new) |
+| `--min` | float | no | Lower bound |
+| `--max` | float | no | Upper bound |
+| `--derivedFrom` | string | no | Derive from this stat times factor |
+| `--factor` | float | no | Factor of a derived stat (default 1) |
 
 ## terrain
 
@@ -612,3 +872,44 @@ A water body's waves, flow and material
 | `--waves` | json | no | The whole wave list, as in the scene file |
 | `--flow` | json | no | [x, z] in m/s |
 | `--material` | string | no | Water material preset |
+
+## weapon
+
+### `weapon.ammo.set` (edit)
+
+Sets the rounds loaded in one of the entity's weapons (magazine) and/or its reserve ammo (the weapon's ammo item in the entity's Inventory); one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--weapon` | string | yes | Weapon id, as weapon.list shows it |
+| `--magazine` | int | no | Rounds loaded, up to the magazine size |
+| `--reserve` | int | no | Reserve rounds in the inventory |
+
+### `weapon.define` (edit)
+
+Replaces the game's weapon definitions with a whole set ({"weapons": [...]}, as the .weapons file holds it) and writes the file; refused when invalid; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole weapon set |
+
+### `weapon.give` (edit)
+
+Adds a defined weapon to the entity's WeaponHolder (its magazine starts full); no change when it already has it; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--weapon` | string | yes | Weapon id, as weapon.list shows it |
+
+### `weapon.list` (query)
+
+The game's weapons; with scene and entity, also the weapons that entity carries with the rounds loaded and the reserve ammo of each
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name |
+| `--entity` | entity | no | Entity path; with scene, adds its loadout |

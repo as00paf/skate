@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.animation.CombatAnimation
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -32,7 +33,7 @@ class LocomotionSystem(
     private val step = LocomotionStep()
     private val walkers = query(
         PlayerController::class, LocomotionComponent::class, GroundStateComponent::class, InputStateComponent::class,
-        IPhysicsBody3D::class, topLevelOnly = true,
+        IPhysicsBody3D::class, nesting = Nesting.OUTERMOST,
     )
 
     override fun update(dt: Float) {

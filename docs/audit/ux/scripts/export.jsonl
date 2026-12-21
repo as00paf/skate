@@ -1,0 +1,4 @@
+// EDT-223 Export: File > Export Project opens the wizard. Run: --seconds 30 --shot 10 --shot 16 --shot 22.
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.file/menu.file.export_project"}
+{"op":"wait","seconds":6}

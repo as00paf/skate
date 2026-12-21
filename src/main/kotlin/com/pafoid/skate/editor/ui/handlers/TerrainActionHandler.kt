@@ -78,6 +78,9 @@ class TerrainActionHandler(
             abs(world.x - origin.x) <= half && abs(world.z - origin.z) <= half
         } ?: terrains.firstOrNull()
 
+        fun hasFootprint(target: GameObject): Boolean =
+            target.getComponent<RenderComponent>()?.model != null || target.children.any(::hasFootprint)
+
         /** World bounding spheres of the meshes in [target]'s tree; a 0.5 m sphere at [position] when it has none. */
         fun boundsOf(target: GameObject, position: Vector3f): List<Pair<Vector3f, Float>> {
             val out = ArrayList<Pair<Vector3f, Float>>()

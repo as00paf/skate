@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
 import com.pafoid.skate.editor.events.ComponentFieldAction
+import com.pafoid.skate.editor.help.HelpTopics
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -69,33 +70,67 @@ object RagdollProfileEdits {
         return if (c.profileRef == path) emptyMap() else mapOf(profileRefField to Change(c.profileRef, path))
     }
 
+    /** The rows drawn through the generic inspector, between the profile and Advanced. */
+    val TUNING_FIELDS = setOf("totalMass", "ragdollAfterSeconds", "motorStrength")
+
+    /** True for a ragdoll still automatic (no profile, no asset): the inspector leads with the setup card. */
+    fun needsSetup(c: RagdollComponent): Boolean = c.profile.isEmpty && c.profileRef.isBlank()
+
     internal fun key(suffix: String) = "$KEY.$suffix"
 }
 
 /**
- * RagdollComponent inspector: mass and timing rows, then the profile: the asset it comes from, its body and joint
- * counts (or "automatic"), "From skeleton", "Automatic" and "Save", and the bodies and joints themselves, edited
+ * RagdollComponent inspector: an automatic ragdoll (no profile yet) leads with a setup card ("From skeleton" or a
+ * profile asset); a tuned one shows the profile: the asset it comes from, its body and joint counts, "From skeleton",
+ * "Automatic" and "Save". Then the mass and timing rows, and the bodies and joints themselves under Advanced, edited
  * through the generic list widgets.
  */
 fun RagdollComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(System.identityHashCode(this))
-    reflectedImgui(engine, setOf("profile", "profileRef"))
+    val fromSkeleton = RagdollProfileEdits.fromSkeleton(this)
+    if (RagdollProfileEdits.needsSetup(this)) {
+        val choice = SetupCard.Choice(RagdollProfileEdits.key("fromSkeleton"), enabled = fromSkeleton != null) {
+            fromSkeleton?.let { engine.eventSystem.publish(ComponentFieldAction.Edited(this, it)) }
+        }
+        SetupCard.draw(strings, "ragdoll.setup.card", RAGDOLL_HELP_TOPIC, listOf(choice)) {
+            if (fromSkeleton == null) wrappedHint(strings.getString(RagdollProfileEdits.key("fromSkeleton.noSkeleton")))
+            profilePicker(engine)
+        }
+    } else {
+        profileSection(engine, fromSkeleton)
+    }
 
-    sectionHeader(strings.getString(RagdollProfileEdits.key("profile")))
-    inspectorRow(strings, "profileRef", RagdollProfileEdits.key("profileRef")) {
+    // Only the saved tuning fields: the runtime state (bones built, timers) has no label and no use here
+    reflectedOnly(engine, RagdollProfileEdits.TUNING_FIELDS)
+    SetupCard.advanced(strings, "ragdoll") {
+        StructuredFields.field(engine, this, RagdollProfileEdits.profileField,
+            strings.getString(RagdollProfileEdits.key("layout")), RagdollProfileEdits.key("layout.tooltip"))
+    }
+    ImGui.popID()
+}
+
+private const val RAGDOLL_HELP_TOPIC = HelpTopics.RAGDOLL
+
+private fun RagdollComponent.profilePicker(engine: Engine) {
+    inspectorRow(engine.stringManager, "profileRef", RagdollProfileEdits.key("profileRef")) {
         AssetRefPicker.combo(engine, "ragdoll.profile", profileRef, AssetFolder.DATA, RagdollProfiles::isProfile) { path ->
             if (path != null) loadProfile(engine, path)
         }
         AssetRefPicker.dropTarget(AssetFolder.DATA, RagdollProfiles::isProfile) { loadProfile(engine, it) }
     }
+}
+
+private fun RagdollComponent.profileSection(engine: Engine, fromSkeleton: Map<Field, Change>?) {
+    val strings = engine.stringManager
+    sectionHeader(strings.getString(RagdollProfileEdits.key("profile")))
+    profilePicker(engine)
     if (profileRef.isNotBlank()) MImGui.row("", "ragdoll.profile.path") { ImGui.textDisabled(profileRef) }
     wrappedHint(
         if (profile.isEmpty) strings.getString(RagdollProfileEdits.key("profile.automatic"))
         else strings.getString(RagdollProfileEdits.key("profile.counts"), profile.bodies.size, profile.joints.size),
     )
 
-    val fromSkeleton = RagdollProfileEdits.fromSkeleton(this)
     ImGui.beginDisabled(fromSkeleton == null)
     if (strings.tipped(MImGui.fitButton(strings.label(RagdollProfileEdits.key("fromSkeleton"))), RagdollProfileEdits.key("fromSkeleton"))) {
         fromSkeleton?.let { engine.eventSystem.publish(ComponentFieldAction.Edited(this, it)) }
@@ -115,10 +150,6 @@ fun RagdollComponent.imgui(engine: Engine) {
         projectRoot?.let { saveProfile(engine, it) }
     }
     ImGui.endDisabled()
-
-    StructuredFields.field(engine, this, RagdollProfileEdits.profileField,
-        strings.getString(RagdollProfileEdits.key("layout")), RagdollProfileEdits.key("layout.tooltip"))
-    ImGui.popID()
 }
 
 private fun RagdollComponent.loadProfile(engine: Engine, path: String) {

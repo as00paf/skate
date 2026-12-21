@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
@@ -58,7 +59,7 @@ class TraversalSystem(
     private val step = TraversalStep(queries)
     private val travellers = query(
         TraversalComponent::class, PlayerController::class, InputStateComponent::class, GroundStateComponent::class,
-        IPhysicsBody3D::class, topLevelOnly = true,
+        IPhysicsBody3D::class, nesting = Nesting.OUTERMOST,
     )
 
     override fun update(dt: Float) {

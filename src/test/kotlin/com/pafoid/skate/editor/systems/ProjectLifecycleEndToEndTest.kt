@@ -65,6 +65,7 @@ import com.pafoid.skate.engine.utils.ProjectExporter
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.templates.showcase.descendants
 import com.pafoid.skate.testing.GpuTest
 import io.mockk.every
 import io.mockk.mockk
@@ -189,7 +190,7 @@ class ProjectLifecycleEndToEndTest {
     }
 
     private fun assertReferencesResolve(step: String) {
-        val all = sceneManager.openScenes.flatMap { s -> s.children.flatMap { listOf(it) + it.children } }
+        val all = sceneManager.openScenes.flatMap { it.descendants() }
         val controlled = all.filter { it.getComponent<Animator>()?.controllerPath != null }
         assertTrue(controlled.isNotEmpty(), "$step: no animator with a controller")
         controlled.forEach { assertNotNull(it.getComponent<Animator>()!!.stateMachine, "$step: ${it.name} controller not loaded") }
@@ -268,7 +269,7 @@ class ProjectLifecycleEndToEndTest {
         assertProjectOpen(projectFile, "open moved project")
         val root = projectFile.parentFile.absolutePath
         assertTrue(projects.currentProject!!.defaultScene.startsWith(root), projects.currentProject!!.defaultScene)
-        assertTrue(assets.paths.localPath(scene(FeatureShowcase.SCENE_NAME).children
+        assertTrue(assets.paths.localPath(scene(FeatureShowcase.SCENE_NAME).descendants()
             .first { it.getComponent<AudioComponent>() != null }.getComponent<AudioComponent>()!!.soundFilePath).startsWith(root))
         assertEquals(projectFile.absolutePath, restartedSettings().recentProjects.first().projectPath)
         assertNoErrors("open moved project")
@@ -284,9 +285,9 @@ class ProjectLifecycleEndToEndTest {
         assertEquals(FeatureShowcase.SCENE_NAME, sceneManager.currentScene?.name)
 
         val snapshot = ScenePlaySnapshot.capture(showcase, serializer)
-        val box = showcase.children.single { it.name == "[Physics] Box_4" }
+        val box = showcase.findFirstByName("[Physics] Box_4")!!
         val startY = box.getComponent<Transform>()!!.translation.y
-        val character = showcase.children.single { it.name == "[Animation] Character" }.getComponent<Animator>()!!
+        val character = showcase.findFirstByName("[Animation] Character")!!.getComponent<Animator>()!!
         repeat(120) {
             systems.update(DT)
             showcase.isRunning = true
@@ -301,7 +302,8 @@ class ProjectLifecycleEndToEndTest {
         restored.isRunning = false
         systems.update(DT)
         assertEquals(restored, sceneManager.currentScene)
-        assertEquals(startY, restored.children.single { it.name == "[Physics] Box_4" }.getComponent<Transform>()!!.translation.y, 1e-4f)
+        val restoredBox = restored.findFirstByName("[Physics] Box_4")!!
+        assertEquals(startY, restoredBox.getComponent<Transform>()!!.translation.y, 1e-4f)
         assertTrue(al.playing.isEmpty(), "audio still playing after Stop: ${al.playing.size}")
         sceneManager.switchScene(scene("MainScene"))
         assertNoErrors(step)
@@ -400,7 +402,7 @@ class ProjectLifecycleEndToEndTest {
         val showcasePath = packed.scenesPath.single { it.endsWith("${FeatureShowcase.SCENE_NAME}.scene") }
         val showcase = gameSerializer.decodeFile<Scene>(FileKind.SCENE, gameAssets.readText(showcasePath)!!)
         gameScenes.resolveSceneReferences(showcase)
-        val all = showcase.children.flatMap { listOf(it) + it.children }
+        val all = showcase.descendants()
         all.mapNotNull { it.getComponent<RenderComponent>() }.filter { it.materialPath != null }.forEach {
             assertNull(it.resolveMaterialAsset(gameAssets::readText) { p -> Texture(filePath = p) }, "packed ${it.materialPath}")
         }

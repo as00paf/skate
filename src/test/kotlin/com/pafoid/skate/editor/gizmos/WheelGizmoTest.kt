@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.editor.data.EditorInputState
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.PhysicsOps
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.GizmoSystem
@@ -173,5 +174,62 @@ class WheelGizmoTest {
         verify(exactly = 0) { debug.addLine3D(any(), any(), WheelGizmo.WIRE, any()) }
         assertEquals(front, vehicle.wheels[0].offset)
         assertFalse(scene.isDirty)
+    }
+
+    @Test
+    fun TheFrontArrow_RunsFromTheMiddleOfTheWheels_OutPastTheFrontAxle_AlongPlusZ() {
+        val arrow = WheelGizmo.frontArrow(vehicle.wheels)
+
+        // Wheels at z = 1.2 and -1.2: the middle is 0, the reach half the 2.4 m wheelbase
+        assertEquals(Vector3f(0f, 0f, 0f), arrow.tail)
+        assertEquals(Vector3f(0f, 0f, 2.4f), arrow.tip)
+        assertTrue(arrow.headLeft.z < arrow.tip.z && arrow.headRight.z < arrow.tip.z, "the head points forward")
+        assertTrue(arrow.headLeft.x < 0f && arrow.headRight.x > 0f, "the head spans the centre line")
+        assertTrue(arrow.label.z > arrow.tip.z, "the label sits ahead of the tip")
+    }
+
+    @Test
+    fun WithAChassisCollider_TheArrowLiesOnItsRoof_AndReachesPastItsFront() {
+        // A 2 x 1 x 4 m box: the roof at y 0.5, the nose at z 2, longer than the wheelbase
+        val chassis = PhysicsOps.ChassisBounds(Vector3f(-1f, -0.5f, -2f), Vector3f(1f, 0.5f, 2f), fromColliders = true)
+        val arrow = WheelGizmo.frontArrow(vehicle.wheels, chassis)
+
+        assertTrue(arrow.tail.y > 0.5f && arrow.tip.y == arrow.tail.y, "on the roof: ${arrow.tail}")
+        assertEquals(0f, arrow.tail.z, 1e-5f)
+        assertEquals(4f, arrow.tip.z, 1e-5f, "half the 4 m length past the nose")
+        assertEquals(0f, arrow.tip.x, 1e-5f)
+    }
+
+    @Test
+    fun AVehicleWithNoWheels_StillShowsItsFront_FromTheChassisOrigin() {
+        val arrow = WheelGizmo.frontArrow(emptyList())
+        assertEquals(Vector3f(0f, 0f, 0f), arrow.tail)
+        assertEquals(Vector3f(0f, 0f, WheelGizmo.MIN_REACH), arrow.tip)
+    }
+
+    @Test
+    fun TheSelectedVehicle_GetsTheArrowAndAFrontLabel_InWorldSpace_AndNoneInPlay() {
+        lookDownOn(world(Vector3f()))
+        frame(Vector3f(), mouseDown = false)
+
+        verify { debug.addThickLineQuad3D(any(), any(), WheelGizmo.FRONT_COLOR, any(), any(), any()) }
+        val label = gizmos.wheelGizmo.frontLabel
+        val expected = world(WheelGizmo.frontArrow(vehicle.wheels).label)
+        assertTrue(label != null && label.distance(expected) < 1e-4f, "label $label, expected $expected")
+        // The car is turned 90 degrees about Y: its front (+Z) is world +X
+        assertTrue(label!!.x > 2f, "label $label")
+
+        scene.isRunning = true
+        frame(Vector3f(), mouseDown = false)
+        assertEquals(null, gizmos.wheelGizmo.frontLabel)
+    }
+
+    @Test
+    fun DeselectingTheVehicle_DropsTheFrontLabel() {
+        lookDownOn(world(Vector3f()))
+        frame(Vector3f(), mouseDown = false)
+        scene.selectedGameObject = null
+        frame(Vector3f(), mouseDown = false)
+        assertEquals(null, gizmos.wheelGizmo.frontLabel)
     }
 }

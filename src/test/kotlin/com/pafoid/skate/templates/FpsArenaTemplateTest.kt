@@ -14,12 +14,15 @@ import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentMode
 import com.pafoid.skate.engine.ecs.components.NavigationComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
+import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
 import com.pafoid.skate.engine.ecs.systems.AiSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
@@ -34,11 +37,13 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
+import com.pafoid.skate.engine.ecs.systems.WeaponSystem
 import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.ai.AiState
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.navigation.NavPathStatus
+import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.Keys
@@ -120,17 +125,21 @@ class FpsArenaTemplateTest {
     }
 
     @Test
-    fun `the player is a first-person, locally driven character with health and a gun on fps-fire`() {
+    fun `the player is a first-person, locally driven character with health and a pistol and rifle on fps-fire`() {
         val scene = FpsArenaTemplate.arena(prefabs())
         val player = playerOf(scene)
         assertEquals(InputSource.LOCAL, player.getComponent<InputStateComponent>()!!.source)
         assertNotNull(player.getComponent<CharacterBody3D>())
         assertNotNull(player.getComponent<PlayerController>())
         assertEquals(FpsArenaTemplate.PLAYER_HEALTH, player.getComponent<HealthComponent>()!!.max)
-        val gun = player.children.single { it.name == FpsArenaTemplate.GUN }.getComponent<AttackComponent>()!!
-        assertEquals(AttackKind.RANGED, gun.kind)
-        assertEquals(FpsArenaTemplate.FIRE_ACTION, gun.actionId)
-        assertEquals(FpsArenaTemplate.EYE_HEIGHT, gun.height, "the shot leaves from the eye, along the look")
+        val holder = player.getComponent<WeaponHolderComponent>()!!
+        assertEquals(listOf(WeaponSamples.PISTOL, WeaponSamples.RIFLE), holder.weapons)
+        assertEquals(FpsArenaTemplate.FIRE_ACTION, holder.fireAction)
+        assertEquals(FpsArenaTemplate.EYE_HEIGHT, holder.eyeHeight, "the shot leaves from the eye, along the look")
+        val reserve = player.getComponent<InventoryComponent>()!!.inventory
+        listOf(WeaponSamples.AMMO_PISTOL, WeaponSamples.AMMO_RIFLE).forEach {
+            assertTrue(reserve.count(it) > 0, "$it to start with")
+        }
         val camera = named(scene, FpsArenaTemplate.CAMERA)
         assertTrue(camera.getComponent<CameraComponent>()!!.isDefault)
         val eyes = camera.getComponent<FirstPersonCameraComponent>()!!
@@ -185,9 +194,30 @@ class FpsArenaTemplateTest {
             .findAll(script.substringAfter("val SPAWNS = listOf(").substringBefore("\n)"))
             .map { m -> Vector3f(m.groupValues[1].toFloat(), m.groupValues[2].toFloat(), m.groupValues[3].toFloat()) }.toList()
         assertEquals(FpsArenaTemplate.SPAWNS, spawns)
-        assertTrue(script.contains("\"${FpsArenaTemplate.PLAYER}\"") && script.contains("\"${FpsArenaTemplate.FIRE_ACTION}\""))
+        assertTrue(script.contains("\"${FpsArenaTemplate.PLAYER}\""))
         assertTrue(script.contains("\"Enemy_\${w}_\$i\""), "the enemies' names")
         assertEquals(FpsArenaTemplate.enemyName(2, 3), "Enemy_2_3")
+    }
+
+    @Test
+    fun `the arena offers the shotgun and the launcher and ammo as pickups the weapon set knows`() {
+        val scene = FpsArenaTemplate.arena(prefabs())
+        val pickups = scene.children.mapNotNull { go ->
+            go.getComponent<WeaponPickupComponent>()?.let { go.name to it }
+        }.toMap()
+        assertEquals(FpsArenaTemplate.PICKUPS.map { it.name }.toSet(), pickups.keys)
+        val weapons = pickups.values.map { it.weaponId }.filter { it.isNotEmpty() }
+        assertEquals(setOf(WeaponSamples.SHOTGUN, WeaponSamples.LAUNCHER), weapons.toSet())
+        val set = WeaponSamples.weaponSet()
+        val ammo = WeaponSamples.AMMO_ITEMS.map { it.id }.toSet()
+        assertEquals(emptyList<String>(), set.validate { it in ammo })
+        assertTrue(pickups.values.all { it.respawnSeconds > 0f }, "the arena can be restocked")
+    }
+
+    @Test
+    fun `the arena has no hud crosshair text, the engine's crosshair replaces it`() {
+        val scene = FpsArenaTemplate.arena(prefabs())
+        assertEquals(null, scene.findFirstByName("Crosshair"))
     }
 
     /** The engine's Play systems for this scene, on Bullet; [withScript] also runs `arena.kts`. */
@@ -202,6 +232,7 @@ class FpsArenaTemplateTest {
         val physics = PhysicsSystem(mockk(relaxed = true), null, PhysicsBackends.create(PhysicsBackend.BULLET).also { world = it })
         val navigation = NavigationSystem { physics.queries }
         val combat = CombatSystem(events) { physics.queries }
+        val library = WeaponLibrary().also { it.define(WeaponSamples.weaponSet()) }
         val player = playerOf(scene)
         val health = player.getComponent<HealthComponent>()!!
 
@@ -214,6 +245,7 @@ class FpsArenaTemplateTest {
                 addSystem(PhysicsFrameSystem(physics))
                 addSystem(GroundProbeSystem(physics.groundQueries))
                 addSystem(combat)
+                addSystem(WeaponSystem(events, { physics.queries }, library, combat))
                 addSystem(HealthSystem(events))
                 addSystem(navigation)
                 addSystem(AiSystem(events, navigation, combat, { physics.queries }))
@@ -293,18 +325,18 @@ class FpsArenaTemplateTest {
         // Aim at the nearest enemy's chest, as the first-person look does, and fire until it falls.
         val eye = Vector3f(play.position(play.player)).add(0f, FpsArenaTemplate.EYE_HEIGHT, 0f)
         val target = wave.filter { !it.getComponent<HealthComponent>()!!.dead }.minBy { play.position(it).distance(eye) }
-        val gun = play.player.children.single { it.name == FpsArenaTemplate.GUN }
-        val attack = gun.getComponent<AttackComponent>()!!
+        val holder = play.player.getComponent<WeaponHolderComponent>()!!
         val controller = play.player.getComponent<PlayerController>()!!
         val targetHealth = target.getComponent<HealthComponent>()!!
         var shots = 0
-        while (!targetHealth.dead && shots < 20) {
+        while (!targetHealth.dead && shots < 200) {
             val chest = Vector3f(play.position(target)).add(0f, 1.2f, 0f)
             val from = Vector3f(play.position(play.player)).add(0f, FpsArenaTemplate.EYE_HEIGHT, 0f)
             val to = Vector3f(chest).sub(from)
             controller.aimYaw = atan2(to.x, to.z)
             controller.aimPitch = Math.toDegrees(-atan2(to.y.toDouble(), hypot(to.x, to.z).toDouble())).toFloat()
-            if (play.combat.fire(gun, attack)) shots++
+            holder.requestFire()
+            shots++
             play.frames(1)
         }
         assertTrue(targetHealth.dead, "${target.name} killed: health ${targetHealth.current} after $shots shots")

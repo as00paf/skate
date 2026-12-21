@@ -1,5 +1,9 @@
 package com.pafoid.skate.editor.project
 
+import com.pafoid.skate.editor.commands.project.DuplicateSceneAsTestCommand
+import com.pafoid.skate.editor.commands.project.ProjectSceneList
+import com.pafoid.skate.editor.commands.project.SetSceneTestFlagCommand
+import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.BuildMode
@@ -42,6 +46,55 @@ class ExportWizardTest {
         assertFalse(w.isIncluded(extra))
         assertEquals(1, w.includedSceneCount)
         assertEquals(setOf(extra), w.options().excludedScenes)
+    }
+
+    @Test
+    fun ExportWizard_TestScenesAreUntickedByDefaultAndStayTickable() {
+        val p = project()
+        val extra = File(File(p.projectPath).parentFile, "Scenes/Extra.scene")
+        ProjectSceneList.add(p, extra)
+        TestScenes.setTest(p, extra, true)
+        val w = ExportWizard().also { it.load(p, scenes(p)) }
+        val path = w.scenes.first { it.endsWith("Extra.scene") }
+        assertTrue(w.isTestScene(path))
+        assertFalse(w.isIncluded(path))
+        assertEquals(setOf(path), w.options().excludedScenes)
+        w.setIncluded(path, true)
+        w.load(p, scenes(p))
+        assertTrue(w.isIncluded(path), "a later load keeps the user's tick")
+        assertFalse(w.isTestScene(w.defaultScene))
+    }
+
+    @Test
+    fun ExportWizard_DuplicateAsTestAddsAFlaggedCopyThatUndoRemoves() {
+        val p = project()
+        val main = File(p.defaultScene)
+        val command = DuplicateSceneAsTestCommand(p, main)
+        command.execute()
+        val copy = command.copy!!
+        assertEquals("Main_Test.scene", copy.name)
+        assertTrue(copy.exists())
+        assertTrue(ProjectSceneList.lists(p, copy))
+        assertTrue(TestScenes.isTest(p, copy))
+        assertFalse(TestScenes.isTest(p, main))
+        command.undo()
+        assertFalse(copy.exists())
+        assertFalse(ProjectSceneList.lists(p, copy))
+        assertTrue(p.testScenes.isEmpty())
+    }
+
+    @Test
+    fun ExportWizard_TestFlagFollowsRemoveAndUndo() {
+        val p = project()
+        val main = File(p.defaultScene)
+        val flag = SetSceneTestFlagCommand(p, main, true)
+        flag.execute()
+        assertTrue(TestScenes.isTest(p, main))
+        flag.undo()
+        assertFalse(TestScenes.isTest(p, main))
+        TestScenes.setTest(p, main, true)
+        ProjectSceneList.remove(p, main)
+        assertTrue(p.testScenes.isEmpty())
     }
 
     @Test

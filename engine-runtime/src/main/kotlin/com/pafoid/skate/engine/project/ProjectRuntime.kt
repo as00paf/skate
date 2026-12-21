@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.project.FileType
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.assets.surface.ProjectSurfaces
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
@@ -21,6 +22,11 @@ import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.SceneSource
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
+import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
+import com.pafoid.skate.engine.gameplay.currency.CurrencySet
+import com.pafoid.skate.engine.gameplay.currency.ShopSet
+import com.pafoid.skate.engine.gameplay.quests.QuestSet
+import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
@@ -38,6 +44,7 @@ import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.ui.ProjectStrings
 import com.pafoid.skate.engine.utils.Atlas
+import kotlinx.serialization.SerializationException
 
 /** The pack's scene paths (`Assets/Scenes/Level.scene`). */
 fun packedScenePaths(atlas: Atlas): List<String> =
@@ -86,8 +93,58 @@ class ProjectRuntime(
         assetPaths.projectRoot = if (packed) null else project.getProjectDirectory().absoluteFile
         // The project's own HUD and menu text; an exported game reads it from the pack with the engine tables.
         if (!packed) ProjectStrings.load(engine.gameStrings, project.getProjectDirectory())
+        loadAchievements()
+        loadQuests()
+        loadCurrencies()
+        loadWeapons()
         // Set directly so the actions work before any scene is loaded.
         engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
+    }
+
+    private fun loadAchievements() {
+        val text = assetPaths.readText(ProjectLayout.assetPath("Data/${AchievementSet.FILE_NAME}"))
+        if (text == null) {
+            engine.achievements.define(AchievementSet())
+            return
+        }
+        try {
+            engine.achievements.define(AchievementSet.decode(text))
+        } catch (e: SerializationException) {
+            engine.logger.log("Could not read ${AchievementSet.FILE_NAME}: ${e.message}", LogLevel.WARN)
+        }
+    }
+
+    private fun loadCurrencies() {
+        val currencies = assetPaths.readText(ProjectLayout.assetPath("Data/game.${CurrencySet.EXTENSION}"))
+        val shops = assetPaths.readText(ProjectLayout.assetPath("Data/game.${ShopSet.EXTENSION}"))
+        try {
+            engine.currency.define(currencies?.let(CurrencySet::decode) ?: CurrencySet())
+            engine.shops.define(shops?.let(ShopSet::decode) ?: ShopSet())
+        } catch (e: SerializationException) {
+            engine.logger.log("Could not read the currencies or shops: ${e.message}", LogLevel.WARN)
+        }
+    }
+
+    private fun loadWeapons() {
+        val text = assetPaths.readText(ProjectLayout.assetPath("Data/game.${WeaponSet.EXTENSION}"))
+        try {
+            engine.weapons.define(text?.let(WeaponSet::decode) ?: WeaponSet())
+        } catch (e: SerializationException) {
+            engine.logger.log("Could not read the weapons: ${e.message}", LogLevel.WARN)
+        }
+    }
+
+    private fun loadQuests() {
+        val text = assetPaths.readText(ProjectLayout.assetPath("Data/${QuestSet.FILE_NAME}"))
+        if (text == null) {
+            engine.quests.define(QuestSet())
+            return
+        }
+        try {
+            engine.quests.define(QuestSet.decode(text))
+        } catch (e: SerializationException) {
+            engine.logger.log("Could not read ${QuestSet.FILE_NAME}: ${e.message}", LogLevel.WARN)
+        }
     }
 
     fun openPackedScene(project: Project, pack: PackSource, assetAtlas: Atlas, headerSize: Int): Boolean {

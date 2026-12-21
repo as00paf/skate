@@ -12,9 +12,12 @@ import com.pafoid.skate.engine.events.SceneAction.CloseOthersRequested
 import com.pafoid.skate.engine.events.SceneAction.CloseRequested
 import com.pafoid.skate.engine.events.SceneAction.CreateRequested
 import com.pafoid.skate.engine.events.SceneAction.DeleteRequested
+import com.pafoid.skate.engine.events.SceneAction.DuplicateAsTestRequested
 import com.pafoid.skate.engine.events.SceneAction.SaveAsRequested
 import com.pafoid.skate.engine.events.SceneAction.SaveRequested
+import com.pafoid.skate.engine.events.SceneAction.SetTestRequested
 import imgui.ImGui
+import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiTabBarFlags
 import imgui.flag.ImGuiTabItemFlags
 import imgui.type.ImBoolean
@@ -32,7 +35,49 @@ class EditorScenesTabBar(
         eventSystem.subscribe<EditorEvent.RenameScenePrompt> { renameModal.show(it.scene) }
     }
 
-    fun render(sceneManager: SceneManager) {
+    private fun contextMenu(scene: Scene, test: Boolean, sceneManager: SceneManager) {
+        if (ImGui.beginPopupContextItem(contextPopupId("sceneTab", scene.uId))) {
+            // A prefab stage is named after its.prefab: greyed there.
+            val renamable = scene.prefabSource == null
+            if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.scene_tab.rename")}", null, false, renamable), "context.scene_tab.rename")) {
+                eventSystem.publish(EditorEvent.RenameScenePrompt(scene))
+            }
+            ImGui.separator()
+            if (stringManager.tipped(ImGui.menuItem("${Icons.SAVE} ${stringManager.getString("context.scene_tab.save")}"), "context.scene_tab.save")) {
+                eventSystem.publish(SaveRequested(scene))
+            }
+            if (stringManager.tipped(ImGui.menuItem("${Icons.SAVE} ${stringManager.getString("context.scene_tab.save_as")}"), "context.scene_tab.save_as")) {
+                eventSystem.publish(SaveAsRequested(scene))
+            }
+            ImGui.separator()
+            val flagKey = if (test) "context.scene_tab.test_clear" else "context.scene_tab.test_set"
+            val flaggable = scene.prefabSource == null
+            if (stringManager.tipped(ImGui.menuItem("${Icons.FLASK} ${stringManager.getString(flagKey)}", null, test, flaggable), flagKey)) {
+                eventSystem.publish(SetTestRequested(scene, !test))
+            }
+            if (stringManager.tipped(ImGui.menuItem("${Icons.CLONE} ${stringManager.getString("context.scene_tab.duplicate_test")}", null, false, flaggable), "context.scene_tab.duplicate_test")) {
+                eventSystem.publish(DuplicateAsTestRequested(scene))
+            }
+            ImGui.separator()
+            val canClose = sceneManager.openScenes.isNotEmpty()
+            if (stringManager.tipped(ImGui.menuItem("${Icons.WINDOW_CLOSE} ${stringManager.getString("context.scene_tab.close")}", null, false, canClose), "context.scene_tab.close")) {
+                if (scene.isDirty) closeModal.ask(scene) else eventSystem.publish(CloseRequested(scene))
+            }
+            if (stringManager.tipped(ImGui.menuItem("${Icons.WINDOW_CLOSE} ${stringManager.getString("context.scene_tab.close_others")}", null, false, canClose), "context.scene_tab.close_others")) {
+                eventSystem.publish(CloseOthersRequested(scene))
+            }
+            if (stringManager.tipped(ImGui.menuItem("${Icons.WINDOW_CLOSE} ${stringManager.getString("context.scene_tab.close_all")}", null, false, canClose), "context.scene_tab.close_all")) {
+                eventSystem.publish(CloseAllRequested)
+            }
+            ImGui.separator()
+            if (stringManager.tipped(ImGui.menuItem("${Icons.TRASH} ${stringManager.getString("context.scene_tab.delete")}"), "context.scene_tab.delete")) {
+                eventSystem.publish(DeleteRequested(scene))
+            }
+            ImGui.endPopup()
+        }
+    }
+
+    fun render(sceneManager: SceneManager, isTestScene: (Scene) -> Boolean = { false }) {
         if (ImGui.beginTabBar("##EditorScenesTabBar", ImGuiTabBarFlags.Reorderable or ImGuiTabBarFlags.AutoSelectNewTabs)) {
             val openScenes = sceneManager.openScenes.toList()
             tabSync.beginFrame(sceneManager.currentScene)
@@ -51,40 +96,15 @@ class EditorScenesTabBar(
                 val displayName = scene.name.replace(".scene", "", ignoreCase = true)
                     .replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
 
-                if (ImGui.beginTabItem("$displayName###sceneTab_${scene.uId}", open, flags)) {
+                val test = isTestScene(scene)
+                val label = if (test) "${Icons.FLASK} $displayName" else displayName
+                if (test) ImGui.pushStyleColor(ImGuiCol.Text, ImGui.getColorU32(ImGuiCol.TextDisabled))
+                val tabShown = ImGui.beginTabItem("$label###sceneTab_${scene.uId}", open, flags)
+                if (test) ImGui.popStyleColor()
+                if (tabShown) {
                     tabSync.onTabShown(scene)?.let { eventSystem.publish(ViewportAction.TabSelected(it)) }
 
-                    // Scene tab context menu
-                    if (ImGui.beginPopupContextItem(contextPopupId("sceneTab", scene.uId))) {
-                        // A prefab stage is named after its.prefab: greyed there.
-                        val renamable = scene.prefabSource == null
-                        if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.scene_tab.rename")}", null, false, renamable), "context.scene_tab.rename")) {
-                            eventSystem.publish(EditorEvent.RenameScenePrompt(scene))
-                        }
-                        ImGui.separator()
-                        if (stringManager.tipped(ImGui.menuItem("${Icons.SAVE} ${stringManager.getString("context.scene_tab.save")}"), "context.scene_tab.save")) {
-                            eventSystem.publish(SaveRequested(scene))
-                        }
-                        if (stringManager.tipped(ImGui.menuItem("${Icons.SAVE} ${stringManager.getString("context.scene_tab.save_as")}"), "context.scene_tab.save_as")) {
-                            eventSystem.publish(SaveAsRequested(scene))
-                        }
-                        ImGui.separator()
-                        val canClose = sceneManager.openScenes.isNotEmpty()
-                        if (stringManager.tipped(ImGui.menuItem("${Icons.WINDOW_CLOSE} ${stringManager.getString("context.scene_tab.close")}", null, false, canClose), "context.scene_tab.close")) {
-                            if (scene.isDirty) closeModal.ask(scene) else eventSystem.publish(CloseRequested(scene))
-                        }
-                        if (stringManager.tipped(ImGui.menuItem("${Icons.WINDOW_CLOSE} ${stringManager.getString("context.scene_tab.close_others")}", null, false, canClose), "context.scene_tab.close_others")) {
-                            eventSystem.publish(CloseOthersRequested(scene))
-                        }
-                        if (stringManager.tipped(ImGui.menuItem("${Icons.WINDOW_CLOSE} ${stringManager.getString("context.scene_tab.close_all")}", null, false, canClose), "context.scene_tab.close_all")) {
-                            eventSystem.publish(CloseAllRequested)
-                        }
-                        ImGui.separator()
-                        if (stringManager.tipped(ImGui.menuItem("${Icons.TRASH} ${stringManager.getString("context.scene_tab.delete")}"), "context.scene_tab.delete")) {
-                            eventSystem.publish(DeleteRequested(scene))
-                        }
-                        ImGui.endPopup()
-                    }
+                    contextMenu(scene, test, sceneManager)
 
                     ImGui.endTabItem()
                 }

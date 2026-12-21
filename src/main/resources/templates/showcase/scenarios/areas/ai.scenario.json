@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[AI] Patrol guard (Shooter)": {
+      "[AI] Area/[AI] Patrol guard (Shooter)": {
         "min": [
           18,
           -0.1,
@@ -17,7 +17,7 @@
           23
         ]
       },
-      "[AI] Rusher (in its pen)": {
+      "[AI] Area/[AI] Rusher (in its pen)": {
         "min": [
           26.75,
           -0.1,

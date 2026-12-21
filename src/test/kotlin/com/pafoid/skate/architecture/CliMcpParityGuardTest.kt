@@ -30,6 +30,8 @@ class CliMcpParityGuardTest {
         "CloseAllScenesCommand" to "scene tabs",
         "ReopenAllScenesCommand" to "scene tabs",
         "SwitchSceneCommand" to "scene tabs: operations address scenes by name",
+        "KeepPlayChangesCommand" to
+            "editor Play session: keeps the Properties edits made during the editor's Play; tools use component.set",
         "LoadLastProjectCommand" to "editor start-up: reopens the project remembered in the editor's own settings; tools open by path (project.open)",
     ) + listOf(
         "InitRepositoryCommand",
@@ -48,17 +50,10 @@ class CliMcpParityGuardTest {
     ).associateWith { "version control: git works headless, the commands drive the same git" }
 
     /** Not routed yet: the slice task that adds the operation. */
-    private val pending: Map<String, String> = mapOf(
-        "ArrayCommand" to "CLI-36",
-        "DropToSurfaceCommand" to "CLI-36",
-        "AlignAlongPathCommand" to "CLI-36",
-    )
+    private val pending: Map<String, String> = emptyMap()
 
     /** Routed commands still built outside `editor/operations`, until the editor calls the operation: the task. */
-    private val migrating: Map<String, String> = mapOf(
-        // Ctrl+D's repeat step until entity.duplicate takes an offset.
-        "DuplicateGameObjectCommand" to "CLI-36",
-    )
+    private val migrating: Map<String, String> = emptyMap()
 
     private val forbiddenImports = listOf("imgui.", "org.lwjgl.glfw", "org.lwjgl.opengl", "org.lwjgl.util.tinyfd", "javax.swing", "java.awt")
 
@@ -153,18 +148,28 @@ class CliMcpParityGuardTest {
         val names = setOf("SaveSceneCommand", "SaveCommand", "MoveCommand", "DeleteCommand")
         val built = "execute(SaveSceneCommand(scene, projects))\nrun(MoveCommand (a))"
         assertEquals(setOf("SaveSceneCommand", "MoveCommand"), constructed(built, names))
+        val factory = "val c = DeleteCommand.plan(scene, objects)\nSaveCommand.snapshot(t)"
+        assertEquals(setOf("DeleteCommand"), constructed(factory, names))
         val notBuilt = "class SaveSceneCommand(\nis DeleteCommand ->\nx.SaveCommand(1)"
         assertEquals(emptySet<String>(), constructed(notBuilt, names))
         assertTrue(commands.size > 100 && "CompositeCommand" in commands, "found ${commands.size}")
     }
 
+    /** Companion functions that build a command whose constructor is private (DropToSurfaceCommand.plan). */
+    private val factories = listOf("plan")
+
     private fun concreteCommands(code: String): List<String> =
         Regex("""(?m)^\s*(?:(?:data|internal|private|final)\s+)*class\s+(\w+Command)\b""").findAll(code).map { it.groupValues[1] }.toList()
 
-    /** The [commands] that [code] constructs (`Name(`, not `class Name(` or `x.Name(`), in one pass over the code. */
+    /**
+     * The [commands] that [code] constructs (`Name(`, or a factory in [factories] such as `Name.plan(`; not
+     * `class Name(` or `x.Name(`), in one pass over the code.
+     */
     private fun constructed(code: String, commands: Set<String>): Set<String> {
         if (commands.isEmpty()) return emptySet()
-        val call = Regex("""(?<!class )(?<![\w.])(${commands.joinToString("|") { Regex.escape(it) }})\s*\(""")
+        val factory = factories.joinToString("|") { Regex.escape(it) }
+        val names = commands.joinToString("|") { Regex.escape(it) }
+        val call = Regex("""(?<!class )(?<![\w.])($names)\s*(?:\(|\.(?:$factory)\s*\()""")
         return call.findAll(code).map { it.groupValues[1] }.toSet()
     }
 }

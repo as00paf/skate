@@ -35,7 +35,12 @@ class EditorActionHandler(
     val renderGraphActionHandler = RenderGraphActionHandler(engine.eventSystem, undoRedoManager, { engine.renderer.renderGraph }) { engine.sceneManager.currentScene }
     val inputSettingsActionHandler = InputSettingsActionHandler(engine.eventSystem, session)
     val transformActionHandler = TransformActionHandler(engine.eventSystem, session)
+    val achievementActionHandler = AchievementActionHandler(engine.eventSystem, session)
+    val questActionHandler = QuestActionHandler(engine.eventSystem, session)
+    val currencyActionHandler = CurrencyActionHandler(engine.eventSystem, session)
+    val weaponActionHandler = WeaponActionHandler(engine.eventSystem, session)
     val placementActionHandler = PlacementActionHandler(engine.eventSystem, session)
+    val playChangesActionHandler = PlayChangesActionHandler(engine.eventSystem, undoRedoManager)
     val prefabActionHandler = PrefabActionHandler(engine.eventSystem, session)
     val componentFieldActionHandler = ComponentFieldActionHandler(engine.eventSystem, session)
     val waterActionHandler = WaterActionHandler(engine.eventSystem, session)
@@ -43,6 +48,7 @@ class EditorActionHandler(
     val postProcessActionHandler = PostProcessActionHandler(engine.eventSystem, session)
     val scriptEditorActionHandler = ScriptEditorActionHandler(engine.eventSystem, session)
     val jointActionHandler = JointActionHandler(engine.eventSystem, session)
+    val vehicleActionHandler = VehicleActionHandler(engine.eventSystem, session)
     val animatorActionHandler = AnimatorActionHandler(engine.eventSystem, session, engine.systemManager)
     val audioActionHandler = AudioActionHandler(engine.eventSystem, session)
     val materialActionHandler = MaterialActionHandler(
