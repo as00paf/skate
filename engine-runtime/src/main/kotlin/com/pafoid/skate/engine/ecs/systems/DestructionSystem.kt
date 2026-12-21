@@ -43,7 +43,6 @@ import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.physics3d.destruction.RuntimeFractureService
 import com.pafoid.skate.engine.physics3d.destruction.ShatterRequest
 import com.pafoid.skate.engine.physics3d.destruction.explosionFalloff
-import com.pafoid.skate.engine.utils.toDegreesF
 import kotlinx.serialization.Serializable
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -122,7 +121,6 @@ class DestructionSystem(
     private var publishingHitOn: GameObject? = null
     private val warnedPrefabs = HashSet<String>()
     private val rotation = Quaternionf()
-    private val euler = Vector3f()
 
     val queuedBreaks: Int get() = queue.size
 
@@ -283,13 +281,10 @@ class DestructionSystem(
         val from = target.getComponent<Transform>()
         val to = replacement.getComponent<Transform>()
         if (from != null && to != null) {
-            to.translation.set(from.translation)
-            to.rotation.set(from.rotation)
-            to.scale.set(from.scale)
+            to.copyFrom(from)
             body?.rawBody?.takeIf { parent === scene }?.let { handle ->
                 handle.getLocation(to.translation)
-                handle.getRotation(rotation).getEulerAnglesXYZ(euler)
-                to.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())
+                to.setOrientation(handle.getRotation(rotation))
             }
         }
         fun visit(go: GameObject) {

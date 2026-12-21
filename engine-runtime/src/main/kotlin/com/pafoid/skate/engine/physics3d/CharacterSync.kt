@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.utils.toDegreesF
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.Collections
@@ -51,7 +50,6 @@ class CharacterSync(private val world: () -> IPhysics3D) {
     private val scratchPose = WorldPose()
     private val tempPos = Vector3f()
     private val tempRot = Quaternionf()
-    private val tempEuler = Vector3f()
 
     val count: Int get() = states.values.count { it.handle != null }
 
@@ -123,8 +121,7 @@ class CharacterSync(private val world: () -> IPhysics3D) {
                 WorldPose.writeLocal(transform, WorldPose.parentOf(state.go, scratchPose), tempPos, tempRot)
             } else {
                 transform.translation.set(tempPos)
-                tempRot.getEulerAnglesXYZ(tempEuler)
-                transform.rotation.set(tempEuler.x.toDegreesF(), tempEuler.y.toDegreesF(), tempEuler.z.toDegreesF())
+                transform.setOrientation(tempRot)
             }
             WorldPose.of(state.go, state.synced)
         }
