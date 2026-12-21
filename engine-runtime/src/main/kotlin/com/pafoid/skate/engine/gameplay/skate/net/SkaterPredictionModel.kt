@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay.skate.net
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.PredictionModel
@@ -29,7 +30,7 @@ class SkaterPredictionModel(
         val radial = if (distance > 1e-3f) (distance - radius) / radius else -1f
         val tangentYaw = atan2(-z, x).toDouble()
         val desiredYaw = tangentYaw - radial.coerceIn(-1f, 1f) * (Math.PI / 2.5)
-        val yaw = Math.toRadians(t.rotation.y.toDouble())
+        val yaw = MotionMath.yawOfRotation(t.orientation).toDouble()
         val error = Math.IEEEremainder(desiredYaw - yaw, 2 * Math.PI)
         // The step turns by -steer, so steer against the error.
         val steer = (-error * STEER_GAIN).toFloat().coerceIn(-1f, 1f)
