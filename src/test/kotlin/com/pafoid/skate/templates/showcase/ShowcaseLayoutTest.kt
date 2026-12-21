@@ -13,16 +13,9 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.math.abs
 
-/**
- * SMP-44: the layout table drives the areas, and the rules of docs/design/SMP-showcase-layout.md are checked against
- * it. Today's layout breaks them; the known violations below shrink as the zone slices (SMP-43 slices 3-6) land, and
- * the last slice empties them.
- */
 class ShowcaseLayoutTest {
 
-    /** A footprint: the pad grown by [ShowcaseLayout.PAD_MARGIN]. */
     private class Box(val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float) {
         fun contains(p: Vector3f) = p.x in minX..maxX && p.z in minZ..maxZ
         fun gapTo(o: Box): Float = maxOf(maxOf(o.minX - maxX, minX - o.maxX), maxOf(o.minZ - maxZ, minZ - o.maxZ))
@@ -30,8 +23,8 @@ class ShowcaseLayoutTest {
 
     private fun footprint(p: ShowcaseLayout.Placement): Box {
         val c = p.center
-        val hx = p.halfSize.x + ShowcaseLayout.PAD_MARGIN
-        val hz = p.halfSize.z + ShowcaseLayout.PAD_MARGIN
+        val hx = p.halfSize.x + ShowcaseLayout.FOOTPRINT_MARGIN
+        val hz = p.halfSize.z + ShowcaseLayout.FOOTPRINT_MARGIN
         return Box(c.x - hx, c.x + hx, c.z - hz, c.z + hz)
     }
 
@@ -74,7 +67,7 @@ class ShowcaseLayoutTest {
     fun `no two footprints come closer than the clearance, apart from the known clashes`() {
         val placements = ShowcaseLayout.PLACEMENTS
         val clashes = placements.flatMapIndexed { i, a ->
-            placements.drop(i + 1).filter { b -> footprint(a).gapTo(footprint(b)) < ShowcaseLayout.CLEARANCE }
+            placements.drop(i + 1).filter { b -> footprint(a).gapTo(footprint(b)) < ShowcaseLayout.FOOTPRINT_CLEARANCE }
                 .map { b -> pair(a.area, b.area) }
         }.toSet()
         val known = KNOWN_CLASHES.flatMap { (a, bs) -> bs.map { pair(a, it) } }.toSet()
@@ -96,7 +89,8 @@ class ShowcaseLayoutTest {
         }.filterValues { it.isNotEmpty() }
         val unexpected = spills.filterKeys { it !in KNOWN_SPILLS }
         assertEquals(emptyMap<String, List<String>>(), unexpected, "objects outside their area's footprint")
-        assertEquals(emptyList<String>(), (KNOWN_SPILLS - spills.keys).sorted(), "fixed spills: remove them from KNOWN_SPILLS")
+        val fixed = (KNOWN_SPILLS - spills.keys).sorted()
+        assertEquals(emptyList<String>(), fixed, "fixed spills: remove them from KNOWN_SPILLS")
     }
 
     @Test
@@ -119,7 +113,6 @@ class ShowcaseLayoutTest {
     }
 
     private companion object {
-        /** Today's clashes under the design's 6 m clearance (SMP-43); each zone slice deletes its lines. */
         val KNOWN_CLASHES = mapOf(
             "lights" to setOf("shadows", "physics", "joints", "nature", "achievements", "quests", "coop", "weapons"),
             "shadows" to setOf(
@@ -156,10 +149,6 @@ class ShowcaseLayoutTest {
             "stats" to setOf("ratios"),
         )
 
-        /**
-         * Areas with an object whose origin is outside their pad + margin today (the City's content is the generated
-         * city, 300 m away); SMP-43 slice 2 records real footprints, bounding boxes included.
-         */
         val KNOWN_SPILLS = setOf("animation", "fog", "terrain", "items", "city", "surfaces", "swim")
     }
 }

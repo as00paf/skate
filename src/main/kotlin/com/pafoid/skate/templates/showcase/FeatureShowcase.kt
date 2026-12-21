@@ -234,10 +234,7 @@ import kotlin.math.sqrt
  */
 object FeatureShowcase {
 
-    /**
-     * [key] names its legend string (`showcase.area.<key>`); [center] is the middle of its ground pad and [size] the
-     * pad's half extents, both read from [ShowcaseLayout].
-     */
+    /** [key] names its legend string (`showcase.area.<key>`); [ShowcaseLayout] places its pad. */
     class Area(val key: String, val label: String, val color: Vector4f) {
         val center: Vector3f = ShowcaseLayout.center(key)
         val size: Vector3f = ShowcaseLayout.halfSize(key)
@@ -257,7 +254,6 @@ object FeatureShowcase {
 
     private const val WEAPONS_HALF_LENGTH = ShowcaseLayout.WEAPONS_HALF_LENGTH
 
-    /** Positions and pad sizes come from [ShowcaseLayout], the one table to edit to move an area. */
     val AREAS = listOf(
         Area("lights", "Lights", Vector4f(0.35f, 0.3f, 0.45f, 1f)),
         Area("shadows", "Shadows", Vector4f(0.55f, 0.55f, 0.5f, 1f)),
