@@ -39,5 +39,12 @@ move.
   its footprints, ends at the grey floor's left edge, stays off the island and the swim basin, and is drawn where the
   table puts it; the known-clash list lost every pair with a Characters area.
 - `FeatureShowcaseTest`: the ledge-wall traversal reads its positions from the Animation area's centre.
-- `FeatureShowcaseAiTest`: the navigation box stands on a floor; the Play test runs on the Characters floor.
-- Scenarios `areas/{animation,ai,prefabs,weapons,walker}` pass headless with the new positions.
+- `FeatureShowcaseAiTest`: the navigation box stands on a floor; the Play test runs on the Characters floor and
+  checks the guard's route points sit on the area's route.
+- `FeatureShowcaseAiTest`'s Play test now prepares the loaded scene as the scene manager does (parents linked,
+  components initialised). Before, the guard's route points ignored their parent and the guard patrolled toward the
+  points' local offsets read as world positions; at the old spot that happened to lead it to the Walker.
+- Scenarios `areas/{animation,ai,prefabs,weapons,walker}` pass headless with the new positions (all 35 showcase
+  scenarios pass).
+- `shots/overview` and `shots/surfaces` were re-baselined: the overview shows the Characters floor west of the grey
+  floor; the Surfaces view no longer has the Animation characters and Prefabs pieces behind its lanes.

@@ -66,17 +66,18 @@ class FeatureShowcaseAiTest {
     private val rig = DiskSceneRig(dir)
     private var world: IPhysics3D? = null
 
-    /**
-     * The showcase as a new project saves it, read back from disk and prepared as the scene manager prepares it: parents
-     * linked and every component initialised, so a nested Transform (the guard's route points) follows its parent.
-     */
+    /** The showcase as a new project saves it, read back from disk. */
     private val saved: Scene by lazy {
         rig.writeDefaultScenes()
         rig.read(FeatureShowcase.SCENE_NAME).also { scene ->
-            scene.linkChildren()
-            scene.descendants().forEach { go -> go.components.forEach { it.init(go) } }
+            linkParentsAndInitComponentsLikeSceneManager(scene)
             TransformSystem().apply { init(scene) }.update(0f)
         }
+    }
+
+    private fun linkParentsAndInitComponentsLikeSceneManager(scene: Scene) {
+        scene.linkChildren()
+        scene.descendants().forEach { go -> go.components.forEach { it.init(go) } }
     }
 
     @AfterAll
@@ -193,8 +194,9 @@ class FeatureShowcaseAiTest {
         val guardBody = guard.getComponent<CharacterBody3D>()!!
         val guardStart = Vector3f(guardBody.getWorldPosition())
         val route = obj(play, FeatureShowcase.AI_GUARD_ROUTE).children
-            .map { it.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f()) }
-        assertEquals(FeatureShowcase.AI_ROUTE.map { local(it.x, it.y, it.z) }, route, "the patrol walks the area's route")
+            .mapNotNull { it.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) }
+        val expectedRoute = FeatureShowcase.AI_ROUTE.map { local(it.x, it.y, it.z) }
+        assertEquals(expectedRoute, route, "the patrol walks the area's route")
         val states = LinkedHashSet<AiState>()
         var spotted = false
         var guardWalked = 0f

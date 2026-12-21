@@ -1423,7 +1423,10 @@ object FeatureShowcase {
     const val MAP_TARGET = "Camera"
     /** The floor with a 2 m margin. */
     val MAP_WORLD = MapBounds(
-        minOf(-32f, ZONE_FLOORS.minOf { it.second.minX } - 2f), -36f, maxOf(32f, ZONE_FLOORS.maxOf { it.second.maxX } + 2f), 38f,
+        minOf(-32f, ZONE_FLOORS.minOf { it.second.minX } - 2f),
+        -36f,
+        maxOf(32f, ZONE_FLOORS.maxOf { it.second.maxX } + 2f),
+        38f,
     )
     const val MINIMAP_VIEW = 36f
     const val MINIMAP_SIZE = 240f

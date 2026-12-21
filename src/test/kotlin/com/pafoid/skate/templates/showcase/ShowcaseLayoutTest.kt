@@ -2,6 +2,7 @@ package com.pafoid.skate.templates.showcase
 
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
@@ -47,7 +48,7 @@ class ShowcaseLayoutTest {
         val scene = showcase()
         FeatureShowcase.AREAS.forEach { area ->
             val group = scene.children.single { it.name == FeatureShowcase.areaName(area) }
-            val pad = group.children.first().getComponent<Transform>()!!
+            val pad = group.children.first().transform()
             assertEquals(ShowcaseLayout.center(area.key).x, pad.translation.x, 1e-4f, area.key)
             assertEquals(ShowcaseLayout.center(area.key).z, pad.translation.z, 1e-4f, area.key)
         }
@@ -145,10 +146,10 @@ class ShowcaseLayoutTest {
         assertTrue(ai.footprint.minX > animation.maxX, "AI ${bounds(ai.footprint)} east of ${bounds(animation)}")
         assertTrue(ai.center.z in animation.minZ..animation.maxZ, "AI on the animation row")
         val scene = showcase()
-        val walker = scene.findFirstByName(FeatureShowcase.WALKER)!!.getComponent<Transform>()!!.translation
+        val walker = scene.named(FeatureShowcase.WALKER).transform().translation
         val sight = maxOf(FeatureShowcase.AI_GUARD_SIGHT, FeatureShowcase.AI_RUSHER_SIGHT)
         listOf(FeatureShowcase.AI_GUARD, FeatureShowcase.AI_RUSHER).forEach { name ->
-            val at = scene.findFirstByName(name)!!.getComponent<Transform>()!!.translation
+            val at = scene.named(name).transform().translation
             assertTrue(at.distance(walker) > sight, "$name sees the Walker's spot")
         }
     }
@@ -156,7 +157,7 @@ class ShowcaseLayoutTest {
     @Test
     fun `the weapons lane runs along the characters zone's far edge, its backstop facing open floor`() {
         val weapons = ShowcaseLayout.footprint("weapons")
-        val floor = ShowcaseLayout.floor(ShowcaseLayout.CHARACTERS)!!
+        val floor = zoneFloor(ShowcaseLayout.CHARACTERS)
         assertEquals(floor.minZ, weapons.minZ - ShowcaseLayout.ZONE_FLOOR_MARGIN, 1e-4f)
         ShowcaseLayout.placements(ShowcaseLayout.CHARACTERS).filter { it.area != "weapons" }.forEach { p ->
             assertTrue(p.footprint.minZ > weapons.maxZ, "${p.area} north of the lane")
@@ -164,12 +165,15 @@ class ShowcaseLayoutTest {
     }
 
     @Test
-    fun `the characters floor covers its pads, meets the legacy floor's left edge and stays off the island and swim basin`() {
-        assertEquals(FeatureShowcase.FLOOR_CENTER.x - FeatureShowcase.FLOOR_HALF.x, ShowcaseLayout.LEGACY_FLOOR_LEFT_EDGE)
-        val floor = ShowcaseLayout.floor(ShowcaseLayout.CHARACTERS)!!
+    fun `the characters floor covers its pads, meets the legacy floor's left edge, stays off the island and pool`() {
+        val legacyLeftEdge = FeatureShowcase.FLOOR_CENTER.x - FeatureShowcase.FLOOR_HALF.x
+        assertEquals(legacyLeftEdge, ShowcaseLayout.LEGACY_FLOOR_LEFT_EDGE)
+        val floor = zoneFloor(ShowcaseLayout.CHARACTERS)
         assertEquals(ShowcaseLayout.LEGACY_FLOOR_LEFT_EDGE, floor.maxX)
         assertTrue(floor.minZ >= FeatureShowcase.FLOOR_FAR_EDGE, "floor $floor reaches past the legacy far edge")
-        ShowcaseLayout.placements(ShowcaseLayout.CHARACTERS).forEach { p -> assertTrue(covers(floor, p.footprint), p.area) }
+        ShowcaseLayout.placements(ShowcaseLayout.CHARACTERS).forEach { p ->
+            assertTrue(covers(floor, p.footprint), p.area)
+        }
         assertTrue(floor.gapTo(ShowcaseLayout.footprint("swim")) > 0f, "floor $floor meets the swim basin")
         val island = FeatureShowcase.ISLAND_CENTER
         val half = FeatureShowcase.ISLAND_HALF_SIZE
@@ -177,7 +181,7 @@ class ShowcaseLayoutTest {
         assertTrue(floor.gapTo(islandBox) > 0f, "floor $floor meets the island")
         val scene = showcase()
         val box = scene.children.single { it.name == FeatureShowcase.zoneFloorName(ShowcaseLayout.CHARACTERS) }
-        val t = box.getComponent<Transform>()!!
+        val t = box.transform()
         assertEquals(floor.centerX, t.translation.x, 1e-4f)
         assertEquals(floor.centerZ, t.translation.z, 1e-4f)
         assertEquals((floor.maxZ - floor.minZ) / 2f, t.scale.z, 1e-4f)
@@ -203,7 +207,7 @@ class ShowcaseLayoutTest {
     @Test
     fun `the systems floor covers its pads and meets the legacy floor's right edge`() {
         assertEquals(FeatureShowcase.FLOOR_RIGHT_EDGE, ShowcaseLayout.LEGACY_FLOOR_RIGHT_EDGE)
-        val floor = ShowcaseLayout.floor(ShowcaseLayout.SYSTEMS)!!
+        val floor = zoneFloor(ShowcaseLayout.SYSTEMS)
         assertEquals(FeatureShowcase.FLOOR_RIGHT_EDGE, floor.minX)
         assertTrue(floor.minZ >= FeatureShowcase.FLOOR_FAR_EDGE, "floor $floor reaches past the legacy far edge")
         ShowcaseLayout.placements(ShowcaseLayout.SYSTEMS).forEach { p ->
@@ -212,7 +216,7 @@ class ShowcaseLayoutTest {
         }
         val scene = showcase()
         val floorName = FeatureShowcase.zoneFloorName(ShowcaseLayout.SYSTEMS)
-        val box = scene.children.single { it.name == floorName }.getComponent<Transform>()!!
+        val box = scene.children.single { it.name == floorName }.transform()
         assertEquals(floor.centerX, box.translation.x, 1e-4f)
         assertEquals(floor.centerZ, box.translation.z, 1e-4f)
         assertEquals((floor.maxX - floor.minX) / 2f, box.scale.x, 1e-4f)
@@ -223,25 +227,34 @@ class ShowcaseLayoutTest {
     @Test
     fun `the netcode demo runs while the camera cycle shows the Ratios station`() {
         val scene = showcase()
-        val session = scene.findFirstByName("[Netcode] Session")!!
-        val radius = session.getComponent<LoopbackPredictionComponent>()!!.activeRadius
-        val camera = scene.findFirstByName(FeatureShowcase.RATIOS_CAMERA)!!.getComponent<Transform>()!!.translation
+        val session = scene.named("[Netcode] Session")
+        val radius = requireNotNull(session.getComponent<LoopbackPredictionComponent>()) { "no session" }.activeRadius
+        val camera = scene.named(FeatureShowcase.RATIOS_CAMERA).transform().translation
         assertTrue(FeatureShowcase.RATIOS_CAMERA in FeatureShowcase.CAMERA_CYCLE_CAMERAS)
-        val distance = camera.distance(session.getComponent<Transform>()!!.translation)
+        val distance = camera.distance(session.transform().translation)
         assertTrue(distance <= radius, "Ratios camera $distance m from the netcode session, radius $radius")
     }
 
     @Test
     fun `the systems zone stays off the city causeways`() {
-        val floor = ShowcaseLayout.floor(ShowcaseLayout.SYSTEMS)!!
+        val floor = zoneFloor(ShowcaseLayout.SYSTEMS)
         val scene = showcase()
         listOf(FeatureShowcase.CITY_CAUSEWAY_EAST, FeatureShowcase.CITY_CAUSEWAY_NORTH).forEach { name ->
-            val t = scene.findFirstByName(name)!!.getComponent<Transform>()!!
+            val t = scene.named(name).transform()
             val at = t.translation
             val road = Footprint(at.x - t.scale.x, at.x + t.scale.x, at.z - t.scale.z, at.z + t.scale.z)
             assertTrue(floor.gapTo(road) > 0f, "$name $road meets the systems floor $floor")
         }
     }
+
+    private fun Scene.named(name: String): GameObject =
+        requireNotNull(findFirstByName(name)) { "no '$name' in the showcase" }
+
+    private fun GameObject.transform(): Transform =
+        requireNotNull(getComponent<Transform>()) { "$name has no Transform" }
+
+    private fun zoneFloor(zone: ShowcaseLayout.Zone): Footprint =
+        requireNotNull(ShowcaseLayout.floor(zone)) { "zone ${zone.key} has no floor" }
 
     private fun bounds(f: Footprint) = listOf(f.minX, f.maxX, f.minZ, f.maxZ)
 

@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.save.SAVE_EXTENSION
 import com.pafoid.skate.engine.assets.save.SaveGameStore
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
@@ -92,20 +93,23 @@ class TetrisMenuTest {
 
     private fun all(go: GameObject): List<GameObject> = listOf(go) + go.children.flatMap(::all)
 
+    private inline fun <reified T : Component> GameObject.required(): T =
+        requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }
+
     private fun find(scene: Scene, name: String) = all(scene).first { it.name == name }
 
-    private fun text(scene: Scene, name: String) = find(scene, name).getComponent<UITextComponent>()!!
+    private fun text(scene: Scene, name: String) = find(scene, name).required<UITextComponent>()
 
-    private fun visible(scene: Scene, name: String) = find(scene, name).getComponent<UIElementComponent>()!!.visible
+    private fun visible(scene: Scene, name: String) = find(scene, name).required<UIElementComponent>().visible
 
     private fun heights(scene: Scene, prefix: String) =
-        all(scene).filter { it.name.startsWith(prefix) }.map { it.getComponent<Transform>()!!.translation.y }
+        all(scene).filter { it.name.startsWith(prefix) }.map { it.required<Transform>().translation.y }
 
-    private fun padShown(scene: Scene) = find(scene, "TouchPad").getComponent<UICanvasComponent>()!!.visible
+    private fun padShown(scene: Scene) = find(scene, "TouchPad").required<UICanvasComponent>().visible
 
     private fun pieceColumns(scene: Scene): List<Int> = all(scene).filter { it.name.startsWith("Cell_") }
         .sortedBy { it.name.substringAfter('_').toInt() }
-        .map { it.getComponent<Transform>()!!.translation }
+        .map { it.required<Transform>().translation }
         .filter { it.y > -500f }
         .takeLast(4)
         .map { (it.x + (TetrisTemplate.COLS - 1) / 2f).roundToInt() }
@@ -129,7 +133,7 @@ class TetrisMenuTest {
         val menu = play(TetrisTemplate.MENU_SCENE)
         menu.frame()
         assertEquals(listOf("0"), text(menu.scene, "BestText").args)
-        val play = find(menu.scene, "PlayButton").getComponent<UIElementComponent>()!!
+        val play = find(menu.scene, "PlayButton").required<UIElementComponent>()
         assertTrue(play.initialFocus, "Enter or the gamepad's A alone starts")
         val decoY = heights(menu.scene, "Deco_")
         assertEquals(28, decoY.size)
@@ -197,7 +201,7 @@ class TetrisMenuTest {
 
         val menu = play(TetrisTemplate.MENU_SCENE)
         menu.frame()
-        val label = find(menu.scene, "TouchButton").getComponent<UIButtonComponent>()!!
+        val label = find(menu.scene, "TouchButton").required<UIButtonComponent>()
         assertEquals(listOf("@tetris.off"), label.labelArgs)
         menu.click("TouchButton")
         assertEquals(listOf("@tetris.on"), label.labelArgs)

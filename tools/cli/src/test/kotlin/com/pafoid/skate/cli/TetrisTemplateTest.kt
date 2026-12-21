@@ -230,7 +230,8 @@ class TetrisTemplateTest {
         }
         assertTrue(popup, "no line-clear popup")
         assertTrue(flashed, "no flash over the cleared rows")
-        val levelUp = scene.children.first { it.name == "SfxLevel" }.getComponent<AudioComponent>()!!
+        val levelUpObject = scene.children.first { it.name == "SfxLevel" }
+        val levelUp = requireNotNull(levelUpObject.getComponent<AudioComponent>()) { "SfxLevel has no audio" }
         assertTrue(levelUp.playRequested, "no level-up sound")
         assertTrue(number("LinesText") >= 20, "only ${number("LinesText")} lines in $pieces pieces")
         assertTrue(number("ScoreText") > 20 * 100, "score ${number("ScoreText")}")
