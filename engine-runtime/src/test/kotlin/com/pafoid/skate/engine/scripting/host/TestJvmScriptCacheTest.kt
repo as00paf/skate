@@ -1,9 +1,5 @@
-package com.pafoid.skate.engine.scripting
+package com.pafoid.skate.engine.scripting.host
 
-import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
-import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
-import com.pafoid.skate.engine.scripting.host.ScriptSource
-import com.pafoid.skate.engine.scripting.host.SharedScriptCache
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

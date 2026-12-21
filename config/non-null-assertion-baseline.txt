@@ -220,7 +220,7 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/EcsRefsTest.kt 3
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/SceneCameraTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/SceneManagerBackgroundSaveTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/SceneManagerPrefabTest.kt 13
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/SceneManagerPrepareTest.kt 2
+engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/SceneManagerPrepareTest.kt 4
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/ScenePlaySnapshotTest.kt 9
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/SceneSunTest.kt 4
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/components/AnimationRuntimeStateSerializationTest.kt 3
@@ -312,7 +312,7 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/WeaponSystemT
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/environment/OceanSceneLookupTest.kt 3
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/environment/WaterQueriesTest.kt 5
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/events/EventSystemTest.kt 4
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/LocomotionStepTest.kt 6
+engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/LocomotionStepTest.kt 7
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/appearance/SkeletonConfigTest.kt 8
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/camera/CameraCycleTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/camera/FollowCameraRigTest.kt 2
@@ -467,7 +467,6 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/terrain/TerrainStr
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/terrain/deform/TrailPatchMeshTest.kt 4
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/vegetation/PhysicsSurfaceProbeTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/scripting/GameplayEventBindingsTest.kt 4
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/scripting/PrecompiledScriptsTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/scripting/ScriptBodyTuningTest.kt 5
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/scripting/ScriptCollisionEventsTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/scripting/ScriptGameplayFacadesTest.kt 12
@@ -480,6 +479,7 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/scripting/ScriptUiTextInp
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/scripting/ScriptVehiclePhysicsTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/scripting/ScriptWeaponsTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/scripting/completion/ScriptCompletionTest.kt 1
+engine-runtime/src/test/kotlin/com/pafoid/skate/engine/scripting/host/PrecompiledScriptsTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/scripting/modules/ModuleClassScanTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/terrain/TerrainBiomeScatterTest.kt 10
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/terrain/TerrainDataTest.kt 3

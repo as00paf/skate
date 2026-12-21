@@ -46,7 +46,7 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 
 - **Tool calls:** use your CLI's own read, search and edit tools or the shell, whichever fits the job; prefer an exact-replacement edit tool for changes. Do not start sub-agents. Python edits open files with `newline=''` (the repo mixes CRLF and LF; text mode rewrites every line ending), and `git diff --stat` must match the size of your change before you commit.
 - Read `.github/copilot-instructions.md` and the rules in `GameEngine.md` before you change anything, then `issues show <task ID>` for your task.
-- Stay inside your domain. If you need changes elsewhere, report them to the lead as `NEEDS <PREFIX>: <what and why>` in your final message instead of making them.
+- Stay inside your domain, with one exception (human, 2026-12-21): you may edit another domain's files when the change is about your own domain (skate-animation may change the editor's animation windows, skate-audio may wire its audio into a gameplay system). Keep such edits small and say which files outside your paths you changed in the commit message and the DONE line. Anything else outside your domain goes to the lead as `NEEDS <PREFIX>: <what and why>` in your final message instead.
 - `REWRITE` tasks start with a design note in `docs/design/<TASK-ID>.md`. Stop and report `BLOCKED <TASK-ID>: awaiting design approval` before you write code.
 - Respect the architecture guards in `guards/src/test/kotlin/com/pafoid/skate/architecture/` (source-only) and `src/test/kotlin/com/pafoid/skate/architecture/` (class-loading).
 - Add focused unit tests for every behavior you add or fix. No integration tests.

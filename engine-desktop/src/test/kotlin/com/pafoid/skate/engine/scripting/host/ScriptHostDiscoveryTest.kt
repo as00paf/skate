@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.scripting
+package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.addComponent
@@ -8,12 +8,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
-import com.pafoid.skate.engine.scripting.host.ScriptHost
-import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.engine.scripting.host.ScriptLanguage
-import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
-import com.pafoid.skate.engine.scripting.host.ScriptSource
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import java.net.URLClassLoader
 import java.nio.file.Files
 import java.util.concurrent.Executor

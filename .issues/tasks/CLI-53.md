@@ -1,8 +1,8 @@
 id: CLI-53
 title: EDT-264 slice CLI-a: EditorSession.run entry point, EditorService, action handler allowlist
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-21
