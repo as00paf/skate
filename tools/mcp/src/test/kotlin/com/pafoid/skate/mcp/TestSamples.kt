@@ -10,7 +10,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** The sample [id] made in [dir] by `project.create`, as `skate sample` does; its project file. */
 internal fun createSample(id: String, dir: File): File {
     val session = emptyHeadlessEditorSession { _, _ -> }
     try {

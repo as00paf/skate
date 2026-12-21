@@ -25,10 +25,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * The skater's components load and save through the CLI's loader. They are engine components, in the Serializer's
- * polymorphic module like swim's, so nothing has to register them first.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class GameComponentsCliTest {
 

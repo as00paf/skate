@@ -26,10 +26,6 @@ import kotlin.test.assertTrue
 
 private val SAVED_FILES = setOf("scene", "skateproject", "prefab", "skmat", "json")
 
-/**
- * The samples are generated once for the class and only read: generating them per test cost as much as the checks.
- * The exports run in parallel, as packing (texture cooking) is most of the time and each export has its own session.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SampleExportTest {
 
@@ -47,7 +43,6 @@ class SampleExportTest {
 
     private val root: File = Files.createTempDirectory("skate-sample-export").toFile()
 
-    /** Sample name to its project file, under [root]. */
     private val built: Map<String, File> by lazy {
         samples.associate { it.name to it.build(File(root, "src-${it.name}").also(File::mkdirs)) }
     }
@@ -69,7 +64,6 @@ class SampleExportTest {
         }
     }
 
-    /** A case-sensitive file system finds game.bin only in `Builds/`, where the packer writes it. */
     @Test
     fun Pack_UsesTheLayoutsBuildsFolder_NotADifferentlyCasedOne() {
         withTempDir { dir ->
@@ -86,7 +80,6 @@ class SampleExportTest {
     @Test
     fun CliExportedSamples_LoadFromAnotherFolder() {
         withTempDir { dir ->
-            // The export saves the project first, so each sample exports from its own copy and the shared one stays as built.
             val sources = built.mapValues { (name, projectFile) ->
                 val copy = File(dir, "src-$name")
                 projectFile.parentFile.copyRecursively(copy)
@@ -120,7 +113,6 @@ class SampleExportTest {
         }
     }
 
-    /** Engine resources shipped in the game jar (e.g. `configs/skater.controller.json`); the game reads them too. */
     private fun bundled(path: String) = javaClass.classLoader.getResource(path.replace('\\', '/').trimStart('/')) != null
 
     private fun text(resolver: AssetsResolver, path: String): String =

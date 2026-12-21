@@ -33,7 +33,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** `skate export --target android`: headless, through `project.export`, as the editor's Android export. */
 class AndroidExportCliTest {
 
     private val dir: File = Files.createTempDirectory("skate-android-export").toFile()
@@ -54,7 +53,6 @@ class AndroidExportCliTest {
         assertTrue(failure.message!!.contains(noSdk.name), failure.message)
     }
 
-    /** `--bundle` never signs with the debug keystore: a project without an upload key fails before the SDK is looked for. */
     @Test
     fun Export_AndroidBundle_WithoutAnUploadKey_RefusesTheDebugKeystore() {
         val project = TestProjects.create("NoUploadKey", dir)
@@ -64,13 +62,6 @@ class AndroidExportCliTest {
         assertTrue(failure.message!!.contains("debug keystore"), failure.message)
     }
 
-    /**
-     * `skate export --target android --bundle` writes `<name>.aab` signed by jarsigner with the project's upload key (a
-     * throwaway keytool key). The CLI's arguments go through `project.export` as the CLI runs it; only what a test JVM
-     * cannot give it is injected: the password (the CLI reads it from the environment), the player bundle template
-     * (made from the release bundle's `.pb` files under engine-desktop/src/test/resources/export/android) and d8
-     * (no scripts to dex).
-     */
     @Test
     fun Export_AndroidBundle_WritesAnAabSignedWithTheUploadKey() {
         val signer = assertNotNull(BundleSigner.find(), "the test JVM is a JDK with jarsigner")
@@ -124,7 +115,6 @@ class AndroidExportCliTest {
         return file
     }
 
-    /** The player's release bundle reduced to what the assembler reads: its manifest, resource table and config. */
     private fun bundleTemplate(file: File): File {
         val fixtures = File("engine-desktop/src/test/resources/export/android")
         ZipOutputStream(file.outputStream()).use { zip ->
@@ -151,11 +141,6 @@ class AndroidExportCliTest {
         return output
     }
 
-    /**
-     * The FeatureShowcase becomes an installable APK: aligned, signed with the debug keystore (apksigner verify), the
-     * pack stored for in-place reads and the Kotlin scripts as dex. Runs where the Android SDK, the player template
-     * (`build.sh android template`) and the debug keystore are installed; skipped elsewhere.
-     */
     @Test
     fun Export_Android_FeatureShowcase_WritesAnInstallableApk() {
         val sdk = AndroidExport.sdkDir(null)

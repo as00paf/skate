@@ -23,7 +23,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** `skate op navigation.bake`: a headless bake on the session's own physics world, saved to the project. */
 class NavigationOperationsTest {
     private val dir: File = Files.createTempDirectory("skate-cli-navigation").toFile()
     private val out = mutableListOf<String>()
@@ -47,8 +46,6 @@ class NavigationOperationsTest {
     @Test
     fun NavigationBake_WritesTheSceneNav_AndSavesNavData() {
         val project = TestProjects.sample("feature-showcase", dir).path
-        // A floor and a Navigation far from the sample's level, saved like an editor edit
-        // The showcase has its own [AI] Navigation: bake only this one, so it takes Scenes/<scene>.nav
         val sceneName = session(project) { s ->
             val scene = s.scenes.first()
             scene.addChild(
