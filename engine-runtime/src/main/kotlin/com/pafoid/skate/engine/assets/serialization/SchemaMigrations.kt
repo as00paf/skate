@@ -20,7 +20,10 @@ enum class FileKind(val currentSchema: Int, val savesGuids: Boolean = false) {
     PROJECT(1),
 
     /** The binary `.skmodel` (CookedModelFormat.VERSION), checked by its own header, not a JSON `schema` field. */
-    COOKED_MODEL(2)
+    COOKED_MODEL(2),
+
+    /** `.skate/cache/import/index.json` (ImportCache): derived data, an old one is deleted, never upgraded. */
+    IMPORT_CACHE_INDEX(1),
 }
 
 class UnsupportedSchemaException(kind: FileKind, found: Int) :
