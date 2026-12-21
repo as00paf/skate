@@ -200,14 +200,15 @@ class ShowcaseLayoutTest {
         }
         val scene = showcase()
         val group = scene.children.single { it.name == "[Audio] Area" }
-        val inSlot = group.children.filter { child -> child.getComponent<Transform>()?.translation?.let(slot::contains) == true }
+        val inSlot = group.children.filter { it.getComponent<Transform>()?.translation?.let(slot::contains) == true }
         val zones = listOf(FeatureShowcase.GLASS_ZONE, FeatureShowcase.PUDDLE_ZONE, FeatureShowcase.GRAVEL_ZONE)
         val demo = listOf(FeatureShowcase.ASPHALT_STRIP) + zones + zones.map { "$it decal" }
         assertEquals(demo.sorted(), inSlot.map { it.name }.sorted(), "the puddle slot holds AUD-34's strip and zones")
         inSlot.forEach { child ->
             val t = child.transform()
             val extent = Footprint(
-                t.translation.x - t.scale.x, t.translation.x + t.scale.x, t.translation.z - t.scale.z, t.translation.z + t.scale.z,
+                t.translation.x - t.scale.x, t.translation.x + t.scale.x,
+                t.translation.z - t.scale.z, t.translation.z + t.scale.z,
             )
             assertTrue(covers(slot, extent), "${child.name} ${bounds(extent)} reaches past the slot ${bounds(slot)}")
         }

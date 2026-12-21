@@ -478,6 +478,7 @@ object FeatureShowcase {
         return target
     }
     const val REVERB_ZONE = "[Audio] Reverb zone"
+
     /** Surface zones in [ShowcaseLayout.AUDIO_PUDDLE_SLOT], walked across toward -Z. */
     const val ASPHALT_STRIP = "[Audio] Asphalt strip"
     const val PUDDLE_ZONE = "[Audio] Puddle zone (Layer)"
@@ -486,9 +487,11 @@ object FeatureShowcase {
     const val ASPHALT_STRIP_HALF_X = 1.2f
     const val ASPHALT_STRIP_HALF_Z = 3.8f
     const val ASPHALT_STRIP_LIFT = 0.03f
+
     /** An engine-only character at the strip's south end, its input source None: press T near it in Play. */
     const val AUDIO_WALKER = "[Audio] Walker (T, then W across the zones)"
     const val AUDIO_WALKER_CAMERA = "[Audio] Walker camera"
+
     /** Inside the audio footprint, which sizes the Systems floor; the follow camera eases out to its own distance. */
     const val AUDIO_WALKER_CAMERA_BACK = 1.4f
     const val INPUT_CONTEXT = "[Input] Context"
@@ -1965,14 +1968,15 @@ object FeatureShowcase {
             surfaceZones()
         }
 
-        /** An asphalt strip along Z in [ShowcaseLayout.AUDIO_PUDDLE_SLOT]; from its south end: glass, puddle, gravel. */
+        /** An asphalt strip along Z in [ShowcaseLayout.AUDIO_PUDDLE_SLOT]; from the south: glass, puddle, gravel. */
         private fun surfaceZones() {
             val slot = ShowcaseLayout.AUDIO_PUDDLE_SLOT
             val centerX = (slot.minX + slot.maxX) / 2f
             val centerZ = (slot.minZ + slot.maxZ) / 2f
             val strip = staticBox(
                 ASPHALT_STRIP, at("audio", centerX, ASPHALT_STRIP_LIFT / 2f, centerZ),
-                Vector3f(ASPHALT_STRIP_HALF_X, ASPHALT_STRIP_LIFT / 2f, ASPHALT_STRIP_HALF_Z), Vector4f(0.24f, 0.24f, 0.27f, 1f),
+                Vector3f(ASPHALT_STRIP_HALF_X, ASPHALT_STRIP_LIFT / 2f, ASPHALT_STRIP_HALF_Z),
+                Vector4f(0.24f, 0.24f, 0.27f, 1f),
             )
             add(surfaced(strip, SurfaceTypes.ASPHALT.id))
             fun zone(name: String, z: Float, half: Float, component: SurfaceZone, color: Vector4f) {
@@ -1996,10 +2000,12 @@ object FeatureShowcase {
 
         /** Like the Items player: W walks it up the strip (-Z), its camera starts behind it. */
         private fun audioWalker(x: Float, z: Float) {
-            val clips = listOf(EngineDefaults.Animations.WALKING, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
-            add(prefabs.spawnAnimatedCharacter(AUDIO_WALKER, at("audio", x, 0.05f, z), EngineDefaults.Animations.IDLE_0, clips).apply {
+            val clips = with(EngineDefaults.Animations) { listOf(WALKING, RUNNING, JUMP, FALLING_IDLE) }
+            val start = at("audio", x, 0.05f, z)
+            add(prefabs.spawnAnimatedCharacter(AUDIO_WALKER, start, EngineDefaults.Animations.IDLE_0, clips).apply {
                 getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
-                addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
+                val height = WALKER_HEIGHT - 2f * WALKER_RADIUS
+                addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = height, mass = WALKER_MASS))
                 addComponent(InputStateComponent(source = InputSource.NONE))
                 addComponent(PlayerController())
                 addComponent(GroundStateComponent())
