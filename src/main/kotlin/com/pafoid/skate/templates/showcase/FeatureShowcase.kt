@@ -1526,12 +1526,24 @@ object FeatureShowcase {
 
     /** Far enough back that the pad plus a margin fits the default 45 degree vertical field of view at 16:9. */
     fun focusTarget(area: Area): CameraFocusTarget {
+        if (area.key == "city") return cityFocusTarget(area)
         val lookAt = Vector3f(area.center).add(0f, 1f, 0f)
         val distance = maxOf(area.size.x * 1.7f, area.size.z * 2.6f) + 3f
         val pitch = Math.toRadians(FOCUS_PITCH.toDouble())
         val eye = Vector3f(0f, sin(pitch).toFloat(), cos(pitch).toFloat()).mul(distance).add(lookAt)
         return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
     }
+
+    /** The city stands behind the island, far from its pad: frame the tile itself (about 284 x 267 m). */
+    private fun cityFocusTarget(area: Area): CameraFocusTarget {
+        val lookAt = Vector3f(CITY_CENTER).add(0f, 5f, 0f)
+        val pitch = Math.toRadians(FOCUS_PITCH.toDouble())
+        val eye = Vector3f(0f, sin(pitch).toFloat(), cos(pitch).toFloat()).mul(CITY_FOCUS_DISTANCE).add(lookAt)
+        return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
+    }
+
+    /** Fits the tile's width in the 16:9 field of view with a margin. */
+    const val CITY_FOCUS_DISTANCE = 340f
 
     fun focusButtonName(key: String) = "Focus_$key"
 
