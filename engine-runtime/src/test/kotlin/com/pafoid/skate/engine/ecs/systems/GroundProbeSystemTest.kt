@@ -1,10 +1,13 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.groundStateOf
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
@@ -87,6 +90,28 @@ class GroundProbeSystemTest {
         val (scene, state) = character(0.02f)
         probe(scene, FlatFloor(rail, surfaceNormalY = 0.1f))
         assertNull(state.groundTag)
+    }
+
+    @Test
+    fun GroundProbe_SurfaceComesFromTheMeshMaterialUnderfoot() {
+        val roof = GameObject("Roof").addComponent(Transform())
+            .addComponent(RenderComponent(material = Material().apply { surface = "metal" }))
+        val (scene, state) = character(0.02f)
+        probe(scene, FlatFloor(roof))
+        assertEquals("metal", state.groundSurface)
+    }
+
+    @Test
+    fun GroundProbe_SurfaceIsNullOnTerrainOrASideHit() {
+        val terrain = GameObject("Terrain").addComponent(Transform()).addComponent(TerrainComponent())
+        val (scene, state) = character(0.02f)
+        probe(scene, FlatFloor(terrain))
+        assertNull(state.groundSurface, "terrain is read at the point by the audio system")
+
+        val roof = GameObject("Roof").addComponent(Transform())
+            .addComponent(RenderComponent(material = Material().apply { surface = "metal" }))
+        probe(scene, FlatFloor(roof, surfaceNormalY = 0.1f))
+        assertNull(state.groundSurface)
     }
 
     @Test
