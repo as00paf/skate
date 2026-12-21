@@ -381,6 +381,7 @@ A car-racing time trial (TLG-57, TLG-13b) built by `RacingTemplate`: **Racing** 
 | Circuit | `Ground` (asphalt), a raised grass `Infield`, 1 m walls `Wall_East/West/North/South`, and red 45° blocks `Corner_0..3` that cut the outer corners. The centre line is a 40 x 100 m rectangle (280 m), the track 12 m wide. |
 | `Gate_0` .. `Gate_3` | Checkpoints in driving order, anticlockwise from above: `Gate_0` is the start/finish line on the +X straight (white banner, wide white line), then the far end, the -X straight and the near end. Each gate is an empty object on the centre line whose local +Z is the driving direction; its posts, banner and line are children. Moving or turning a gate moves the checkpoint. |
 | `Car` | A 1500 kg dynamic box (1.8 x 0.6 x 4 m) with the default `VehicleComponent` (rear-wheel drive, front steering, automatic gearbox); children `Body`, `Cabin`, `Wheel_0..3`. Each wheel has a `VehicleWheelComponent` (PHY-61, TLG-58) for its wheel index, with rest rotation (0, 0, 90) to lay the cylinder on its side. In Play it follows its wheel's suspension, steer angle and spin. The car's root is unscaled, so the spinning wheels are not skewed. |
+| `Surface_*` | A run of 8 m surface patches across the -X straight, 5 mm above the asphalt (AUD-35): `Surface_Concrete`, `Surface_Dirt`, `Surface_Gravel` before `Gate_2`, then `Surface_Grass`, `Surface_Sand`, `Surface_Snow`, `Surface_Water`. Each is a static box whose material names the surface. They keep the track's grip: only the tyre and skid sounds change. |
 | `Camera` | `FollowCameraComponent` on `Car`, 8 m behind, swinging back behind the car at once. |
 | `RaceController` | `Assets/Scripts/race.kts`. |
 
@@ -400,7 +401,7 @@ Rules (the script):
 HUD: `LapText`, `TimeText`, `LastLapText`, `BestText`, `SpeedText` (km/h) and `HintText`; the controls are in the how-to-play panel (TLG-64). The string keys are `racing.*` in `Assets/strings.properties`.
 
 Checked by:
-- `RacingTemplateTest` (root `:test`): the gates lie on the centre line and point round the loop; the car, its wheel objects and the camera are set up; every circuit box is static and solid; the input actions. With an autopilot instead of the player, the car drives a whole lap through the gates in order on Bullet and on Jolt, without touching the walls or the infield. On the way its wheel objects spin, the front pair steers into the corners, the rear pair stays straight, and every wheel hangs on its suspension.
+- `RacingTemplateTest` (root `:test`): the gates lie on the centre line and point round the loop; the car, its wheel objects and the camera are set up; every circuit box is static and solid; the surface patches lie flat on the -X straight with their surfaces; the input actions. With an autopilot instead of the player, the car drives a whole lap through the gates in order on Bullet and on Jolt, without touching the walls or the infield. On the way its wheel objects spin, the front pair steers into the corners, the rear pair stays straight, and every wheel hangs on its suspension.
 - `RacingSampleTest` (`tools:cli`): the generated project validates and runs headless with its script, strings and actions. It also covers the script's drive and hand-brake mapping, gate order, laps, times, best lap, finish, reset, and flip and fall recovery.
 - `SampleExportTest` exports it.
 
