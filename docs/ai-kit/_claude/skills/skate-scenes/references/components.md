@@ -586,8 +586,9 @@ default shown.
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `walkSpeed` | Float | `2.5` | Walking speed in m/s. |
-| `runSpeed` | Float | `7.5` | Running speed in m/s, with sprint held or the stick pushed past the run threshold. |
-| `acceleration` | Float | `20` | How fast the character reaches its walk or run speed, in m/s per second. |
+| `runSpeed` | Float | `8` | Running speed in m/s, with sprint held or the stick pushed past the run threshold. |
+| `acceleration` | Float | `32` | How fast the character reaches its walk or run speed, in m/s per second. |
+| `deceleration` | Float | `28` | How fast the character brakes on the ground when the stick is released or eased, in m/s per second. Lower values slide further. |
 | `rotationSpeed` | Float | `10` | How fast the character turns toward where it moves (higher turns faster). |
 | `moveDeadZone` | Float | `0.15` | Stick deflection below which movement input is ignored (0 to 1). |
 | `runInputThreshold` | Float | `0.65` | Stick deflection above which the character runs without sprint held (0 to 1). |

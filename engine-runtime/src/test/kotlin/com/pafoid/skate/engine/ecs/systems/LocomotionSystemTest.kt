@@ -61,7 +61,7 @@ class LocomotionSystemTest {
         val (go, body) = character()
         chain.init(scene)
         val input = go.getComponent<InputStateComponent>()!!
-        input.moveDirection.set(0f, 0.4f)
+        input.moveDirection.set(0f, 0.65f)
         repeat(60) { chain.update(dt) }
 
         val locomotion = go.getComponent<LocomotionComponent>()!!
@@ -90,7 +90,7 @@ class LocomotionSystemTest {
                     .addComponent(LocomotionComponent()),
             )
             chain.init(scene)
-            repeat(60) { input.driveAi(0f, 0.4f); chain.update(dt) }
+            repeat(60) { input.driveAi(0f, 0.65f); chain.update(dt) }
             return Vector3f(handle.linearVelocity)
         }
 
@@ -156,7 +156,7 @@ class LocomotionSystemTest {
         val locomotion = go.getComponent<LocomotionComponent>()!!
         locomotion.walkSpeed = 1f
         locomotion.acceleration = 1000f
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.4f)
+        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.65f)
         repeat(3) { chain.update(dt) }
         assertEquals(1f, -body.linearVelocity.z, 1e-3f)
     }
@@ -175,7 +175,7 @@ class LocomotionSystemTest {
         val (go, body) = character(PlayerController(), LocomotionComponent(walkSpeed = 1.5f, acceleration = 1000f))
         go.withSkateComponents()
         chain.init(scene)
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.4f)
+        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.65f)
         repeat(5) { chain.update(dt) }
 
         val locomotion = go.getComponent<LocomotionComponent>()!!
