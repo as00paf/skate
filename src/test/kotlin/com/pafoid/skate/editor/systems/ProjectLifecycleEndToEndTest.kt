@@ -291,7 +291,6 @@ class ProjectLifecycleEndToEndTest {
         repeat(120) {
             systems.update(DT)
             showcase.isRunning = true
-            showcase.update(DT)
         }
         assertNotNull(box.getComponent<RigidBody3D>()!!.rawBody, "physics body not created in Play")
         assertTrue(box.getComponent<Transform>()!!.translation.y < startY - 0.05f, "physics did not run in Play")

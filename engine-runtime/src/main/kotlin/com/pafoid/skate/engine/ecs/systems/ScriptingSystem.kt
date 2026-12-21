@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
-import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
@@ -72,7 +71,6 @@ class ScriptingSystem(
         registerDiscovered(onError = { logger?.logError("Script host unavailable", it) })
     }
 
-    private val nativeScripts = query(NativeScriptComponent::class)
     private val sourceScripts = query(ScriptComponent::class)
     private var wasRunning = false
     private var pendingScene: Scene? = null
@@ -268,10 +266,6 @@ class ScriptingSystem(
             }
             return
         }
-        nativeScripts.forEach { go ->
-            go.getComponent<NativeScriptComponent>()?.update(dt)
-        }
-
         if (scene.isRunning) {
             onlinePump.run(waitForOnline, onlineWaitMillis)
             netEvents.listen()

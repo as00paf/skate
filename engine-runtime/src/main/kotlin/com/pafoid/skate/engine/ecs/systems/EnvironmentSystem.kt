@@ -17,7 +17,6 @@ class EnvironmentSystem : System(priority = ExecutionPriority.EARLY) {
     private val buttons = query(UIButtonComponent::class)
 
     override fun update(dt: Float) {
-        getEnvironmentComponent()?.update(dt)
         bindFogCycleButton()
         bindWindCycleButton()
     }

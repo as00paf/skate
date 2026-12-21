@@ -133,6 +133,7 @@ class ProjectScriptsTest {
         scripts.install(targets)
         assertTrue("$prefix.mode" in options)
         val (scene, coin) = coinScene(prefix)
+        scene.isRunning = true
         systems.loadScene(scene)
         systems.update(1f / 60f)
         assertEquals(2.0, coin.values["value"], logs.joinToString("\n"))
@@ -238,6 +239,7 @@ class ProjectScriptsTest {
             addChild(gem)
             addChild(GameObject("rock").apply { addComponent(Transform()) })
         }
+        scene.isRunning = true
         systems.loadScene(scene)
         systems.update(1f / 60f)
 
@@ -288,6 +290,7 @@ class ProjectScriptsTest {
         val (scene, _) = ScriptDataComponent.create("Boom")!!.let { c ->
             Scene("S").apply { addChild(GameObject("b").apply { addComponent(c) }) } to c
         }
+        scene.isRunning = true
         systems.loadScene(scene)
         systems.update(1f / 60f)
 

@@ -79,22 +79,4 @@ class DestroyNestedChildTest {
         assertEquals(emptyList<GameObject>(), child.children)
         assertNull(grandchild.parent)
     }
-
-    @Test
-    fun EditMode_SweepsButDoesNotUpdateObjects() {
-        var updates = 0
-        val ticking = object : GameObject("Ticking") {
-            override fun update(dt: Float) {
-                updates++
-            }
-        }
-        scene.addChild(ticking)
-
-        frame()
-        assertEquals(0, updates, "objects wait for Play")
-
-        scene.isRunning = true
-        frame()
-        assertEquals(1, updates)
-    }
 }

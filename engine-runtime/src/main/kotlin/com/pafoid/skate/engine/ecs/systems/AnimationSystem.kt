@@ -84,7 +84,6 @@ class AnimationSystem(
                 return@forEach
             }
             updated++
-            ago.animator.update(step)
             updateAnimation(ago, step)
             if (drawIkDebug) drawIkDebug(ago)
         }

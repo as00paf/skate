@@ -22,14 +22,12 @@ class GameObjectManager : System(priority = ExecutionPriority.EARLY) {
         }
     }
 
-    /** Runs in edit mode too, but only to sweep destroyed objects: objects update in Play only. */
+    /** Runs in edit mode too: destroyed objects are swept in both modes. */
     override val runsInEditMode: Boolean get() = true
 
-    /** Sweeps dead objects at every depth, then updates the top-level objects in Play. */
+    /** Sweeps dead objects at every depth. */
     override fun update(dt: Float) {
         sweepDead(scene)
-        if (!scene.isRunning) return
-        for (go in scene.children.toTypedArray()) go.update(dt)
     }
 
     /**

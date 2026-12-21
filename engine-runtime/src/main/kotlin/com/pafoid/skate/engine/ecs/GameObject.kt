@@ -151,13 +151,6 @@ open class GameObject(
 
     open fun start() {}
 
-    open fun update(dt: Float) {
-        if (!isEnabled) return
-        components.forEach {
-            if (it.enabled) it.update(dt)
-        }
-    }
-
     fun generateUid() {
         uId = ID_COUNTER.getAndIncrement()
         guid = newGuid()
