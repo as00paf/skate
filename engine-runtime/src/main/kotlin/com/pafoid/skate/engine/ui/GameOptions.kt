@@ -23,6 +23,12 @@ class GameOption(
      */
     var shownIn: (Scene) -> Boolean = { true }
 
+    /**
+     * Options of one group (e.g. `"camera"`) share a single pause-menu row that opens their own page (labelled
+     * `pause.group.<group>`), so a game with many options still fits the panel; null: a row of its own.
+     */
+    var group: String? = null
+
     init {
         require(default in values) { "default '$default' of option '$id' is not one of its values" }
     }

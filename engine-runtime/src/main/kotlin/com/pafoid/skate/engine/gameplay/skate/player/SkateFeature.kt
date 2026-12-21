@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.systems.SpotCameraSystem
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.BuiltInFeature
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.engine.gameplay.camera.FollowCameraSettings
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
@@ -30,6 +31,7 @@ class SkateFeature : BuiltInFeature {
     override fun install(engine: Engine) {
         engine.gameOptions.register(SkateControls.option())
         engine.gameOptions.register(SkateControls.deviceOption(engine.inputSchemes))
+        FollowCameraSettings.options().forEach(engine.gameOptions::register)
         val systems = engine.systemManager
         if (systems.getSystem<SkateStateSystem>() == null) {
             val inputSample = systems.getSystem<InputSampleSystem>()

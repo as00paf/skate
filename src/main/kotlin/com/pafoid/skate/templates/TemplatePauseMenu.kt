@@ -1,5 +1,6 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.gameplay.camera.FollowCameraSettings
 import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.PauseMenu
@@ -17,9 +18,9 @@ data class TemplatePauseMenu(val entries: Set<String>, val options: Set<String>)
         /** Every option the hosts register; an option missing here shows in every template. */
         val KNOWN_OPTIONS = setOf(
             FrameRateOption.OPTION_ID, SkateControls.OPTION_ID, SkateControls.DEVICE_OPTION_ID,
-        )
+        ) + FollowCameraSettings.OPTION_IDS
 
-        /** No skater: the skate control scheme and input device mean nothing. */
+        /** No skater: the skate control scheme, input device and skate camera settings mean nothing. */
         val GENERIC = TemplatePauseMenu(PauseMenu.HIDEABLE_ENTRIES.toSet(), setOf(FrameRateOption.OPTION_ID))
         val SKATE = TemplatePauseMenu(PauseMenu.HIDEABLE_ENTRIES.toSet(), KNOWN_OPTIONS)
 
