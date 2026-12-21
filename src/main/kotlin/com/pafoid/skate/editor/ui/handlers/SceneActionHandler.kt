@@ -127,7 +127,9 @@ class SceneActionHandler(
             handleOpenFailed(event.reason)
         }
         eventSystem.subscribe<SceneAction.Changed> { event ->
-            if (sceneManager.currentScene?.isRunning == false) {
+            // In Play, CameraManager.init already chose the new scene's camera. A scene a script switches to is not
+            // running until its first frame, so the Play flag decides, not the scene's.
+            if (!engine.runtimePlaying) {
                 engine.cameraManager.camera = editorCamera.camera
                 engine.cameraManager.transform = editorCamera.transform
             }

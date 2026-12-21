@@ -6,7 +6,9 @@ import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.getComponent
@@ -14,6 +16,8 @@ import io.mockk.every
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import java.io.File
 
@@ -22,7 +26,11 @@ class SceneSwitchDuringPlayTest {
     private val rig = EditorSceneRig { playing }
     private val events = rig.events
     private val sceneManager = rig.sceneManager
-    private val engine = rig.engine.also { every { it.paused } returns false }
+    private val cameras = CameraManager(events)
+    private val engine = rig.engine.also {
+        every { it.paused } returns false
+        every { it.cameraManager } returns cameras
+    }
     private val undo = rig.undo
     private val playMode = PlayModeHandler(engine, undo).also { it.init() }
 
@@ -135,6 +143,34 @@ class SceneSwitchDuringPlayTest {
         assertEquals(PlayMode.PLAYING, playMode.controller.mode)
         assertEquals("Showcase", sceneManager.currentScene?.name)
         assertEquals(-10f, sceneManager.openScenes.single { it.name == "Main" }.boxY())
+    }
+
+    @Test
+    fun SceneSwitch_ScriptSwitchDuringPlay_KeepsTheNewScenesCamera() {
+        val (_, showcase) = playOnMain()
+        val gameCamera = CameraComponent()
+        // A scene switched to mid-Play is not running until its first frame
+        assertFalse(showcase.isRunning)
+
+        // CameraManager.init picks the new scene's camera when the switch reloads the systems
+        cameras.camera = gameCamera
+        sceneManager.switchScene(showcase)
+
+        assertSame(gameCamera, cameras.camera)
+    }
+
+    @Test
+    fun SceneSwitch_InEdit_ShowsTheEditorCamera() {
+        val main = scene("Main", 1f)
+        val showcase = scene("Showcase", 2f)
+        sceneManager.openScene(main)
+        sceneManager.openScene(showcase)
+        val sceneCamera = CameraComponent()
+        cameras.camera = sceneCamera
+
+        sceneManager.switchScene(main)
+
+        assertNotSame(sceneCamera, cameras.camera)
     }
 
     @Test
