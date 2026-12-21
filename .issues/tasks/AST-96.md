@@ -1,6 +1,6 @@
 id: AST-96
 title: Asset store: filter by asset type and offer fonts
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: 

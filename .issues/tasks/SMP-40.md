@@ -1,6 +1,6 @@
 id: SMP-40
 title: Tetris: professional look, start menu, persistent best score; the Android test template
-status: doing
+status: done
 priority: P1
 assignee: skate-samples
 deps: 
