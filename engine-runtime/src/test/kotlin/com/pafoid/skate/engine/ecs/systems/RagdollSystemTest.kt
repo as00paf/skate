@@ -44,7 +44,6 @@ class RagdollSystemTest {
         val pose = SkeletonPose(skeleton)
         val skeletonComponent = SkeletonComponent(pose)
 
-        // Overrides, not every{}: stubbing a JOML return type makes mockk retransform JOML, which fails verification
         val mockBody = object : IRigidBodyHandle by mockk(relaxed = true) {
             override fun getLocation(out: Vector3f): Vector3f = out.set(1f, 2f, 3f)
             override fun getRotation(out: Quaternionf): Quaternionf = out.set(0f, 0f, 0f, 1f)
@@ -79,7 +78,6 @@ class RagdollSystemTest {
         val pose = SkeletonPose(skeleton)
         val skeletonComponent = SkeletonComponent(pose)
 
-        // Set after creating SkeletonComponent: its init overwrites globalTransforms with the bind pose.
         pose.globalTransforms[0].translationRotateScale(
             5f, 5f, 5f,
             0f, 0f, 0f, 1f,

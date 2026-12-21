@@ -44,7 +44,6 @@ class RuntimeBreakMathTest {
 
     @Test
     fun Anchor_OnTheSupportSide_FarFromTheHit_RaisedIntoTheProp() {
-        // A 2 m cube centred on the origin, hit on its +X side, standing on the floor (support down)
         val cube = centred(RuntimeFractureReference.voxels(setOf(Triple(0, 0, 0)), size = 2f))
 
         val anchor = RuntimeBreakMath.anchor(cube.positions, Vector3f(1f, 0f, 0f), Vector3f(0f, -1f, 0f))!!

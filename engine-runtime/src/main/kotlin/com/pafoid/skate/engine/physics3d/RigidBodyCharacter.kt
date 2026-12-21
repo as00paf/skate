@@ -55,7 +55,6 @@ class RigidBodyCharacter private constructor(
         get() = capsule.linearVelocity
         set(value) {
             capsule.linearVelocity = value
-            // Wakes a capsule the backend put to sleep, so it follows the new velocity
             capsule.applyCentralForce(ZERO)
         }
 

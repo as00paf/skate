@@ -73,13 +73,11 @@ internal class JoltVehicle private constructor(
             val config = settings.wheels[i]
             out.grounded = w.hasContact()
             out.compression = if (out.grounded) config.suspensionMaxLength - w.suspensionLength else 0f
-            // Jolt's steer angle is positive to the left; the read-back's is positive to the right
             out.steerAngle = -w.steerAngle
             out.load = if (out.grounded) w.suspensionLambda / dt else 0f
             out.angularVelocity = w.angularVelocity
             out.rotationAngle = w.rotationAngle
             if (out.grounded) {
-                // Slip as WheelWV::Update computes it (Jolt does not expose its value)
                 w.getContactPosition(tempR)
                 val contact = Vector3f(tempR.xx().toFloat(), tempR.yy().toFloat(), tempR.zz().toFloat())
                 val relative = Vector3f(angular).cross(Vector3f(contact).sub(center)).add(linear)

@@ -76,7 +76,6 @@ class CharacterSyncTest {
         val go = characterObject(Vector3f(0f, 0f, 0f))
         val body = go.getComponent<CharacterBody3D>()!!
         sync.step(world, listOf(go), 10)
-        // 70 kg, 4200 N for one step: +1 m/s
         body.applyCentralForce(Vector3f(4200f, 0f, 0f))
         sync.step(world, listOf(go), 1)
         val vx = body.linearVelocity.x

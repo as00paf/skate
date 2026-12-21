@@ -44,7 +44,6 @@ class IkProbesTest {
 
         override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?): List<GameObject> {
             val h = (shape as ColliderShape.Box).halfExtents
-            // World AABB of the rotated box
             val ext = Vector3f()
             for (axis in 0..2) {
                 val v = Vector3f(if (axis == 0) h.x else 0f, if (axis == 1) h.y else 0f, if (axis == 2) h.z else 0f).rotate(rotation)

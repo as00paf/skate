@@ -103,11 +103,9 @@ class DestructionShatterTest {
         assertEquals(2, pieces.size)
         assertEquals(2, debris.activeCount)
         val (left, right) = pieces.sortedBy { it.getComponent<RigidBody3D>()!!.rawBody!!.getLocation(Vector3f()).x }
-        // At their places in the prop's frame, pushed 2 m/s apart from the break point at the prop's centre
         assertEquals(1f, left.getComponent<RigidBody3D>()!!.rawBody!!.getLocation(Vector3f()).y, 0.05f)
         assertEquals(-2f, left.getComponent<RigidBody3D>()!!.linearVelocity.x, 0.1f)
         assertEquals(2f, right.getComponent<RigidBody3D>()!!.linearVelocity.x, 0.1f)
-        // Each takes its share of the prop's 8 kg
         assertEquals(4f, left.getComponent<RigidBody3D>()!!.mass, 1e-4f)
         assertTrue(warnings.isEmpty(), "$warnings")
     }
@@ -121,7 +119,6 @@ class DestructionShatterTest {
         destruction.breakNow(crate, Vector3f(0f, 1f, 0f))
         manager.update(1f / 60f)
 
-        // The prop stays as an invisible, bodiless marker of its break, beside its remains
         assertEquals(listOf("Crate", "Crate (remains)", "Crate piece 1"), scene.children.map { it.name }.filter { it.startsWith("Crate") })
         assertFalse(crate.isVisible)
         assertEquals(null, crate.getComponent<RigidBody3D>())
@@ -140,7 +137,6 @@ class DestructionShatterTest {
         listOf(missing, empty, noParts).forEach { destruction.breakNow(it, Vector3f()) }
         repeat(2) { manager.update(1f / 60f) }
 
-        // Runtime fracture has its own path and tests (RuntimeBreakTest)
         assertEquals(List(3) { DestructionMode.REMOVE }, fractured.map { it.mode })
         assertTrue(listOf(missing, empty, noParts).all { it.isDead })
         assertEquals(0, debris.activeCount)

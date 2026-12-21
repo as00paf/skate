@@ -10,7 +10,6 @@ data class CurvePoint(var x: Float = 0f, var y: Float = 0f)
 object LinearCurves {
     fun value(points: List<CurvePoint>, x: Float): Float {
         if (points.isEmpty()) return 0f
-        // First point whose x is not below the input (std::lower_bound)
         var i = 0
         while (i < points.size && points[i].x < x) i++
         if (i == 0) return points[0].y
