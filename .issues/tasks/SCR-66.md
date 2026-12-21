@@ -1,8 +1,8 @@
 id: SCR-66
 title: Asset GUID references slice 3: ScriptComponent.path (.kts
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: AST-99
 note: 
 created: 2026-12-21

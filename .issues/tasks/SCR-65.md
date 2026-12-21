@@ -1,6 +1,6 @@
 id: SCR-65
 title: ECS-69 SCR: ScriptTransform.orientation
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: ECS-77
