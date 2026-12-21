@@ -13,7 +13,8 @@ object MainSources {
 
     private const val PKG = "com/pafoid/skate"
 
-    fun dirs(dir: String = ""): List<File> = kotlinRoots.map { File(it, "$PKG/$dir".trimEnd('/')) }.filter { it.isDirectory }
+    fun dirs(dir: String = ""): List<File> =
+        kotlinRoots.map { File(it, "$PKG/$dir".trimEnd('/')) }.filter { it.isDirectory }
 
     fun files(dir: String = ""): List<File> = kotlinRoots.map { File(it, "$PKG/$dir".trimEnd('/')) }.filter { it.exists() }
         .flatMap { if (it.isFile) listOf(it).filter { f -> f.extension == "kt" } else SourceIndex.kotlinFiles(it) }

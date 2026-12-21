@@ -62,7 +62,11 @@ class SkateMcpServer(
     private fun jsonTool(name: String, description: String, properties: Map<String, JsonObject>, required: List<String>, handler: (JsonObject) -> JsonElement) =
         Tool(name, description, properties, required) { ToolOutput(handler(it)) }
 
-    private class ToolOutput(val data: JsonElement, val images: List<OpAttachment> = emptyList(), val isError: Boolean = false)
+    private class ToolOutput(
+        val data: JsonElement,
+        val images: List<OpAttachment> = emptyList(),
+        val isError: Boolean = false,
+    )
 
     private fun prop(type: String, description: String) = buildJsonObject { put("type", type); put("description", description) }
 

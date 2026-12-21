@@ -113,7 +113,8 @@ class SampleExportTest {
         }
     }
 
-    private fun bundled(path: String) = javaClass.classLoader.getResource(path.replace('\\', '/').trimStart('/')) != null
+    private fun bundled(path: String) =
+        javaClass.classLoader.getResource(path.replace('\\', '/').trimStart('/')) != null
 
     private fun text(resolver: AssetsResolver, path: String): String =
         resolver.resolveBytes(path)?.toString(Charsets.UTF_8) ?: error("$path is not in the pack (${resolver.assetsAtlas.values.flatten().map { it.path }})")

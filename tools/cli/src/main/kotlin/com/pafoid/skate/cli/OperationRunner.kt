@@ -53,7 +53,8 @@ class OperationRunner(
     fun run(id: String, project: String, args: JsonObject, dryRun: Boolean): Int =
         withSession(project, dryRun) { session -> invoke(session, id, args) }
 
-    fun call(call: OperationCall): Int = withSession(call.project, dryRun = false) { session -> invoke(session, call.op, call.args) }
+    fun call(call: OperationCall): Int =
+        withSession(call.project, dryRun = false) { session -> invoke(session, call.op, call.args) }
 
     fun validate(project: String): Int {
         val session = try {
