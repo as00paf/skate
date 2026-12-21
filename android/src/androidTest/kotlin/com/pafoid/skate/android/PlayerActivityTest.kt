@@ -39,11 +39,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CopyOnWriteArrayList
 
-/**
- * The player activity with a game that draws a known texture into a target and presents it to the window: the frames
- * come, stop in the background and keep the scene after a resume, a trip through the stopped state (the window goes
- * away) and a context loss; back reaches the game; closing the activity closes the game with its device.
- */
 @RunWith(AndroidJUnit4::class)
 class PlayerActivityTest {
     private val record = Record()
@@ -99,8 +94,6 @@ class PlayerActivityTest {
     @Test
     fun back_reachesTheGame() {
         record.awaitFrames()
-        // An injected KEYCODE_BACK is routed by the system's predictive back, which the emulator did not deliver
-        // under instrumentation; the callback the activity registers is what the system calls
         scenario.onActivity { it.back.onBackInvoked() }
         record.await("back") { "back" in record.calls }
     }
@@ -135,7 +128,6 @@ class PlayerActivityTest {
         @Volatile
         var deviceClosed = false
 
-        /** The frame a few frames from now. */
         fun awaitFrames(count: Int = 3): Frame {
             val from = frames
             await("$count frames after $from") { frames >= from + count }
@@ -143,7 +135,7 @@ class PlayerActivityTest {
         }
 
         fun await(what: String, condition: () -> Boolean) {
-            val end = System.nanoTime() + 60_000_000_000L // a cold emulator verifies classes slowly
+            val end = System.nanoTime() + 60_000_000_000L
             while (!condition()) {
                 check(System.nanoTime() < end) { "timed out waiting for $what (calls: $calls, frames: $frames)" }
                 Thread.sleep(10)
@@ -198,7 +190,6 @@ class PlayerActivityTest {
         }
     }
 
-    /** Draws the texture into an RGBA8 target, then blits it to the whole window. */
     private class Scene(private val device: GlesDevice) {
         private val texture = device.createTexture(
             TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, S, S, sampler = SamplerDesc(Filter.NEAREST, Filter.NEAREST)),
@@ -226,7 +217,6 @@ class PlayerActivityTest {
             pixels.clear()
             device.readPixels(target, 0, IntRect(0, 0, S, S), PixelFormat.RGBA8, pixels)
             centre.clear()
-            // Window pixel (w/2, h/2) shows texel (S/2, S/2) of the nearest-filtered blit
             device.readPixels(null, 0, IntRect(width / 2, height / 2, 1, 1), PixelFormat.RGBA8, centre)
             device.endFrame()
             return Frame(ByteArray(S * S * 4).also { pixels.get(it) }, ByteArray(4).also { centre.get(it) }, width, height)
@@ -239,7 +229,6 @@ class PlayerActivityTest {
         const val S = 8
         const val CENTRE = (S / 2) * S + S / 2
 
-        /** Opaque, so the window's alpha can't change it. */
         val EXPECTED = ByteArray(S * S * 4) { i -> if (i % 4 == 3) -1 else ((i / 4) * 29 + (i % 4) * 71).toByte() }
 
         val VERTEX = """

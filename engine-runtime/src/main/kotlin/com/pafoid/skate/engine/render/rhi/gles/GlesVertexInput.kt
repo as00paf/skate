@@ -52,7 +52,6 @@ internal class GlesVertexInput(
         }
         indexBuffer?.let { api.bindBuffer(Gl.ELEMENT_ARRAY_BUFFER, it.id) }
         api.bindVertexArray(0)
-        // VAO binds above bypassed the binding cache
         device.bindings.invalidate()
     }
 }

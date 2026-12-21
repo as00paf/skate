@@ -14,15 +14,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** An orientation mistake mirrors the image at each effect, so chains of one to five effects also check the Y convention. */
 @GpuTest
 class VulkanPostProcessParityGpuTest {
     private val withPost = { pass: String -> pass == "GeometryPass" || pass == "PostProcessPass" }
 
     private val configs: List<Pair<String, (PostProcessSettings) -> Unit>> = listOf(
         "default" to {},
-        // The default radius (1.5, used as a UV offset) puts every sample off screen, so SSAO would be a no-op on both
-        // backends; a small radius exercises the scene-depth sampling
         "ssao" to { s -> s.only(PostEffect.SSAO); s.ssaoRadius = 0.01f },
         "bloom" to { s -> s.only(PostEffect.BLOOM); s.bloomIntensity = 1f; s.bloomThreshold = 0.6f },
         "tonemap" to { s -> s.only(PostEffect.TONEMAPPING); s.acesExposure = 1.4f },
@@ -70,11 +67,6 @@ class VulkanPostProcessParityGpuTest {
     companion object {
         val TOLERANCE = VulkanGeometryParityGpuTest.TOLERANCE
 
-        /**
-         * SSAO compares raw depths with no bias, so a last-bit depth rounding difference between the backends (GL's
-         * depth range vs the Vulkan vertex-stage remap) flips single samples: at most 1% of pixels, none past 16/255. A
-         * broken depth read gives about 7% of pixels off by up to 87/255 and fails.
-         */
         val SSAO_TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 16, minShareWithin = 0.99)
     }
 }

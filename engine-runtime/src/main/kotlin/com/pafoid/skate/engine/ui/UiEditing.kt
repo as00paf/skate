@@ -223,7 +223,6 @@ object UiFactory {
         UiKind.TEXT_INPUT -> element("Text Input", 400f, 64f).apply {
             addComponent(UITextInputComponent(placeholderKey = DEFAULT_TEXT_INPUT_KEY))
         }
-        // A minimap that works at once: it follows the player and shows them with a "You" marker.
         UiKind.MAP -> element("Map", 300f, 300f).apply {
             addComponent(UIImageComponent(tint = org.joml.Vector4f(0.05f, 0.07f, 0.1f, 0.85f)))
             addComponent(UIMapComponent(follow = true))

@@ -146,7 +146,6 @@ class DeviceScenarioReportTest {
 
     @Test
     fun frameRates_areTheAverageAndTheSlowestPercent() {
-        // 99 frames of 10 ms and one of 50 ms: 1% of 100 intervals is the one slow frame
         val times = LongArray(101)
         for (i in 1..100) times[i] = times[i - 1] + if (i == 50) 50_000_000L else 10_000_000L
         val rates = FrameRates.of(times, 101)!!

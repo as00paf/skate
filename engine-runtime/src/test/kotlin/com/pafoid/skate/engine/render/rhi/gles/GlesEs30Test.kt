@@ -120,7 +120,6 @@ class GlesEs30Test {
         val target = device.createRenderTarget(RenderTargetDesc(pixels, 1, colors = listOf(format), depth = null))
         api.implementationRead = read
         api.framebufferBytes = ByteArray(bytes.remaining()).also { bytes.get(it) }
-        // Float reads come back as 32-bit floats: four channels for RGBA16F, three for RGB32F
         val channels = if (format == PixelFormat.RGB32F) 3 else 4
         val out = ByteBuffer.allocateDirect(pixels * channels * 4).order(ByteOrder.nativeOrder())
         device.readPixels(target, 0, IntRect(0, 0, pixels, 1), format, out)
@@ -152,7 +151,6 @@ class GlesEs30Test {
 
     @Test
     fun Rgba16fTarget_StoredAsPackedFloat_ReadsPackedTexels_WithAlphaOne() {
-        // red 1.0 and green 0.5 as 11-bit floats, blue 2.0 as a 10-bit float
         val texel = 0x3C0 or (0x380 shl 11) or (0x200 shl 22)
         val floats = readFloats(
             es30(GlesFeatures.PACKED_FLOAT_TARGET), PixelFormat.RGBA16F, Gl.RGB to Gl.UNSIGNED_INT_10F_11F_11F_REV,
@@ -184,7 +182,6 @@ class GlesEs30Test {
 
     @Test
     fun Rgba16fTarget_WithOnlyHalfFloat_WhenTheDriverRefusesTheQuery_ReadsHalfFloats_AndLeavesNoError() {
-        // The Android emulator answers GL_INVALID_OPERATION to IMPLEMENTATION_COLOR_READ_FORMAT on a float target
         val api = es30(GlesFeatures.COLOR_BUFFER_HALF_FLOAT)
         api.refuseImplementationRead = true
         val halves = native(8) { b -> listOf(0x3400, 0x3E00, 0x4200, 0x3800).forEach { b.putShort(it.toShort()) } }
@@ -229,7 +226,6 @@ class GlesEs30Test {
         val pickingTexture = picking.target.colorTexture().nativeHandle.toInt()
         assertEquals(Gl.RGBA8, api.internalFormats.getValue(listOf(pickingTexture, 0)))
 
-        // Ids an RGBA8-clamped float target read as entity 0 and a half-float one rounded to a neighbour
         for (id in listOf(0, 7, 2049, 70_001)) {
             val encoded = EntityIdEncoder.encode(id).toInt()
             api.framebufferBytes = byteArrayOf(encoded.toByte(), (encoded shr 8).toByte(), (encoded shr 16).toByte(), -1)

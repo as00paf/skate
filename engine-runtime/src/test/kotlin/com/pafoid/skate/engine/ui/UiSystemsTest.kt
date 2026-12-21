@@ -330,7 +330,6 @@ class UiSystemsTest {
         })
         layout.layoutCanvas(c, screen)
         system.draw(list, listOf(c))
-        // quad 1 (fill): corners (0,0) (1,0) ... -> x of the second vertex is the fill width
         val stride = com.pafoid.skate.engine.utils.RenderConsts2D.VERTEX_SIZE
         assertEquals(50f, list.vertexData[4 * stride + stride], 0.001f)
     }

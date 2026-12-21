@@ -146,7 +146,6 @@ class PlatformRuntimeTest {
         runtime.stop()
         assertSame(first, runtime.start(SteamSettings(enabled = true, appId = 999)))
         assertEquals(1, warnings.size)
-        // Achievement names alone do not matter: compared with the settings Steam started with.
         runtime.stop()
         runtime.start(SteamSettings(enabled = true, appId = 480, achievements = listOf(SteamAchievement("A"))))
         assertEquals(1, warnings.size)
@@ -159,7 +158,7 @@ class PlatformRuntimeTest {
         val settings = SteamSettings(enabled = true, appId = 480)
         val fallback = runtime.start(settings)
         runtime.stop()
-        steamUp = true // the Steam client was started between two Plays
+        steamUp = true
         val steam = runtime.start(settings)
         assertEquals(2, created.size)
         assertEquals(listOf(fallback), shutdowns)

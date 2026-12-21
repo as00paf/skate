@@ -31,7 +31,6 @@ import org.lwjgl.glfw.GLFW.glfwWindowHint
 import org.lwjgl.glfw.GLFWVulkan.glfwVulkanSupported
 import java.nio.ByteBuffer
 
-/** Needs the Khronos validation layer installed (SDK or `VK_ADD_LAYER_PATH`); `SKATE_VK_VALIDATION=0` runs without it. */
 @GpuTest
 class VulkanPresentGpuTest {
     private val requireValidation = VkCore.validationRequested(env = System.getenv("SKATE_VK_VALIDATION") ?: "1")
@@ -103,7 +102,6 @@ class VulkanPresentGpuTest {
             assertColor(intArrayOf(if (i % 2 == 0) 255 else 0, 128, 0), clearFrame(window, device, floatArrayOf(red, 128 / 255f, 0f)))
         }
         assertEquals(10L, device.frameCount)
-        // No reads in between: a read would wait for the GPU and hide frames-in-flight bugs
         repeat(60) { clearFrame(window, device, floatArrayOf(0f, 0f, it / 60f), read = false) }
         assertEquals(70L, device.frameCount)
     }
@@ -114,7 +112,6 @@ class VulkanPresentGpuTest {
         val generation = device.swapchainGeneration
         for ((w, h) in listOf(800 to 500, 320 to 200, 1024 to 640)) {
             glfwSetWindowSize(window, w, h)
-            // Let the window system apply the size
             repeat(20) { if (framebufferSize(window)[0] != w) glfwWaitEventsTimeout(0.05) }
             val pixel = clearFrame(window, device, floatArrayOf(0f, 1f, 0f))
             val fb = framebufferSize(window)
@@ -131,7 +128,6 @@ class VulkanPresentGpuTest {
         glfwIconifyWindow(window)
         repeat(20) { if (framebufferSize(window)[0] != 0) glfwWaitEventsTimeout(0.05) }
         val minimized = SwapchainPolicy.isMinimized(framebufferSize(window)[0], framebufferSize(window)[1])
-        // Minimized (or not, on window systems that keep the size): frames must not fail either way
         repeat(5) { clearFrame(window, device, floatArrayOf(0f, 0f, 1f), read = !minimized) }
         glfwRestoreWindow(window)
         repeat(20) { if (framebufferSize(window)[0] == 0) glfwWaitEventsTimeout(0.05) }
@@ -183,7 +179,6 @@ class VulkanPresentGpuTest {
                     }
                     assertTrue(colours.size > 50, "the presented frame has content (${colours.size} colours)")
                     assertEquals(0, maxDiff, "the back buffer holds exactly the scene frame")
-                    // In GL row order the top rows are sky (blue), the bottom rows floor
                     fun rowBlueness(row: Int): Double = (0 until w step 7).sumOf { x ->
                         val i = (row * w + x) * 4
                         ((back.get(i + 2).toInt() and 0xFF) - (back.get(i).toInt() and 0xFF)).toDouble()

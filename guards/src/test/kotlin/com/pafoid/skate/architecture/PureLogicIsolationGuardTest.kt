@@ -114,7 +114,6 @@ class PureLogicIsolationGuardTest {
 
     @Test
     fun PureLogic_ShadowParticleAndCameraMathsStayPlatformFree() {
-        // Whole directories: a new GL-bound file in shadow/ or particles/ belongs in renderer/passes instead.
         val shadowFiles = ktFilesIn("engine/render/shadow")
         val particleFiles = ktFilesIn("engine/render/particles")
         val files = shadowFiles + particleFiles + listOf(
@@ -123,7 +122,6 @@ class PureLogicIsolationGuardTest {
             "engine/utils/CameraMotion.kt",
             "engine/input/ViewportPointer.kt",
         )
-        // Body text too, not just imports: a fully qualified org.lwjgl.* call would bypass an import-only check.
         val forbidden = listOf("org.lwjgl.", "com.pafoid.skate.editor.", "imgui.")
         val violations = files.flatMap { f ->
             importsOf(f)

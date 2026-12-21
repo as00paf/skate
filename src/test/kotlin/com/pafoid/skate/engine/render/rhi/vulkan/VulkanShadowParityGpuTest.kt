@@ -121,7 +121,6 @@ class VulkanShadowParityGpuTest {
                 }
             }
 
-            // Shadow cache: a static frame skips every shadow layer and gives the same image; moving casters re-renders
             ShadowSettings.quality = ShadowQualityLevel.MEDIUM
             showScene(engine, SHOWCASE)
             views.first().setup(engine)
@@ -187,7 +186,6 @@ class VulkanShadowParityGpuTest {
         private const val MAIN = "MainScene"
         private const val SHOWCASE = FeatureShowcase.SCENE_NAME
 
-        /** Shadow edges come from the same depth values and hardware 2x2 PCF on both backends: only driver rounding. */
         val TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 2, minShareWithin = 0.999)
     }
 }

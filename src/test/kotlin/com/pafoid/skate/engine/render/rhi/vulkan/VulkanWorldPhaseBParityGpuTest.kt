@@ -45,9 +45,7 @@ class VulkanWorldPhaseBParityGpuTest {
             e.environment()?.apply { windSpeed = 16f; windDirection = 60f; windTurbulence = 0.8f }
             e.look(Vector3f(3f, 3f, 7f), Vector3f(0f, 0.2f, 0f))
         })
-        // The blended cube (alpha 0.4) half under a pool: water over the submerged half, the cube blended over the water
         add(ParityView("showcase-transparent-over-water", SHOWCASE, passes) { e ->
-            // The cube's own translation: its world matrix is not updated before the scene's first frame
             val cube = Vector3f(checkNotNull(e.find("[Materials] Transparent").getComponent<Transform>()).translation)
             e.addPool(cube, sizeX = 4f, sizeZ = 4f)
             e.focus(FeatureShowcase.focusTarget(FeatureShowcase.AREAS.first { it.key == "materials" }))
@@ -71,10 +69,6 @@ class VulkanWorldPhaseBParityGpuTest {
     }
 
     companion object {
-        /**
-         * The SSR ray march and the refraction re-sample the scene copy at offsets that depend on interpolated normals,
-         * so a 1-ulp difference can move a sample by a texel along silhouettes.
-         */
         val WATER_TOLERANCE = FrameDiff.Tolerance(maxMean = 0.5, channel = 3, minShareWithin = 0.995)
     }
 }

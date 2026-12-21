@@ -91,7 +91,6 @@ class InputTimelinePlayer(
 
     private fun isDue(at: TimelineAt): Boolean = when (at) {
         is TimelineAt.Frame -> at.frame <= frame
-        // Tolerates the float sum of dt (60 steps of 1/60 can land just under 1.0).
         is TimelineAt.Seconds -> at.seconds <= time + EPSILON
     }
 

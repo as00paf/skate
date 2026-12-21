@@ -76,7 +76,6 @@ class CameraFocusComponentTest {
     fun `the control system binds buttons of a loaded scene (no parent links) and moves the camera there`() {
         val scene = com.pafoid.skate.engine.ecs.Scene("S")
         val button = UIButtonComponent("label")
-        // Like a scene decoded from disk: top-level objects are in children but have no parent.
         scene.children.add(GameObject("Canvas").also { it.addChild(GameObject("GoThere").addComponent(button)) })
         val target = CameraFocusTarget("there", "GoThere", Vector3f(4f, 5f, 6f), Vector3f(30f, 45f, 0f))
         val focus = CameraFocusComponent(mutableListOf(target))

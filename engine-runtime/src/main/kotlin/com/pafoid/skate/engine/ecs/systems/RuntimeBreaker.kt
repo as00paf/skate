@@ -362,7 +362,6 @@ internal class RuntimeBreaker(
 
     private fun frameOf(target: GameObject, parent: GameObject): Frame {
         val pose = WorldPose.of(target)
-        // A simulated prop's Transform is last frame's interpolated pose; its body has the current one
         target.getComponent<RigidBody3D>()?.rawBody?.takeIf { parent === host.scene }?.let { handle ->
             handle.getLocation(pose.position)
             handle.getRotation(pose.rotation)

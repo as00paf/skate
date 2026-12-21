@@ -85,7 +85,6 @@ object AchievementToast {
     const val MARGIN = 24f
 
     fun create(): GameObject = GameObject(NAME).apply {
-        // Under the pause menu (100) and the loading screen: a toast never covers a menu.
         addComponent(UICanvasComponent(sortOrder = 90, visible = false))
         addComponent(UIElementComponent().stretched())
         addChild(GameObject("Panel").apply {

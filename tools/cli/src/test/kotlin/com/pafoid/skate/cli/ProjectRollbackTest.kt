@@ -8,7 +8,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** [ProjectRollback]: what a dry run or a failed batch puts back in the project folder. */
 class ProjectRollbackTest {
     private val root: File = Files.createTempDirectory("skate-rollback-test").toFile()
 

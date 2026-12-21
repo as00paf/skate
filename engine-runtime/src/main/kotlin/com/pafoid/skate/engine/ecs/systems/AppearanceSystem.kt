@@ -86,14 +86,11 @@ class AppearanceSystem(
     override fun init(scene: Scene) {
         super.init(scene)
         SkeletonConfigs.clear()
-        // A new scene (or Play): characters no longer in it free their composites; edited tattoo files are read again
-        // and every body look is applied again.
         wearers.entries.removeIf { (go, w) ->
             (generateSequence(go) { it.parent }.last() !== scene).also { gone -> if (gone) w.composites.values.forEach(TextureComposite::release) }
         }
         wearers.values.forEach { it.stale = true }
         tattooFiles.clear()
-        // On the first update: the item set may be reloaded by another system's init (InventorySystem)
         rebuildPending = true
     }
 
@@ -158,7 +155,6 @@ class AppearanceSystem(
         val child = GameObject(APPEARANCE_PREFIX + slotId).apply { isRuntimeOnly = true }
         val sameJoints = model.mesh.indices.all { model.mesh[it].joints.contentEquals(joints[it]) }
         val worn = if (sameJoints) model else {
-            // The model is shared with every wearer: remap into new parts, uploaded for this child only.
             val parts = model.mesh.mapIndexed { i, part ->
                 meshes.upload(JointRemap.apply(part, joints[i])).also { it.name = part.name }
             }

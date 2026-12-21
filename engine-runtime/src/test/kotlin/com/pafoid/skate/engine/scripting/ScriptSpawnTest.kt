@@ -72,10 +72,10 @@ class ScriptSpawnTest {
 
         val topGo = (top as ScriptEntityImpl).gameObject
         assertSame(w.scene, topGo.parent)
-        near(Vector3f(0f, 5f, 0f), topGo.getComponent<Transform>()!!.translation) // its own position
+        near(Vector3f(0f, 5f, 0f), topGo.getComponent<Transform>()!!.translation)
         val heldGo = (held as ScriptEntityImpl).gameObject
         assertSame(w.hand, heldGo.parent)
-        near(Vector3f(1f, 2f, 3f), heldGo.getComponent<Transform>()!!.translation) // local to the hand at x = 10
+        near(Vector3f(1f, 2f, 3f), heldGo.getComponent<Transform>()!!.translation)
         assertEquals("Hand", held.parent?.name)
         assertNull(top.parent)
         assertEquals(emptyList(), w.warnings)
@@ -122,7 +122,7 @@ class ScriptSpawnTest {
         assertEquals(BodyType.Dynamic, ball.getComponent<RigidBody3D>()?.bodyType)
         val ghost = (assertNotNull(w.api.spawnPrimitive("cube", body = "none")) as ScriptEntityImpl).gameObject
         assertNull(ghost.getComponent<RigidBody3D>())
-        near(Vector3f(0.5f), ghost.getComponent<Transform>()!!.scale) // the engine cube spans ±1: 1 m across
+        near(Vector3f(0.5f), ghost.getComponent<Transform>()!!.scale)
         assertEquals(listOf("Cube", "Sphere", "Cylinder", "Plane", "Sphere", "Cube"), w.spawner.resolved)
     }
 
@@ -161,7 +161,7 @@ class ScriptSpawnTest {
         near(Vector3f(1f), ball.getComponent<Transform>()!!.scale)
 
         assertTrue(e.setParent(ScriptEntityImpl(w.hand), keepWorldPosition = false))
-        near(Vector3f(10f, 0f, -4f), ball.getComponent<Transform>()!!.translation) // now local to the hand
+        near(Vector3f(10f, 0f, -4f), ball.getComponent<Transform>()!!.translation)
     }
 
     @Test
@@ -200,8 +200,6 @@ class ScriptSpawnTest {
         assertTrue(PrefabType.entries.isNotEmpty())
     }
 
-    // The same scenario in each language: spawn, disable, re-enable, reparent under the hand (at x = 10).
-
     private fun play(host: ScriptHost, path: String, source: String): World {
         val w = World()
         val errors = mutableListOf<ScriptError>()
@@ -221,7 +219,7 @@ class ScriptSpawnTest {
         val ball = assertNotNull(w.snowball())
         assertSame(w.hand, ball.parent)
         assertTrue(ball.isEnabled)
-        near(Vector3f(-9f, 2f, 3f), ball.getComponent<Transform>()!!.translation) // world (1, 2, 3) kept
+        near(Vector3f(-9f, 2f, 3f), ball.getComponent<Transform>()!!.translation)
         return w
     }
 
