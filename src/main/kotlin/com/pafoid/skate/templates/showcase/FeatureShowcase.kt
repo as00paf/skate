@@ -234,8 +234,14 @@ import kotlin.math.sqrt
  */
 object FeatureShowcase {
 
-    /** [key] names its legend string (`showcase.area.<key>`); [center] is the middle of its ground pad. */
-    class Area(val key: String, val label: String, val center: Vector3f, val size: Vector3f, val color: Vector4f)
+    /**
+     * [key] names its legend string (`showcase.area.<key>`); [center] is the middle of its ground pad and [size] the
+     * pad's half extents, both read from [ShowcaseLayout].
+     */
+    class Area(val key: String, val label: String, val color: Vector4f) {
+        val center: Vector3f = ShowcaseLayout.center(key)
+        val size: Vector3f = ShowcaseLayout.halfSize(key)
+    }
 
     const val SCENE_NAME = "FeatureShowcase"
 
@@ -249,91 +255,39 @@ object FeatureShowcase {
         ASSET_MATERIAL_NAME,
     )
 
-    private const val BACK = -12f
-    private const val MIDDLE = 2f
-    private const val FRONT = 14.5f
-    private const val FAR = -27f
-    private const val NEAR = 28.5f
-    private const val AI_X = 25f
-    private const val AI_Z = 21f
-    private const val COOP_X = -7f
-    private const val COOP_Z = -19.5f
-    private const val RATIOS_X = 22f
-    private const val RATIOS_Z = -19.5f
-    private const val ONLINE_X = 7.5f
-    private const val ONLINE_Z = -19.5f
-    private const val ACHIEVEMENTS_X = -22f
-    private const val ACHIEVEMENTS_Z = -19.5f
-    private const val STATS_X = 14.5f
-    private const val STATS_Z = -19.5f
-    private const val QUESTS_X = -14.5f
-    private const val QUESTS_Z = -19.5f
-    private const val CURRENCY_X = 0f
-    private const val CURRENCY_Z = -19.5f
-    private const val WEAPONS_Z = -5f
-    private const val WEAPONS_HALF_LENGTH = 14f
+    private const val WEAPONS_HALF_LENGTH = ShowcaseLayout.WEAPONS_HALF_LENGTH
 
+    /** Positions and pad sizes come from [ShowcaseLayout], the one table to edit to move an area. */
     val AREAS = listOf(
-        Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
-        Area("shadows", "Shadows", Vector3f(-7f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.55f, 0.55f, 0.5f, 1f)),
-        Area("materials", "Materials", Vector3f(8f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.3f, 0.4f, 0.35f, 1f)),
-        Area("particles", "Particles", Vector3f(22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.25f, 0.25f, 0.3f, 1f)),
-        Area("physics", "Physics", Vector3f(-22f, 0f, MIDDLE), Vector3f(6f, 0f, 5f), Vector4f(0.45f, 0.35f, 0.3f, 1f)),
-        Area("joints", "Joints", Vector3f(-7f, 0f, MIDDLE), Vector3f(6f, 0f, 5f), Vector4f(0.3f, 0.35f, 0.5f, 1f)),
-        Area("vehicle", "Vehicle", Vector3f(8f, 0f, MIDDLE), Vector3f(6f, 0f, 5f), Vector4f(0.4f, 0.4f, 0.3f, 1f)),
-        Area("audio", "Audio", Vector3f(22f, 0f, MIDDLE), Vector3f(6f, 0f, 5f), Vector4f(0.3f, 0.45f, 0.45f, 1f)),
-        Area("prefabs", "Prefabs", Vector3f(-13f, 0f, FRONT), Vector3f(15f, 0f, 5f), Vector4f(0.45f, 0.45f, 0.45f, 1f)),
-        Area("netcode", "Netcode", Vector3f(6f, 0f, FRONT), Vector3f(3.5f, 0f, 4f), Vector4f(0.25f, 0.3f, 0.4f, 1f)),
-        Area("animation", "Animation", Vector3f(13.5f, 0f, FRONT), Vector3f(3.5f, 0f, 4f), Vector4f(0.4f, 0.3f, 0.4f, 1f)),
-        Area("fog", "Fog", Vector3f(24f, 0f, FRONT), Vector3f(4f, 0f, 4f), Vector4f(0.5f, 0.55f, 0.6f, 1f)),
-        Area("nature", "Nature", Vector3f(-15f, 0f, FAR), Vector3f(7.5f, 0f, 5f), Vector4f(0.55f, 0.72f, 0.78f, 1f)),
-        Area("terrain", "Terrain", Vector3f(6f, 0f, FAR), Vector3f(6f, 0f, 5f), Vector4f(0.4f, 0.45f, 0.3f, 1f)),
-        Area("items", "Items", Vector3f(17f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.5f, 0.4f, 0.25f, 1f)),
-        Area("postfx", "PostFX", Vector3f(25.5f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.2f, 0.2f, 0.25f, 1f)),
-        // Between the pool's east wall (x = -8.8) and the Terrain pad (x = 0)
-        Area("city", "City", Vector3f(-3.9f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.35f, 0.32f, 0.3f, 1f)),
-        Area("surfaces", "Surfaces", Vector3f(0f, 0f, NEAR), Vector3f(20f, 0f, 7f), Vector4f(0.42f, 0.42f, 0.4f, 1f)),
-        Area("destruction", "Destruction", Vector3f(25f, 0f, NEAR), Vector3f(4f, 0f, 5f), Vector4f(0.45f, 0.38f, 0.33f, 1f)),
-        Area("swim", "Swim", Vector3f(-27f, 0f, NEAR), Vector3f(2.6f, 0f, 6f), Vector4f(0.25f, 0.42f, 0.5f, 1f)),
-        // Between Fog (z <= 18.5) and Destruction (z >= 23.5), east of the Walker.
-        Area("ai", "AI", Vector3f(AI_X, 0f, AI_Z), Vector3f(4.5f, 0f, 2.3f), Vector4f(0.4f, 0.3f, 0.3f, 1f)),
-        // In the empty strip between Shadows (z >= -17) and the Nature pool's south wall (z = -23.85).
-        Area("coop", "Co-op", Vector3f(COOP_X, 0f, COOP_Z), Vector3f(3f, 0f, 2f), Vector4f(0.35f, 0.35f, 0.45f, 1f)),
-        // In the same strip, between Particles (z >= -17) and PostFX (z <= -23).
-        Area(
-            "ratios", "Ratios", Vector3f(RATIOS_X, 0f, RATIOS_Z), Vector3f(3f, 0f, 2f),
-            Vector4f(0.3f, 0.38f, 0.42f, 1f),
-        ),
-        // In the same strip, between Materials (z >= -17) and Terrain (z <= -22), from Co-op's east edge to Items.
-        Area(
-            "online", "Online", Vector3f(ONLINE_X, 0f, ONLINE_Z), Vector3f(6f, 0f, 2f),
-            Vector4f(0.28f, 0.34f, 0.48f, 1f),
-        ),
-        // In the same strip, west of Co-op, under the Nature pool's west half.
-        Area(
-            "achievements", "Achievements", Vector3f(ACHIEVEMENTS_X, 0f, ACHIEVEMENTS_Z), Vector3f(3f, 0f, 2f),
-            Vector4f(0.45f, 0.38f, 0.2f, 1f),
-        ),
-        // In the same strip, between Online and Ratios.
-        Area(
-            "stats", "Stats", Vector3f(STATS_X, 0f, STATS_Z), Vector3f(3f, 0f, 2f),
-            Vector4f(0.4f, 0.28f, 0.3f, 1f),
-        ),
-        // In the same strip, between Achievements and Co-op.
-        Area(
-            "quests", "Quests", Vector3f(QUESTS_X, 0f, QUESTS_Z), Vector3f(3f, 0f, 2f),
-            Vector4f(0.3f, 0.4f, 0.28f, 1f),
-        ),
-        // In the same strip, between Co-op and Online.
-        Area(
-            "currency", "Currency", Vector3f(CURRENCY_X, 0f, CURRENCY_Z), Vector3f(3f, 0f, 2f),
-            Vector4f(0.42f, 0.36f, 0.2f, 1f),
-        ),
-        // The free strip between the back and middle rows.
-        Area(
-            "weapons", "Weapons", Vector3f(0f, 0f, WEAPONS_Z), Vector3f(WEAPONS_HALF_LENGTH, 0f, 1.5f),
-            Vector4f(0.4f, 0.28f, 0.28f, 1f),
-        ),
+        Area("lights", "Lights", Vector4f(0.35f, 0.3f, 0.45f, 1f)),
+        Area("shadows", "Shadows", Vector4f(0.55f, 0.55f, 0.5f, 1f)),
+        Area("materials", "Materials", Vector4f(0.3f, 0.4f, 0.35f, 1f)),
+        Area("particles", "Particles", Vector4f(0.25f, 0.25f, 0.3f, 1f)),
+        Area("physics", "Physics", Vector4f(0.45f, 0.35f, 0.3f, 1f)),
+        Area("joints", "Joints", Vector4f(0.3f, 0.35f, 0.5f, 1f)),
+        Area("vehicle", "Vehicle", Vector4f(0.4f, 0.4f, 0.3f, 1f)),
+        Area("audio", "Audio", Vector4f(0.3f, 0.45f, 0.45f, 1f)),
+        Area("prefabs", "Prefabs", Vector4f(0.45f, 0.45f, 0.45f, 1f)),
+        Area("netcode", "Netcode", Vector4f(0.25f, 0.3f, 0.4f, 1f)),
+        Area("animation", "Animation", Vector4f(0.4f, 0.3f, 0.4f, 1f)),
+        Area("fog", "Fog", Vector4f(0.5f, 0.55f, 0.6f, 1f)),
+        Area("nature", "Nature", Vector4f(0.55f, 0.72f, 0.78f, 1f)),
+        Area("terrain", "Terrain", Vector4f(0.4f, 0.45f, 0.3f, 1f)),
+        Area("items", "Items", Vector4f(0.5f, 0.4f, 0.25f, 1f)),
+        Area("postfx", "PostFX", Vector4f(0.2f, 0.2f, 0.25f, 1f)),
+        Area("city", "City", Vector4f(0.35f, 0.32f, 0.3f, 1f)),
+        Area("surfaces", "Surfaces", Vector4f(0.42f, 0.42f, 0.4f, 1f)),
+        Area("destruction", "Destruction", Vector4f(0.45f, 0.38f, 0.33f, 1f)),
+        Area("swim", "Swim", Vector4f(0.25f, 0.42f, 0.5f, 1f)),
+        Area("ai", "AI", Vector4f(0.4f, 0.3f, 0.3f, 1f)),
+        Area("coop", "Co-op", Vector4f(0.35f, 0.35f, 0.45f, 1f)),
+        Area("ratios", "Ratios", Vector4f(0.3f, 0.38f, 0.42f, 1f)),
+        Area("online", "Online", Vector4f(0.28f, 0.34f, 0.48f, 1f)),
+        Area("achievements", "Achievements", Vector4f(0.45f, 0.38f, 0.2f, 1f)),
+        Area("stats", "Stats", Vector4f(0.4f, 0.28f, 0.3f, 1f)),
+        Area("quests", "Quests", Vector4f(0.3f, 0.4f, 0.28f, 1f)),
+        Area("currency", "Currency", Vector4f(0.42f, 0.36f, 0.2f, 1f)),
+        Area("weapons", "Weapons", Vector4f(0.4f, 0.28f, 0.28f, 1f)),
     )
 
     /** The template generates the city because the OSM generator is editor-only. */
