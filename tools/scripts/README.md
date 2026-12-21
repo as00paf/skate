@@ -20,6 +20,7 @@ Run them from the repository root. `python3 -I` keeps the current folder off the
 | `quaternius_combat.py` (ANI-57) | `assets/Animations/Combat/QuaterniusCombat.glb`, built like the parkour file | Quaternius UAL1 "Standard" root-motion GLB (not in the repo) | python3, `quaternius_parkour.py` next to it | `python3 -I tools/scripts/quaternius_combat.py UAL1_Standard_RM.glb assets/Animations/Combat/QuaterniusCombat.glb` |
 | `mixamo_parkour.sh` (ANI-51) | `assets/Animations/Parkour/Mixamo/*.skanim` | Mixamo FBX downloads (never committed; file names in `MixamoParkourClips.SPECS`) | bash, the build queue (`tools/herdr/build.sh`) | `tools/scripts/mixamo_parkour.sh [folder, default ~/mixamo/parkour]` |
 | `mixamo_swim.sh` (ANI-52) | `assets/Animations/Swim/Mixamo/*.skanim` | Mixamo FBX downloads (never committed; file names in `MixamoSwimClips.SPECS`) | bash, the build queue | `tools/scripts/mixamo_swim.sh [folder, default ~/mixamo/swim]` |
+| `surface_overlay_sounds.py` (AUD-34) | `assets/Sounds/Surfaces/puddle/*.wav`, `assets/Sounds/Surfaces/glass_shards/*.wav`: placeholder splash and crunch sets of the zone-only surfaces, mono 22 kHz | none (fixed seeds) | python3 | `python3 -I tools/scripts/surface_overlay_sounds.py assets/Sounds/Surfaces` |
 
 The scripts without inputs are deterministic. `metal_texture.py` gives the committed bytes with Pillow 12.1.1, and
 another Pillow version may encode the PNG differently. To check a generator, run it into a temporary file and `cmp`

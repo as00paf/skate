@@ -90,6 +90,21 @@ Order: AUD-32a → 32b → 32c finishes the task's "Done when". The rest are fol
 
 Out of scope: vehicle engine sound (RPM, gears), which belongs in its own AUD task next to GPL-102; skate pop and taps; and physics reading `SurfaceZone`.
 
+## 5.1 AUD-32d as built (AUD-34)
+
+- `SurfaceZone` lives in `engine/audio` (with `SurfaceZoneMode`, `SurfaceZoneShape`); registration is one line each in
+  `ComponentType`, `Component.type`, `Serializer` and the editor's `ComponentCategory`. The generic inspector draws it,
+  and the CLI/MCP edit it with `component.add` / `component.set`.
+- `puddle` and `glass_shards` are **zone-only** surfaces (`OverlaySurfaces`, AUD), not new `SurfaceTypes` built-ins:
+  physics, the surface pickers and the debug view never see them, so REN's lists, strings and saved terrain codes stay
+  unchanged. Lookups go `SurfaceTypes.find(id)` (project `.sksurface` first) then `OverlaySurfaces`, then concrete; a
+  producer may also name them (a `SurfaceLanded` with `surface = "puddle"`).
+- Resolution per contact: at most one `REPLACE` and one `LAYER` zone (highest priority, then largest weight). A box's
+  falloff is measured from its sides only, so a flat puddle does not fade with height. Loops: the replace surface takes
+  `weight` of every target (cross-fade), the layer adds `level * weight`. One-shots are not cross-faded: the replace
+  surface is heard from weight 0.5, and the layer plays a second one-shot at `volume * weight` (it counts against
+  `maxOneShotsPerFrame`). Zones are only checked for contacts within `maxDistance` of the listener.
+
 ## 6. Assumptions
 - Footsteps stay one sound per step: no left/right variation, and the position is the character root.
 - A stride-based fallback is acceptable for Parkour. Adding `footstep` markers to the built-in Mixamo clips is better, but it is ANI/AST content work, and the fallback is needed anyway for user clips without markers.

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.audio.SurfaceZone
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
@@ -72,6 +73,7 @@ enum class ComponentType {
     RENDER,
     RIGID_BODY_3D,
     REVERB_ZONE,
+    SURFACE_ZONE,
     RAGDOLL,
     SCENE_PHYSICS,
     SCRIPT,
@@ -179,6 +181,7 @@ enum class ComponentType {
             RENDER -> RenderComponent()
             RIGID_BODY_3D -> RigidBody3D()
             REVERB_ZONE -> ReverbZone()
+            SURFACE_ZONE -> SurfaceZone()
             RAGDOLL -> RagdollComponent()
             VEHICLE -> VehicleComponent()
             VEHICLE_WHEEL -> VehicleWheelComponent()

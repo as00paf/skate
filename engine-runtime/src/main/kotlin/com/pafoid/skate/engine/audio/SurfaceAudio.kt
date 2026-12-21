@@ -113,8 +113,8 @@ object SurfaceSounds {
     fun clipPath(surfaceId: String, kind: SurfaceSoundKind, index: Int): String =
         "$ROOT/$surfaceId/${kind.suffix}_${index.toString().padStart(2, '0')}.wav"
 
-    /** Every placeholder file of the built-in surfaces, for packing exports. */
-    val ALL_PLACEHOLDERS: List<String> = SurfaceTypes.ALL
+    /** Every placeholder file of the built-in and overlay surfaces, for packing exports. */
+    val ALL_PLACEHOLDERS: List<String> = (SurfaceTypes.ALL + OverlaySurfaces.ALL).distinctBy { it.id }
         .filter { it.id != SurfaceTypes.WATER.id }
         .flatMap { s -> SurfaceSoundKind.entries.flatMap { k -> placeholderClips(s, k) } }
 
@@ -162,6 +162,23 @@ class SurfaceLoopMix {
         layer(first).target += level * a
         if (second !== first) layer(second).target += level * (1f - a)
         else layer(first).target += level * (1f - a)
+    }
+
+    /** Moves [weight] (0..1) of every layer's target to [surface]: a replace zone, cross-faded at its rim. */
+    fun replaceTargets(surface: SurfaceType, weight: Float) {
+        if (weight <= 0f) return
+        var moved = 0f
+        for (l in layers) {
+            val m = l.target * weight
+            l.target -= m
+            moved += m
+        }
+        layer(surface).target += moved
+    }
+
+    /** Adds [level] to [surface]'s target, on top of the others: a layer zone. */
+    fun addTarget(surface: SurfaceType, level: Float) {
+        if (level > 0f) layer(surface).target += level
     }
 
     fun silence() {

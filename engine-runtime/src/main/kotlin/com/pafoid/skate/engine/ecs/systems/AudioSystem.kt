@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.audio.DestructionAudioConfig
 import com.pafoid.skate.engine.audio.DestructionSoundKind
 import com.pafoid.skate.engine.audio.DestructionSounds
 import com.pafoid.skate.engine.audio.FootstepCadence
+import com.pafoid.skate.engine.audio.OverlaySurfaces
 import com.pafoid.skate.engine.audio.ReverbZoneResolver
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.SoundImportSettingsCache
@@ -23,6 +24,10 @@ import com.pafoid.skate.engine.audio.SurfaceAudioConfig
 import com.pafoid.skate.engine.audio.SurfaceLoopMix
 import com.pafoid.skate.engine.audio.SurfaceSoundKind
 import com.pafoid.skate.engine.audio.SurfaceSounds
+import com.pafoid.skate.engine.audio.SurfaceZone
+import com.pafoid.skate.engine.audio.SurfaceZoneResult
+import com.pafoid.skate.engine.audio.SurfaceZoneVolume
+import com.pafoid.skate.engine.audio.SurfaceZones
 import com.pafoid.skate.engine.audio.SwimAudioConfig
 import com.pafoid.skate.engine.audio.SwimBreath
 import com.pafoid.skate.engine.audio.SwimSounds
@@ -168,6 +173,10 @@ class AudioSystem(
     private var nextSurfaceKey = -2
 
     private val characters = query(GroundStateComponent::class)
+    private val surfaceZones = query(SurfaceZone::class)
+    private val zoneVolumes = ArrayList<SurfaceZoneVolume>()
+    private val activeZones = ArrayList<SurfaceZoneVolume>()
+    private val zoneResult = SurfaceZoneResult()
     private val footsteps = mutableMapOf<Int, FootstepCadence>()
     private val seenCharacters = mutableSetOf<Int>()
 
@@ -773,7 +782,34 @@ class AudioSystem(
     }
 
     private fun surfaceFor(id: String?, x: Float, z: Float): SurfaceType =
-        id?.let { SurfaceTypes[it] } ?: surfaceQueries?.surfaceAt(x, z) ?: SurfaceTypes.DEFAULT
+        id?.let(OverlaySurfaces::resolve) ?: surfaceQueries?.surfaceAt(x, z) ?: SurfaceTypes.DEFAULT
+
+    private fun collectSurfaceZones() {
+        activeZones.clear()
+        var i = 0
+        surfaceZones.forEach { go ->
+            val zone = go.getComponent<SurfaceZone>()?.takeIf { it.enabled } ?: return@forEach
+            if (go.getComponent<Transform>() == null) return@forEach
+            val v = zoneVolumes.getOrNull(i) ?: SurfaceZoneVolume().also { zoneVolumes += it }
+            i++
+            val m = go.worldMatrix()
+            m.getTranslation(v.center)
+            m.getUnnormalizedRotation(v.inverseRotation).normalize().conjugate()
+            m.getScale(v.halfExtents)
+            v.shape = zone.shape
+            v.surface = OverlaySurfaces.resolve(zone.surface)
+            v.mode = zone.mode
+            v.falloff = zone.falloff
+            v.priority = zone.priority
+            activeZones += v
+        }
+    }
+
+    private fun zonesAt(point: Vector3f, config: SurfaceAudioConfig): SurfaceZoneResult? {
+        val reach = config.maxDistance * config.maxDistance
+        if (activeZones.isEmpty() || point.distanceSquared(listenerPos) > reach) return null
+        return SurfaceZones.resolve(point, activeZones, zoneResult).takeUnless { it.isEmpty }
+    }
 
     private fun takeSurfaceKey(): Int = nextSurfaceKey.also {
         nextSurfaceKey = if (nextSurfaceKey <= Int.MIN_VALUE + 4) -2 else nextSurfaceKey - 4
@@ -789,6 +825,7 @@ class AudioSystem(
             return
         }
         if (config.characterFootsteps) updateCharacters(config) else footsteps.clear()
+        collectSurfaceZones()
         startSurfaceHits(config)
         while (true) {
             val c = pendingContacts.poll() ?: break
@@ -818,14 +855,37 @@ class AudioSystem(
             if (owner != null) footsteps.getOrPut(owner.uId) { FootstepCadence() }.marker(clock)
             val position = owner?.worldPosition ?: hit.position
             val surfaceId = owner?.getComponent<GroundStateComponent>()?.groundSurface ?: hit.surface
-            val surface = surfaceFor(surfaceId, position.x, position.z)
+            val ground = surfaceFor(surfaceId, position.x, position.z)
             val volume = oneShotVolume(hit, owner, config)
-            val clips = config.clips(surface, hit.kind)
-            if (clips.isEmpty()) continue
-            val clip = surfacePicker.pick(SurfaceSounds.setName(surface, hit.kind).hashCode(), "", clips)
-            val key = takeSurfaceKey()
-            val gain = splashGain(position, volume, config.minDistance, config.maxDistance)
-            val sound = startEngineSound(key, clip, looping = false, config.oneShotPriority, gain) ?: continue
+            started += playSurfaceHit(ground, hit.kind, position, volume, config.maxOneShotsPerFrame - started)
+        }
+    }
+
+    private fun playSurfaceHit(
+        ground: SurfaceType, kind: SurfaceSoundKind, position: Vector3f, volume: Float, budget: Int,
+    ): Int {
+        val config = surfaceAudio
+        val zones = zonesAt(position, config)
+        val surface = zones?.oneShotSurface(ground) ?: ground
+        var started = if (playSurfaceOneShot(surface, kind, position, volume, config)) 1 else 0
+        if (zones != null && started < budget) {
+            val layer = zones.layerOver(surface)
+            val layerVolume = volume * zones.layerWeight
+            if (layer != null && playSurfaceOneShot(layer, kind, position, layerVolume, config)) started++
+        }
+        return started
+    }
+
+    private fun playSurfaceOneShot(
+        surface: SurfaceType, kind: SurfaceSoundKind, position: Vector3f, volume: Float, config: SurfaceAudioConfig,
+    ): Boolean {
+        val clips = config.clips(surface, kind)
+        if (clips.isEmpty()) return false
+        val clip = surfacePicker.pick(SurfaceSounds.setName(surface, kind).hashCode(), "", clips)
+        val key = takeSurfaceKey()
+        val gain = splashGain(position, volume, config.minDistance, config.maxDistance)
+        val sound = startEngineSound(key, clip, looping = false, config.oneShotPriority, gain)
+        if (sound != null) {
             EngineSound(
                 sound, position, volume, EngineSoundKind.SURFACE_ONE_SHOT, clip, config.minDistance, config.maxDistance,
             ).also {
@@ -833,8 +893,8 @@ class AudioSystem(
                 applyEngineSound(key, it, gain)
             }
             sound.source.play()
-            started++
         }
+        return sound != null
     }
 
     /**
@@ -906,7 +966,7 @@ class AudioSystem(
             body.slide.silence()
             body.grind.silence()
         } else {
-            val fixed = body.surface?.let { SurfaceTypes[it] }
+            val fixed = body.surface?.let(OverlaySurfaces::resolve)
             val blend = surfaceBlend
             if (fixed != null) {
                 blend.first = fixed; blend.firstWeight = 1f; blend.second = fixed; blend.secondWeight = 0f
@@ -919,11 +979,15 @@ class AudioSystem(
             }
             val rollLevel = config.rollVolume * SurfaceSounds.speedLevel(body.rollSpeed, config.fullRollSpeed)
             body.roll.setTargets(blend.first, blend.firstWeight, blend.second, blend.secondWeight, rollLevel)
-            // A slide or a grind scrapes the surface under it: the strongest one, no cross-fade.
             val slideLevel = config.slideVolume * SurfaceSounds.speedLevel(body.slideSpeed, config.fullSlideSpeed)
             body.slide.setTargets(blend.first, 1f, blend.first, 0f, slideLevel)
             val grindLevel = config.grindVolume * SurfaceSounds.speedLevel(body.grindSpeed, config.fullGrindSpeed)
             body.grind.setTargets(blend.first, 1f, blend.first, 0f, grindLevel)
+            zonesAt(p, config)?.let { zones ->
+                zones.applyTo(body.roll, rollLevel)
+                zones.applyTo(body.slide, slideLevel)
+                zones.applyTo(body.grind, grindLevel)
+            }
         }
         val dt = frameDt
         body.roll.step(dt, config.fadePerSecond)

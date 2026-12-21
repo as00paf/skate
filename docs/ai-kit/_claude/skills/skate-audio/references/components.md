@@ -45,3 +45,15 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `lowPassGainHF` | Float | `1` | High-frequency gain applied inside the zone. 1 = no filtering, lower = more muffled. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"ReverbZone"` |  |
+
+### `SurfaceZone` (Surface Zone)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `surface` | String | `"puddle"` | Surface id heard inside the zone: a built-in such as gravel or carpet, a project surface, or the zone-only puddle and glass_shards. |
+| `mode` | SurfaceZoneMode | `LAYER` | Layer plays the zone's sounds on top of the ground's (a splash over an asphalt step). Replace plays them instead of the ground's. |
+| `shape` | SurfaceZoneShape | `BOX` | Box: half-size per axis is the object's scale. Sphere: the radius is its largest scale. |
+| `falloff` | Float | `0.25` | Metres inside the edge over which the zone fades in, so rolling sounds cross-fade at its rim. A box fades at its sides only. 0 = hard edge. |
+| `priority` | Int | `0` | Where zones of the same mode overlap, the highest priority is heard. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"SurfaceZone"` |  |

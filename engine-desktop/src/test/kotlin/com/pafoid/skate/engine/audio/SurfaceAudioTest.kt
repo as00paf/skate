@@ -19,9 +19,9 @@ class SurfaceAudioTest {
     }
 
     @Test
-    fun EveryBuiltIn_HasPlaceholderClipsOnDisk_ForEverySet_ThatTheSoundLoaderDecodesAsMono() {
+    fun EveryBuiltInAndOverlay_HasPlaceholderClipsOnDisk_ForEverySet_ThatTheSoundLoaderDecodesAsMono() {
         val loader = SoundLoader(mockk<LoggerService>(relaxed = true))
-        for (surface in SurfaceTypes.ALL.filter { it !== SurfaceTypes.WATER }) {
+        for (surface in (SurfaceTypes.ALL + OverlaySurfaces.ALL).filter { it !== SurfaceTypes.WATER }) {
             for (kind in SurfaceSoundKind.entries) {
                 val clips = SurfaceSounds.placeholderClips(surface, kind)
                 val noGrind = kind == SurfaceSoundKind.GRIND && !SurfaceSounds.hasGrindPlaceholder(surface)
@@ -37,7 +37,7 @@ class SurfaceAudioTest {
                 }
             }
         }
-        assertEquals(18 * 7 + 2, SurfaceSounds.ALL_PLACEHOLDERS.size, "7 sets per surface, and 2 grinds")
+        assertEquals(20 * 7 + 2, SurfaceSounds.ALL_PLACEHOLDERS.size, "7 sets for 18 surfaces and 2 overlays, 2 grinds")
         assertEquals(SurfaceSounds.ALL_PLACEHOLDERS.size, SurfaceSounds.ALL_PLACEHOLDERS.toSet().size)
     }
 
