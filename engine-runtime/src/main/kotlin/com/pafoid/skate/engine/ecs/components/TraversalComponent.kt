@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.gameplay.traversal.BarHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbRefusal
 import com.pafoid.skate.engine.gameplay.traversal.ClimbTuning
@@ -11,6 +12,7 @@ import com.pafoid.skate.engine.gameplay.traversal.LedgeTuning
 import com.pafoid.skate.engine.gameplay.traversal.MoveClip
 import com.pafoid.skate.engine.gameplay.traversal.MoveClipSource
 import com.pafoid.skate.engine.gameplay.traversal.MovePath
+import com.pafoid.skate.engine.gameplay.traversal.OverheadTuning
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBands
 import com.pafoid.skate.engine.gameplay.traversal.TraversalResult
 import com.pafoid.skate.engine.gameplay.traversal.TraversalSensor
@@ -45,13 +47,15 @@ class TraversalComponent(
     var wallRun: Boolean = true,
     var climb: Boolean = true,
     var climbTuning: ClimbTuning = ClimbTuning(),
+    /** Monkey bars and swing bars (Climbable BARS and SWING); on with [climb]. */
+    var overheadTuning: OverheadTuning = OverheadTuning(),
     /** Works with [ledge] off. */
     var climbOut: Boolean = true,
     /** Drives the `look` IK goal (`IkPreset.PARKOUR`). */
     var headLook: HeadLookTuning = HeadLookTuning(),
     /**
      * Animation clip (controller state request) per move state name, and per variant: SHIMMY_LEFT (shimmying left),
-     * WALL_CLIMB_DOWN (climbing a wall down).
+     * WALL_CLIMB_DOWN (climbing a wall down), POLE_SLIDE (sliding down a pole).
      */
     var animations: Map<String, String> = LinkedHashMap(DEFAULT_ANIMATIONS),
 ) : Component() {
@@ -70,6 +74,7 @@ class TraversalComponent(
     @Transient var lastReading: TraversalResult = TraversalResult.NOTHING
     @Transient var sensor: TraversalSensor? = null
     @Transient var climbHold: ClimbHold? = null
+    @Transient var barHold: BarHold? = null
     @Transient var move: ClipMove? = null
     @Transient var pose: String = ""
     @Transient var lastClimbRefusal: ClimbRefusal? = null
@@ -100,6 +105,7 @@ class TraversalComponent(
         lastReading = TraversalResult.NOTHING
         sensor?.reset()
         climbHold = null
+        barHold = null
         move = null
         pose = ""
         lastClimbRefusal = null
@@ -124,9 +130,14 @@ class TraversalComponent(
             WALL_CLIMB_DOWN to "wall_down",
             TraversalState.LADDER.name to "ladder",
             TraversalState.WALL_RUN.name to "wall_run_climb",
+            TraversalState.POLE.name to "pole_climb",
+            POLE_SLIDE to "pole_slide",
+            TraversalState.BARS.name to "monkey_bars",
+            TraversalState.SWING.name to "rope_swing",
         )
 
         const val SHIMMY_LEFT = "SHIMMY_LEFT"
         const val WALL_CLIMB_DOWN = "WALL_CLIMB_DOWN"
+        const val POLE_SLIDE = "POLE_SLIDE"
     }
 }

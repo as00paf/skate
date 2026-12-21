@@ -12,7 +12,7 @@ import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.cos
 
-enum class TraversalState { NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN }
+enum class TraversalState { NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN, POLE, BARS, SWING }
 
 enum class TraversalEvent {
     /** Locomotion moves the character. */
@@ -65,7 +65,10 @@ data class TraversalInput(
  *   stick toward the wall climbs up when there is room on the top, crouch or the stick away DROPs;
  * - a low step STEPs UP; a jump at a ledge at `wallRunSpeed` runs up the wall; a jump at a climbable wall or ladder
  *   climbs it (toward goes up, away down until the ground, crouch lets go, the top is climbed onto when there is room);
- * - in the air, with `airGrab`, a ledge ahead is caught without a press, `regrabDelay` after the last move.
+ *   a POLE likewise, but crouch slides down it and jump leaps off;
+ * - in the air, with `climb`, a pole ahead, monkey BARS above or a SWING bar is caught; with `airGrab`, a ledge ahead.
+ *   On BARS the stick moves the hands along, crouch or jump lets go. On a SWING the stick pumps, jump lets go with the
+ *   swing's speed, crouch drops. Nothing is caught under `regrabDelay` after the last move.
  */
 class TraversalStep(private val queries: ScenePhysicsQueries) {
 
@@ -84,7 +87,9 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
             TraversalState.HANG, TraversalState.SHIMMY -> hanging(c, body, input, dt)
             TraversalState.CLIMB_UP -> climbing(c, body, dt)
             TraversalState.DROP, TraversalState.STEP_UP, TraversalState.WALL_RUN -> following(c, body, dt)
-            TraversalState.WALL_CLIMB, TraversalState.LADDER -> onWall(c, body, input, dt)
+            TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.POLE -> onWall(c, body, input, dt)
+            TraversalState.BARS -> onBars(c, body, input, dt)
+            TraversalState.SWING -> swinging(c, body, input, dt)
             TraversalState.NONE -> idle(c, body, input)
         }
         c.placedFeet = if (c.active) Vector3f(body.feet) else null
@@ -99,7 +104,7 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
         val feet = body.feet
         if (c.climb) {
             val ahead = ClimbPlanner.find(feet, input.forward, c.climbTuning, queries, input.layerMask, input.exclude)
-            if (ahead != null && (input.jumpPressed || (ahead.kind == ClimbKind.LADDER && towards(input, ahead.normal, c)))) {
+            if (ahead != null && ahead.kind in FACING && (input.jumpPressed || (ahead.kind == ClimbKind.LADDER && towards(input, ahead.normal, c)))) {
                 return startClimb(c, body, ahead)
             }
         }
@@ -121,7 +126,14 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
 
     /** Not under `regrabDelay` after the last move ended, so letting go does not catch the same edge again. */
     private fun airborne(c: TraversalComponent, body: TraversalBody, input: TraversalInput, sensor: TraversalSensor): TraversalEvent {
-        if (!c.ledge || !c.airGrab || c.regrabIn > 0f) return TraversalEvent.NONE
+        if (c.regrabIn > 0f) return TraversalEvent.NONE
+        if (c.climb) {
+            ClimbPlanner.find(body.feet, input.forward, c.climbTuning, queries, input.layerMask, input.exclude)
+                ?.takeIf { it.kind == ClimbKind.POLE }?.let { return startClimb(c, body, it) }
+            OverheadPlanner.find(body.feet, input.forward, input.speed, c.overheadTuning, queries, input.layerMask, input.exclude)
+                ?.let { return startOverhead(c, body, it) }
+        }
+        if (!c.ledge || !c.airGrab) return TraversalEvent.NONE
         val reading = sensor.sense(body.feet, input.forward, layerMask = input.layerMask, exclude = input.exclude)
         c.lastReading = sensor.lastReading
         return if (reading?.move == TraversalMove.LEDGE) startGrab(c, body, input, reading) else TraversalEvent.NONE
@@ -184,12 +196,27 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
 
     private fun startClimb(c: TraversalComponent, body: TraversalBody, hold: ClimbHold): TraversalEvent {
         c.climbHold = hold
-        c.state = if (hold.kind == ClimbKind.LADDER) TraversalState.LADDER else TraversalState.WALL_CLIMB
+        c.state = when (hold.kind) {
+            ClimbKind.LADDER -> TraversalState.LADDER
+            ClimbKind.POLE -> TraversalState.POLE
+            else -> TraversalState.WALL_CLIMB
+        }
         c.pose = ""
         c.time = 0f
         body.kinematic = true
         body.face(hold.yaw)
         body.place(Vector3f(hold.feet), ZERO)
+        return TraversalEvent.STARTED
+    }
+
+    private fun startOverhead(c: TraversalComponent, body: TraversalBody, hold: BarHold): TraversalEvent {
+        c.barHold = hold
+        c.state = if (hold.kind == ClimbKind.SWING) TraversalState.SWING else TraversalState.BARS
+        c.pose = ""
+        c.time = 0f
+        body.kinematic = true
+        body.face(hold.yaw)
+        body.place(hold.feet(c.overheadTuning.handReach), ZERO)
         return TraversalEvent.STARTED
     }
 
@@ -334,12 +361,24 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
     private fun onWall(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float): TraversalEvent {
         val hold = c.climbHold ?: return finish(c, body, null, null)
         val tuning = c.climbTuning
-        if (input.dropPressed) return finish(c, body, Vector3f(hold.feet), Vector3f(hold.normal).mul(c.ledgeTuning.dropPush))
+        val pole = hold.kind == ClimbKind.POLE
+        if (pole && input.jumpPressed) {
+            return finish(c, body, Vector3f(hold.feet), Vector3f(hold.normal).mul(tuning.poleJumpSpeed).add(0f, tuning.poleJumpUp, 0f))
+        }
+        if (input.dropPressed && !pole) return finish(c, body, Vector3f(hold.feet), Vector3f(hold.normal).mul(c.ledgeTuning.dropPush))
         val push = -input.move.dot(hold.normal)
         val threshold = c.ledgeTuning.stickThreshold
-        val ladder = hold.kind == ClimbKind.LADDER
-        val up = if (ladder) clipOf(c, TraversalState.LADDER.name, MoveClips.LADDER) else clipOf(c, TraversalState.WALL_CLIMB.name, MoveClips.WALL_UP)
+        val ladder = hold.kind == ClimbKind.LADDER || pole
+        val up = when (hold.kind) {
+            ClimbKind.LADDER -> clipOf(c, TraversalState.LADDER.name, MoveClips.LADDER)
+            ClimbKind.POLE -> clipOf(c, TraversalState.POLE.name, MoveClips.POLE)
+            else -> clipOf(c, TraversalState.WALL_CLIMB.name, MoveClips.WALL_UP)
+        }
         val rise = when {
+            pole && input.dropPressed -> {
+                c.pose = TraversalComponent.POLE_SLIDE
+                -tuning.poleSlideSpeed * dt
+            }
             push >= threshold -> {
                 c.pose = ""
                 up.at(c.time + dt).y - up.at(c.time).y
@@ -359,12 +398,12 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
         }
         c.time += dt
         val next = Vector3f(hold.feet).add(0f, rise, 0f)
-        if (push < 0f) {
+        if (rise < 0f) {
             val ground = ClimbPlanner.groundUnder(hold.feet, hold.feet.y - next.y + GROUND_REACH, queries, input.layerMask, input.exclude)
             if (ground != null && ground.y >= next.y - GROUND_REACH) return finish(c, body, Vector3f(hold.feet.x, ground.y, hold.feet.z), ZERO)
         } else if (!ClimbPlanner.wallAt(hold, next, tuning.handHeight, tuning, queries, input.layerMask, input.exclude)) {
-            // The wall ends under the hands: onto the top, when there is one with room to stand.
-            val edge = ClimbPlanner.topEdge(hold, next, tuning, queries, input.layerMask, input.exclude)
+            // The wall ends under the hands: onto the top, when there is one with room to stand. A pole's top is not.
+            val edge = if (pole) null else ClimbPlanner.topEdge(hold, next, tuning, queries, input.layerMask, input.exclude)
             if (edge != null) {
                 val ledge = ClimbPlanner.holdAtTop(hold, edge, next, queries, input.layerMask, input.exclude)
                 val path = LedgePlanner.climb(ledge, c.ledgeTuning, queries, input.layerMask, input.exclude)
@@ -389,6 +428,42 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
         return TraversalEvent.MOVING
     }
 
+    /** The stick moves the hands along the bars while the bars go on; crouch or jump lets go. */
+    private fun onBars(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float): TraversalEvent {
+        val hold = c.barHold ?: return finish(c, body, null, null)
+        val t = c.overheadTuning
+        if (input.dropPressed || input.jumpPressed) return finish(c, body, hold.feet(t.handReach), ZERO)
+        val stick = Vector3f(input.move).setComponent(1, 0f)
+        if (stick.length() < c.ledgeTuning.stickThreshold) {
+            c.pose = ""
+            body.place(hold.feet(t.handReach), ZERO)
+            return TraversalEvent.MOVING
+        }
+        val next = Vector3f(hold.hands).fma(t.barsSpeed * dt, stick.normalize())
+        val bar = OverheadPlanner.barsAt(next, t, queries, input.layerMask, input.exclude)
+        if (bar == null) {
+            body.place(hold.feet(t.handReach), ZERO)
+            return TraversalEvent.MOVING
+        }
+        hold.hands.set(bar)
+        hold.along.set(stick)
+        body.face(hold.yaw)
+        moveTo(body, hold.feet(t.handReach), dt)
+        return TraversalEvent.MOVING
+    }
+
+    /** A pendulum about the bar: the stick along the swing pumps it, jump lets go with its speed, crouch drops. */
+    private fun swinging(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float): TraversalEvent {
+        val hold = c.barHold ?: return finish(c, body, null, null)
+        val t = c.overheadTuning
+        if (input.jumpPressed) return finish(c, body, hold.feet(t.handReach), OverheadPlanner.release(hold, t))
+        if (input.dropPressed) return finish(c, body, hold.feet(t.handReach), hold.swingVelocity(t.handReach))
+        OverheadPlanner.swing(hold, input.move.dot(hold.along), t, dt)
+        c.time += dt
+        moveTo(body, hold.feet(t.handReach), dt)
+        return TraversalEvent.MOVING
+    }
+
     /** Moving at the speed that took it there this frame. */
     private fun moveTo(body: TraversalBody, to: Vector3f, dt: Float) {
         velocity.set(to).sub(body.feet).div(dt.coerceAtLeast(MIN_DT))
@@ -403,6 +478,7 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
         c.hold = null
         c.path = null
         c.climbHold = null
+        c.barHold = null
         c.move = null
         c.pose = ""
         c.time = 0f
@@ -418,6 +494,9 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
         const val GROUND_REACH = 0.05f
         /** Metres: a body this far from where its move put it last frame was moved by something else. */
         const val TELEPORT_DISTANCE = 1.5f
+        /** Climbed facing them from the ground; the overhead kinds are caught in the air. */
+        val FACING = setOf(ClimbKind.WALL, ClimbKind.LADDER, ClimbKind.POLE)
+
         /** Fresh each time: the body keeps what it is given. */
         val ZERO: Vector3f get() = Vector3f()
     }

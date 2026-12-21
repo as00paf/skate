@@ -1,0 +1,124 @@
+package com.pafoid.skate.engine.gameplay.traversal
+
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.ClimbKind
+import com.pafoid.skate.engine.ecs.components.ClimbableComponent
+import com.pafoid.skate.engine.ecs.components.Range
+import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.STANDARD_GRAVITY
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import kotlinx.serialization.Serializable
+import org.joml.Vector3f
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Monkey bars and swing bars. Lengths in metres, speeds in m/s, angles in radians. */
+@Serializable
+data class OverheadTuning(
+    /** Hands above the feet while hanging, arms up. */
+    @field:Range(min = 0.5) var handReach: Float = 2.1f,
+    /** How far from the hands a bar is caught in the air. */
+    @field:Range(min = 0.05) var catchReach: Float = 0.6f,
+    @field:Range(min = 0.0) var barsSpeed: Float = 2.4f,
+    /** Angular acceleration the stick adds to a swing, in rad/s². */
+    @field:Range(min = 0.0) var swingPump: Float = 5f,
+    /** Share of the swing's angular speed lost per second. */
+    @field:Range(min = 0.0, max = 5.0) var swingDamping: Float = 0.25f,
+    @field:Range(min = 0.1, max = 3.0) var swingMaxAngle: Float = 1.7f,
+    /** Added along the release velocity when jumping off a swing. */
+    @field:Range(min = 0.0) var releaseBoost: Float = 1.5f,
+    @field:Range(min = 0.0) var releaseUp: Float = 2.5f,
+)
+
+/**
+ * Hands on a bar at [hands]. BARS: the hands move along the bars. SWING: the body turns about [hands] in the vertical
+ * plane through [along] by [angle] (0 hangs straight down, + swings toward [along]).
+ */
+class BarHold(val kind: ClimbKind, hands: Vector3f, along: Vector3f, val obstacle: GameObject?) {
+    val hands = Vector3f(hands)
+    val along: Vector3f = Vector3f(along).setComponent(1, 0f).let { if (it.lengthSquared() < 1e-8f) it.set(0f, 0f, 1f) else it.normalize() }
+    var angle = 0f
+    var rate = 0f
+
+    val yaw: Float get() = MotionMath.yawOfDirection(along)
+
+    fun feet(reach: Float, out: Vector3f = Vector3f()): Vector3f =
+        out.set(hands).fma(sin(angle) * reach, along).sub(0f, cos(angle) * reach, 0f)
+
+    /** The feet's velocity on the swing. */
+    fun swingVelocity(reach: Float, out: Vector3f = Vector3f()): Vector3f =
+        out.set(along).mul(cos(angle) * rate * reach).add(0f, sin(angle) * rate * reach, 0f)
+}
+
+/** Pure over [ScenePhysicsQueries], so a fake world tests it. */
+object OverheadPlanner {
+
+    /**
+     * A bar straight above the hands within [OverheadTuning.catchReach], else one ahead of them. A swing caught on the
+     * way keeps the run-up: [speed] along [forward] starts it swinging.
+     */
+    fun find(
+        feet: Vector3f, forward: Vector3f, speed: Float, t: OverheadTuning, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
+    ): BarHold? {
+        val dir = Vector3f(forward).setComponent(1, 0f)
+        if (dir.lengthSquared() < 1e-8f) return null
+        dir.normalize()
+        val hands = Vector3f(feet).add(0f, t.handReach, 0f)
+        val up = queries.raycast(Vector3f(hands).sub(0f, t.catchReach, 0f), Vector3f(hands).add(0f, t.catchReach, 0f), layerMask, exclude)
+        val hit = up?.takeIf { overheadOf(it.gameObject) != null }
+            ?: AHEAD_HEIGHTS.asSequence().mapNotNull { dy ->
+                val from = Vector3f(hands).add(0f, dy, 0f)
+                queries.raycast(from, Vector3f(from).fma(t.catchReach, dir), layerMask, exclude)
+            }.firstOrNull { overheadOf(it.gameObject) != null }
+            ?: return null
+        val kind = overheadOf(hit.gameObject) ?: return null
+        val hold = BarHold(kind, hit.point, dir, hit.gameObject)
+        if (kind == ClimbKind.SWING) {
+            val rel = Vector3f(feet).sub(hold.hands)
+            hold.angle = atan2(rel.dot(hold.along), -rel.y).coerceIn(-t.swingMaxAngle, t.swingMaxAngle)
+            hold.rate = speed.coerceAtLeast(0f) / t.handReach
+        }
+        return hold
+    }
+
+    /** The bars' underside over [hands] (moved there), null when the bars do not reach. */
+    fun barsAt(hands: Vector3f, t: OverheadTuning, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?): Vector3f? {
+        val hit = queries.raycast(Vector3f(hands).sub(0f, BAR_PROBE, 0f), Vector3f(hands).add(0f, BAR_PROBE, 0f), layerMask, exclude)
+            ?: return null
+        return if (overheadOf(hit.gameObject) == ClimbKind.BARS) Vector3f(hit.point) else null
+    }
+
+    /**
+     * One pendulum step: gravity, the stick's [push] (-1..1 along the swing), damping; held within the max angle. The
+     * stick only pumps along the swing's motion and fades out toward the horizontal, so it never holds the body up.
+     */
+    fun swing(hold: BarHold, push: Float, t: OverheadTuning, dt: Float, gravity: Float = STANDARD_GRAVITY) {
+        val p = push.coerceIn(-1f, 1f)
+        val drive = if (p * hold.rate >= 0f) t.swingPump * p * cos(hold.angle).coerceAtLeast(0f) else 0f
+        val accel = -(gravity / t.handReach) * sin(hold.angle) + drive
+        hold.rate = (hold.rate + accel * dt) * (1f - t.swingDamping * dt).coerceIn(0f, 1f)
+        hold.angle += hold.rate * dt
+        if (hold.angle > t.swingMaxAngle || hold.angle < -t.swingMaxAngle) {
+            hold.angle = hold.angle.coerceIn(-t.swingMaxAngle, t.swingMaxAngle)
+            hold.rate = 0f
+        }
+    }
+
+    /** Leaving the swing with its velocity, boosted along it and up. */
+    fun release(hold: BarHold, t: OverheadTuning): Vector3f {
+        val v = hold.swingVelocity(t.handReach)
+        val flat = Vector3f(v.x, 0f, v.z)
+        if (flat.lengthSquared() > 1e-6f) v.fma(t.releaseBoost, flat.normalize())
+        return v.add(0f, t.releaseUp, 0f)
+    }
+
+    private fun overheadOf(go: GameObject?): ClimbKind? =
+        go?.getComponent<ClimbableComponent>()?.takeIf { it.enabled && (it.kind == ClimbKind.BARS || it.kind == ClimbKind.SWING) }?.kind
+
+    /** Three rays, so a thin bar is not missed between two frames of a jump. */
+    private val AHEAD_HEIGHTS = floatArrayOf(0f, -0.2f, 0.2f).toList()
+    private const val BAR_PROBE = 0.3f
+}

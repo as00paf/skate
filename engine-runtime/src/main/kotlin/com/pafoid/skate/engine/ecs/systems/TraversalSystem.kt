@@ -122,6 +122,11 @@ class TraversalSystem(
                             .forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
                     }
                 }
+                c.barHold?.let { bar ->
+                    val right = LedgePlanner.rightOf(bar.along).mul(c.climbTuning.handSpread)
+                    ik?.setGoal(TraversalGoals.LEFT_HAND, Vector3f(bar.hands).sub(right), weight = 1f)
+                    ik?.setGoal(TraversalGoals.RIGHT_HAND, Vector3f(bar.hands).add(right), weight = 1f)
+                }
                 val climbing = c.climbHold
                 if (ik != null && climbing != null) {
                     ClimbPlanner.goals(climbing, c.climbTuning, queries, mask, rigid).forEach { ik.setGoal(it.name, it.position, weight = it.weight) }

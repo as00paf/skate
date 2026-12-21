@@ -26,6 +26,7 @@ object TraversalLook {
         val t = c.headLook
         c.plan?.let { return out.set(it.landing).add(0f, t.eyeHeight - t.dropAhead, 0f) }
         c.hold?.let { return it.point(out) }
+        c.barHold?.let { return out.set(it.hands).fma(t.distance / 2f, it.along) }
         c.climbHold?.let { return out.set(it.feet).add(0f, c.climbTuning.handHeight + t.climbLookUp, 0f).fma(-c.climbTuning.wallGap, it.normal) }
         val reading = c.lastReading
         if (!c.active && reading.move != TraversalMove.NONE && reading.edge.distance(feet) <= t.distance) return out.set(reading.edge)
