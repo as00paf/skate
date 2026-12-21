@@ -42,9 +42,8 @@ class CaptureCameraRigTest {
 
     @Test
     fun Entity_UsesTheSourceQuaternionAsIs_NotRebuiltFromEuler() {
-        // Pitched past 90 degrees: its Euler view is a different triple, so a round trip through it would not be exact
-        val q = Quaternionf().rotationXYZ(Math.toRadians(100.0).toFloat(), 0.3f, -0.2f).normalize()
-        val pose = Transform().setOrientation(q).also { it.worldMatrix.translation(1f, 2f, 3f) }
+        val pitchedPast90 = Quaternionf().rotationXYZ(Math.toRadians(100.0).toFloat(), 0.3f, -0.2f).normalize()
+        val pose = Transform().setOrientation(pitchedPast90).also { it.worldMatrix.translation(1f, 2f, 3f) }
         val go = GameObject("Cam").addComponent(CameraComponent()).addComponent(pose)
 
         rig.aim(CaptureCamera.Entity(go), 640, 480)

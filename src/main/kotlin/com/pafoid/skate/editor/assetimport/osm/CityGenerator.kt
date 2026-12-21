@@ -268,13 +268,12 @@ class CityGenerator(
 
         private val ROUGHNESS = mapOf(CityMaterial.WATER to 0.1f, CityMaterial.GLASS to 0.03f)
 
-        /**
-         * Coated (tinted, reflective) glazing, as on office buildings: the metallic share raises the reflection to
-         * about a quarter face-on, so the sky reads in the panes over the dark interiors.
-         */
+        private const val GLASS_TRANSMISSION = 0.8f
+        private const val COATED_GLAZING_METALLIC = 0.6f
+
         val GLASS_PARAMS: Map<String, List<Float>> = mapOf(
-            MaterialSchema.Companion.Param.TRANSMISSION to listOf(0.8f),
-            MaterialSchema.Companion.Param.METALLIC_FACTOR to listOf(0.6f),
+            MaterialSchema.Companion.Param.TRANSMISSION to listOf(GLASS_TRANSMISSION),
+            MaterialSchema.Companion.Param.METALLIC_FACTOR to listOf(COATED_GLAZING_METALLIC),
         )
 
         private val TEXTURES = mapOf(

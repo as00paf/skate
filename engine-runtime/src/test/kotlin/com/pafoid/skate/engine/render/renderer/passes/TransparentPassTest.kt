@@ -109,17 +109,16 @@ class TransparentPassTest {
     fun Transparent_Key_UsesTheBoundsCentre_OrTheOriginWithoutBounds() {
         val camera = Vector3f()
         val scratch = Vector3f()
-        // A mesh around (0, 0, -10) placed at the origin is farther than a bare origin 5 m away
-        val part = mockk<MeshPart>(relaxed = true) {
+        val partAroundZMinus10 = mockk<MeshPart>(relaxed = true) {
             every { vertices } returns floatArrayOf(-1f, 0f, -11f, 1f, 0f, -9f)
         }
-        val model = mockk<`3dModel`>(relaxed = true) { every { mesh } returns listOf(part) }
+        val model = mockk<`3dModel`>(relaxed = true) { every { mesh } returns listOf(partAroundZMinus10) }
         val meshKey = GeometryPass.transparentKey(model, Matrix4f(), camera, scratch)
-        assertEquals(Vector3f(0f, 0f, -10f), scratch)
+        assertEquals(Vector3f(0f, 0f, -10f), scratch, "the key uses the mesh's bounds centre")
         val bareKey = GeometryPass.transparentKey(null, Matrix4f().translation(0f, 0f, -5f), camera, scratch)
         assertEquals(TransparentOrder.key(100f), meshKey)
         assertEquals(TransparentOrder.key(25f), bareKey)
-        assertTrue(meshKey < bareKey, "the farther one sorts first")
+        assertTrue(meshKey < bareKey, "the mesh centred 10 m away sorts before the bare origin 5 m away")
     }
 
     @Test

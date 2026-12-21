@@ -24,7 +24,6 @@ data class CityOptions(
      * 3), against z-fighting.
      */
     val layerStep: Double = CityGeometry.DEFAULT_LAYER_STEP,
-    /** Glass windows on the buildings' walls ([CityGeometry.windows]). */
     val windows: Boolean = true,
 ) {
     val effectiveLayerStep: Double get() = layerStep.takeIf { it.isFinite() && it >= 0.0 } ?: CityGeometry.DEFAULT_LAYER_STEP

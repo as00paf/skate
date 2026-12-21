@@ -71,12 +71,15 @@ class CityGeometryTest {
     fun Windows_RowsPerStoreyOnEachLongEnoughWall_GlassInFrontOfTheInterior_FacingOut() {
         val glass = MeshBuilder("glass")
         val interior = MeshBuilder("interior")
-        // 10 m and 2 m walls, 9.5 m high: three storeys; a 2 m wall is too short for a 1.4 m pane and its margins
-        CityGeometry.windows(poly(0.0, 0.0, 0.0, 2.0, 10.0, 2.0, 10.0, 0.0), 0.0, 9.5, glass, interior)
+        val tenByTwoMetres = poly(0.0, 0.0, 0.0, 2.0, 10.0, 2.0, 10.0, 0.0)
+        CityGeometry.windows(tenByTwoMetres, 0.0, 9.5, glass, interior)
         val g = glass.build(); val i = interior.build()
-        val perLongWall = 3
-        // Two long walls x three panes x three storeys, two triangles each
-        assertEquals(2 * perLongWall * 3 * 2, g.triangleCount)
+        val longWalls = 2
+        val panesPerLongWall = 3
+        val storeys = 3
+        val trianglesPerPane = 2
+        val expected = longWalls * panesPerLongWall * storeys * trianglesPerPane
+        assertEquals(expected, g.triangleCount, "the 2 m walls are too short for a pane")
         assertEquals(g.triangleCount, i.triangleCount)
         fun outFromWall(z: Float) = if (z > 1f) z - 2.0 else -z.toDouble()
         val margin = 1e-5
@@ -85,12 +88,12 @@ class CityGeometryTest {
             val y = g.positions[v * 3 + 1]
             assertEquals(0f, g.normals[v * 3], 1e-6f)
             assertTrue(nz * (z - 1f) > 0, "glass faces away from the building")
-            assertEquals(CityGeometry.WINDOW_GLASS_OFFSET, outFromWall(z), margin)
-            assertEquals(CityGeometry.WINDOW_INTERIOR_OFFSET, outFromWall(i.positions[v * 3 + 2]), margin)
-            val top = 9.5 - CityGeometry.WINDOW_TOP_MARGIN
+            assertEquals(CityGeometry.WINDOW_GLASS_OFF_WALL_NO_Z_FIGHT, outFromWall(z), margin)
+            assertEquals(CityGeometry.WINDOW_INTERIOR_OFF_WALL, outFromWall(i.positions[v * 3 + 2]), margin)
+            val top = 9.5 - CityGeometry.WINDOW_BARE_WALL_UNDER_ROOF
             assertTrue(y >= CityGeometry.WINDOW_SILL - margin && y <= top, "y=$y fits its storey")
             val x = g.positions[v * 3]
-            val edge = CityGeometry.WINDOW_EDGE
+            val edge = CityGeometry.WINDOW_BARE_WALL_AT_CORNERS
             assertTrue(x >= edge - margin && x <= 10 - edge + margin, "pane at x=$x keeps clear of the corners")
         }
         for (t in 0 until g.triangleCount) {

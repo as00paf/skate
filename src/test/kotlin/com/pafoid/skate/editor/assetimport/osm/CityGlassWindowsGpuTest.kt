@@ -25,12 +25,6 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 import kotlin.math.abs
 
-/**
- * The showcase city's windows are glass: a dark interior behind a transmissive pane. With the interiors lit pure green,
- * the panes let the green through (see-through) and add a reflection on top (sky, Fresnel); with the panes hidden the
- * same pixels are the bare green. Writes `build/ren124/<view>.png`: `city` is the showcase as generated,
- * `city-no-glass` the same view without the panes, `city-wide` a wider view of the street.
- */
 @GpuTest
 class CityGlassWindowsGpuTest {
     private val passes = { pass: String -> pass in PASSES }
@@ -45,17 +39,17 @@ class CityGlassWindowsGpuTest {
         return out
     }
 
-    private fun Engine.parts(material: CityMaterial): List<RenderComponent> =
-        objects(material).map { it.getComponent<RenderComponent>()!! }
+    private fun GameObject.render(): RenderComponent =
+        requireNotNull(getComponent<RenderComponent>()) { "$name has no render component" }
+
+    private fun RenderComponent.requireMaterial() = requireNotNull(material) { "a city window part has no material" }
+
+    private fun Engine.parts(material: CityMaterial): List<RenderComponent> = objects(material).map { it.render() }
 
     private fun RenderComponent.loaded() =
         material != null && model?.mesh?.firstOrNull()?.vertices?.isNotEmpty() == true
 
-    /**
-     * Models and materials load after the scene opens: waits until every pane and interior has both, then lets the
-     * scene's opening frames (which place the camera) pass before the view is aimed.
-     */
-    private fun Engine.awaitWindows() {
+    private fun Engine.awaitWindowsLoaded_ThenLetTheOpeningCameraFramesPass() {
         var frames = 0
         while (true) {
             val all = parts(CityMaterial.GLASS) + parts(CityMaterial.INTERIOR)
@@ -66,13 +60,13 @@ class CityGlassWindowsGpuTest {
         repeat(SETTLE_FRAMES) { update(0f) }
     }
 
-    /** Faces the window nearest the City pad, from across the street, so several storeys of panes fill the frame. */
-    private fun Engine.aim(distance: Float = VIEW_DISTANCE, lift: Float = 1f) {
+    private fun Engine.faceTheWindowNearestTheCityPad(distance: Float = VIEW_DISTANCE, lift: Float = 1f) {
         val pad = FeatureShowcase.AREAS.first { it.key == "city" }.center
         val p = Vector3f()
         val vertices = objects(CityMaterial.GLASS).asSequence().flatMap { go ->
-            val world = go.getComponent<Transform>()!!.worldMatrix
-            go.getComponent<RenderComponent>()!!.model!!.mesh.asSequence().flatMap { mesh ->
+            val world = requireNotNull(go.getComponent<Transform>()) { "${go.name} has no transform" }.worldMatrix
+            val model = requireNotNull(go.render().model) { "${go.name} has no model" }
+            model.mesh.asSequence().flatMap { mesh ->
                 (0 until mesh.vertices.size / 3).asSequence().map { v -> Triple(world, mesh, v) }
             }
         }
@@ -91,15 +85,15 @@ class CityGlassWindowsGpuTest {
     }
 
     private fun Engine.setup(glass: Boolean, marker: Boolean, wide: Boolean = false) {
-        awaitWindows()
-        if (wide) aim(WIDE_DISTANCE, WIDE_LIFT) else aim()
+        awaitWindowsLoaded_ThenLetTheOpeningCameraFramesPass()
+        if (wide) faceTheWindowNearestTheCityPad(WIDE_DISTANCE, WIDE_LIFT) else faceTheWindowNearestTheCityPad()
         for (part in parts(CityMaterial.GLASS)) {
             part.enabled = glass
-            assertEquals(AlphaMode.BLEND, part.material!!.alphaMode)
-            assertTrue(part.material!!.transmission > 0f, "the city's panes are glass")
+            assertEquals(AlphaMode.BLEND, part.requireMaterial().alphaMode)
+            assertTrue(part.requireMaterial().transmission > 0f, "the city's panes are glass")
         }
         for (part in parts(CityMaterial.INTERIOR)) {
-            val m = part.material!!
+            val m = part.requireMaterial()
             if (marker) {
                 m.baseColor.set(0f, 0f, 0f, 1f)
                 m.emissiveFactor.set(0f, MARKER_EMISSIVE, 0f)
@@ -127,12 +121,12 @@ class CityGlassWindowsGpuTest {
 
         val bare = frames.getValue("marker")
         val glazed = frames.getValue("marker-glass")
-        val mask = (0 until WIDTH * HEIGHT).filter { i -> green(bare, i) > MASK_GREEN }
+        val mask = (0 until WIDTH * HEIGHT).filter { i -> greenAboveRedAndBlue(bare, i) > MASK_GREEN }
         println("REN-124 eye $eye target $target: ${mask.size} interior pixels")
         assertTrue(mask.size > MIN_WINDOW_PIXELS, "the interiors are in view (${mask.size} green pixels)")
 
-        val seeThrough = mask.map { green(glazed, it).toDouble() }.average()
-        val bareGreen = mask.map { green(bare, it).toDouble() }.average()
+        val seeThrough = mask.map { greenAboveRedAndBlue(glazed, it).toDouble() }.average()
+        val bareGreen = mask.map { greenAboveRedAndBlue(bare, it).toDouble() }.average()
         val blueGain = mask.map { (channel(glazed, it, 2) - channel(bare, it, 2)).toDouble() }.average()
         val change = mask.map { i -> (0..2).sumOf { c -> abs(channel(glazed, i, c) - channel(bare, i, c)) } }.average()
         println("REN-124 behind glass: green excess %.1f (bare %.1f), blue gain %.1f, change %.1f"
@@ -145,8 +139,7 @@ class CityGlassWindowsGpuTest {
 
     private fun channel(rgba: ByteArray, pixel: Int, c: Int) = rgba[pixel * 4 + c].toInt() and 0xFF
 
-    /** Green above the larger of red and blue. */
-    private fun green(rgba: ByteArray, pixel: Int) =
+    private fun greenAboveRedAndBlue(rgba: ByteArray, pixel: Int) =
         channel(rgba, pixel, 1) - maxOf(channel(rgba, pixel, 0), channel(rgba, pixel, 2))
 
     private companion object {

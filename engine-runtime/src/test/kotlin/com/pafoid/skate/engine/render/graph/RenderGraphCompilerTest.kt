@@ -57,7 +57,6 @@ class RenderGraphCompilerTest {
 
     @Test
     fun Order_AReaderOfAVersionRunsBeforeTheNextWriter() {
-        // Copy reads Geometry's colour; Post then rewrites it, so Copy must not move after Post
         val passes = listOf(
             decl("Geometry", writes = listOf("Color")),
             decl("Post", listOf("Color"), listOf("Color")),
@@ -104,7 +103,6 @@ class RenderGraphCompilerTest {
 
     @Test
     fun Validate_ACycle_FailsAndStillOrdersEveryPass() {
-        // A reads B's final output and B reads A's: each waits for the other
         val passes = listOf(decl("A", listOf("Y"), listOf("X")), decl("B", listOf("X"), listOf("Y")))
         val compiled = RenderGraphCompiler.order(passes)
         assertEquals(listOf("Cycle between A, B"), compiled.problems)
@@ -122,8 +120,7 @@ class RenderGraphCompilerTest {
         val order = RenderGraphCompiler.order(passes).order
         val skipped = BooleanArray(passes.size)
         RenderGraphCompiler.cull(passes, order, { true }, setOf("Color"), skipped)
-        // A pass with no writes takes no part and runs
-        assertEquals(listOf(false, true, false, false), skipped.toList())
+        assertEquals(listOf(false, true, false, false), skipped.toList(), "a pass with no writes always runs")
     }
 
     @Test
@@ -139,8 +136,8 @@ class RenderGraphCompilerTest {
         assertEquals(listOf(true, false, false), skipped.toList(), "Geometry overwrites Clear's colour")
 
         RenderGraphCompiler.cull(passes, order, { it != 1 }, setOf("Color"), skipped)
-        // Geometry off: Clear's colour is shown, the shadows are unused
-        assertEquals(listOf(false, false, true), skipped.toList())
+        val geometryOff = "Geometry off: Clear's colour is shown, the shadows are unused"
+        assertEquals(listOf(false, false, true), skipped.toList(), geometryOff)
     }
 
     @Test
@@ -196,7 +193,7 @@ class RenderGraphCompilerTest {
         val error = assertThrows(IllegalStateException::class.java) {
             RenderGraphBuilder().addPass(Pass("Post", setOf("Color"), setOf(SCENE_COLOR))).build()
         }
-        assertTrue("Post reads Color, which no pass writes" in error.message!!, error.message)
+        assertTrue("Post reads Color, which no pass writes" in error.message.orEmpty(), error.message)
         val ok = RenderGraphBuilder()
             .addPass(Pass("Geometry", setOf("Shadow"), setOf(SCENE_COLOR), optionalInputs = setOf("Shadow")))
             .build()

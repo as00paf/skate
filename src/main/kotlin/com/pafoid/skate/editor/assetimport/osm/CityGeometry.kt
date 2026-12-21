@@ -60,25 +60,18 @@ object CityGeometry {
     /** The default height between stacked flat layers, 2 cm. */
     const val DEFAULT_LAYER_STEP = 0.02
 
-    /** Storey height, in metres, like the window sizes below. */
-    const val WINDOW_FLOOR = 3.0
+    const val WINDOW_STOREY_HEIGHT = 3.0
     const val WINDOW_SILL = 0.9
     const val WINDOW_WIDTH = 1.4
     const val WINDOW_HEIGHT = 1.6
     const val WINDOW_BAY = 3.0
 
-    /** Wall left bare at each corner. */
-    const val WINDOW_EDGE = 0.6
+    const val WINDOW_BARE_WALL_AT_CORNERS = 0.6
 
-    /** Wall left bare under the roof. */
-    const val WINDOW_TOP_MARGIN = 0.3
+    const val WINDOW_BARE_WALL_UNDER_ROOF = 0.3
 
-    /**
-     * Off the wall, outward: far enough apart that the wall, the interior and the glass do not z-fight across the
-     * showcase city (24-bit depth).
-     */
-    const val WINDOW_INTERIOR_OFFSET = 0.08
-    const val WINDOW_GLASS_OFFSET = 0.16
+    const val WINDOW_INTERIOR_OFF_WALL = 0.08
+    const val WINDOW_GLASS_OFF_WALL_NO_Z_FIGHT = 0.16
 
     fun layerLevel(material: CityMaterial): Int = when (material) {
         CityMaterial.GRASS, CityMaterial.WATER, CityMaterial.PLAZA -> 1
@@ -187,13 +180,8 @@ object CityGeometry {
         }
     }
 
-    /**
-     * Window panes on the outer walls: a row per [WINDOW_FLOOR] storey, spaced [WINDOW_BAY] apart and centred on each
-     * wall long enough for one. Each window is a dark [interior] quad just off the wall with a [glass] quad in front of
-     * it, both facing out like the walls; UVs span 0..1 per pane.
-     */
-    fun windows(polygon: Polygon, base: Double, top: Double, glass: MeshBuilder, interior: MeshBuilder) {
-        val floors = ((top - base - WINDOW_TOP_MARGIN) / WINDOW_FLOOR).toInt()
+    fun windows(polygon: Polygon, base: Double, top: Double, glass: MeshBuilder, darkInterior: MeshBuilder) {
+        val floors = ((top - base - WINDOW_BARE_WALL_UNDER_ROOF) / WINDOW_STOREY_HEIGHT).toInt()
         if (floors < 1) return
         val p = polygon.copy() as Polygon
         p.normalize()
@@ -202,32 +190,31 @@ object CityGeometry {
             val a = c[k]; val b = c[k + 1]
             val dx = b.x - a.x; val dz = b.y - a.y
             val len = sqrt(dx * dx + dz * dz)
-            val count = ((len - 2 * WINDOW_EDGE + WINDOW_BAY - WINDOW_WIDTH) / WINDOW_BAY).toInt()
+            val count = ((len - 2 * WINDOW_BARE_WALL_AT_CORNERS + WINDOW_BAY - WINDOW_WIDTH) / WINDOW_BAY).toInt()
             if (count < 1) continue
             val wall = Wall(a.x, a.y, dx / len, dz / len)
             val first = (len - (count - 1) * WINDOW_BAY - WINDOW_WIDTH) / 2
             for (f in 0 until floors) {
-                val y0 = base + f * WINDOW_FLOOR + WINDOW_SILL
+                val y0 = base + f * WINDOW_STOREY_HEIGHT + WINDOW_SILL
                 for (w in 0 until count) {
                     val s = first + w * WINDOW_BAY
-                    pane(wall, s, y0, WINDOW_INTERIOR_OFFSET, interior)
-                    pane(wall, s, y0, WINDOW_GLASS_OFFSET, glass)
+                    pane(wall, s, y0, WINDOW_INTERIOR_OFF_WALL, darkInterior)
+                    pane(wall, s, y0, WINDOW_GLASS_OFF_WALL_NO_Z_FIGHT, glass)
                 }
             }
         }
     }
 
-    /** A wall from (x, z) along the unit direction (ux, uz); its outward normal is (-uz, ux), as [walls] builds it. */
     private class Wall(val x: Double, val z: Double, val ux: Double, val uz: Double) {
-        val nx: Double get() = -uz
-        val nz: Double get() = ux
+        val outwardNormalX: Double get() = -uz
+        val outwardNormalZ: Double get() = ux
     }
 
-    /** [along] metres along [wall], [offset] metres out from it, from height [y0] up. */
-    private fun pane(wall: Wall, along: Double, y0: Double, offset: Double, out: MeshBuilder) {
-        val ux = wall.ux; val uz = wall.uz; val nx = wall.nx; val nz = wall.nz
-        val ox = wall.x + ux * along + nx * offset; val oz = wall.z + uz * along + nz * offset
+    private fun pane(wall: Wall, alongWall: Double, bottomY: Double, outFromWall: Double, out: MeshBuilder) {
+        val ux = wall.ux; val uz = wall.uz; val nx = wall.outwardNormalX; val nz = wall.outwardNormalZ
+        val ox = wall.x + ux * alongWall + nx * outFromWall; val oz = wall.z + uz * alongWall + nz * outFromWall
         val ex = ox + ux * WINDOW_WIDTH; val ez = oz + uz * WINDOW_WIDTH
+        val y0 = bottomY
         val y1 = y0 + WINDOW_HEIGHT
         val fx = nx.toFloat(); val fz = nz.toFloat()
         val a0 = out.vertex(ox, y0, oz, fx, 0f, fz, 0.0, 0.0)

@@ -61,17 +61,19 @@ internal object RenderGraphCompiler {
                 writers == null -> if (r !in pass.optionalReads) {
                     problems += "${pass.name} reads $r, which no pass writes"
                 }
-                // Reads its own previous frame: no edge
-                writers.size == 1 && writers[0] == i -> Unit
+                readsOwnPreviousFrame(writers, i) -> Unit
                 r in pass.writes -> {
                     val first = passes[writers.first { it != i }].name
                     problems += "${pass.name} reads and writes $r, but is declared before $first, " +
                         "the first other pass that writes it"
                 }
-                // A pure reader declared before every writer reads the final version
-                else -> successors[writers.last()].add(i)
+                else -> successors[finalVersionWriter(writers)].add(i)
             }
         }
+
+        private fun readsOwnPreviousFrame(writers: List<Int>, i: Int) = writers.size == 1 && writers[0] == i
+
+        private fun finalVersionWriter(writers: List<Int>) = writers.last()
 
         fun write(i: Int, w: String) {
             lastWriter[w]?.let { successors[it].add(i) }
