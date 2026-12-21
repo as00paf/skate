@@ -20,6 +20,9 @@ object ViewportImageLayout {
         return ViewRect(rect.x.toFloat(), top.toFloat(), rect.width.toFloat(), rect.height.toFloat())
     }
 
+    fun fullscreenRect(screenX: Float, screenY: Float, width: Float, height: Float): ViewRect =
+        ViewRect(screenX, screenY, width.coerceAtLeast(0f), height.coerceAtLeast(0f))
+
     /** [safe] (framebuffer pixels) as logical-pixel rects of [image] it covers, for the notch overlay. */
     fun insetRects(image: ViewRect, safe: UiInsets, dpiScale: Float): List<ViewRect> {
         if (safe == UiInsets.NONE || image.isEmpty) return emptyList()

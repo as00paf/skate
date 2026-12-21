@@ -49,12 +49,18 @@ class CharacterAnimationComponent(
     @Transient
     val triggers: MutableSet<String> = LinkedHashSet()
 
-    /** Also clears last frame's parameters. */
+    /** Playback rate by clip, for this frame only. */
+    @Transient
+    val rates: MutableMap<String, Float> = LinkedHashMap()
+
+    /** Also clears last frame's parameters and rates. */
     fun request(motion: CharacterMotion) {
         requestedState = motion.state
         clip = motion.animation
         remount = motion.mount != MountRequest.NONE
         floats.clear()
+        rates.clear()
+        motion.animation?.let { if (motion.animationRate != 1f) rates[it] = motion.animationRate }
         pending = true
     }
 
@@ -77,6 +83,7 @@ class CharacterAnimationComponent(
         remount = false
         pending = false
         floats.clear()
+        rates.clear()
         bools.clear()
         triggers.clear()
     }

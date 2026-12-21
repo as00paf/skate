@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Vector3f
 
-// One serialized field per tunable; the signature changed with each new tunable.
+/** One serialized field per tunable; the signature changed with each new tunable. */
 @Suppress("LongParameterList")
 @Serializable
 class LocomotionComponent(
