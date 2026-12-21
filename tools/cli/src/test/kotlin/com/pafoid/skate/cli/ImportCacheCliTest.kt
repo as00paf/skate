@@ -38,7 +38,8 @@ class ImportCacheCliTest {
         assertFailsWith<CliParseException> { CliArguments.parse(listOf("cache", "stats")) }
         assertFailsWith<CliParseException> { CliArguments.parse(listOf("cache", "clear", "P", "--all")) }
         assertTrue(CliArguments.usage.contains("  cache stats <project>"))
-        assertTrue(CliArguments.parse(listOf("cache", "clear", "--help")).let { it is CliCommand.CommandHelp && "cache clear" in it.text })
+        val help = CliArguments.parse(listOf("cache", "clear", "--help"))
+        assertTrue(help is CliCommand.CommandHelp && "cache clear" in help.text, help.toString())
 
         assertEquals(ImportCacheOps.stats.id, assertNotNull(CliCommand.CacheStats("P").operationCall()).op)
         assertEquals(ImportCacheOps.clear.id, assertNotNull(CliCommand.CacheClear("P").operationCall()).op)
@@ -49,7 +50,9 @@ class ImportCacheCliTest {
         val project = TestProjects.create("Demo", dir).parentFile
         val cache = ImportCache(project)
         val texture = "a".repeat(64)
-        TextureCooker.Format.entries.forEach { cache.write(ImportCache.Kind.TEXTURE, texture, ByteArray(10), it.suffix) }
+        TextureCooker.Format.entries.forEach { format ->
+            cache.write(ImportCache.Kind.TEXTURE, texture, ByteArray(10), format.suffix)
+        }
         cache.write(ImportCache.Kind.FONT, "b".repeat(64), ByteArray(5))
         cache.flush()
 

@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.assets.cooked.ImportCache
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
@@ -14,7 +13,8 @@ import java.io.File
 object ImportCacheOps {
     val stats = object : Operation<Unit>(
         "cache.stats",
-        "Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget",
+        "Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, " +
+            "and its size budget",
         OpKind.QUERY,
         emptyList(),
     ) {
@@ -86,11 +86,14 @@ internal class CacheUsage(val kinds: Map<String, Kind>) {
         fun of(root: File): CacheUsage {
             val kinds = root.listFiles { f -> f.isDirectory }.orEmpty().associate { kindDir ->
                 val files = kindDir.listFiles { f -> f.isDirectory }.orEmpty().flatMap { shard ->
-                    shard.listFiles { f -> f.isFile && ENTRY_KEY.matches(f.name.substringBefore('.')) }.orEmpty().asList()
-                }.filterNot { it.name.endsWith(".tmp") }
-                kindDir.name to Kind(files.map { it.name.substringBefore('.') }.toSet().size, files.sumOf { it.length() })
+                    shard.listFiles { f -> f.isFile && isEntry(f.name) }.orEmpty().asList()
+                }
+                val keys = files.map { it.name.substringBefore('.') }.toSet()
+                kindDir.name to Kind(keys.size, files.sumOf { it.length() })
             }
             return CacheUsage(kinds.filterValues { it.entries > 0 })
         }
+
+        private fun isEntry(name: String) = ENTRY_KEY.matches(name.substringBefore('.')) && !name.endsWith(".tmp")
     }
 }
