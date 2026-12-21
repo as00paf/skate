@@ -52,7 +52,8 @@ class PhysicsSystemOrientationTest {
             }
             assertTrue(abs(Quaternionf(transform.orientation).dot(previousQ)) > 0.999f) { "pose jumped at $r" }
             val rebuilt = EulerMath.quatFromEulerDegrees(r)
-            assertTrue(abs(rebuilt.dot(Quaternionf(transform.orientation))) > 0.99999f) { "Euler view $r does not match the pose" }
+            val matches = abs(rebuilt.dot(Quaternionf(transform.orientation))) > 0.99999f
+            assertTrue(matches) { "Euler view $r does not match the pose" }
             if (r.y > 91f || (abs(r.x) > 90f && r.y < 89f)) crossed = true
             previous.set(r)
             previousQ.set(transform.orientation)
