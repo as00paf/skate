@@ -40,7 +40,6 @@ class RuntimeFractureServiceTest {
         executor.runAll()
         service.pump()
 
-        // The depth-0 break waiting went ahead of the earlier re-fracture
         assertTrue(c.started)
         assertTrue(refracture.started)
         assertNotNull(a.outcome)

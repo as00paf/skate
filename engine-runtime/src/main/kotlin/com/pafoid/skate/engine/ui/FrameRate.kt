@@ -72,7 +72,6 @@ class FrameLimiter(
         }
         val wait = next - now
         if (wait > 0) sleep(wait)
-        // Within one period of the deadline keeps the cadence; further behind starts a new one from now.
         next = if (wait < -period) now + period else next + period
         return wait.coerceAtLeast(0)
     }

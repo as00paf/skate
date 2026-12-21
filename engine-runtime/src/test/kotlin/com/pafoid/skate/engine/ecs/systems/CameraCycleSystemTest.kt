@@ -105,7 +105,6 @@ class CameraCycleSystemTest {
         press()
         assertEquals("FixedCamera", activeName)
 
-        // Restart / Stop+Play reselect the default camera outside of the cycle system.
         active = third.getComponent<CameraComponent>()
         press()
         assertEquals("FirstPersonCamera", activeName)
@@ -132,7 +131,6 @@ class CameraCycleSystemTest {
 
         val t = firstPerson.getComponent<Transform>()!!
         val fp = firstPerson.getComponent<FirstPersonCameraComponent>()!!
-        // Skater at (2, 0, 0) facing +Z: eyes 1.6 m up, 0.25 m ahead; camera yaw 180 looks along +Z ([Transform.lookAt]).
         assertEquals(Vector3f(2f, fp.eyeHeight, fp.forwardOffset), t.translation)
         assertEquals(180f, t.rotation.y, 1e-3f)
         assertEquals(fp.pitch, t.rotation.x, 0f)
@@ -176,7 +174,7 @@ class CameraCycleSystemTest {
 
     @Test
     fun paused_RunsButNeitherSwitchesNorMovesTheCamera() {
-        assertTrue(system.runsWhilePaused) // ECS-21: edits made while paused must show
+        assertTrue(system.runsWhilePaused)
         scene.isRunning = true
         system.update(dt)
         val before = Vector3f(firstPerson.getComponent<Transform>()!!.translation)

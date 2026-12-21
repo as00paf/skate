@@ -118,7 +118,6 @@ class IkProbes(private val queries: ScenePhysicsQueries) {
         val top = topSurface(origin, f, u, search, layerMask, exclude) ?: return null
         val topHeight = Vector3f(top.point).sub(origin).dot(u)
 
-        // The wall face, just under the top: a forward ray from the character
         val wallFrom = Vector3f(origin).fma(topHeight - WALL_DROP, u)
         val wallTo = Vector3f(wallFrom).fma(search.reach + search.step, f)
         val wall = queries.raycast(wallFrom, wallTo, layerMask, exclude) ?: return null
@@ -157,7 +156,6 @@ class IkProbes(private val queries: ScenePhysicsQueries) {
             val from = Vector3f(origin).fma(d, f).fma(search.maxHeight + TOP_START, u)
             val to = Vector3f(origin).fma(d, f).fma(search.minHeight, u)
             val hit = queries.raycast(from, to, layerMask, exclude)
-            // A hit at the very start is inside something taller than the search: not a ledge
             if (hit != null && hit.fraction > 0f && Vector3f(hit.normal).normalize().dot(u) >= minDot - EPSILON) return hit
             d += search.step
         }

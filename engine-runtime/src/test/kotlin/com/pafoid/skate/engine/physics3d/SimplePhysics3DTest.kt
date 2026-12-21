@@ -38,7 +38,6 @@ class SimplePhysics3DTest {
 
         repeat(300) { world.step(1f / 60f) }
 
-        // The static floor is its real box (top at +0.5); the dynamic body is still its bounding sphere
         assertEquals(floor.getLocation(Vector3f()).y + box.halfExtents.y + box.halfExtents.length(), body.getLocation(Vector3f()).y, 0.1f)
     }
 

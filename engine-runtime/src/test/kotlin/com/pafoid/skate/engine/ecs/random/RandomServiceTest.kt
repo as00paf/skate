@@ -16,7 +16,6 @@ class RandomServiceTest {
 
     @Test
     fun RandomStream_MatchesSplitMix64Reference() {
-        // Reference outputs of SplitMix64 seeded with 0: pins the algorithm, so sequences survive refactors and JVMs.
         val stream = RandomStream("ref", 0L)
         assertEquals(0xE220A8397B1DCDAFuL.toLong(), stream.nextLong())
         assertEquals(0x6E789E6AA1B965F4uL.toLong(), stream.nextLong())
@@ -140,7 +139,7 @@ class RandomServiceTest {
         scene.isRunning = false
         manager.update(0f)
         scene.isRunning = true
-        manager.update(0f) // a new Play run starts the streams again
+        manager.update(0f)
         assertEquals(firstRun, List(5) { dice.roll() })
         assertEquals("system.Dice", dice.randomStreamName)
     }

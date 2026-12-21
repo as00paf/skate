@@ -133,7 +133,6 @@ class PoweredRagdollTest {
         assertEquals(12, ragdoll.motorTargets.count { it != null })
         ragdoll.motorTargets.filterNotNull().forEach { assertTrue(angle(it) < 1e-3f, "bind pose target ${angle(it)} rad") }
 
-        // Bend the left forearm 0.5 rad about its own X: its joint's target is that rotation, seen in the joint frames
         val skeleton = rig.pose.skeleton
         val forearm = skeleton.getBoneByName("LeftForeArm")!!
         rig.pose.localTransforms[forearm.index].rotate(0.5f, 1f, 0f, 0f)
@@ -147,7 +146,6 @@ class PoweredRagdollTest {
 
     @Test
     fun theTarget_IsTheChildFramesRotationRelativeToTheParentFrame() {
-        // Two bones: the child turned 0.4 rad about Z from its parent; offsets and joint frames turn both bodies alike
         val parent = Quaternionf().rotationY(0.3f)
         val child = Quaternionf(parent).rotateZ(0.4f)
         val offset = Quaternionf().rotationX(0.2f)

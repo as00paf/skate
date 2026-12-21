@@ -47,7 +47,6 @@ class InputTimelinePlayerTest {
 
     @Test
     fun Player_SecondsFireOnTheFirstFrameStartingAtOrAfterThem() {
-        // 60 steps of 1/60 sum to just under 1.0 in floats; the event still fires on frame 60.
         val p = player(
             """
             {"t": 1.0, "action": "Pause", "tap": true}

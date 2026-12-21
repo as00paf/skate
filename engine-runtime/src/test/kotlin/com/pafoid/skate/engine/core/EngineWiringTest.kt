@@ -48,7 +48,6 @@ class EngineWiringTest {
         val row = options.all.single()
         assertEquals(FrameRateOption.OPTION_ID, row.id)
         assertEquals(FrameRateOption.VALUES, row.values)
-        // The editor's limiter is never paced; choosing any value must be harmless.
         FrameRateOption.VALUES.forEach(row.apply)
     }
 

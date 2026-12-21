@@ -102,7 +102,7 @@ class AppearanceSystemTest {
         val scene = Scene("s")
         val hero = GameObject("Hero").addComponent(Transform()).addComponent(rig())
             .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack("hat", 1), "EYES" to ItemStack("glasses", 1))))
-        hero.addChild(GameObject("Equip:HEAD")) // a stale child kept by a save
+        hero.addChild(GameObject("Equip:HEAD"))
         scene.addChild(hero)
         appearance.init(scene)
         assertEquals(1, hero.children.size, "nothing happens before the first update")
@@ -123,7 +123,6 @@ class AppearanceSystemTest {
 
         attachments.update(0f)
         val hat = hero.child("HEAD")!!.getComponent<Transform>()!!
-        // Head bone at 1.6 m; head socket 0.17 m up, 0.02 m forward
         assertTrue(Vector3f(0f, 1.77f, 0.02f).distance(hat.translation) < 1e-4f, "got ${hat.translation}")
 
         skeleton.pose.globalTransforms[2].translation(0.5f, 1.2f, 0f)

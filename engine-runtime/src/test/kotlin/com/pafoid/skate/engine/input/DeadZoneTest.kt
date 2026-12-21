@@ -16,7 +16,6 @@ class DeadZoneTest {
     fun DeadZone_RescaleInnerOuterAndEndpoints() {
         assertEquals(0f, DeadZoneMath.rescale(0.1f, 0.2f, 0.1f, 1f))
         assertEquals(1f, DeadZoneMath.rescale(0.95f, 0.2f, 0.1f, 1f))
-        // live range 0.2..0.9, midpoint 0.55 -> 0.5
         assertEquals(0.5f, DeadZoneMath.rescale(0.55f, 0.2f, 0.1f, 1f), 1e-5f)
     }
 
@@ -38,7 +37,6 @@ class DeadZoneTest {
 
     @Test
     fun DeadZone_RadialKeepsDirectionAndUsesMagnitude() {
-        // (0.15, 0.15) has magnitude 0.212: inside a 0.25 radial zone but would survive axial 0.1
         DeadZoneMath.radial(0.15f, 0.15f, 0.25f, 0f, 1f, out)
         assertEquals(0f, out.x); assertEquals(0f, out.y)
         DeadZoneMath.radial(0.3f, 0.4f, 0.2f, 0f, 1f, out)
@@ -63,8 +61,8 @@ class DeadZoneTest {
     @Test
     fun DeadZone_TriggerPressUsesProcessedValue() {
         val t = TriggerDeadZone(inner = 0.2f, outer = 0f, curve = 1f, pressThreshold = 0.5f)
-        assertFalse(t.isPressed(0.5f)) // processed 0.375
-        assertTrue(t.isPressed(0.7f)) // processed 0.625
+        assertFalse(t.isPressed(0.5f))
+        assertTrue(t.isPressed(0.7f))
         assertFalse(t.isPressed(-1f))
     }
 
@@ -85,7 +83,6 @@ class DeadZoneTest {
         m.deadZones.rightTrigger = TriggerDeadZone(pressThreshold = 0.8f)
         val loaded = json.decodeFromString<InputMappings>(json.encodeToString(m))
         assertEquals(m.deadZones, loaded.deadZones)
-        // projects saved before dead zones existed still load with defaults
         assertEquals(DeadZoneSettings(), json.decodeFromString<InputMappings>("{}").deadZones)
     }
 }

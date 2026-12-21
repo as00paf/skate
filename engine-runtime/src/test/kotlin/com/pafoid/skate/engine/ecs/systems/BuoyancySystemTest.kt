@@ -126,7 +126,6 @@ class BuoyancySystemTest {
     fun ballAndLog_FloatAtTheSurfaceAndSettle(backend: PhysicsBackend) {
         use(backend)
         pool()
-        // Ball: radius 0.3 m at 300 kg/m³ (a "sphere" capsule); log: radius 0.25 m, 2 m long along X, at 600 kg/m³
         val ball = GameObject("Ball").apply {
             addComponent(Transform(Vector3f(-2f, 1f, 0f)))
             addComponent(RigidBody3D(300f * 4.18879f * 0.027f))
@@ -166,7 +165,6 @@ class BuoyancySystemTest {
     @MethodSource("backends")
     fun riverFlow_CarriesFloatingBodiesDownstream(backend: PhysicsBackend) {
         use(backend)
-        // Flow authored along the water's +X, the water turned 90° (yaw): +X local is −Z world
         pool(at = Vector3f()) { flowVelocity.set(1f, 0f); sizeX = 40f; sizeZ = 40f }.also {
             it.getComponent<Transform>()!!.worldMatrix.rotationY(Math.toRadians(90.0).toFloat())
         }
@@ -203,7 +201,6 @@ class BuoyancySystemTest {
     fun waterEvents_AreSentOncePerEntryAndExit(backend: PhysicsBackend) {
         use(backend)
         val water = pool()
-        // Lowered in gently: a crate dropped from high can pop out and splash in again (two entries)
         val crate = box(Vector3f(0.5f), 500f, Vector3f(0f, 0.6f, 0f))
 
         run(3f)

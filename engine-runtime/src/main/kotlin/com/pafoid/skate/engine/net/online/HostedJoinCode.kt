@@ -37,10 +37,8 @@ class HostedJoinCode(
         return when (val r = resolver.heartbeat(current)) {
             is JoinCodeResult.Ok -> { lastFailure = null; true }
             is JoinCodeResult.Failed -> when (r.kind) {
-                // Expired, or after a service restart another host took it (403): publish again, same code if free
                 JoinCodeFailure.NOT_FOUND, JoinCodeFailure.REFUSED ->
                     code == current && register(preferred = current) is JoinCodeResult.Ok
-                // The service is asleep or busy: keep the code and try at the next beat (it lives 90 s, 3 beats)
                 else -> { lastFailure = r.reason; true }
             }
         }

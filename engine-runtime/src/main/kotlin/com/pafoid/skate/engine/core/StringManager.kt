@@ -33,7 +33,6 @@ class StringManager(
 
     private val current = AtomicReference(Snapshot(initialLocale, emptyMap()))
 
-    // Writer-side state, guarded by this manager's monitor (loadStrings / addStrings / setLocale).
     private var targetLocale = initialLocale
     private var base: StringSource? = null
     private val extras = mutableListOf<StringSource>()

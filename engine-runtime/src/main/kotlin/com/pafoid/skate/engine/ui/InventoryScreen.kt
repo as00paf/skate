@@ -69,7 +69,6 @@ class InventoryScreenModel {
             }
             is InventoryTarget.Equip -> when (target) {
                 is InventoryTarget.Slot -> InventoryClick.Unequip(from.slotId, target.index.takeUnless { hasItem(target) })
-                // Another equipment slot: hold that one instead (or let go when it is empty).
                 is InventoryTarget.Equip -> {
                     held = null
                     return click(target, hasItem, equipSlotOf)
@@ -317,7 +316,6 @@ class InventoryScreenSystem(
             is InventoryClick.Unequip -> {
                 val worn = equipment?.equipped?.get(c.slotId)
                 request(InventoryRequest.Unequip(who, c.slotId))
-                // InventorySystem puts it in the first free slot; then it goes where it was dropped.
                 val at = inventory.slots.indexOfFirst { it === worn }
                 if (worn != null && c.to != null && at >= 0 && at != c.to) events.publish(InventoryRequest.Move(who, at, c.to))
             }
@@ -442,7 +440,6 @@ class InventoryScreenSystem(
         } else if (openNextFrame) {
             open()
         }
-        // The press opens on the next frame: d-pad down is also UI "down", and would move the new focus at once.
         openNextFrame = !isOpen && screen != null && openPressed()
     }
 

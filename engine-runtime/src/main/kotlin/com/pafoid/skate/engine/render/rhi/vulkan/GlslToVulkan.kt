@@ -33,7 +33,6 @@ object GlslToVulkan {
         val vertex = vertexSource.lines()
         val fragment = fragmentSource.lines()
 
-        // Shared binding numbers: Params first, then blocks, then samplers, each in first-seen order
         val params = LinkedHashMap<String, String>()
         val blocks = LinkedHashMap<String, Int>()
         val samplers = LinkedHashMap<String, Int>()
@@ -57,7 +56,6 @@ object GlslToVulkan {
             }
         }
 
-        // The shared Params block may size arrays with either stage's macros: both stages get every #define
         val defines = LinkedHashMap<String, String>()
         for (stage in listOf(vertex, fragment)) for (raw in stage) {
             if (DEFINE.matches(stripComment(raw))) defines.putIfAbsent(raw.trim().split(Regex("""\s+"""))[1], raw.trim())
@@ -80,7 +78,6 @@ object GlslToVulkan {
         val body = ArrayList<String>()
         var nextLocation = 0
         var fragmentOutputs = 0
-        // Per open conditional: fragment output count at its #if, and the most any branch reached
         val branches = ArrayList<IntArray>()
         for (raw in lines) {
             val line = stripComment(raw)

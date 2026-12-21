@@ -35,7 +35,6 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: Bulle
     private var kinematicBeforeTrigger = false
     override var isTrigger: Boolean
         get() = !body.isContactResponse
-        // Kinematic bodies never deactivate; Bullet skips overlap tests between two inactive bodies
         set(value) {
             if (value == isTrigger) return
             body.isContactResponse = !value
@@ -79,7 +78,6 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: Bulle
     override fun setDamping(linear: Float, angular: Float) = body.setDamping(linear, angular)
     override fun setAngularFactor(factor: Vector3f) = body.setAngularFactor(factor.toJme())
     override fun applyCentralForce(force: Vector3f) = body.applyCentralForce(force.toJme())
-    // Applying a force or impulse wakes a sleeping body, otherwise a resting vehicle would ignore input
     override fun applyImpulse(impulse: Vector3f, relPos: Vector3f) {
         body.activate()
         body.applyImpulse(impulse.toJme(), relPos.toJme())
@@ -88,7 +86,6 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: Bulle
     override fun getInverseInertiaWorld(out: Matrix3f): Matrix3f {
         if (body.mass <= 0f || body.isKinematic) return out.zero()
         val m = body.getInverseInertiaWorld(null)
-        // jme's get takes (row, column); JOML's set takes columns
         return out.set(
             m.get(0, 0), m.get(1, 0), m.get(2, 0),
             m.get(0, 1), m.get(1, 1), m.get(2, 1),

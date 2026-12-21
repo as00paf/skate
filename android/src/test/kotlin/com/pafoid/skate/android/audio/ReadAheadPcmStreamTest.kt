@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 class ReadAheadPcmStreamTest {
-    /** Sample i is i (mod 32768); records the thread that reads it. */
     private class Ramp(
         private val samples: Int,
         override val channels: Int = 2,

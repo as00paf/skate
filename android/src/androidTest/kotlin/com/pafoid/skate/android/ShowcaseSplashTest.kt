@@ -16,11 +16,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 
-/**
- * The player shows the project's splash over its first frames: the FeatureShowcase pack carries the
- * engine's splash (its project names none) for 2 s. The test takes a screenshot while the splash shows and logs it as
- * JPEG base64 lines under [SHOT_TAG], so the device lane's logcat carries it off the device.
- */
 @RunWith(AndroidJUnit4::class)
 class ShowcaseSplashTest {
     private lateinit var scenario: ActivityScenario<PlayerActivity>
@@ -63,7 +58,6 @@ class ShowcaseSplashTest {
         await("the first frame", LOAD_TIMEOUT_SECONDS) { frames > 0 }
         assertNotNull(firstFrameSplash)
         assertTrue("the first frame shows the project's splash", firstFrameSplash == true)
-        // Let the splash fade in, then capture the screen while it still shows
         Thread.sleep(SHOT_DELAY_MS)
         val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
         val stillShowing = splashShowing
@@ -76,7 +70,6 @@ class ShowcaseSplashTest {
         assertFalse("the splash ended", splashShowing)
     }
 
-    /** A small JPEG of the screen in base64 lines: logcat drops long lines and floods on big images. */
     private fun logShot(bitmap: Bitmap) {
         val width = SHOT_WIDTH
         val height = (bitmap.height.toLong() * width / bitmap.width).toInt().coerceAtLeast(1)

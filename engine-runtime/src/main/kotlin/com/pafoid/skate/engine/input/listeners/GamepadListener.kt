@@ -56,7 +56,6 @@ class GamepadListener(private val logger: LoggerService, private val backend: In
                 continue
             }
 
-            // A mapped pad reads the standard layout (SDL mapping database on desktop) whatever the device.
             mapped[i] = backend.readGamepad(i, mappedAxes[i], mappedButtons)
             if (mapped[i]) {
                 buttonStates.update(i, { b -> mappedButtons[b] }, GamepadConstants.BUTTON_COUNT)

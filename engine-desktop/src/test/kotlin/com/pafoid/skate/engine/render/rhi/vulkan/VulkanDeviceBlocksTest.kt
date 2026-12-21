@@ -21,7 +21,6 @@ class VulkanDeviceBlocksTest {
         every { caps } returns RhiCaps("Vulkan", "desktop", "Vulkan 1.3", 16384, 2048, 16f, false, blockCompression = true)
         every { createTexture(any()) } answers { callOriginal() }
     }.also { mock ->
-        // The device reads its own final field, not the getter, so a getter stub would not reach it
         VulkanDevice::class.java.getDeclaredField("resources").apply { isAccessible = true }.set(mock, resources)
     }
 
