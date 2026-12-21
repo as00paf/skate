@@ -28,7 +28,7 @@ class PostureTest {
         repeat(60) { m = step.update(c, input(sprint = false, crouch = true), dt) }
         assertEquals(Posture.CROUCH, c.posture)
         assertTrue(m.crouch, "asks the body to crouch")
-        assertEquals(c.walkSpeed * c.crouchSpeedScale, m.horizontalVelocity!!.length(), 1e-3f)
+        assertEquals(c.walkSpeed * c.crouchSpeedScale, m.velocity.length(), 1e-3f)
         val up = step.update(c, input(sprint = false), dt)
         assertEquals(Posture.STAND, c.posture)
         assertFalse(up.crouch, "let go: stands up")
@@ -40,7 +40,7 @@ class PostureTest {
         val m = step.update(c, input(sprint = false, crouched = true), dt)
         assertEquals(Posture.STAND, c.posture)
         assertFalse(m.crouch, "asks the body to stand: it does once there is room")
-        assertEquals(c.walkSpeed * c.crouchSpeedScale, m.horizontalVelocity!!.length(), 1e-3f,
+        assertEquals(c.walkSpeed * c.crouchSpeedScale, m.velocity.length(), 1e-3f,
             "still down: the crouched speed")
     }
 
@@ -51,15 +51,15 @@ class PostureTest {
         val start = step.update(c, input(crouch = true), dt)
         assertEquals(Posture.SLIDE, c.posture)
         assertTrue(start.crouch)
-        assertTrue(start.horizontalVelocity!!.length() > c.runSpeed,
+        assertTrue(start.velocity.length() > c.runSpeed,
             "the slide starts faster than the run: ${start.horizontalVelocity}")
-        var last = start.horizontalVelocity!!.length()
+        var last = start.velocity.length()
         var frames = 0
         while (c.posture == Posture.SLIDE && frames < 600) {
             val m = step.update(c, input(crouch = true), dt)
             if (c.posture == Posture.SLIDE) {
-                assertTrue(m.horizontalVelocity!!.length() <= last + 1e-4f, "brakes")
-                last = m.horizontalVelocity!!.length()
+                assertTrue(m.velocity.length() <= last + 1e-4f, "brakes")
+                last = m.velocity.length()
             }
             frames++
         }
@@ -95,7 +95,7 @@ class PostureTest {
         var m = step.update(c, input(overhead = 1f), dt)
         repeat(200) { m = step.update(c, input(overhead = 1f), dt) }
         assertEquals(Posture.CRAWL, c.posture)
-        assertEquals(c.runSpeed * c.postureTuning.crawlSpeedScale, m.horizontalVelocity!!.length(), 0.05f)
+        assertEquals(c.runSpeed * c.postureTuning.crawlSpeedScale, m.velocity.length(), 0.05f)
     }
 
     @Test
@@ -135,3 +135,5 @@ class PostureTest {
         assertEquals(0f, MotionMath.yawOfDirection(heading), 1e-5f, "within reach: exactly onto it")
     }
 }
+
+private val CharacterMotion.velocity get() = requireNotNull(horizontalVelocity) { "no horizontal velocity" }

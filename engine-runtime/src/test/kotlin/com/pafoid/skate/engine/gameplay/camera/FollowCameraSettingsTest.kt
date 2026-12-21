@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.FollowCameraSystem
@@ -61,7 +62,8 @@ class FollowCameraSettingsTest {
         PauseMenuSystem(setFrozen = {}, options = options(), settings = { store }).also { it.init(scene) }
 
     private fun button(menu: PauseMenuSystem, name: String) =
-        PauseMenu.find(menu.menu!!, name)!!.getComponent<UIButtonComponent>()!!
+        requireNotNull(PauseMenu.find(requireNotNull(menu.menu) { "menu closed" }, name)) { "no row $name" }
+            .requireComponent<UIButtonComponent>()
 
     @Test
     fun eachOption_AppliesItsChoice_AndUnknownIdsGiveTheDefault() {
@@ -93,9 +95,9 @@ class FollowCameraSettingsTest {
     @Test
     fun pauseMenu_CameraPageCyclesASetting_SavesIt_AndTheNextRunLoadsIt() {
         val first = menu()
-        button(first, PauseMenu.GROUP_PREFIX + FollowCameraSettings.GROUP).onClick!!()
+        button(first, PauseMenu.GROUP_PREFIX + FollowCameraSettings.GROUP).click()
         val distance = button(first, PauseMenu.OPTION_PREFIX + FollowCameraSettings.DISTANCE_OPTION_ID)
-        distance.onClick!!()
+        distance.click()
 
         assertEquals(1.3f, FollowCameraSettings.current.distanceScale)
         assertEquals("camera.distance.far", distance.labelKey)
@@ -112,27 +114,27 @@ class FollowCameraSettingsTest {
         val scene = level()
         val system = FollowCameraSystem()
         system.init(scene)
-        val camera = scene.findFirstByName("Camera")!!
-        val follow = camera.getComponent<FollowCameraComponent>()!!
+        val camera = requireNotNull(scene.findFirstByName("Camera")) { "no Camera" }
+        val follow = camera.requireComponent<FollowCameraComponent>()
         system.update(1f / 60f)
         assertEquals(4f, follow.state.armLength, 1e-4f)
 
         scene.isPaused = true
         val menu = menu(scene)
         menu.openPage(FollowCameraSettings.GROUP)
-        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.DISTANCE_OPTION_ID).onClick!!()
-        repeat(2) { button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).onClick!!() }
+        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.DISTANCE_OPTION_ID).click()
+        repeat(2) { button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).click() }
         system.update(1f / 60f)
 
         assertEquals(5.2f, follow.state.armLength, 1e-4f)
-        val position = camera.getComponent<Transform>()!!.translation
+        val position = camera.requireComponent<Transform>().translation
         assertEquals(5.2f, position.distance(Vector3f(follow.state.pivot)), 1e-3f)
-        assertEquals(75f, camera.getComponent<CameraComponent>()!!.fov)
+        assertEquals(75f, camera.requireComponent<CameraComponent>().fov)
 
-        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).onClick!!()
-        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).onClick!!()
+        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).click()
+        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).click()
         system.update(1f / 60f)
-        assertEquals(45f, camera.getComponent<CameraComponent>()!!.fov, "back to the authored FOV")
+        assertEquals(45f, camera.requireComponent<CameraComponent>().fov, "back to the authored FOV")
     }
 
     @Test
@@ -142,7 +144,8 @@ class FollowCameraSettingsTest {
         val system = FollowCameraSystem()
         system.init(scene)
         system.update(1f / 60f)
-        assertEquals(45f, scene.findFirstByName("Camera")!!.getComponent<CameraComponent>()!!.fov)
+        val camera = requireNotNull(scene.findFirstByName("Camera")) { "no Camera" }
+        assertEquals(45f, camera.requireComponent<CameraComponent>().fov)
     }
 
     @Test
@@ -158,3 +161,8 @@ class FollowCameraSettingsTest {
         assertEquals(emptyList<String>(), keys.filterNot { it in french }, "missing in French")
     }
 }
+
+private inline fun <reified T : Component> GameObject.requireComponent(): T =
+    requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }
+
+private fun UIButtonComponent.click() = requireNotNull(onClick) { "the button has no onClick" }()

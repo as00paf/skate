@@ -5,8 +5,10 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.FollowCameraSystem
@@ -66,19 +68,23 @@ class MainSceneCameraSettingsTest {
     }
 
     private fun load(file: File): Scene =
-        serializer.decodeFile<Scene?>(FileKind.SCENE, file.readText())!!.also { it.isRunning = true }
+        requireNotNull(serializer.decodeFile<Scene?>(FileKind.SCENE, file.readText())) { "scene did not decode" }
+            .also { it.isRunning = true }
 
     private fun button(menu: PauseMenuSystem, name: String) =
-        assertNotNull(PauseMenu.find(menu.menu!!, name), "row $name").getComponent<UIButtonComponent>()!!
+        assertNotNull(PauseMenu.find(requireNotNull(menu.menu) { "menu closed" }, name), "row $name")
+            .requireComponent<UIButtonComponent>()
 
     @Test
     fun mainScene_CameraRowOpensTheSettings_AChoiceMovesTheCamera_AndIsSaved() {
         val (projectDir, sceneFile) = newProject()
         val scene = load(sceneFile)
         val store = GameSettingsStore(gameSettingsFileIn(projectDir), logger)
-        val camera = scene.findFirstByName(PrefabsGenerator.CAMERA_THIRD_PERSON)!!
-        val follow = camera.getComponent<FollowCameraComponent>()!!
-        val authoredFov = camera.getComponent<CameraComponent>()!!.fov
+        val camera = requireNotNull(scene.findFirstByName(PrefabsGenerator.CAMERA_THIRD_PERSON)) {
+            "no third-person camera"
+        }
+        val follow = camera.requireComponent<FollowCameraComponent>()
+        val authoredFov = camera.requireComponent<CameraComponent>().fov
         val system = FollowCameraSystem().also { it.init(scene) }
         system.update(1f / 60f)
         val arm = follow.state.armLength
@@ -87,16 +93,16 @@ class MainSceneCameraSettingsTest {
         val menu = PauseMenuSystem(setFrozen = {}, options = hostOptions(), settings = { store })
         menu.init(scene)
         menu.open()
-        button(menu, PauseMenu.GROUP_PREFIX + FollowCameraSettings.GROUP).onClick!!()
-        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.DISTANCE_OPTION_ID).onClick!!()
-        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).onClick!!()
-        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.INVERT_OPTION_ID).onClick!!()
+        button(menu, PauseMenu.GROUP_PREFIX + FollowCameraSettings.GROUP).click()
+        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.DISTANCE_OPTION_ID).click()
+        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).click()
+        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.INVERT_OPTION_ID).click()
         system.update(1f / 60f)
 
         assertEquals(arm * 1.3f, follow.state.armLength, 1e-3f)
-        val position = camera.getComponent<Transform>()!!.translation
+        val position = camera.requireComponent<Transform>().translation
         assertEquals(arm * 1.3f, position.distance(follow.state.pivot), 1e-2f)
-        assertEquals(60f, camera.getComponent<CameraComponent>()!!.fov)
+        assertEquals(60f, camera.requireComponent<CameraComponent>().fov)
 
         val saved = GameSettingsStore(store.file, logger).settings.options
         assertEquals("far", saved[FollowCameraSettings.DISTANCE_OPTION_ID])
@@ -112,3 +118,8 @@ class MainSceneCameraSettingsTest {
         assertNotEquals(60f, authoredFov, "the scene's own FOV must differ for the FOV check to mean anything")
     }
 }
+
+private inline fun <reified T : Component> GameObject.requireComponent(): T =
+    requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }
+
+private fun UIButtonComponent.click() = requireNotNull(onClick) { "the button has no onClick" }()

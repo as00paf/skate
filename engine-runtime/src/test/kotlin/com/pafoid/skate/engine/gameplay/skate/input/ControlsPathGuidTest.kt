@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
@@ -62,14 +63,16 @@ class ControlsPathGuidTest {
     private fun File.normalized(): File = absoluteFile.normalize()
 
     private fun input(paths: AssetPaths, text: String): SkateTrickInputComponent =
-        Serializer(paths).decodeFile<Scene>(FileKind.SCENE, text)
-            .findFirstByName("Skater")!!.getComponent<SkateTrickInputComponent>()!!
+        requireNotNull(Serializer(paths).decodeFile<Scene>(FileKind.SCENE, text).findFirstByName("Skater")) {
+            "no Skater"
+        }
+            .requireComponent<SkateTrickInputComponent>()
 
     @Test
     fun SavedScene_StoresTheControlsGuid_AndLoadsItsPath() {
         val controls = controlsFile()
         val sceneFile = saveScene(sceneWith(controls.absolutePath))
-        val guid = AssetMeta.read(controls)!!.guid.value
+        val guid = requireNotNull(AssetMeta.read(controls)) { "no meta" }.guid.value
 
         assertTrue(sceneFile.readText().contains(guid))
         assertFalse(sceneFile.readText().contains("pro.character.json"), "the file name is not saved")
@@ -94,7 +97,7 @@ class ControlsPathGuidTest {
     fun SceneLoadedBeforeTheRename_SavesTheGuidAgain() {
         val controls = controlsFile()
         val sceneFile = saveScene(sceneWith(controls.absolutePath))
-        val guid = AssetMeta.read(controls)!!.guid.value
+        val guid = requireNotNull(AssetMeta.read(controls)) { "no meta" }.guid.value
         val loaded = Serializer(editor).decodeFile<Scene>(FileKind.SCENE, sceneFile.readText())
 
         val moved = File(controls.parentFile, "moved.character.json")
@@ -131,7 +134,7 @@ class ControlsPathGuidTest {
 
         val game = openPack(out)
         CharacterConfigs.reader = { game.readText(it) }
-        val loaded = input(game, game.readText("Scenes/Main.scene")!!)
+        val loaded = input(game, requireNotNull(game.readText("Scenes/Main.scene")) { "no main scene" })
         assertEquals("Assets/Data/pro.character.json", loaded.controlsPath)
         assertEquals(0.3f, loaded.scheme.tricks.flick.windowSec)
     }
@@ -144,3 +147,6 @@ class ControlsPathGuidTest {
         return AssetPaths().apply { pack = resolver; engineDefaults = EngineDefaultResolver(File(dir, "no-engine")) }
     }
 }
+
+private inline fun <reified T : Component> GameObject.requireComponent(): T =
+    requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }

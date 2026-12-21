@@ -363,10 +363,14 @@ class PauseMenuSystem(
         row?.getComponent<UIElementComponent>()?.requestFocus()
     }
 
+    private fun GameObject.whenClicked(action: () -> Unit) {
+        requireNotNull(getComponent<UIButtonComponent>()) { "$name is not a button" }.onClick = action
+    }
+
     private fun shownRows(): List<GameOption> = options.shown(hidden()).filter { it.id in shownInScene }
 
     private fun optionRow(option: GameOption) = PauseMenu.optionButton(option, valueOf(option)).also {
-        it.getComponent<UIButtonComponent>()!!.onClick = { cycle(option) }
+        it.whenClicked { cycle(option) }
     }
 
     /** A group's page: the title row, the group's options and Back. */
@@ -374,7 +378,7 @@ class PauseMenuSystem(
         authored.base.firstOrNull { it.name == "Title" }?.let(panel::addChild)
         options.forEach { panel.addChild(optionRow(it)) }
         val back = PauseMenu.backButton()
-        back.getComponent<UIButtonComponent>()!!.onClick = { openPage(null) }
+        back.whenClicked { openPage(null) }
         panel.addChild(back)
         panel.getComponent<UIElementComponent>()?.let { it.height = PauseMenu.contentHeight(panel) }
         applyOptions()
@@ -391,7 +395,7 @@ class PauseMenuSystem(
             shown.forEach { panel.addChild(optionRow(it)) }
             groups.forEach { group ->
                 val row = PauseMenu.groupButton(group)
-                row.getComponent<UIButtonComponent>()!!.onClick = { openPage(group) }
+                row.whenClicked { openPage(group) }
                 panel.addChild(row)
             }
         }

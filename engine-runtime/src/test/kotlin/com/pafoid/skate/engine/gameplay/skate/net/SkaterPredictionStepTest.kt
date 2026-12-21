@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay.skate.net
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.SkateState
@@ -30,7 +31,7 @@ class SkaterPredictionStepTest {
     private val schema = ReplicationSchema()
 
     private fun skater() = GameObject("skater").also { it.addComponent(Transform()); it.addComponent(NetState()) }
-    private fun GameObject.pos() = getComponent<Transform>()!!.translation
+    private fun GameObject.pos() = requireComponent<Transform>().translation
 
     /** Every branch of the step: push, carve both ways, ollie, brake and roll. */
     private val script: List<SkaterNetInput> =
@@ -77,7 +78,7 @@ class SkaterPredictionStepTest {
                 skate.step.step(go, input, dt)
                 val serverPlayer = session.serverPlayer
                 if (go === serverPlayer) {
-                    val owner = serverPlayer.getComponent<NetworkIdentity>()!!.ownerClientId
+                    val owner = serverPlayer.requireComponent<NetworkIdentity>().ownerClientId
                     serverStates[session.server.lastProcessedInput(owner)] = schema.capture(go)
                 }
             }
@@ -167,25 +168,25 @@ class SkaterPredictionStepTest {
         repeat(60) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
         repeat(30) { step.step(go, SkaterNetInput(steer = 1f).encode(), dt) }
         // Same sign as SkateCharacter: stick right lowers the yaw.
-        assertTrue(go.getComponent<Transform>()!!.rotation.y < -10f)
+        assertTrue(go.requireComponent<Transform>().rotation.y < -10f)
     }
 
     @Test
     fun SkaterNet_RidesAlongTheHeadingOfItsOrientation() {
         val go = skater()
-        go.getComponent<Transform>()!!.setOrientation(Quaternionf().rotationY(Math.toRadians(30.0).toFloat()))
+        go.requireComponent<Transform>().setOrientation(Quaternionf().rotationY(Math.toRadians(30.0).toFloat()))
         repeat(30) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
         val p = go.pos()
         assertEquals(30.0, Math.toDegrees(kotlin.math.atan2(p.x, p.z).toDouble()), 0.5)
-        assertEquals(30f, go.getComponent<Transform>()!!.rotation.y)
+        assertEquals(30f, go.requireComponent<Transform>().rotation.y)
     }
 
     @Test
     fun SkaterNet_AnOffGridOrientationIsReadBackOnTheGrid() {
         val go = skater()
-        go.getComponent<Transform>()!!.setOrientation(Quaternionf().rotationY(Math.toRadians(30.001).toFloat()))
+        go.requireComponent<Transform>().setOrientation(Quaternionf().rotationY(Math.toRadians(30.001).toFloat()))
         step.step(go, SkaterNetInput().encode(), dt)
-        val t = go.getComponent<Transform>()!!
+        val t = go.requireComponent<Transform>()
         assertEquals(Vector3f(0f, 30f, 0f), t.rotation)
         val want = Quaternionf().rotationY(Math.toRadians(30.0).toFloat())
         assertEquals(0f, want.difference(Quaternionf(t.orientation)).angle(), 1e-5f)
@@ -201,7 +202,7 @@ class SkaterPredictionStepTest {
             assertEquals(go.pos(), copy.pos())
             assertArrayEquals(state, schema.capture(copy))
         }
-        val yaw = go.getComponent<Transform>()!!.rotation.y
+        val yaw = go.requireComponent<Transform>().rotation.y
         assertEquals(yaw, Math.round(yaw * SkaterPredictionStep.YAW_SCALE) / SkaterPredictionStep.YAW_SCALE)
     }
 
@@ -233,3 +234,6 @@ class SkaterPredictionStepTest {
         session.close()
     }
 }
+
+private inline fun <reified T : Component> GameObject.requireComponent(): T =
+    requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }
