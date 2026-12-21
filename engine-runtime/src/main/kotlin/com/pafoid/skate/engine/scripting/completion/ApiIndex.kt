@@ -57,6 +57,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptWeaponAmmo
+import com.pafoid.skate.engine.scripting.api.ScriptWeapons
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import kotlin.reflect.KClass
 import kotlin.reflect.KFunction
@@ -105,7 +107,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
     ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class, ScriptNetGame::class,
     ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class, ScriptShop::class,
-    ScriptStats::class, ScriptStatModifier::class,
+    ScriptStats::class, ScriptStatModifier::class, ScriptWeapons::class, ScriptWeaponAmmo::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -414,6 +416,27 @@ internal object Docs {
         "ScriptStats.onChanged" to
             "Calls the handler with the stat and its old and new values whenever one changes, before a script " +
             "update; removed with the script.",
+        "ScriptContext.weapons" to
+            "The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit.",
+        "ScriptWeapons.active" to "The id of the weapon in hand; empty when none.",
+        "ScriptWeapons.owned" to "The ids of the carried weapons, in slot order.",
+        "ScriptWeapons.has" to "Whether the weapon is carried.",
+        "ScriptWeapons.give" to
+            "Adds a weapon and rounds of its ammo item to the inventory; false when nothing was given.",
+        "ScriptWeapons.fire" to
+            "Shoots on the next update as a trigger press; hold keeps it held for an automatic weapon.",
+        "ScriptWeapons.releaseFire" to "Lets go of the trigger held by fire(hold).",
+        "ScriptWeapons.reload" to "Reloads the weapon in hand on the next update.",
+        "ScriptWeapons.switchTo" to "Takes a weapon in hand; false, with no change, when it is not carried.",
+        "ScriptWeapons.ammo" to "The ammo of a weapon, or of the one in hand when empty.",
+        "ScriptWeapons.onFired" to
+            "Calls the handler with the weapon id of each shot this entity fires, before a script update; " +
+            "removed with the script.",
+        "ScriptWeapons.onHit" to
+            "Calls the handler with the weapon, target and damage of each hit this entity lands, before a script " +
+            "update; removed with the script.",
+        "ScriptWeaponAmmo.magazine" to "The rounds loaded in the weapon.",
+        "ScriptWeaponAmmo.reserve" to "The ammo item's count in the inventory; -1 for a weapon with no ammo item.",
         "ScriptContext.leaderboards" to
             "Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name.",
         "ScriptLeaderboards.isOnline" to

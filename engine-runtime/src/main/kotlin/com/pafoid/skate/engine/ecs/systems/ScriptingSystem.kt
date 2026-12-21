@@ -157,6 +157,8 @@ class ScriptingSystem(
             currency = services.currency,
             shops = services.shops,
             items = services.items,
+            weapons = services.weapons,
+            publish = services.publish,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },

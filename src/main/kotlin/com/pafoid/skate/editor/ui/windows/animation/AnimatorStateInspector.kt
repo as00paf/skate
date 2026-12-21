@@ -51,7 +51,8 @@ class AnimatorStateInspector(
         val editPath = options.firstOrNull { it.name == state.motion }?.path
         val clipRow = if (editPath != null) ui.labeledWithButtons("lbl.animator_window.clip", listOf(ui.iconButtonWidth())) else null
         val clipCombo = if (clipRow != null) clipRow.second else ui.labeled("lbl.animator_window.clip")
-        MImGui.combo("lbl.animator_window.clip", clipCombo, clipLabel) {
+        val clipKey = "lbl.animator_window.clip"
+        MImGui.combo(clipKey, clipCombo, clipLabel) {
             val rest = "${strings.getString("lbl.animator_window.no_clip_rest")}###clip_none"
             if (MImGui.comboItem(rest, state.motion.isEmpty())) controller.setClip(state.name, null)
             var group: ClipSource? = null

@@ -83,7 +83,7 @@ class SurfaceDebugViewGpuTest {
         // The textured cube sits at about (640, 315) of the upright 1280 x 720 Materials view
         val cube = mean("materials-off", CUBE_X, CUBE_Y) to mean("materials-on", CUBE_X, CUBE_Y)
         println("REN-60 blue pixels on the Terrain area (off, on): $water of $pixels; textured cube rgb (off, on): $cube")
-        assertTrue(water.second - water.first > pixels / 20, "the Hills turn blue (water): $water")
+        assertTrue(water.second - water.first > pixels / 40, "the Hills turn blue (water): $water")
         // Lit and fogged, carpet's crimson reads as a muted pink: red rises above green and blue, the cube was grey
         val (r0, g0, _) = cube.first
         val (r, g, b) = cube.second

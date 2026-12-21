@@ -69,6 +69,9 @@ interface ScriptContext {
     /** The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. */
     val shop: ScriptShop get() = NoScriptShop
 
+    /** The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit. */
+    val weapons: ScriptWeapons get() = NoScriptWeapons
+
     /** The attributes of this entity: get, setBase, addModifier, removeBySource, onChanged. */
     val stats: ScriptStats get() = NoScriptStats
 

@@ -42,6 +42,7 @@ import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.joml.Vector3f
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -186,7 +187,7 @@ class WeaponSystem(
         if (degrees <= 0f) return Vector3f(aim)
         val angle = Math.toRadians(degrees.toDouble()).toFloat() * sqrt(random.nextFloat())
         val turn = TWO_PI * random.nextFloat()
-        val helper = if (kotlin.math.abs(aim.y) > UP_LIMIT) Vector3f(1f, 0f, 0f) else Vector3f(0f, 1f, 0f)
+        val helper = if (abs(aim.y) > UP_LIMIT) Vector3f(1f, 0f, 0f) else Vector3f(0f, 1f, 0f)
         val right = Vector3f(aim).cross(helper).normalize()
         val up = Vector3f(right).cross(aim).normalize()
         val sideways = sin(angle)

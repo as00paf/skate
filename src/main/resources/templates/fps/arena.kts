@@ -6,14 +6,12 @@
 //     pen below the floor until the wave before it is down; then each of its enemies is put on a spawn point and
 //     told where the player is;
 //   - the score (KILL_POINTS per enemy, WAVE_BONUS per wave cleared) and the timer;
-//   - the HUD: health, score, wave, enemies left, time, and a crosshair that flashes on each shot;
+//   - the HUD: health, score, wave, enemies left, time (the engine's ammo counter and crosshair show the weapon);
 //   - the end: every wave down wins, the player's death loses;
 //   - fps.restart (R, gamepad Y) restarts the arena at any time, as the pause menu's Restart does.
 
 import org.joml.Vector3f
-import org.joml.Vector4f
 
-val FIRE = "fps.fire"
 val RESTART = "fps.restart"
 val PLAYER = "Player"
 /** Enemies per wave; the template builds Enemy_<wave>_0 up to Enemy_<wave>_<size - 1>. */
@@ -30,9 +28,6 @@ val FIRST_WAVE_DELAY = 2f
 val WAVE_DELAY = 4f
 /** Seconds the "fight!" banner stays up once a wave is sent in. */
 val BANNER_TIME = 2f
-val FLASH_TIME = 0.08f
-val CROSSHAIR = Vector4f(1f, 1f, 1f, 0.9f)
-val CROSSHAIR_FIRE = Vector4f(1f, 0.6f, 0.15f, 1f)
 
 /** 1-based. */
 var wave = 1
@@ -45,7 +40,6 @@ var time = 0f
 val down = mutableSetOf<String>()
 var won = false
 var lost = false
-var flash = 0f
 
 fun enemyName(w: Int, i: Int) = "Enemy_${w}_$i"
 
@@ -102,7 +96,6 @@ onCreate { _ ->
     down.clear()
     won = false
     lost = false
-    flash = 0f
 }
 
 onUpdate { ctx, dt ->
@@ -113,9 +106,6 @@ onUpdate { ctx, dt ->
 
     if (playing) {
         time += dt
-        if (ctx.input.wasActionPressed(FIRE)) {
-            flash = FLASH_TIME
-        }
         if (!released) {
             delay -= dt
             if (delay <= 0f) release(ctx, player)
@@ -135,14 +125,12 @@ onUpdate { ctx, dt ->
         }
         if (!won && playerHealth(player)?.dead == true) lost = true
     }
-    flash = (flash - dt).coerceAtLeast(0f)
 
     playerHealth(player)?.let { text(ctx, "HealthText")?.args = listOf("${it.current.coerceAtLeast(0f).toInt()}") }
     text(ctx, "ScoreText")?.args = listOf("$score")
     text(ctx, "WaveText")?.args = listOf("$wave", "${WAVE_SIZES.size}")
     text(ctx, "EnemiesText")?.args = listOf("${left()}")
     text(ctx, "TimeText")?.args = listOf(format(time))
-    text(ctx, "Crosshair")?.color = if (flash > 0f) CROSSHAIR_FIRE else CROSSHAIR
     text(ctx, "HintText")?.let { hint ->
         when {
             won -> { hint.key = "fps.won"; hint.args = listOf(format(time), "$score"); hint.visible = true }

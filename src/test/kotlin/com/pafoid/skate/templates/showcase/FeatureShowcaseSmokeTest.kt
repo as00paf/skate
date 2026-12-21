@@ -38,6 +38,7 @@ import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.IkSetup
@@ -59,10 +60,13 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
 import com.pafoid.skate.engine.ecs.components.StatsComponent
+import com.pafoid.skate.engine.ecs.components.TakeControlComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
+import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
@@ -132,6 +136,7 @@ import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiMapSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.templates.WeaponSamples
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.templates.editorEngine
 import com.pafoid.skate.templates.pathEchoAssets
@@ -561,6 +566,24 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(CurrencyWidget.NAME, hud.tag)
         assertTrue(!hud.getComponent<UICanvasComponent>()!!.visible, "the balance opened by itself")
         assertTrue(FeatureShowcase.inputActions().actions.any { it.id == FeatureShowcase.CURRENCY_BUY_ACTION })
+    }
+
+    @Test
+    fun Showcase_Weapons_RangeHasPlayerPickupsAndTargetsAndTheWeaponSetIsValid() {
+        val player = obj(FeatureShowcase.WEAPONS_PLAYER)
+        assertEquals(listOf(WeaponSamples.PISTOL), player.getComponent<WeaponHolderComponent>()!!.weapons)
+        assertNotNull(player.getComponent<TakeControlComponent>())
+        val eyes = obj(FeatureShowcase.WEAPONS_CAMERA).getComponent<FirstPersonCameraComponent>()!!
+        assertEquals(FeatureShowcase.WEAPONS_PLAYER, eyes.targetName)
+        val offered = FeatureShowcase.WEAPONS_PICKUP_NAMES.map { obj(it).getComponent<WeaponPickupComponent>()!! }
+        val guns = setOf(WeaponSamples.RIFLE, WeaponSamples.SHOTGUN, WeaponSamples.LAUNCHER)
+        assertEquals(guns, offered.map { it.weaponId }.filter { it.isNotEmpty() }.toSet())
+        (FeatureShowcase.WEAPONS_CRATE_NAMES + FeatureShowcase.WEAPONS_DUMMY_NAMES).forEach {
+            assertNotNull(obj(it).getComponent<HealthComponent>(), it)
+        }
+        obj(FeatureShowcase.WEAPONS_BACKSTOP)
+        val ammo = WeaponSamples.AMMO_ITEMS.map { it.id }.toSet()
+        assertEquals(emptyList<String>(), WeaponSamples.weaponSet().validate { it in ammo })
     }
 
     @Test
