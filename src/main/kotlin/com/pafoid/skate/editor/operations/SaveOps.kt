@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.project.SaveProjectCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneCommand
-import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
 
 /**
@@ -36,16 +35,4 @@ object SaveOps {
     }
 
     val all: List<Operation<*>> = listOf(saveScene, saveProject)
-}
-
-/**
- * The editor's entry point: runs [args] through the typed [Operation.run] and turns a reported failure into
- * [OpResult.Failed], so a handler never throws into the event bus. The failure is already shown by the command
- * ([com.pafoid.skate.editor.commands.ReportsFailure]) or logged here.
- */
-fun <A> Operation<A>.runInEditor(session: EditorSession, args: A): OpResult = try {
-    run(session, args)
-} catch (e: OpFailure) {
-    session.engine.logger.log("$id: ${e.message}", LogLevel.WARN)
-    OpResult.Failed(e.message.orEmpty())
 }

@@ -93,7 +93,7 @@ data class OpAttachment(val file: File, val mimeType: String) {
 }
 
 /** A failure an operation reports to its caller as [OpResult.Failed]. */
-class OpFailure(message: String) : Exception(message)
+class OpFailure(message: String, val errorTitleKey: String? = null) : Exception(message)
 
 /** The arguments of one call, checked against the operation's [OpParam]s. */
 class OpArgs(private val operation: String, params: List<OpParam>, private val values: JsonObject) {
