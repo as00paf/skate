@@ -44,6 +44,9 @@ class ImportCacheTest {
         file.readText().uppercase().toByteArray()
     }
 
+    private fun ImportCache.keyOf(file: File, id: AssetId = guid): String =
+        requireNotNull(key(kind, ImportCache.Source(file, guid = id))) { "unreadable $file" }
+
     private fun decodeUpper(bytes: ByteArray) =
         String(bytes).also { if (it.startsWith("bad")) throw IOException("corrupt") }
 
@@ -64,7 +67,7 @@ class ImportCacheTest {
         val file = source()
         val cache = cache()
         cache.load(file)
-        val key = cache.key(kind, ImportCache.Source(file, guid = guid))!!
+        val key = cache.keyOf(file)
         assertEquals(File(project, ".skate/cache/import/model/${key.take(2)}/$key.skmodel"), cache.entryFile(kind, key))
         assertTrue(cache.entryFile(kind, key).isFile)
         assertTrue(File(project, ".skate/cache/import/index.json").isFile)
@@ -161,7 +164,7 @@ class ImportCacheTest {
         val file = source()
         val cache = cache()
         cache.load(file)
-        val entry = cache.entryFile(kind, cache.key(kind, ImportCache.Source(file, guid = guid))!!)
+        val entry = cache.entryFile(kind, cache.keyOf(file))
         entry.writeText("bad bytes")
         assertEquals("BOX-V1", cache().load(file))
         assertEquals(2, cooks)
@@ -173,7 +176,7 @@ class ImportCacheTest {
         val file = source()
         val cache = cache()
         cache.load(file)
-        val entry = cache.entryFile(kind, cache.key(kind, ImportCache.Source(file, guid = guid))!!)
+        val entry = cache.entryFile(kind, cache.keyOf(file))
         entry.writeText("old")
         val value = cache().getOrCook(kind, ImportCache.Source(file, guid = guid), decode = { bytes ->
             String(bytes).also { if (it == "old") throw OutdatedSchemaException(FileKind.COOKED_MODEL, 1) }
@@ -186,7 +189,7 @@ class ImportCacheTest {
     fun RealSkmodel_AtAnOldVersion_IsAMiss() {
         val file = source()
         val cache = cache()
-        val key = cache.key(kind, ImportCache.Source(file, guid = guid))!!
+        val key = cache.keyOf(file)
         val current = CookedModelFormat.encode(CookedModel(null, emptyList()))
         val old = current.copyOf().also { it[7] = (CookedModelFormat.VERSION - 1).toByte() }
         assertThrows(OutdatedSchemaException::class.java) { CookedModelFormat.decode(old, "box.glb") }
@@ -234,7 +237,7 @@ class ImportCacheTest {
         val cache = cache(maxBytes = 100)
         val keys = (1..3).map { i ->
             val file = source("Models/m$i.glb", text = "m$i", mtime = i.toLong())
-            cache.key(kind, ImportCache.Source(file, guid = AssetId("%032x".format(i))))!!.also {
+            cache.keyOf(file, AssetId("%032x".format(i))).also {
                 now = i.toLong() * 1000
                 cache.write(kind, it, ByteArray(40))
             }
@@ -254,7 +257,7 @@ class ImportCacheTest {
         val first = cache(maxBytes = 100)
         fun key(name: String, id: Int): String {
             val file = source("Models/$name.glb", text = name)
-            return first.key(kind, ImportCache.Source(file, guid = AssetId("%032x".format(id))))!!
+            return first.keyOf(file, AssetId("%032x".format(id)))
         }
         val a = key("a", 1)
         val b = key("b", 2)
@@ -278,7 +281,7 @@ class ImportCacheTest {
     @Test
     fun Sweep_DeletesOldOrphans_KeepsYoungOrphansAndRowEntries() {
         val cache = cache()
-        val live = cache.key(kind, ImportCache.Source(source(), guid = guid))!!
+        val live = cache.keyOf(source())
         cache.write(kind, live, ByteArray(4))
         val oldOrphan = "a".repeat(64)
         val youngOrphan = "b".repeat(64)
