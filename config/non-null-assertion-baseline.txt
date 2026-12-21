@@ -492,7 +492,6 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/terrain/surface/ProjectSu
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/terrain/surface/SurfaceQueriesTest.kt 3
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/terrain/surface/TerrainTrailsTest.kt 3
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/terrain/surface/TrailStateServiceTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ui/AchievementToastTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ui/ContainerScreenSystemTest.kt 16
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ui/CurrencyUiTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ui/FrameRateTest.kt 4

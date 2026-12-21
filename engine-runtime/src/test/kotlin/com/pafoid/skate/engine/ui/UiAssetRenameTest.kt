@@ -52,16 +52,19 @@ class UiAssetRenameTest {
         sceneFile.writeText(it)
     }
 
-    private fun Scene.texturePath() = findFirstByName("Logo")!!.getComponent<UIImageComponent>()!!.texturePath
-    private fun Scene.fontPath(name: String) = findFirstByName(name)!!.getComponent<UITextComponent>()!!.fontPath
+    private fun Scene.texturePath() =
+        requireNotNull(findFirstByName("Logo")?.getComponent<UIImageComponent>()).texturePath
+    private fun Scene.fontPath(name: String) =
+        requireNotNull(findFirstByName(name)?.getComponent<UITextComponent>()).fontPath
+    private fun guid(file: File) = requireNotNull(AssetMeta.read(file)) { "no sidecar for $file" }.guid.value
     private fun File.normalized() = absoluteFile.normalize().path
 
     @Test
     fun SavedMenu_StoresTheImageAndFontGuids_EngineFontStaysAReference() {
         val saved = save()
 
-        val logoGuid = AssetMeta.read(logo)!!.guid.value
-        val fontGuid = AssetMeta.read(font)!!.guid.value
+        val logoGuid = guid(logo)
+        val fontGuid = guid(font)
         assertTrue(saved.contains("\"$logoGuid\""), saved)
         assertTrue(saved.contains("\"$fontGuid\""), saved)
         assertFalse(saved.contains("logo.png") || saved.contains("title.ttf"), "no paths saved: $saved")
@@ -79,8 +82,8 @@ class UiAssetRenameTest {
         assertTrue(registry.move(font, renamedFont))
 
         val reopened = serializer().decodeFile<Scene>(FileKind.SCENE, sceneFile.readText())
-        assertEquals(renamedLogo.normalized(), File(reopened.texturePath()!!).normalized())
-        assertEquals(renamedFont.normalized(), File(reopened.fontPath("Title")!!).normalized())
+        assertEquals(renamedLogo.normalized(), File(requireNotNull(reopened.texturePath())).normalized())
+        assertEquals(renamedFont.normalized(), File(requireNotNull(reopened.fontPath("Title"))).normalized())
     }
 
     @Test
