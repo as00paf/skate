@@ -1,6 +1,6 @@
 id: SMP-44
 title: Showcase layout table
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: 
