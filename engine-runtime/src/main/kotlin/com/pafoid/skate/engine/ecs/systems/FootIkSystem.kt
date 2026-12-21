@@ -59,7 +59,6 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
     private val lastPosition = IdentityHashMap<FootIkComponent, Vector3f>()
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         val seen = Collections.newSetFromMap(IdentityHashMap<FootIkComponent, Boolean>())
         characters.forEach { go ->
             val ik = go.getComponent<FootIkComponent>() ?: return@forEach

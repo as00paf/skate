@@ -25,7 +25,6 @@ class MountFollowSystem : System(priority = ExecutionPriority.LATE) {
     private val position = Vector3f()
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         riders.forEach { go ->
             val mountRider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled && (it.mounted || it.carried) } ?: return@forEach
             val mount = findMountObject(scene, mountRider.mountTargetName, go) ?: return@forEach

@@ -37,7 +37,6 @@ class LocomotionSystem(
     )
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         walkers.forEach { go ->
             val controller = go.getComponent<PlayerController>() ?: return@forEach
             if (!controller.enabled) return@forEach

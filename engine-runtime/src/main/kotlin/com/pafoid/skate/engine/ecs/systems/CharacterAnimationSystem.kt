@@ -16,7 +16,6 @@ class CharacterAnimationSystem : System(priority = ExecutionPriority.DEFAULT) {
     private val characters = query(CharacterAnimationComponent::class, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         characters.forEach { go ->
             val animation = go.getComponent<CharacterAnimationComponent>()?.takeIf { it.enabled } ?: return@forEach
             CharacterAnimationDriver.apply(animation, go.getComponent<Animator>())

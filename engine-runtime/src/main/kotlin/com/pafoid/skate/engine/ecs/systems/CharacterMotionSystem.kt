@@ -33,7 +33,6 @@ class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
     )
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         movers.forEach { go ->
             val intent = go.getComponent<MotionIntent>()?.takeIf { it.pending } ?: return@forEach
             val ground = go.getComponent<GroundStateComponent>() ?: return@forEach

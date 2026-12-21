@@ -61,7 +61,6 @@ class SkateIntentSystem(
     private val skaters = query(*SKATER, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         forEachSkater(skaters.entities, cameraManager, inputSample) { go, skater, body, input ->
             val rider = skater.rider
             rider.mountDistance = if (rider.enabled) mountDistance(scene, go, rider, body) else Float.NaN
@@ -92,7 +91,6 @@ class SkateStateSystem(
     private val skaters = query(*SKATER, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         forEachSkater(skaters.entities, cameraManager, inputSample) { go, skater, _, input ->
             if (go.getComponent<SwimComponent>()?.active == true) return@forEachSkater
             val landedBefore = skater.landedTricks

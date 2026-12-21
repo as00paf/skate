@@ -142,7 +142,6 @@ class DebrisSystem(
     }
 
     override fun fixedUpdate(fixedDt: Float) {
-        if (!scene.isRunning) return
         spawnQueued()
         uploadLooks()
         persistentPending.removeAll { piece ->

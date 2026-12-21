@@ -34,6 +34,7 @@ class InteractionSystemTest {
     private var press = false
     private val system = InteractionSystem(events, pressed = { press })
     private val scene = Scene("Park").apply { isRunning = true }
+    private val manager = SystemManager().apply { addSystem(system); start() }
     private val focus = mutableListOf<InteractionFocusChanged>()
     private val used = mutableListOf<InteractEvent>()
     private val full = mutableListOf<InventoryFull>()
@@ -48,7 +49,7 @@ class InteractionSystemTest {
         events.subscribe<InteractionFocusChanged> { focus += it }
         events.subscribe<InteractEvent> { used += it }
         events.subscribe<InventoryFull> { full += it }
-        system.init(scene)
+        manager.loadScene(scene)
     }
 
     private fun thing(name: String, at: Vector3f, interactable: InteractableComponent, pickup: PickupComponent? = null) =
@@ -64,7 +65,7 @@ class InteractionSystemTest {
 
     private fun frame(pressing: Boolean = false) {
         press = pressing
-        system.update(0.016f)
+        manager.update(0.016f)
     }
 
     @Test

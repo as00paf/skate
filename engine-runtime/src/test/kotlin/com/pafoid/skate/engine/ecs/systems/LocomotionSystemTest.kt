@@ -221,10 +221,10 @@ class LocomotionSystemTest {
     @Test
     fun StoppedScene_DoesNothing() {
         val (go, body) = character()
-        chain.init(scene)
+        val manager = SystemManager().apply { chain.systems.forEach(::addSystem); start(); loadScene(scene) }
         scene.isRunning = false
         go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
-        chain.update(dt)
+        manager.update(dt)
         assertEquals(0f, body.linearVelocity.length())
     }
 

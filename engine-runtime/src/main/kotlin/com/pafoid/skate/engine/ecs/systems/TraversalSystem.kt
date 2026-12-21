@@ -63,7 +63,6 @@ class TraversalSystem(
     )
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         travellers.forEach { go ->
             if (go.getComponent<PlayerController>()?.enabled != true) return@forEach
             val c = go.getComponent<TraversalComponent>()?.takeIf { it.enabled } ?: return@forEach

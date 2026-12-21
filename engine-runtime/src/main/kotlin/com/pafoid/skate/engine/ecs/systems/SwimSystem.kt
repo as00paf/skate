@@ -73,7 +73,6 @@ class SwimSystem(
     private val center = Vector3f()
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         val queries = waterQueries()
         val t = waveTime?.invoke() ?: scene.getComponent<EnvironmentComponent>()?.runtime?.animationTime ?: 0f
         swimmers.forEach { go ->

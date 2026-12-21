@@ -36,7 +36,6 @@ class MountSystem(
     private val riders = query(MountRiderComponent::class, RigidBody3D::class, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         riders.forEach { go ->
             val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled } ?: return@forEach
             val character = go.getComponent<RigidBody3D>() ?: return@forEach
