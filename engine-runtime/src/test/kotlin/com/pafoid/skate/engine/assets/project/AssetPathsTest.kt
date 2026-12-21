@@ -155,7 +155,7 @@ class AssetPathsTest {
         inAfter(animator.controllerPath); inAfter(animator.animations.single().path)
         val audio = board.getComponent<AudioComponent>()!!
         inAfter(audio.soundFilePath); audio.clips.forEach(inAfter)
-        inAfter(board.getComponent<ScriptComponent>()!!.path)
+        inAfter(board.getComponent<ScriptComponent>()?.path)
         inAfter(board.getComponent<ParticleEmitter>()!!.texturePath)
         inAfter(loaded.getComponent<EnvironmentComponent>()!!.skyTexture?.filePath)
 
@@ -173,9 +173,9 @@ class AssetPathsTest {
         val saved = Serializer(AssetPaths().apply { projectRoot = root }).encodeFile(FileKind.SCENE, scene(f))
         val loaded = Serializer().decodeFile<Scene>(FileKind.SCENE, saved)
         val board = loaded.children.single()
-        val guid = AssetMeta.read(f.getValue("model"))!!.guid.value
-        assertEquals(guid, board.getComponent<RenderComponent>()!!.model?.path, "saved by GUID, unresolved")
-        assertEquals("Scripts/spin.kts", board.getComponent<ScriptComponent>()!!.path, "other references stay relative")
+        val guid = requireNotNull(AssetMeta.read(f.getValue("model"))) { "no model .meta" }.guid.value
+        assertEquals(guid, board.getComponent<RenderComponent>()?.model?.path, "saved by GUID, unresolved")
+        assertEquals("Scripts/spin.kts", board.getComponent<ScriptComponent>()?.path, "other references stay relative")
         val element = Json.parseToJsonElement(saved)
         assertTrue(element is JsonObject)
     }
@@ -184,7 +184,7 @@ class AssetPathsTest {
         addChild(GameObject("Board").addComponent(RenderComponent(`3dModel`(model.absolutePath))))
     }
 
-    private fun Scene.modelPath(): String? = children.single().getComponent<RenderComponent>()!!.model?.path
+    private fun Scene.modelPath(): String? = children.single().getComponent<RenderComponent>()?.model?.path
 
     @Test
     fun SavedScene_ModelGuid_CreatesAMissingSidecar_EngineModelsStayReferences() {
@@ -210,7 +210,7 @@ class AssetPathsTest {
         val file = File(root, "Scenes/Main.scene").apply { parentFile.mkdirs() }
         file.writeText(Serializer(paths).encodeFile(FileKind.SCENE, boardScene(board)))
         val open = Serializer(paths).decodeFile<Scene>(FileKind.SCENE, file.readText())
-        val guid = AssetMeta.read(board)!!.guid
+        val guid = requireNotNull(AssetMeta.read(board)) { "no .meta for $board" }.guid
 
         val renamed = File(board.parentFile, "deck.obj")
         assertTrue(board.renameTo(renamed) && AssetMeta.sidecarOf(board).renameTo(AssetMeta.sidecarOf(renamed)))
