@@ -1,0 +1,14 @@
+# ECS-69 ratchet (QA-82): per file, getEulerAngles* calls in product code outside EulerMath, Transform, Bvh and JointMotors.
+# Counts may only shrink; each domain slice (ECS-78, PHY-82, ANI-71, GPL-110, EDT-273, SCR-65, NET-38, REN-129) deletes its rows.
+engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/edit/EulerCurves.kt 1
+engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/ik/IkTargetPlacement.kt 1
+engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/components/ScatterItem.kt 1
+engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/DebrisSystem.kt 1
+engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/DestructionSystem.kt 1
+engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/PhysicsSystem.kt 1
+engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/TerrainScatterEntitySystem.kt 2
+engine-runtime/src/main/kotlin/com/pafoid/skate/engine/physics3d/CharacterSync.kt 1
+engine-runtime/src/main/kotlin/com/pafoid/skate/engine/physics3d/VehicleWheelVisuals.kt 1
+engine-runtime/src/main/kotlin/com/pafoid/skate/engine/physics3d/WorldPose.kt 1
+engine-runtime/src/main/kotlin/com/pafoid/skate/engine/scripting/runtime/ScriptSpawning.kt 1
+src/main/kotlin/com/pafoid/skate/editor/gizmos/GizmoMath.kt 1
