@@ -25,20 +25,25 @@ import java.io.File
 import kotlin.math.abs
 
 class CrouchClipsTest {
-    private val sourceFile = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(CrouchClips.SOURCE)!!).path
+    private fun repoFile(reference: String) =
+        File(EngineDefaults.REPO_ASSETS_DIR, requireNotNull(EngineDefaults.logicalPath(reference)) { reference })
 
-    private fun skeleton(path: String): Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(path).skeleton!!
+    private val sourceFile = repoFile(CrouchClips.SOURCE).path
+
+    private fun skeleton(path: String): Skeleton =
+        requireNotNull(AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(path).skeleton) { path }
 
     private val james = skeleton("assets/Models/james.glb")
 
-    private fun file(spec: CrouchClips.Spec) = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(spec.reference)!!)
+    private fun file(spec: CrouchClips.Spec) = repoFile(spec.reference)
 
     private fun shipped(spec: CrouchClips.Spec): SkClip = SkAnimFormat.decode(file(spec).readText())
 
     @Test
     fun SourceFile_HasEveryClipInOrder() {
         val animations = AnimationLoader().loadAnimations(sourceFile)
-        assertEquals(CrouchClips.SPECS.map { it.seconds }, animations.map { Math.round(it.duration * 1000f) / 1000f }, "clips in the script's order")
+        val seconds = animations.map { Math.round(it.duration * 1000f) / 1000f }
+        assertEquals(CrouchClips.SPECS.map { it.seconds }, seconds, "clips in the script's order")
     }
 
     /** Writes a missing or stale clip again, then fails so it gets committed. Also catches a change to James. */
@@ -70,9 +75,11 @@ class CrouchClipsTest {
             assertTrue(clip.tracks.any { HumanoidBone.fromName(it.bone) == HumanoidBone.LEFT_FOOT }, spec.name)
             val animation = SkAnimFormat.toAnimation(clip, spec.reference)
             val track = RootTrack.of(animation, root.name)
-            val move = if (track == null) RootDelta() else
-                RootMotion.extract(track, root, RootMotionSettings(enabled = true), 0f, animation.duration, false, RootDelta())
-            assertTrue(abs(move.translation.x) < 0.05f && abs(move.translation.z) < 0.05f, "${spec.name} stays put: ${move.translation}")
+            val settings = RootMotionSettings(enabled = true)
+            val move = track?.let { RootMotion.extract(it, root, settings, 0f, animation.duration, false, RootDelta()) }
+                ?: RootDelta()
+            val t = move.translation
+            assertTrue(abs(t.x) < 0.05f && abs(t.z) < 0.05f, "${spec.name} stays put: $t")
         }
     }
 
@@ -104,9 +111,9 @@ class CrouchClipsTest {
         val defaults = LocomotionConfig.DEFAULT_ANIMATIONS
         val names = CrouchClips.SPECS.map { it.name } + MixamoParkourClips.SPECS.map(MixamoParkourClips::clipName) +
             listOf("walking", "idle_0", "running", "jump", "falling idle", "hard landing")
-        assertEquals(CrouchClips.IDLE, names.first { it.contains(defaults.getValue(PostureMath.CROUCH_IDLE), ignoreCase = true) })
-        assertEquals(CrouchClips.WALK, names.first { it.contains(defaults.getValue(PostureMath.CROUCH_WALK), ignoreCase = true) })
-        assertEquals("walking", names.first { it.contains(defaults.getValue("WALK"), ignoreCase = true) })
-        assertEquals("idle_0", names.first { it.contains("idle_0", ignoreCase = true) })
+        fun played(key: String) = names.first { it.contains(defaults.getValue(key), ignoreCase = true) }
+        assertEquals(CrouchClips.IDLE, played(PostureMath.CROUCH_IDLE))
+        assertEquals(CrouchClips.WALK, played(PostureMath.CROUCH_WALK))
+        assertEquals("walking", played("WALK"))
     }
 }

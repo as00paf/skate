@@ -38,7 +38,7 @@ object CrouchClips {
     fun build(animations: List<Animation>, source: Skeleton, target: Skeleton): List<SkClip> =
         SPECS.zip(animations).map { (spec, clip) -> author(spec, clip, source, target) }
 
-    /** The hips are lowered so the lower foot of the first frame stands on James' floor (his legs are not the mannequin's). */
+    /** The hips are lowered so the lower foot of the first frame stands on the target's floor: its legs differ. */
     fun author(spec: Spec, clip: Animation, source: Skeleton, target: Skeleton): SkClip {
         val retargeted = RestPoseRetargeter.retarget(clip, source, target)
         val grounded = RootMotionBake.groundHips(SkAnimFormat.fromAnimation(retargeted), retargeted, target, FEET)

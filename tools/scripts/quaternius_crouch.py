@@ -8,6 +8,8 @@ Universal Animation Library 1 (CC0 1.0, https://quaternius.com). Run it again wh
 The input is the in-place GLB export (not "_RM") from the zip's Unreal-Godot folder: locomotion moves the body, so
 the clips must not. The output is made as the combat file is (see quaternius_combat.py), with only the clips in
 CLIPS, in this order (`CrouchClips.SPECS` matches them by position).
+
+Dependencies: Python 3 and the `quaternius_parkour` module beside this script (its `build`).
 """
 import os
 import sys

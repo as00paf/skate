@@ -317,13 +317,14 @@ class ParkourTemplateTest {
         assertTrue(clips.any { it.contains(swing) }, "the swing too")
     }
 
-    /** The Animator plays the first clip whose name holds the request: idle must not find the crouch idle first. */
     @Test
     fun Runner_CrouchRequestsPlayTheCrouchClips_IdleStillPlaysTheStandingIdle() {
         val runner = scene().children.single { it.name == ParkourTemplate.RUNNER }
-        val names = requireNotNull(runner.getComponent<Animator>()).animations.map { it.path.substringAfterLast('/').substringBeforeLast('.') }
+        val names = requireNotNull(runner.getComponent<Animator>()).animations
+            .map { it.path.substringAfterLast('/').substringBeforeLast('.') }
         val locomotion = requireNotNull(runner.getComponent<LocomotionComponent>())
-        fun played(key: String) = names.firstOrNull { it.contains(locomotion.animations.getValue(key), ignoreCase = true) }
+        fun played(key: String) =
+            names.firstOrNull { it.contains(locomotion.animations.getValue(key), ignoreCase = true) }
         assertEquals(CrouchClips.IDLE, played(PostureMath.CROUCH_IDLE), "$names")
         assertEquals(CrouchClips.WALK, played(PostureMath.CROUCH_WALK))
         assertEquals("idle_0", played("IDLE"), "$names")
