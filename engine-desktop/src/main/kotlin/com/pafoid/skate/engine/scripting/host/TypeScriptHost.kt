@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.scripting.host
 
+import com.pafoid.skate.engine.assets.serialization.int
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptAchievements
 import com.pafoid.skate.engine.scripting.api.ScriptAction
@@ -348,8 +349,8 @@ class TypeScriptTranspiler(engine: Engine, hostAccess: HostAccess) : AutoCloseab
             val o = it as JsonObject
             ScriptError(
                 source.path,
-                (o["line"] as? JsonPrimitive)?.content?.toIntOrNull(),
-                (o["col"] as? JsonPrimitive)?.content?.toIntOrNull(),
+                o.int("line"),
+                o.int("col"),
                 (o["message"] as JsonPrimitive).content,
             )
         }
