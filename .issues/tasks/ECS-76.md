@@ -1,6 +1,6 @@
 id: ECS-76
 title: Repro: destroyed nested child stays in its parent's children
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 
