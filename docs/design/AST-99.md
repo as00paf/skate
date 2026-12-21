@@ -49,8 +49,8 @@ files. Each later slice widens `AssetPaths.GUID_REFERENCED` once its owner has c
 | `AudioComponent.soundFilePath`, `clips`; `WaterComponent.ambienceClip`, `splashClips` | several | AUD | 4 |
 | `Animator.controllerPath`; `Animation.path` for `.skanim` clips | `controllerPath`, `path` | ANI | 5 |
 | `UIImageComponent.texturePath`, `UITextComponent.fontPath` (`@AssetRef`) | `texturePath`, `fontPath` | GUI | 6 |
-| `MeshCollider3D.meshRef` (`@AssetRef`, not a path key; `CollisionMeshes` already takes a GUID) | `meshRef` | PHY | 7 |
-| `DestructibleComponent.brokenPrefab` (`@AssetRef`, not a path key) | `brokenPrefab` | PHY | 7 |
+| `MeshCollider3D.meshRef` (`AssetPaths.GUID_KEYS`: saved as a GUID, loaded as the GUID `CollisionMeshes` takes) | `meshRef` | PHY | **7 (done)** |
+| `DestructibleComponent.brokenPrefab` (now a path key; `.prefab` is in `GUID_REFERENCED`) | `brokenPrefab` | PHY | **7 (done)** |
 | `SkateTrickInputComponent.controlsPath` (`@AssetRef`, not a path key) | `controlsPath` | GPL | 8 |
 | Already GUIDs: `DestructibleComponent.fracture`, `NavigationComponent.navData`, `AiComponent.tuningAsset`, terrain, foliage | n/a | PHY / AI / REN | done before AST-99 |
 | Inspector: `@AssetRef` fields that hold a GUID in memory (`fracture`, `navData`, `tuningAsset`, `meshRef`) show the GUID, not the path | n/a | EDT | 9 |
@@ -64,3 +64,15 @@ Slices 2 to 6 are each "add the kind to `GUID_REFERENCED`, check the readers of 
 
 None: the decision is made (§9.2 (a)). The one interpretation, GUID in the file and path in memory, matches "the
 inspector shows the path" without touching the inspector.
+
+## Slice 7 (PHY-86)
+
+- `brokenPrefab` joined `PATH_KEYS` and `.prefab` joined `GUID_REFERENCED`: saved as the prefab's GUID, loaded as its
+  absolute path. Its only reader, `DestructionSystem` through `PrefabFileResolver(localPath)`, takes paths, like
+  before. No other path key holds prefab files (`PrefabInstance.prefabId`, scatter rules and weapons use `prefab` /
+  `prefabId`, which are not path keys), so the wider kind changes nothing else.
+- `meshRef` is not a path key: loading it as a path would break `CollisionMeshes` in the editor (the registry does not
+  resolve absolute paths). It is in the new `AssetPaths.GUID_KEYS`: a project file named there (as the picker writes
+  it) is saved as its GUID; a GUID, an `engine:` reference or an unknown value is saved unchanged, and the load keeps
+  the GUID. `CollisionMeshes` resolves it through the registry (editor) or `skate/guids.json` (game).
+- Test: `PhysicsAssetRenameTest` (engine-runtime, `engine.physics3d`).
