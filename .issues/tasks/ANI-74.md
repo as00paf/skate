@@ -1,10 +1,10 @@
 id: ANI-74
 title: Parkour clips for the new GPL-104 moves
-status: doing
+status: blocked
 priority: P1
 assignee: skate-animation
 deps: 
-note: 
+note: awaiting human Mixamo downloads (8 clips into ~/mixamo/parkour/, list in docs/testing/ANI-74.md on agents/animation 066c71722); crouch idle/walk done
 created: 2026-12-21
 updated: 2026-12-21
 ---
