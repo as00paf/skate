@@ -38,7 +38,7 @@ data class MaterialAsset(
             val def = s.param(key) ?: throw IllegalArgumentException("Unknown param '$key' for schema '$schema'")
             require(value.size == def.type.components) { "Param '$key' needs ${def.type.components} values" }
         }
-        fun f(name: String): List<Float> = params[name] ?: s.param(name)!!.default
+        fun f(name: String): List<Float> = params[name] ?: requireNotNull(s.param(name)) { "Schema '$schema' has no param '$name'" }.default
         fun tex(slot: String): Texture? = textures[slot]?.let(resolveTexture)
         val c = f(MaterialSchema.Companion.Param.BASE_COLOR)
         val e = f(MaterialSchema.Companion.Param.EMISSIVE_FACTOR)
@@ -79,7 +79,8 @@ data class MaterialAsset(
         fun load(file: File): MaterialAsset = fromJson(file.readText())
 
         /**
-         * Textures are stored by [Texture.filePath] (omitted without one), relative to [projectRoot] when inside it.
+         * Textures are stored by [Texture.filePath] (omitted without one); a project image is stored as its GUID, so
+         * renaming or moving it keeps the material working.
          */
         fun from(material: Material, name: String = "Material", projectRoot: File? = null): MaterialAsset {
             val s = MaterialSchema.PBR
@@ -91,7 +92,7 @@ data class MaterialAsset(
                 if (buf.toList() != p.default) out[p.name] = buf.toList()
             }
             val tex = HashMap<String, String>()
-            for (t in s.textures) material.textureFor(t.name)?.filePath?.let { tex[t.name] = AssetPaths.relativize(it, projectRoot) }
+            for (t in s.textures) material.textureFor(t.name)?.filePath?.let { tex[t.name] = AssetPaths.reference(it, projectRoot) }
             return MaterialAsset(name, s.id, out, tex, material.doubleSided, material.alphaMode, material.alphaCutoff, material.shader, material.surface)
         }
     }

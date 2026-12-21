@@ -41,10 +41,10 @@ files. Each later slice widens `AssetPaths.GUID_REFERENCED` once its owner has c
 |---|---|---|---|
 | `3dModel.path` (`RenderComponent.model`) | `path` | AST | **1 (done)** |
 | `Animation.path` when the clip is in a model file (Animator) | `path` | AST / ANI | **1 (done)** |
-| `RenderComponent.materialPath` (`.skmat`) | `materialPath` | REN | 2 |
-| `Texture.filePath` (material textures, `EnvironmentComponent.skyTexture`) | `filePath` | REN | 2 |
-| `ParticleEmitter.texturePath` | `texturePath` | REN | 2 |
-| Texture paths inside `.skmat` files (own format) | `textures` | REN | 2 |
+| `RenderComponent.materialPath` (`.skmat`) | `materialPath` | REN | **2 (done)** |
+| `Texture.filePath` (material textures, `EnvironmentComponent.skyTexture`) | `filePath` | REN | **2 (done)** |
+| `ParticleEmitter.texturePath` | `texturePath` | REN | **2 (done)** |
+| Texture paths inside `.skmat` files (own format) | `textures` | REN | **2 (done)** |
 | `ScriptComponent.path` (`.kts`, `.lua`, `.kt`) | `path` | SCR | 3 |
 | `AudioComponent.soundFilePath`, `clips`; `WaterComponent.ambienceClip`, `splashClips` | several | AUD | 4 |
 | `Animator.controllerPath`; `Animation.path` for `.skanim` clips | `controllerPath`, `path` | ANI | 5 |
@@ -55,6 +55,12 @@ files. Each later slice widens `AssetPaths.GUID_REFERENCED` once its owner has c
 | Already GUIDs: `DestructibleComponent.fracture`, `NavigationComponent.navData`, `AiComponent.tuningAsset`, terrain, foliage | n/a | PHY / AI / REN | done before AST-99 |
 | Inspector: `@AssetRef` fields that hold a GUID in memory (`fracture`, `navData`, `tuningAsset`, `meshRef`) show the GUID, not the path | n/a | EDT | 9 |
 | Project file: `defaultScene`, `scenesPath`, `iconPath`, `splashPath` (renaming a scene breaks the project) | several | AST | 10 |
+
+Slice 2 (REN-131): `GUID_REFERENCED` adds `FileType.MATERIAL`. A `.skmat` is not a scene, so its `textures` values
+are written by `AssetPaths.reference` (`MaterialAsset.from` with a project root) and read back by
+`AssetPaths.localPath` / `readBytes` / `AssetsManager.resolveTexture`, which resolve a GUID first. Every material
+texture reader (`getTexture`, the scene preload, terrain layers, water, the exported game) goes through one of those,
+so none of them changes. A `.skmat` that still holds paths keeps working.
 
 Slices 2 to 6 are each "add the kind to `GUID_REFERENCED`, check the readers of the field that bypass
 `absoluteJson`, add a rename test". Slices 7 and 8 are fields outside `PATH_KEYS`: either add the key (a guard keeps

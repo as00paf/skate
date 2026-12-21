@@ -24,8 +24,9 @@ import java.util.concurrent.ConcurrentHashMap
  * are saved as `engine:<logical path>`, and a load → save round trip keeps them that way. Only values under
  * [PATH_KEYS] are rewritten in saved JSON; a guard test keeps that list in sync.
  *
- * Scenes and prefabs save a project model as its GUID ([referenceJson]), so a rename or move in the Project
- * window keeps them working; [absoluteJson] turns the GUID back into the model's current path.
+ * Scenes and prefabs save a project model, image, font or material as its GUID ([referenceJson]), and a `.skmat` its
+ * textures ([reference]), so a rename or move in the Project window keeps them working; [absoluteJson],
+ * [localPath] and [readBytes] turn the GUID back into the file's current path.
  */
 class AssetPaths {
     /** Null with no project, and in an exported game. */
@@ -66,7 +67,7 @@ class AssetPaths {
     /** Also turns the model GUIDs of a saved scene or prefab ([referenceJson]) back into paths. */
     fun absoluteJson(element: JsonElement): JsonElement {
         if (projectRoot == null && pack?.initialized != true) return element
-        return rewrite(element) { absolute(modelPathOf(it)) }
+        return rewrite(element) { absolute(resolveReference(it)) }
     }
 
     /** A scene or prefab as saved: [relativizeJson], then each project model file becomes its GUID. */
@@ -81,14 +82,8 @@ class AssetPaths {
         return file?.let { guidOf(it).value } ?: loadedGuids[key(absolute(original))]?.value
     }
 
-    private fun guidOf(file: File): AssetId {
-        AssetMeta.read(file)?.let { return it.guid }
-        val meta = AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(file))
-        AssetMeta.write(file, meta)
-        return meta.guid
-    }
-
-    private fun modelPathOf(value: String): String {
+    /** The GUID of a file saved by GUID (a texture inside a `.skmat`) becomes its path; anything else, and an unknown GUID, is unchanged. */
+    fun resolveReference(value: String): String {
         val id = AssetId.parseOrNull(value) ?: return value
         val path = referenceResolver().resolve(id.value)?.takeIf(::isGuidReferenced)
         path?.let { loadedGuids[key(absolute(it))] = id }
@@ -107,8 +102,9 @@ class AssetPaths {
     private fun packed(path: String): Boolean = pack?.let { it.initialized && it.find(path) != null } == true
 
     /** The pack wins over the disk. */
-    fun readBytes(path: String): ByteArray? {
-        if (path.isBlank()) return null
+    fun readBytes(reference: String): ByteArray? {
+        if (reference.isBlank()) return null
+        val path = resolveReference(reference)
         if (packed(path)) return pack?.resolveBytes(path)
         if (EngineDefaults.isReference(path)) return engineDefaults.resolve(path)?.readBytes()
         return File(absolute(path)).takeIf { it.isFile }?.readBytes()
@@ -133,8 +129,9 @@ class AssetPaths {
     }
 
     /** Packed assets are extracted once to a temporary folder. The result may not exist. */
-    fun localPath(path: String): String {
-        if (path.isBlank()) return path
+    fun localPath(reference: String): String {
+        if (reference.isBlank()) return reference
+        val path = resolveReference(reference)
         // The packed entry (it may be the project's override) before the engine's own copy.
         if (EngineDefaults.isReference(path) && !packed(path)) return engineDefaults.resolve(path)?.path ?: path
         val local = if (EngineDefaults.isReference(path)) "" else absolute(path)
@@ -195,9 +192,24 @@ class AssetPaths {
         private val loadedGuids = ConcurrentHashMap<String, AssetId>()
 
         private val GUID_REFERENCED =
-            FileType.MODEL_3D.extensions.toSet() + FileType.TEXTURE.extensions + FileType.FONT.extensions
+            FileType.MODEL_3D.extensions.toSet() + FileType.TEXTURE.extensions + FileType.FONT.extensions + FileType.MATERIAL.extensions
 
         fun isGuidReferenced(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
+
+        /** A project file of a kind saved by GUID becomes its GUID (sidecar created if missing); anything else is [relativize]d. */
+        fun reference(path: String, root: File?): String {
+            val relative = relativize(path, root)
+            if (root == null || !isGuidReferenced(relative) || EngineDefaults.isReference(relative) || isAbsolute(relative)) return relative
+            val file = File(root, relative).takeIf { it.isFile } ?: return relative
+            return guidOf(file).value
+        }
+
+        private fun guidOf(file: File): AssetId {
+            AssetMeta.read(file)?.let { return it.guid }
+            val meta = AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(file))
+            AssetMeta.write(file, meta)
+            return meta.guid
+        }
 
         private val WINDOWS_ABSOLUTE = Regex("^[A-Za-z]:[\\\\/]")
 
