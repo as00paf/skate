@@ -30,10 +30,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 
-/**
- * Camera settings in a new Skate project's MainScene, saved and read back: the pause menu's Camera row opens the camera
- * settings, a choice moves the third-person camera behind the paused menu, and the choice is saved for the next run.
- */
 class MainSceneCameraSettingsTest {
 
     private val dir: File = Files.createTempDirectory("gpl111-main").toFile()
@@ -46,7 +42,6 @@ class MainSceneCameraSettingsTest {
         dir.deleteRecursively()
     }
 
-    /** The options the hosts register (EngineWiring's frame rate, then SkateFeature's). */
     private fun hostOptions() = GameOptions().apply {
         register(FrameRateOption.option(FrameLimiter(), projectFps = 0))
         register(SkateControls.option())
@@ -54,7 +49,6 @@ class MainSceneCameraSettingsTest {
         FollowCameraSettings.options().forEach(::register)
     }
 
-    /** A new Skate project: its settings file, and its MainScene built as New Project builds it, saved and decoded. */
     private fun newProject(): Pair<File, File> {
         val creator = ProjectCreator(serializer, author = { VcsAuthor("Test", "test@example.com") })
         val settings = NewProjectSettings(SkateGameTemplate.ID, copyEngineDefaults = false)
@@ -94,9 +88,9 @@ class MainSceneCameraSettingsTest {
         menu.init(scene)
         menu.open()
         button(menu, PauseMenu.GROUP_PREFIX + FollowCameraSettings.GROUP).onClick!!()
-        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.DISTANCE_OPTION_ID).onClick!!() // Far
-        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).onClick!!() // 60
-        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.INVERT_OPTION_ID).onClick!!() // Vertical
+        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.DISTANCE_OPTION_ID).onClick!!()
+        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).onClick!!()
+        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.INVERT_OPTION_ID).onClick!!()
         system.update(1f / 60f)
 
         assertEquals(arm * 1.3f, follow.state.armLength, 1e-3f)
@@ -109,7 +103,6 @@ class MainSceneCameraSettingsTest {
         assertEquals("60", saved[FollowCameraSettings.FOV_OPTION_ID])
         assertEquals("y", saved[FollowCameraSettings.INVERT_OPTION_ID])
 
-        // The next run: a fresh scene load applies the saved choices before the first frame.
         FollowCameraSettings.reset()
         val reopened = GameSettingsStore(store.file, logger)
         PauseMenuSystem(setFrozen = {}, options = hostOptions(), settings = { reopened }).init(load(sceneFile))

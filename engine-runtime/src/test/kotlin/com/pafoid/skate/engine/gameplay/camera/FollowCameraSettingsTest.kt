@@ -103,7 +103,7 @@ class FollowCameraSettingsTest {
         assertEquals("far", saved[FollowCameraSettings.DISTANCE_OPTION_ID], "saved to disk")
 
         FollowCameraSettings.reset()
-        menu() // the next run's scene load
+        menu()
         assertEquals(1.3f, FollowCameraSettings.current.distanceScale)
     }
 
@@ -120,8 +120,8 @@ class FollowCameraSettingsTest {
         scene.isPaused = true
         val menu = menu(scene)
         menu.openPage(FollowCameraSettings.GROUP)
-        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.DISTANCE_OPTION_ID).onClick!!() // far
-        repeat(2) { button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).onClick!!() } // 75
+        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.DISTANCE_OPTION_ID).onClick!!()
+        repeat(2) { button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).onClick!!() }
         system.update(1f / 60f)
 
         assertEquals(5.2f, follow.state.armLength, 1e-4f)
@@ -129,8 +129,8 @@ class FollowCameraSettingsTest {
         assertEquals(5.2f, position.distance(Vector3f(follow.state.pivot)), 1e-3f)
         assertEquals(75f, camera.getComponent<CameraComponent>()!!.fov)
 
-        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).onClick!!() // 90
-        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).onClick!!() // scene
+        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).onClick!!()
+        button(menu, PauseMenu.OPTION_PREFIX + FollowCameraSettings.FOV_OPTION_ID).onClick!!()
         system.update(1f / 60f)
         assertEquals(45f, camera.getComponent<CameraComponent>()!!.fov, "back to the authored FOV")
     }

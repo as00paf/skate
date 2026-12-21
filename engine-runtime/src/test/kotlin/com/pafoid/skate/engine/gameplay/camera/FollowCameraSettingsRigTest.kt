@@ -58,7 +58,6 @@ class FollowCameraSettingsRigTest {
         val cam = camera()
         FollowCameraRig.update(cam, target(), dt, null, out)
 
-        // A paused game: the system steps the rig with dt 0, which would never ease.
         val nearLow = CameraSettings(distanceScale = 0.75f, heightOffset = -0.3f)
         FollowCameraRig.update(cam, target(nearLow), 0f, null, out)
 
