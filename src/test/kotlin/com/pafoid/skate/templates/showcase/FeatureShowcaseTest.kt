@@ -109,7 +109,9 @@ class FeatureShowcaseTest {
             assertEquals(FeatureShowcase.padName(area), group.children.first().name, "pad for ${area.key}")
             assertTrue(group.children.size > 1, "objects in ${area.key}")
         }
-        val unlabelled = scene.children.map { it.name }.filterNot { it.startsWith("[") || it == "Camera" || it == "Floor" || it == SceneSun.NAME }
+        val roots = setOf("Camera", "Floor", SceneSun.NAME) +
+            FeatureShowcase.ZONE_FLOORS.map { FeatureShowcase.zoneFloorName(it.first) }
+        val unlabelled = scene.children.map { it.name }.filterNot { it.startsWith("[") || it in roots }
         assertEquals(emptyList<String>(), unlabelled)
     }
 
@@ -816,8 +818,7 @@ class FeatureShowcaseTest {
     fun `floor and map cover every pad, and the legend stays above the minimap at 1080p`() {
         FeatureShowcase.AREAS.forEach { area ->
             corners(area).forEach { c ->
-                assertTrue(kotlin.math.abs(c.x - FeatureShowcase.FLOOR_CENTER.x) <= FeatureShowcase.FLOOR_HALF.x &&
-                    kotlin.math.abs(c.z - FeatureShowcase.FLOOR_CENTER.z) <= FeatureShowcase.FLOOR_HALF.z, "${area.key} corner $c is off the floor")
+                assertTrue(FeatureShowcase.isOnFloor(c.x, c.z), "${area.key} corner $c is off the floor")
                 val map = FeatureShowcase.MAP_WORLD
                 assertTrue(c.x in map.minX..map.maxX && c.z in map.minZ..map.maxZ, "${area.key} corner $c is off the map")
             }

@@ -24,25 +24,25 @@
     "positions": {
       "[Stats] Area/[Stats] Speed pad": {
         "at": [
-          12.9,
+          56.4,
           0.05,
-          -19
+          -3.5
         ],
         "within": 0.02
       },
       "[Stats] Area/[Stats] Strength pad": {
         "at": [
-          14.5,
+          58.0,
           0.09,
-          -19
+          -3.5
         ],
         "within": 0.02
       },
       "[Stats] Area/[Stats] Clear pad": {
         "at": [
-          16.1,
+          59.6,
           0.15,
-          -19
+          -3.5
         ],
         "within": 0.02
       }

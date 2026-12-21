@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.ShowcaseLayout.Footprint
@@ -113,7 +114,82 @@ class ShowcaseLayoutTest {
         }
     }
 
+    @Test
+    fun `the systems zone holds its nine areas, each pad clear of every other pad`() {
+        val systems = ShowcaseLayout.placements(ShowcaseLayout.SYSTEMS)
+        assertEquals(SYSTEMS_AREAS, systems.map { it.area }.toSet())
+        ShowcaseLayout.PLACEMENTS.filterNot { it.area == "audio" }.forEach { other ->
+            systems.filter { it !== other }.forEach { p ->
+                val gap = p.padFootprint.gapTo(other.padFootprint)
+                assertTrue(gap >= ShowcaseLayout.FOOTPRINT_CLEARANCE, "${p.area}/${other.area} gap $gap")
+            }
+        }
+    }
+
+    @Test
+    fun `the audio area keeps an empty slot for the puddle demo, clear of every other pad`() {
+        val audio = ShowcaseLayout.placement("audio")
+        val slot = ShowcaseLayout.AUDIO_PUDDLE_SLOT.movedBy(audio.center)
+        val fp = audio.footprint
+        assertTrue(covers(fp, slot), "slot outside audio")
+        assertTrue(slot.gapTo(audio.padFootprint) >= 0f, "slot overlaps the audio pad")
+        ShowcaseLayout.PLACEMENTS.filter { it !== audio }.forEach { p ->
+            val gap = slot.gapTo(p.padFootprint)
+            assertTrue(gap >= ShowcaseLayout.FOOTPRINT_CLEARANCE, "${p.area} is $gap m from the puddle slot")
+        }
+        val scene = showcase()
+        val group = scene.children.single { it.name == "[Audio] Area" }
+        val inSlot = group.children.mapNotNull { it.getComponent<Transform>() }.filter { slot.contains(it.translation) }
+        assertEquals(emptyList<Transform>(), inSlot, "the puddle slot is reserved for AUD-34")
+    }
+
+    @Test
+    fun `the systems floor covers its pads and meets the legacy floor's right edge`() {
+        assertEquals(FeatureShowcase.FLOOR_RIGHT_EDGE, ShowcaseLayout.LEGACY_FLOOR_RIGHT_EDGE)
+        val floor = ShowcaseLayout.floor(ShowcaseLayout.SYSTEMS)!!
+        assertEquals(FeatureShowcase.FLOOR_RIGHT_EDGE, floor.minX)
+        assertTrue(floor.minZ >= FeatureShowcase.FLOOR_FAR_EDGE, "floor $floor reaches past the legacy far edge")
+        ShowcaseLayout.placements(ShowcaseLayout.SYSTEMS).forEach { p ->
+            val fp = p.footprint
+            assertTrue(covers(floor, fp), p.area)
+        }
+        val scene = showcase()
+        val floorName = FeatureShowcase.zoneFloorName(ShowcaseLayout.SYSTEMS)
+        val box = scene.children.single { it.name == floorName }.getComponent<Transform>()!!
+        assertEquals(floor.centerX, box.translation.x, 1e-4f)
+        assertEquals(floor.centerZ, box.translation.z, 1e-4f)
+        assertEquals((floor.maxX - floor.minX) / 2f, box.scale.x, 1e-4f)
+        assertEquals(FeatureShowcase.FLOOR_CENTER.y, box.translation.y, 1e-4f)
+        assertEquals(null, ShowcaseLayout.floor(ShowcaseLayout.LEGACY_FLOOR))
+    }
+
+    @Test
+    fun `the netcode demo runs while the camera cycle shows the Ratios station`() {
+        val scene = showcase()
+        val session = scene.findFirstByName("[Netcode] Session")!!
+        val radius = session.getComponent<LoopbackPredictionComponent>()!!.activeRadius
+        val camera = scene.findFirstByName(FeatureShowcase.RATIOS_CAMERA)!!.getComponent<Transform>()!!.translation
+        assertTrue(FeatureShowcase.RATIOS_CAMERA in FeatureShowcase.CAMERA_CYCLE_CAMERAS)
+        val distance = camera.distance(session.getComponent<Transform>()!!.translation)
+        assertTrue(distance <= radius, "Ratios camera $distance m from the netcode session, radius $radius")
+    }
+
+    @Test
+    fun `the systems zone stays off the city causeways`() {
+        val floor = ShowcaseLayout.floor(ShowcaseLayout.SYSTEMS)!!
+        val scene = showcase()
+        listOf(FeatureShowcase.CITY_CAUSEWAY_EAST, FeatureShowcase.CITY_CAUSEWAY_NORTH).forEach { name ->
+            val t = scene.findFirstByName(name)!!.getComponent<Transform>()!!
+            val at = t.translation
+            val road = Footprint(at.x - t.scale.x, at.x + t.scale.x, at.z - t.scale.z, at.z + t.scale.z)
+            assertTrue(floor.gapTo(road) > 0f, "$name $road meets the systems floor $floor")
+        }
+    }
+
     private fun bounds(f: Footprint) = listOf(f.minX, f.maxX, f.minZ, f.maxZ)
+
+    private fun covers(outer: Footprint, inner: Footprint) =
+        outer.minX <= inner.minX && outer.maxX >= inner.maxX && outer.minZ <= inner.minZ && outer.maxZ >= inner.maxZ
 
     private fun pair(a: String, b: String) = if (a < b) "$a/$b" else "$b/$a"
 
@@ -125,40 +201,26 @@ class ShowcaseLayoutTest {
     }
 
     private companion object {
+        val SYSTEMS_AREAS = setOf(
+            "coop", "quests", "achievements", "currency", "stats", "online", "ratios", "netcode", "audio",
+        )
+
         val KNOWN_CLASHES = mapOf(
-            "lights" to setOf("shadows", "physics", "joints", "nature", "achievements", "quests", "coop", "weapons"),
-            "shadows" to setOf(
-                "materials", "physics", "joints", "vehicle", "nature", "terrain", "city", "achievements", "quests",
-                "coop", "currency", "online", "weapons",
-            ),
-            "materials" to setOf(
-                "particles", "joints", "vehicle", "audio", "terrain", "items", "city", "coop", "currency", "online",
-                "stats", "ratios", "weapons",
-            ),
-            "particles" to setOf(
-                "vehicle", "audio", "terrain", "items", "postfx", "online", "stats", "ratios", "weapons",
-            ),
+            "lights" to setOf("shadows", "physics", "joints", "nature", "weapons"),
+            "shadows" to setOf("materials", "physics", "joints", "vehicle", "nature", "terrain", "city", "weapons"),
+            "materials" to setOf("particles", "joints", "vehicle", "terrain", "items", "city", "weapons"),
+            "particles" to setOf("vehicle", "terrain", "items", "postfx", "weapons"),
             "physics" to setOf("joints", "prefabs", "weapons"),
-            "joints" to setOf("vehicle", "prefabs", "netcode", "weapons"),
-            "vehicle" to setOf("audio", "prefabs", "netcode", "animation", "fog", "weapons"),
-            "audio" to setOf("netcode", "animation", "fog", "weapons"),
-            "prefabs" to setOf("netcode", "surfaces", "swim"),
-            "netcode" to setOf("animation", "surfaces"),
+            "joints" to setOf("vehicle", "prefabs", "weapons"),
+            "vehicle" to setOf("prefabs", "animation", "fog", "weapons"),
+            "prefabs" to setOf("surfaces", "swim"),
             "animation" to setOf("fog", "surfaces", "destruction", "ai"),
             "fog" to setOf("surfaces", "destruction", "ai"),
-            "nature" to setOf("terrain", "city", "achievements", "quests", "coop", "currency"),
-            "terrain" to setOf("items", "city", "coop", "currency", "online", "stats", "ratios"),
-            "items" to setOf("postfx", "online", "stats", "ratios"),
-            "postfx" to setOf("stats", "ratios"),
-            "city" to setOf("quests", "coop", "currency", "online"),
+            "nature" to setOf("terrain", "city"),
+            "terrain" to setOf("items", "city"),
+            "items" to setOf("postfx"),
             "surfaces" to setOf("destruction", "swim", "ai"),
             "destruction" to setOf("ai"),
-            "achievements" to setOf("quests"),
-            "quests" to setOf("coop"),
-            "coop" to setOf("currency", "online"),
-            "currency" to setOf("online"),
-            "online" to setOf("stats", "ratios"),
-            "stats" to setOf("ratios"),
         )
 
         val KNOWN_SPILLS = setOf(

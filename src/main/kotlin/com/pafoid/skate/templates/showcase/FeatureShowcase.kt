@@ -223,6 +223,7 @@ import java.util.Locale
 import java.util.UUID
 import javax.imageio.ImageIO
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -325,6 +326,15 @@ object FeatureShowcase {
     val FLOOR_HALF = Vector3f(30f, 0.5f, 35f)
     val FLOOR_FAR_EDGE: Float get() = FLOOR_CENTER.z - FLOOR_HALF.z
     val FLOOR_RIGHT_EDGE: Float get() = FLOOR_CENTER.x + FLOOR_HALF.x
+    val ZONE_FLOORS: List<Pair<ShowcaseLayout.Zone, ShowcaseLayout.Footprint>>
+        get() = ShowcaseLayout.ZONES.mapNotNull { zone -> ShowcaseLayout.floor(zone)?.let { zone to it } }
+    private val ZONE_FLOOR_COLOR = Vector4f(0.47f, 0.49f, 0.53f, 1f)
+
+    fun zoneFloorName(zone: ShowcaseLayout.Zone) = "Floor ${zone.key}"
+
+    fun isOnFloor(x: Float, z: Float): Boolean =
+        (abs(x - FLOOR_CENTER.x) <= FLOOR_HALF.x && abs(z - FLOOR_CENTER.z) <= FLOOR_HALF.z) ||
+            ZONE_FLOORS.any { (_, f) -> x in f.minX..f.maxX && z in f.minZ..f.maxZ }
     /** The causeway north runs along the island's east side, in line with the city's way in. */
     val CITY_CAUSEWAY_X: Float get() = ISLAND_CENTER.x + ISLAND_HALF_SIZE + CITY_ISLAND_CLEARANCE + CITY_CAUSEWAY_HALF_WIDTH
     /** The outskirts' near edge, past the island's far edge. */
@@ -1412,7 +1422,7 @@ object FeatureShowcase {
     /** The showcase has no player character: the camera is "you". */
     const val MAP_TARGET = "Camera"
     /** The floor with a 2 m margin. */
-    val MAP_WORLD = MapBounds(-32f, -36f, 32f, 38f)
+    val MAP_WORLD = MapBounds(-32f, -36f, maxOf(32f, ZONE_FLOORS.maxOf { it.second.maxX } + 2f), 38f)
     const val MINIMAP_VIEW = 36f
     const val MINIMAP_SIZE = 240f
 
@@ -1466,13 +1476,21 @@ object FeatureShowcase {
     const val LEGEND_ROW = 20f
     /** Fits a [LEGEND_ROW] - 6 high button. */
     const val LEGEND_FONT = 14f
-    private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
-    private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, 0f)
+    const val OVERVIEW_PITCH = 29f
 
     /** Degrees, from the +Z side like the overview. */
     const val FOCUS_PITCH = 35f
 
-    fun overviewTarget() = focusTargetLookingAt(OVERVIEW, OVERVIEW_EYE, OVERVIEW_LOOK_AT, focusButtonName(OVERVIEW))
+    fun overviewTarget(): CameraFocusTarget {
+        val pads = ShowcaseLayout.PLACEMENTS.map { it.padFootprint }
+        val all = ShowcaseLayout.Footprint(
+            pads.minOf { it.minX }, pads.maxOf { it.maxX }, pads.minOf { it.minZ }, pads.maxOf { it.maxZ },
+        )
+        val lookAt = ShowcaseFraming.lookAt(all)
+        val distance = ShowcaseFraming.distanceToFit(all, OVERVIEW_PITCH)
+        val eye = ShowcaseFraming.backDirection(OVERVIEW_PITCH).mul(distance).add(lookAt)
+        return focusTargetLookingAt(OVERVIEW, eye, lookAt, focusButtonName(OVERVIEW))
+    }
 
     fun focusTarget(area: Area): CameraFocusTarget {
         if (area.key == "city") return cityFocusTarget(area)
@@ -1541,6 +1559,10 @@ object FeatureShowcase {
                 .addComponent(FreeFlyCameraComponent())
                 .addComponent(AudioListener())) // explicit listener: the audio follows this camera
             add(staticBox("Floor", Vector3f(FLOOR_CENTER), Vector3f(FLOOR_HALF), Vector4f(0.5f, 0.5f, 0.5f, 1f)))
+            ZONE_FLOORS.forEach { (zone, f) ->
+                add(staticBox(zoneFloorName(zone), Vector3f(f.centerX, FLOOR_CENTER.y, f.centerZ),
+                    Vector3f((f.maxX - f.minX) / 2f, FLOOR_HALF.y, (f.maxZ - f.minZ) / 2f), ZONE_FLOOR_COLOR))
+            }
             AREAS.forEach { area ->
                 val pad = mesh(padName(area), EngineDefaults.Models.CUBE, Vector3f(area.center).add(0f, 0.01f, 0f),
                     Vector3f(area.size.x, 0.01f, area.size.z), Material(baseColor = area.color), castShadow = false)
@@ -3067,6 +3089,10 @@ object FeatureShowcase {
                     openButton = if (follow) "" else MAP_BUTTON, closeButton = if (follow) "" else MAP_CLOSE,
                 ))
             map.addChild(marker("Floor", FLOOR_CENTER.x, FLOOR_CENTER.z, FLOOR_HALF.x * 2f, FLOOR_HALF.z * 2f, Vector4f(0.3f, 0.3f, 0.32f, 1f)))
+            ZONE_FLOORS.forEach { (zone, f) ->
+                val color = Vector4f(0.3f, 0.3f, 0.32f, 1f)
+                map.addChild(marker(zoneFloorName(zone), f.centerX, f.centerZ, f.maxX - f.minX, f.maxZ - f.minZ, color))
+            }
             AREAS.forEach { area ->
                 val pad = marker("Area_${area.key}", area.center.x, area.center.z, area.size.x * 2f, area.size.z * 2f,
                     Vector4f(area.color).also { it.w = 1f }.mul(1.4f, 1.4f, 1.4f, 1f))

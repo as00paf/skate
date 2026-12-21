@@ -4,7 +4,7 @@ import org.joml.Vector3f
 
 object ShowcaseLayout {
 
-    class Zone(val key: String, val origin: Vector3f)
+    class Zone(val key: String, val origin: Vector3f, val floorReachesX: Float? = null)
 
     class Footprint(val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float) {
         val centerX: Float get() = (minX + maxX) / 2f
@@ -40,21 +40,41 @@ object ShowcaseLayout {
 
     val LEGACY_FLOOR = Zone("legacy", Vector3f())
 
-    val ZONES = listOf(LEGACY_FLOOR)
+    const val LEGACY_FLOOR_RIGHT_EDGE = 30f
+    private const val SYSTEMS_ORIGIN_X = 44f
+    private const val SYSTEMS_ORIGIN_Z = -16f
+    const val ZONE_FLOOR_MARGIN = 3f
+
+    val SYSTEMS = Zone(
+        "systems", Vector3f(SYSTEMS_ORIGIN_X, 0f, SYSTEMS_ORIGIN_Z), floorReachesX = LEGACY_FLOOR_RIGHT_EDGE,
+    )
+
+    val ZONES = listOf(LEGACY_FLOOR, SYSTEMS)
+
+    val AUDIO_PUDDLE_SLOT = Footprint(8f, 16f, -4f, 4f)
 
     private const val BACK = -12f
     private const val MIDDLE = 2f
     private const val FRONT = 14.5f
     private const val FAR = -27f
     private const val NEAR = 28.5f
-    private const val SERVICE_ROW = -19.5f
 
     private val STANDARD = Vector3f(6f, 0f, 5f)
     private val SMALL = Vector3f(3.5f, 0f, 4f)
     private val SERVICE_PAD = Vector3f(3f, 0f, 2f)
 
+    private const val SYSTEMS_COLUMN = 14f
+    private const val SYSTEMS_ROW = 12f
+    private const val SYSTEMS_WIDE_ROW = 26f
+    private const val SYSTEMS_AUDIO_ROW = 43f
+    private const val SYSTEMS_WIDE_X = 3f
+    private const val SYSTEMS_NETCODE_X = 24f
+
     private fun place(area: String, x: Float, z: Float, half: Vector3f, reach: Footprint = aroundPad(half)) =
         Placement(area, LEGACY_FLOOR, Vector3f(x, 0f, z), Vector3f(half), reach)
+
+    private fun system(area: String, x: Float, z: Float, half: Vector3f, reach: Footprint = aroundPad(half)) =
+        Placement(area, SYSTEMS, Vector3f(x, 0f, z), Vector3f(half), reach)
 
     val PLACEMENTS: List<Placement> = listOf(
         place("lights", -22f, BACK, STANDARD),
@@ -64,9 +84,7 @@ object ShowcaseLayout {
         place("physics", -22f, MIDDLE, STANDARD),
         place("joints", -7f, MIDDLE, STANDARD),
         place("vehicle", 8f, MIDDLE, STANDARD),
-        place("audio", 22f, MIDDLE, STANDARD),
         place("prefabs", -13f, FRONT, Vector3f(15f, 0f, 5f)),
-        place("netcode", 6f, FRONT, SMALL),
         place("animation", 13.5f, FRONT, SMALL, Footprint(-4.5f, 11.8f, -5f, 7.4f)),
         place("fog", 24f, FRONT, Vector3f(4f, 0f, 4f), Footprint(-5f, 6f, -33.5f, 5f)),
         place("nature", -15f, FAR, Vector3f(7.5f, 0f, 5f)),
@@ -78,13 +96,15 @@ object ShowcaseLayout {
         place("destruction", 25f, NEAR, Vector3f(4f, 0f, 5f)),
         place("swim", -27f, NEAR, Vector3f(2.6f, 0f, 6f), Footprint(-14.5f, 3.6f, -7f, 7f)),
         place("ai", 25f, 21f, Vector3f(4.5f, 0f, 2.3f)),
-        place("achievements", -22f, SERVICE_ROW, SERVICE_PAD),
-        place("quests", -14.5f, SERVICE_ROW, SERVICE_PAD),
-        place("coop", -7f, SERVICE_ROW, SERVICE_PAD),
-        place("currency", 0f, SERVICE_ROW, SERVICE_PAD),
-        place("online", 7.5f, SERVICE_ROW, Vector3f(6f, 0f, 2f)),
-        place("stats", 14.5f, SERVICE_ROW, SERVICE_PAD),
-        place("ratios", 22f, SERVICE_ROW, SERVICE_PAD),
+        system("achievements", 0f, 0f, SERVICE_PAD),
+        system("quests", SYSTEMS_COLUMN, 0f, SERVICE_PAD),
+        system("coop", 2 * SYSTEMS_COLUMN, 0f, SERVICE_PAD),
+        system("currency", 0f, SYSTEMS_ROW, SERVICE_PAD),
+        system("stats", SYSTEMS_COLUMN, SYSTEMS_ROW, SERVICE_PAD),
+        system("ratios", 2 * SYSTEMS_COLUMN, SYSTEMS_ROW, SERVICE_PAD),
+        system("online", SYSTEMS_WIDE_X, SYSTEMS_WIDE_ROW, Vector3f(6f, 0f, 2f)),
+        system("netcode", SYSTEMS_NETCODE_X, SYSTEMS_WIDE_ROW, SMALL),
+        system("audio", SYSTEMS_WIDE_X, SYSTEMS_AUDIO_ROW, STANDARD, Footprint(-7f, AUDIO_PUDDLE_SLOT.maxX, -6f, 6f)),
         place("weapons", 0f, -5f, Vector3f(WEAPONS_HALF_LENGTH, 0f, 1.5f)),
     )
 
@@ -97,4 +117,16 @@ object ShowcaseLayout {
     fun halfSize(area: String): Vector3f = Vector3f(placement(area).halfSize)
 
     fun footprint(area: String): Footprint = placement(area).footprint
+
+    fun placements(zone: Zone): List<Placement> = PLACEMENTS.filter { it.zone === zone }
+
+    fun floor(zone: Zone): Footprint? {
+        val reach = zone.floorReachesX ?: return null
+        val boxes = placements(zone).map { it.footprint }
+        return Footprint(
+            minOf(reach, boxes.minOf { it.minX } - ZONE_FLOOR_MARGIN),
+            maxOf(reach, boxes.maxOf { it.maxX } + ZONE_FLOOR_MARGIN),
+            boxes.minOf { it.minZ } - ZONE_FLOOR_MARGIN, boxes.maxOf { it.maxZ } + ZONE_FLOOR_MARGIN,
+        )
+    }
 }
