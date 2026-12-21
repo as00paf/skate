@@ -54,8 +54,7 @@ class TransformReplicatorTest {
     }
 
     @Test
-    fun SmallestThree_KeepsPitchNearNinetyDegreesContinuous() {
-        // Euler replication flipped X and Z by 180° around ±90° pitch; a quaternion has no such seam.
+    fun SmallestThree_HasNoEulerFlipSeamNearNinetyDegreesPitch() {
         for (pitch in listOf(88f, 89.5f, 90f, 90.5f, 92f, -90f)) {
             val q = Quaternionf().rotationXYZ(rad(30f), rad(pitch), rad(-40f))
             assertTrue(angleDeg(q, roundTrip(q)) < 0.01, "pitch $pitch")
