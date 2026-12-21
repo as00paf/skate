@@ -143,21 +143,30 @@ class QuestUiSystem(
 ) : System(priority = ExecutionPriority.EARLY) {
     override val runsWhilePaused get() = true
 
-    val queue = AchievementToastQueue(settings)
-    val overlay: GameObject = AchievementToast.create().also { it.name = TOAST_NAME }
+    private val toaster = ToastOverlay(
+        settings,
+        name = TOAST_NAME,
+        fill = { definition ->
+            part("Header").getComponent<UITextComponent>()!!.key = definition.id
+            part("Title").getComponent<UITextComponent>()!!.key = definition.titleKey
+            part("Description").getComponent<UITextComponent>()!!.key = definition.descriptionKey
+        },
+        place = { element, slide ->
+            val travel = (1f - slide) * (AchievementToast.HEIGHT + AchievementToast.MARGIN)
+            val margin = AchievementToast.MARGIN
+            val direction = if (anchorY >= 0.5f) 1f else -1f
+            element.x = 0f
+            element.y = (if (anchorY >= 0.5f) -margin else margin) + direction * travel
+        },
+    )
+    val queue get() = toaster.queue
+    val overlay get() = toaster.overlay
 
-    private val anchorX = settings.anchorX
-    private val anchorY = settings.anchorY
-    private val canvas = overlay.getComponent<UICanvasComponent>()!!
-    private val panel = overlay.children.first { it.name == "Panel" }
-    private val panelElement = panel.getComponent<UIElementComponent>()!!
-    private var shown: AchievementDefinition? = null
     private var uiScene: Scene? = null
 
     private val subscriptions = mutableListOf<() -> Unit>()
 
     init {
-        panelElement.placed(anchorX, anchorY, 0f, 0f, AchievementToast.WIDTH, AchievementToast.HEIGHT)
         listen<QuestStarted> { toast(STARTED_KEY, it.quest.titleKey, it.quest.descriptionKey) }
         listen<QuestCompleted> { toast(COMPLETED_KEY, it.quest.titleKey, it.quest.descriptionKey) }
         listen<QuestFailed> { toast(FAILED_KEY, it.quest.titleKey, it.quest.descriptionKey) }
@@ -189,44 +198,16 @@ class QuestUiSystem(
     override fun init(scene: Scene) {
         super.init(scene)
         uiScene = scene
-        if (overlay.parent != null && overlay.parent !== scene) overlay.parent?.removeChild(overlay)
+        toaster.attach(scene)
         refresh()
     }
 
-    override fun update(dt: Float) {
-        queue.update(dt)
-        val current = queue.current
-        if (current == null) {
-            canvas.visible = false
-            shown = null
-            return
-        }
-        if (overlay.parent !== scene) scene.addChild(overlay)
-        if (current !== shown) {
-            fill(current)
-            shown = current
-        }
-        canvas.visible = true
-        val travel = (1f - queue.slide) * (AchievementToast.HEIGHT + AchievementToast.MARGIN)
-        val margin = AchievementToast.MARGIN
-        val direction = if (anchorY >= 0.5f) 1f else -1f
-        panelElement.x = 0f
-        panelElement.y = (if (anchorY >= 0.5f) -margin else margin) + direction * travel
-    }
-
-    private fun fill(definition: AchievementDefinition) {
-        part("Header").getComponent<UITextComponent>()!!.key = definition.id
-        part("Title").getComponent<UITextComponent>()!!.key = definition.titleKey
-        part("Description").getComponent<UITextComponent>()!!.key = definition.descriptionKey
-    }
-
-    private fun part(name: String) = panel.children.first { it.name == name }
+    override fun update(dt: Float) = toaster.update(scene, dt)
 
     override fun destroy() {
         subscriptions.forEach { it() }
         subscriptions.clear()
-        queue.clear()
-        overlay.parent?.removeChild(overlay)
+        toaster.detach()
         super.destroy()
     }
 
