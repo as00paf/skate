@@ -20,6 +20,13 @@ private val SCRIPTS = mapOf(
     FpsArenaTemplate.ID to listOf(FpsArenaTemplate.SCRIPT_RESOURCE),
 )
 
+/** Actions the engine reads for the template (its weapon holder), so no script does. */
+private val READ_BY_ENGINE = mapOf(
+    FpsArenaTemplate.ID to setOf(
+        FpsArenaTemplate.FIRE_ACTION, FpsArenaTemplate.RELOAD_ACTION, FpsArenaTemplate.NEXT_ACTION,
+    ),
+)
+
 private val RAW_INPUT = Regex("""\b(isKeyDown|isKeyPressed|isKeyReleased|isMouseButtonDown)\(""")
 private val ACTION_READ = Regex("""\b(?:action|isActionDown|wasActionPressed)\(([^()]*(?:\([^()]*\)[^()]*)*)\)""")
 private val STRING_VAL = Regex("""^val ([A-Z_]+) = "([^"]+)"$""", RegexOption.MULTILINE)
@@ -67,7 +74,11 @@ class TemplateInputActionsTest {
         for (template in TEMPLATES_WITH_ACTIONS) {
             val sources = scripts(template)
             sources.forEach { assertEquals(null, RAW_INPUT.find(it)?.value, template.id) }
-            assertEquals(actions(template).actions.map { it.id }.toSet(), sources.flatMap(::actionsRead).toSet(), template.id)
+            assertEquals(
+                actions(template).actions.map { it.id }.toSet() - READ_BY_ENGINE[template.id].orEmpty(),
+                sources.flatMap(::actionsRead).toSet(),
+                template.id,
+            )
         }
     }
 
