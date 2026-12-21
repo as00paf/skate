@@ -19,12 +19,37 @@ object LocomotionMath {
     private fun runs(magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean) =
         sprint || (!digital && magnitude > c.runInputThreshold)
 
+    /** Share of the walk speed a barely bent stick still gets: slower is a crawl the walk clip cannot show. */
+    const val MIN_WALK_SHARE = 0.3f
+
+    /** An analog stick walks in proportion to its bend (full speed at the run threshold); keys walk at full speed. */
+    fun walkShare(magnitude: Float, c: LocomotionComponent, digital: Boolean): Float {
+        if (digital) return 1f
+        val full = c.runInputThreshold.coerceAtLeast(c.moveDeadZone + 0.01f)
+        return (magnitude / full).coerceIn(MIN_WALK_SHARE, 1f)
+    }
+
+    /**
+     * Playback rate of the clip of [state] that matches the [speed] the body really moves at (no foot sliding), never
+     * below [MIN_WALK_SHARE] of the clip so a slow walk still plays.
+     */
+    fun animationRate(state: LocomotionState, speed: Float, c: LocomotionComponent): Float {
+        val authored = when (state) {
+            LocomotionState.WALK -> c.walkSpeed
+            LocomotionState.RUN -> c.runSpeed
+            else -> 0f
+        } * c.speedScale.coerceAtLeast(0f)
+        return if (authored <= 0f) 1f else (speed / authored).coerceIn(MIN_WALK_SHARE, MAX_RATE)
+    }
+
+    const val MAX_RATE = 1.5f
+
     /** In the air it keeps the walk or run speed it asks for. */
     fun targetSpeed(
         state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false, crouched: Boolean = false,
     ): Float = when (state) {
         LocomotionState.RUN -> c.runSpeed
-        LocomotionState.WALK -> c.walkSpeed
+        LocomotionState.WALK -> c.walkSpeed * walkShare(magnitude, c, digital)
         LocomotionState.TAKEOFF, LocomotionState.AIR -> if (runs(magnitude, sprint, c, digital)) c.runSpeed else c.walkSpeed
         LocomotionState.IDLE -> 0f
     } * c.speedScale.coerceAtLeast(0f) * (if (crouched) c.crouchSpeedScale.coerceIn(0f, 1f) else 1f)
@@ -123,6 +148,7 @@ class LocomotionStep {
             snapYaw = aimed,
             animation = c.animations[current.name],
             verticalVelocity = verticalVelocity,
+            animationRate = LocomotionMath.animationRate(current, c.speed, c),
         )
     }
 

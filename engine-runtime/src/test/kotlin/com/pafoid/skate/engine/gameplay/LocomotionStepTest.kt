@@ -37,9 +37,36 @@ class LocomotionStepTest {
         assertEquals("WALK", m.state)
         val v = m.horizontalVelocity!!
         assertTrue(v.z < 0f) // camera forward is -Z
-        assertEquals(c.walkSpeed, v.length(), 1e-3f)
+        val expected = c.walkSpeed * 0.4f / c.runInputThreshold
+        assertEquals(expected, v.length(), 1e-3f)
         assertEquals("walking", m.animation)
-        assertEquals(c.walkSpeed, c.speed, 1e-3f, "the speed is kept on the component")
+        assertEquals(expected, c.speed, 1e-3f, "the speed is kept on the component")
+    }
+
+    @Test
+    fun Locomotion_SlightStickWalksSlowlyAndPlaysTheWalkClipAtMatchingRate() {
+        var m = step.update(c, stick(0f, 0.16f), dt)
+        repeat(60) { m = step.update(c, stick(0f, 0.16f), dt) }
+        assertEquals("WALK", m.state)
+        assertEquals("walking", m.animation)
+        assertEquals(c.walkSpeed * LocomotionMath.MIN_WALK_SHARE, c.speed, 1e-3f)
+        assertEquals(LocomotionMath.MIN_WALK_SHARE, m.animationRate, 1e-3f)
+        assertTrue(m.animationRate > 0f, "the walk never freezes while the body moves")
+    }
+
+    @Test
+    fun Locomotion_AnimationRateFollowsActualSpeed() {
+        assertEquals(1f, LocomotionMath.animationRate(LocomotionState.WALK, c.walkSpeed, c), 1e-4f)
+        assertEquals(0.6f, LocomotionMath.animationRate(LocomotionState.WALK, c.walkSpeed * 0.6f, c), 1e-4f)
+        assertEquals(1f, LocomotionMath.animationRate(LocomotionState.RUN, c.runSpeed, c), 1e-4f)
+        assertEquals(1f, LocomotionMath.animationRate(LocomotionState.IDLE, 0f, c), 1e-4f)
+    }
+
+    @Test
+    fun Locomotion_KeysWalkAtFullSpeed() {
+        val keys = CharacterInput(move = Vector2f(0f, 0.3f), grounded = true, digitalMove = true)
+        repeat(60) { step.update(c, keys, dt) }
+        assertEquals(c.walkSpeed, c.speed, 1e-3f)
     }
 
     @Test
@@ -226,7 +253,7 @@ class LocomotionMathTest {
     @Test
     fun TargetSpeed_PerState_AndAirKeepsWhatIsAskedFor() {
         assertEquals(0f, LocomotionMath.targetSpeed(LocomotionState.IDLE, 1f, false, c))
-        assertEquals(c.walkSpeed, LocomotionMath.targetSpeed(LocomotionState.WALK, 0.3f, false, c))
+        assertEquals(c.walkSpeed, LocomotionMath.targetSpeed(LocomotionState.WALK, 0.65f, false, c))
         assertEquals(c.runSpeed, LocomotionMath.targetSpeed(LocomotionState.RUN, 0.3f, false, c))
         assertEquals(c.walkSpeed, LocomotionMath.targetSpeed(LocomotionState.AIR, 0.3f, false, c))
         assertEquals(c.runSpeed, LocomotionMath.targetSpeed(LocomotionState.AIR, 0.3f, true, c))

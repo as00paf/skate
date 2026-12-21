@@ -223,7 +223,7 @@ class AnimationSystem(
         if (animator.isPlaying || editMode) {
             val animation = animator.currentAnimation
             if (animation != null) {
-                animator.currentTime += dt
+                animator.currentTime += dt * animator.playbackSpeed
                 var blendAlpha = 1f
 
                 if (animator.blendTime > 0f) {

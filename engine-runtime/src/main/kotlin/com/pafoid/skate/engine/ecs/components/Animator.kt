@@ -64,6 +64,10 @@ data class Animator(
     @Transient
     var stateMachine: AnimationStateMachine? = null
 
+    /** Rate of the single clip played without a controller. */
+    @Transient
+    var playbackSpeed: Float = 1f
+
     /** Saved with the scene; the state machine is rebuilt from it on load. */
     var controllerPath: String? = null
 
