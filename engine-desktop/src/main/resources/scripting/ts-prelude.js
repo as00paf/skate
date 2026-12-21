@@ -271,7 +271,13 @@ globalThis.__skateHandler = function (name) {
                 if (parent !== null && parent !== undefined && !parent[host]) return false;
                 return e.setParent(parent ? parent[host] : null, keepWorldPosition === undefined ? true : !!keepWorldPosition);
             },
-            transform: { position: t.getPosition(), rotation: t.getRotation(), scale: t.getScale() },
+            // rotation: live Euler degrees; orientation: a { x, y, z, w } copy of the same rotation.
+            transform: {
+                position: t.getPosition(), rotation: t.getRotation(), scale: t.getScale(),
+                get orientation() { const q = t.getOrientation(); return { x: q.x, y: q.y, z: q.z, w: q.w }; },
+                set orientation(q) { t.setOrientation(q); },
+                setOrientation(q) { t.setOrientation(q); },
+            },
             getComponent(type) {
                 const comp = e.component(type);
                 if (comp === null || comp === undefined) return null;

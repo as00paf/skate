@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
+import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
@@ -38,6 +39,7 @@ import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
 import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import com.pafoid.skate.engine.utils.Hashing
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.joml.Vector4f
 import org.luaj.vm2.Globals
@@ -455,11 +457,7 @@ internal object LuaContextWrapper {
 
     private fun entity(e: ScriptEntity): LuaTable = EntityTable(e).apply {
         set("id", LuaValue.valueOf(e.id))
-        set("transform", LuaTable().apply {
-            set("position", vectorProxy(e.transform.position))
-            set("rotation", vectorProxy(e.transform.rotation))
-            set("scale", vectorProxy(e.transform.scale))
-        })
+        set("transform", transformTable(e.transform))
         set("name", LuaValue.valueOf(e.name))
         fn("getName") { LuaValue.valueOf(e.name) }
         fn("setName") { a -> e.name = a.checkjstring(1); LuaValue.NIL }
@@ -468,6 +466,40 @@ internal object LuaContextWrapper {
         fn("setParent") { a -> bool(setParent(e, a)) }
         fn("getComponent") { a -> componentTable(e.component(a.checkjstring(1))) }
     }
+
+    /**
+     * `entity.transform`: position, rotation (Euler degrees) and scale are live vectors; `orientation` reads a fresh
+     * {x, y, z, w} copy, and assigning it or calling `setOrientation(q)` sets the rotation from a quaternion.
+     */
+    private fun transformTable(t: ScriptTransform): LuaTable = object : LuaTable() {
+        init {
+            super.set(LuaValue.valueOf("position"), vectorProxy(t.position))
+            super.set(LuaValue.valueOf("rotation"), vectorProxy(t.rotation))
+            super.set(LuaValue.valueOf("scale"), vectorProxy(t.scale))
+            fn("setOrientation") { a -> t.setOrientation(toQuaternion(a.arg(1))); LuaValue.NIL }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "orientation" -> t.orientation.let { q ->
+                LuaTable().apply {
+                    set("x", num(q.x().toDouble()))
+                    set("y", num(q.y().toDouble()))
+                    set("z", num(q.z().toDouble()))
+                    set("w", num(q.w().toDouble()))
+                }
+            }
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            if (key.tojstring() == "orientation") t.setOrientation(toQuaternion(value)) else super.set(key, value)
+        }
+    }
+
+    private fun toQuaternion(v: LuaValue): Quaternionf = Quaternionf(
+        v.get("x").checkdouble().toFloat(), v.get("y").checkdouble().toFloat(),
+        v.get("z").checkdouble().toFloat(), v.get("w").checkdouble().toFloat(),
+    )
 
     /** The Lua table of a component facade; nil for an unknown or missing one. */
     private fun componentTable(comp: Any?): LuaValue = when (comp) {

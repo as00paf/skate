@@ -7,7 +7,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 
 | Member | Meaning |
 |---|---|
-| `ctx.entity` (`id`, `name`, `transform.position/rotation/scale`, `getComponent`, `hasComponent`) | The entity the script is attached to |
+| `ctx.entity` (`id`, `name`, `transform.position/rotation/scale/orientation`, `transform.setOrientation(q)`, `getComponent`, `hasComponent`) | The entity the script is attached to. `rotation` is live Euler degrees (`rotation.y += 90 * dt` turns it); `orientation` is the same rotation as a quaternion (`{x, y, z, w}` in Lua and TypeScript), a copy: read it again after a change, and set it with `setOrientation(q)` (or `transform.orientation = q` in Lua) |
 | `getComponent("RigidBody")` (`mass`, `linearVelocity`, `angularVelocity`, `gravityScale`, `useCCD`, `teleport(position, rotation?)`) | Rigid body. In Play the physics step owns the transform, so move a body with `teleport`: it moves it (rotation in Euler degrees, optional), stops it and restarts its interpolation; false and no move for NaN or infinite input (SCR-16). `gravityScale` multiplies the world gravity on the body (0 floats, negative rises; NaN is ignored) and `useCCD = true` makes a fast, small body (a snowball) sweep its path instead of passing through thin walls; both apply at once, on a body spawned this frame too (SCR-51). A character body reads `useCCD` false and ignores writes. TypeScript takes `{ x, y, z }` objects for vectors |
 | `ctx.scene.find(name)` / `findAll(name)` / `destroy(entity)` | Look up other entities; `destroy` removes an entity and its children once every script has run this frame (their scripts get `onDestroy` next frame) and returns false for the scene root or an entity no longer in the scene (SCR-14). In a project-script system the entities go once the system's step has run (SCR-38) |
 | `ctx.scene.restart()` | Restarts the running scene exactly as the pause menu's Restart does, once this frame is done: an exported game restores the current scene as it was when it became current (and replays the same random values), editor Play restarts from the pre-play state. Several calls in one frame restart once. False when the game cannot restart (SCR-24) |
@@ -1058,9 +1058,11 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `orientation` | `val orientation: Quaternionfc` | The rotation as a quaternion (x, y, z, w): a copy, read it again after a change. |
 | `position` | `val position: Vector3f` | World position, mutable and backed by the entity's transform. |
-| `rotation` | `val rotation: Vector3f` | Euler angles in degrees. |
+| `rotation` | `val rotation: Vector3f` | Euler XYZ angles in degrees, live: rotation.y += 90 * dt turns the entity. |
 | `scale` | `val scale: Vector3f` | Scale per axis. |
+| `setOrientation` | `fun setOrientation(orientation: Quaternionfc): Unit` | Sets the rotation from a quaternion (normalized); rotation then shows its Euler angles. |
 
 ## `ScriptUiButton`
 

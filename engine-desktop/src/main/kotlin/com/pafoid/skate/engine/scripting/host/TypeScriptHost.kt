@@ -74,6 +74,8 @@ import org.graalvm.polyglot.PolyglotException
 import org.graalvm.polyglot.Source
 import org.graalvm.polyglot.Value
 import org.graalvm.polyglot.io.IOAccess
+import org.joml.Quaternionf
+import org.joml.Quaternionfc
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.util.concurrent.ConcurrentHashMap
@@ -272,6 +274,7 @@ private fun buildHostAccess(): HostAccess {
     }
     Vector3f::class.java.fields.forEach { builder.allowAccess(it) }
     Vector4f::class.java.fields.forEach { builder.allowAccess(it) }
+    allowQuaternions(builder)
     builder.targetTypeMapping(
         Value::class.java, Vector3f::class.java,
         { v -> !v.isHostObject && v.hasMember("x") && v.hasMember("y") && v.hasMember("z") },
@@ -296,6 +299,20 @@ private fun buildHostAccess(): HostAccess {
     builder.allowAccess(Map::class.java.getMethod("remove", Any::class.java))
     builder.allowAccess(Map::class.java.getMethod("containsKey", Any::class.java))
     return builder.build()
+}
+
+/**
+ * `transform.orientation`: its x/y/z/w fields are readable, and `{ x, y, z, w }` objects become
+ * quaternions.
+ */
+private fun allowQuaternions(builder: HostAccess.Builder) {
+    Quaternionf::class.java.fields.forEach { builder.allowAccess(it) }
+    fun Value.float(name: String) = getMember(name).asDouble().toFloat()
+    builder.targetTypeMapping(
+        Value::class.java, Quaternionfc::class.java,
+        { v -> !v.isHostObject && listOf("x", "y", "z", "w").all { v.hasMember(it) } },
+        { v -> Quaternionf(v.float("x"), v.float("y"), v.float("z"), v.float("w")) },
+    )
 }
 
 sealed interface TranspileResult {

@@ -80,10 +80,7 @@ internal class VehicleFacade(
 
     override val forward: Vector3f
         get() {
-            val rotation = if (body?.rawBody != null) body.getRotation()
-            else transform?.rotation?.let {
-                Quaternionf().rotationXYZ(Math.toRadians(it.x.toDouble()).toFloat(), Math.toRadians(it.y.toDouble()).toFloat(), Math.toRadians(it.z.toDouble()).toFloat())
-            } ?: Quaternionf()
+            val rotation = if (body?.rawBody != null) body.getRotation() else transform?.orientation ?: Quaternionf()
             return Vector3f(0f, 0f, 1f).rotate(rotation)
         }
 

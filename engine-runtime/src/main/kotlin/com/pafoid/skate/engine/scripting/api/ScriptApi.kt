@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.scripting.api
 
+import org.joml.Quaternionfc
 import org.joml.Vector3f
 import org.joml.Vector4f
 import kotlin.reflect.KClass
@@ -130,9 +131,18 @@ interface ScriptTransform {
     /** Mutable, backed by the entity's transform. */
     val position: Vector3f
 
-    /** Euler angles in degrees. */
+    /**
+     * Euler XYZ angles in degrees, live: `rotation.y += 90f * dt` turns the entity. The same rotation as
+     * [orientation].
+     */
     val rotation: Vector3f
     val scale: Vector3f
+
+    /** The rotation as a quaternion: a copy of the current value, read it again after a change. */
+    val orientation: Quaternionfc
+
+    /** Sets the rotation from [orientation] (normalized); [rotation] then shows its closest Euler angles. */
+    fun setOrientation(orientation: Quaternionfc)
 }
 
 interface ScriptEntity {

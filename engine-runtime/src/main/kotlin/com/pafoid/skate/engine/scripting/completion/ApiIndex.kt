@@ -186,7 +186,11 @@ internal object Docs {
         "ScriptContext.state" to "Values that survive hot reloads of this script instance.",
         "ScriptContext.reloadCount" to "How many times this script was hot reloaded; 0 on first creation.",
         "ScriptTransform.position" to "World position, mutable and backed by the entity's transform.",
-        "ScriptTransform.rotation" to "Euler angles in degrees.",
+        "ScriptTransform.rotation" to "Euler XYZ angles in degrees, live: rotation.y += 90 * dt turns the entity.",
+        "ScriptTransform.orientation" to
+            "The rotation as a quaternion (x, y, z, w): a copy, read it again after a change.",
+        "ScriptTransform.setOrientation" to
+            "Sets the rotation from a quaternion (normalized); rotation then shows its Euler angles.",
         "ScriptTransform.scale" to "Scale per axis.",
         "ScriptEntity.id" to "Unique id of the entity.",
         "ScriptEntity.name" to "Entity name (editable).",
