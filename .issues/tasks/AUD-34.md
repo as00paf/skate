@@ -1,8 +1,8 @@
 id: AUD-34
 title: AUD-32d: SurfaceZone volumes (layer and replace)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-audio
 deps: AUD-33
 note: 
 created: 2026-12-21

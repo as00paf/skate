@@ -33,27 +33,30 @@ class NonNullAssertionGuardTest {
         root.relativize(f).toString().replace('\\', '/') to assertions(SourceIndex.code(f))
     }.filterValues { it > 0 }.toSortedMap()
 
-    private fun loadBaseline(): Map<String, Int> =
-        if (!baselineFile.isRegularFile()) emptyMap()
-        else baselineFile.readText().lines().filter { it.isNotBlank() && !it.startsWith("#") }
+    private fun loadBaseline(): Map<String, Int> {
+        if (!baselineFile.isRegularFile()) return emptyMap()
+        return baselineFile.readText().lines().filter { it.isNotBlank() && !it.startsWith("#") }
             .associate { it.substringBeforeLast(' ') to it.substringAfterLast(' ').trim().toInt() }
+    }
 
     @Test
     fun NonNullAssertions_NoFileGainsOne() {
         val current = currentCounts()
         if (System.getenv("SKATE_NNA_BASELINE_UPDATE") != null) {
             val header = "# Rule 14(h) ratchet: per file, non-null assertions (!!) in code. Counts may only shrink.\n"
-            Files.writeString(baselineFile, header + current.entries.joinToString("\n", postfix = "\n") { "${it.key} ${it.value}" })
+            val rows = current.entries.joinToString("\n", postfix = "\n") { "${it.key} ${it.value}" }
+            Files.writeString(baselineFile, header + rows)
             return
         }
         val baseline = loadBaseline()
-        assertTrue(baseline.isNotEmpty() && current.isNotEmpty(), "the !! scan or its baseline is empty: the guard is not live")
+        assertTrue(baseline.isNotEmpty() && current.isNotEmpty(),
+            "the !! scan or its baseline is empty: the guard is not live")
         val offenders = current.filter { (file, n) -> n > (baseline[file] ?: 0) }
             .map { (file, n) -> "$file: $n non-null assertions, baseline ${baseline[file] ?: 0}" }
         assertTrue(
             offenders.isEmpty(),
-            "Rule 14(h): no new `!!`. Use ?.let, ?:, requireNotNull/checkNotNull with a message, a local val after a null " +
-                "check, or a non-null type:\n" + offenders.joinToString("\n"),
+            "Rule 14(h): no new `!!`. Use ?.let, ?:, requireNotNull/checkNotNull with a message, a local val after " +
+                "a null check, or a non-null type:\n" + offenders.joinToString("\n"),
         )
     }
 

@@ -1,8 +1,8 @@
 id: AUD-33
 title: AUD-32b: Parkour footsteps by stride and landing sounds, per surface
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-audio
 deps: GPL-107
 note: 
 created: 2026-12-21

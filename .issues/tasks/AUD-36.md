@@ -1,6 +1,6 @@
 id: AUD-36
 title: AUD-32h (AUD): grind sound kind
-status: todo
+status: done
 priority: P2
 assignee: 
 deps: GPL-108

@@ -1,8 +1,8 @@
 id: NET-38
 title: ECS-69 NET: quaternion replication
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-online
 deps: ECS-77
 note: 
 created: 2026-12-21

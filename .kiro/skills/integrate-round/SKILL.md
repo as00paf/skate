@@ -16,7 +16,7 @@ Run by `skate-integrator` (dispatched by `skate-lead`) after domain agents repor
 
 ## PR size (human, 2026-11-06)
 
-Keep each PR small enough to test in one sitting: **aim for at most ~60 changed files and 3–6 tasks per PR** (round 27 was 190 files, too many). Integrate early and often: open a PR as soon as a coherent group of verified tasks is ready instead of batching a whole round, and split a large round into several PRs by area (e.g. physics, editor windows, assets), each based on the previous merged master. Check the size with `git diff --stat origin/master...HEAD` before opening the PR.
+Keep each PR small enough to test in one sitting: **aim for at most ~100 changed files and 8–10 tasks per PR** (human, 2026-12-21) (round 27 was 190 files, too many). Integrate early and often: open a PR as soon as a coherent group of verified tasks is ready instead of batching a whole round, and open one PR per round. Split only a round over the limit, or one where two branches change the same area; base a part on the previous merged part only when it depends on it, otherwise open the parts in parallel. Check the size with `git diff --stat origin/master...HEAD` before opening the PR.
 
 ## Steps
 
