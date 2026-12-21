@@ -1,6 +1,6 @@
 id: GUI-58
 title: Asset GUID references slice 6: UIImageComponent.texturePath
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: AST-99
