@@ -14,7 +14,6 @@ class PlatformServicesProviderTest {
 
     @Test
     fun find_DesktopRegistersSteam() {
-        // Instantiating the provider does not start Steam: only create() does.
         assertIs<SteamPlatformServicesProvider>(PlatformServicesProviders.find(PlatformServicesProviderTest::class.java.classLoader))
     }
 

@@ -8,15 +8,10 @@ import com.pafoid.skate.engine.audio.SilentAudioDevice
 import java.nio.ByteBuffer
 import java.nio.ShortBuffer
 
-/**
- * The player's [AudioDevice], registered in `META-INF/services`: OpenAL Soft through [OpenAlJni], or
- * [SilentAudioDevice] when its libraries fail to load (the game then runs silent, as on a desktop without a sound card).
- */
 class AndroidAudioDevice(natives: OpenAlNatives?) : AudioDevice by (natives?.let(::OpenAlDevice) ?: SilentAudioDevice) {
     constructor() : this(OpenAlJni.loadOrNull())
 }
 
-/** [AudioDevice] call for call over [al], as `LwjglAudioDevice` does on the desktop. */
 class OpenAlDevice(private val al: OpenAlNatives) : AudioDevice {
     override fun openDevice() = al.alcOpenDevice()
     override fun createContext(device: Long) = al.alcCreateContext(device)
@@ -24,7 +19,6 @@ class OpenAlDevice(private val al: OpenAlNatives) : AudioDevice {
         al.alcMakeContextCurrent(context)
     }
     override fun currentContext() = al.alcGetCurrentContext()
-    /** The JNI calls link OpenAL Soft directly: there are no function pointers to load. */
     override fun createCapabilities(device: Long) = Unit
     override fun destroyContext(context: Long) = al.alcDestroyContext(context)
     override fun closeDevice(device: Long) {
@@ -65,7 +59,6 @@ class OpenAlDevice(private val al: OpenAlNatives) : AudioDevice {
     override fun setLoopPoints(buffer: Int, startFrame: Long, endFrame: Long) =
         al.setLoopPoints(buffer, startFrame.toInt(), endFrame.toInt())
 
-    /** The bytes from [data]'s position to its limit, as `alBufferData` reads a buffer in LWJGL. */
     override fun bufferData(buffer: Int, format: Int, data: ByteBuffer, sampleRate: Int) = when {
         data.isDirect -> al.bufferDirect(buffer, format, data, data.position(), data.remaining(), sampleRate)
         data.hasArray() ->

@@ -39,11 +39,6 @@ import java.nio.ByteBuffer
 
 class ParityView(val name: String, val scene: String, val passes: (String) -> Boolean, val setup: (Engine) -> Unit)
 
-/**
- * Renders [ParityView]s with two backends in one JVM and compares them: each view's frame is read back
- * from the scene target in GL row order. Writes `<out>/<view>-{gl,vulkan,diff}.png` and `<out>/report.txt`; [reference]
- * and [candidate] name the two sides in the report and the image names.
- */
 class BackendParityHarness(
     private val out: File,
     private val width: Int = 1280,
@@ -55,7 +50,6 @@ class BackendParityHarness(
         out.mkdirs()
     }
 
-    /** [contextHints] replaces the OpenGL 3.3 / no-API window hints. */
     fun renderAll(
         createDevice: () -> RhiDevice, gl: Boolean, views: List<ParityView>, contextHints: (() -> Unit)? = null,
         prepare: (Engine) -> Unit = {},
@@ -82,7 +76,6 @@ class BackendParityHarness(
             engine.start(window, device)
             engine.resizeFrameBuffer(width, height)
             check(ProjectManager(engine).createWithShowcase(engine, engine.serializer, "Parity", dir).isSuccess)
-            // Every new project gets a random seed: procedural content must come out the same on both backends
             engine.random.reseed(SEED)
             prepare(engine)
             for (view in views) {
@@ -104,7 +97,6 @@ class BackendParityHarness(
         }
     }
 
-    /** A flat [candidate] frame fails too: two flat frames would otherwise match. */
     fun compare(
         title: String, views: List<ParityView>, expected: Map<String, ByteArray>, actual: Map<String, ByteArray>,
         tolerance: (ParityView) -> FrameDiff.Tolerance,
@@ -131,8 +123,8 @@ class BackendParityHarness(
         return report.toString() to failures
     }
 
-    /** "OpenGL" keeps its historical `gl` image suffix. */
-    private fun tag(label: String): String = if (label == "OpenGL") "gl" else label.lowercase().replace(Regex("[^a-z0-9]+"), "-")
+    private fun tag(label: String): String =
+        if (label == "OpenGL") "gl" else label.lowercase().replace(Regex("[^a-z0-9]+"), "-")
 
     fun png(name: String, rgba: ByteArray) {
         val flipped = ByteBuffer.allocateDirect(rgba.size)
@@ -145,10 +137,6 @@ class BackendParityHarness(
         const val SHOWCASE = FeatureShowcase.SCENE_NAME
         const val SEED = 20_251_205L
 
-        /**
-         * Skips the test unless `SKATE_RHI` selects Vulkan, GLFW starts and a Vulkan driver is present. Returns
-         * the validation error count so far, for [assertNoValidationErrorsSince].
-         */
         fun assumeVulkan(): Int {
             assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
             assumeTrue(glfwInit(), "no GLFW")
@@ -174,7 +162,6 @@ fun Engine.focus(target: com.pafoid.skate.engine.ecs.components.CameraFocusTarge
     cameraManager.transform.rotation.set(target.rotation)
 }
 
-/** Steps only the animation system, no cameras, physics or scripts, so both backends get the same pose. */
 fun Engine.animate() {
     val scene = checkNotNull(sceneManager.currentScene)
     val animation = checkNotNull(systemManager.getSystem<AnimationSystem>()) { "no animation system" }

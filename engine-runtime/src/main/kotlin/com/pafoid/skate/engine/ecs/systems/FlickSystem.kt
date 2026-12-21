@@ -54,7 +54,6 @@ class FlickSystem : System(priority = ExecutionPriority.LATE) {
             flick.wasActive = false
             return
         }
-        // A one-shot plays once per entry into the states; a repeating one starts again as each one ends.
         if (!flick.wasActive || (ended && flick.profile.repeat)) playback.play(flick.profile)
         flick.wasActive = true
     }

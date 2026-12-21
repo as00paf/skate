@@ -24,12 +24,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The FeatureShowcase's scripts run on ART as an exported game runs them: its five Kotlin scripts (four .kts and the instructions') from the dex files
- * the build made of the pack's jars (`ScriptDexer`, test assets beside `showcase.bin`), loaded in memory with no
- * compiler; its Lua script through LuaJ's interpreter. The desktop's `FeatureShowcaseExportedScriptsTest` checks the
- * same scripts from the jars.
- */
 @RunWith(AndroidJUnit4::class)
 class ShowcaseScriptsTest {
     private val testApk = PlayerFiles(InstrumentationRegistry.getInstrumentation().context)
@@ -79,7 +73,6 @@ class ShowcaseScriptsTest {
     private companion object {
         const val PACK = "showcase.bin"
 
-        /** The default scene's scripts, as the desktop's `FeatureShowcaseExportedScriptsTest` lists them. */
         val SCRIPTS = setOf(
             "ShowcaseSeed.kts", "ShowcaseInput.kts", "ShowcaseVehicle.kts", "ShowcaseHud.kts", "ShowcasePicker.lua",
             "instructions.kts",

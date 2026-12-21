@@ -58,7 +58,6 @@ class StringManagerTest {
         val b = StringManager(logger).apply { setLocale("fr"); loadStrings(base); addStrings(extra) }
         val c = StringManager(logger).apply { addStrings(extra); loadStrings(base); setLocale("fr") }
 
-        // The extra source has no French text for k, so its English default layers over the base translation.
         listOf(a, b, c).forEach { assertEquals("extra en", it.getString("k")) }
     }
 
@@ -87,7 +86,6 @@ class StringManagerTest {
 
     @Test
     fun SetLocale_ReportsTranslationsFromAddedSourcesToo() {
-        // Runtime UI only adds sources (pack or game tables), it never calls loadStrings.
         val sm = StringManager(logger, logSource = "game")
         sm.addStrings(memory("pack", "hud.properties" to "t=Paused\n", "hud_fr.properties" to "t=Pause\n"))
         assertTrue(sm.setLocale("fr"))
@@ -98,7 +96,7 @@ class StringManagerTest {
     fun MissingKey_IsLoggedOnce_WithTheManagersSource() {
         val sm = StringManager(logger, logSource = "game")
         sm.addStrings(memory("pack", "hud.properties" to "t=Paused\n"))
-        repeat(100) { assertEquals("!!nope!!", sm.getString("nope")) } // runtime UI asks every frame
+        repeat(100) { assertEquals("!!nope!!", sm.getString("nope")) }
         verify(exactly = 1) { logger.log(match { it.startsWith("Missing string key: nope") }, LogLevel.WARN, "game", any()) }
     }
 

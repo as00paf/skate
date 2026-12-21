@@ -92,7 +92,6 @@ class SteamCmdInstaller(
             onStep(SteamCmdInstallStep.UPDATING, 0f)
             val run = runner.run(listOf(exe.absolutePath, "+quit"), managedDir, cancel, onLine)
             if (run.cancelled) return SteamCmdInstallResult(null, SteamCmdInstallFailure.CANCELLED)
-            // steamcmd exits with 7 after a self-update on first run (not verified); a rerun must give 0.
             if (run.exitCode != 0) {
                 val again = runner.run(listOf(exe.absolutePath, "+quit"), managedDir, cancel, onLine)
                 if (again.cancelled) return SteamCmdInstallResult(null, SteamCmdInstallFailure.CANCELLED)

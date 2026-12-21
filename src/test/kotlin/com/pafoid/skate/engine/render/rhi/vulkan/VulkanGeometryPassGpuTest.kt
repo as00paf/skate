@@ -125,7 +125,6 @@ class VulkanGeometryPassGpuTest {
         assertTrue(within8 > pixels * 0.9, "at least 90% of pixels within 8/255 of the OpenGL frame:\n$report")
     }
 
-    /** The difference is reported, not asserted: each pass's parity has its own test. */
     @Test
     fun AllPassesButPostProcessing_RunOnVulkan() {
         assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan spike is opt-in: set SKATE_RHI=vulkan")

@@ -30,7 +30,6 @@ class CameraFovTest {
         for (aspect in listOf(portrait, wide, superWide)) {
             assertEquals(fov, CameraFov.verticalFov(fov, FovAxis.VERTICAL, aspect), eps)
         }
-        // Hor+: wider screens see more on the sides
         assertTrue(horizontal(fov, superWide) > referenceHorizontal)
     }
 
@@ -98,7 +97,6 @@ class CameraFovTest {
     @Test
     fun ortho_defaultSizeKeepsTodaysFramingAt1080p() {
         val cam = camera(1920, 1080, ortho = true).apply { zoom = 2f }
-        // The old extent was the framebuffer in pixels x zoom
         assertEquals(1080f * 2f / 2f, cam.orthoHalfHeight, eps)
         assertEquals(1920f * 2f / 2f, cam.orthoHalfWidth, eps)
     }

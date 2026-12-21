@@ -36,7 +36,6 @@ class InputSchemeTest {
         raw.keys.add(Keys.SPACE)
         assertTrue(reader.isActionDown("jump"))
         raw.buttons.clear()
-        // The pad was used last, so the held key is ignored.
         assertFalse(reader.isActionDown("jump"))
         raw.buttons.add(0)
         tracker.mode = InputSchemeMode.GAMEPAD

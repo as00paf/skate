@@ -26,7 +26,6 @@ class AndroidAudioDeviceTest {
 
     @Test
     fun serviceLoader_findsTheAndroidDevice_silentWithoutTheNativeLibrary() {
-        // The JVM test has no libskate_openal.so: the device must fall back to silence, not throw
         val found = ServiceLoader.load(AudioDevice::class.java, javaClass.classLoader).toList()
         assertEquals(1, found.size)
         assertTrue(found.single() is AndroidAudioDevice)
@@ -66,7 +65,7 @@ class AndroidAudioDeviceTest {
     @Test
     fun bufferData_heapBytes_passesTheBackingArrayFromThePosition() {
         val array = ByteArray(16)
-        val data = ByteBuffer.wrap(array, 2, 10).slice() // arrayOffset 2
+        val data = ByteBuffer.wrap(array, 2, 10).slice()
         data.position(3)
         device.bufferData(1, Al.FORMAT_MONO8, data, 8000)
         verify { al.bufferBytes(1, Al.FORMAT_MONO8, array, 5, 7, 8000) }

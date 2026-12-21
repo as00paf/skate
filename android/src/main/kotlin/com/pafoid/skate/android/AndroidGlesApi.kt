@@ -5,11 +5,7 @@ import android.opengl.GLES30
 import com.pafoid.skate.engine.render.rhi.gles.GlesApi
 import java.nio.ByteBuffer
 
-/**
- * [GlesApi] over `android.opengl`, on the current EGL context.
- */
 object AndroidGlesApi : GlesApi {
-    /** `GLES20`/`GLES30` read heap buffers through their arrays: no native staging copy of each texture. */
     override val readsHeapBuffers = true
 
     private val one = IntArray(1)

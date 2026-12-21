@@ -12,7 +12,6 @@ class EnvironmentClockSystem : System(priority = ExecutionPriority.DEFAULT) {
 
     override fun fixedUpdate(fixedDt: Float) {
         val env = scene.getComponent<EnvironmentComponent>() ?: return
-        // Rendering interpolates between fixed steps with this system's alpha, like PhysicsSystem
         env.runtime.stepAlpha = alphaSource
         env.runtime.step(fixedDt, running = scene.isRunning, animateInEditor = env.animateInEditor)
     }

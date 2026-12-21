@@ -52,7 +52,6 @@ class KotlinScriptHost(
     private val compilationConfiguration = ScriptCompilationConfiguration {
         baseClass(SkateScript::class)
         defaultImports(*DEFAULT_IMPORTS.toTypedArray())
-        // The engine is built for JVM 17; scripts must match to call its inline API (`getComponent<T>()`).
         compilerOptions(*COMPILER_OPTIONS.toTypedArray())
         jvm {
             dependenciesFromClassContext(SkateScript::class, wholeClasspath = true)
@@ -77,7 +76,6 @@ class KotlinScriptHost(
             if (project != null) jarsCache.get(script, scriptCompilationConfiguration)?.let { diskCacheHits++; return it }
             val text = cacheText(script.text, compilingModuleKey)
             val shared = sharedCache?.get(text) ?: return null
-            // The export cooks from the project's cache folder, so a shared hit must leave the jar there too.
             if (project != null && !copyIntoProjectCache(sharedCache.jarFor(text), File(project, compiledJarName(script.text, compilingModuleKey)))) {
                 return null
             }

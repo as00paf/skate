@@ -47,7 +47,6 @@ class DebrisSystemTest {
         val world = PhysicsBackends.create(backend).also { worlds += it }
         manager.addSystem(PhysicsSystem(mockk(relaxed = true), events, world))
         manager.addSystem(debris)
-        // No gravity: pieces keep the velocity they spawn with
         scene.addComponent(ScenePhysicsComponent().apply { gravity.set(0f, 0f, 0f) })
         manager.loadScene(scene)
         manager.start()
@@ -94,7 +93,6 @@ class DebrisSystemTest {
     fun Shatter_PiecesAtTheirPlacesInThePropFrame_WithThePropVelocityAndThePush(backend: PhysicsBackend) {
         start(backend)
         val single = FractureData(pieces = listOf(piece(0, Vector3f(1f, 0f, 0f))))
-        // Turned 90° about Y and scaled ×2: the piece 1 m along +X sits 2 m along −Z of the prop
         val turned = Quaternionf().rotateY(Math.toRadians(90.0).toFloat())
 
         val count = debris.shatter(
@@ -110,7 +108,6 @@ class DebrisSystemTest {
         assertEquals(10f, position.x, 0.1f)
         assertEquals(-2f, position.z, 0.1f)
         assertEquals(2f, root.getComponent<Transform>()!!.scale.x, 1e-5f)
-        // The prop's 1 m/s along +X plus 3 m/s away from the break point (the prop's centre): along −Z
         val velocity = body.linearVelocity
         assertEquals(1f, velocity.x, 0.05f)
         assertEquals(-3f, velocity.z, 0.05f)
@@ -140,7 +137,7 @@ class DebrisSystemTest {
     @Test
     fun PersistentPieces_FlyOff_ButNeverExpireAndStayOutOfTheBudget() {
         start()
-        camera = Vector3f(500f, 0f, 0f) // far beyond the cull distance
+        camera = Vector3f(500f, 0f, 0f)
         val data = FractureData(pieces = listOf(piece(0, Vector3f(1f, 0f, 0f), persistent = true)))
 
         debris.shatter(request(data, breakImpulse = 1f))
@@ -160,7 +157,7 @@ class DebrisSystemTest {
         start()
         debris.maxActiveDebris = 5
         debris.shatter(request(fracture(4), ref = "a"))
-        steps(1.5f) // the first four come to rest and freeze
+        steps(1.5f)
         val first = pieces().toSet()
 
         debris.shatter(request(fracture(4, spacing = 0.6f), ref = "b", position = Vector3f(0f, 3f, 0f), breakImpulse = 1f))
@@ -183,7 +180,6 @@ class DebrisSystemTest {
         assertEquals(8, debris.queuedCount)
         debris.shatter(request(fracture(40, spacing = 0.3f), ref = "b", position = Vector3f(0f, 5f, 0f)))
         assertEquals(64, debris.activeCount, "a second break this step fills the step's 64")
-        // Breaks between frames count toward the next fixed step: that one spawns nothing more, the one after the rest
         manager.update(dt)
         assertEquals(64, debris.activeCount)
         manager.update(dt)
@@ -220,7 +216,7 @@ class DebrisSystemTest {
         assertEquals(0, debris.activeCount)
         assertTrue(pieces().isEmpty())
         assertEquals(1, debris.pooledCount)
-        manager.update(dt) // PhysicsSystem drops the body of the object that left
+        manager.update(dt)
         debris.shatter(request(fracture(1), position = Vector3f(0f, 2f, 0f)))
         assertSame(root, pieces().single(), "pooled object reused")
         assertEquals(1f, visual.scale.x, 1e-6f)
