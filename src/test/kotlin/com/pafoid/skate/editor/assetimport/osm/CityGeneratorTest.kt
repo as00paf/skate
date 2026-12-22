@@ -101,12 +101,15 @@ class CityGeneratorTest {
                 assertTrue(r.model!!.path.endsWith(".glb") && r.materialPath!!.endsWith(".skmat"))
             }
         }
-        // Models saved by GUID and materials project-relative (loading resolves both), so the project can move.
         val prefabText = result.prefabFile.readText()
         val roofGuid = checkNotNull(AssetMeta.read(File(projectDir, "Assets/Models/$slug/chunk_0_0_roof.glb"))) {
             "the roof model has a .meta"
         }.guid.value
-        assertTrue(roofGuid in prefabText && "Assets/Materials/${slug}_roof.skmat" in prefabText)
+        val roofMaterialGuid = checkNotNull(AssetMeta.read(File(projectDir, "Assets/Materials/${slug}_roof.skmat"))) {
+            "the roof material has a .meta"
+        }.guid.value
+        assertTrue(roofGuid in prefabText, "the roof model is saved by GUID")
+        assertTrue(roofMaterialGuid in prefabText, "the roof material is saved by GUID")
         assertFalse(projectDir.absolutePath.replace('\\', '/') in prefabText.replace("\\\\", "/"), "no absolute paths in the prefab")
     }
 
