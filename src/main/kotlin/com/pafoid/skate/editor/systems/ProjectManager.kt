@@ -33,6 +33,7 @@ import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.project.ProjectRuntime
 import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
@@ -76,14 +77,16 @@ class ProjectManager(
     private var assetRegistry: AssetRegistry? = null
 
     init {
-        // Edits of the defaults (Post-Processing window, render graph stage toggles, their undo) go back into the open
-        // project, which then has unsaved changes. Setting them on open is not an edit: same profile.
-        postProcessConfig.addDefaultsListener { profile ->
-            val project = currentProject ?: return@addDefaultsListener
-            if (project.postProcess == profile) return@addDefaultsListener
-            project.postProcess = profile
-            isProjectDirty = true
-        }
+        val keepEditedDefaults = ::keepEditedDefaults
+        postProcessConfig.addDefaultsListener(keepEditedDefaults)
+        engine.onDestroy { postProcessConfig.removeDefaultsListener(keepEditedDefaults) }
+    }
+
+    private fun keepEditedDefaults(profile: PostProcessProfile) {
+        val project = currentProject ?: return
+        if (project.postProcess == profile) return
+        project.postProcess = profile
+        isProjectDirty = true
     }
 
     fun assetRegistry(): AssetRegistry? {

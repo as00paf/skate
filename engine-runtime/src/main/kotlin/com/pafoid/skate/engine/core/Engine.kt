@@ -230,6 +230,13 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     /** Work queued during the frame's system update, run once the frame is done (see [PauseMenuSystem]). */
     private val afterFrame = ArrayDeque<() -> Unit>()
 
+    private val destroyActions = ArrayList<() -> Unit>()
+
+    /** Runs [action] once in [destroy], to undo a registration in a static that would keep this engine alive. */
+    fun onDestroy(action: () -> Unit) {
+        destroyActions += action
+    }
+
     /** Set by the editor: UI is being edited, so modal canvases only react while the scene runs. */
     @Volatile
     var uiAuthoring = false
@@ -769,6 +776,8 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     fun destroy() {
         if (engineState.getAndSet(EngineState.DESTROYED) == EngineState.DESTROYED) return
 
+        destroyActions.forEach { release("registration", it) }
+        destroyActions.clear()
         release("screens") { screens.forEach { it.destroy() }; screens.clear() }
         if (::renderer.isInitialized) {
             release("renderer") { renderer.destroy() }

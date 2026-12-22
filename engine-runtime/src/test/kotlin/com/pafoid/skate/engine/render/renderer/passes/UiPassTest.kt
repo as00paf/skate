@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.renderer.passes
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.RenderPasses
+import com.pafoid.skate.engine.render.graph.RenderGraph
 import com.pafoid.skate.engine.render.renderer.Renderer2D
 import com.pafoid.skate.engine.render.ui.UiDrawList
 import io.mockk.every
@@ -41,10 +42,28 @@ class UiPassTest {
     }
 
     @Test
-    fun execute_WithNothingRecorded_OnlyResetsTheList() {
+    fun execute_WithNothingRecorded_LeavesTheTargetAlone() {
         pass().execute(Scene())
 
-        assertEquals(listOf("renderUi 640x360"), events)
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test
+    fun disabledPass_FramesOfRecordedUi_DoNotPileUp() {
+        val graph = RenderGraph(device = { null }).apply { addPass(pass().also { it.isEnabled = false }) }
+        val scene = Scene()
+        val capacity = drawList.vertexData.size
+
+        repeat(100) {
+            drawList.pushScissor(0, 0, 100, 100)
+            repeat(10) { drawList.drawQuad(0f, 0f, 10f, 10f) }
+            graph.execute(scene)
+        }
+
+        assertEquals(0, drawList.quadCount)
+        assertEquals(0, drawList.scissorDepth)
+        assertEquals(capacity, drawList.vertexData.size)
+        assertEquals(emptyList<String>(), events)
     }
 
     @Test
