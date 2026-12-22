@@ -1,12 +1,11 @@
 package com.pafoid.skate.engine.gameplay.appearance
 
+import org.joml.Matrix3f
 import org.joml.Matrix4f
+import org.joml.Quaternionf
 import org.joml.Vector3f
-import kotlin.math.abs
-import kotlin.math.asin
-import kotlin.math.atan2
 
-/** Rotations are Euler XYZ degrees, as in `Transform`. */
+/** Authored rotations are Euler XYZ degrees, as in `Transform.rotation`; [decompose] gives a quaternion. */
 object SocketMath {
 
     /** The same order `TransformSystem` builds local matrices in. */
@@ -29,27 +28,22 @@ object SocketMath {
         return out.set(boneGlobal).mul(socketMatrix).mul(item)
     }
 
-    fun decompose(m: Matrix4f, translation: Vector3f, rotationDeg: Vector3f, scale: Vector3f) {
+    /**
+     * Splits [m] into what `Transform` holds: [translation], [rotation] and [scale]. Columns are divided by their
+     * scale first (JOML's getNormalizedRotation is wrong for non-uniform scale); no Euler step, so no gimbal lock.
+     */
+    fun decompose(m: Matrix4f, translation: Vector3f, rotation: Quaternionf, scale: Vector3f) {
         m.getTranslation(translation)
         m.getScale(scale)
-        // With R = Rx(a)·Ry(b)·Rz(c), row 0 is (cb·cc, −cb·sc, sb), row 1 col 2 is −sa·cb, row 2 col 2 is ca·cb.
-        // Columns are divided by their scale (JOML's getNormalizedRotation is wrong for non-uniform scale); mCR = column C, row R.
         val sx = if (scale.x != 0f) scale.x else 1f
         val sy = if (scale.y != 0f) scale.y else 1f
         val sz = if (scale.z != 0f) scale.z else 1f
-        val r02 = (m.m20() / sz).coerceIn(-1f, 1f)
-        val b = asin(r02)
-        val a: Float
-        val c: Float
-        if (abs(r02) < 0.9999f) {
-            a = atan2(-m.m21() / sz, m.m22() / sz)
-            c = atan2(-m.m10() / sy, m.m00() / sx)
-        } else {
-            // Gimbal lock: only a ± c is defined; put it all in a
-            a = atan2(m.m12() / sy, m.m11() / sy)
-            c = 0f
-        }
-        rotationDeg.set(Math.toDegrees(a.toDouble()).toFloat(), Math.toDegrees(b.toDouble()).toFloat(), Math.toDegrees(c.toDouble()).toFloat())
+        val basis = Matrix3f(
+            m.m00() / sx, m.m01() / sx, m.m02() / sx,
+            m.m10() / sy, m.m11() / sy, m.m12() / sy,
+            m.m20() / sz, m.m21() / sz, m.m22() / sz,
+        )
+        rotation.setFromNormalized(basis).normalize()
     }
 
     private val ONE = Vector3f(1f, 1f, 1f)

@@ -27,8 +27,16 @@ object MixamoParkourClips {
         val loop: Boolean = false,
         /** Blank: the file name without extension. */
         val name: String = "",
-        /** Off, the clip plays in place (hips height kept). */
+        /** Off, the clip plays in place with its hips at bind height, unless [groundFeet]. */
         val rootMotion: Boolean = true,
+        /** In place: the hips are lowered so the feet of the kept first frame stand on the model's floor. */
+        val groundFeet: Boolean = false,
+        /** In place: the hips keep the first frame's height all along. */
+        val flatHips: Boolean = false,
+        /** The kept part plays forward then backward: a seamless loop of a swing. */
+        val pingPong: Boolean = false,
+        /** Seconds of the authored clip, 0 keeps the source's pace. */
+        val duration: Float = 0f,
         val dir: String = DIR,
         /** Fractions of the source clip: cuts a lead-in or tail. */
         val keep: ClosedFloatingPointRange<Float> = 0f..1f,
@@ -110,6 +118,11 @@ object MixamoParkourClips {
         // Swinging on a rope or bar: no traversal state yet.
         Spec("Rope Swinging.fbx", "parkour_rope_swing.skanim", loop = true, curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING)),
         Spec("Run And Swing.fbx", "parkour_run_and_swing.skanim"),
+        Spec(
+            "Run And Swing.fbx", "parkour_monkey_bars.skanim", state = "BARS", loop = true, rootMotion = false,
+            keep = 0.42f..0.56f, pingPong = true, duration = 1.7f,
+            curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING),
+        ),
         // A step onto a 0.56 m ledge (1.4 s): up from 40 to 80 %, 1.06 m forward; "top" lands the feet on it.
         Spec("StepUp.fbx", "parkour_step_up.skanim", state = "STEP_UP", windows = listOf(SkWarpWindow(TOP, 0.3f, 0.85f, vertical = true))),
         // Free climbing a wall up or down, 1.15 m per 2 s cycle; hands and feet on the wall all along.
@@ -124,15 +137,41 @@ object MixamoParkourClips {
             windows = listOf(SkWarpWindow(LEDGE, 0.1f, 0.45f, vertical = true), SkWarpWindow(TOP, 0.45f, 0.9f, vertical = true)),
             curves = mapOf(LEFT_HAND to keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 0.7f to 1f, 0.8f to 0f), RIGHT_HAND to keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 0.7f to 1f, 0.8f to 0f)),
         ),
+        Spec(
+            "Running Slide.fbx", "parkour_run_slide.skanim", rootMotion = false, groundFeet = true,
+            keep = 0.1f..1f,
+        ),
+        Spec("crawl.fbx", "parkour_crawl.skanim", loop = true, rootMotion = false, groundFeet = true),
+        Spec("Walking_balanced.fbx", "parkour_balance.skanim", loop = true, rootMotion = false, groundFeet = true),
+        Spec(
+            "Wall Run.fbx", "parkour_wall_run_right.skanim", state = "WALL_RUN_SIDE", rootMotion = false,
+            flatHips = true,
+        ),
+        Spec(
+            "Wall Run_left.fbx", "parkour_wall_run_left.skanim", state = "WALL_RUN_SIDE_LEFT", rootMotion = false,
+            flatHips = true,
+        ),
     )
 
-    /** Played in place. Their names are the skater controller's motion names: a clip wins over a pose of the same name. */
+    /**
+     * Played in place, crouched as authored. Their names are the skater controller's motion names: a clip wins over a
+     * pose of the same name.
+     */
     val SKATE_SPECS = listOf(
         // The pop to touchdown only (30 to 65 % of the 2.2 s source): gameplay pops on the button, so the source's
         // crouch lead-in would lag it, and the controller's "land" takes over at touchdown.
-        Spec("GoodOllieBase.fbx", "skate_ollie.skanim", name = "ollie", rootMotion = false, dir = SKATE_DIR, keep = 0.3f..0.65f),
-        Spec("Skateboarding.fbx", "skate_ride.skanim", name = "skate ride", loop = true, rootMotion = false, dir = SKATE_DIR),
-        Spec("Skateboarding_pushing.fbx", "skate_push.skanim", name = "push", loop = true, rootMotion = false, dir = SKATE_DIR),
+        Spec(
+            "GoodOllieBase.fbx", "skate_ollie.skanim", name = "ollie", rootMotion = false, groundFeet = true,
+            dir = SKATE_DIR, keep = 0.3f..0.65f,
+        ),
+        Spec(
+            "Skateboarding.fbx", "skate_ride.skanim", name = "skate ride", loop = true, rootMotion = false,
+            groundFeet = true, dir = SKATE_DIR,
+        ),
+        Spec(
+            "Skateboarding_pushing.fbx", "skate_push.skanim", name = "push", loop = true, rootMotion = false,
+            groundFeet = true, dir = SKATE_DIR,
+        ),
     )
 
     val ALL = SPECS + SKATE_SPECS

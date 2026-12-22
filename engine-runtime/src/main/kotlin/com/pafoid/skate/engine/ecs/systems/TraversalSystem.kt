@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
@@ -23,11 +24,14 @@ import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
 import com.pafoid.skate.engine.gameplay.traversal.ClimbPlanner
 import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
+import com.pafoid.skate.engine.gameplay.traversal.Probe
+import com.pafoid.skate.engine.gameplay.traversal.Surroundings
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBody
 import com.pafoid.skate.engine.gameplay.traversal.TraversalDebugDraw
 import com.pafoid.skate.engine.gameplay.traversal.TraversalEvent
 import com.pafoid.skate.engine.gameplay.traversal.TraversalGoals
 import com.pafoid.skate.engine.gameplay.traversal.TraversalInput
+import com.pafoid.skate.engine.gameplay.traversal.TraversalLook
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
 import com.pafoid.skate.engine.gameplay.traversal.VaultPlanner
@@ -86,6 +90,7 @@ class TraversalSystem(
                 else -> return@forEach
             }
             if (c.clipSource == null) c.clipSource = animatorClips(go)
+            sense(c, go, moved.feet, traversal, Probe(queries, mask, rigid))
             val swim = go.getComponent<SwimComponent>()?.takeIf { it.active }
             val event = when {
                 swim == null || c.active -> step.update(c, moved, traversal, dt)
@@ -97,27 +102,51 @@ class TraversalSystem(
             val ik = go.getComponent<IkSetup>()
             if (c.active) {
                 characterAnimationOf(go).request(CharacterMotion(c.poseName, animation = c.animationOf(c.poseName)))
-                c.plan?.let { plan ->
-                    val weight = VaultPlanner.handWeight(plan, c.time)
-                    ik?.setGoal(TraversalGoals.LEFT_HAND, plan.leftHand, weight = weight)
-                    ik?.setGoal(TraversalGoals.RIGHT_HAND, plan.rightHand, weight = weight)
-                }
-                val hold = c.hold
-                if (ik != null && hold != null) {
-                    if (c.state == TraversalState.WALL_RUN || c.state == TraversalState.DROP) {
-                        ik.setGoal(TraversalGoals.LEFT_HAND, hold.leftHand(c.ledgeTuning), weight = 1f)
-                        ik.setGoal(TraversalGoals.RIGHT_HAND, hold.rightHand(c.ledgeTuning), weight = 1f)
-                    } else {
-                        LedgePlanner.goals(hold, c.state, c.time, c.ledgeTuning, queries, mask, rigid)
-                            .forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
-                    }
-                }
-                val climbing = c.climbHold
-                if (ik != null && climbing != null) {
-                    ClimbPlanner.goals(climbing, c.climbTuning, queries, mask, rigid).forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
-                }
             }
+            if (c.active && ik != null) handGoals(c, ik, mask, rigid)
             if (event == TraversalEvent.FINISHED) TraversalGoals.ALL.forEach { ik?.clearGoal(it) }
+            when {
+                ik == null -> Unit
+                c.headLook.enabled ->
+                    ik.setGoal(TraversalGoals.LOOK, TraversalLook.target(moved.feet, traversal.forward, c))
+                else -> ik.clearGoal(TraversalGoals.LOOK)
+            }
+        }
+    }
+
+    /** What is over the head and how wide the ground underfoot is, for the on-foot posture and balance. */
+    private fun sense(c: TraversalComponent, go: GameObject, feet: Vector3f, traversal: TraversalInput, probe: Probe) {
+        c.overhead = if (c.active) Float.NaN else Surroundings.overhead(feet, OVERHEAD_REACH, probe)
+        val beam = go.getComponent<LocomotionComponent>()?.postureTuning?.balanceMaxWidth ?: 0f
+        val onFoot = !c.active && traversal.grounded
+        c.groundWidth = if (onFoot) Surroundings.groundWidth(feet, traversal.forward, beam, probe) else Float.NaN
+    }
+
+    /** The hands on the vault, the edge, the bar or the wall. */
+    private fun handGoals(c: TraversalComponent, ik: IkSetup, mask: Int, rigid: IPhysicsBody3D) {
+        c.plan?.let { plan ->
+            val weight = VaultPlanner.handWeight(plan, c.time)
+            ik.setGoal(TraversalGoals.LEFT_HAND, plan.leftHand, weight = weight)
+            ik.setGoal(TraversalGoals.RIGHT_HAND, plan.rightHand, weight = weight)
+        }
+        val hold = c.hold
+        if (hold != null) {
+            if (c.state == TraversalState.WALL_RUN || c.state == TraversalState.DROP) {
+                ik.setGoal(TraversalGoals.LEFT_HAND, hold.leftHand(c.ledgeTuning), weight = 1f)
+                ik.setGoal(TraversalGoals.RIGHT_HAND, hold.rightHand(c.ledgeTuning), weight = 1f)
+            } else {
+                LedgePlanner.goals(hold, c.state, c.time, c.ledgeTuning, queries, mask, rigid)
+                    .forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
+            }
+        }
+        c.barHold?.let { bar ->
+            val right = LedgePlanner.rightOf(bar.along).mul(c.climbTuning.handSpread)
+            ik.setGoal(TraversalGoals.LEFT_HAND, Vector3f(bar.hands).sub(right), weight = 1f)
+            ik.setGoal(TraversalGoals.RIGHT_HAND, Vector3f(bar.hands).add(right), weight = 1f)
+        }
+        c.climbHold?.let { climbing ->
+            ClimbPlanner.goals(climbing, c.climbTuning, queries, mask, rigid)
+                .forEach { ik.setGoal(it.name, it.position, weight = it.weight) }
         }
     }
 
@@ -168,6 +197,9 @@ class TraversalSystem(
     }
 
     companion object {
+        /** Metres above the feet: higher ceilings do not matter to the posture. */
+        const val OVERHEAD_REACH = 2.5f
+
         /** With [TraversalComponent.debugDraw] on and no move playing, draws the sensor's last reading from [feet]. */
         fun drawReading(c: TraversalComponent, feet: Vector3f, lines: DebugLines?) {
             if (c.debugDraw && !c.active && lines != null) TraversalDebugDraw.collect(c.lastReading, feet, lines)

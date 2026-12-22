@@ -86,6 +86,21 @@ Public Domain Dedication
 https://creativecommons.org/publicdomain/zero/1.0/
 ```
 
+## Universal Animation Library 1 (Quaternius), crouch clips
+
+- **Credit:** Crouch animations: Universal Animation Library by Quaternius (quaternius.com), CC0 1.0.
+- **Author:** Quaternius (https://quaternius.com, https://www.patreon.com/quaternius).
+- **Upstream:** the free "Standard" edition, https://quaternius.itch.io/universal-animation-library,
+  `Universal Animation Library[Standard].zip` (SHA-256
+  `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724`, the same zip as the clips above), file
+  `Unreal-Godot/UAL1_Standard.glb` (the in-place export), provided by the project owner on 2026-12-14.
+- **Where:** `assets/Animations/Parkour/QuaterniusCrouch.glb` (the mannequin and the clips Crouch_Idle_Loop and
+  Crouch_Fwd_Loop, built by `tools/scripts/quaternius_crouch.py` as the combat file is) and the
+  `parkour_crouch_*.skanim` clips retargeted from it in `assets/Animations/Parkour/` (ANI-74).
+- **Used by:** the crouch postures of on-foot locomotion (`LocomotionConfig.DEFAULT_ANIMATIONS`, Parkour template).
+- **Licence:** CC0 1.0 Universal (public domain dedication), as stated in the zip's `License.txt`. No attribution is
+  required; it is given above anyway.
+
 ## Mixamo (Adobe), parkour and skate clips
 
 - **Source:** Mixamo (https://www.mixamo.com), downloaded by the project owner on 2026-12-07 as "FBX Binary",
