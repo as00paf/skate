@@ -53,13 +53,13 @@ class MaterialFileDraft {
         state = savedState
     }
 
-    fun text(relativize: (String) -> String): String {
+    fun text(): String {
         val base = asset ?: MaterialAsset()
         val values = MaterialAsset.from(state.validated().toMaterial(), name)
         return base.copy(
             name = name,
             params = values.params,
-            textures = values.textures.mapValues { relativize(it.value) },
+            textures = values.textures,
             doubleSided = values.doubleSided,
             alphaMode = values.alphaMode,
             alphaCutoff = values.alphaCutoff,
@@ -75,13 +75,8 @@ class MaterialFileDraft {
     }
 }
 
-/**
- * The Properties window section for a `.skmat` selected in the Project window: the material's name, values and textures
- * with the object inspector's widgets, then Revert and Apply.
- */
 class MaterialFileInspector(
     private val engine: Engine,
-    /** The editor's one session (Editor.kt): Apply runs material.saveFile on it. */
     private val session: EditorSession,
 ) : FileInspector {
     internal val draft = MaterialFileDraft()
@@ -93,14 +88,12 @@ class MaterialFileInspector(
     internal fun refresh(file: File) = loaded.refresh(file, draft.file) { draft.show(file, it, engine.assetsManager::getTexture) }
 
     internal fun apply(file: File): Boolean {
-        val paths = engine.assetsManager.paths
-        val result = MaterialOps.saveFile.runInEditor(session, MaterialOps.MaterialFile(file, draft.text(paths::relativize)))
+        val result = MaterialOps.saveFile.runInEditor(session, MaterialOps.MaterialFile(file, draft.text()))
         if (result !is OpResult.Ok) return false
         draft.applied()
         loaded.saved(file)
         return true
     }
-
 
     override fun render(file: File) {
         refresh(file)

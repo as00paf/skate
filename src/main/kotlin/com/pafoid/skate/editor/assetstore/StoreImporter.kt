@@ -15,7 +15,6 @@ import java.io.File
 import java.io.IOException
 import java.time.Instant
 
-/** Everything needed to import one staged store item (built on an IO worker, executed by a command). */
 data class StoreImportRequest(
     val details: StoreAssetDetails,
     val variant: StoreVariant,
@@ -39,38 +38,22 @@ class StagedImport internal constructor(
     val backupDir: File,
 )
 
-class ImportOutcome(
-    val targetDir: File,
-    val roots: List<File>,
-    val files: List<File>,
-    val created: List<File>,
-    /** Previous content of files the import overwrote or removed; the key is the project file. */
-    val backups: Map<File, File>,
-    val removed: List<File>,
-    val previousEntry: LedgerEntry?,
-)
+class ImportOutcome internal constructor(staged: StagedImport, val removed: List<File>) {
+    val targetDir: File = staged.targetDir
+    val roots: List<File> = staged.roots
+    val files: List<File> = staged.files
+    val created: List<File> = staged.created
+    val backups: Map<File, File> = staged.backups
+    val previousEntry: LedgerEntry? = staged.previousEntry
+}
 
-/** Where one import lands in the project's type folders, for the item slug [slug]: */
 internal class ImportLayout(val primary: File, val roots: List<File>, val destinations: List<File>, val material: File?)
 
-/**
- * Copies staged files into the project's type folders ([ImportLayout]) in two phases:
- * - [stage] (IO worker): checks, target folder, backups (files and sidecars), copies, `.skmat`. No registry or ledger.
- * - [commit] (main thread): removes dropped files via `AssetRegistry.delete`, one `registry.register(file)` per file,
- *   `store.*` sidecar settings, ledger entry.
- *
- * A re-import of the same item overwrites in place and keeps sidecars, so GUIDs survive; [revert] goes through
- * `AssetRegistry.delete` and restores backed-up files and sidecars.
- */
 class StoreImporter(
     projectDir: File,
     private val registry: AssetRegistry,
     private val clock: () -> Instant = Instant::now,
 ) {
-    /**
-     * Canonical once, so every path built here agrees with [StorePaths.resolveInside]'s canonical results (an 8.3
-     * short name such as `RUNNER~1`, `..` or a symlink in the project path would otherwise relativise to `../..`).
-     */
     private val projectDir: File = projectDir.canonicalFile
 
     fun import(request: StoreImportRequest): ImportOutcome = commit(stage(request))
@@ -111,13 +94,13 @@ class StoreImporter(
                 val dst = layout.material ?: throw IOException("No material target")
                 val textures = spec.textures.mapValues { (_, path) ->
                     val texture = StorePaths.safeRelative(path)?.let { byTarget[it] } ?: throw IOException("Material texture is not imported: $path")
-                    AssetPaths.relativize(texture.absolutePath, projectDir)
+                    AssetPaths.reference(texture.absolutePath, projectDir)
                 }
                 write(dst, created, backups, backupDir) { MaterialAsset(name = spec.name, textures = textures).save(dst) }
                 files += dst
             }
             for (old in oldFiles) {
-                if (files.any { it.canonicalFile == old.canonicalFile }) continue  // dst comes canonical from resolveInside
+                if (files.any { it.canonicalFile == old.canonicalFile }) continue
                 backups[old] = backup(old, backupDir)
                 toRemove += old
             }
@@ -134,7 +117,7 @@ class StoreImporter(
         val ref = request.ref
         val details = request.details
         val removed = ArrayList<File>()
-        val outcome = ImportOutcome(staged.targetDir, staged.roots, staged.files, staged.created, staged.backups, removed, staged.previousEntry)
+        val outcome = ImportOutcome(staged, removed)
         try {
             for (old in staged.toRemove) {
                 registry.delete(old)
@@ -182,10 +165,6 @@ class StoreImporter(
         AttributionLedger.save(projectDir, reverted)
     }
 
-    /**
-     * A ledger `folders` path if it resolves strictly inside one of this project's type folders (never a type folder
-     * itself, never elsewhere); a shared or edited ledger is not trusted.
-     */
     internal fun ledgerFolder(folder: String): File? {
         if (folder.isBlank()) return null
         val dir = StorePaths.resolveInside(projectDir, folder) ?: return null
@@ -194,12 +173,7 @@ class StoreImporter(
         }
     }
 
-    /**
-     * The first [ImportLayout] for `<slug>`, `<slug>_2`,... whose every root is free or already this item's ([owned]),
-     * so a re-import overwrites in place and another item never shares a folder or file.
-     */
     private fun chooseLayout(plan: ImportPlan, targets: List<String>, ref: StoreAssetRef, owned: Set<File>): ImportLayout {
-        // The item's own name: a SimReady id is `<owner>/<dataset>/<package>`, its folder only `<package>`
         val base = StorePaths.slug(ref.sourceId.substringAfterLast('/'))
         for (n in 1..MAX_SLUG_TRIES) {
             val layout = layout(plan, targets, if (n == 1) base else "${base}_$n")
@@ -233,7 +207,6 @@ class StoreImporter(
         return ImportLayout(primary, roots + listOfNotNull(material), destinations, material)
     }
 
-    /** A store file's type folder; images the editor does not class as textures (`.webp`) still go to `Textures/`. */
     private fun folderFor(target: String): AssetFolder =
         AssetFolders.folderFor(File(target)) ?: AssetFolder.TEXTURES
 
@@ -272,7 +245,10 @@ class StoreImporter(
     }
 
     private fun rollbackStage(created: List<File>, backups: Map<File, File>) {
-        created.forEach { it.delete() }
+        created.forEach {
+            AssetMeta.sidecarOf(it).delete()
+            it.delete()
+        }
         backups.forEach { (file, backup) -> if (backup.isFile) restore(file, backup) }
     }
 

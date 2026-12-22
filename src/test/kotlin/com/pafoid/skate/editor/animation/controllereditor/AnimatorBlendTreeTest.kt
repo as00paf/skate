@@ -46,8 +46,7 @@ class AnimatorBlendTreeTest {
         val w = AnimatorWindowController(
             execute = { undo.executeCommand(it) },
             resolve = { p -> File(p).takeIf { it.isFile }?.let { ResolvedController(p, it, it.readText()) } },
-            animationsDir = { File(project, "Assets/Animations") },
-            projectClips = { listOf(runFile) },
+            project = AnimatorWindowProject({ listOf(runFile) }) { project },
         )
         w.preview = preview
         assertTrue(w.open(file.absolutePath))

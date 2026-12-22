@@ -7,15 +7,19 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-class SaveControllerCommand(private val document: ControllerDocument) : ExecuteOnlyCommand, ReportsFailure {
+class SaveControllerCommand(
+    private val document: ControllerDocument,
+    private val projectRoot: File? = null,
+) : ExecuteOnlyCommand, ReportsFailure {
     private var failure: String? = null
 
     override fun execute() {
         failure = null
         val file = document.file ?: run { failure = "read-only"; return }
-        val asset = document.asset
         try {
+            val asset = document.asset.withClipReferences(projectRoot)
             write(file, asset.toJson())
+            document.replace(asset)
             document.markSaved(asset)
         } catch (e: Exception) {
             failure = e.message ?: e.javaClass.simpleName
@@ -30,7 +34,6 @@ class SaveControllerCommand(private val document: ControllerDocument) : ExecuteO
     override fun getTargetName(): String = document.displayName
 
     companion object {
-        /** Writes next to [file], then replaces it, so a failed write never leaves half a file. */
         fun write(file: File, text: String) {
             file.parentFile?.mkdirs()
             val tmp = File(file.parentFile, file.name + ".tmp")

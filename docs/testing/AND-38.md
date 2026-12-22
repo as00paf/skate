@@ -3,7 +3,7 @@
 ## Automated, on the Pixel 8 Pro
 
 ```
-tools/herdr/build.sh android device --serial adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp \
+tools/herdr/build.sh android device --serial <wireless serial> \
   --tests com.pafoid.skate.android.TetrisDeviceTest
 ```
 

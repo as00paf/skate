@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.procedural
 
+import com.pafoid.skate.engine.utils.allocatedBytes
+import com.pafoid.skate.engine.utils.assertAllocatesLessThanInFreshJvm
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -8,10 +10,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
-import java.lang.management.ManagementFactory
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 class NoiseFieldTest {
 
@@ -108,15 +108,7 @@ class NoiseFieldTest {
      */
     @Test
     fun sampling_AllocatesNothingOnceWarm() {
-        val javaBin = java.io.File(System.getProperty("java.home"), "bin/java").path
-        val process = ProcessBuilder(javaBin, "-Xint", "-cp", System.getProperty("java.class.path"), NoiseFieldAllocationProbe::class.java.name)
-            .redirectErrorStream(true).start()
-        val output = process.inputStream.bufferedReader().readText().trim()
-        assertTrue(process.waitFor(60, TimeUnit.SECONDS), "probe timed out: $output")
-        assertEquals(0, process.exitValue(), "probe failed: $output")
-        val allocated = output.lines().last().toLongOrNull()
-        if (allocated == -1L) return // no per-thread allocation counter on this JVM
-        assertTrue(allocated != null && allocated < 1_024, "sampling allocated: $output")
+        assertAllocatesLessThanInFreshJvm(1_024, NoiseFieldAllocationProbe::class.java, "-Xint")
     }
 
     @Test
@@ -145,16 +137,12 @@ class NoiseFieldTest {
     }
 }
 
-/** After one warm-up pass (class init, thread-local scratch); -1 when the JVM cannot count. */
 object NoiseFieldAllocationProbe {
     @JvmStatic
     fun main(args: Array<String>) {
-        val bean = ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean
-        if (bean == null || !bean.isThreadAllocatedMemorySupported) { println(-1); return }
         val fields = listOf(NoiseField(NoiseSettings(warp = WarpKind.OPEN_SIMPLEX2), 1), NoiseField(NoiseSettings(), 1))
         val out = FloatArray(65 * 65)
         var sink = 0f
-        val id = Thread.currentThread().id
         fun pass(windows: Int) {
             for (f in fields) for (w in 0 until windows) {
                 f.fill(out, w * 64f, 0f, 1f, 65, 65)
@@ -162,11 +150,10 @@ object NoiseFieldAllocationProbe {
             }
         }
         pass(1)
-        bean.getThreadAllocatedBytes(id)
-        val before = bean.getThreadAllocatedBytes(id)
-        pass(4)
-        repeat(100) { sink += fields[0].sample(it.toFloat(), 2f, 3f) }
-        val allocated = bean.getThreadAllocatedBytes(id) - before
+        val allocated = allocatedBytes {
+            pass(4)
+            repeat(100) { sink += fields[0].sample(it.toFloat(), 2f, 3f) }
+        }
         println("checksum $sink")
         println(allocated)
     }

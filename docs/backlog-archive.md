@@ -1816,6 +1816,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-79** `P1` Fix flaky PoseTrack_RecordingDoesNotAllocate
   - Do: PoseTrackTest.PoseTrack_RecordingDoesNotAllocate failed once in ANI-75's package run and passed on a class re-run. Find whether recording really allocates now and then or the measurement counts something else (JIT, class loading, ring growth), and make the test deterministic without raising the 64-byte limit. Check ReplayBuffer_RecordingDoesNotAllocatePerFrame for the same weakness.
   - Done when: the cause is named in the commit and the class passes 20 runs in a row, also inside the animation package run.
+- [x] **ANI-76** `P2` Asset GUID references slice 5: Animator.controllerPath and Animation.path for .skanim clips
+  - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 5: Animator.controllerPath and Animation.path for .skanim clips. Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
+  - Done when: renaming such a file keeps the scene (or project) working, with a test.
+  - Deps: AST-99
+- [x] **ANI-80** `P2` Animator controller files name their clips by GUID
+  - Do: (follow-up of ANI-76, AST-99 slice 5) a .controller.json lists its .skanim clips by path, so renaming a clip breaks the controllers that use it although scenes now survive. Save project clips as GUIDs in the controller file (AssetPaths.reference, as MaterialAsset does for textures) and resolve them in every reader: runtime load, controller editor, operations, export and pack. Clips inside a model file, engine: references and generated clips keep working. Rule 8: no migration.
+  - Done when: a test renames a .skanim used by a controller and the animator still plays it, in the editor and in an exported pack.
+  - Deps: ANI-76
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -4134,6 +4142,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: those sites use orientation, no Euler round trip, owner tests green.
   - Also (ANI-71 NEEDS EDT): CreateIkTargetCommand builds the target with Transform(translation = placement.translation).setOrientation(placement.rotation) instead of rotation = placement.rotationDegrees.
   - Deps: ECS-77
+- [x] **EDT-279** `P2` Editor writes .skmat texture paths as GUIDs (REN-131 follow-up)
+  - Do: from REN-131 (agents/render): MaterialFileInspector Apply calls draft.text(paths::relativize), use AssetPaths.reference(it, projectRoot); StoreImporter uses relativize for textures, use AssetPaths.reference(texture.absolutePath, projectDir). Merge the agents/render REN-131 commit first.
+  - Done when: editing a material in the inspector and importing a store material write texture GUIDs; renaming the texture keeps the material working, with a test.
+  - Deps: REN-131
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4748,6 +4760,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-161** `P2` herd-setup.test.sh fails one case on master
   - Do: found in TLG-157: tools/herdr/herd-setup.test.sh has one failing case on master as well. Name the case and its cause; fix the script or the test, whichever is wrong.
   - Done when: every tools/herdr/*.test.sh passes on master.
+- [x] **TLG-159** `P2` lint: mark findings revived by an edit, and keep lint --fix to the changed lines
+  - Do: (human 2026-12-22, skill review; observations 0140 0155 0156 0180 0186 0207 0218 0231 0245) in tools/herdr/lint_local.py and the builder's lint output, mark a finding as revived when the module's detekt-baseline.xml holds the same rule for the same file under another text, so agents see that their edit brought an old finding back (they still fix it). lint --fix keeps only corrections on lines the branch changed since its merge base; today it also rewrites baselined code in the same file.
+  - Done when: tests cover a revived finding, a really new one, and a --fix run on a file with a baselined finding outside the changed lines that stays untouched; README updated.
+  - After the merge the lead runs tools/herdr/builder.sh restart once (46db904b1: the queued lint's marks come from the running builder).
+- [x] **TLG-160** `P2` Herd wrapper for logging observations: full header, similar-entry check
+  - Do: (human 2026-12-22, skill review; observations 0149 0138) a script in tools/herdr around ~/.claude/skills/task-observer/scripts/new-observation.sh (do not modify the upstream skill). It takes slug, title, target file(s) and area; lists open entries with a similar title or slug and stops unless told to extend one of them (appends the instance to its body and session_context) or to file a new one anyway; otherwise writes the full frontmatter with the id copied from the file number, status: open, the date and quoted values. Name it as the only way to log in the 'Task observations (light mode)' block of the agent files (run sync-agents.sh) and in tools/herdr/session-start.sh. session-start.sh also counts status: "open" with quotes, and prints how many entries of ~/.claude/skill-updates/PENDING.md are not installed.
+  - Done when: offline tests cover a new entry, a refused near-duplicate, an extended entry, a title with quotes and a colon, and the open count with quoted statuses; the header passes the skill's session-start scan.
+- [x] **TLG-162** `P2` Use a made-up phone serial in builder_test.py
+  - Do: the repo is public and tools/herdr/builder_test.py uses the serial number of the human's phone as its fake phone. Use an obviously invented one. Check the rest of tools/ too.
+  - Done when: git grep for the serial finds nothing in tools/; builder.test.sh passes.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5039,6 +5061,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-83** `P1` Land the QA-81 and QA-82 guards on current master
   - Do: QA-81 (d9cfc1e3e, EditorActionModelGuardTest) and QA-82 (a8cb72358, EulerRoundTripGuardTest) were archived as done but only exist on agents/qa. Merge origin/master into agents/qa (CliMcpParityGuardTest conflicts), then shrink the allowlist and the baselines to what master still has after EDT-266..269 and the ECS-69 slices.
   - Done when: both guards are green on a tree that holds current master, each still fails on a planted violation, and no allowlist or baseline entry is stale.
+- [x] **QA-84** `P2` Allocation tests must not depend on mocks in the shared test JVM
+  - Do: ANI-79 (agents/animation 908eaa9e5) found that mockk's inline instrumentation rewrites java.util.HashMap, Map, AbstractMap and Object for the whole test JVM, so an instrumented HashMap.get allocates 48 bytes and an allocation test fails or passes depending on which classes share its fork. Check every other test that reads getThreadAllocatedBytes: StreamingCoreTest (Planner_AllocatesNothingInSteadyState), NoiseFieldTest, RenderGraphInfoTest, UiDrawListAllocationTest, StringManagerConcurrencyTest. Move those that can be affected to a fresh JVM with one shared helper (generalise ecs/replay/RecordingAllocation.kt instead of writing another), keep their limits, add no retries.
+  - Done when: each listed test is either measured in a fresh JVM or shown to be unaffected (it passes after a mocking class in the same JVM), named in the DONE line; tests green.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -5289,6 +5314,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AND-38** `P1` Verify the new Tetris (SMP-40) on the Android device
   - Do: merge agents/samples dfafb9209 (SMP-40: start menu, saved best score, touch pad, new look); build and run the Tetris sample on the Pixel 8 Pro through the device lane; check the menu, touch controls, best score surviving a restart, and frame rate (log device state: idle, not charging, thermal). Fix Android-side problems; report sample-side ones as NEEDS SMP.
   - Done when: Tetris runs on the device with menu, touch and saved score working, screenshots and fps in docs/testing/SMP-40.md or the result.
+- [x] **AND-40** `P3` Clouds J: measure the flat cloud layer on GL ES
+  - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125j (flat layer only).
+  - Done when: cost on the Pixel 8 Pro in the result
+  - Deps: REN-136
+- [x] **AND-41** `P2` Remove the phone's serial number from the docs
+  - Do: the repo is public and docs/android.md and docs/testing/AND-*.md (AND-1, 6, 27, 38, 40) hold the serial number and wireless adb name of the human's phone. Replace both with <serial> and <wireless serial>, and say once in docs/android.md how to find it (adb devices, or ANDROID_SERIAL in the builder's environment). Never write a real serial in a doc, test, commit message or status line again; add that to skate-android's agent file.
+  - Done when: git grep for the serial finds nothing in docs/ and android/; the device lane instructions still work.
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 

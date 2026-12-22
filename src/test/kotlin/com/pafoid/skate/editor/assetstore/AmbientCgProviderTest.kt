@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.assetstore
 import com.pafoid.skate.editor.assetstore.providers.ambientcg.AmbientCgProvider
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -126,7 +127,6 @@ class AmbientCgProviderTest {
         http.route("https://ambientcg.com/get?file=Bricks059_1K-JPG.zip", materialZip(metal = true))
         val events = mutableListOf<StoreImportRequest>()
         val details = provider.details(StoreAssetRef("ambientcg", "Bricks059"))
-        // The recorded size is the real zip's; the test zip is smaller, so drop the size check for this variant.
         val variant = details.variants.first()
         val sizeless = object : AssetStoreProvider by provider {
             override fun resolveDownload(details: StoreAssetDetails, variant: StoreVariant) =
@@ -141,9 +141,11 @@ class AmbientCgProviderTest {
         assertEquals(setOf("Bricks059_1K-JPG_Color.png", "Bricks059_1K-JPG_NormalGL.png", "Bricks059_1K-JPG_ORM.png"),
             dir.listFiles()!!.filter { !it.name.endsWith(".meta") }.map { it.name }.toSet())
         val material = MaterialAsset.load(File(project, "Assets/Materials/bricks059.skmat"))
-        assertEquals("Assets/Textures/bricks059/Bricks059_1K-JPG_ORM.png", material.textures[MaterialSchema.Companion.Tex.METALLIC_ROUGHNESS])
+        val paths = AssetPaths().apply { projectRoot = project }
+        assertEquals("Assets/Textures/bricks059/Bricks059_1K-JPG_ORM.png",
+            material.textures[MaterialSchema.Companion.Tex.METALLIC_ROUGHNESS]?.let(paths::resolveReference))
         assertEquals(3, material.textures.values.toSet().size)
-        material.textures.values.forEach { assertTrue(File(project, it).isFile, it) }
+        material.textures.values.forEach { assertTrue(File(project, paths.resolveReference(it)).isFile, it) }
         assertEquals(listOf("Assets/Textures/bricks059", "Assets/Materials/bricks059.skmat"), AttributionLedger.load(project).find("ambientcg", "Bricks059")!!.folders)
         assertEquals("CC0-1.0", AttributionLedger.load(project).find("ambientcg", "Bricks059")!!.license.spdx)
     }
