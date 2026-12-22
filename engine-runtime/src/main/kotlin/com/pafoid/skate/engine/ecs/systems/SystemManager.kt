@@ -57,14 +57,13 @@ class SystemManager {
         if (running && !sceneWasRunning) random.restart()
         sceneWasRunning = running
         syncReplay()
-        val frozen = paused || isReplayMode
         updating = true
         try {
             runPhase(SystemPhase.PRE_UPDATE, SystemStage.UPDATE) { it.update(dt) }
 
-            if (!frozen) accumulator += dt
+            if (!simulationFrozen) accumulator += dt
             var steps = 0
-            while (!frozen && accumulator >= fixedTimeStep && steps < maxFixedSteps) {
+            while (!simulationFrozen && accumulator >= fixedTimeStep && steps < maxFixedSteps) {
                 runPhase(SystemPhase.FIXED_UPDATE, SystemStage.FIXED_UPDATE) { it.fixedUpdate(fixedTimeStep) }
                 accumulator -= fixedTimeStep
                 steps++
@@ -111,6 +110,8 @@ class SystemManager {
      * loading another scene restores it at the next [update].
      */
     val isReplayMode: Boolean get() = activeReplay != null
+
+    private val simulationFrozen: Boolean get() = paused || isReplayMode
 
     private var activeReplay: ReplayPlayback? = null
     private var replayScene: Scene? = null
