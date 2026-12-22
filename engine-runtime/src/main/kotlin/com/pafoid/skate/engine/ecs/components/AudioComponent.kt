@@ -75,7 +75,5 @@ data class AudioComponent(
         this.loops = loop
     }
 
-    override fun destroy() {
-        // Nothing to free here: AudioSystem releases the voice.
-    }
+    override fun destroy() = Unit
 }

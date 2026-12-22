@@ -49,7 +49,6 @@ class VoiceManager<K : Any>(val maxVoices: Int = DEFAULT_MAX_VOICES) {
         return Result.Granted(stolen)
     }
 
-    // Ties are won by the newcomer so a steady stream of equal sounds replaces the oldest.
     private fun outranks(priority: Int, audibility: Float, victim: Voice): Boolean =
         priority > victim.priority || (priority == victim.priority && audibility >= victim.audibility)
 }
