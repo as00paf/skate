@@ -469,7 +469,6 @@ src/main/kotlin/com/pafoid/skate/editor/assetstore/providers/catalog/CatalogPack
 src/main/kotlin/com/pafoid/skate/editor/assetstore/providers/polyhaven/PolyHavenProvider.kt 1
 src/main/kotlin/com/pafoid/skate/editor/assetstore/providers/simready/SimReadyProvider.kt 13
 src/main/kotlin/com/pafoid/skate/editor/automation/EditorScript.kt 4
-src/main/kotlin/com/pafoid/skate/editor/automation/ScriptableImGuiGlfw.kt 6
 src/main/kotlin/com/pafoid/skate/editor/automation/UiKeyTrace.kt 1
 src/main/kotlin/com/pafoid/skate/editor/automation/UiKeys.kt 3
 src/main/kotlin/com/pafoid/skate/editor/automation/UiPath.kt 23

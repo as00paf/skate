@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.Ray
 import com.pafoid.skate.engine.utils.UNIT_X
-import com.pafoid.skate.engine.utils.UNIT_Z
 import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -72,9 +71,9 @@ class TranslateGizmo(
     private var displayAxes = GizmoMath.worldAxes()
 
     private fun baseAxes(t: Transform): Array<Vector3f> =
-        if (!localSpace) GizmoMath.worldAxes()
-        else arrayOf(UNIT_X, WORLD_UP, UNIT_Z)
-            .map { t.worldMatrix.transformDirection(it, Vector3f()).normalize() }.toTypedArray()
+        GizmoMath.worldAxes().also { axes ->
+            if (localSpace) axes.forEach { t.worldMatrix.transformDirection(it).normalize() }
+        }
 
     private fun viewDirection(camera: CameraComponent, cameraPosition: Vector3f, pivot: Vector3f): Vector3f =
         if (camera.isOrthographic) Vector3f(-camera.view.m02(), -camera.view.m12(), -camera.view.m22())
