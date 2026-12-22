@@ -33,6 +33,13 @@ abstract class System {
      */
     open val runsInEditMode: Boolean get() = false
 
+    /**
+     * True for systems that keep running in replay mode (a [Scene.replay] is set): the
+     * replay player, derived state, the camera, UI and rendering. Physics, gameplay and scripts are paused then, even
+     * while the game is paused. Defaults to [runsWhilePaused] or the render phase.
+     */
+    open val runsInReplay: Boolean get() = runsWhilePaused || phase == SystemPhase.RENDER
+
     /** Progress between the last two fixed steps in [0, 1]; set by [SystemManager] before the variable-rate phases. */
     var fixedStepAlpha = 0f
         internal set
