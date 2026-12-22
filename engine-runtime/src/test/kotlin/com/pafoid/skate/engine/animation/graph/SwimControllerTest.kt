@@ -61,7 +61,6 @@ class SwimControllerTest {
     @ParameterizedTest
     @ValueSource(strings = [EngineDefaults.Animations.SKATER_CONTROLLER, HUMANOID_CONTROLLER])
     fun EachSwimState_PlaysItsClip(controller: String) {
-        // Request, swimSpeed, the clip on screen.
         val cases = listOf(
             Triple("swim_tread", 0f, "swim_tread"), Triple("swim_surface", 1f, "swim_surface"),
             Triple("swim_under_idle", 0f, "swim_under_idle"), Triple("swim_under", 1f, "swim_under"),
@@ -134,7 +133,6 @@ class SwimControllerTest {
         }
         assertEquals(6, strokes, "3 loops, 2 strokes each")
 
-        // At each marker the hands move back toward the hips (the pull).
         val events = machine.controller.states.single { it.name == "swim_surface" }.events
         for (e in events) {
             val before = handReach(e.time - 0.03f)

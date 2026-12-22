@@ -51,11 +51,6 @@ class ControllerGraphView {
 
         fun sourceNode(from: String?) = from ?: ANY_STATE_NODE
 
-        /**
-         * Box top-left corners: the stored [AnimationControllerAsset.layout], and for states it lacks an automatic
-         * grid: the default state first, then breadth-first along the transitions, one column per step, below any
-         * stored box.
-         */
         fun positions(asset: AnimationControllerAsset): Map<String, NodePos> {
             val out = LinkedHashMap<String, NodePos>()
             val names = asset.states.map { it.name }

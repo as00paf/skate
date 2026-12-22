@@ -56,7 +56,6 @@ object CurveEditing {
         }.toFloatArray()
         val sampler = SkAnimFormat.toSampler(track)
         val values: Array<FloatArray> = if (track.path == AnimationPath.ROTATION) {
-            // Sample the quaternions, then unwrap them as one Euler curve so keys and samples agree.
             val sampled = SkTrack(track.bone, track.path, InterpolationType.LINEAR, times.map { SkKey(it, KeyEditing.sample(sampler, track.path, it).toList()) })
             val euler = sampled.toEulerCurves()
             arrayOf(euler.x, euler.y, euler.z)

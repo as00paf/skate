@@ -48,7 +48,6 @@ class FootLockTest {
 
     @Test
     fun `FootLock_BlendEasesInWithoutAPop`() {
-        // On release the foot must catch up with the sliding body; a blend spreads that over several frames.
         fun worstStep(c: SkClip) = (0..30).map { footAt(c, it / 30f) }.zipWithNext { a, b -> a.distance(b) }.max()
         val hard = FootLock.apply(clip, skeleton, leg, 0.4f, 0.6f)
         val eased = FootLock.apply(clip, skeleton, leg, 0.4f, 0.6f, blendSeconds = 0.2f)

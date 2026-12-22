@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.animation.clipeditor
 
 import com.pafoid.skate.editor.animation.mocap.TargetRig
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.animation.ClipEditCommand
 import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
 import com.pafoid.skate.editor.operations.AnimationOps
 import com.pafoid.skate.engine.animation.edit.ClipEditing
@@ -40,35 +39,23 @@ import kotlin.math.abs
 
 enum class SmoothFilter { GAUSSIAN, ONE_EURO }
 
-/**
- * A number with as many digits as [lastFrame], all 8s: the frame indicator reserves the width of this number so it
- * keeps its position while the playhead moves (9 → 10 no longer shifts the toolbar).
- */
 fun widestFrameNumber(lastFrame: Int): Int {
     val digits = lastFrame.coerceAtLeast(0).toString().length
     return "8".repeat(digits).toInt()
 }
 
-/**
- * State and actions of the Animation editor window: one open `.skanim` clip, the playhead, playback, key and event
- * selection, the curve editor and the cleanup tools, and every edit as a [ClipEditCommand] through [execute] (so
- * Undo/Redo and the Command History see them).
- */
 class AnimationEditorController(
     private val execute: (Command) -> Unit,
     private val rigFor: (TargetRig) -> Skeleton?,
     private val loadAnimationFile: (File) -> Animation = { error("Cannot read ${it.name}") },
 ) {
-    /** Open documents by file, so reopening a clip keeps its undo history coherent. */
     private val documents = HashMap<String, ClipDocument>()
 
     var document: ClipDocument? = null; private set
     val clip: SkClip? get() = document?.clip
 
-    /** Playhead in seconds. */
     var time = 0f; private set
     var playing = false; private set
-    /** Playback speed multiplier (preview only, not saved). */
     var speed = 1f
         set(value) { field = value.coerceIn(0.05f, 4f) }
     var snap = true
@@ -212,7 +199,6 @@ class AnimationEditorController(
         selection = emptySet()
     }
 
-    /** Sets the value of a key (rotations as a quaternion `[x, y, z, w]`, normalized here). */
     fun setKeyValue(ref: KeyRef, value: FloatArray) {
         val c = clip ?: return
         commit(c, ClipEditing.setKeyValue(c, ref, value), "set_key")
@@ -283,7 +269,6 @@ class AnimationEditorController(
             .takeIf { it >= 0 }
     }
 
-    /** Ends a drag: one undo step for the whole gesture (nothing when the drag moved nothing). */
     fun endDrag() {
         val base = dragBase ?: return
         val doc = document ?: return
@@ -367,7 +352,6 @@ class AnimationEditorController(
     }
 
 
-    /** The track the curve editor shows (bone and path); null picks [curveTracks]' first. */
     var curveTrack: Pair<String, AnimationPath>? = null
 
     fun curveTracks(): List<Pair<String, AnimationPath>> {
@@ -403,10 +387,6 @@ class AnimationEditorController(
     private class CurveDrag(val bone: String, val path: AnimationPath, val component: Int, val handle: HandleSide?, val keyIndex: Int)
     private var dragCurve: CurveDrag? = null
 
-    /**
-     * Starts dragging keys in the curve editor on [component] of the shown track: [dragCurveKeys] then moves the
-     * selected keys in time and, on that track, in value.
-     */
     fun beginCurveDrag(component: Int) {
         val track = shownCurveTrack() ?: return
         if (selection.isEmpty()) return
@@ -414,7 +394,6 @@ class AnimationEditorController(
         dragCurve = CurveDrag(track.bone, track.path, component, null, -1)
     }
 
-    /** [dt] seconds and [dValue] (component units: metres, degrees, scale) from where the drag started. */
     fun dragCurveKeys(dt: Float, dValue: Float) {
         val base = dragBase ?: return
         val doc = document ?: return
@@ -438,7 +417,6 @@ class AnimationEditorController(
         dragCurve = CurveDrag(track.bone, track.path, component, side, keyIndex)
     }
 
-    /** Sets the dragged handle's slope (value per second). */
     fun dragHandle(slope: Float) {
         val base = dragBase ?: return
         val doc = document ?: return
@@ -449,7 +427,6 @@ class AnimationEditorController(
     }
 
 
-    /** The chain whose IK weight curve the IK weights tab shows; null picks the clip's first curve. */
     var ikCurveChain: String? = null
 
     var ikKeyTime: Float? = null; private set
@@ -526,7 +503,6 @@ class AnimationEditorController(
         ikKeyTime = null
     }
 
-    // Chain and start time of the IK key being dragged.
     private var dragIk: Pair<String, Float>? = null
 
     fun beginIkKeyDrag(chain: String, time: Float) {
@@ -549,10 +525,8 @@ class AnimationEditorController(
 
     var selectedWarp: String? = null; private set
 
-    /** Preview target of the selected window: metres from its authored landing (x side, y up, z forward). */
     val warpPreviewOffset = Vector3f(0f, 0f, 0.3f)
 
-    /** Preview turn of the selected window's target, in degrees. */
     var warpPreviewTurn = 0f
 
     fun selectWarp(name: String?) {
@@ -581,7 +555,6 @@ class AnimationEditorController(
         val c = clip ?: return
         val next = WarpEditing.rename(c, from, to)
         if (next === c) return
-        // Before the commit, which drops a selection the clip no longer has.
         if (selectedWarp == from) selectedWarp = to.trim()
         commit(c, next, "rename_warp")
     }
@@ -600,10 +573,6 @@ class AnimationEditorController(
     private data class WarpDrag(val name: String, val mode: WarpDragMode, val anchor: Float)
     private var dragWarp: WarpDrag? = null
 
-    /**
-     * Starts a gesture on the Warp row at [time]: [WarpDragMode.CREATE] drags out a new window, the others move the
-     * window [name] or one of its ends.
-     */
     fun beginWarpDrag(mode: WarpDragMode, time: Float, name: String? = null) {
         val c = clip ?: return
         val n = if (mode == WarpDragMode.CREATE) WarpEditing.freeName(c) else (name?.takeIf { c.warpWindow(it) != null } ?: return)
@@ -643,7 +612,6 @@ class AnimationEditorController(
     }
 
 
-    /** Time range the range tools (foot lock, trim, smoothing) work on; null is the whole clip. */
     var range: ClosedFloatingPointRange<Float>? = null; private set
 
     fun toolRange(): ClosedFloatingPointRange<Float> {
@@ -690,7 +658,6 @@ class AnimationEditorController(
                 SmoothFilter.GAUSSIAN -> Filters.gaussian(t, strength / c.fps)
                 SmoothFilter.ONE_EURO -> Filters.oneEuro(t, minCutoffHz = strength)
             }
-            // Only keys inside the range take the filtered values.
             t.copy(keys = t.keys.mapIndexed { i, k -> if (k.time >= r.start - 1e-4f && k.time <= r.endInclusive + 1e-4f) filtered.keys[i] else k })
         }
         commit(c, next, "smooth")
@@ -708,10 +675,6 @@ class AnimationEditorController(
 
     val mirrored: Boolean get() = clip?.mirrored == true
 
-    /**
-     * Mirror toggle: mirrors the clip left ↔ right on the preview rig and flips [mirrored], so a mirrored clip mirrors
-     * back (nothing without a rig, see [previewRig]).
-     */
     fun mirror() {
         val c = clip ?: return
         val skeleton = runCatching { rigFor(rig) }.getOrNull() ?: return

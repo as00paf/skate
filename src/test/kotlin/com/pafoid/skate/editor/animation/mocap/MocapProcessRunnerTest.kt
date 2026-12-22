@@ -180,7 +180,6 @@ class MocapProcessRunnerTest {
         val text = script.readText()
         listOf("def cmd_check", "def cmd_probe", "def cmd_extract", "def cmd_frames", "--start-frame", "--end-frame", "\"version\": 1", "detect_for_video", "PoseLandmarker", MediaPipeBackend.NO_API)
             .forEach { assertTrue(it in text, it) }
-        // The Tasks API is tried first; mp.solutions is only the fallback.
         assertTrue(text.indexOf("TasksDetector(mp, model)") in 0 until text.indexOf("SolutionsDetector(mp)", text.indexOf("def open_detector")))
         assertFalse(Regex("""urllib|requests\.|http://|https://""").containsMatchIn(text), "the adapter never downloads anything")
     }

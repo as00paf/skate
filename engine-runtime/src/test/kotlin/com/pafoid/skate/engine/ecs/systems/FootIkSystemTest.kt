@@ -158,7 +158,6 @@ class FootIkSystemTest {
         footIk.enabled = true
         footIk.weight = 0.5f
         frames()
-        // The solve blends joint rotations, so half weight lands partway, not exactly halfway.
         val half = positions().getValue("LeftFoot").y - animated.getValue("LeftFoot").y
         assertTrue(half > 0.02f && half < 0.09f, "half weight: partway onto the step ($half m)")
 
@@ -299,7 +298,6 @@ class FootIkSystemTest {
         val rider = character.getComponent<MountRiderComponent>()!!
         rider.mountSpin = Quaternionf().rotateY(Math.PI.toFloat())
         board.worldMatrix.rotation(rider.mountSpin!!)
-        // The socket turned with the board: 0.2 m toward the nose is now at -Z.
         socket(board, DeckFeet.FRONT_FOOT_SOCKET, Vector3f(0f, 0.05f, -0.2f))
         frames(4)
         val ankle = footIk.legStates.first().ankleHeight

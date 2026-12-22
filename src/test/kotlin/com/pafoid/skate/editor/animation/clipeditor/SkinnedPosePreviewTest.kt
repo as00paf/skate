@@ -35,7 +35,6 @@ class SkinnedPosePreviewTest {
         assertEquals(camera.view(), call.camera.view)
         assertEquals(camera.projection(640f, 360f), call.camera.projection)
         assertEquals(camera.eye(), call.camera.eye)
-        // Same camera as the joints drawn on top: viewProjection == projection * view
         assertTrue(Matrix4f(call.camera.projection).mul(call.camera.view).equals(camera.viewProjection(640f, 360f), 1e-5f))
     }
 

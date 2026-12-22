@@ -27,7 +27,6 @@ class ClipIkWeightCurvesTest {
     fun BlendTrees_BlendCurvesByWeight_AChildWithoutOneCountsAsOne() {
         val params = AnimParameters().apply { setFloat("x", 0.5f) }
         val tree = BlendTree1D("x", listOf(0f to curved(), 1f to plain()))
-        // 50 % of the curve (0.2 at t=0.2) and 50 % of "no curve" (1).
         assertEquals(0.6f, tree.ikWeight("feet", params, 0.2f)!!, 1e-5f)
         params.setFloat("x", 0f)
         assertEquals(0.2f, tree.ikWeight("feet", params, 0.2f)!!, 1e-5f)

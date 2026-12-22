@@ -28,7 +28,6 @@ class CurveEditingTest {
 
     @Test
     fun `CurveView_RotationsAreContinuousEulerDegrees`() {
-        // 170 -> 190 degrees of yaw crosses the ±180 wrap; the curve must not jump by 360.
         val track = rotTrack("Hips", 0f to yaw(170f), 1f to yaw(190f))
         val view = CurveEditing.view(track, 0f, 1f, 11)
         val ys = view.sampleValues[1]

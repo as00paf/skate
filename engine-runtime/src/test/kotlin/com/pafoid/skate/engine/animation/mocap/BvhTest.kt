@@ -42,7 +42,6 @@ class BvhTest {
 
     @Test
     fun `Bvh_ReadsCentimetresAndChannelOrder`() {
-        // A two-joint arm in centimetres; the root turns 90 degrees about Z, which swings the child from +Y to -X.
         val text = """
             HIERARCHY
             ROOT Hips

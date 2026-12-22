@@ -119,7 +119,6 @@ class ClipEditingTest {
         assertEquals(1f, trimmed.duration, 1e-6f)
         val hips = trimmed.track("Hips", TRANSLATION)!!
         assertEquals(listOf(0f, 0.25f, 0.75f, 1f), hips.keys.map { it.time }.map { Math.round(it * 1000) / 1000f })
-        // The kept motion is unchanged: the clip at t plays what the original played at t + 0.25.
         for (t in listOf(0f, 0.4f, 0.75f, 1f)) {
             for (bone in listOf("Hips", "Spine")) assertEquals(
                 KeyEditing.sample(clip.track(bone, TRANSLATION)!!, t + 0.25f)[0],

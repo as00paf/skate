@@ -64,7 +64,6 @@ object ClipMirror {
                 val rows = Array(keys.size) { keys[it].value.toFloatArray() }
                 if (track.path == AnimationPath.ROTATION) QuatMath.makeContinuous(rows)
                 val mirroredKeys = keys.mapIndexed { i, k -> k.copy(value = rows[i].toList()) }
-                // A constant translation stays one key.
                 val constant = track.path == AnimationPath.TRANSLATION && track.keys.size == 1 &&
                     rows.all { r -> (0 until 3).all { abs(r[it] - rows[0][it]) <= CONSTANT_EPSILON } }
                 val interpolation = if (track.keys.size < 2 && mirroredKeys.size > 1) InterpolationType.LINEAR else track.interpolation

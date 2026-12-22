@@ -69,7 +69,6 @@ class RootMotionRealAssetsTest {
         assertTrue(abs(transform.translation.z) in 0.5f..3f, "one second of walking moves the object a walking distance: ${transform.translation}")
     }
 
-    /** A `.skanim` copy of the walk with its root movement baked back into the hips. */
     @Test
     fun BakedSkanimCopy_MovesItsHipsLikeTheWalk_AndWarpsOntoATarget() {
         val clip = com.pafoid.skate.templates.showcase.ShowcaseClips.warpClip(walk, skeleton)

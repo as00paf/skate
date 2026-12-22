@@ -93,10 +93,8 @@ class IkPresetsOnAnyHumanoidTest {
         return when (def.kind) {
             IkChainKind.LIMB -> {
                 val foot = def.slots.last() == HumanoidBone.LEFT_FOOT || def.slots.last() == HumanoidBone.RIGHT_FOOT
-                // Feet onto a 10 cm step; hands in and forward onto an object at chest height.
                 val goal = if (foot) Vector3f(0f, 0.1f, 0.05f) else Vector3f(-0.15f * sign(position.x), -0.1f, 0.15f)
                 goal.add(position)
-                // The chest comes along with the hips and the lean.
                 if (preset == IkPreset.PARKOUR && !foot) goal.add(hipShift)
                 val turned = Quaternionf().rotationY(0.3f).mul(at.rotation())
                 expected.positions[end] = goal
@@ -106,7 +104,6 @@ class IkPresetsOnAnyHumanoidTest {
             IkChainKind.LOOK -> {
                 val start = placeIkTarget(def, SkeletonPose(skeleton))!!.translation
                 assertTrue(start.z > position.z + 0.9f, "$preset: the look target starts in front of the face, $start")
-                // Within the 70 degree cap even after the parkour lean tips the head down.
                 val goal = Vector3f(position).add(0.5f, 0f, 1f)
                 expected.lookAt[end] = goal
                 goal to Quaternionf()
@@ -127,7 +124,6 @@ class IkPresetsOnAnyHumanoidTest {
         }
         val bindLocals = bindLocals(skeleton)
         for ((bone, goal) in expected.lookAt) {
-            // The way the face points: the character's forward, carried by the head's turn from the bind pose.
             val after = globalOf(skeleton, locals, bone)
             val turn = after.rotation().mul(globalOf(skeleton, bindLocals, bone).rotation().invert())
             val facing = turn.transform(Vector3f(0f, 0f, 1f))
@@ -188,7 +184,6 @@ object UnrealStyleHumanoid {
             val clavicle = bone(spine3, "clavicle_$suffix", v(0.03f * s, 1.28f, 0f), v(0.15f * s, 1.3f, 0f), 45f * s)
             val upperArm = bone(clavicle, "upperarm_$suffix", v(0.15f * s, 1.3f, 0f), v(0.42f * s, 1.3f, 0f), 30f * s)
             bone(upperArm, "upperarm_twist_01_$suffix", v(0.2f * s, 1.3f, 0f), v(0.42f * s, 1.3f, 0f), 30f * s)
-            // Slightly bent elbows and knees, as rigs ship.
             val elbow = v(0.42f * s, 1.3f, 0f)
             val lowerArm = bone(upperArm, "lowerarm_$suffix", elbow, v(0.66f * s, 1.3f, 0.02f), -60f * s)
             bone(lowerArm, "lowerarm_twist_01_$suffix", v(0.6f * s, 1.3f, 0.02f), v(0.66f * s, 1.3f, 0.02f), -60f * s)

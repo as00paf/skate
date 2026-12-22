@@ -66,7 +66,6 @@ class SkAnimFormatTest {
 
     @Test
     fun `SkAnim_FromAnimationKeepsCubicTangentsAndSamplesIdentically`() {
-        // in, value, out per key: a bump that a recomputed AUTO tangent would not reproduce.
         val values = floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 5f, 0f, 0f, /* key 1 */ -5f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f)
         val sampler = AnimationSampler(floatArrayOf(0f, 1f), values, InterpolationType.CUBIC_SPLINE, 3)
         val source = Animation("bump", listOf(AnimationChannel(sampler, "Hips", AnimationPath.TRANSLATION)), 1f, "bump.fbx")

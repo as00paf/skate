@@ -113,7 +113,6 @@ class RestPoseRetargetTest {
             val err = worstSegmentError(target, result, t)
             assertTrue(err < 1f, "segment directions differ by $err deg at t=$t")
         }
-        // At t=0 the source is in its T-pose: the A-pose target's arms come up to horizontal.
         val (rig, g) = globals(target, result, 0f)
         assertEquals(0f, direction(rig, g, HumanoidBone.LEFT_UPPER_ARM, HumanoidBone.LEFT_LOWER_ARM).y, 0.01f)
     }

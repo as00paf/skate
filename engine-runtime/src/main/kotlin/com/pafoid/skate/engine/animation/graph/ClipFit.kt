@@ -59,7 +59,6 @@ class FittedMotion(val inner: Motion, private val hips: Int, private val localSh
                 shift.add(Vector3f(up).mul(lowest(rest) - lowest(posed)))
             }
             if (shift.lengthSquared() == 0f) return motion
-            // The shift is in model space; hips translation lives in its parent's space.
             val parent = rig.parents[hips]
             if (parent >= 0) {
                 val parentRot = rig.globals { i, m -> m.set(rig.bind[i]) }[parent].getUnnormalizedRotation(Quaternionf()).normalize()

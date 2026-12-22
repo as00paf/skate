@@ -30,10 +30,7 @@ class CleanupSkaterTest {
         val mirrored = ClipMirror.apply(walk, skeleton)
         val twin = IntArray(rig.boneCount) { i -> rig.names.indexOf(BoneMirrorUtil.getMirroredBoneName(rig.names[i])).takeIf { it >= 0 } ?: i }
         assertTrue(twin.withIndex().count { (i, m) -> i != m } >= 10, "the rig has left/right pairs")
-        // James has left fingertip end bones with no right twin; they follow their mirrored parent instead.
         val unpaired = (0 until rig.boneCount).filter { twin[it] == it && BoneMirrorUtil.getMirroredBoneName(rig.names[it]) != rig.names[it] }.toSet()
-        // The rig is a few millimetres asymmetric at rest, so each joint lands on its twin's reflection up to its chain's
-        // asymmetry. A wrong mirror would be off by tens of centimetres.
         val rest = (0 until rig.boneCount).map { IkSolvers.globalOf(rig.parents, rig.bindLocals, it).getTranslation(Vector3f()) }
         fun own(b: Int) = rest[b].distance(Vector3f(rest[twin[b]]).mul(-1f, 1f, 1f))
         fun restAsymmetry(b: Int): Float = generateSequence(b) { rig.parents[it].takeIf { p -> p >= 0 } }.sumOf { own(it).toDouble() }.toFloat() * 2f

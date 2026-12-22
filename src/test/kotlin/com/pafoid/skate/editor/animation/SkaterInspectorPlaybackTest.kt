@@ -91,7 +91,6 @@ class SkaterInspectorPlaybackTest {
         val gameplayPick = machine.currentState
         assertNotEquals(machine.controller.defaultState, gameplayPick, "gameplay drove the controller away from its default")
 
-        // What the inspector used to do: play(clip) is ignored by the controller.
         animator.play(clip("jump"))
         repeat(10) { frame() }
         assertFalse(hips().equals(clipHips(clip("jump"), 10 * dt), 1e-4f), "repro: without the override the clip never shows")

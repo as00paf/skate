@@ -46,7 +46,6 @@ class IkEditPreviewTest {
         systems.update(1f / 60f)
         assertEquals(0.4f, footY(), 0.02f, "the foot reaches the target without Play")
         target.getComponent<Transform>()!!.translation.y = 0.6f
-        // Transforms update in LATE_UPDATE, after the solve: the target's new world position is used the next frame.
         repeat(2) { systems.update(1f / 60f) }
         assertEquals(0.6f, footY(), 0.02f, "and follows it when it moves")
 

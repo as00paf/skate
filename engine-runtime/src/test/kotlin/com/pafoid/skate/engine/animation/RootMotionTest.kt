@@ -76,7 +76,6 @@ class RootMotionTest {
     fun Extract_TurnIsYaw_AndMovementIsInTheFacingFrame() {
         assertEquals((PI / 2).toFloat(), extract(turn(), 0f, 1f).yaw, 1e-3f)
         assertEquals(0f, extract(turn(), 0f, 1f, on.copy(yaw = false)).yaw)
-        // Facing +X and moving +X: straight ahead in the character's frame.
         val q = Quaternionf().rotateY((PI / 2).toFloat())
         val sideways = Animation("side", listOf(
             AnimationChannel(quat(q, q), "Hips", AnimationPath.ROTATION),
@@ -104,7 +103,6 @@ class RootMotionTest {
         val p = local.getTranslation(Vector3f())
         assertEquals(0f, p.z, 1e-5f)
         assertEquals(1.1f, p.y, 1e-4f, "rest height plus the bob")
-        // The turn goes, the lean stays.
         val lean = Quaternionf().rotateX((PI / 6).toFloat())
         val m = Matrix4f().translation(0f, 1f, 0f).rotate(Quaternionf().rotateY((PI / 2).toFloat()).mul(lean))
         RootMotion.pin(m, hips, on)

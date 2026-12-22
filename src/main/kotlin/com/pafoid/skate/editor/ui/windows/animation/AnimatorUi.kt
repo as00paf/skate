@@ -17,13 +17,8 @@ import imgui.type.ImString
 import kotlin.math.ceil
 import kotlin.math.floor
 
-/**
- * Layout helpers of the Animator window panels (sized from the style, rows wrap instead of running off the panel), its
- * commit-on-release fields and the wording of parameter types, operators and transitions.
- */
 class AnimatorUi(private val strings: StringManager) {
 
-    /** In-progress text and number edits: committed on Enter / when the field loses focus. */
     private val texts = HashMap<String, ImString>()
     private val numbers = HashMap<String, FloatArray>()
     private var activeEdit: String? = null
@@ -47,20 +42,12 @@ class AnimatorUi(private val strings: StringManager) {
 
     fun rowRight() = ImGui.getWindowPosX() + ImGui.getWindowContentRegionMaxX()
 
-    /**
-     * Before an item [width] pixels wide that follows another one: on the same line when it fits, else on the next
-     * ([TrailingButtons.fitsOnLine]).
-     */
     fun flow(width: Float) {
         if (TrailingButtons.fitsOnLine(ImGui.getItemRectMaxX(), width, ImGui.getStyle().itemSpacingX, rowRight())) ImGui.sameLine()
     }
 
     fun buttonWidth(label: String) = TrailingButtons.buttonWidth(ImGui.calcTextSize(label, true).x, ImGui.getStyle().framePaddingX)
 
-    /**
-     * [TrailingButtons] for buttons of known [widths] (our icon buttons are wider than their glyph): sets the next
-     * field's width so they fit after it, or they wrap to the next line.
-     */
     fun trailing(widths: List<Float>, fieldLabel: String? = null, maxField: Float = Float.MAX_VALUE): TrailingButtons.Row {
         val st = ImGui.getStyle()
         val labelText = fieldLabel?.let { ImGui.calcTextSize(it, true).x } ?: 0f
@@ -72,10 +59,6 @@ class AnimatorUi(private val strings: StringManager) {
         return TrailingButtons.Row(widths, sized, ImGui.getCursorScreenPosX() + available)
     }
 
-    /**
-     * The label to give the next field for the string [key]: beside the field when both fit, else on its own (wrapped)
-     * line above and the field takes the whole width.
-     */
     fun labeled(key: String): String {
         val text = strings.getString(key)
         val labelWidth = ceil(ImGui.calcTextSize(text, true).x + ImGui.getStyle().itemInnerSpacingX)
@@ -152,10 +135,6 @@ class AnimatorUi(private val strings: StringManager) {
         }
     }
 
-    /**
-     * An icon-only button sized like the header's `?`: at least square and tall enough for the icon glyph at any font
-     * scale or frame padding.
-     */
     fun iconButton(icon: String): Boolean {
         val size = WindowHeader.buttonSize()
         return ImGui.button(icon, size.width, size.height)
@@ -163,10 +142,6 @@ class AnimatorUi(private val strings: StringManager) {
 
     fun iconButtonWidth() = WindowHeader.buttonSize().width
 
-    /**
-     * A text button (with an icon) at least as tall as [iconButton], so rows of mixed buttons line up and nothing is
-     * cut; a label too wide for the panel goes on several lines ([fit]).
-     */
     fun iconLabelButton(label: String): Boolean {
         val text = fit(label)
         val height = maxOf(WindowHeader.buttonSize().height, ImGui.calcTextSize(text, true).y + ImGui.getStyle().framePaddingY * 2f)

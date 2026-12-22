@@ -66,7 +66,6 @@ class PoseSolverTest {
 
     @Test
     fun `Solver_RootMotionFollowsTheStanceFoot`() {
-        // The planted left foot slides back 2 cm per frame relative to the hips: the body walks forward 2 cm/frame.
         val frames = (0 until 10).map { f ->
             val pose = mapOf(
                 "LeftUpLeg" to Quaternionf().rotationX(deg(-10f + 2f * f)),

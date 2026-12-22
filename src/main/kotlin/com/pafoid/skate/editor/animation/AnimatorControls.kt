@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 
-/** What the Animator inspector's clip list, Play, Stop, Reset and timeline do, by mode: */
 object AnimatorControls {
 
     fun isPlaying(animator: Animator, running: Boolean): Boolean = when {

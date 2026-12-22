@@ -48,8 +48,6 @@ class JointRemapExportTest {
         RhiContext.device = previous
     }
 
-    // Packed under a folder the repository does not have: a relative "Assets/Models/james.glb" would find the source file
-    // (case-insensitive on Windows) instead of the pack.
     private fun exportedGame(): AssetPaths {
         File(JAMES).copyTo(File(project, "Assets/Packed/body.glb"))
         File(JACKET).copyTo(File(project, "Assets/Packed/jacket.glb"))
@@ -88,7 +86,6 @@ class JointRemapExportTest {
     @Test
     fun ExportedGame_RemapsTheJacketOntoJames_WithoutAssimp() {
         val paths = exportedGame()
-        // Strict mocks: any call into Assimp fails the test.
         val codec = LoaderAssetCodec(TextureLoader(), mockk<AssimpLoader>(), mockk<AnimationLoader>(), ModelBuilder(TextureLoader(), VAOLoader()))
         fun load(path: String) = codec.buildModel(codec.decodeModel(paths.localPath(path)), path)
         val james = load("Assets/Packed/body.glb")

@@ -73,7 +73,6 @@ class CarryArmTest {
         val pitched = pose(swimming, 0f, -40f)
         val a = CarryArm.grip(james, flat, CarrySide.RIGHT)!!.sub(position(flat, "Hips"))
         val b = CarryArm.grip(james, pitched, CarrySide.RIGHT)!!.sub(position(pitched, "Hips"))
-        // The pitch turns about the side axis.
         assertEquals(Math.toRadians(40.0).toFloat(), org.joml.Vector2f(a.y, a.z).angle(org.joml.Vector2f(b.y, b.z)).let { kotlin.math.abs(it) }, 0.05f, "the grip turns with the pitched body")
     }
 

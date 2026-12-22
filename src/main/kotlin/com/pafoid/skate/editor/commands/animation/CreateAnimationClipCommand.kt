@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import java.io.File
 
-/** Writes a new `.skanim` clip (video to animation, mocap import). Execute-only: undo never deletes files. */
 class CreateAnimationClipCommand(private val clip: SkClip, val file: File) : ExecuteOnlyCommand {
     override fun execute() {
         file.parentFile?.mkdirs()

@@ -24,10 +24,6 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
 
     fun floatParameters(): List<String> = controller.parameters().filter { it.type == ParameterType.FLOAT }.map { it.name }
 
-    /**
-     * Turns [state] into a blend tree of [kind] named "<state> Blend" whose first motion is the state's clip (else the
-     * first clip on offer).
-     */
     fun create(state: String, kind: BlendKind): String? {
         val a = controller.asset ?: return null
         val s = a.states.firstOrNull { it.name == state } ?: return null
@@ -118,10 +114,6 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
             controller.listProjectClip(e, option)
         }
 
-    /**
-     * The parameter values the preview of tree [key] shows: the preview character's live values in play mode,
-     * else the marker the user placed (the parameters' defaults at first).
-     */
     fun previewPoint(key: String): Pair<Float, Float> {
         val def = controller.asset?.motions?.get(key) ?: return 0f to 0f
         val (px, py) = axes(def)

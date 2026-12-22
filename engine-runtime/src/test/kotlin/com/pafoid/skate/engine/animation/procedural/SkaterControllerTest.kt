@@ -57,7 +57,6 @@ class SkaterControllerTest {
 
         assertEquals(emptyList<String>(), requested.filter { it !in states })
         listOf("push", "ollie", "land", "grind", "manual").forEach { assertTrue(it in asset.poses, "missing pose slot $it") }
-        // The controller's own clips are named after their files.
         assertEquals(emptyList<String>(), asset.issues(onFootClips.toSet() + asset.clips.map { java.io.File(it).nameWithoutExtension }))
     }
 
@@ -77,7 +76,6 @@ class SkaterControllerTest {
         animator.play("ride")
         repeat(2) { machine.update(0.1f) }
         assertEquals("land", machine.currentState)
-        // Land is not cut short by the any-state "ride" request; it hands over once it has played.
         machine.update(0.1f)
         assertEquals("land", machine.currentState)
         repeat(5) { machine.update(0.1f) }

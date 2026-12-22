@@ -47,7 +47,6 @@ object CombatClips {
 
     fun author(spec: Spec, clip: Animation, source: Skeleton, target: Skeleton): SkClip {
         val retargeted = RestPoseRetargeter.retarget(clip, source, target)
-        // Reduced: the retargeter keys every bone on every frame, most of them constant.
         return Reduction.reduce(RootMotionBake.bake(SkAnimFormat.fromAnimation(retargeted), clip, target)).copy(name = spec.name)
     }
 }

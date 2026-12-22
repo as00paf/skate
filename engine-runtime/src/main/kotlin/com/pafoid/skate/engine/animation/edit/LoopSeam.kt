@@ -15,7 +15,6 @@ object LoopSeam {
     fun apply(track: SkTrack, duration: Float, window: Float): SkTrack {
         if (track.keys.size < 2) return track
         val start = duration - window
-        // Anchor keys so the curve keeps its shape at the window start and reaches the clip end.
         var t = track
         for (time in listOf(start, duration)) {
             if (t.keys.none { abs(it.time - time) <= KeyEditing.TIME_EPSILON }) t = KeyEditing.insertKey(t, time, KeyEditing.sample(t, time))
@@ -35,7 +34,6 @@ object LoopSeam {
         val qFirst = QuatMath.toQuat(first)
         val qLast = QuatMath.toQuat(last)
         if (qFirst.dot(qLast) < 0f) qFirst.set(-qFirst.x, -qFirst.y, -qFirst.z, -qFirst.w)
-        // delta * last == first; apply a growing share of it.
         val delta = Quaternionf(qFirst).mul(Quaternionf(qLast).invert())
         val partial = Quaternionf().slerp(delta, s)
         return QuatMath.toRow(partial.mul(QuatMath.toQuat(v)).normalize())

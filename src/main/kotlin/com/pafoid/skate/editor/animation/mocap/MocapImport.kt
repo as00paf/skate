@@ -15,10 +15,6 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 
 class MocapClip(val clip: SkClip, val coverage: Float)
 
-/**
- * Landmarks or a mocap file -> a clip on the project's rig: solve onto the reference rig, retarget with rest-pose
- * compensation, reduce keys.
- */
 object MocapImport {
     private val tolerance = ReductionTolerance(translationMetres = 0.002f, rotationDeg = 0.5f, scale = 0.001f)
 

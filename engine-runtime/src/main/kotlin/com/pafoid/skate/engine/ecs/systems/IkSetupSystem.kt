@@ -54,7 +54,6 @@ class IkSetupSystem : System() {
     override fun update(dt: Float) {
         frame++
         val running = scene.isRunning
-        // By identity: IkSetup is a data class, and two characters can have equal setups.
         val seen = Collections.newSetFromMap(IdentityHashMap<IkSetup, Boolean>())
         characters.forEach { go ->
             val setup = go.getComponent<IkSetup>() ?: return@forEach
@@ -63,7 +62,6 @@ class IkSetupSystem : System() {
             val skeleton = go.getComponent<SkeletonComponent>()?.pose?.skeleton ?: return@forEach
             seen += setup
             val binding = bindings.getOrPut(setup) { Binding(IkSetupBinder(), animator) }
-            // Animation advances after this system, so the state and clip-curve weight is last frame's, like goals.
             binding.binder.update(setup, skeleton, animator.ik, dt, animator::ikWeight) { name ->
                 worldMatrixOf(go, binding, name)
             }

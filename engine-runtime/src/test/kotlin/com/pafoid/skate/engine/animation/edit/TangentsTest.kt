@@ -37,7 +37,6 @@ class TangentsTest {
         val linear = Tangents.resolve(track(TangentMode.LINEAR))
         assertEquals(2f, linear[1].inTangent[0], 1e-6f)
         assertEquals(-2f, linear[1].outTangent[0], 1e-6f)
-        // Linear tangents make the cubic segment a straight line.
         assertEquals(1f, KeyEditing.sample(track(TangentMode.LINEAR), 0.5f)[0], 1e-5f)
     }
 

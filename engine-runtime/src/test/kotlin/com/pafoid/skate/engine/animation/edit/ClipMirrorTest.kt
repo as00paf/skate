@@ -78,7 +78,6 @@ class ClipMirrorTest {
 
     @Test
     fun `Mirror_HandlesSidesWhoseBindAxesAreNotMirrored`() {
-        // Like many exported rigs, the right thigh's bind frame is rolled 180° instead of reflected.
         val hips = Bone(0, "Hips", Matrix4f().translation(0f, 1f, 0f))
         val left = Bone(1, "LeftUpLeg", Matrix4f().translation(0.1f, 0f, 0f)).also { hips.addChild(it) }
         val right = Bone(2, "RightUpLeg", Matrix4f().translation(-0.1f, 0f, 0f).rotateY(Math.PI.toFloat())).also { hips.addChild(it) }
@@ -97,7 +96,6 @@ class ClipMirrorTest {
 
     @Test
     fun `Mirror_KeepsTheLocalMotionOfASideBoneWithoutATwin`() {
-        // Only the left hand has a fingertip end bone (as Mixamo exports do).
         val hips = Bone(0, "Hips", Matrix4f().translation(0f, 1f, 0f))
         val left = Bone(1, "LeftHand", Matrix4f().translation(0.5f, 0f, 0f)).also { hips.addChild(it) }
         hips.addChild(Bone(2, "RightHand", Matrix4f().translation(-0.5f, 0f, 0f)))

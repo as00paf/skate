@@ -112,7 +112,6 @@ class IkSetupBinder {
                 target != null -> target.getTranslation(position)
             }
             val found = goal != null || target != null
-            // Without a target the chain keeps its last one while it blends out, so the limb does not jump.
             if (found) {
                 b.hasTarget = true
                 b.limb?.let { c ->
@@ -147,7 +146,6 @@ class IkSetupBinder {
     }
 
     private fun rebuild(setup: IkSetup, skeleton: Skeleton, rig: IkRig) {
-        // Carry the ramped weights over by chain name, so editing one chain does not pop the others.
         val previous = bound.associate { it.def.name to it.weight }
         detach(rig)
         val problems = ArrayList<String>()
