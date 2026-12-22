@@ -24,10 +24,13 @@ class EnginePlayWorldRestartTest {
 
     private fun scene(name: String): Scene = Scene(name).apply { addChild(GameObject("Box").addComponent(Transform())) }
 
-    private fun Scene.boxX(): Float = children.first { it.name == "Box" }.getComponent<Transform>()!!.translation.x
+    private fun Scene.boxTransform(): Transform =
+        requireNotNull(children.first { it.name == "Box" }.getComponent<Transform>()) { "Box has no Transform" }
+
+    private fun Scene.boxX(): Float = boxTransform().translation.x
 
     private fun Scene.moveBox(x: Float) {
-        children.first { it.name == "Box" }.getComponent<Transform>()!!.translation.x = x
+        boxTransform().translation.x = x
     }
 
     @Test
@@ -40,7 +43,7 @@ class EnginePlayWorldRestartTest {
         world.start()
         level.moveBox(3f)
         engine.pauseActions.restart()
-        assertEquals(0f, engine.sceneManager.currentScene!!.boxX(), "the pause menu's Restart restored the scene")
+        assertEquals(0f, checkNotNull(engine.sceneManager.currentScene) { "no current scene" }.boxX(), "the pause menu's Restart restored the scene")
         assertTrue(engine.logger.logs.any { "Restarted scene Level" in it.message })
         world.stop()
 
