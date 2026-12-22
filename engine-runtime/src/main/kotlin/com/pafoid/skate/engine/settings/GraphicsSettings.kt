@@ -41,7 +41,6 @@ data class GraphicsSettings(
         DebrisSettings.applyQuality(quality.name)
         LodSettings.pixelErrorScale = lodErrorScale?.let(::sanitizeLodScale)
         LodSettings.bias = lodBias?.let(::sanitizeLodBias)
-        DebrisSettings.applyQuality(quality.name)
         ClothSettings.quality = quality
     }
 
