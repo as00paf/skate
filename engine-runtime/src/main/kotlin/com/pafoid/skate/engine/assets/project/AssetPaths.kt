@@ -84,8 +84,7 @@ class AssetPaths {
     private fun projectGuidOf(value: String, root: File): String? {
         if (value.isBlank() || EngineDefaults.isReference(value) || AssetId.parseOrNull(value) != null) return null
         val relative = relativize(value)
-        val file = File(root, relative).takeIf { !isAbsolute(relative) && it.isFile } ?: return null
-        return guidOf(file).value
+        return File(root, relative).takeIf { !isAbsolute(relative) && it.isFile }?.let { guidOf(it).value }
     }
 
     private fun modelGuidOf(original: String, relative: String, root: File): String? {
@@ -214,7 +213,7 @@ class AssetPaths {
 
         private val loadedGuids = ConcurrentHashMap<String, AssetId>()
 
-        /** Under [PATH_KEYS], files of these kinds are saved as GUIDs. Prefabs: only `brokenPrefab` names them there. */
+        /** Under [PATH_KEYS], files of these kinds are saved as GUIDs (only `brokenPrefab` names prefabs there). */
         private val GUID_REFERENCED = (FileType.MODEL_3D.extensions + FileType.PREFAB.extensions).toSet()
 
         fun isGuidReferenced(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
@@ -250,14 +249,15 @@ class AssetPaths {
         }
 
         /** Rewrites the string values of [keys] only, wherever they are. */
-        fun rewriteKeys(element: JsonElement, keys: Set<String>, map: (String) -> String): JsonElement = when (element) {
-            is JsonObject -> JsonObject(element.mapValues { (key, value) ->
-                if (key in keys && value is JsonPrimitive && value.isString) JsonPrimitive(map(value.content))
-                else rewriteKeys(value, keys, map)
-            })
-            is JsonArray -> JsonArray(element.map { rewriteKeys(it, keys, map) })
-            else -> element
-        }
+        fun rewriteKeys(element: JsonElement, keys: Set<String>, map: (String) -> String): JsonElement =
+            when (element) {
+                is JsonObject -> JsonObject(element.mapValues { (key, value) ->
+                    val named = key in keys && value is JsonPrimitive && value.isString
+                    if (named) JsonPrimitive(map((value as JsonPrimitive).content)) else rewriteKeys(value, keys, map)
+                })
+                is JsonArray -> JsonArray(element.map { rewriteKeys(it, keys, map) })
+                else -> element
+            }
 
         private fun rewriteValue(value: JsonElement, map: (String) -> String): JsonElement = when {
             value is JsonPrimitive && value.isString -> JsonPrimitive(map(value.content))
