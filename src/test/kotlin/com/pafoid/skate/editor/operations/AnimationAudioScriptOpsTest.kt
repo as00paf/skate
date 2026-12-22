@@ -208,6 +208,57 @@ class AnimationAudioScriptOpsTest {
     }
 
     @Test
+    fun ControllerClips_SavedByGuid_SurviveARenameAndLoadWithSetController() {
+        val clips = File(projectDir, "Assets/Animations").apply { mkdirs() }
+        val clip = File(clips, "greet.skanim").apply { writeText(clipJson("greet")) }
+        val path = "Assets/Animations/greeter.controller.json"
+        val file = File(projectDir, path)
+        val asset = AnimationControllerAsset(
+            "greeter", "Greet", listOf(StateDef("Greet", "greet")), clips = listOf("Assets/Animations/greet.skanim"),
+        )
+        fun savedClips() = animationControllerFromJson(file.readText()).clips
+
+        assertTrue(changed(AnimationOps.createControllerOp, """{"path":"$path","controller":${asset.toJson()}}"""))
+        val guid = AssetRegistry(projectDir).register(clip).value
+        assertEquals(listOf(guid), savedClips())
+        assertFalse(
+            changed(AnimationOps.editControllerOp, """{"path":"$path","controller":${asset.toJson()}}"""),
+            "the path names the clip the file already lists",
+        )
+        file.writeText(asset.toJson())
+        assertTrue(changed(AnimationOps.saveControllerOp, """{"path":"$path"}"""))
+        assertEquals(listOf(guid), savedClips())
+
+        ok(ProjectFileOps.rename, """{"path":"Assets/Animations/greet.skanim","newName":"hello.skanim"}""")
+        assertFalse(clip.exists(), "the clip is renamed")
+        val animator = Animator()
+        entity("Greeter") {
+            addComponent(SkeletonComponent(SkeletonPose(Skeleton(Bone(0, "root", Matrix4f()), 1))))
+            addComponent(animator)
+        }
+        assertTrue(changed(AnimationOps.setController, """{${target("Greeter")},"controller":"$path"}"""))
+        assertEquals(listOf("greet"), animator.controllerClips.map { it.name })
+        assertEquals("Greet", animator.stateMachine?.currentState)
+    }
+
+    @Test
+    fun SetController_EngineHumanoid_LoadsTheEngineClipsItLists() {
+        val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+        val animator = Animator(onFoot.map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList())
+        entity("Humanoid") {
+            addComponent(SkeletonComponent(SkeletonPose(Skeleton(Bone(0, "root", Matrix4f()), 1))))
+            addComponent(animator)
+        }
+
+        val args = """{${target("Humanoid")},"controller":"$HUMANOID_CONTROLLER"}"""
+        assertTrue(changed(AnimationOps.setController, args))
+
+        assertEquals(HUMANOID_CONTROLLER, animator.controllerPath)
+        val loaded = animator.controllerClips.map { it.name }
+        assertTrue("swim_tread" in loaded, "$loaded")
+    }
+
+    @Test
     fun AudioComponentAndReverb_PatchFields_UndoRestores() {
         val audio = AudioComponent()
         val zone = ReverbZone()

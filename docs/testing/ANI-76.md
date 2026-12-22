@@ -26,10 +26,9 @@ not migrated: use a new project.
 1. Export the project (**File > Export Project**) and start the game.
 2. Both characters are animated.
 
-## Known limit
+## Clips a controller lists
 
-A clip added to a controller from the project's files in the Animator window is listed by path inside the controller
-file. Renaming that clip still breaks the controller (see `docs/design/AST-99.md`, slice 5).
+See `docs/testing/ANI-80.md`.
 
 ## Covered by tests (no window)
 

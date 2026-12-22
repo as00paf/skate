@@ -41,14 +41,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 
-/**
- * The Animator inspector, Apply Animation, the animation (clip) editor and the Animator window. Clip and controller
- * edits from the tools write the file at once: a tool has no open document to save later.
- */
 object AnimationOps {
     private val PATH = OpParam("path", OpParamType.PATH, required = true, doc = "File, absolute or relative to the project folder")
-
-    // Animator inspector.
 
     data class SetController(val animator: Ref<Animator>, val path: Ref<String?>)
 
@@ -62,7 +56,12 @@ object AnimationOps {
         )
         override fun run(session: EditorSession, args: SetController): OpResult {
             val path = args.path.resolve(session)
-            val command = SetAnimatorControllerCommand(args.animator.resolve(session), path, session.engine.logger)
+            val command = SetAnimatorControllerCommand(
+                args.animator.resolve(session),
+                path,
+                session.engine.logger,
+                session.engine.assetsManager::loadAnimationSync,
+            )
             if (command.isNoOp) return edited(false)
             session.execute(command)
             return edited(true)
@@ -128,7 +127,6 @@ object AnimationOps {
         }
     }
 
-    /** Adds [animation] to [gameObject]'s Animator; the viewport's animation drop calls it with its own history. */
     fun applyAnimation(gameObject: GameObject, animation: Animation, logger: LoggerService, execute: (Command) -> Unit): ApplyAnimationCommand =
         ApplyAnimationCommand(gameObject, animation, logger).also(execute)
 
@@ -159,9 +157,6 @@ object AnimationOps {
         }
     }
 
-    // Animation (clip) editor.
-
-    /** Writes a new `.skanim` clip; the clip editor's "Edit a copy" and Video to Animation call it with their own history. */
     fun createClip(clip: SkClip, file: File, execute: (Command) -> Unit): CreateAnimationClipCommand =
         CreateAnimationClipCommand(clip, file).also(execute)
 
@@ -196,7 +191,6 @@ object AnimationOps {
         }
     }
 
-    /** One clip editor edit; the editor calls it with its own history. */
     fun editClip(doc: ClipDocument, before: SkClip, after: SkClip, action: String, execute: (Command) -> Unit) =
         execute(ClipEditCommand(doc, before, after, action))
 
@@ -215,8 +209,8 @@ object AnimationOps {
         }
     }
 
-    /** Writes the clip editor's document; the editor calls it with its own history. */
-    fun saveClip(doc: ClipDocument, execute: (Command) -> Unit): SaveAnimationClipCommand = SaveAnimationClipCommand(doc).also(execute)
+    fun saveClip(doc: ClipDocument, execute: (Command) -> Unit): SaveAnimationClipCommand =
+        SaveAnimationClipCommand(doc).also(execute)
 
     val saveClipOp = object : Operation<String>(
         "animation.saveClip", "Rewrites a .skanim clip in the editor's format (validates it)", OpKind.FILE, listOf(PATH),
@@ -228,11 +222,9 @@ object AnimationOps {
         }
     }
 
-    // Animator window (controllers).
-
-    /** Writes a new controller asset; the Animator window calls it with its own history. */
-    fun createController(asset: AnimationControllerAsset, file: File, execute: (Command) -> Unit): CreateControllerCommand =
-        CreateControllerCommand(asset, file).also(execute)
+    fun createController(
+        asset: AnimationControllerAsset, file: File, projectRoot: File?, execute: (Command) -> Unit,
+    ): CreateControllerCommand = CreateControllerCommand(asset, file, projectRoot).also(execute)
 
     val createControllerOp = object : Operation<Pair<String, AnimationControllerAsset>>(
         "animation.createController", "Writes a new animator controller asset (.controller.json)", OpKind.FILE,
@@ -240,12 +232,11 @@ object AnimationOps {
     ) {
         override fun parse(args: OpArgs) = args.string("path") to controllerFrom(args.json("controller") ?: throw OpFailure("Missing 'controller'"))
         override fun run(session: EditorSession, args: Pair<String, AnimationControllerAsset>): OpResult {
-            createController(args.second, projectFile(session, args.first), session::execute)
+            createController(args.second, projectFile(session, args.first), projectRoot(session), session::execute)
             return edited(true)
         }
     }
 
-    /** One Animator window edit; the window calls it with its own history. */
     fun editController(doc: ControllerDocument, before: AnimationControllerAsset, after: AnimationControllerAsset, action: ControllerAction, execute: (Command) -> Unit) =
         execute(ControllerEditCommand(doc, before, after, action))
 
@@ -255,24 +246,25 @@ object AnimationOps {
     ) {
         override fun parse(args: OpArgs) = args.string("path") to controllerFrom(args.json("controller") ?: throw OpFailure("Missing 'controller'"))
         override fun run(session: EditorSession, args: Pair<String, AnimationControllerAsset>): OpResult {
-            val (path, after) = args
+            val (path, controller) = args
             val doc = openController(session, path)
+            val after = controller.withClipReferences(projectRoot(session))
             if (doc.asset == after) return edited(false)
             editController(doc, doc.asset, after, ControllerAction.SET_CONTROLLER, session::execute)
-            saveController(doc, session::execute)
+            saveController(doc, projectRoot(session), session::execute)
             return edited(true)
         }
     }
 
-    /** Writes the Animator window's document; the window calls it with its own history. */
-    fun saveController(doc: ControllerDocument, execute: (Command) -> Unit): SaveControllerCommand = SaveControllerCommand(doc).also(execute)
+    fun saveController(doc: ControllerDocument, projectRoot: File?, execute: (Command) -> Unit): SaveControllerCommand =
+        SaveControllerCommand(doc, projectRoot).also(execute)
 
     val saveControllerOp = object : Operation<String>(
         "animation.saveController", "Rewrites an animator controller asset in the editor's format", OpKind.FILE, listOf(PATH),
     ) {
         override fun parse(args: OpArgs) = args.string("path")
         override fun run(session: EditorSession, args: String): OpResult {
-            saveController(openController(session, args), session::execute)
+            saveController(openController(session, args), projectRoot(session), session::execute)
             return edited(true)
         }
     }
@@ -281,6 +273,8 @@ object AnimationOps {
         setController, setMask, setRootMotion, setLod, createIkTarget, apply,
         createClipOp, editClipOp, saveClipOp, createControllerOp, editControllerOp, saveControllerOp,
     )
+
+    private fun projectRoot(session: EditorSession): File? = session.project.getProjectDirectory()
 
     private fun controllerPath(session: EditorSession, path: String): String {
         val paths = session.engine.serializer.assetPaths

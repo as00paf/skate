@@ -159,11 +159,58 @@ class AnimatorAssetRenameTest {
         assertPlays(animator, AssetsManager(serializer, logger))
     }
 
+    private fun saveHeroWithControllerClip() {
+        val graph = AnimationControllerAsset(
+            "greeter", "Greet", listOf(StateDef("Greet", "wave")), clips = listOf(clip.absolutePath),
+        )
+        val saved = asset("clips.controller.json", graph.withClipReferences(project).toJson())
+        val hero = GameObject("Hero").addComponent(Animator().apply { controllerPath = saved.absolutePath })
+        save(Scene("Main").apply { addChild(hero) })
+    }
+
+    private fun assertPlaysControllerClip(animator: Animator, assets: AssetsManager) {
+        animator.resolveAnimationsFromPaths(assets, logger)
+        assertTrue(animator.resolveController(logger, skeleton, assets::readText), "the controller loads")
+        assertEquals(listOf("wave" to 2f), animator.controllerClips.map { it.name to it.duration })
+        assertEquals("Greet", animator.stateMachine?.currentState)
+    }
+
     @Test
-    fun ExportedGame_RenamedControllerAndClip_PlaysFromThePack() {
-        saveHero()
+    fun ControllerClips_SavedAsGuids_OnlyForProjectFiles() {
+        val model = asset("run.fbx", "")
+        val engineClip = "engine:Animations/Showcase/ShowcaseWarp.skanim"
+        val missing = "Assets/Animations/gone.skanim"
+        val graph = AnimationControllerAsset(
+            "c", "Greet", listOf(StateDef("Greet", "")),
+            clips = listOf(clip.absolutePath, "Assets/Animations/run.fbx", engineClip, missing),
+        )
+
+        val saved = graph.withClipReferences(project)
+
+        assertEquals(listOf(guid(clip), guid(model), engineClip, missing), saved.clips)
+        assertEquals(saved, saved.withClipReferences(project), "a GUID stays as it is")
+    }
+
+    @Test
+    fun RenamedControllerClip_ReopenedScene_StillPlaysIt() {
+        saveHeroWithControllerClip()
         rename(clip, "hello.skanim")
-        rename(controller, "welcome.controller.json")
+
+        assertPlaysControllerClip(load().animator(), AssetsManager(Serializer(paths), logger))
+    }
+
+    @Test
+    fun ExportedGame_RenamedControllerClip_PlaysFromThePack() {
+        saveHeroWithControllerClip()
+        rename(clip, "hello.skanim")
+
+        val assets = exportedAssets()
+        val animator = checkNotNull(assets.resolve<Scene>("Scenes/Main.scene")) { "scene not packed" }.animator()
+
+        assertPlaysControllerClip(animator, assets)
+    }
+
+    private fun exportedAssets(): AssetsManager {
         val projectFile = File(project, "Game.skateproject").apply { writeText("{}") }
         val game = Project(
             name = "Game", projectPath = projectFile.absolutePath,
@@ -178,6 +225,16 @@ class AnimatorAssetRenameTest {
         val atlas = Serializer().decode<Atlas>(bin.copyOfRange(Int.SIZE_BYTES, headerSize).toString(Charsets.UTF_8))
         val assets = AssetsManager(Serializer(AssetPaths()), logger)
         assets.initAssetsResolver(atlas, ByteArrayPackSource(bin), headerSize)
+        return assets
+    }
+
+    @Test
+    fun ExportedGame_RenamedControllerAndClip_PlaysFromThePack() {
+        saveHero()
+        rename(clip, "hello.skanim")
+        rename(controller, "welcome.controller.json")
+
+        val assets = exportedAssets()
         val animator = checkNotNull(assets.resolve<Scene>("Scenes/Main.scene")) { "scene not packed" }.animator()
 
         assertEquals("Assets/Animations/welcome.controller.json", animator.controllerPath)
