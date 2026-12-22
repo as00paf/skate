@@ -175,11 +175,13 @@ object RuntimeFracture {
             val key = edgeKey(welded.tris[t * 3 + k], welded.tris[t * 3 + (k + 1) % 3])
             edges[key] = (edges[key] ?: 0) + 1
         }
-        val open = edges.count { (key, count) -> edges[edgeKey((key and 0xffffffffL).toInt(), (key ushr 32).toInt())] != count }
+        val open = edges.count { (key, count) ->
+            edges[edgeKey((key and 0xffffffffL).toInt(), (key ushr 32).toInt())] != count
+        }
         return if (open == 0 && welded.triCount > 0) null else "$open open edges, ${welded.triCount} triangles"
     }
 
-    /** The input with positions welded (seams keep their normals and UVs per corner); triangles it collapses are dropped. */
+    /** The input with positions welded (seams stay split per corner); triangles that collapse are dropped. */
     private fun weld(input: FractureMesh, pool: DoubleList): WorkMesh {
         val mesh = WorkMesh(pool, input.triangleCount)
         val ids = PosMap(input.vertexCount)
