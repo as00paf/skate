@@ -2,9 +2,11 @@
 // The scene holds three levels side by side. Names the script uses:
 //   Marble (dynamic sphere body), Camera,
 //   Start_N (where level N starts), Goal_N (glowing pad that ends level N), Gem_N_k (collectibles),
-//   Spikes_N_k (red strips: touching one costs a life; their Transform scale is the half size),
+//   Spikes_N_k (red spike plates: touching one costs a life; their Transform scale is the half size),
 //   Crusher_N_k (bars moving up and down), Pusher_N_k (blocks sliding along X): touching one costs a life,
 //   texts LevelText, LivesText, GemsText, TimeText, BannerText, DetailText, HintText,
+//   particle emitters GemBurst, GoalBurst and Dust (moved to where they are needed, then burst), HudBanner
+//   (panel behind the banner alone) and HudDetail (panel behind the banner, the detail and the hint),
 //   sounds SfxJump, SfxGem, SfxLose, SfxGoal, SfxWin, SfxOver.
 // Controls are the project's input actions (Project Settings > Input): marble.move_x and marble.move_y roll
 // (move_y away from the camera), marble.jump jumps, marble.restart starts again from level 1.
@@ -41,6 +43,7 @@ val CRUSHER_PERIOD = 3f
 val PUSHER_TRAVEL = 2.2f    // metres each side of its middle
 val PUSHER_PERIOD = 4f
 val HIDDEN_Y = -1000f
+val LANDING_SPEED = 2f
 
 val PLAYING = 0; val COMPLETE = 1; val OVER = 2; val WON = 3
 
@@ -52,6 +55,8 @@ var bannerTimer = 0f
 var hazardClock = 0f
 var collected = mutableSetOf<String>()
 var jumpWasDown = false
+var wasGrounded = true
+var fallSpeed = 0f
 var snapCamera = true
 val gemHomes = mutableMapOf<String, Vector3f>()
 val hazardHomes = mutableMapOf<String, Vector3f>()
@@ -61,6 +66,20 @@ fun play(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(
 fun marble(ctx: ScriptContext) = ctx.scene.find("Marble")
 fun body(ctx: ScriptContext) = marble(ctx)?.getComponent(ScriptRigidBody::class)
 fun levelNumber() = level + 1
+
+fun burst(ctx: ScriptContext, name: String, at: Vector3f, count: Int) {
+    val effect = ctx.scene.find(name) ?: return
+    effect.transform.position.set(at)
+    effect.getComponent(ScriptParticleEmitter::class)?.burst(count)
+}
+
+fun dust(ctx: ScriptContext, marble: ScriptEntity, count: Int) =
+    burst(ctx, "Dust", Vector3f(marble.transform.position).sub(0f, RADIUS, 0f), count)
+
+fun showPanels(ctx: ScriptContext, banner: Boolean, detail: Boolean) {
+    ctx.scene.find("HudBanner")?.getComponent(ScriptUiElement::class)?.visible = banner
+    ctx.scene.find("HudDetail")?.getComponent(ScriptUiElement::class)?.visible = detail
+}
 
 /** Every entity of the scene whose name starts with [prefix] (the scene search is by exact name, so indices are tried). */
 fun numbered(ctx: ScriptContext, prefix: String): List<ScriptEntity> {
@@ -73,16 +92,20 @@ fun respawn(ctx: ScriptContext) {
     val start = ctx.scene.find("Start_${levelNumber()}")?.transform?.position ?: return
     body(ctx)?.teleport(Vector3f(start), Vector3f())
     snapCamera = true
+    wasGrounded = true
+    fallSpeed = 0f
 }
 
 fun banner(ctx: ScriptContext, key: String, args: List<String> = emptyList(), detail: Boolean = false, hint: Boolean = false) {
     text(ctx, "BannerText")?.let { it.key = key; it.args = args; it.visible = true }
     text(ctx, "DetailText")?.let { it.args = listOf(formatTime(time), collected.size.toString(), gemHomes.size.toString()); it.visible = detail }
     text(ctx, "HintText")?.visible = hint
+    showPanels(ctx, banner = !hint, detail = hint)
 }
 
 fun hideBanner(ctx: ScriptContext) {
     listOf("BannerText", "DetailText", "HintText").forEach { text(ctx, it)?.visible = false }
+    showPanels(ctx, banner = false, detail = false)
 }
 
 fun formatTime(t: Float): String {
@@ -151,6 +174,9 @@ fun roll(ctx: ScriptContext, marble: ScriptEntity, body: ScriptRigidBody, dt: Fl
     if (len > 1f) { x /= len; z /= len }
     val onGround = grounded(ctx, marble)
     val v = body.linearVelocity
+    if (onGround && !wasGrounded && fallSpeed > LANDING_SPEED) dust(ctx, marble, (fallSpeed * 4f).toInt())
+    wasGrounded = onGround
+    fallSpeed = -v.y
     if (len > 0f) {
         val k = (ACCEL * dt * (if (onGround) 1f else AIR_CONTROL) / MAX_SPEED).coerceAtMost(1f)
         v.x += (x * MAX_SPEED - v.x) * k
@@ -163,6 +189,7 @@ fun roll(ctx: ScriptContext, marble: ScriptEntity, body: ScriptRigidBody, dt: Fl
     if (jumpDown && !jumpWasDown && onGround) {
         v.y = JUMP_SPEED
         play(ctx, "SfxJump")
+        dust(ctx, marble, 8)
     }
     jumpWasDown = jumpDown
     body.linearVelocity = v
@@ -218,11 +245,13 @@ onUpdate { ctx, dt ->
                     collected += name
                     ctx.scene.find(name)?.transform?.position?.y = HIDDEN_Y
                     play(ctx, "SfxGem")
+                    burst(ctx, "GemBurst", home, 26)
                 }
             }
             val goal = ctx.scene.find("Goal_${levelNumber()}")?.transform?.position
             if (p.y < KILL_HEIGHT || hitHazard(ctx, p)) loseLife(ctx)
             else if (goal != null && abs(p.x - goal.x) < GOAL_RADIUS && abs(p.z - goal.z) < GOAL_RADIUS && abs(p.y - goal.y) < 1.5f) {
+                burst(ctx, "GoalBurst", goal, 90)
                 if (level == LEVELS.size - 1) {
                     state = WON
                     play(ctx, "SfxWin")

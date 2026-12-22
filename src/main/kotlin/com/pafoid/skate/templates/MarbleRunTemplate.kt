@@ -2,20 +2,16 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
-import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
@@ -28,9 +24,11 @@ import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UIImageComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -159,9 +157,6 @@ object MarbleRunTemplate : ProjectTemplate {
         "marble.hint=Press {action:$RESTART_ACTION} to play again",
     )
 
-    private val GREY = Vector4f(0.55f, 0.58f, 0.65f, 1f)
-    private val STONE = Vector4f(0.45f, 0.5f, 0.75f, 1f)
-    private val RED = Vector4f(1f, 0.15f, 0.1f, 1f)
     private val YELLOW = Vector4f(1f, 0.85f, 0.1f, 1f)
     private val CYAN = Vector4f(0.1f, 0.9f, 1f, 1f)
 
@@ -181,7 +176,9 @@ object MarbleRunTemplate : ProjectTemplate {
             InstructionLine("restart", listOf(RESTART_ACTION), "restart from level 1", "recommencer au niveau 1"),
         ),
     )
-    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH) + SFX.keys.map { "Assets/Sounds/$it.wav" }
+    override val ownFiles
+        get() = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH) +
+            SFX.keys.map { "Assets/Sounds/$it.wav" } + MarbleRunScenery.files
 
     /** Y is away from the camera; the stick's Y axis points down, hence its negative scale. */
     override val inputActions = ProjectActionSet(
@@ -217,6 +214,7 @@ object MarbleRunTemplate : ProjectTemplate {
         input.use { source -> script.outputStream().use { source.copyTo(it) } }
         File(ctx.assetsDir, ProjectLayout.STRINGS_FILE).appendText(strings.joinToString("\n", postfix = "\n"))
         SFX.forEach { (name, tone) -> writeTone(File(ctx.assetsDir, "Sounds/$name.wav"), tone) }
+        MarbleRunScenery.write(ctx.assetsDir)
     }
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> =
@@ -229,30 +227,57 @@ object MarbleRunTemplate : ProjectTemplate {
     /** The script keeps the camera at this offset from the marble. */
     val CAMERA_OFFSET = Vector3f(0f, 4f, 9f)
 
-    private fun box(name: String, pos: Vector3f, half: Vector3f, color: Vector4f, glow: Float = 0f, rotX: Float = 0f) = GameObject(name)
-        .addComponent(Transform(pos, half, Vector3f(rotX, 0f, 0f)))
-        .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), Material(
-            baseColor = Vector4f(color), roughnessFactor = 0.6f, emissiveFactor = Vector3f(color.x, color.y, color.z).mul(glow),
-        )))
+    const val SLAB_THICKNESS = 0.5f
+    val GOAL_HALF: Vector3f get() = Vector3f(1.2f, 0.03f, 1.2f)
 
-    // The cube model spans -1..1, scaled by the half extents; Bullet scales the unit box collider with the transform.
+    fun halfExtents(f: Floor) = Vector3f(f.halfWidth, SLAB_THICKNESS / 2f, (f.zFrom - f.zTo) / 2f)
+
+    fun halfExtents(r: Ramp): Vector3f {
+        val run = r.zFrom - r.zTo
+        val rise = r.top - r.bottom
+        return Vector3f(r.halfWidth, SLAB_THICKNESS / 2f, sqrt(run * run + rise * rise) / 2f + 0.1f)
+    }
+
+    private fun piece(name: String, transform: Transform, render: RenderComponent) =
+        GameObject(name).addComponent(transform).addComponent(render)
+
+    // The slab models span -1..1, scaled by the half extents; Bullet scales the unit box collider with the transform.
     private fun solid(go: GameObject) = go.addComponent(RigidBody3D(0f, BodyType.Static).also { it.friction = 0.9f })
         .addComponent(BoxCollider3D(Vector3f(1f)))
 
-    private fun floor(f: Floor, color: Vector4f) = solid(box(
-        f.name, Vector3f(f.x, f.top - 0.25f, (f.zFrom + f.zTo) / 2f), Vector3f(f.halfWidth, 0.25f, (f.zFrom - f.zTo) / 2f), color,
-    ))
+    private fun floor(f: Floor, scenery: MarbleRunScenery): GameObject {
+        val center = Vector3f(f.x, f.top - SLAB_THICKNESS / 2f, (f.zFrom + f.zTo) / 2f)
+        return solid(piece(f.name, Transform(center, halfExtents(f)), scenery.slab(f.name)))
+    }
 
     /** A positive X rotation raises the -Z end. */
-    private fun ramp(r: Ramp): GameObject {
-        val run = r.zFrom - r.zTo
-        val rise = r.top - r.bottom
-        val angle = atan2(rise, run)
-        val length = sqrt(run * run + rise * rise)
+    private fun ramp(r: Ramp, scenery: MarbleRunScenery): GameObject {
+        val angle = atan2(r.top - r.bottom, r.zFrom - r.zTo)
         val normal = Vector3f(0f, cos(angle), sin(angle))
         val topMiddle = Vector3f(r.x, (r.bottom + r.top) / 2f, (r.zFrom + r.zTo) / 2f)
-        val center = topMiddle.sub(normal.mul(0.25f))
-        return solid(box(r.name, center, Vector3f(r.halfWidth, 0.25f, length / 2f + 0.1f), GREY, rotX = Math.toDegrees(angle.toDouble()).toFloat()))
+        val center = topMiddle.sub(normal.mul(SLAB_THICKNESS / 2f))
+        val rotation = Vector3f(Math.toDegrees(angle.toDouble()).toFloat(), 0f, 0f)
+        return solid(piece(r.name, Transform(center, halfExtents(r), rotation), scenery.slab(r.name)))
+    }
+
+    private fun levelObjects(level: Level, scenery: MarbleRunScenery): List<GameObject> = buildList {
+        val n = level.number
+        add(GameObject("Start_$n").addComponent(Transform(Vector3f(level.start))))
+        level.floors.forEach { add(floor(it, scenery)) }
+        level.ramps.forEach { add(ramp(it, scenery)) }
+        add(piece("Goal_$n", Transform(Vector3f(level.goal).add(0f, 0.03f, 0f), GOAL_HALF), scenery.goalPad()))
+        addAll(scenery.goal(level))
+        level.gems.forEachIndexed { k, p ->
+            add(piece("Gem_${n}_${k + 1}", Transform(Vector3f(p), Vector3f(0.22f)), scenery.gem()))
+        }
+        fun hazards(markers: List<Marker>, model: String) =
+            markers.forEach {
+                add(piece(it.name, Transform(Vector3f(it.center), Vector3f(it.half)), scenery.hazard(model)))
+            }
+        hazards(level.spikes, "spikes")
+        hazards(level.crushers, "crusher")
+        hazards(level.pushers, "pusher")
+        add(scenery.around(level))
     }
 
     private fun text(
@@ -262,7 +287,14 @@ object MarbleRunTemplate : ProjectTemplate {
         .addComponent(UIElementComponent(visible = visible).placed(anchorX, 0f, x, y, 900f, size * 1.4f))
         .addComponent(UITextComponent(key, args, Vector4f(color), size, alignX = anchorX))
 
+    private fun panel(name: String, element: UIElementComponent) =
+        GameObject(name).addComponent(element)
+            .addComponent(UIImageComponent(tint = Vector4f(0.03f, 0.06f, 0.14f, 0.66f)))
+
     private fun hud() = GameObject("Hud").addComponent(UICanvasComponent()).also {
+        it.addChild(panel("HudPanel", UIElementComponent().placed(0f, 0f, 20f, 16f, 380f, 240f)))
+        it.addChild(panel("HudBanner", UIElementComponent(visible = false).placed(0.5f, 0f, 0f, 370f, 1100f, 130f)))
+        it.addChild(panel("HudDetail", UIElementComponent(visible = false).placed(0.5f, 0f, 0f, 370f, 1100f, 280f)))
         it.addChild(text("LevelText", "marble.level", 30f, 44f, listOf("1", LEVEL_NAMES[0]), x = 40f, anchorX = 0f, color = YELLOW))
         it.addChild(text("LivesText", "marble.lives", 90f, 36f, listOf("$LIVES"), x = 40f, anchorX = 0f))
         it.addChild(text("GemsText", "marble.gems", 140f, 36f, listOf("0", "${LEVELS.sumOf { l -> l.gems.size }}"), x = 40f, anchorX = 0f, color = CYAN))
@@ -274,9 +306,10 @@ object MarbleRunTemplate : ProjectTemplate {
 
     fun game(scriptPath: String, assetsPrefix: String): Scene {
         val scene = Scene(SCENE_NAME)
-        scene.addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), renderFog = false))
-            .addComponent(ScenePhysicsComponent())
-        scene.children.add(SceneSun.create())
+        val scenery = MarbleRunScenery(assetsPrefix)
+        scene.addComponent(MarbleRunEffects.environment()).addComponent(ScenePhysicsComponent())
+        scene.children.add(MarbleRunEffects.sun())
+        scene.children.add(MarbleRunEffects.sea())
 
         val first = LEVELS.first().start
         val view = Vector3f(CAMERA_OFFSET).negate().normalize()
@@ -287,24 +320,14 @@ object MarbleRunTemplate : ProjectTemplate {
                 )))
         )
 
-        LEVELS.forEach { level ->
-            val n = level.number
-            scene.children.add(GameObject("Start_$n").addComponent(Transform(Vector3f(level.start))))
-            level.floors.forEach { f -> scene.children.add(floor(f, if (f.name.startsWith("Stone")) STONE else GREY)) }
-            level.ramps.forEach { scene.children.add(ramp(it)) }
-            scene.children.add(box("Goal_$n", Vector3f(level.goal).add(0f, 0.03f, 0f), Vector3f(1.2f, 0.03f, 1.2f), YELLOW, glow = 1.2f))
-            scene.children.add(box("GoalPost_$n", Vector3f(level.goal).add(0f, 1.5f, -1.2f), Vector3f(0.08f, 1.5f, 0.08f), YELLOW, glow = 1.2f))
-            level.gems.forEachIndexed { k, p -> scene.children.add(box("Gem_${n}_${k + 1}", Vector3f(p), Vector3f(0.22f), CYAN, glow = 1f)) }
-            (level.spikes + level.crushers + level.pushers).forEach { m -> scene.children.add(box(m.name, Vector3f(m.center), Vector3f(m.half), RED, glow = 0.6f)) }
-        }
+        LEVELS.forEach { scene.children.addAll(levelObjects(it, scenery)) }
+        scene.children.addAll(MarbleRunEffects.bursts())
 
         scene.children.add(
             GameObject(MARBLE)
                 .addComponent(Transform(Vector3f(first), Vector3f(MARBLE_SCALE)))
-                .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.SPHERE), Material(
-                    baseColor = Vector4f(1f, 0.45f, 0.1f, 1f), roughnessFactor = 0.25f, metallicFactor = 0.2f,
-                )))
-                .addComponent(RigidBody3D(1f, useCCD = true).also { it.friction = 0.9f; it.angularDamping = 0.1f })
+                .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.SPHERE), scenery.marble()))
+                .addComponent(RigidBody3D(1f, useCCD = true).also { it.friction = 0.9f; it.angularDamping = 0.1f; it.buoyancy = BuoyancyMode.OFF })
                 // Capsules take the uniform transform scale: sphere.obj has radius 0.7.
                 .addComponent(CapsuleCollider3D(0.7f, 0.01f))
         )
