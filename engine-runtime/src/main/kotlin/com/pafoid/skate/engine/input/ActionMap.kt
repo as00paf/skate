@@ -1,6 +1,9 @@
 package com.pafoid.skate.engine.input
 
 import com.pafoid.skate.engine.assets.serialization.engineJson
+import com.pafoid.skate.engine.assets.serialization.float
+import com.pafoid.skate.engine.assets.serialization.int
+import com.pafoid.skate.engine.assets.serialization.string
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -16,9 +19,6 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.float
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.sign
 
 /**
@@ -126,13 +126,13 @@ object ActionBindingSerializer : KSerializer<ActionBinding> {
     override fun deserialize(decoder: Decoder): ActionBinding {
         val json = decoder as? JsonDecoder ?: throw SerializationException("ActionBinding is only deserializable from JSON")
         val obj = json.decodeJsonElement() as? JsonObject ?: throw SerializationException("Binding must be an object")
-        fun int(name: String) = obj[name]?.jsonPrimitive?.int ?: throw SerializationException("Binding is missing '$name'")
-        val scale = obj["scale"]?.jsonPrimitive?.float ?: 1f
-        return when (val type = obj["type"]?.jsonPrimitive?.content?.removePrefix(LEGACY_PREFIX)) {
-            "key", "Key" -> ActionBinding.Key(int("key"), scale)
-            "mouse", "MouseButton" -> ActionBinding.MouseButton(int("button"), scale)
-            "pad", "GamepadButton" -> ActionBinding.GamepadButton(int("button"), scale)
-            "axis", "GamepadAxis" -> ActionBinding.GamepadAxis(int("axis"), scale)
+        fun required(name: String) = obj.int(name) ?: throw SerializationException("Binding is missing '$name'")
+        val scale = if ("scale" !in obj) 1f else obj.float("scale") ?: throw SerializationException("Bad 'scale'")
+        return when (val type = obj.string("type")?.removePrefix(LEGACY_PREFIX)) {
+            "key", "Key" -> ActionBinding.Key(required("key"), scale)
+            "mouse", "MouseButton" -> ActionBinding.MouseButton(required("button"), scale)
+            "pad", "GamepadButton" -> ActionBinding.GamepadButton(required("button"), scale)
+            "axis", "GamepadAxis" -> ActionBinding.GamepadAxis(required("axis"), scale)
             else -> throw SerializationException("Unknown binding type '$type'")
         }
     }

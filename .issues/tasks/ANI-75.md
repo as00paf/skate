@@ -1,6 +1,6 @@
 id: ANI-75
 title: Cloth S2: ClothRig (proxy, pins on bones, cloth bones palette)
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: PHY-84
