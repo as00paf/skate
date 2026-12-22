@@ -89,7 +89,6 @@ object FractureGenerator {
                 sb.append("v ").append(f(mesh.positions[v * 3])).append(' ').append(f(mesh.positions[v * 3 + 1])).append(' ')
                     .append(f(mesh.positions[v * 3 + 2])).append('\n')
             }
-            // Model loaders flip V on import (the render path's convention, which the CPU mesh already has): unflip
             for (v in 0 until count) sb.append("vt ").append(f(mesh.uvs[v * 2])).append(' ').append(f(1f - mesh.uvs[v * 2 + 1])).append('\n')
             for (v in 0 until count) {
                 sb.append("vn ").append(f(mesh.normals[v * 3])).append(' ').append(f(mesh.normals[v * 3 + 1])).append(' ')

@@ -74,7 +74,6 @@ internal object JoltJoints {
             setAutoDetectPoint(false)
             a.point(constraint.pivotA).let { setPoint1(it.x.toDouble(), it.y.toDouble(), it.z.toDouble()) }
             b.point(constraint.pivotB).let { setPoint2(it.x.toDouble(), it.y.toDouble(), it.z.toDouble()) }
-            // Identity frames on both bodies, like Bullet's 6-DOF fixed joint: the bodies keep the same orientation
             a.axis(X).let { setAxisX1(it.x, it.y, it.z) }
             a.axis(WORLD_UP).let { setAxisY1(it.x, it.y, it.z) }
             b.axis(X).let { setAxisX2(it.x, it.y, it.z) }
@@ -100,7 +99,6 @@ internal object JoltJoints {
             setAutoDetectPoint(false)
             a.point(constraint.pivotA).let { setPoint1(it.x.toDouble(), it.y.toDouble(), it.z.toDouble()) }
             b.point(constraint.pivotB).let { setPoint2(it.x.toDouble(), it.y.toDouble(), it.z.toDouble()) }
-            // Bullet's slider frame maps X onto the axis; its Y axis locks rotation about the slider
             val frameA = Quaternionf().rotationTo(X, Vector3f(constraint.axisA).normalize())
             val frameB = Quaternionf().rotationTo(X, Vector3f(constraint.axisB).normalize())
             a.axis(constraint.axisA).let { setSliderAxis1(it.x, it.y, it.z) }
@@ -116,7 +114,6 @@ internal object JoltJoints {
             setSpace(EConstraintSpace.WorldSpace)
             a.point(constraint.pivotA).let { setPosition1(it.x.toDouble(), it.y.toDouble(), it.z.toDouble()) }
             b.point(constraint.pivotB).let { setPosition2(it.x.toDouble(), it.y.toDouble(), it.z.toDouble()) }
-            // Bullet's cone twist: twist about frame X, swing span 1 about Z, swing span 2 about Y
             a.axis(column(constraint.rotA, 0)).let { setTwistAxis1(it.x, it.y, it.z) }
             a.axis(column(constraint.rotA, 1)).let { setPlaneAxis1(it.x, it.y, it.z) }
             b.axis(column(constraint.rotB, 0)).let { setTwistAxis2(it.x, it.y, it.z) }
@@ -126,7 +123,6 @@ internal object JoltJoints {
             val twist = constraint.twistSpan.coerceIn(0f, PI_F)
             setTwistMinAngle(-twist)
             setTwistMaxAngle(twist)
-            // Spring motors on swing and twist; they stay off until a target is set
             constraint.motor?.let { m ->
                 for (motor in listOf(getSwingMotorSettings(), getTwistMotorSettings())) {
                     motor.getSpringSettings().setFrequency(m.frequency).setDamping(m.damping)

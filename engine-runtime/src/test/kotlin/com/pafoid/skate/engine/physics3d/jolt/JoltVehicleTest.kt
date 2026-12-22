@@ -109,7 +109,6 @@ class JoltVehicleTest {
             assertEquals(7000f, engine.maxRpm)
             assertEquals(0.3f, engine.inertia)
             assertEquals(0.1f, engine.angularDamping)
-            // jolt-jni asserts on curves read through a nested, non-owning view: read them from an owning copy
             VehicleEngineSettings(engine).use { assertEquals(car.engine.torqueCurve, points(it.normalizedTorque)) }
             val t = controller.transmission
             assertEquals(ETransmissionMode.Manual, t.mode)

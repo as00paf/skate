@@ -13,7 +13,6 @@ class PrefracturedImportTest {
     /** Split at the seams like UVs split them; [flip] reverses the winding. */
     private fun box(name: String, min: Vector3f, max: Vector3f, flip: Boolean = false): MeshPart {
         val faces = listOf(
-            // Each face: 4 corners counter-clockwise seen from outside
             listOf(Vector3f(max.x, min.y, min.z), Vector3f(max.x, max.y, min.z), Vector3f(max.x, max.y, max.z), Vector3f(max.x, min.y, max.z)),
             listOf(Vector3f(min.x, min.y, max.z), Vector3f(min.x, max.y, max.z), Vector3f(min.x, max.y, min.z), Vector3f(min.x, min.y, min.z)),
             listOf(Vector3f(min.x, max.y, min.z), Vector3f(min.x, max.y, max.z), Vector3f(max.x, max.y, max.z), Vector3f(max.x, max.y, min.z)),
@@ -63,7 +62,6 @@ class PrefracturedImportTest {
     @Test
     fun Build_OpenSurface_UsesItsBoundingBox() {
         val closed = box("open", Vector3f(0f), Vector3f(2f, 1f, 1f))
-        // Drop the last face: the box is open
         val open = MeshPart(vertices = closed.vertices, indices = closed.indices.copyOf(30), name = "open")
 
         val result = PrefracturedImport.build(listOf(open), "m")
@@ -92,7 +90,6 @@ class PrefracturedImportTest {
 
     @Test
     fun Build_ManyVertices_KeepsAtMostSixtyFourHullPoints() {
-        // A 20 x 20 grid of boxes merged into one part: 400 * 24 vertices
         val boxes = (0 until 400).map { i -> box("", Vector3f((i % 20).toFloat(), (i / 20).toFloat() * 0.1f, 0f), Vector3f((i % 20) + 0.5f, (i / 20) * 0.1f + 0.05f, 0.5f + i * 0.001f)) }
         val merged = MeshPart(
             vertices = boxes.flatMap { it.vertices.toList() }.toFloatArray(),

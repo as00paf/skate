@@ -56,7 +56,6 @@ class VehicleDrivetrainModelTest {
 
     @Test
     fun rpm_FromWheelSpeedThroughGearAndDifferential() {
-        // 10 rad/s at the wheels through 2nd (1.78) and a 3.42 differential
         val rpm = 10f * 1.78f * 3.42f * VehicleDrivetrainModel.ANGULAR_VELOCITY_TO_RPM
 
         assertEquals(581.3f, rpm, 0.1f)
@@ -71,7 +70,6 @@ class VehicleDrivetrainModelTest {
         val d = VehicleDifferential(limitedSlipRatio = 1.4f)
 
         assertArrayEquals(floatArrayOf(0.5f, 0.5f), VehicleDrivetrainModel.torqueRatio(d, 10f, 10f), 1e-6f)
-        // Right wheel 20 % faster: half of the way to the limit, so a quarter moves to the slower left wheel
         assertArrayEquals(floatArrayOf(0.75f, 0.25f), VehicleDrivetrainModel.torqueRatio(d, 10f, 12f), 1e-5f)
         assertArrayEquals(floatArrayOf(1f, 0f), VehicleDrivetrainModel.torqueRatio(d, 10f, 20f), 1e-6f)
         assertArrayEquals(floatArrayOf(0f, 1f), VehicleDrivetrainModel.torqueRatio(d, 20f, 10f), 1e-6f)
@@ -91,7 +89,6 @@ class VehicleDrivetrainModelTest {
 
     @Test
     fun autoTransmission_PicksFirst_ShiftsAtItsRpm_AndWaitsOutTheClutch() {
-        // Times exact in binary, so no timer lands a step early or late by rounding
         val t = VehicleTransmission(switchTime = 0.5f, clutchReleaseTime = 0.25f, switchLatency = 0.5f)
         val s = TransmissionState()
         val dt = 0.125f

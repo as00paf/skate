@@ -37,7 +37,6 @@ internal class JoltBootstrap(private val steps: Steps) {
             override fun newFactory(): Boolean = Jolt.newFactory()
             override fun registerTypes() = Jolt.registerTypes()
 
-            // Safety net: frees native objects the backend forgot to close once they are garbage collected
             override fun startCleaner() = JoltPhysicsObject.startCleaner()
         }
     }

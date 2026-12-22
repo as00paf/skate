@@ -6,11 +6,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * GameEngine.md rule 15: every editor command is reachable from the CLI and MCP through an operation
- * (`editor/operations`), or is exempt with a reason, or is pending with the task that routes it. `pending` only
- * shrinks: a routed command still listed, or a listed command that no longer exists, fails too.
- */
 class CliMcpParityGuardTest {
     private val editor = File("src/main/kotlin/com/pafoid/skate/editor").absoluteFile
     private val commandsDir = File(editor, "commands")
@@ -49,10 +44,8 @@ class CliMcpParityGuardTest {
         "AbortMergeCommand",
     ).associateWith { "version control: git works headless, the commands drive the same git" }
 
-    /** Not routed yet: the slice task that adds the operation. */
     private val pending: Map<String, String> = emptyMap()
 
-    /** Routed commands still built outside `editor/operations`, until the editor calls the operation: the task. */
     private val migrating: Map<String, String> = emptyMap()
 
     private val actionHandlers: Map<String, String> = buildMap {
@@ -138,10 +131,6 @@ class CliMcpParityGuardTest {
         kotlinFiles(commandsDir).flatMap { f -> concreteCommands(code(f)) }.toSet()
     }
 
-    /**
-     * Commands that only group others: an operation may build one around routed parts (one undo step), and the editor
-     * keeps building its own, so they never count as routed.
-     */
     private val grouping = setOf("CompositeCommand")
 
     private val routed: Set<String> by lazy {
@@ -159,10 +148,6 @@ class CliMcpParityGuardTest {
         assertEquals(emptySet<String>(), exempt.keys.intersect(pending.keys), "Both exempt and pending")
     }
 
-    /**
-     * Editor features with no editor command of their own (the `Code/` module compiles on a watcher), whose
-     * design names the operations that give the CLI and MCP the same reach: the design note.
-     */
     private val designedOperations: Map<String, String> = mapOf(
         "code.build" to "TLG-93",
         "code.status" to "TLG-93",
@@ -295,16 +280,11 @@ class CliMcpParityGuardTest {
         return bases to types
     }
 
-    /** Companion functions that build a command whose constructor is private (DropToSurfaceCommand.plan). */
     private val factories = listOf("plan")
 
     private fun concreteCommands(code: String): List<String> =
         Regex("""(?m)^\s*(?:(?:data|internal|private|final)\s+)*class\s+(\w+Command)\b""").findAll(code).map { it.groupValues[1] }.toList()
 
-    /**
-     * The [commands] that [code] constructs (`Name(`, or a factory in [factories] such as `Name.plan(`; not
-     * `class Name(` or `x.Name(`), in one pass over the code.
-     */
     private fun constructed(code: String, commands: Set<String>): Set<String> {
         if (commands.isEmpty()) return emptySet()
         val factory = factories.joinToString("|") { Regex.escape(it) }

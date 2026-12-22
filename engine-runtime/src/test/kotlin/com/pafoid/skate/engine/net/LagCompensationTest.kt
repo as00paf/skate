@@ -24,7 +24,10 @@ class LagCompensationTest {
             h.record(tick, mapOf(1 to schema.capture(o)))
         }
         assertEquals(3, h.oldestTick); assertEquals(6, h.newestTick)
-        fun at(t: Double) = Quantize.toFloat(h.stateAt(1, t)!![0], TransformReplicator.POS_SCALE)
+        fun at(t: Double): Float {
+            val state = requireNotNull(h.stateAt(1, t)) { "no state at $t" }
+            return Quantize.toFloat(state[0], TransformReplicator.POS_SCALE)
+        }
         assertEquals(4.5f, at(4.5), 1e-3f)
         assertEquals(5f, at(5.0), 1e-3f)
         assertEquals(3f, at(1.0), 1e-3f)

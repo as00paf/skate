@@ -1,6 +1,6 @@
 id: SMP-48
 title: Showcase Physics and Rendering zones
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: SMP-45

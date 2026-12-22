@@ -36,7 +36,6 @@ class VehicleScenarioTest {
 
         init {
             val scene = Scene()
-            // 100 m ground tiles: Bullet's ray test against one kilometres-wide box is centimetres off
             for (k in 0 until 7) scene.addChild(GameObject("Ground $k").apply {
                 addComponent(Transform().apply { translation.set(0f, -0.5f, -50f + 100f * k) })
                 addComponent(RigidBody3D(0f, BodyType.Static))
@@ -218,7 +217,6 @@ class VehicleScenarioTest {
     @EnumSource(PhysicsBackend::class)
     fun topSpeedInSecond_IsTheRedLineSpeedWithinFivePercent(backend: PhysicsBackend) {
         val car = VehicleComponent()
-        // Red line through second gear and the differential, at the rolling radius
         val redLine = car.engine.maxRpm / VehicleDrivetrainModel.ANGULAR_VELOCITY_TO_RPM /
             (car.transmission.gearRatios[1] * car.effectiveDifferentials().single().differentialRatio) * car.wheels[0].radius
         assertRelative(redLine, results(backend).topSpeedInSecond, 0.05f, "$backend top speed in 2nd")

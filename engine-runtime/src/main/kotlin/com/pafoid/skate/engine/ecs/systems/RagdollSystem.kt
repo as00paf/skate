@@ -68,7 +68,6 @@ class RagdollSystem : System() {
 
             when (ragdoll.state) {
                 RagdollState.POWERED -> {
-                    // Motor targets from the animation pose (applied by the physics system), then the skin as limp
                     bindingsFor(ragdoll, skeleton)
                     updateMotorTargets(ragdoll, pose)
                     goWorld.invert(invGoMat)
@@ -78,7 +77,6 @@ class RagdollSystem : System() {
                 }
 
                 RagdollState.RAGDOLL -> {
-                    // Physics drives bones: rebuild the GameObject-space globals top-down, then the skin matrices.
                     bindingsFor(ragdoll, skeleton)
                     goWorld.invert(invGoMat)
                     poseFromBodies(ragdoll, pose, skeleton.rootBone, null, goWorld, 0)
@@ -87,14 +85,12 @@ class RagdollSystem : System() {
                 }
 
                 RagdollState.ANIMATED -> {
-                    // Animation drives physics (Kinematic sync)
                     val bindings = bindingsFor(ragdoll, skeleton)
                     for (i in bindings.indices) {
                         val binding = bindings[i]
                         val body = ragdoll.boneBodies[binding.name] ?: continue
                         if (binding.boneIndex !in pose.globalTransforms.indices) continue
 
-                        // Bone in world space, unscaled, then the body's offset along it
                         goWorld.mul(pose.globalTransforms[binding.boneIndex], tempWorldMat)
                         tempWorldMat.getTranslation(tempVec)
                         tempWorldMat.getUnnormalizedRotation(tempQuat).normalize()
@@ -110,7 +106,6 @@ class RagdollSystem : System() {
                 }
 
                 RagdollState.BLENDING -> {
-                    // Blending between physics and animation is not implemented: fall back to ANIMATED.
                     ragdoll.state = RagdollState.ANIMATED
                 }
             }
@@ -165,7 +160,6 @@ class RagdollSystem : System() {
         val binding = if (valid) ragdoll.bindingByBone.getOrNull(index) else null
         val body = binding?.let { ragdoll.boneBodies[it.name] }
         if (binding != null && body != null) {
-            // The animated global's world scale survives (bodies are unscaled), so the skin keeps its size
             goWorld.mul(out, tempWorldMat).getScale(tempScale)
             body.getLocation(tempVec)
             body.getRotation(tempQuat)

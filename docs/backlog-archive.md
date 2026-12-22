@@ -4418,6 +4418,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-153** `P1` Build hygiene: address all build warnings and move kts dependencies onto the version catalog
   - Do: (a) fix every compiler/Gradle warning in every module (-Werror afterward if feasible); (b) every dependency and plugin version in *.kts must come from gradle/libs.versions.toml.
   - Done when: clean build prints no warnings; grep finds no literal dependency versions in kts files; a check guards both.
+- [x] **TLG-154** `P2` Dedup: GameAutomationConfig.toJson, GameSceneRestart AutoCloseable
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice TLG-1: GameAutomationConfig.toJson() with a round-trip test; GameSceneRestart implements AutoCloseable (keeps handlers, unsubscribes, clears snapshots).
+  - Done when: both exist with tests, green.
+- [x] **TLG-155** `P1` dispatch.sh warns when a task's deps or target files are not on master
+  - Do: review observations 0089/0209 (3 instances): before sending, dispatch.sh (or issues ready --on-master) finds the task ID in the prompt, reads its deps, and warns when a dep's task commit (git log --all --grep '^<DEP>:') is not an ancestor of master; and when the prompt or the task's Do names a repo file that git show master:<file> cannot find. A warning, not a refusal; --no-check skips it. Test it in dispatch.test.sh.
+  - Done when: replaying the TLG-64 case (dep done only on agents/gameui) prints the warning; dispatch.test.sh green.
 
 ## Quality — `QA` (`skate-qa`)
 
