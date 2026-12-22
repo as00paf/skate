@@ -63,8 +63,9 @@ operations read files from the project folder.
 
 - **States** play a `motion`: a key of `motions` (a blend tree), else a clip name on the Animator. An empty motion
   plays the rest pose. `speed` scales playback; `pinRoot` keeps baked root movement out (climbs, dives).
-- **Clip names** are the animation names on the Animator (`entity.get` lists them). `clips` (a list of project paths)
-  loads extra clips with the controller.
+- **Clip names** are the animation names on the Animator (`entity.get` lists them). `clips` (a list of project paths
+  or asset GUIDs) loads extra clips with the controller. The operations save each project clip as its GUID, so renaming
+  a clip keeps the controller working.
 - **Transitions:** `from: null` is "any state" (`exceptFrom` lists states it must not leave). Conditions all hold
   at once. Ops: `GREATER`, `LESS`, `EQUALS` (float, with `threshold`), `TRUE`, `FALSE` (bool), `TRIGGER` (fires once,
   then resets). `duration` is the crossfade in seconds. `hasExitTime` waits until normalized time `exitTime` (0..1).
