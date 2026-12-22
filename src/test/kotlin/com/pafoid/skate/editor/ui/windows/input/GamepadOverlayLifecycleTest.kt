@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.project.Project
 import io.mockk.every
@@ -18,7 +18,7 @@ class GamepadOverlayLifecycleTest {
     @Test
     fun controllerTexture_ProjectClosed_InvalidatesAndReloadsTexture() {
         val assetsManager = mockk<AssetsManager>(relaxed = true)
-        every { assetsManager.getTexture(Assets.Textures.XBOX_CONTROLLER) } returnsMany listOf(
+        every { assetsManager.getTexture(EngineDefaults.Textures.XBOX_CONTROLLER) } returnsMany listOf(
             texture(101),
             texture(202)
         )
@@ -37,7 +37,7 @@ class GamepadOverlayLifecycleTest {
         assertNull(readCachedControllerTexture(overlay))
 
         assertEquals(202, resolveControllerTexture(overlay).texId)
-        verify(exactly = 2) { assetsManager.getTexture(Assets.Textures.XBOX_CONTROLLER) }
+        verify(exactly = 2) { assetsManager.getTexture(EngineDefaults.Textures.XBOX_CONTROLLER) }
     }
 
     private fun texture(id: Int): Texture = Texture().also { it.texId = id }

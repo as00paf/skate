@@ -30,6 +30,8 @@ import com.pafoid.skate.engine.render.renderer.passes.UiPass
 import com.pafoid.skate.engine.render.renderer.passes.WaterPass
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
+import com.pafoid.skate.engine.utils.allocatedBytes
+import com.pafoid.skate.engine.utils.assertAllocatesLessThanInFreshJvm
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -310,21 +312,10 @@ class RenderGraphInfoTest {
 
     @Test
     fun SteadyInfoAndTimings_AllocateNothing() {
-        val javaBin = File(System.getProperty("java.home"), "bin/java").path
-        val process = ProcessBuilder(javaBin, "-cp", System.getProperty("java.class.path"), RenderGraphInfoAllocationProbe::class.java.name)
-            .redirectErrorStream(true).start()
-        val output = process.inputStream.bufferedReader().readText().trim()
-        assertTrue(process.waitFor(60, java.util.concurrent.TimeUnit.SECONDS))
-        val allocated = output.lines().last().toLongOrNull()
-        if (allocated == -1L) return // no per-thread allocation counter on this JVM
-        assertTrue(allocated != null && allocated < 16 * 1024, "10000 info()+readTimings() calls allocated: $output")
+        assertAllocatesLessThanInFreshJvm(16 * 1024, RenderGraphInfoAllocationProbe::class.java)
     }
 }
 
-/**
- * Prints the bytes 10 000 unchanged `info()` + `readTimings()` calls allocate after warm-up; -1 when the JVM cannot
- * count them. Runs in a fresh JVM, without mockk instrumentation.
- */
 object RenderGraphInfoAllocationProbe {
     private class Plain(override val name: String) : BaseRenderPass()
 
@@ -340,17 +331,12 @@ object RenderGraphInfoAllocationProbe {
 
     @JvmStatic
     fun main(args: Array<String>) {
-        val bean = java.lang.management.ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean
-        if (bean == null || !bean.isThreadAllocatedMemorySupported) { println(-1); return }
         val graph = RenderGraph { null }
         // More than 64 bits, so the multi-word signature path is measured too
         repeat(70) { graph.addPass(Plain("P$it")) }
         graph.addPass(Staged())
         val timings = PassTimings()
         repeat(20_000) { graph.info(); graph.readTimings(timings) } // warm up (JIT)
-        val id = Thread.currentThread().id
-        val before = bean.getThreadAllocatedBytes(id)
-        repeat(10_000) { graph.info(); graph.readTimings(timings) }
-        println(bean.getThreadAllocatedBytes(id) - before)
+        println(allocatedBytes { repeat(10_000) { graph.info(); graph.readTimings(timings) } })
     }
 }

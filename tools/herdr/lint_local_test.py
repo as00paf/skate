@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline tests of build.sh lint --local / --fix (TLG-129, TLG-108) against a fake java. Run: tools/herdr/lint-local.test.sh"""
+"""Offline tests of build.sh lint --local / --fix (TLG-129, TLG-108, TLG-159) against a fake java. Run: tools/herdr/lint-local.test.sh"""
 import hashlib
 import io
 import json
@@ -19,7 +19,8 @@ import builder  # noqa: E402
 import lint_local  # noqa: E402
 
 # Stands in for `java -jar detekt-cli.jar`: logs its arguments, prints a detekt finding line for each planted marker,
-# rewrites BAD_FORMAT with --auto-correct, and fails like detekt on a file holding CRASH.
+# rewrites BAD_FORMAT with --auto-correct, and fails like detekt on a file holding CRASH. Like detekt, it leaves out a
+# finding the baseline holds (keyed on the line's text), and corrects that one all the same.
 FAKE_JAVA = textwrap.dedent(r'''
     import json, os, sys
     args = sys.argv[1:]
@@ -27,6 +28,7 @@ FAKE_JAVA = textwrap.dedent(r'''
         f.write(json.dumps(args) + "\n")
     fix = "--auto-correct" in args
     found = 0
+    held = open(args[args.index("--baseline") + 1]).read() if "--baseline" in args else ""
     for p in args[args.index("--input") + 1].split(","):
         text = open(p, newline="").read()
         if "CRASH" in text:
@@ -36,7 +38,7 @@ FAKE_JAVA = textwrap.dedent(r'''
             open(p, "w", newline="").write(text.replace("BAD_FORMAT", "GOOD_FORMAT"))
         for i, line in enumerate(text.splitlines(), 1):
             for tag, rule in (("BAD_FORMAT", "ImportOrdering"), ("BAD_STYLE", "UnusedPrivateProperty")):
-                if tag in line:
+                if tag in line and f"<ID>{rule}:{os.path.basename(p)}${line.strip()}</ID>" not in held:
                     print(f"{p}:{i}:1: planted {tag} [{rule}]")
                     found += 1
     print()
@@ -235,6 +237,177 @@ class LintLocalTest(unittest.TestCase):
         self.assertFalse(Path(overlay).exists(), "the overlay is removed after the run")
         self.assertNotIn("--auto-correct", report_pass)
         self.assertEqual(config, report_pass[report_pass.index("--config") + 1])
+
+    # ----------------------------------------------------------------------------------------- revived findings (TLG-159)
+
+    def on_master(self, files: dict[str, str]) -> None:
+        """Commits [files] on master and starts the branch from there."""
+        git(self.wt, "checkout", "-q", "master")
+        for rel, text in files.items():
+            self.write(rel, text)
+        self.commit("base")
+        git(self.wt, "checkout", "-q", "-B", "agents/tooling")
+
+    @staticmethod
+    def baseline(*ids: str) -> str:
+        return ("<SmellBaseline>\n  <CurrentIssues>\n" + "".join(f"    <ID>{i}</ID>\n" for i in ids)
+                + "  </CurrentIssues>\n</SmellBaseline>\n")
+
+    def marks(self, file: str, *findings: tuple[int, str]) -> list[bool]:
+        return lint_local.revived(self.wt, git(self.wt, "rev-parse", "master").strip(),
+                                  [(file, line, rule) for line, rule in findings])
+
+    def test_a_revived_finding_is_marked_and_a_new_one_is_not_and_both_fail(self):
+        self.on_master({
+            "src/main/kotlin/a/Old.kt": "package a\nval a = BAD_STYLE\nval b = BAD_STYLE\n",
+            "detekt-baseline.xml": self.baseline("UnusedPrivateProperty:Old.kt$val a = BAD_STYLE",
+                                                 "UnusedPrivateProperty:Old.kt$val b = BAD_STYLE")})
+        self.write("src/main/kotlin/a/Old.kt", "package a\nval renamed = BAD_STYLE\nval b = BAD_STYLE\n")
+        code, out = self.client("lint", "--local")
+        self.assertEqual(builder.EXIT_FAILED, code, "a revived finding still fails\n" + out)
+        self.assertIn("Old.kt:2:1: planted BAD_STYLE [UnusedPrivateProperty] (revived)", out)
+        self.assertNotIn("Old.kt:3:1", out)
+        self.assertIn("1 finding(s) in 1 file(s)", out)
+        self.assertIn("It still fails: fix it", out)
+
+        # the same rule in the same file, but every baselined line is still there
+        self.write("src/main/kotlin/a/Old.kt",
+                   "package a\nval a = BAD_STYLE\nval b = BAD_STYLE\nval added = BAD_STYLE\n")
+        code, out = self.client("lint", "--local", "src/main/kotlin/a/Old.kt")
+        self.assertEqual(builder.EXIT_FAILED, code, out)
+        self.assertIn("Old.kt:4:1: planted BAD_STYLE [UnusedPrivateProperty]", out)
+        self.assertNotIn("(revived)", out)
+
+    def test_revived_by_a_signature_an_import_or_a_class_rename(self):
+        file = "src/main/kotlin/a/Player.kt"
+        base = ("package a\n\nimport b.B\nimport a.A\n\nclass Player {\n    fun run(\n        x: List<Int>,\n    ): Int {\n"
+                "        return 1\n    }\n    fun stop() {}\n}\n")
+        self.on_master({file: base, "detekt-baseline.xml": self.baseline(
+            "ReturnCount:Player.kt$Player$fun run( x: List&lt;Int&gt;, ): Int", "ImportOrdering:Player.kt$import b.B import a.A",
+            "TooManyFunctions:Player.kt$Player", "Filename:Player.kt$a.Player.kt", "NoConsecutiveBlankLines:Player.kt$Player$ ")})
+        found = [(7, "ReturnCount"), (3, "ImportOrdering"), (6, "TooManyFunctions"), (1, "Filename"),
+                 (9, "NoConsecutiveBlankLines"), (7, "LongMethod")]
+        cases = {
+            "nothing keyed on": (base.replace("stop() {}", "stop() { x() }"), []),
+            "a parameter": (base.replace("List<Int>,", "List<Int>, y: Int,"), ["ReturnCount"]),
+            "an import": (base.replace("import a.A\n", "import a.A\nimport a.C\n"), []),
+            "an import in between": (base.replace("import a.A\n", "import a.C\nimport a.A\n"), ["ImportOrdering"]),
+            "the class name": (base.replace("class Player ", "class PlayerBody "),
+                               ["ReturnCount", "TooManyFunctions", "NoConsecutiveBlankLines"]),
+            "the package": (base.replace("package a", "package c"), ["Filename"]),
+        }
+        for name, (text, rules) in cases.items():
+            self.write(file, text)
+            self.assertEqual(rules, [r for (_, r), m in zip(found, self.marks(file, *found)) if m], name)
+
+    def test_a_long_line_revived_by_a_deleted_comment_is_marked(self):
+        # detekt keys a long line under a comment on its first word (`Foo$val`), and on its text without the comment
+        file = "src/main/kotlin/a/Foo.kt"
+        self.on_master({file: "class Foo {\n    // why\n    val long = 1\n    val other = 2\n}\n",
+                        "detekt-baseline.xml": self.baseline("MaxLineLength:Foo.kt$Foo$val")})
+        self.write(file, "class Foo {\n    val long = 1\n    val other = 2\n    val added = 3\n}\n")
+        self.assertEqual([True, False], self.marks(file, (2, "MaxLineLength"), (4, "MaxLineLength")))
+
+    def test_revived_follows_a_moved_file_and_ignores_a_new_one_with_the_same_name(self):
+        old, new = "src/main/kotlin/a/Types.kt", "src/main/kotlin/b/Types.kt"
+        ids = self.baseline("ReturnCount:Types.kt$fun run()")
+        self.on_master({old: "package a\nfun run() {}\n", "detekt-baseline.xml": ids})
+        self.write(new, "package b\nfun run(x: Int) {}\n")
+        self.assertEqual([False], self.marks(new, (2, "ReturnCount")), "a new file beside the baselined one")
+        (self.wt / old).unlink()
+        self.assertEqual([True], self.marks(new, (2, "ReturnCount")), "the baselined file, moved")
+
+    def test_local_on_named_files_without_a_merge_base_lints_and_says_nothing_is_marked(self):
+        self.write("src/main/kotlin/a/Bad.kt", "val x = BAD_STYLE\n")
+        code, out = self.client("lint", "--local", "--base", "nope", "src/main/kotlin/a/Bad.kt")
+        self.assertEqual(builder.EXIT_FAILED, code, out)
+        self.assertIn("revived findings are not marked", out)
+        self.assertIn("[UnusedPrivateProperty]", out)
+
+    def test_finding_parts_reads_both_forms(self):
+        self.assertEqual(("C:\\x\\Foo.kt", 12, "LongMethod"),
+                         lint_local.finding_parts("C:\\x\\Foo.kt:12:5: Too long (66). [LongMethod]"))
+        self.assertEqual(("C:\\x\\Bar.kts", 7, "MagicNumber"),
+                         lint_local.finding_parts("MagicNumber - [bar] at C:\\x\\Bar.kts:7:9 - Signature=Bar$bar"))
+        self.assertIsNone(lint_local.finding_parts("BUILD FAILED"))
+
+    # -------------------------------------------------------------------------------- --fix on the changed lines (TLG-159)
+
+    def test_fix_leaves_a_baselined_finding_outside_the_changed_lines_untouched(self):
+        file = "src/main/kotlin/a/Mixed.kt"
+        lines = ["package a", "val a = BAD_FORMAT", "val b = 1", "val c = 2", "val d = BAD_FORMAT", "val e = 3"]
+        self.on_master({file: "\r\n".join(lines) + "\r\n",
+                        "detekt-baseline.xml": self.baseline("ImportOrdering:Mixed.kt$val a = BAD_FORMAT",
+                                                             "ImportOrdering:Mixed.kt$val d = BAD_FORMAT")})
+        lines[2] = "val b = BAD_FORMAT + 1"            # committed, right under a baselined line
+        (self.wt / file).write_bytes(("\r\n".join(lines) + "\r\n").encode())
+        self.commit()
+        lines[5] = "val e   =  3 // work in progress"  # not committed, nothing to correct
+        (self.wt / file).write_bytes(("\r\n".join(lines) + "\r\n").encode())
+        code, out = self.client("lint", "--fix")
+        self.assertEqual(builder.EXIT_OK, code, out)
+        lines[2] = "val b = GOOD_FORMAT + 1"
+        self.assertEqual(("\r\n".join(lines) + "\r\n").encode(), (self.wt / file).read_bytes())
+        self.assertIn(f"fixed: {file}", out)
+        self.assertIn(f"dropped: {file}: 2 correction(s) outside the lines changed since", out)
+        self.assertIn("at line 2, 5", out)
+        self.assertIn("fixed 1 file(s); dropped 2 correction(s); no finding left", out)
+
+    def test_fix_writes_nothing_when_every_correction_is_outside_the_changed_lines(self):
+        file = "src/main/kotlin/a/Mixed.kt"
+        self.on_master({file: "package a\nval a = BAD_FORMAT\nval b = 1\n",
+                        "detekt-baseline.xml": self.baseline("ImportOrdering:Mixed.kt$val a = BAD_FORMAT")})
+        self.write(file, "package a\nval a = BAD_FORMAT\nval b = 2\n")
+        os.utime(self.wt / file, (1, 1))
+        for argv in (("lint", "--fix"), ("lint", "--fix", file), ("lint", "--fix", "--all")):
+            code, out = self.client(*argv)
+            self.assertEqual(builder.EXIT_OK, code, out)
+            self.assertNotIn("fixed: ", out)
+            self.assertIn("dropped 1 correction(s)", out)
+        self.assertEqual(1, (self.wt / file).stat().st_mtime)
+
+    def test_fix_without_a_merge_base_is_refused(self):
+        code, out = self.client("lint", "--fix", "--base", "nope", "src/main/kotlin/a/Clean.kt")
+        self.assertEqual(builder.EXIT_USAGE, code, out)
+        self.assertIn("no merge base", out)
+        self.assertEqual([], self.calls())
+
+    def keep(self, before: str, after: str, *changed: int) -> tuple[str, list[tuple[int, int]]]:
+        """keep_changed with 1-based changed lines."""
+        return lint_local.keep_changed(before, after, {n - 1 for n in changed})
+
+    def test_keep_changed_never_applies_half_a_move(self):
+        before = "import a\nimport d\nimport b\nimport c\n\nval x  = 1\n"
+        after = "import a\nimport b\nimport c\nimport d\n\nval x = 1\n"
+        self.assertEqual(("import a\nimport b\nimport c\nimport d\n\nval x  = 1\n", [(6, 6)]),
+                         self.keep(before, after, 2))
+        text, dropped = self.keep(before, after, 6)
+        self.assertEqual("import a\nimport d\nimport b\nimport c\n\nval x = 1\n", text)
+        self.assertTrue(dropped)
+
+    def test_keep_changed_never_applies_half_a_pair_of_brackets(self):
+        before = "if (a)\n    x()\nelse\n    y()\nz( 1)\n"
+        after = "if (a) {\n    x()\n} else {\n    y()\n}\nz(1)\n"
+        self.assertEqual("if (a) {\n    x()\n} else {\n    y()\n}\nz( 1)\n", self.keep(before, after, 1)[0])
+        self.assertEqual("if (a)\n    x()\nelse\n    y()\nz(1)\n", self.keep(before, after, 5)[0])
+
+    def test_keep_changed_never_applies_half_a_moved_comma(self):
+        before, after = "f(a\n    , b)\n", "f(a,\n    b)\n"
+        for line in (1, 2):
+            self.assertEqual((after, []), self.keep(before, after, line))
+        self.assertEqual(before, self.keep(before, after, 9)[0])
+
+    def test_keep_changed_inserts_and_removes_lines_beside_a_changed_line(self):
+        before, after = "a\nb\nc\nd\nf\n\n\ne\n", "a\n\nb\nc\n\nd\nf\n\ne\n"
+        self.assertEqual("a\n\nb\nc\nd\nf\n\n\ne\n", self.keep(before, after, 2)[0])
+        text, dropped = self.keep(before, after, 6, 7)
+        self.assertEqual("a\nb\nc\nd\nf\n\ne\n", text)
+        self.assertEqual([(2, 2), (4, 4)], dropped)
+
+    def test_keep_changed_keeps_each_line_end(self):
+        self.assertEqual("a\r\nX\r\nb\nc", self.keep("a\r\nx\r\nb\nc", "a\nX\nb\nc\n", 2)[0])
+        self.assertEqual("a\nb\n", self.keep("a\nb", "a\nb\n", 2)[0])
+        self.assertEqual(("a\nb", [(2, 2)]), self.keep("a\nb", "a\nb\n", 1))
 
     def test_fix_overlay_turns_autocorrect_on_and_indentation_off(self):
         self.assertIn("autoCorrect: true", lint_local.FIX_OVERLAY)

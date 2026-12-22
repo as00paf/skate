@@ -1,7 +1,7 @@
 # AND-19 manual test: closing the player releases the game
 
 Branch: `agents/android`. The checks run through the build queue, from the repository root in WSL. Without
-`--serial`, the device lane uses the emulator. To use the phone, add `--serial 10.0.0.249:34159` (Pixel 8 Pro on
+`--serial`, the device lane uses the emulator. To use the phone, add `--serial <wireless serial>` (Pixel 8 Pro on
 wireless adb).
 
 ## A. Release and relaunch (run by the agent)

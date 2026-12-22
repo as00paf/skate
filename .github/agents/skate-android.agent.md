@@ -35,11 +35,12 @@ Not yours (ask with `NEEDS <PREFIX>: ...`): the RHI interface and the passes (RE
 - Context loss is normal on Android: every GPU resource can be rebuilt (`GpuResourceCache`, render targets, terrain textures). Test it.
 - No per-frame allocation in hot paths, as on desktop.
 - Never commit signing keys, keystores or passwords. The debug keystore stays in the user's `~/.android`; a project keystore path lives in Project Settings, its password never in the repo.
+- Never write a real phone serial, wireless adb name or address in a doc, test, commit message or status line (the repo is public): write `<serial>` or `<wireless serial>` (`docs/android.md` says how to find them).
 - New dependencies go through `gradle/libs.versions.toml`. Name each one and its license in your report.
 
 ## Task observations (light mode)
 
-Do **not** load the `task-observer` skill or scan the observation log at session start (human, 2026-12-13: each task starts with a fresh context, and the full start costs every task; only `skate-lead` runs it). Still log what is worth logging, in the same turn: a rule you broke, a correction, a workflow worth keeping, a tool that misled you. To log one, run `bash ~/.claude/skills/task-observer/scripts/new-observation.sh <short-slug> "$HOME/.claude"`, then fill the file it prints: YAML frontmatter (`id`, `title`, `status: open`, `type`, `skill: []`, `target_file: []`, `siblings_checked`, `area`, `date`, `session_context`, every prose value double-quoted) and the body **Issue / Suggested improvement / Principle**. Load the skill (`cat ~/.claude/skills/task-observer/SKILL.md`, "File format") only if you need the full field rules. The workspace is `~/.claude/skill-observations/`, shared by the herd; never anchor it in this checkout. Do not edit skills or agent files because of an observation, and do not report the review status in your status line.
+Do **not** load the `task-observer` skill or scan the observation log at session start (human, 2026-12-13: each task starts with a fresh context, and the full start costs every task; only `skate-lead` runs it). Still log what is worth logging, in the same turn: a rule you broke, a correction, a workflow worth keeping, a tool that misled you. To log one, use only `tools/herdr/observe.py <short-slug> --title '…' --area '…' --context '<task>' [--target <file>] --body - <<'EOF'` with the body on stdin (**Issue / Suggested improvement / Principle**). It writes the whole header; never create an entry by hand. If it lists similar open entries and stops, run it again with `--extend <number>` for the same finding or `--new` for a different one. The workspace is `~/.claude/skill-observations/`, shared by the herd; never anchor it in this checkout. Do not edit skills or agent files because of an observation, and do not report the review status in your status line.
 
 ## Code navigation: graphify
 
@@ -97,6 +98,12 @@ up to date.
 
 Testing tiers (human, 2026-12-16): CI is the unit check, the integrator is the GPU check, and you check only what you
 changed.
+- **Fewer builds (human, 2026-12-22):** builds are the herd's bottleneck. Finish a whole step (code, call sites and its
+  tests) before you build; one edit per build only while you chase a bug. Never build a tree you have not changed since
+  the last green run. Run `build.sh lint --fix` (no queue) before the queued lint. Lint, guards and your packages' tests
+  run once, just before the commit, not after every fix: re-run only what failed.
+- **Fewer window and GPU jobs:** these run one at a time for everyone. Plan what you need to see, then take every
+  screenshot in one `build.sh run` (several `--shot`) and every GPU class in one `build.sh gpu`, near the end of the task.
 - **While working:** only the test classes you changed or added, by class (`--tests "<pkg>.<Class>"`). No whole
   packages, no guards, no GPU.
 - **Before `DONE`:** your packages once (see *Your domain*) and lint (below). Always add `build.sh guards --changed` (human, 2026-12-21): every architecture guard, including the `!!` and comment ratchets, must pass on your branch before `DONE`, so the integrator never has to send guard failures back to you.

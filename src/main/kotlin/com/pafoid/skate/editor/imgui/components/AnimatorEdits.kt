@@ -11,7 +11,7 @@ import com.pafoid.skate.engine.ecs.components.IkSetup
 
 object AnimatorEdits {
     fun setController(animator: Animator, path: String?) =
-        EditorViews.run(AnimationOps.setController, AnimationOps.SetController(Ref.live(animator), path))
+        EditorViews.run(AnimationOps.setController, AnimationOps.SetController(Ref.live(animator), Ref.live(path)))
 
     fun setMask(animator: Animator, mask: AnimatorMaskDef) =
         EditorViews.run(AnimationOps.setMask, AnimationOps.AnimatorValue(Ref.live(animator), mask))

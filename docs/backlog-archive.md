@@ -514,6 +514,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125a+125b.
   - Done when: flat clouds visible on every backend; RHI 3D texture test and composite GPU test green
   - Deps: REN-125
+- [x] **REN-140** `P2` GlesShowcaseParityGpuTest (showcase-weapons) fails on master
+  - Do: reported by the integrator (round 63) and skate-render (REN-136): GlesShowcaseParityGpuTest's showcase-weapons case fails on master. Find whether GL ES or the desktop reference is wrong, fix it, and add it to docs/bugs.md while open.
+  - Done when: the test passes on master's GPU run.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -917,6 +920,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-109** `P3` Put skate cache back in the AI kit (CLI-57 is on master)
   - Do: restore the skate cache line AST-105-fix removed from the AI kit, now that CLI-57 landed.
   - Done when: the AI kit lists skate cache and its kit test passes.
+- [x] **AST-98** `P3` Dedup (AST): legacy Assets.kt Models/Textures constants to EngineDefaults (verify against the engine-defaults design first); shared VersionedCache for FoliageAssets and GuidAssetCache
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3: legacy Assets.kt Models/Textures constants to EngineDefaults (verify against the engine-defaults design first); shared VersionedCache for FoliageAssets and GuidAssetCache.
+  - Done when: duplicates gone, owner tests green.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1527,6 +1533,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-87** `P2` Fix flaky RuntimeBreakTest Refracture_PiecesBreakAgain_UntilTheDepthLimit
   - Do: find why the refracture test failed once on PR #265's CI (passed on #266 and locally) and make it deterministic.
   - Done when: the test passes 20 runs in a row and the cause is named in the commit.
+- [x] **PHY-88** `P2` Cloth: body capsules for SkinnedClothDriver
+  - Do: docs/design/PHY-83.md §6.4 (from ANI-75, agents/animation 4ccecedc7: SkinnedClothDriver has no body capsules yet): capsules from the wearer's RagdollComponent profile, else RagdollProfile.MIXAMO or autoProfile, filtered by ClothProfile.colliderBones, following the animated bones every sub-step. RagdollBuilder's bone and radius resolution is private today: share it, do not copy it.
+  - Done when: headless tests show the jacket's cloth pushed out of the hips and upper legs, on a wearer with and without a RagdollComponent, with no per-frame allocation.
+  - Deps: ANI-75
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1803,6 +1813,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S2: ClothRig: free region, proxy layout, pins on bones, reweighting, synthetic skeleton and palette writer; JointRemap onto it.
   - Done when: S2 headless tests on skate_jacket.glb and the James rig green (weights sum 1, max 4 influences, collar unchanged, palette <= 56, bind pose identical).
   - Deps: PHY-84
+- [x] **ANI-79** `P1` Fix flaky PoseTrack_RecordingDoesNotAllocate
+  - Do: PoseTrackTest.PoseTrack_RecordingDoesNotAllocate failed once in ANI-75's package run and passed on a class re-run. Find whether recording really allocates now and then or the measurement counts something else (JIT, class loading, ring growth), and make the test deterministic without raising the 64-byte limit. Check ReplayBuffer_RecordingDoesNotAllocatePerFrame for the same weakness.
+  - Done when: the cause is named in the commit and the class passes 20 runs in a row, also inside the animation package run.
+- [x] **ANI-76** `P2` Asset GUID references slice 5: Animator.controllerPath and Animation.path for .skanim clips
+  - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 5: Animator.controllerPath and Animation.path for .skanim clips. Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
+  - Done when: renaming such a file keeps the scene (or project) working, with a test.
+  - Deps: AST-99
+- [x] **ANI-80** `P2` Animator controller files name their clips by GUID
+  - Do: (follow-up of ANI-76, AST-99 slice 5) a .controller.json lists its .skanim clips by path, so renaming a clip breaks the controllers that use it although scenes now survive. Save project clips as GUIDs in the controller file (AssetPaths.reference, as MaterialAsset does for textures) and resolve them in every reader: runtime load, controller editor, operations, export and pack. Clips inside a model file, engine: references and generated clips keep working. Rule 8: no migration.
+  - Done when: a test renames a .skanim used by a controller and the animator still plays it, in the editor and in an exported pack.
+  - Deps: ANI-76
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2506,6 +2527,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Lead (from AUD-38): the game's replay recorder setup must include audioSystem.replayTrack in its tracks (agents/audio 024f6080e).
   - Lead (from ANI-78): pass replayTracksWithPose(settings) to addReplay so character poses are recorded (agents/animation 3b8e967fd); include audioSystem.replayTrack too (AUD-38).
   - Deps: ECS-79
+- [x] **GPL-116** `P2` Follow camera clips under the Parkour slide bar and loses the runner in the crawl tunnel
+  - Do: found in ANI-74 (agents/animation): the skate/parkour follow camera dips under the slide bar and loses the runner inside the crawl tunnel. Add camera collision/occlusion handling for low ceilings (pull in, raise the pivot, or fade occluders) using the GPL-111 camera settings.
+  - Done when: run-lane shots of slide and crawl keep the runner visible; a test covers a low-ceiling case.
+  - Deps: ANI-74
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2715,6 +2740,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice GUI-1/2: GameSettings.kt engineJson; UiModal.panel builder for ContainerScreen/InventoryScreen/PauseMenu; shared ToastOverlay for AchievementToast/QuestUi.
   - Done when: duplicates gone, owner tests green.
   - Deps: AST-97
+- [x] **GUI-57** `P2` Skate: camera settings and customization screens
+  - Do: docs/design/GPL-106.md (agents/animation 05550238f): in-game screens for the camera settings and for character and board customization, gamepad navigable, EN/FR strings, reachable from the pause menu in MainScene.
+  - Done when: a player changes camera, outfit and board from the screens in MainScene.
+  - Deps: GPL-111, GPL-112
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -4108,6 +4137,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-274** `P1` Editor Play: scene switch from a script leaves the 3D viewport grey
   - Do: in editor Play, a script scene switch (ctx.scene.load) leaves the viewport grey; likely the camera is not updated after SceneManager.switchScene. Repro: Tetris sample (agents/samples dfafb9209), Play on Menu, press Enter. Also update template.tetris.description in editor/strings/tooling.properties (EN, FR) to mention the start menu, saved best score and touch controls.
   - Done when: the switched scene renders in Play, with a test; description updated.
+- [x] **EDT-273** `P2` ECS-69 EDT: rotation gizmo through setOrientation
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for EDT: gizmo via setOrientation (closest Euler display), gizmo axes, ArrayPreview, CreateLightCommand degrees bug.
+  - Done when: those sites use orientation, no Euler round trip, owner tests green.
+  - Also (ANI-71 NEEDS EDT): CreateIkTargetCommand builds the target with Transform(translation = placement.translation).setOrientation(placement.rotation) instead of rotation = placement.rotationDegrees.
+  - Deps: ECS-77
+- [x] **EDT-279** `P2` Editor writes .skmat texture paths as GUIDs (REN-131 follow-up)
+  - Do: from REN-131 (agents/render): MaterialFileInspector Apply calls draft.text(paths::relativize), use AssetPaths.reference(it, projectRoot); StoreImporter uses relativize for textures, use AssetPaths.reference(texture.absolutePath, projectDir). Merge the agents/render REN-131 commit first.
+  - Done when: editing a material in the inspector and importing a store material write texture GUIDs; renaming the texture keeps the material working, with a test.
+  - Deps: REN-131
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4716,6 +4754,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-157** `P1` Hook: refuse build.sh wrapped in timeout and git merges under the short tool limit
   - Do: (human 2026-12-22, skill review; observations 0179 0200 0222 0223 0226 0241 0124 0189 0190) a PreToolUse Bash hook beside tools/herdr/pgrep-loop-guard.py, registered in .claude/settings.json. It refuses (a) the shell timeout command around tools/herdr/build.sh, except ping, status and log; the reason names the allowed ways: the Bash tool's own timeout parameter (600000 ms), run_in_background, and exit 75 then build.sh wait <id>; (b) git merge (also git -C <dir> merge) when the call has neither run_in_background nor a tool timeout of 600000 ms, except --abort, --continue and --quit. A parse failure lets the command through.
   - Done when: an offline test refuses the recorded commands and allows a plain build.sh call, timeout 20 build.sh ping, git merge-base, git merge-tree and a merge with the long timeout; the registration is tested as in pgrep-loop-guard.test.sh.
+- [x] **TLG-158** `P1` Hook: refuse rule 13 comments when an agent writes them, and extend pre-commit to the full rule
+  - Do: (human 2026-12-22, skill review; 29 observations listed in ~/.claude/skill-observations/reviews/2026-12-22-comments-timeouts/REVIEW.md) (1) a PreToolUse hook on Edit and Write for the .kt/.kts files CommentRulesGuardTest scans: apply the edit in memory and refuse it when the file gains a forbidden comment line (task or bug ID, design section, banner, commented-out code, any // or block comment, KDoc outside engine-runtime/engine-desktop) or a KDoc gains a nested /*. (2) tools/herdr/hooks/pre-commit refuses a staged file whose count of disallowed comment lines grows against HEAD; a merge may keep what a merge parent already has, and a renamed file is compared with its old path. (3) Share the counting in tools/herdr/comment_rules.py, kept equal to CommentRulesGuardTest by its drift test (that test is QA's; a small edit there is fine). (4) .github/copilot-instructions.md Lint line asks for a comment beside @Suppress, which rule 13 forbids: say the reason goes in the commit message.
+  - Done when: offline tests show engine KDoc allowed, editor and test KDoc refused, a // line refused everywhere, a raw-string fixture allowed, deleting comments allowed, a new comment refused in a file still under its baseline, and a merge of master allowed.
+- [x] **TLG-161** `P2` herd-setup.test.sh fails one case on master
+  - Do: found in TLG-157: tools/herdr/herd-setup.test.sh has one failing case on master as well. Name the case and its cause; fix the script or the test, whichever is wrong.
+  - Done when: every tools/herdr/*.test.sh passes on master.
+- [x] **TLG-159** `P2` lint: mark findings revived by an edit, and keep lint --fix to the changed lines
+  - Do: (human 2026-12-22, skill review; observations 0140 0155 0156 0180 0186 0207 0218 0231 0245) in tools/herdr/lint_local.py and the builder's lint output, mark a finding as revived when the module's detekt-baseline.xml holds the same rule for the same file under another text, so agents see that their edit brought an old finding back (they still fix it). lint --fix keeps only corrections on lines the branch changed since its merge base; today it also rewrites baselined code in the same file.
+  - Done when: tests cover a revived finding, a really new one, and a --fix run on a file with a baselined finding outside the changed lines that stays untouched; README updated.
+  - After the merge the lead runs tools/herdr/builder.sh restart once (46db904b1: the queued lint's marks come from the running builder).
+- [x] **TLG-160** `P2` Herd wrapper for logging observations: full header, similar-entry check
+  - Do: (human 2026-12-22, skill review; observations 0149 0138) a script in tools/herdr around ~/.claude/skills/task-observer/scripts/new-observation.sh (do not modify the upstream skill). It takes slug, title, target file(s) and area; lists open entries with a similar title or slug and stops unless told to extend one of them (appends the instance to its body and session_context) or to file a new one anyway; otherwise writes the full frontmatter with the id copied from the file number, status: open, the date and quoted values. Name it as the only way to log in the 'Task observations (light mode)' block of the agent files (run sync-agents.sh) and in tools/herdr/session-start.sh. session-start.sh also counts status: "open" with quotes, and prints how many entries of ~/.claude/skill-updates/PENDING.md are not installed.
+  - Done when: offline tests cover a new entry, a refused near-duplicate, an extended entry, a title with quotes and a colon, and the open count with quoted statuses; the header passes the skill's session-start scan.
+- [x] **TLG-162** `P2` Use a made-up phone serial in builder_test.py
+  - Do: the repo is public and tools/herdr/builder_test.py uses the serial number of the human's phone as its fake phone. Use an obviously invented one. Check the rest of tools/ too.
+  - Done when: git grep for the serial finds nothing in tools/; builder.test.sh passes.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5007,6 +5061,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-83** `P1` Land the QA-81 and QA-82 guards on current master
   - Do: QA-81 (d9cfc1e3e, EditorActionModelGuardTest) and QA-82 (a8cb72358, EulerRoundTripGuardTest) were archived as done but only exist on agents/qa. Merge origin/master into agents/qa (CliMcpParityGuardTest conflicts), then shrink the allowlist and the baselines to what master still has after EDT-266..269 and the ECS-69 slices.
   - Done when: both guards are green on a tree that holds current master, each still fails on a planted violation, and no allowlist or baseline entry is stale.
+- [x] **QA-84** `P2` Allocation tests must not depend on mocks in the shared test JVM
+  - Do: ANI-79 (agents/animation 908eaa9e5) found that mockk's inline instrumentation rewrites java.util.HashMap, Map, AbstractMap and Object for the whole test JVM, so an instrumented HashMap.get allocates 48 bytes and an allocation test fails or passes depending on which classes share its fork. Check every other test that reads getThreadAllocatedBytes: StreamingCoreTest (Planner_AllocatesNothingInSteadyState), NoiseFieldTest, RenderGraphInfoTest, UiDrawListAllocationTest, StringManagerConcurrencyTest. Move those that can be affected to a fresh JVM with one shared helper (generalise ecs/replay/RecordingAllocation.kt instead of writing another), keep their limits, add no retries.
+  - Done when: each listed test is either measured in a fresh JVM or shown to be unaffected (it passes after a mocking class in the same JVM), named in the DONE line; tests green.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -5257,6 +5314,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AND-38** `P1` Verify the new Tetris (SMP-40) on the Android device
   - Do: merge agents/samples dfafb9209 (SMP-40: start menu, saved best score, touch pad, new look); build and run the Tetris sample on the Pixel 8 Pro through the device lane; check the menu, touch controls, best score surviving a restart, and frame rate (log device state: idle, not charging, thermal). Fix Android-side problems; report sample-side ones as NEEDS SMP.
   - Done when: Tetris runs on the device with menu, touch and saved score working, screenshots and fps in docs/testing/SMP-40.md or the result.
+- [x] **AND-40** `P3` Clouds J: measure the flat cloud layer on GL ES
+  - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125j (flat layer only).
+  - Done when: cost on the Pixel 8 Pro in the result
+  - Deps: REN-136
+- [x] **AND-41** `P2` Remove the phone's serial number from the docs
+  - Do: the repo is public and docs/android.md and docs/testing/AND-*.md (AND-1, 6, 27, 38, 40) hold the serial number and wireless adb name of the human's phone. Replace both with <serial> and <wireless serial>, and say once in docs/android.md how to find it (adb devices, or ANDROID_SERIAL in the builder's environment). Never write a real serial in a doc, test, commit message or status line again; add that to skate-android's agent file.
+  - Done when: git grep for the serial finds nothing in docs/ and android/; the device lane instructions still work.
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
@@ -5660,6 +5724,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: merge agents/audio cb08d9cfa (AUD-34 SurfaceZone demo: asphalt strip, puddle and glass zone patches) into your branch, which has SMP-46's Systems zone and ShowcaseLayout.AUDIO_PUDDLE_SLOT (world x 55..63, z 23..31). Move the demo into that slot (or keep it where the layout note puts surface demos) so it clashes with nothing, then re-take shots/surfaces.baselines/frame-0040.png (and overview if it changed) with a CLI built from the merged branch.
   - Done when: demo inside its slot, known-clash lists do not grow, showcase scenarios and shot tests green, new baselines named in the DONE line for lead sign-off.
   - Deps: AUD-34, SMP-46
+- [x] **SMP-56** `P2` Tetris on phones: touch wording and BEST card overlap
+  - Do: from AND-38 on the Pixel 8 Pro: with touch controls on, the hints 'PAUSED (P to resume)', 'Press R to play again' and the How-to-play panel (keys, 'H hides it') are keyboard-only: show touch wording or hide them. At 2244x1008 the in-game BEST card overlaps the well's right wall (tap PLAY, look at the right edge).
+  - Done when: touch players see touch hints; BEST card clear of the well at phone aspect ratios, with a layout test.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

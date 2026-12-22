@@ -30,8 +30,8 @@ internal object TetrisUi {
     private val PANEL = Vector4f(0.04f, 0.05f, 0.13f, 0.86f)
     private val PAD = Vector4f(0.08f, 0.1f, 0.24f, 0.7f)
 
-    fun canvas(name: String, safeArea: Boolean = false) = GameObject(name)
-        .addComponent(UICanvasComponent(match = 1f).also { it.useSafeArea = safeArea })
+    fun canvas(name: String, safeArea: Boolean = false, visible: Boolean = true) = GameObject(name)
+        .addComponent(UICanvasComponent(match = 1f, visible = visible).also { it.useSafeArea = safeArea })
 
     fun text(name: String, label: Label, x: Float, y: Float, width: Float = 600f): GameObject {
         val element = UIElementComponent(visible = label.visible)

@@ -15,7 +15,9 @@ git init -q -b master "$repo"
 git -C "$repo" config user.email t@t
 git -C "$repo" config user.name t
 git -C "$repo" config core.autocrlf false
-mkdir -p "$repo/tools/herdr/hooks" "$repo/src"
+mkdir -p "$repo/tools/herdr/hooks" "$repo/src/main/kotlin"
+echo "include(':engine-runtime')" >"$repo/settings.gradle"
+printf '%s\n' 'package a' '// one' '// two' '// three' 'fun legacy() = 1' >"$repo/src/main/kotlin/Legacy.kt"
 cp "$here/comment_rules.py" "$here/install-hooks.sh" "$repo/tools/herdr/"
 cp "$here/hooks/pre-commit" "$repo/tools/herdr/hooks/"
 cat >"$repo/src/Old.kt" <<'EOF'
@@ -61,7 +63,7 @@ try() {
   fi
 }
 
-try "clean commit with a why-comment and KDoc" pass "$repo" src/Clean.kt 'package a
+try "comments in a file the guard does not scan" pass "$repo" src/Clean.kt 'package a
 
 /** Radius in metres; Bullet expects half extents. */
 fun r() = 1
@@ -111,7 +113,68 @@ fun old() = 1
 
 fun other() = 3'
 
-git -C "$repo" checkout -q HEAD~1 -- src/Old.kt
+main=src/main/kotlin
+engine=engine-runtime/src/main/kotlin
+try "engine KDoc" pass "$repo" $engine/K.kt 'package a
+/** Radius in metres. */
+fun k() = 1'
+
+try "engine line comment" reject "$repo" $engine/L.kt 'package a
+// Native order matters.
+fun l() = 1' "$engine/L.kt:2: comment"
+
+try "task ID in engine KDoc" reject "$repo" $engine/K.kt 'package a
+/** Radius in metres, see PHY-3. */
+fun k() = 1' "$engine/K.kt:2: task ID or design section"
+
+try "editor KDoc" reject "$repo" $main/E.kt 'package a
+/** Panel. */
+fun e() = 1' "$main/E.kt:2: KDoc outside"
+
+try "test KDoc" reject "$repo" src/test/kotlin/T.kt '/** Case. */
+class T' "src/test/kotlin/T.kt:1: KDoc outside"
+
+try "raw-string fixture in a scanned test" pass "$repo" src/test/kotlin/F.kt 'val src = """
+// a comment in the fixture
+"""'
+
+try "new comment in a file with old ones" reject "$repo" $main/Legacy.kt 'package a
+// one
+// two
+// three
+// four
+fun legacy() = 1' "Legacy.kt:5: comment: // four"
+
+try "moving a comment" pass "$repo" $main/Legacy.kt 'package a
+// three
+// one
+// two
+fun legacy() = 1'
+
+try "deleting a comment" pass "$repo" $main/Legacy.kt 'package a
+// one
+// two
+fun legacy() = 1'
+
+try "a comment put back under the old count" reject "$repo" $main/Legacy.kt 'package a
+// one
+// two
+// new
+fun legacy() = 1' "Legacy.kt:4: comment: // new"
+
+git -C "$repo" mv $main/Legacy.kt $main/Moved.kt
+try "renaming a file and adding a comment" reject "$repo" $main/Moved.kt 'package a
+// one
+// two
+// new
+fun legacy() = 1' "Moved.kt:4: comment: // new"
+git -C "$repo" mv $main/Legacy.kt $main/Moved.kt
+try "renaming a file with its comments" pass "$repo" $main/Moved.kt 'package a
+// one
+// two
+fun legacy() = 2'
+
+git -C "$repo" checkout -q "$(git -C "$repo" rev-list --max-parents=0 HEAD)" -- src/Old.kt
 git -C "$repo" commit -q --no-verify -m "restore legacy comment"
 git -C "$repo" mv src/Old.kt src/Renamed.kt
 rc=0; out=$(git -C "$repo" commit -q -m rename 2>&1) || rc=$?
@@ -153,6 +216,33 @@ printf 'package a\n\n// Resolved per AND-13\nfun s() = 3\n' >"$work/wt/src/S.kt"
 git -C "$work/wt" add -A
 merge_commit "merge resolution adding an offending line" reject "src/S.kt:3: task ID or design section"
 git -C "$work/wt" merge --abort
+
+git -C "$work/wt" reset -q --hard HEAD~1
+printf 'package a\n// base\nfun u() = 1\n\nfun v() = 1\n' >"$repo/$main/U.kt"
+git -C "$repo" add -A
+git -C "$repo" commit -q --no-verify -m "master: U"
+git -C "$work/wt" merge -q --no-edit master >/dev/null 2>&1 && pass "git merge of master's comments" ||
+  fail "merge of master refused"
+printf 'package a\n// base\nfun u() = 1\n\nfun v() = 1\n// master\n' >"$repo/$main/U.kt"
+git -C "$repo" commit -q --no-verify -am "master: comment in U"
+printf '// branch\npackage a\n// base\nfun u() = 1\n\nfun v() = 1\n' >"$work/wt/$main/U.kt"
+git -C "$work/wt" commit -q --no-verify -am "branch: comment in U"
+git -C "$work/wt" merge -q --no-ff --no-commit master >/dev/null 2>&1 || true
+[[ $(grep -c '^//' "$work/wt/$main/U.kt") == 3 ]] || fail "the merge did not combine both sides"
+printf '// resolution\n' >>"$work/wt/$main/U.kt"
+git -C "$work/wt" add -A
+merge_commit "merge adding its own comment" reject "U.kt:8: comment: // resolution"
+sed -i '$d' "$work/wt/$main/U.kt"
+git -C "$work/wt" add -A
+merge_commit "merge keeping each parent's comments" pass
+
+git init -q -b master "$work/new"
+cp -r "$repo/tools" "$repo/settings.gradle" "$work/new/"
+git -C "$work/new" config user.email t@t
+git -C "$work/new" config user.name t
+git -C "$work/new" config core.hooksPath tools/herdr/hooks
+try "first commit of a repository" pass "$work/new" $engine/A.kt '/** KDoc. */
+class A'
 
 echo
 if ((fails)); then echo "$fails failure(s)" >&2; exit 1; fi
