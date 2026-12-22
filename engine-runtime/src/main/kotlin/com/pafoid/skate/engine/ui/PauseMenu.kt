@@ -69,8 +69,16 @@ object PauseMenu {
     /** Name prefix of the row that opens the page of a [GameOption.group]. */
     const val GROUP_PREFIX = "Group:"
 
+    /** String key prefix of a group's name: its row on the main page and the title of its page. */
+    const val GROUP_LABEL_PREFIX = "pause.group."
+
     /** The row that leaves a group's page. */
     const val BACK = "Back"
+
+    /** The row of a group's page that puts its options back to their defaults. */
+    const val RESET = "Reset"
+    const val TITLE = "Title"
+    const val DIM = "Dim"
     const val PANEL = "Panel"
     /** Panel height without game options, and what each option row adds (button height + spacing). */
     const val PANEL_HEIGHT = 760f
@@ -88,7 +96,7 @@ object PauseMenu {
     fun entryOf(row: String): String = if (row == VOLUME_LABEL) VOLUME else row
 
     fun create(): GameObject = UiModal.panel(NAME, 100, PANEL, UiModalStyle(640f, PANEL_HEIGHT, 32f, 32f, SPACING)) {
-        addChild(text("Title", "pause.title", 64f).also { it.getComponent<UIElementComponent>()!!.height = 90f })
+        addChild(text(TITLE, "pause.title", 64f).also { it.getComponent<UIElementComponent>()!!.height = 90f })
         addChild(button(RESUME, "pause.resume"))
         addChild(button(RESTART, "pause.restart"))
         addChild(GameObject(SAVE_ROW).apply {
@@ -120,9 +128,10 @@ object PauseMenu {
 
     fun optionButton(option: GameOption, value: String): GameObject = button(OPTION_PREFIX + option.id, option.labelKey(value))
 
-    fun groupButton(group: String): GameObject = button(GROUP_PREFIX + group, "pause.group.$group")
+    fun groupButton(group: String): GameObject = button(GROUP_PREFIX + group, GROUP_LABEL_PREFIX + group)
 
-    fun backButton(): GameObject = button(BACK, "pause.back")
+    /** A row that ends a group's page: [RESET] or [BACK]. */
+    fun pageButton(name: String): GameObject = button(name, if (name == RESET) "pause.reset" else "pause.back")
 
     private fun button(name: String, labelKey: String) = GameObject(name).apply {
         addComponent(UIElementComponent(height = 80f))
@@ -164,6 +173,7 @@ class PauseMenuSystem(
         val height = panel?.getComponent<UIElementComponent>()?.height ?: PauseMenu.PANEL_HEIGHT
         val saveKey = PauseMenu.find(root, PauseMenu.SAVE)?.getComponent<UIButtonComponent>()?.labelKey
         val loadKey = PauseMenu.find(root, PauseMenu.LOAD)?.getComponent<UIButtonComponent>()?.labelKey
+        val look = PauseMenuLook(root)
     }
 
     private var rows: Rows? = null
@@ -273,12 +283,25 @@ class PauseMenuSystem(
     fun valueOf(option: GameOption): String =
         option.valid(settings()?.settings?.options?.get(option.id) ?: chosen[option.id])
 
-    fun cycle(option: GameOption) {
-        val value = option.next(valueOf(option))
-        chosen[option.id] = value
-        settings()?.update { it.copy(options = it.options + (option.id to value)) }
-        option.apply(value)
-        optionButton(option)?.labelKey = option.labelKey(value)
+    fun cycle(option: GameOption) = choose(mapOf(option to option.next(valueOf(option))))
+
+    /** Takes the value before the current one for a negative [direction], else the next one. */
+    fun step(option: GameOption, direction: Int) {
+        val current = valueOf(option)
+        choose(mapOf(option to if (direction < 0) option.previous(current) else option.next(current)))
+    }
+
+    /** Puts every shown option of [group] back to its default. */
+    fun resetGroup(group: String) = choose(shownRows().filter { it.group == group }.associateWith { it.default })
+
+    private fun choose(values: Map<GameOption, String>) {
+        val byId = values.mapKeys { it.key.id }
+        chosen += byId
+        settings()?.update { it.copy(options = it.options + byId) }
+        values.forEach { (option, value) ->
+            option.apply(value)
+            optionButton(option)?.labelKey = option.labelKey(value)
+        }
     }
 
     private fun optionButton(option: GameOption) =
@@ -328,7 +351,7 @@ class PauseMenuSystem(
     }
 
     /**
-     * Shows the page of [group] (its options and a Back row) in the panel, or the main page with null; the focus goes
+     * Shows the page of [group] (its options, Reset and Back) in the panel, or the main page with null; the focus goes
      * to the page's first option, or back to the group's row.
      */
     fun openPage(group: String?) {
@@ -352,23 +375,27 @@ class PauseMenuSystem(
 
     private fun optionRow(option: GameOption) = PauseMenu.optionButton(option, valueOf(option)).also {
         it.whenClicked { cycle(option) }
+        it.getComponent<UIButtonComponent>()?.onStep = { direction -> step(option, direction) }
     }
 
-    /** A group's page: the title row, the group's options and Back. */
-    private fun rebuildPage(authored: Rows, panel: GameObject, options: List<GameOption>) {
-        authored.base.firstOrNull { it.name == "Title" }?.let(panel::addChild)
+    /** A group's page: the title row with the group's name, the group's options, Reset and Back. */
+    private fun rebuildPage(authored: Rows, panel: GameObject, group: String, options: List<GameOption>) {
+        authored.base.firstOrNull { it.name == PauseMenu.TITLE }?.let(panel::addChild)
         options.forEach { panel.addChild(optionRow(it)) }
-        val back = PauseMenu.backButton()
+        val reset = PauseMenu.pageButton(PauseMenu.RESET)
+        reset.whenClicked { resetGroup(group) }
+        panel.addChild(reset)
+        val back = PauseMenu.pageButton(PauseMenu.BACK)
         back.whenClicked { openPage(null) }
         panel.addChild(back)
-        panel.getComponent<UIElementComponent>()?.let { it.height = PauseMenu.contentHeight(panel) }
+        authored.look.showPage(group, PauseMenu.contentHeight(panel))
         applyOptions()
     }
 
     private fun rebuildRows(authored: Rows, all: List<GameOption>, hiddenEntries: Set<String>) {
         val panel = authored.panel ?: return
         panel.children.toList().forEach(panel::removeChild)
-        page?.let { group -> return rebuildPage(authored, panel, all.filter { it.group == group }) }
+        page?.let { group -> return rebuildPage(authored, panel, group, all.filter { it.group == group }) }
         val shown = all.filter { it.group == null }
         val groups = all.mapNotNull { it.group }.distinct()
         var height = authored.height + (shown.size + groups.size) * PauseMenu.OPTION_ROW_HEIGHT
@@ -389,7 +416,7 @@ class PauseMenuSystem(
             if (row.name == PauseMenu.LANGUAGE) optionRows()
         }
         if (authored.base.none { it.name == PauseMenu.LANGUAGE }) optionRows()
-        panel.getComponent<UIElementComponent>()?.let { it.height = maxOf(height, PauseMenu.contentHeight(panel)) }
+        authored.look.showMain(maxOf(height, PauseMenu.contentHeight(panel)))
         applyOptions()
     }
 
