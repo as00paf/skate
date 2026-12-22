@@ -1,6 +1,6 @@
 id: ECS-75
 title: ECS cleanup: GameObject.components read-only
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: ECS-74
