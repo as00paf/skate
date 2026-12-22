@@ -29,6 +29,24 @@ class SystemManagerPauseTest {
     private class Ui : Counting(SystemPhase.LATE_UPDATE, aware = true)
     private class Draw : Counting(SystemPhase.RENDER)
 
+    private class PauseScript(override val phase: SystemPhase, private val pausedOnFrame: List<Boolean>) : System() {
+        override val runsWhilePaused get() = true
+        var manager: SystemManager? = null
+        private var frame = 0
+        private fun apply() {
+            pausedOnFrame.getOrNull(frame++)?.let { manager?.paused = it }
+        }
+        override fun update(dt: Float) = apply()
+        override fun fixedUpdate(fixedDt: Float) = apply()
+    }
+
+    private fun drivenBy(script: PauseScript) = SystemManager().apply {
+        script.manager = this
+        listOf(script, sim, physics).forEach { addSystem(it) }
+        start()
+        loadScene(scene)
+    }
+
     private val sim = Sim()
     private val physics = Physics()
     private val ui = Ui()
@@ -69,6 +87,26 @@ class SystemManagerPauseTest {
         assertFalse(scene.isPaused)
         assertEquals(3, sim.updates)
         assertTrue(physics.fixed - fixedBefore <= 1, "resume ran ${physics.fixed - fixedBefore} fixed steps")
+    }
+
+    @Test
+    fun PausedInPreUpdate_FreezesTheFixedStepsOfThatFrame_AndResumesThemInTheFrameThatUnpauses() {
+        val m = drivenBy(PauseScript(SystemPhase.PRE_UPDATE, listOf(true, true, false, false)))
+        val seen = (1..4).map {
+            m.update(m.fixedTimeStep)
+            sim.updates to physics.fixed
+        }
+        assertEquals(listOf(0 to 0, 0 to 0, 1 to 1, 2 to 2), seen)
+    }
+
+    @Test
+    fun PausedInAFixedStep_KeepsTheRemainingTimeForTheResume() {
+        val m = drivenBy(PauseScript(SystemPhase.FIXED_UPDATE, listOf(true)))
+        m.update(m.fixedTimeStep * 3)
+        assertEquals(0, physics.fixed)
+        m.paused = false
+        m.update(0f)
+        assertEquals(2, physics.fixed)
     }
 
     @Test

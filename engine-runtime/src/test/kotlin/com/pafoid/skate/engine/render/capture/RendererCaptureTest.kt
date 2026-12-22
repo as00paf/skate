@@ -128,11 +128,31 @@ class RendererCaptureTest {
 
     @Test
     fun Capture_FromTheGameCamera_KeepsIt_AtTheFrameAspect() {
+        renderer.resize(640, 480)
+        val switchedIn = CameraComponent()
+        cameraManager.camera = switchedIn
         renderer.capture = CaptureView(CaptureCamera.Game)
         renderer.render(Scene())
 
-        assertSame(gameCamera, frames.single().camera)
-        assertEquals(640f / 480f, gameCamera.aspectRatio)
+        assertSame(switchedIn, frames.single().camera)
+        assertEquals(640f / 480f, switchedIn.projection.m11() / switchedIn.projection.m00(), 1e-4f)
+    }
+
+    @Test
+    fun Capture_FromAnotherCamera_LeavesTheGameCameraItsFrameSize() {
+        renderer.resize(640, 480)
+        renderer.capture = CaptureView(CaptureCamera.Free(Vector3f(1f, 2f, 3f)))
+        renderer.render(Scene())
+
+        assertSame(gameCamera, cameraManager.camera)
+        assertEquals(640 to 480, gameCamera.viewportWidth to gameCamera.viewportHeight)
+    }
+
+    @Test
+    fun ChangingMsaa_GivesTheActiveCameraTheFrameSize() {
+        renderer.resizeFrameBufferWithMsaa(640, 480, 4)
+
+        assertEquals(640 to 480, gameCamera.viewportWidth to gameCamera.viewportHeight)
     }
 
     @Test
