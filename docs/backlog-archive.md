@@ -844,6 +844,25 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-97** `P2` Dedup: shared JSON helpers (lenientJson, prettyJson, JsonAccess)
   - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice AST-1: add lenientJson, prettyJson and public JsonObject accessors (from ProviderJson) in engine/assets/serialization (EngineJson.kt, new JsonAccess.kt); migrate own users (GltfReferences, AiProfile, AttributionLedger, AssetsPacker, PackedGuids, PackedGameModule, PrefabStore, SchemaMigrations, MissingComponent).
   - Done when: helpers exist with tests, own files migrated, green.
+- [x] **AST-99** `P2` Scene asset references store GUIDs: design and first slice
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.2 (human 2026-12-21: GUIDs) and §8.2: @AssetRef fields (model, material, texture, script) store the asset GUID and the inspector shows the path, finishing AST-01 §4.1. Start with a repro test of the rename-breaks-scene suspicion (§8.2), then a short design note listing the fields and owners, then the serialization change. Rule 8: no migration of old scenes.
+  - Done when: renaming a model used in the Feature Showcase keeps the scene working, with a test; remaining slices filed.
+  - Result: slice 1 done (models). Slices 2-10: REN-131 SCR-66 AUD-37 ANI-76 GUI-58 PHY-86 GPL-114 EDT-276 AST-101. Lead approves the root-engine-tests.txt allowlist line for ModelRenameShowcaseTest (needs root templates).
+- [x] **AST-100** `P2` Editor import cache: design note
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.6 (human 2026-12-21: design the cache now): design an editor import cache (.skmodel and KTX2 next to the project, reused across sessions, invalidated by source hash and importer version), with cold/warm timings of opening the Feature Showcase today as the baseline, and slices with owners.
+  - Done when: design approved by the lead, slices filed.
+  - Result: approved 2026-12-21 (all recommended). Slices: 1=AST-102 3=AST-103 2=AST-104 4=EDT-277 5=CLI-57 6=AST-105.
+- [x] **AST-102** `P2` Import cache 1: ImportCache core
+  - Do: docs/design/AST-100.md (agents/assets 91f8c1c74; approved 2026-12-21: editor decodes textures from source, export first, per-project .skate/cache/import, 2 GiB LRU) slice 1: ImportCache core in engine/assets/cooked (key, entry layout, index.json v1, size/mtime fast path, atomic writes, 2 GiB LRU budget and orphan sweep).
+  - Done when: slice 1's unit tests green (hit, source edit, settings edit, version bump, rename keeps hit, corrupt entry miss, eviction order).
+- [x] **AST-103** `P2` Import cache 3: export reads and writes through the cache
+  - Do: docs/design/AST-100.md (agents/assets 91f8c1c74; approved 2026-12-21: editor decodes textures from source, export first, per-project .skate/cache/import, 2 GiB LRU) slice 3: AssetsPacker reads/writes textures, models and fonts through ImportCache behind CookCache; desktop and Android export output unchanged.
+  - Done when: byte-equal pack test green; re-export of the Showcase measurably faster (numbers in the result).
+  - Deps: AST-102
+- [x] **AST-106** `P1` Fix: SampleExportTest fails after AST-99 (scene model GUIDs missing from the pack)
+  - Do: found by skate-cli in CLI-57 (agents/cli merges 530dddfa8): tools:cli SampleExportTest reports the models scenes now reference by GUID (AST-99 slice 1, 530dddfa8) as missing from the exported pack. Make the packer resolve GUID references (ReferenceResolver) when it collects a scene's assets, so exports include them.
+  - Done when: SampleExportTest green on agents/assets with 530dddfa8; a pack test covers a GUID-referenced model.
+  - Deps: AST-99
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1083,6 +1102,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.1 (human 2026-12-21: store a quaternion): design note docs/design/<ID>.md: Transform stores a quaternion, inspector shows and edits Euler degrees, scene files may keep degrees (ECS-09), list every PHY/ANI/GPL/EDT reader that converts to Euler today and the migration slices with owners.
   - Done when: design approved by the lead, slices filed.
   - Result: approved 2026-12-21 (keep both rotation and orientation). Slices: ECS-77 ECS-78 PHY-82 ANI-71 GPL-110 EDT-273 SCR-65 NET-38 REN-129 QA-82
+- [x] **ECS-77** `P2` ECS-69a: Transform orientation quaternion, EulerMath, TransformSystem
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice ECS-69a: Transform.orientation/setOrientation/rotate/rotateWorld/setEulerDegrees with sync, EulerMath (closestEulerDegrees), TransformSystem, GameObject world-pose API, lookAt, CameraManager.
+  - Done when: the slice's tests (round trip, last write wins, continuity through ±90° pitch, gimbal lock, copyFrom/reset exactness, scene JSON golden unchanged) green.
+- [x] **ECS-78** `P2` ECS-69b: ECS readers and writers use orientation
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for ECS: Flick, Mount*, Ai, NavAgent, TerrainScatter, ScatterItem.
+  - Done when: those sites use orientation, no Euler round trip, owner tests green.
+  - Lead: also remove the 1 new !! in ECS-77's TransformOrientationTest.kt (QA-78 guard).
+  - Deps: ECS-77
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -2480,6 +2507,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: runtime-UI AmmoWidget (magazine/reserve, weapon name, reload progress) and a crosshair with spread feedback, game/hud strings EN+FR (docs/design/GPL-90.md 3.6).
   - Done when: widgets render from WeaponHolderComponent state, strings tests pass.
   - Deps: GPL-90
+- [x] **GUI-58** `P2` Asset GUID references slice 6: UIImageComponent.texturePath
+  - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 6: UIImageComponent.texturePath, UITextComponent.fontPath. Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
+  - Done when: renaming such a file keeps the scene (or project) working, with a test.
+  - Deps: AST-99
+- [x] **GUI-56** `P3` Dedup (GUI): GameSettings.kt engineJson; UiModal.panel builder for ContainerScreen/InventoryScreen/PauseMenu; shared ToastOverlay for AchievementToast/QuestUi
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice GUI-1/2: GameSettings.kt engineJson; UiModal.panel builder for ContainerScreen/InventoryScreen/PauseMenu; shared ToastOverlay for AchievementToast/QuestUi.
+  - Done when: duplicates gone, owner tests green.
+  - Deps: AST-97
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -2717,6 +2752,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-62** `P2` Script host files in one package
   - Do: move all script-host classes (kts host, hot reload, compilation, errors) into a single package; update imports, docs and architecture guards.
   - Done when: one package, build and script tests green.
+- [x] **SCR-66** `P2` Asset GUID references slice 3: ScriptComponent.path (.kts
+  - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 3: ScriptComponent.path (.kts, .lua, .kt). Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
+  - Done when: renaming such a file keeps the scene (or project) working, with a test.
+  - Deps: AST-99
+- [x] **SCR-63** `P3` Dedup (SCR): PrecompiledScripts.kt, TypeScriptHost.kt, ProjectModuleHost.kt
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice SCR-1/2: PrecompiledScripts.kt, TypeScriptHost.kt, ProjectModuleHost.kt: Json; accessors.
+  - Done when: duplicates gone, owner tests green.
+  - Deps: AST-97
+- [x] **SCR-64** `P3` Scripts read wheel contactPoint and contactSurface
+  - Do: add contactPoint and contactSurface (PHY-80) to WheelSnapshot/ScriptWheel in PhysicsBindings.kt and docs/scripting-api.md.
+  - Done when: a script reads both, with a test.
+  - Deps: PHY-80
+- [x] **SCR-65** `P2` ECS-69 SCR: ScriptTransform.orientation
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for SCR: ScriptTransform.orientation (Kotlin, Lua, API index), ScriptSpawning, PhysicsBindings.
+  - Done when: those sites use orientation, no Euler round trip, owner tests green.
+  - Deps: ECS-77
 
 ## Networking & platform — `NET` (`skate-online`)
 

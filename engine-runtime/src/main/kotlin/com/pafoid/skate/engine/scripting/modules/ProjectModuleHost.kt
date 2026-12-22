@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.scripting.modules
 
 import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.assets.serialization.string
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.EcsChanges
@@ -433,7 +434,7 @@ class ProjectModuleHost(
     private fun decode(json: JsonObject): Component = try {
         serializer.json.decodeFromJsonElement(componentSerializer, json)
     } catch (e: Throwable) {
-        val typeName = (json[TYPE_KEY] as? JsonPrimitive)?.content ?: "?"
+        val typeName = json.string(TYPE_KEY) ?: "?"
         onError(errorOf(e, current?.classLoader, "Cannot restore $typeName after the reload; it is kept as a missing component"))
         MissingComponent(typeName, JsonObject(json - TYPE_KEY))
     }

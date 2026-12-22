@@ -146,7 +146,7 @@ class NavAgentSystem(
         } else {
             val transform = me.go.getComponent<Transform>() ?: return
             transform.translation.set(to)
-            if (rotation != null) transform.rotation.y = Math.toDegrees(atan2(velocity.x, velocity.z).toDouble()).toFloat()
+            if (rotation != null) transform.setOrientation(rotation)
         }
     }
 

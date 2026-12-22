@@ -1,6 +1,6 @@
 id: SMP-49
 title: Showcase World zone
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: SMP-45

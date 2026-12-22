@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -175,7 +176,12 @@ class AssetPathsTest {
         val board = loaded.children.single()
         val guid = requireNotNull(AssetMeta.read(f.getValue("model"))) { "no model .meta" }.guid.value
         assertEquals(guid, board.getComponent<RenderComponent>()?.model?.path, "saved by GUID, unresolved")
-        assertEquals("Scripts/spin.kts", board.getComponent<ScriptComponent>()?.path, "other references stay relative")
+        val scriptGuid = requireNotNull(AssetMeta.read(f.getValue("script"))) { "no script .meta" }.guid.value
+        assertEquals(scriptGuid, board.getComponent<ScriptComponent>()?.path, "scripts too")
+        val sparkGuid = requireNotNull(AssetMeta.read(f.getValue("spark"))) { "no texture .meta" }.guid.value
+        assertEquals(sparkGuid, board.getComponent<ParticleEmitter>()?.texturePath, "textures too (GUI-58)")
+        val song = board.getComponent<AudioComponent>()?.soundFilePath
+        assertEquals("Assets/Music/song.ogg", song, "other references stay relative")
         val element = Json.parseToJsonElement(saved)
         assertTrue(element is JsonObject)
     }
@@ -249,5 +255,19 @@ class AssetPathsTest {
         val text = game.readText("Scenes/Main.scene") ?: error("scene not packed: ${atlas.values.flatten()}")
         assertEquals("Assets/Models/board.obj", Serializer(game).decodeFile<Scene>(FileKind.SCENE, text).modelPath())
         assertNotNull(game.readBytes("Assets/Models/board.obj"), "the model named only by GUID is packed")
+        val guid = requireNotNull(AssetMeta.read(File(dir, "Hidden/Assets/Models/board.obj"))) { "no .meta" }.guid.value
+        assertEquals("v 0 0 0\n", game.readText(guid), "a GUID reads the packed file it names")
+        assertNull(game.readBytes(AssetId.generate().value), "an unknown GUID reads nothing")
+    }
+
+    @Test
+    fun ReadBytes_ModelGuid_ReadsTheFileItsSidecarNames() {
+        val root = File(dir, "Game")
+        val board = files(root).getValue("model")
+        val paths = AssetPaths().apply { projectRoot = root }
+        Serializer(paths).encodeFile(FileKind.SCENE, boardScene(board))
+        val guid = requireNotNull(AssetMeta.read(board)) { "no .meta for $board" }.guid.value
+        assertArrayEquals(board.readBytes(), paths.readBytes(guid))
+        assertNull(paths.readBytes(AssetId.generate().value))
     }
 }
