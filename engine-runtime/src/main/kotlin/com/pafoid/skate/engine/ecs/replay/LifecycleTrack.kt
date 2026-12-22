@@ -69,7 +69,7 @@ class LifecycleTrack(
         val children = node.children
         for (c in children.indices) {
             val go = children[c]
-            if (go.isDead) continue
+            if (go.isDead || go.isReplayIgnored) continue
             val i = entities.indexOf(go)
             if (i >= known.size) ensureEntityCapacity(entities.capacity)
             seenStamp[i] = stamp

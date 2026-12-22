@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -15,7 +16,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
-import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
@@ -119,7 +119,7 @@ object WeaponSamples {
         )
         AMMO_ITEMS.zip(ITEM_FILES).forEach { (item, path) ->
             File(projectDir, path).also { it.parentFile.mkdirs() }
-                .writeText(CharacterConfigs.json.encodeToString(ItemDef.serializer(), item))
+                .writeText(engineJson.encodeToString(ItemDef.serializer(), item))
         }
     }
 

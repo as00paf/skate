@@ -13,6 +13,13 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"NonPickable"` |  |
 
+### `ReplayIgnored` (Replay Ignored)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"ReplayIgnored"` |  |
+
 ### `Transform`
 
 | Field | Type | Default | Description |
@@ -933,6 +940,31 @@ default shown.
 | `streamingStatsOverlay` | Boolean | `false` | Shows the terrain streaming stats at the top-left of the game view, in the editor, in Play and in the exported game: resident and queued chunks, upload time, GPU and CPU memory, frozen focuses, remembered state and the worst frame of the last 2 seconds. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"EnvironmentComponent"` |  |
+
+### `ReplayComponent` (Replay)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `seconds` | Float | `60` | Seconds of play the replay keeps in memory: the last ones, the oldest dropped first. |
+| `recordRate` | Float | `30` | Frames recorded per second. Playback blends between them, so 30 plays smoothly at any frame rate. |
+| `camera` | ReplayCameraMode | `GAME` | The camera a replay starts with. The player switches camera while it plays. |
+| `targetName` | String | `""` | Object the Follow and Orbit cameras film. Blank: the follow camera's target, else the player. |
+| `followDistance` | Float | `4.5` | Metres the Follow camera stays behind the target, scaled by the player's camera distance setting. |
+| `followHeight` | Float | `1.4` | Height in metres above the target's feet that the Follow and Orbit cameras aim at, plus the player's camera height setting. |
+| `followPitch` | Float | `12` | Degrees the Follow camera looks down at the target. |
+| `followSharpness` | Float | `4` | How fast the Follow camera catches up with the target. Lower is smoother and lags more; 0 follows exactly. |
+| `orbitDistance` | Float | `5` | Metres from the target where the Orbit camera starts. |
+| `orbitMinDistance` | Float | `1.5` | Closest the Orbit camera zooms in, in metres. |
+| `orbitMaxDistance` | Float | `15` | Farthest the Orbit camera zooms out, in metres. |
+| `orbitMinPitch` | Float | `-10` | Lowest angle of the Orbit camera in degrees. Below 0 it looks up at the target. |
+| `orbitMaxPitch` | Float | `80` | Highest angle of the Orbit camera in degrees. 90 looks straight down. |
+| `orbitZoomStep` | Float | `0.5` | Metres one mouse wheel notch or bumper press moves the Orbit camera. |
+| `freeSpeed` | Float | `6` | Metres per second the Free camera flies. |
+| `freeFastMultiplier` | Float | `3` | Speed multiplier while Shift or the left stick button is held. |
+| `lookSensitivity` | Float | `0.15` | Degrees the Orbit and Free cameras turn per pixel of mouse movement (right button held). |
+| `stickLookSpeed` | Float | `120` | Degrees per second the Orbit and Free cameras turn with the right stick fully pushed. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"ReplayComponent"` |  |
 
 ### `ScenePhysicsComponent` (Scene Physics)
 

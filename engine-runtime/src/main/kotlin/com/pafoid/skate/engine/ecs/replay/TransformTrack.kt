@@ -71,7 +71,7 @@ class TransformTrack(private val settings: ReplaySettings = ReplaySettings()) : 
         val children = node.children
         for (i in children.indices) {
             val go = children[i]
-            if (go.isDead) continue
+            if (go.isDead || go.isReplayIgnored) continue
             val transform = go.getComponent<Transform>()
             if (transform != null) captureEntity(go, transform)
             captureChildren(go)

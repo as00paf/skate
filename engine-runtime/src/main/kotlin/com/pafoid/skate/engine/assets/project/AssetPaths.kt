@@ -24,11 +24,11 @@ import java.util.concurrent.ConcurrentHashMap
  * are saved as `engine:<logical path>`, and a load → save round trip keeps them that way. Only values under
  * [PATH_KEYS] are rewritten in saved JSON; a guard test keeps that list in sync.
  *
- * Scenes and prefabs save a project model, prefab, script, image, font or material as its GUID ([referenceJson]), and
- * a `.skmat` its textures ([reference]), so a rename or move in the Project window keeps them working; [absoluteJson],
- * [localPath] and [readBytes] turn the GUID back into the file's current path. The project file saves its scenes,
- * icon and splash the same way ([projectReferenceJson], [absoluteProjectJson]). Values under [GUID_KEYS] are saved
- * as GUIDs too, and stay GUIDs when loaded (their readers resolve GUIDs).
+ * Scenes and prefabs save a project model, prefab, script, image, font, material or character config as its GUID
+ * ([referenceJson]), and a `.skmat` its textures ([reference]), so a rename or move in the Project window keeps them
+ * working; [absoluteJson], [localPath] and [readBytes] turn the GUID back into the file's current path. The project
+ * file saves its scenes, icon and splash the same way ([projectReferenceJson], [absoluteProjectJson]). Values under
+ * [GUID_KEYS] are saved as GUIDs too, and stay GUIDs when loaded (their readers resolve GUIDs).
  */
 class AssetPaths {
     /** Null with no project, and in an exported game. */
@@ -232,6 +232,7 @@ class AssetPaths {
         val PATH_KEYS = setOf(
             "path", "filePath", "soundFilePath", "clips", "texturePath", "controllerPath", "materialPath",
             "defaultScene", "scenesPath", "iconPath", "splashPath", "projectPath", "ambienceClip", "splashClips", "fontPath",
+            "controlsPath",
             "brokenPrefab",
         )
 
@@ -256,7 +257,12 @@ class AssetPaths {
                 FileType.SCRIPT_KOTLIN.extensions + setOf("lua", "ts", "js") + FileType.MATERIAL.extensions +
                 FileType.PREFAB.extensions + FileType.SOUND.extensions
 
-        fun isGuidReferenced(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
+        /** `SkateTrickInputComponent.controlsPath` reads them through `CharacterConfigs`, which takes any path. */
+        private val GUID_REFERENCED_SUFFIXES = listOf(".character.json")
+
+        fun isGuidReferenced(path: String): Boolean =
+            path.substringAfterLast('.').lowercase() in GUID_REFERENCED ||
+                GUID_REFERENCED_SUFFIXES.any { path.endsWith(it, ignoreCase = true) }
 
         /** Top-level keys of the project file saved as GUIDs ([projectReferenceJson]), whatever the file's kind. */
         val PROJECT_GUID_KEYS = setOf("defaultScene", "scenesPath", "iconPath", "splashPath")
