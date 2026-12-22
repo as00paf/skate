@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiPipeline
+import com.pafoid.skate.engine.render.rhi.RhiReadback
 import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.RhiShader
 import com.pafoid.skate.engine.render.rhi.RhiTexture
@@ -22,13 +23,9 @@ import com.pafoid.skate.engine.render.rhi.RhiVertexLayout
 import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
-import org.lwjgl.system.MemoryStack.stackPush
-import org.lwjgl.system.MemoryUtil
+import com.pafoid.skate.engine.render.rhi.glcommon.readbackBytes
 import org.lwjgl.system.MemoryUtil.NULL
 import org.lwjgl.vulkan.VK10.*
-import org.lwjgl.vulkan.VkBufferImageCopy
-import org.lwjgl.vulkan.VkCommandBuffer
-import org.lwjgl.vulkan.VkImageMemoryBarrier
 import java.nio.ByteBuffer
 
 /**
@@ -36,7 +33,7 @@ import java.nio.ByteBuffer
  * `GLFW_CLIENT_API = GLFW_NO_API`; without one the device renders offscreen only.
  */
 class VulkanDevice private constructor(
-    private val core: VkCore,
+    internal val core: VkCore,
     window: Long,
     vsync: Boolean,
     val framesInFlight: Int,
@@ -51,6 +48,7 @@ class VulkanDevice private constructor(
         maxAnisotropy = if (core.anisotropy) core.maxAnisotropy else 1f,
         timerQueries = false,
         blockCompression = core.textureCompressionBC,
+        asyncReadback = true,
     )
 
     internal val resources = VkResourceFactory(core, framesInFlight)
@@ -62,6 +60,9 @@ class VulkanDevice private constructor(
         framesInFlight,
         ::onFrameSlotReady,
     ).also { commands.attach(it) }
+    internal val readbacks = VkReadbackPool(core, resources.allocator, frames) {
+        commands.requireNoPass("Reading a readback of the open frame")
+    }
 
     var vsync: Boolean
         get() = frames.swapchain?.vsync ?: false
@@ -136,77 +137,59 @@ class VulkanDevice private constructor(
 
     /** Bottom row first like GL, so readback matches the OpenGL backend byte for byte. */
     override fun readPixels(target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat, out: ByteBuffer) {
-        frames.flushAndWait()
-        val t = target as VkRhiRenderTarget?
-        val image: Long
-        val aspect: Int
-        val texel: Int
-        val height: Int
-        val restLayout: Int
-        var swapRedBlue = false
-        val topFirst = t == null
-        if (t != null) {
-            val tex = t.colors[attachment]
-            image = tex.image
-            aspect = tex.aspect
-            texel = VkTranslate.imageTexelSize(tex.desc.format)
-            height = t.height
-            restLayout = tex.sampledLayout
-        } else {
-            val sc = checkNotNull(frames.swapchain) { "An offscreen Vulkan device has no back buffer to read" }
-            check(frames.backbuffer >= 0 && frames.backbufferLayout == PRESENT_LAYOUT) {
-                "Read the back buffer after drawing to it and before endFrame"
-            }
-            check(sc.readable) { "This surface's swapchain images cannot be read back" }
-            image = sc.images[frames.backbuffer]
-            aspect = VK_IMAGE_ASPECT_COLOR_BIT
-            texel = 4
-            height = sc.height
-            restLayout = PRESENT_LAYOUT
-            swapRedBlue = sc.format == VK_FORMAT_B8G8R8A8_UNORM || sc.format == VK_FORMAT_B8G8R8A8_SRGB
+        require(out.remaining() >= rect.width * rect.height * format.readbackBytes) {
+            "Readback of $rect as $format overflows the buffer"
         }
-        val rowBytes = rect.width * texel
-        val staging = core.hostBuffer(rowBytes.toLong() * rect.height, VK_BUFFER_USAGE_TRANSFER_DST_BIT)
-        try {
-            core.oneShot { cmd ->
-                stackPush().use { s ->
-                    imageBarrier(cmd, image, aspect, restLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)
-                    val region = VkBufferImageCopy.calloc(1, s)
-                    region[0].imageSubresource { it.aspectMask(aspect).mipLevel(0).baseArrayLayer(0).layerCount(1) }
-                        .imageOffset { val o = VkOrientation.rectOffset(rect.x, rect.y, rect.height, height, topFirst); it.set(o[0], o[1], 0) }
-                        .imageExtent { it.set(rect.width, rect.height, 1) }
-                    vkCmdCopyImageToBuffer(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, staging.buffer, region)
-                    imageBarrier(cmd, image, aspect, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, restLayout)
-                }
-            }
-            val src = MemoryUtil.memByteBuffer(staging.address, rowBytes * rect.height)
-            val outTexel = format.bytesPerPixel
-            val base = out.position()
-            for (row in 0 until rect.height) {
-                val srcRow = VkOrientation.readRow(row, rect.height, topFirst)
-                for (x in 0 until rect.width) for (b in 0 until outTexel) {
-                    val from = if (swapRedBlue && b < 3) 2 - b else b
-                    out.put(base + (row * rect.width + x) * outTexel + b, src.get(srcRow * rowBytes + x * texel + from))
-                }
-            }
-        } finally {
-            staging.close()
+        commands.requireNoPass("readPixels")
+        val source = readSource(target, attachment, format)
+        source.requireContains(rect)
+        frames.flushAndWait()
+        val bytes = source.bytes(rect).toLong()
+        resources.allocator.buffer(bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, MemoryKind.READBACK).use { staging ->
+            core.oneShot { cmd -> source.copy(cmd, rect, staging) }
+            source.unpack(staging, rect, out)
         }
     }
 
-    private fun imageBarrier(cmd: VkCommandBuffer, image: Long, aspect: Int, from: Int, to: Int) = stackPush().use { s ->
-        val barrier = VkImageMemoryBarrier.calloc(1, s)
-        barrier[0].`sType$Default`().oldLayout(from).newLayout(to)
-            .srcQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED).dstQueueFamilyIndex(VK_QUEUE_FAMILY_IGNORED).image(image)
-            .subresourceRange { it.aspectMask(aspect).baseMipLevel(0).levelCount(1).baseArrayLayer(0).layerCount(1) }
-            .srcAccessMask(VK_ACCESS_MEMORY_WRITE_BIT).dstAccessMask(VK_ACCESS_MEMORY_READ_BIT or VK_ACCESS_MEMORY_WRITE_BIT)
-        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, null, null, barrier)
+    override fun readPixelsAsync(
+        target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat,
+    ): RhiReadback {
+        commands.requireNoPass("readPixelsAsync")
+        return readbacks.start(readSource(target, attachment, format), rect)
+    }
+
+    private fun readSource(target: RhiRenderTarget?, attachment: Int, format: PixelFormat): ReadSource {
+        require(!format.isDepth) { "readPixels reads color attachments" }
+        if (target == null) return backbufferSource(format)
+        val texture = (target as VkRhiRenderTarget).colors[attachment]
+        val stored = texture.desc.format
+        val halves = stored == PixelFormat.RGBA16F
+        require(halves == (format == PixelFormat.RGBA16F)) { "Cannot read a $stored attachment as $format" }
+        val layout = ReadLayout(VkTranslate.imageTexelSize(stored), format.readbackBytes, halves = halves)
+        return ReadSource(
+            texture.image, texture.aspect, target.width, target.height, texture.sampledLayout, layout,
+        )
+    }
+
+    private fun backbufferSource(format: PixelFormat): ReadSource {
+        val chain = checkNotNull(frames.swapchain) { "An offscreen Vulkan device has no back buffer to read" }
+        check(frames.backbuffer >= 0 && frames.backbufferLayout == PRESENT_LAYOUT) {
+            "Read the back buffer after drawing to it and before endFrame"
+        }
+        check(chain.readable) { "This surface's swapchain images cannot be read back" }
+        val bgra = chain.format == VK_FORMAT_B8G8R8A8_UNORM || chain.format == VK_FORMAT_B8G8R8A8_SRGB
+        val layout = ReadLayout(BACKBUFFER_TEXEL, format.readbackBytes, topFirst = true, swapRedBlue = bgra)
+        return ReadSource(
+            chain.images[frames.backbuffer], VK_IMAGE_ASPECT_COLOR_BIT, chain.width, chain.height,
+            PRESENT_LAYOUT, layout,
+        )
     }
 
     override fun commandList(): RhiCommandList = commands
 
     override fun close() {
         frames.close()
+        readbacks.close()
         core.closeLive()
         pipelines.forEach { it.close() }
         renderPasses.values.forEach { vkDestroyRenderPass(core.device, it, null) }
@@ -223,6 +206,7 @@ class VulkanDevice private constructor(
 
     companion object {
         const val BACKEND = "Vulkan 1.1"
+        private const val BACKBUFFER_TEXEL = 4
 
         /** [window]: a GLFW no-API window, or 0 for offscreen. Throws when Vulkan is unavailable. */
         fun create(
