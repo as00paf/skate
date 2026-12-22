@@ -100,6 +100,9 @@ no slot at all, so the granted one can make one job more than SKATE_BUILDER_SLOT
   SKATE_BUILDER_GATE          0: the old behaviour, the GPU slot from the start of the job to its end
   SKATE_BUILDER_GPU_AHEAD     jobs that may compile, or wait compiled, for the GPU at once (default 2)
 
+GPU jobs of one worktree that wait in the queue together (same test environment, no --profile) run as one Gradle job
+(TLG-165): their --tests are put together, each keeps its id and gets its own result (joined_verdict).
+
 Scenario lane (TLG-131): `build.sh scenario <project> [<scenario>...] [--windowed] [--update-baselines]` runs
 `skate test` (CLI-18, docs/scenarios.md) from the worktree's dist install through `builder.py scenario-run`: no Gradle,
 no tree snapshot, no host-failure retry. The client refuses it until build.sh dist installed a CLI for the worktree.
@@ -1188,6 +1191,58 @@ def await_grant(prefix: str, proc: subprocess.Popen | None = None, ready_by: flo
     return True
 
 
+# ------------------------------------------------------------------------------------ GPU jobs run together (TLG-165)
+
+def test_filters(req: dict) -> dict[str, list[str]]:
+    """The --tests patterns of each of the request's tasks; [] runs the whole task."""
+    routed = req.get("task_tests") or {}
+    return {t: list(routed.get(t, []) if routed else req.get("tests") or []) for t in req["tasks"]}
+
+
+def can_join(job: dict, other: dict) -> bool:
+    """Whether [other] can run in [job]'s Gradle invocation: GPU tests of the same worktree in the same environment."""
+    return (job["id"] != other["id"] and job.get("lane") == other.get("lane") == "gpu"
+            and job["worktree"] == other["worktree"] and job.get("env", {}) == other.get("env", {})
+            and not job.get("profile") and not other.get("profile")
+            and other.get("v") == PROTOCOL and not unknown_fields(other, REQUEST_FIELDS))
+
+
+def joined_request(reqs: list[dict]) -> dict:
+    """One request running the tests of all [reqs]; a task any of them runs whole runs whole."""
+    if len(reqs) == 1:
+        return reqs[0]
+    merged: dict[str, list[str]] = {}
+    for req in reqs:
+        for task, patterns in test_filters(req).items():
+            both = patterns if task not in merged else merged[task] + patterns if merged[task] and patterns else []
+            merged[task] = list(dict.fromkeys(both))
+    return {**reqs[0], "tasks": list(merged), "task_tests": merged, "rerun": any(r["rerun"] for r in reqs),
+            "tests": list(dict.fromkeys(p for patterns in merged.values() for p in patterns))}
+
+
+def only_tests_failed(log_text: str) -> bool:
+    """Whether every failed Gradle task failed because of failing tests (not a compile error or a dead test JVM)."""
+    failed = re.findall(r"^Execution failed for task .*\n> (.*)", log_text.replace("\r", ""), re.M)
+    return bool(failed) and all(why.startswith("There were failing tests") for why in failed)
+
+
+def joined_verdict(job: dict, status: str, failed: list[dict], classes: set[str], log_text: str) \
+        -> tuple[str, list[dict], str]:
+    """(status, failures, note) of one job of a joined run: another job's failing tests do not fail it, and patterns
+    that matched no test fail it, as they would have alone."""
+    patterns = [p for ps in test_filters(job).values() for p in (ps or ["*"])]
+
+    def mine(fqcn: str) -> bool:
+        return any(pattern_matches(p, fqcn.split("$")[0]) for p in patterns)
+    own = [f for f in failed if mine(f["test"].split(" > ")[0])]
+    ran = any(mine(c) for c in classes)
+    if classes and not ran and status in ("passed", "failed"):
+        return "failed", own, f"no test matched {', '.join(job.get('tests') or [])}"
+    if status == "failed" and failed and not own and ran and only_tests_failed(log_text):
+        return "passed", [], "only the other jobs' tests failed"
+    return status, own, ""
+
+
 def queue_order(job: dict) -> tuple:
     return job.get("priority") != "high", job.get("submitted", 0), job["id"]
 
@@ -1282,6 +1337,19 @@ def junit_results(worktree: str, since: float) -> tuple[dict, list[dict]]:
     return totals, failed
 
 
+def junit_classes(worktree: str, since: float) -> set[str]:
+    """The test classes that ran in testGpu after [since], from the same files as junit_results()."""
+    names: set[str] = set()
+    root = Path(worktree)
+    for f in [*root.glob("build/test-results/testGpu/*.xml"), *root.glob("*/build/test-results/testGpu/*.xml")]:
+        try:
+            if f.stat().st_mtime >= since:
+                names.update(c.get("classname", "") for c in ET.parse(f).getroot().iter("testcase"))
+        except (OSError, ET.ParseError):
+            continue
+    return names
+
+
 def windows_path(p: str) -> str:
     try:
         out = subprocess.run(["wslpath", "-w", p], capture_output=True, text=True, timeout=10).stdout.strip()
@@ -1323,6 +1391,7 @@ class Running:
     tree_future: Future | None = None  # the start snapshot, taken off the scheduling loop (TLG-105)
     gate: str = ""  # a gated job's stage (TLG-165): "" (not launched), "prep", "ready", "hold", "released"
     gate_since: float = 0.0  # when it became ready, or took the GPU
+    joined: list[dict] = field(default_factory=list)  # GPU jobs of the worktree that run in this one's Gradle
 
     @property
     def id(self) -> str:
@@ -1376,6 +1445,10 @@ class Server:
         for f in sorted((self.root / "running").glob("*.json")):
             job = read_json(f)
             if not job:
+                f.unlink(missing_ok=True)
+                continue
+            if job.pop("joined_to", ""):  # it ran inside another job's Gradle: back in the queue, nothing to stop
+                write_json(self.root / "queue" / f.name, job)
                 f.unlink(missing_ok=True)
                 continue
             for ready in self.job_dir(job["id"]).glob("gate-*.ready"):
@@ -1578,7 +1651,25 @@ class Server:
         job["gate_wait_s"] = job["gpu_s"] = 0
         r = Running(job=job, started=now, flags=dict(job.get("flags", {})))
         self.running[job["id"]] = r
+        if job["lane"] == "gpu":
+            self.join_queued(r, now)
         self.step_running(r, now)
+
+    def join_queued(self, r: Running, now: float) -> None:
+        """Takes the worktree's other queued GPU jobs into this run. Each moves to running/ (the new file first: see
+        job_phase()), so its client sees it running; recover() puts it back in the queue on its own."""
+        for other in self.queued():
+            if not can_join(r.job, other):
+                continue
+            other["queued_s"] = round(now - other.get("submitted", now), 1)
+            write_json(self.root / "running" / f"{other['id']}.json", {**other, "joined_to": r.id})
+            (self.root / "queue" / f"{other['id']}.json").unlink(missing_ok=True)
+            r.joined.append(other)
+            self.log(f"join   {other['id']} runs with {r.id}")
+
+    def requeue(self, job: dict) -> None:
+        write_json(self.root / "queue" / f"{job['id']}.json", job)
+        (self.root / "running" / f"{job['id']}.json").unlink(missing_ok=True)
 
     def job_dir(self, job_id: str) -> Path:
         d = self.root / "jobs" / job_id
@@ -1610,7 +1701,7 @@ class Server:
         flags = r.flags
         if gate and job["lane"] == "device":
             flags = {k: v for k, v in flags.items() if k not in ("clean_first", "rerun_tasks")}  # its first build does
-        cmd = gradle_cmd() + gradle_args(job, flags) if job["lane"] != "scenario" else []
+        cmd = gradle_cmd() + gradle_args(joined_request([job, *r.joined]), flags) if job["lane"] != "scenario" else []
         gate_opt: list[str] = []
         if gate:
             r.gate = "prep"
@@ -1770,9 +1861,10 @@ class Server:
                 except Exception:  # noqa: BLE001 - as in tree_snapshot_ready: tree changes go unchecked
                     tree_start = ""
             try:
-                self.finish_record(r.job, status, started=r.started, note=note, tree_start=tree_start)
+                self.finish_record(r.job, status, started=r.started, note=note, tree_start=tree_start, joined=r.joined)
             finally:
-                (self.root / "running" / f"{r.id}.json").unlink(missing_ok=True)
+                for job in (r.job, *r.joined):
+                    (self.root / "running" / f"{job['id']}.json").unlink(missing_ok=True)
         self.finishing[r.id] = (r.job["worktree"], self.workers.submit(finish))
 
     def reap_finished(self) -> None:
@@ -1782,7 +1874,8 @@ class Server:
                 if fut.exception():
                     self.log(f"ALERT  {job_id}: writing the result failed: {fut.exception()!r}")
 
-    def finish_record(self, job: dict, status: str, started: float, note: str = "", tree_start: str = "") -> None:
+    def finish_record(self, job: dict, status: str, started: float, note: str = "", tree_start: str = "",
+                      joined: list[dict] | tuple = ()) -> None:
         wt = job.get("worktree", "")
         exists = bool(wt) and Path(wt).is_dir()
         totals, failed = junit_results(wt, started) if exists else ({}, [])
@@ -1818,8 +1911,24 @@ class Server:
             report = read_json(self.job_dir(job["id"]) / "scenario.json")
             if report:
                 result["scenario"] = report
+        if joined:
+            self.finish_joined(result, [job, *joined], failed, junit_classes(wt, started) if exists else set(), log_text)
+            return
         write_json(self.job_dir(job["id"]) / "result.json", result)
         self.log(f"done   {job['id']}: {status}" + (f" ({note})" if note else ""))
+
+    def finish_joined(self, result: dict, jobs: list[dict], failed: list[dict], classes: set[str], log_text: str) -> None:
+        """One result per job of a joined run: its own tests decide it; times, totals and log are the whole run's."""
+        for job in jobs:
+            status, own, why = joined_verdict(job, result["status"], failed, classes, log_text)
+            others = ", ".join(j["id"] for j in jobs if j is not job)
+            note = "; ".join(n for n in (result["note"], why, f"ran in one Gradle job with {others} (times, totals and "
+                                                              "log cover all of them)") if n)
+            write_json(self.job_dir(job["id"]) / "result.json", {
+                **result, "id": job["id"], "tasks": job["tasks"], "tests": job["tests"], "status": status,
+                "exit": STATUS_EXIT[status], "queued_s": job.get("queued_s", 0), "failed": own[:50], "note": note,
+                "joined_to": "" if job is jobs[0] else jobs[0]["id"]})
+            self.log(f"done   {job['id']}: {status} ({note})")
 
     def handle_cancels(self) -> None:
         for marker in (self.root / "cancel").glob("*"):
@@ -1828,7 +1937,18 @@ class Server:
             if job_id in self.running:
                 r = self.running[job_id]
                 self.kill(r)
+                for other in r.joined:
+                    self.requeue(other)
+                r.joined = []
                 self.complete(r, "cancelled", note="cancelled by request")
+                continue
+            host = next((r for r in self.running.values() if any(j["id"] == job_id for j in r.joined)), None)
+            if host:
+                other = next(j for j in host.joined if j["id"] == job_id)
+                host.joined.remove(other)
+                self.finish_record(other, "cancelled", started=time.time(),
+                                   note=f"cancelled by request; {host.id} still runs its tests")
+                (self.root / "running" / f"{job_id}.json").unlink(missing_ok=True)
                 continue
             q = self.root / "queue" / f"{job_id}.json"
             job = read_json(q)
@@ -2228,6 +2348,9 @@ def print_status(root: Path, job_id: str | None, out=print, master_sha: str = ""
 
 def print_log(root: Path, job_id: str, failed_only: bool, out=print) -> int:
     p = root / "jobs" / job_id / "log.txt"
+    host = (read_json(p.with_name("result.json")) or read_json(root / "running" / f"{job_id}.json") or {}).get("joined_to")
+    if host:
+        p = root / "jobs" / host / "log.txt"  # it ran in that job's Gradle (TLG-165)
     if not p.exists():
         out(f"no log for {job_id}")
         return EXIT_USAGE

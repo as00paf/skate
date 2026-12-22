@@ -359,6 +359,10 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `status` shows each job's stage. The tree is checked from the start of the job to its end, wait included.
   `SKATE_BUILDER_GATE=0` in the builder's environment brings the old behaviour back (the GPU slot for the whole job).
   A GPU test never runs beside a window: nobody has shown that pictures and timings stay the same.
+- Joined GPU jobs (TLG-165): when a `gpu` job starts, the other `gpu` jobs its worktree has in the queue (same `--rhi`
+  and `--ci`, no `--profile`) run in the same Gradle job. Each keeps its id and gets its own result: another job's
+  failing test does not fail it, a pattern that matched no test does, and a compile error or a dead test JVM fails all
+  of them. Times, totals and the log are the whole run's (the note says so).
 - Host failures (`stop command received`, compile OOM, broken compiler daemon, locked test results, stale classes,
   unreachable daemon, a Smart App Control native-load block) are retried once with the matching fix (a compile OOM
   or a broken compiler: in-process Kotlin, away from the shared Kotlin daemon; stale classes: `clean` and

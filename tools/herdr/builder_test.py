@@ -216,6 +216,23 @@ FAKE_GRADLE = textwrap.dedent(r'''
         xml(True); print("FooTest > breaks() FAILED"); record(); sys.exit(1)
     if kind == "compile-error":
         print("e: file:///C:/x/Foo.kt:3:5 Unresolved reference: bar"); record(); sys.exit(1)
+    if kind == "gpu-xml":
+        # TLG-165: one testGpu result file per class; "<class>!" fails, and "crash" is a test JVM that died
+        d = wt / "build" / "test-results" / "testGpu"
+        d.mkdir(parents=True, exist_ok=True)
+        names, bad = arg.split(), False
+        for n in [n for n in names if n != "crash"]:
+            name, fails = n.rstrip("!"), n.endswith("!")
+            bad = bad or fails
+            (d / f"TEST-{name}.xml").write_text(
+                f'<testsuite name="{name}" tests="1" failures="{int(fails)}" errors="0" skipped="0">'
+                f'<testcase classname="{name}" name="draws()">' + ('<failure message="black">t</failure>' if fails else "")
+                + "</testcase></testsuite>")
+        if bad or "crash" in names:
+            print("* What went wrong:\nExecution failed for task ':testGpu'.\n> " + (
+                "Process 'Gradle Test Executor 1' finished with non-zero exit value -1" if "crash" in names else
+                "There were failing tests. See the report at: file:///x"))
+        record(); sys.exit(1 if bad or "crash" in names else 0)
     if kind == "lint-fail":
         print("> Task :detekt\n"
               "w: file:///C:/x/Foo.kt:1:1 Deprecated: old\n"
@@ -2494,6 +2511,81 @@ class BuilderTest(unittest.TestCase):
         self.assertTrue(builder.gated(builder.build_request("android", wt, android="device", tests=["a.B"])))
         self.assertTrue(builder.gated(builder.build_request("gpu", wt, tests=["a.B"])))
         self.assertFalse(builder.gated(builder.build_request("full", wt)))
+
+    # ---- queued GPU jobs of one worktree run together (TLG-165)
+    def test_queued_gpu_jobs_of_a_worktree_run_in_one_gradle_job_with_their_own_results(self):
+        one = self.submit("a", "gpu", plan=["gpu-xml a.OneGpuTest a.TwoGpuTest!"], tests=["a.OneGpuTest"])
+        two = self.submit("a", "gpu", tests=["a.TwoGpuTest"], rerun=True)
+        r1, r2 = self.run_all(one, two)
+        call, = self.calls("a")
+        self.assertEqual([":testGpu", "--tests", "a.OneGpuTest", "--tests", "a.TwoGpuTest", "--rerun"], call["args"][-6:])
+        self.assertEqual(("passed", 0, []), (r1["status"], r1["exit"], r1["failed"]), "the other job's failure is not its own")
+        self.assertEqual(("failed", 1, ["a.TwoGpuTest > draws()"]),
+                         (r2["status"], r2["exit"], [f["test"] for f in r2["failed"]]))
+        self.assertIn(f"ran in one Gradle job with {two}", r1["note"])
+        self.assertEqual((["a.OneGpuTest"], ["a.TwoGpuTest"]), (r1["tests"], r2["tests"]))
+        self.assertEqual([], list((self.spool / "running").glob("*.json")))
+        lines = []
+        self.assertEqual(0, builder.print_log(self.spool, two, False, lines.append))
+        self.assertIn("a.OneGpuTest", lines[0], "the log of the job that ran it")
+
+    def test_a_joined_job_keeps_the_failure_when_the_test_jvm_died_or_its_tests_never_ran(self):
+        one = self.submit("a", "gpu", plan=["gpu-xml a.OneGpuTest a.TwoGpuTest! crash"], tests=["a.OneGpuTest"])
+        two = self.submit("a", "gpu", tests=["a.TwoGpuTest"])
+        self.assertEqual(["failed", "failed"], [r["status"] for r in self.run_all(one, two)])
+        one = self.submit("b", "gpu", plan=["gpu-xml a.OneGpuTest"], tests=["a.OneGpuTest"])
+        two = self.submit("b", "gpu", tests=["a.GoneGpuTest"])
+        r1, r2 = self.run_all(one, two)
+        self.assertEqual(("passed", "failed"), (r1["status"], r2["status"]))
+        self.assertIn("no test matched a.GoneGpuTest", r2["note"])
+
+    def test_only_gpu_jobs_of_the_same_worktree_and_environment_join(self):
+        wt = self.worktree("a")
+
+        def job(verb="gpu", tree=wt, **kw):
+            return {**builder.build_request(verb, tree, **{"tests": ["a.B"], **kw}), "id": os.urandom(4).hex()}
+        self.assertTrue(builder.can_join(job(), job(tests=["a.C"])))
+        self.assertTrue(builder.can_join(job(rhi="vulkan"), job(rhi="vulkan")))
+        for other in (job(rhi="vulkan"), job(profile=True), job("test"), job(tree=self.worktree("b")),
+                      {**job(), "v": 0}, {**job(), "new_field": 1}):
+            self.assertFalse(builder.can_join(job(), other), other)
+
+    def test_joined_request_puts_the_filters_of_each_task_together(self):
+        base = {"tasks": [":testGpu"], "tests": ["a.A"], "rerun": False}
+        routed = {"tasks": [":engine-runtime:testGpu", ":testGpu"], "tests": ["a.A", "r.R"], "rerun": False,
+                  "task_tests": {":engine-runtime:testGpu": ["r.R"], ":testGpu": ["a.A"]}}
+        merged = builder.joined_request([base, routed, {**base, "tests": ["a.B"]}])
+        self.assertEqual({":testGpu": ["a.A", "a.B"], ":engine-runtime:testGpu": ["r.R"]}, merged["task_tests"])
+        whole = builder.joined_request([base, {**base, "tests": []}, {**base, "tests": ["a.B"]}])
+        self.assertEqual({":testGpu": []}, whole["task_tests"])
+        self.assertIs(base, builder.joined_request([base]))
+
+    def test_cancelling_a_joined_job_keeps_the_run_and_cancelling_the_run_requeues_the_joined_ones(self):
+        one = self.submit("a", "gpu", plan=["sleep 1.5"], tests=["a.One"])
+        two = self.submit("a", "gpu", tests=["a.Two"])
+        self.run_until(lambda: self.gate_of(one) == "hold")
+        self.assertEqual("running", builder.job_phase(self.spool, two))
+        (self.spool / "cancel" / two).touch()
+        r1, r2 = self.run_all(one, two)
+        self.assertEqual(("passed", "cancelled"), (r1["status"], r2["status"]))
+        one = self.submit("b", "gpu", plan=["sleep 30", "pass"], tests=["a.One"])
+        two = self.submit("b", "gpu", tests=["a.Two"])
+        self.run_until(lambda: self.gate_of(one) == "hold")
+        (self.spool / "cancel" / one).touch()
+        r1, r2 = self.run_all(one, two)
+        self.assertEqual(("cancelled", "passed"), (r1["status"], r2["status"]))
+        self.assertEqual(["a.Two"], [a for a in self.calls("b")[-1]["args"] if a.startswith("a.")])
+
+    def test_a_restart_puts_joined_jobs_back_in_the_queue(self):
+        one, two = self.submit("a", "gpu", tests=["a.One"]), self.submit("a", "gpu", tests=["a.Two"])
+        self.leave_running(one)
+        self.leave_running(two)
+        f = self.spool / "running" / f"{two}.json"
+        f.write_text(json.dumps({**json.loads(f.read_text()), "joined_to": one}))
+        self.server.recover()
+        self.assertNotIn("joined_to", json.loads((self.spool / "queue" / f"{two}.json").read_text()))
+        self.assertEqual(["passed", "passed"], [r["status"] for r in self.run_all(one, two)])
+        self.assertEqual(1, len(self.calls("a")))
 
     def test_full_suite_runs_alone_and_later_jobs_do_not_overtake_it(self):
         a = self.submit("a", plan=["sleep 0.4"])
