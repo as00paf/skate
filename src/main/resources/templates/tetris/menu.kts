@@ -42,9 +42,11 @@ fun savedBest(ctx: ScriptContext): Int {
     return data[BEST_KEY] as? Int ?: 0
 }
 
-fun touchLabel(ctx: ScriptContext) {
+fun showTouchChoice(ctx: ScriptContext) {
     ctx.scene.find("TouchButton")?.getComponent(ScriptUiButton::class)?.labelArgs =
         listOf(if (touchOn) "@tetris.on" else "@tetris.off")
+    ctx.scene.find("TouchHelp")?.getComponent(ScriptUiElement::class)?.visible = touchOn
+    ctx.scene.find("Instructions")?.getComponent(ScriptUiElement::class)?.visible = !touchOn
 }
 
 fun sfx(ctx: ScriptContext) {
@@ -84,7 +86,7 @@ onCreate { ctx ->
     val best = savedBest(ctx)
     touchOn = ctx.saves.data[TOUCH_KEY] == true
     ctx.scene.find("BestText")?.getComponent(ScriptUiText::class)?.args = listOf("$best")
-    touchLabel(ctx)
+    showTouchChoice(ctx)
     ctx.events.on("ui.clicked") { payload ->
         when ((payload as? ScriptUiClick)?.entity?.name) {
             "PlayButton" -> if (!starting) {
@@ -97,7 +99,7 @@ onCreate { ctx ->
                 ctx.saves.data[TOUCH_KEY] = touchOn
                 ctx.saves.save(SLOT)
                 sfx(ctx)
-                touchLabel(ctx)
+                showTouchChoice(ctx)
             }
             "QuitButton" -> ctx.game.quit()
         }
