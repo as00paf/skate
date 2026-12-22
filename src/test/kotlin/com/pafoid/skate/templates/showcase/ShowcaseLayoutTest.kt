@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
@@ -13,6 +14,7 @@ import com.pafoid.skate.templates.showcase.ShowcaseLayout.Footprint
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
+import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -36,7 +38,7 @@ class ShowcaseLayoutTest {
 
     @Test
     fun `moving a zone origin moves its areas with it`() {
-        val zone = ShowcaseLayout.Zone("test", Vector3f(100f, 0f, -50f))
+        val zone = ShowcaseLayout.Zone("test", Vector3f(100f, 0f, -50f), Vector4f(1f))
         val placement = ShowcaseLayout.Placement("x", zone, Vector3f(2f, 0f, 3f), Vector3f(1f, 0f, 1f))
         assertEquals(Vector3f(102f, 0f, -47f), placement.center)
         zone.origin.set(0f, 0f, 0f)
@@ -94,7 +96,7 @@ class ShowcaseLayoutTest {
 
     @Test
     fun `an area without a declared footprint reaches one margin past its pad, a declared one moves with its centre`() {
-        val zone = ShowcaseLayout.Zone("test", Vector3f(10f, 0f, 20f))
+        val zone = ShowcaseLayout.Zone("test", Vector3f(10f, 0f, 20f), Vector4f(1f))
         val pad = ShowcaseLayout.Placement("pad", zone, Vector3f(), Vector3f(3f, 0f, 2f)).footprint
         assertEquals(listOf(6f, 14f, 17f, 23f), bounds(pad))
         val declared = ShowcaseLayout.Placement(
@@ -286,7 +288,32 @@ class ShowcaseLayoutTest {
         assertEquals(floor.centerZ, box.translation.z, 1e-4f)
         assertEquals((floor.maxX - floor.minX) / 2f, box.scale.x, 1e-4f)
         assertEquals(FeatureShowcase.FLOOR_CENTER.y, box.translation.y, 1e-4f)
-        assertEquals(null, ShowcaseLayout.floor(ShowcaseLayout.WORLD))
+    }
+
+    @Test
+    fun `each zone has one floor box named after it, in its own colour, and the world's is the legacy floor`() {
+        val scene = showcase()
+        val floors = scene.children.filter { it.name.startsWith("Floor") }
+        assertEquals(ShowcaseLayout.ZONES.map(FeatureShowcase::zoneFloorName).toSet(), floors.map { it.name }.toSet())
+        assertEquals(ShowcaseLayout.ZONES.size, floors.size)
+        ShowcaseLayout.ZONES.forEach { zone ->
+            val floor = floors.single { it.name == FeatureShowcase.zoneFloorName(zone) }
+            val render = requireNotNull(floor.getComponent<RenderComponent>()) { "${floor.name} is not drawn" }
+            assertEquals(zone.color, render.material?.baseColor, zone.key)
+        }
+        assertEquals(ShowcaseLayout.ZONES.size, ShowcaseLayout.ZONES.map { it.color }.toSet().size)
+        val c = FeatureShowcase.FLOOR_CENTER
+        val h = FeatureShowcase.FLOOR_HALF
+        assertEquals(listOf(c.x - h.x, c.x + h.x, c.z - h.z, c.z + h.z), bounds(zoneFloor(ShowcaseLayout.WORLD)))
+    }
+
+    @Test
+    fun `a zone's extent holds its floor and every footprint of its areas`() {
+        ShowcaseLayout.ZONES.forEach { zone ->
+            val extent = ShowcaseLayout.extent(zone)
+            assertTrue(covers(extent, zoneFloor(zone)), zone.key)
+            ShowcaseLayout.placements(zone).forEach { assertTrue(covers(extent, it.footprint), it.area) }
+        }
     }
 
     @Test
@@ -356,8 +383,7 @@ class ShowcaseLayoutTest {
     private fun GameObject.transform(): Transform =
         requireNotNull(getComponent<Transform>()) { "$name has no Transform" }
 
-    private fun zoneFloor(zone: ShowcaseLayout.Zone): Footprint =
-        requireNotNull(ShowcaseLayout.floor(zone)) { "zone ${zone.key} has no floor" }
+    private fun zoneFloor(zone: ShowcaseLayout.Zone): Footprint = ShowcaseLayout.floor(zone)
 
     private fun bounds(f: Footprint) = listOf(f.minX, f.maxX, f.minZ, f.maxZ)
 

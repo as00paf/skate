@@ -761,9 +761,12 @@ open class FeatureShowcaseSmokeTest {
         val scale = canvas.getComponent<UICanvasComponent>()!!.scale
         val focus = obj("Camera").getComponent<CameraFocusComponent>()!!
         val camera = obj("Camera").getComponent<Transform>()!!
-        val keys = listOf(FeatureShowcase.OVERVIEW) + FeatureShowcase.AREAS.map { it.key }
+        val zoneOf = ShowcaseLayout.ZONES.associateBy(FeatureShowcase::zoneFocusKey) +
+            ShowcaseLayout.PLACEMENTS.associate { it.area to it.zone }
         // Back to the overview at the end, so every click moves the camera.
-        (keys.drop(1) + FeatureShowcase.OVERVIEW).forEach { key ->
+        (zoneOf.keys + FeatureShowcase.OVERVIEW).forEach { key ->
+            zoneOf[key]?.let { showOnlyLegendZone(canvas, it) }
+            frame()
             val button = canvas.getAllChildren().single { it.name == FeatureShowcase.focusButtonName(key) }
             assertNotNull(button.getComponent<UIButtonComponent>()!!.onClick, "${button.name} is not bound to a camera target")
             val target = focus.targets.single { it.buttonName == button.name }
