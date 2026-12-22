@@ -157,8 +157,15 @@ class SkateCustomizationSystem(
     }
 }
 
-private fun Scene.boardOf(skater: GameObject): GameObject? =
+internal fun Scene.boardOf(skater: GameObject): GameObject? =
     skater.getComponent<MountRiderComponent>()?.mountTargetName?.takeIf { it.isNotBlank() }?.let { findFirstByName(it) }
+
+/** What draws [board] now: the player's recoloured parts, else its own model. */
+internal fun drawnBoard(board: GameObject): RenderComponent? {
+    val visual = visualOf(board) ?: return null
+    val look = visual.children.firstOrNull { it.name == SkateCustomizationSystem.LOOK_CHILD }
+    return (look ?: visual).getComponent<RenderComponent>()
+}
 
 private fun visualOf(board: GameObject): GameObject? =
     sequenceOf(board).plus(board.children.filter { it.name != SkateCustomizationSystem.LOOK_CHILD })

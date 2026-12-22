@@ -10,6 +10,7 @@ import org.lwjgl.opengl.GL15
 import org.lwjgl.opengl.GL20
 import org.lwjgl.opengl.GL30
 import org.lwjgl.opengl.GL31
+import org.lwjgl.opengl.GL32
 import org.lwjgl.opengl.GL33
 import java.lang.ref.Reference
 import java.nio.ByteBuffer
@@ -71,6 +72,9 @@ internal object LwjglGlApi : GlApi {
         GL15.glBufferSubData(target, offset, data)
         Reference.reachabilityFence(data)
     }
+    override fun mapBufferRead(target: Int, offset: Long, size: Long): ByteBuffer? =
+        GL30.glMapBufferRange(target, offset, size, GL30.GL_MAP_READ_BIT)
+    override fun unmapBuffer(target: Int) = GL15.glUnmapBuffer(target)
     override fun bindBufferBase(target: Int, index: Int, buffer: Int) = GL30.glBindBufferBase(target, index, buffer)
     override fun bindBufferRange(target: Int, index: Int, buffer: Int, offset: Long, size: Long) =
         GL30.glBindBufferRange(target, index, buffer, offset, size)
@@ -144,6 +148,14 @@ internal object LwjglGlApi : GlApi {
         GL11.glReadPixels(x, y, width, height, format, type, data)
         Reference.reachabilityFence(data)
     }
+
+    override fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, offset: Long) =
+        GL11.glReadPixels(x, y, width, height, format, type, offset)
+
+    override fun fenceSync() = GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0)
+    override fun clientWaitSync(sync: Long, flags: Int, timeoutNanos: Long) =
+        GL32.glClientWaitSync(sync, flags, timeoutNanos)
+    override fun deleteSync(sync: Long) = GL32.glDeleteSync(sync)
 
     override fun createShader(type: Int) = GL20.glCreateShader(type)
     override fun shaderSource(shader: Int, source: String) = GL20.glShaderSource(shader, source)
