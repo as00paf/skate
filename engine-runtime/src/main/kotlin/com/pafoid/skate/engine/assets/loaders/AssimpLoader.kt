@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.cooked.DecodedModelData
 import com.pafoid.skate.engine.assets.cooked.ModelBuilder
 import com.pafoid.skate.engine.assets.cooked.ModelData
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.VAOLoader
 import org.lwjgl.assimp.AIScene
@@ -51,6 +52,27 @@ class AssimpLoader(
         /** CPU only; [buffer] stays the caller's to free. */
         fun readMemory(buffer: ByteBuffer, path: String): ModelData =
             read(importFromMemory(buffer, path) ?: throw RuntimeException("Error loading model $path: " + aiGetErrorString()), path)
+
+        /**
+         * The model (null when the import or read fails) and every clip of [filePath] from one import: clips read only
+         * animation channels and scene metadata, which the model's post-processing flags leave alone. A file the model
+         * import rejects falls back to the clip-only import.
+         */
+        fun readModelAndClips(filePath: String): Pair<ModelData?, List<Animation>> {
+            val scene = runCatching { importFile(filePath) }.getOrNull()
+                ?: return null to runCatching { AnimationLoader().loadAnimations(filePath) }.getOrDefault(emptyList())
+            return try {
+                val model = runCatching { AssimpModelReader.read(scene, filePath) }.getOrNull()
+                val clips = if (scene.mNumAnimations() == 0) {
+                    emptyList()
+                } else {
+                    runCatching { AnimationLoader().fromScene(scene, filePath) }.getOrDefault(emptyList())
+                }
+                model to clips
+            } finally {
+                aiReleaseImport(scene)
+            }
+        }
 
         private fun importFile(filePath: String): AIScene =
             aiImportFile(filePath, IMPORT_FLAGS) ?: throw RuntimeException("Error loading model: " + aiGetErrorString())

@@ -54,7 +54,14 @@ files. Each later slice widens `AssetPaths.GUID_REFERENCED` once its owner has c
 | `SkateTrickInputComponent.controlsPath` (`@AssetRef`, not a path key) | `controlsPath` | GPL | 8 |
 | Already GUIDs: `DestructibleComponent.fracture`, `NavigationComponent.navData`, `AiComponent.tuningAsset`, terrain, foliage | n/a | PHY / AI / REN | done before AST-99 |
 | Inspector: `@AssetRef` fields that hold a GUID in memory (`fracture`, `navData`, `tuningAsset`, `meshRef`) show the GUID, not the path | n/a | EDT | 9 |
-| Project file: `defaultScene`, `scenesPath`, `iconPath`, `splashPath` (renaming a scene breaks the project) | several | AST | 10 |
+| Project file: `defaultScene`, `scenesPath`, `iconPath`, `splashPath` (renaming a scene breaks the project) | several | AST | **10 (done)** |
+
+Slice 10 (AST-101): the project file is no scene, so it keys by field, not by file kind. `AssetPaths.PROJECT_GUID_KEYS`
+(the four fields above) save any project file as its GUID (`projectReferenceJson`), and the editor's
+`ProjectFileReader` resolves them (`absoluteProjectJson`, one cached `ReferenceResolver` per project folder because
+the recent-projects lists read the file every frame). The exported pack's project names its scenes by pack path
+(`AssetsPacker.packedProject`, which already wrote the icon and splash), so the game reads it unchanged. Project
+schema 1 → 2. `testScenes` is not a path key and still saves absolute paths: renaming a test scene loses its flag.
 
 Slices 2 to 6 are each "add the kind to `GUID_REFERENCED`, check the readers of the field that bypass
 `absoluteJson`, add a rename test". Slices 7 and 8 are fields outside `PATH_KEYS`: either add the key (a guard keeps

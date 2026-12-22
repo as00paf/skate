@@ -40,9 +40,21 @@ class SchemaMigrationsTest {
     }
 
     @Test
+    fun Migration_ProjectBeforeSceneGuids_FailsWithARecreateMessage() {
+        assertEquals(2, FileKind.PROJECT.currentSchema)
+        val old = """{"schema": 1, "name": "BeforeAst101", "projectPath": "Game.skateproject",
+            "defaultScene": "Scenes/Main.scene", "scenesPath": ["Scenes/Main.scene"]}"""
+        val e = assertThrows(OutdatedSchemaException::class.java) {
+            serializer.decodeFile<com.pafoid.skate.engine.project.Project>(FileKind.PROJECT, old)
+        }
+        assertEquals(FileKind.PROJECT, e.kind)
+        assertEquals(1, e.found)
+    }
+
+    @Test
     fun Migration_V0ToV1_StampsSchemaWithoutChangingContent() {
         val root = buildJsonObject { put("a", 1) }
-        val out = SchemaMigrations().upgrade(FileKind.PROJECT, root)
+        val out = SchemaMigrations().upgrade(FileKind.GAME_MODULE, root, target = 1)
         assertEquals(1, out["schema"]!!.jsonPrimitive.int)
         assertEquals(1, out["a"]!!.jsonPrimitive.int)
     }
