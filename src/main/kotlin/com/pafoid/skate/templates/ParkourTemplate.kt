@@ -48,6 +48,7 @@ import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
@@ -108,6 +109,7 @@ object ParkourTemplate : ProjectTemplate {
     const val BARS = "Monkey bars (jump under them, W along)"
     const val SWING = "Swing bar (run and jump at it, Space lets go)"
     const val SIDE_WALL = "Side wall (run and jump along it)"
+    const val GRAVEL_PATCH = "Gravel patch"
 
     /** Near faces (z) of the stations, from the start. */
     const val VAULT_Z = -10f
@@ -174,6 +176,10 @@ object ParkourTemplate : ProjectTemplate {
     const val GOAL_Z = -242f
     const val GOAL_HALF = 1.5f
     const val FLOOR_START_Z = 5f
+
+    /** A gravel patch across the floor between the vault box and the stairs. */
+    const val GRAVEL_NEAR_Z = -13f
+    const val GRAVEL_FAR_Z = -19f
     const val FLOOR_END_Z = -248f
 
     val PITS: List<Pair<Float, Float>> = listOf(
@@ -183,9 +189,13 @@ object ParkourTemplate : ProjectTemplate {
         SIDE_WALL_Z to SIDE_WALL_Z - SIDE_WALL_PIT,
     )
 
-    /** A static axis-aligned box of the course, [min] to [max] in world metres; [climb] marks it climbable. */
+    /**
+     * A static axis-aligned box of the course, [min] to [max] in world metres; [climb] marks it climbable. [surface] is
+     * its material's surface id, which picks its footstep and landing sounds.
+     */
     data class CourseBox(
         val name: String, val min: Vector3f, val max: Vector3f, val color: Vector4f, val climb: ClimbKind? = null,
+        val surface: String = SurfaceTypes.CONCRETE.id,
     ) {
         val center: Vector3f get() = Vector3f(min).add(max).mul(0.5f)
         val half: Vector3f get() = Vector3f(max).sub(min).mul(0.5f)
@@ -226,6 +236,13 @@ object ParkourTemplate : ProjectTemplate {
     private val TILE = Vector4f(0.75f, 0.85f, 0.88f, 1f)
     private val PURPLE = Vector4f(0.55f, 0.4f, 0.7f, 1f)
     private val STEEL = Vector4f(0.7f, 0.72f, 0.75f, 1f)
+    private val GRAVEL = Vector4f(0.48f, 0.38f, 0.28f, 1f)
+
+    private val WOOD = SurfaceTypes.WOOD.id
+    private val METAL = SurfaceTypes.METAL.id
+    private val BRICK = SurfaceTypes.BRICK.id
+    private val TILES = SurfaceTypes.TILE.id
+    private val GRAVEL_SURFACE = SurfaceTypes.GRAVEL.id
 
     private fun across(name: String, zNear: Float, depth: Float, bottom: Float, top: Float, color: Vector4f, climb: ClimbKind? = null) =
         CourseBox(name, Vector3f(-HALF_WIDTH, bottom, zNear - depth), Vector3f(HALF_WIDTH, top, zNear), color, climb)
@@ -235,14 +252,16 @@ object ParkourTemplate : ProjectTemplate {
     val POOL_BOTTOM: Float get() = POOL_SURFACE - POOL_DEPTH
 
     val COURSE: List<CourseBox> = buildList {
-        add(CourseBox("Floor", Vector3f(-HALF_WIDTH, -0.5f, POOL_NEAR_Z), Vector3f(HALF_WIDTH, 0f, FLOOR_START_Z), FLOOR))
+        add(across("Floor", FLOOR_START_Z, FLOOR_START_Z - GRAVEL_NEAR_Z, -0.5f, 0f, FLOOR))
+        add(across(GRAVEL_PATCH, GRAVEL_NEAR_Z, GRAVEL_NEAR_Z - GRAVEL_FAR_Z, -0.5f, 0f, GRAVEL) of GRAVEL_SURFACE)
+        add(across("Floor past the gravel", GRAVEL_FAR_Z, GRAVEL_FAR_Z - POOL_NEAR_Z, -0.5f, 0f, FLOOR))
         var near = POOL_FAR_Z
         (PITS + (FLOOR_END_Z to FLOOR_END_Z)).forEachIndexed { i, (pitNear, pitFar) ->
             add(CourseBox("Floor beyond the pool $i", Vector3f(-HALF_WIDTH, -0.5f, pitNear), Vector3f(HALF_WIDTH, 0f,
                 near), FLOOR))
             near = pitFar
         }
-        add(across(VAULT, VAULT_Z, VAULT_DEPTH, 0f, VAULT_HEIGHT, ORANGE))
+        add(across(VAULT, VAULT_Z, VAULT_DEPTH, 0f, VAULT_HEIGHT, ORANGE) of WOOD)
         var z = STAIRS_Z
         for (i in 1 until STAIRS_STEPS) {
             add(across("$STAIRS up $i", z, STAIRS_TREAD, 0f, i * STAIRS_RISER, STONE)); z -= STAIRS_TREAD
@@ -252,37 +271,39 @@ object ParkourTemplate : ProjectTemplate {
             add(across("$STAIRS down $i", z, STAIRS_TREAD, 0f, i * STAIRS_RISER, STONE)); z -= STAIRS_TREAD
         }
         add(across(STEP_UP, STEP_UP_Z, STEP_UP_DEPTH, 0f, STEP_UP_HEIGHT, STONE))
-        add(across(WALL_RUN, WALL_RUN_Z, WALL_DEPTH, 0f, WALL_HEIGHT, RED))
+        add(across(WALL_RUN, WALL_RUN_Z, WALL_DEPTH, 0f, WALL_HEIGHT, RED) of BRICK)
         add(across(LEDGE, LEDGE_Z, WALL_DEPTH, 0f, WALL_HEIGHT, BLUE))
         add(across(DROP, DROP_Z, DROP_DEPTH, 0f, DROP_HEIGHT, GREEN))
         add(across(SHIMMY_WALL, SHIMMY_WALL_Z, WALL_DEPTH, 0f, WALL_HEIGHT, BLUE))
         add(CourseBox(SHIMMY_ROOF,
             Vector3f(-HALF_WIDTH, WALL_HEIGHT + ROOF_GAP, SHIMMY_WALL_Z - WALL_DEPTH),
-            Vector3f(HALF_WIDTH - SHIMMY_OPEN_WIDTH, WALL_HEIGHT + ROOF_GAP + 0.2f, SHIMMY_WALL_Z), ROOF))
-        add(across(CLIMB_WALL, CLIMB_WALL_Z, WALL_DEPTH, 0f, CLIMB_WALL_HEIGHT, BROWN, ClimbKind.WALL))
-        add(across(LADDER_PLATFORM, LADDER_Z - LADDER_THICKNESS, WALL_DEPTH, 0f, LADDER_HEIGHT, STONE))
+            Vector3f(HALF_WIDTH - SHIMMY_OPEN_WIDTH, WALL_HEIGHT + ROOF_GAP + 0.2f, SHIMMY_WALL_Z), ROOF) of METAL)
+        add(across(CLIMB_WALL, CLIMB_WALL_Z, WALL_DEPTH, 0f, CLIMB_WALL_HEIGHT, BROWN, ClimbKind.WALL) of WOOD)
+        add(across(LADDER_PLATFORM, LADDER_Z - LADDER_THICKNESS, WALL_DEPTH, 0f, LADDER_HEIGHT, ROOF) of METAL)
         add(CourseBox(LADDER, Vector3f(-LADDER_HALF_WIDTH, 0f, LADDER_Z - LADDER_THICKNESS), Vector3f(LADDER_HALF_WIDTH, LADDER_HEIGHT, LADDER_Z),
-            YELLOW, ClimbKind.LADDER))
+            YELLOW, ClimbKind.LADDER) of METAL)
         val poolBottom = POOL_BOTTOM
         add(CourseBox("Pool floor", Vector3f(-HALF_WIDTH - POOL_WALL, poolBottom - POOL_WALL, POOL_FAR_Z - POOL_WALL),
-            Vector3f(HALF_WIDTH + POOL_WALL, poolBottom, POOL_NEAR_Z + POOL_WALL), TILE))
-        add(CourseBox("Pool near wall", Vector3f(-HALF_WIDTH, poolBottom, POOL_NEAR_Z), Vector3f(HALF_WIDTH, -0.5f, POOL_NEAR_Z + POOL_WALL), TILE))
-        add(CourseBox(POOL_EDGE, Vector3f(-HALF_WIDTH, poolBottom, POOL_FAR_Z - POOL_WALL), Vector3f(HALF_WIDTH, -0.5f, POOL_FAR_Z), TILE))
+            Vector3f(HALF_WIDTH + POOL_WALL, poolBottom, POOL_NEAR_Z + POOL_WALL), TILE) of TILES)
+        add(CourseBox("Pool near wall", Vector3f(-HALF_WIDTH, poolBottom, POOL_NEAR_Z),
+            Vector3f(HALF_WIDTH, -0.5f, POOL_NEAR_Z + POOL_WALL), TILE) of TILES)
+        add(CourseBox(POOL_EDGE, Vector3f(-HALF_WIDTH, poolBottom, POOL_FAR_Z - POOL_WALL),
+            Vector3f(HALF_WIDTH, -0.5f, POOL_FAR_Z), TILE) of TILES)
         add(CourseBox("Pool left wall", Vector3f(-HALF_WIDTH - POOL_WALL, poolBottom, POOL_FAR_Z - POOL_WALL),
-            Vector3f(-HALF_WIDTH, 0f, POOL_NEAR_Z + POOL_WALL), TILE))
+            Vector3f(-HALF_WIDTH, 0f, POOL_NEAR_Z + POOL_WALL), TILE) of TILES)
         add(CourseBox("Pool right wall", Vector3f(HALF_WIDTH, poolBottom, POOL_FAR_Z - POOL_WALL),
-            Vector3f(HALF_WIDTH + POOL_WALL, 0f, POOL_NEAR_Z + POOL_WALL), TILE))
-        add(across(SLIDE, SLIDE_Z, SLIDE_DEPTH, SLIDE_BOTTOM, WALL_HEIGHT + 0.2f, PURPLE))
-        add(across(CRAWL, CRAWL_Z, CRAWL_DEPTH, CRAWL_BOTTOM, CRAWL_BOTTOM + 0.4f, PURPLE))
+            Vector3f(HALF_WIDTH + POOL_WALL, 0f, POOL_NEAR_Z + POOL_WALL), TILE) of TILES)
+        add(across(SLIDE, SLIDE_Z, SLIDE_DEPTH, SLIDE_BOTTOM, WALL_HEIGHT + 0.2f, PURPLE) of METAL)
+        add(across(CRAWL, CRAWL_Z, CRAWL_DEPTH, CRAWL_BOTTOM, CRAWL_BOTTOM + 0.4f, PURPLE) of METAL)
         add(CourseBox(BALANCE, Vector3f(-BEAM_HALF_WIDTH, -0.3f, BALANCE_Z - BALANCE_LENGTH), Vector3f(BEAM_HALF_WIDTH,
-            0f, BALANCE_Z), BROWN))
+            0f, BALANCE_Z), BROWN) of WOOD)
         add(CourseBox(POLE, Vector3f(-POLE_HALF, 0f, POLE_Z - 2f * POLE_HALF), Vector3f(POLE_HALF, POLE_HEIGHT,
-            POLE_Z), STEEL, ClimbKind.POLE))
+            POLE_Z), STEEL, ClimbKind.POLE) of METAL)
         add(CourseBox(BARS, Vector3f(-BARS_HALF_WIDTH, BARS_HEIGHT, BARS_Z - BARS_LENGTH - 1f), Vector3f(BARS_HALF_WIDTH, BARS_HEIGHT + 0.08f, BARS_Z + 1f),
-            STEEL, ClimbKind.BARS))
-        add(across(SWING, SWING_Z - 0.5f, 0.08f, SWING_HEIGHT, SWING_HEIGHT + 0.08f, STEEL, ClimbKind.SWING))
+            STEEL, ClimbKind.BARS) of METAL)
+        add(across(SWING, SWING_Z - 0.5f, 0.08f, SWING_HEIGHT, SWING_HEIGHT + 0.08f, STEEL, ClimbKind.SWING) of METAL)
         add(CourseBox(SIDE_WALL, Vector3f(SIDE_WALL_X, -1f, SIDE_WALL_Z - SIDE_WALL_PIT - 1f),
-            Vector3f(SIDE_WALL_X + 0.5f, SIDE_WALL_HEIGHT, SIDE_WALL_Z + 1f), RED))
+            Vector3f(SIDE_WALL_X + 0.5f, SIDE_WALL_HEIGHT, SIDE_WALL_Z + 1f), RED) of BRICK)
     }
 
     val START: Vector3f get() = Vector3f(0f, 0.05f, 0f)
@@ -360,6 +381,7 @@ object ParkourTemplate : ProjectTemplate {
         .addComponent(Transform(b.center, b.half))
         .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), Material(
             baseColor = Vector4f(b.color), roughnessFactor = 0.8f, emissiveFactor = Vector3f(b.color.x, b.color.y, b.color.z).mul(glow),
+            surface = b.surface,
         )))
 
     // The cube model spans -1..1, scaled by the half extents; Bullet scales the unit box collider with the transform.
@@ -431,3 +453,5 @@ object ParkourTemplate : ProjectTemplate {
         return scene
     }
 }
+
+private infix fun ParkourTemplate.CourseBox.of(surface: String) = copy(surface = surface)

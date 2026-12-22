@@ -366,6 +366,8 @@ Controls: W A S D move (camera-relative), Shift run, Space jump / vault / grab /
 | `Shimmy_Wall` + `Shimmy_Roof` (face at z -42) | 2 m wall under a low roof (1.2 m above its top) except its last 1.5 m on the +X side: grab, the climb is refused under the roof, shimmy right (D) to the open end, climb there | GPL-56 shimmy, climb refusal NO_ROOM |
 | `Goal` (z -52) | glowing yellow pad: stops the clock | script |
 
+Surfaces (AUD-32c, `CourseBox.surface`, set on each block's material): concrete floor, stairs and ledges, a gravel patch between the vault box and the stairs (`Gravel patch`, z -13 to -19), a wooden vault crate, climbing wall and balance beam, brick wall-run walls, metal roofs (`Shimmy roof`, `Ladder platform`) and metal ladder, pole, bars and slide bar, tiled pool. The runner's footsteps and landings play each block's surface (AUD-33; checked by `ParkourSurfacesTest`, steps in `docs/testing/AUD-32.md`).
+
 HUD: `TimeText`, `BestText`, `HintText` (the hint for the station ahead, then *Finished in ...*); the controls are in the how-to-play panel (TLG-64). String keys `parkour.*` in `Assets/strings.properties`. Falling off the course (below -5 m) or R puts the runner back at the start; the best time stays until the game is closed.
 
 There are no vault, hang or climb clips yet (ANI-33 slice i8): the body moves through each move and the pose stays the idle, walk or run pose. Hands and feet do not reach (the runner has no IK Setup).
