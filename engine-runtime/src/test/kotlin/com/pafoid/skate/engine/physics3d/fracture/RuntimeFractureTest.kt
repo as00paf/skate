@@ -32,7 +32,6 @@ class RuntimeFractureTest {
             assertTrue(piece.mesh.materials.contains(3), "the cut face uses the interior material")
             assertTrue(piece.mesh.materials.contains(0), "the outside keeps its material")
             assertTrue(piece.hull.size in 4..RuntimeFracture.MAX_HULL_POINTS)
-            // Cap normals are unit length
             for (t in 0 until piece.mesh.triangleCount) if (piece.mesh.materials[t] == 3) {
                 val v = piece.mesh.indices[t * 3]
                 val n = Vector3f(piece.mesh.normals[v * 3], piece.mesh.normals[v * 3 + 1], piece.mesh.normals[v * 3 + 2])
@@ -94,7 +93,6 @@ class RuntimeFractureTest {
 
     @Test
     fun ConcaveShape_CellThatFallsApart_GivesSeparateIslands() {
-        // A U: two arms on a base; keeping only y ≥ 1.2 leaves the two arm tops
         val u = voxels(setOf(Triple(0, 0, 0), Triple(1, 0, 0), Triple(2, 0, 0), Triple(0, 1, 0), Triple(2, 1, 0)))
         val work = weldForTest(u)
         val clipper = MeshClipper(work.pool)
@@ -122,7 +120,6 @@ class RuntimeFractureTest {
 
     @Test
     fun AnotherFractureInBetween_OrAnotherThread_GivesTheSamePieces() {
-        // The working memory is kept per thread between fractures: nothing may carry over
         val request = RuntimeFracture.Request(block(3, 0.5f), Vector3f(0.3f, 1.2f, 0.7f), pieces = 10, seed = 11L)
         val first = pieces(request).pieces
         pieces(RuntimeFracture.Request(block(6, 0.25f), Vector3f(1f, 1f, 0f), pieces = 32, seed = 2L))
@@ -141,7 +138,6 @@ class RuntimeFractureTest {
         val work = weldForTest(block(4, 0.25f))
         val clipper = MeshClipper(work.pool)
         clipper.begin(work)
-        // Three cuts through the voxel grid, one of them at a slant
         clipper.clip(1.0, 0.0, 0.0, 0.6, 1e-7, 5)
         clipper.clip(0.0, 0.6, 0.8, 0.5, 1e-7, 5)
         clipper.clip(0.0, -1.0, 0.0, -0.3, 1e-7, 5)
@@ -170,7 +166,6 @@ class RuntimeFractureTest {
 
     @Test
     fun Output_IsBitForBitTheSameAsSlice29l() {
-        // Speed work must not change a single output bit: this hash was taken from the original fracture code
         assertEquals(-4356288957192119947L, RuntimeFractureReference.hash())
     }
 
@@ -178,8 +173,6 @@ class RuntimeFractureTest {
     fun Benchmark_TwoThousandTrianglesIntoTwelvePieces() {
         val mesh = block(13, 0.1f) // 2028 triangles
         val request = { seed: Long -> RuntimeFracture.Request(mesh, Vector3f(0.2f, 0.6f, 0.65f), pieces = 12, seed = seed) }
-        // Warm until the JIT has compiled the clipper (about 30 fractures; a worker is past that after its first breaks),
-        // so the median measures the steady state the budget is for
         repeat(100) { RuntimeFracture.fracture(request(it.toLong())) }
         val times = LongArray(40) { i ->
             val start = System.nanoTime()
@@ -190,7 +183,6 @@ class RuntimeFractureTest {
         times.sort()
         val medianMs = times[times.size / 2] / 1e6
         println("RuntimeFracture benchmark: ${mesh.triangleCount} triangles, 12 sites, median $medianMs ms, best ${times[0] / 1e6} ms (budget 4 ms)")
-        // Logged against the budget; the bound only catches a pathological regression on a loaded build host
         assertTrue(medianMs < 250.0, "median $medianMs ms")
     }
 

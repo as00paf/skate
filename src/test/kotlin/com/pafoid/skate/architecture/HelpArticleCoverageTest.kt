@@ -13,10 +13,6 @@ import kotlin.io.path.name
 import kotlin.io.path.readBytes
 import kotlin.io.path.readText
 
-/**
- * Every registered editor window and general topic has a help article in English and French, in the Markdown subset
- * the Help window renders, and every `[text](topic.md)` link points to an existing article.
- */
 class HelpArticleCoverageTest {
 
     private val root: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath()

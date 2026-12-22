@@ -39,7 +39,6 @@ class HeightfieldCollider3DTest {
     @ParameterizedTest
     @MethodSource("backends")
     fun bodyOnAnotherLayer_LandsOnTheTerrain(backend: PhysicsBackend) {
-        // Terrain accepts every layer, so naming a layer for a body does not drop it through the ground
         use(backend)
         val terrain = terrain()
         val position = Vector3f(0f, 0f, 0f)
@@ -52,7 +51,6 @@ class HeightfieldCollider3DTest {
 
         repeat(180) { physics.step(dt) }
 
-        // It may slide down the hill, so compare with the terrain under where it ended up
         val at = box.getLocation(Vector3f())
         val below = terrain.runtime.heightField!!.heightAt(at.x.coerceIn(-16f, 16f), at.z.coerceIn(-16f, 16f))
         assertTrue(at.y > below - 0.6f, "$backend: box on layer 2 fell through the terrain (at=$at, terrain=$below)")
@@ -72,7 +70,6 @@ class HeightfieldCollider3DTest {
 
         assertEquals(4, collider.bodyCount)
         val field = terrain.runtime.heightField!!
-        // On samples (exact on every backend), in all four chunks, on a shared chunk edge and near the far corner
         for ((x, z) in listOf(-15f to -15f, 3f to -9f, -7f to 12f, 9f to 9f, 0f to 4f, 15f to 15f)) {
             val y = hitY(position.x + x, position.z + z)
             assertNotNull(y, "$backend: no terrain at ($x, $z)")
@@ -116,7 +113,6 @@ class HeightfieldCollider3DTest {
         collider.sync(terrain, Vector3f())
         assertEquals(0, collider.lastRebuilt)
 
-        // Sculpt an interior sample of chunk (1, 0); the renderer may already have cleared the dirty flag
         val chunk = terrain.runtime.chunk(1, 0)!!
         chunk.setHeight(5, 5, chunk.height(5, 5) + 3f)
         chunk.dirty = false

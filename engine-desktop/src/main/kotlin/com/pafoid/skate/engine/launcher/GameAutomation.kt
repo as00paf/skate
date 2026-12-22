@@ -15,6 +15,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import org.joml.Vector3f
 import java.io.File
@@ -52,9 +53,33 @@ data class GameAutomationConfig(
 
     fun fullscreen(project: Boolean): Boolean = project && !forcesWindow
 
+    /**
+     * The automation file for this config, the inverse of [parse] (`parse(toJson()) == this` for absolute files):
+     * `project.play` writes it for the game to read. [track] is written only with a [trackFile], as [parse] needs.
+     */
+    fun toJson(): String = pretty.encodeToString(JsonObject.serializer(), buildJsonObject {
+        put("version", VERSION)
+        put("seconds", seconds)
+        put("scene", scene?.let(::JsonPrimitive) ?: JsonNull)
+        put("window", if (hidden) "hidden" else "visible")
+        put("width", width?.let(::JsonPrimitive) ?: JsonNull)
+        put("height", height?.let(::JsonPrimitive) ?: JsonNull)
+        putJsonArray("input") {
+            input?.toJsonl()?.lineSequence()?.filter { it.isNotBlank() }?.forEach { add(Json.parseToJsonElement(it)) }
+        }
+        put("logFile", logFile.absolutePath)
+        put("frameTimesFile", frameTimesFile.absolutePath)
+        if (track.isNotEmpty() && trackFile != null) {
+            putJsonArray("track") { track.forEach { add(JsonPrimitive(it)) } }
+            put("trackFile", trackFile.absolutePath)
+        }
+        savesDir?.let { put("savesDir", it.absolutePath) }
+    })
+
     companion object {
         const val ENV = "SKATE_PLAY_AUTOMATION"
         const val VERSION = 1
+        private val pretty = Json { prettyPrint = true }
 
         /** The file [ENV] names, or null when it is not set (a normal game run). */
         fun fromEnvironment(env: Map<String, String> = System.getenv()): GameAutomationConfig? =

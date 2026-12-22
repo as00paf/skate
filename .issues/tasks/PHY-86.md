@@ -1,6 +1,6 @@
 id: PHY-86
 title: Asset GUID references slice 7: MeshCollider3D.meshRef and DestructibleComponent.brokenPrefab
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: AST-99

@@ -61,7 +61,6 @@ class ContactImpulseParityTest {
     fun droppedBox_ReportsMassTimesImpactSpeed(backend: PhysicsBackend) {
         use(backend)
         val floor = box("Floor", Vector3f(0f, -0.5f, 0f), Vector3f(10f, 0.5f, 10f), 0f)
-        // The Simple backend treats a moving box as its bounding sphere: drop a flat box from the same clearance
         val crate = box("Crate", Vector3f(0f, 3f, 0f), Vector3f(0.5f), 10f)
         val lowest = if (backend == PhysicsBackend.SIMPLE) Vector3f(0.5f).length() else 0.5f
         val fall = 3f - lowest

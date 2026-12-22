@@ -94,14 +94,11 @@ object RuntimeFracture {
             }
         }
         val diagonal = sqrt(sq(max[0] - min[0]) + sq(max[1] - min[1]) + sq(max[2] - min[2]))
-        // At least twice the weld distance, so no cut point lands within welding distance of a vertex
         val eps = maxOf(diagonal * EPSILON_SHARE, 2.0 * WELD)
         val capMaterial = if (request.interiorMaterial >= 0) request.interiorMaterial else mesh.mats[0]
         val sites = sites(request, min, max, diagonal)
 
         val clipper = scratch.clipper
-        // Each cell's corners are only read until its pieces are built: the pool goes back to the input's corners
-        // before the next cell, so it stays small enough to stay in cache
         val inputCorners = scratch.pool.size
         val pieces = ArrayList<Piece>()
         var dust = 0.0
@@ -112,7 +109,6 @@ object RuntimeFracture {
         for (i in 0 until siteCount) {
             val sx = sites[i * 3]; val sy = sites[i * 3 + 1]; val sz = sites[i * 3 + 2]
             for (j in 0 until siteCount) dist[j] = sqrt(sq(sites[j * 3] - sx) + sq(sites[j * 3 + 1] - sy) + sq(sites[j * 3 + 2] - sz)) / 2.0
-            // Bisecting planes nearest first; ties keep site order
             val order = (0 until siteCount).filter { it != i && dist[it] > 0.0 }.sortedWith(compareBy({ dist[it] }, { it }))
             val planes = DoubleArray(order.size * 4)
             for ((k, j) in order.withIndex()) {
@@ -140,8 +136,6 @@ object RuntimeFracture {
             val weldedIslands = clipper.weldedResult(WELD).islands()
             val isAnchorCell = request.anchor != null && i == 0
             val islandProps = weldedIslands.map { if (it.isClosed()) it.volumeAndCentroid() else null }
-            // The anchor cell's largest piece is the remains: kept even under the dust share, or a break with a support
-            // could leave nothing behind (a site next to the anchor makes its cell a sliver).
             val kept = if (!isAnchorCell) -1 else islandProps.indices
                 .filter { islandProps[it].let { p -> p != null && p[0] > 0.0 } }
                 .maxByOrNull { islandProps[it]!![0] } ?: -1
@@ -258,8 +252,6 @@ object RuntimeFracture {
     private fun cull(mesh: WorkMesh, planes: DoubleArray, planeCount: Int, eps: Double): BooleanArray? {
         val posCount = mesh.posCount
         val pos = mesh.pos.data
-        // Per point: the first plane it is not strictly inside, as plane * 2 + 1 when strictly outside it
-        // (planeCount * 2 when inside them all)
         val stop = IntArray(posCount)
         for (i in 0 until posCount) {
             val x = pos[i * 3]; val y = pos[i * 3 + 1]; val z = pos[i * 3 + 2]
@@ -273,7 +265,6 @@ object RuntimeFracture {
             }
             stop[i] = code
         }
-        // A triangle is dropped when its three points stop at the same plane, all strictly outside it
         val triCount = mesh.triCount
         val tris = mesh.tris.data
         val dropTri = BooleanArray(triCount)
@@ -290,7 +281,6 @@ object RuntimeFracture {
         val n = mesh.posCount
         val picked = BooleanArray(n)
         val order = IntList()
-        // The extreme point along each direction, all directions in one pass (ties keep the first point)
         val best = IntArray(26)
         val bestDot = DoubleArray(26) { -Double.MAX_VALUE }
         for (i in 0 until n) {
@@ -308,7 +298,6 @@ object RuntimeFracture {
         }
         val nearest = DoubleArray(n) { Double.MAX_VALUE }
         for (k in 0 until order.size - 1) updateNearest(mesh, order[k], nearest, null)
-        // Each update also finds the farthest point not picked yet (ties keep the first)
         var farthest = updateNearest(mesh, order[order.size - 1], nearest, picked)
         while (order.size < MAX_HULL_POINTS && farthest >= 0) {
             picked[farthest] = true
@@ -336,8 +325,6 @@ object RuntimeFracture {
     private fun toFractureMesh(mesh: WorkMesh): FractureMesh {
         val corners = mesh.triCount * 3
         val indices = IntArray(corners)
-        // Each output vertex's position and corner; a position's vertices are chained, and a corner matches one when
-        // its attributes are equal as floats
         val vertexPos = IntList(corners)
         val vertexCorner = IntList(corners)
         val nextVertex = IntList(corners)
