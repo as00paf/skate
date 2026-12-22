@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.serialization.engineJson
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -24,9 +23,6 @@ object CharacterConfigs {
     var reader: ((String) -> String?)? = null
 
     private val engineDefaults by lazy { EngineDefaultResolver() }
-
-    /** [engineJson] itself; new code uses [engineJson] directly. */
-    val json: Json get() = engineJson
 
     private val logger = Logger.getLogger("CharacterConfigs")
 

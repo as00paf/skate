@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.ComponentSettings
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
@@ -14,7 +15,9 @@ import com.pafoid.skate.engine.environment.WaterSample
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.camera.CameraSettings
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraRig
+import com.pafoid.skate.engine.gameplay.camera.FollowCameraSettings
 import com.pafoid.skate.engine.gameplay.camera.FollowTarget
 import com.pafoid.skate.engine.gameplay.camera.SphereProbe
 import com.pafoid.skate.engine.gameplay.camera.WaterSurface
@@ -38,11 +41,16 @@ fun interface CameraProbe {
  * Runs after the rider and board have moved and before world matrices are rebuilt, so the view uses this frame's pose.
  * An edit of the camera's settings snaps the camera to the rest pose for the new settings instead of easing toward it;
  * the first frame a camera is seen only records its settings, so loading a scene never moves a placed camera.
+ *
+ * While the game runs, the player's [playerSettings] (pause menu, [FollowCameraSettings]) scale the arm, raise the
+ * pivot, invert the look and set the camera object's field of view; a change shows at once, even behind the paused
+ * menu. Edit mode keeps the authored camera.
  */
 class FollowCameraSystem(
     private val probe: CameraProbe? = null,
     eventSystem: EventSystem? = null,
     private val waterQueries: (() -> WaterQueries?)? = null,
+    private val playerSettings: () -> CameraSettings = { FollowCameraSettings.current },
 ) : System() {
     override val runsInEditMode: Boolean get() = true
 
@@ -61,7 +69,7 @@ class FollowCameraSystem(
 
     override fun update(dt: Float) {
         val running = scene.isRunning
-        val paused = running && scene.isPaused
+        val paused = running && (scene.isPaused || scene.replay != null)
         val water = waterQueries?.invoke()?.let { queries ->
             val t = scene.getComponent<EnvironmentComponent>()?.runtime?.animationTime ?: 0f
             WaterSurface { x, z -> if (queries.sample(x, z, t, sample)) sample.surfaceY else null }
@@ -74,12 +82,15 @@ class FollowCameraSystem(
             camera.state.settings = settings
             if (!running) camera.state.initialized = false // the next Play snaps
             if (!camera.enabled) return@forEach
+            val player = if (running) playerSettings() else CameraSettings.DEFAULT
+            applyFov(go, camera, player)
+            val settingsChanged = camera.state.initialized && camera.state.cameraSettings != player
             if (!running && !edited) return@forEach
-            if (paused && !edited) return@forEach
+            if (paused && !edited && !settingsChanged) return@forEach
             val target = scene.findFirstByName(camera.targetName, exclude = go) ?: return@forEach
             val own = CharacterBodies.of(target)
             val sphere = probe?.let { p -> SphereProbe { from, to, r -> p.cast(from, to, r, own) } }
-            val pose = followTarget(target)
+            val pose = followTarget(target).copy(settings = player)
             if (running && !paused) {
                 impacts.forEach { if (it.self === target && it.impulse >= camera.impactShakeImpulse) camera.shake(camera.impactShake) }
             }
@@ -87,7 +98,7 @@ class FollowCameraSystem(
                 FollowCameraRig.snap(camera, pose, sphere, transform, water)
                 if (!running) camera.state.initialized = false
             } else {
-                FollowCameraRig.update(camera, pose, dt, sphere, transform, water)
+                FollowCameraRig.update(camera, pose, if (paused) 0f else dt, sphere, transform, water)
             }
         }
         impacts.clear()
@@ -95,6 +106,23 @@ class FollowCameraSystem(
 }
 
 private val FOLLOW_CAMERA_RUNTIME_FIELDS = setOf("state")
+
+/**
+ * The player's FOV on the camera object. Going back to "scene" (or out of Play) puts the authored FOV back once; with
+ * no FOV setting the lens is left alone, so an inspector or cutscene edit of it still shows.
+ */
+internal fun applyFov(go: GameObject, camera: FollowCameraComponent, settings: CameraSettings) {
+    val lens = go.getComponent<CameraComponent>() ?: return
+    val state = camera.state
+    val fov = settings.fov
+    if (fov != null) {
+        if (state.authoredFov.isNaN()) state.authoredFov = lens.fov
+        lens.fov = fov
+    } else if (!state.authoredFov.isNaN()) {
+        lens.fov = state.authoredFov
+        state.authoredFov = Float.NaN
+    }
+}
 
 fun followTarget(target: GameObject): FollowTarget {
     val transform = target.getComponent<Transform>()

@@ -16,7 +16,9 @@ import com.pafoid.skate.engine.ecs.components.ComponentCategory.SCENE
 import com.pafoid.skate.engine.ecs.components.ComponentCategory.SCRIPTING
 import com.pafoid.skate.engine.ecs.components.ComponentCategory.UI
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
+import com.pafoid.skate.engine.ecs.replay.ReplayIgnored
 import com.pafoid.skate.engine.gameplay.BuiltInFeatures
+import com.pafoid.skate.engine.gameplay.replay.ReplayComponent
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
@@ -77,6 +79,7 @@ object ComponentRegistry {
     val builtIn: List<Entry<*>> = listOf(
         component<Transform>(GENERAL) { Transform() },
         component<NonPickable>(GENERAL) { NonPickable() },
+        component<ReplayIgnored>(GENERAL) { ReplayIgnored() },
         component<PrefabInstance>(GENERAL, addable = false) { PrefabInstance() },
         component<StreamingFocus>(GENERAL, addable = false) { StreamingFocus() },
 
@@ -194,6 +197,7 @@ object ComponentRegistry {
         component<EnvironmentComponent>(SCENE) { EnvironmentComponent() },
         component<ScenePhysicsComponent>(SCENE) { ScenePhysicsComponent() },
         component<CloudLayerComponent>(SCENE) { CloudLayerComponent() },
+        component<ReplayComponent>(SCENE) { ReplayComponent() },
     )
 
     private val byType: Map<KClass<out Component>, Entry<*>> = builtIn.associateBy { it.type }

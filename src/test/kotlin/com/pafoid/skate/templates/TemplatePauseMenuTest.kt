@@ -6,7 +6,11 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.gameplay.camera.FollowCameraSettings
+import com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomization
 import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputSchemeTracker
@@ -43,6 +47,8 @@ class TemplatePauseMenuTest {
         register(FrameRateOption.option(FrameLimiter(), projectFps = 0))
         register(SkateControls.option())
         register(SkateControls.deviceOption(InputSchemeTracker()))
+        FollowCameraSettings.options().forEach(::register)
+        SkateCustomization.options().forEach(::register)
     }
 
     /**
@@ -52,7 +58,8 @@ class TemplatePauseMenuTest {
     private fun levelWithASkater() = Scene("Level").apply {
         isRunning = true
         addChild(UiFactory.create(UiKind.PAUSE_MENU))
-        addChild(GameObject("Skater").addComponent(SkateStateComponent()))
+        addChild(GameObject("Skater").addComponent(SkateStateComponent()).addComponent(PlayerController()))
+        addChild(GameObject("Camera").addComponent(FollowCameraComponent()))
     }
 
     /** The rows of the pause menu a new [templateId] project shows, read back from its `game.settings.json`. */
@@ -69,7 +76,8 @@ class TemplatePauseMenuTest {
     private val tail = listOf(PauseMenu.QUIT, PauseMenu.VOLUME_LABEL, PauseMenu.VOLUME)
     private val frameRate = PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID
     private val skateOptions = listOf(SkateControls.OPTION_ID, SkateControls.DEVICE_OPTION_ID)
-        .map { PauseMenu.OPTION_PREFIX + it }
+        .map { PauseMenu.OPTION_PREFIX + it } +
+        listOf(FollowCameraSettings.GROUP, SkateCustomization.GROUP).map { PauseMenu.GROUP_PREFIX + it }
 
     private val expected: Map<String, List<String>> = mapOf(
         EmptyTemplate.ID to head + listOf(PauseMenu.RESTART, PauseMenu.SAVE_ROW, PauseMenu.LANGUAGE, frameRate) + tail,
