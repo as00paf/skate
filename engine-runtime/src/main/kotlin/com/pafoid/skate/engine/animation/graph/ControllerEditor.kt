@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.animation.graph
 
 /**
- * Every operation validates by rebuilding the asset: on failure it throws [IllegalArgumentException] and [asset] is
+ * Every operation validates by rebuilding the asset: on failure it throws a [ControllerException] and [asset] is
  * left unchanged. Take `editor.asset` before and after an edit for undo snapshots.
  */
 class ControllerEditor(asset: AnimationControllerAsset) {
@@ -16,15 +16,15 @@ class ControllerEditor(asset: AnimationControllerAsset) {
     fun addState(state: StateDef) = edit { copy(states = states + state) }
 
     fun updateState(name: String, change: (StateDef) -> StateDef) = edit {
-        require(states.any { it.name == name }) { "Unknown state '$name'" }
+        requireController(states.any { it.name == name }, ControllerProblem.UNKNOWN_STATE, name)
         copy(states = states.map { if (it.name == name) change(it) else it })
     }
 
     /** The default moves to the first remaining state. */
     fun removeState(name: String) = edit {
-        require(states.any { it.name == name }) { "Unknown state '$name'" }
+        requireController(states.any { it.name == name }, ControllerProblem.UNKNOWN_STATE, name)
         val remaining = states.filter { it.name != name }
-        require(remaining.isNotEmpty()) { "A controller needs at least one state" }
+        requireController(remaining.isNotEmpty(), ControllerProblem.NO_STATES)
         copy(
             states = remaining,
             defaultState = if (defaultState == name) remaining.first().name else defaultState,
@@ -34,9 +34,9 @@ class ControllerEditor(asset: AnimationControllerAsset) {
     }
 
     fun renameState(old: String, new: String) = edit {
-        require(states.any { it.name == old }) { "Unknown state '$old'" }
-        require(new.isNotBlank()) { "A state needs a name" }
-        require(states.none { it.name == new }) { "State '$new' already exists" }
+        requireController(states.any { it.name == old }, ControllerProblem.UNKNOWN_STATE, old)
+        requireController(new.isNotBlank(), ControllerProblem.STATE_NAME_BLANK)
+        requireController(states.none { it.name == new }, ControllerProblem.STATE_NAME_TAKEN, new)
         copy(
             layout = layout[old]?.let { (layout - old) + (new to it) } ?: layout,
             states = states.map { if (it.name == old) it.copy(name = new) else it },
@@ -54,7 +54,7 @@ class ControllerEditor(asset: AnimationControllerAsset) {
     fun setDefaultState(name: String) = edit { copy(defaultState = name) }
 
     fun setName(name: String) = edit {
-        require(name.isNotBlank()) { "A controller needs a name" }
+        requireController(name.isNotBlank(), ControllerProblem.CONTROLLER_NAME_BLANK)
         copy(name = name)
     }
 
@@ -66,7 +66,7 @@ class ControllerEditor(asset: AnimationControllerAsset) {
 
     /** With [withTransitions] the copy also gets every transition into and out of the original, Any State included. */
     fun duplicateState(name: String, withTransitions: Boolean, offset: NodePos = NodePos(30f, 30f)): String {
-        val original = asset.states.firstOrNull { it.name == name } ?: throw IllegalArgumentException("Unknown state '$name'")
+        val original = asset.states.firstOrNull { it.name == name } ?: ControllerProblem.UNKNOWN_STATE.refuse(name)
         val copyName = freeStateName(name)
         edit {
             val pos = layout[name]?.let { NodePos(it.x + offset.x, it.y + offset.y) }
@@ -118,26 +118,26 @@ class ControllerEditor(asset: AnimationControllerAsset) {
 
     /** Declaring an inferred (used but undeclared) name keeps its uses. */
     fun addParameter(def: ParameterDef) = edit {
-        require(def.name.isNotBlank()) { "A parameter needs a name" }
-        require(parameters.none { it.name == def.name }) { "Parameter '${def.name}' already exists" }
+        requireController(def.name.isNotBlank(), ControllerProblem.PARAMETER_NAME_BLANK)
+        requireController(parameters.none { it.name == def.name }, ControllerProblem.PARAMETER_NAME_TAKEN, def.name)
         copy(parameters = parameters + def)
     }
 
     fun updateParameter(name: String, change: (ParameterDef) -> ParameterDef) = edit {
         val current = parameters.firstOrNull { it.name == name }
             ?: ControllerParameters.effective(this).firstOrNull { it.name == name }
-            ?: throw IllegalArgumentException("Unknown parameter '$name'")
+            ?: ControllerProblem.UNKNOWN_PARAMETER.refuse(name)
         val next = change(current)
-        require(next.name == name) { "Use renameParameter to rename" }
+        requireController(next.name == name, ControllerProblem.PARAMETER_NAME_CHANGED, name)
         copy(parameters = if (parameters.any { it.name == name }) parameters.map { if (it.name == name) next else it } else parameters + next)
     }
 
     /** Also every condition and every blend tree axis. */
     fun renameParameter(old: String, new: String) = edit {
-        require(new.isNotBlank()) { "A parameter needs a name" }
+        requireController(new.isNotBlank(), ControllerProblem.PARAMETER_NAME_BLANK)
         val known = ControllerParameters.effective(this).map { it.name }
-        require(old in known) { "Unknown parameter '$old'" }
-        require(new == old || new !in known) { "Parameter '$new' already exists" }
+        requireController(old in known, ControllerProblem.UNKNOWN_PARAMETER, old)
+        requireController(new == old || new !in known, ControllerProblem.PARAMETER_NAME_TAKEN, new)
         fun renamed(list: List<TransitionDef>) =
             list.map { t -> t.copy(conditions = t.conditions.map { if (it.parameter == old) it.copy(parameter = new) else it }) }
         copy(
@@ -152,8 +152,8 @@ class ControllerEditor(asset: AnimationControllerAsset) {
     /** Refused while a condition or blend tree reads it. */
     fun removeParameter(name: String) = edit {
         val used = ControllerParameters.usages(this, name)
-        require(used.isEmpty()) { "Parameter '$name' is used by: ${used.joinToString()}" }
-        require(parameters.any { it.name == name }) { "Unknown parameter '$name'" }
+        requireController(used.isEmpty(), ControllerProblem.PARAMETER_USED, name, used)
+        requireController(parameters.any { it.name == name }, ControllerProblem.UNKNOWN_PARAMETER, name)
         copy(parameters = parameters.filter { it.name != name })
     }
 
@@ -177,43 +177,45 @@ class ControllerEditor(asset: AnimationControllerAsset) {
     fun addTransition(transition: TransitionDef) = edit { copy(transitions = transitions + transition) }
 
     fun updateTransition(index: Int, change: (TransitionDef) -> TransitionDef) = edit {
-        require(index in transitions.indices) { "No transition at $index" }
+        requireController(index in transitions.indices, ControllerProblem.UNKNOWN_TRANSITION, index)
         copy(transitions = transitions.mapIndexed { i, t -> if (i == index) change(t) else t })
     }
 
     fun removeTransition(index: Int) = edit {
-        require(index in transitions.indices) { "No transition at $index" }
+        requireController(index in transitions.indices, ControllerProblem.UNKNOWN_TRANSITION, index)
         copy(transitions = transitions.filterIndexed { i, _ -> i != index })
     }
 
     /** Evaluation order is list order, so this sets priority. */
     fun moveTransition(from: Int, to: Int) = edit {
-        require(from in transitions.indices && to in transitions.indices) { "Transition index out of range" }
+        for (index in listOf(from, to)) {
+            requireController(index in transitions.indices, ControllerProblem.UNKNOWN_TRANSITION, index)
+        }
         copy(transitions = transitions.toMutableList().also { it.add(to, it.removeAt(from)) })
     }
 
     fun addEvent(state: String, event: AnimEventDef) = updateState(state) { it.copy(events = (it.events + event).sortedBy { e -> e.time }) }
 
     fun removeEvent(state: String, index: Int) = updateState(state) {
-        require(index in it.events.indices) { "No event at $index" }
+        requireController(index in it.events.indices, ControllerProblem.UNKNOWN_EVENT, state, index)
         it.copy(events = it.events.filterIndexed { i, _ -> i != index })
     }
 
     fun setIkWeight(state: String, chain: String, weight: Float) = updateState(state) {
-        require(chain.isNotBlank()) { "An IK weight needs a chain name" }
+        requireController(chain.isNotBlank(), ControllerProblem.IK_CHAIN_BLANK)
         it.copy(ik = it.ik + (chain to weight.coerceIn(0f, 1f)))
     }
 
     fun renameIkWeight(state: String, old: String, new: String) = updateState(state) {
-        require(old in it.ik) { "No IK weight '$old' in '$state'" }
-        require(new.isNotBlank()) { "An IK weight needs a chain name" }
-        require(new == old || new !in it.ik) { "'$state' already has an IK weight for '$new'" }
+        requireController(old in it.ik, ControllerProblem.UNKNOWN_IK_WEIGHT, state, old)
+        requireController(new.isNotBlank(), ControllerProblem.IK_CHAIN_BLANK)
+        requireController(new == old || new !in it.ik, ControllerProblem.IK_WEIGHT_TAKEN, state, new)
         it.copy(ik = it.ik.entries.associate { (k, v) -> (if (k == old) new else k) to v })
     }
 
     /** The chain goes back to weight 1 there. */
     fun removeIkWeight(state: String, chain: String) = updateState(state) {
-        require(chain in it.ik) { "No IK weight '$chain' in '$state'" }
+        requireController(chain in it.ik, ControllerProblem.UNKNOWN_IK_WEIGHT, state, chain)
         it.copy(ik = it.ik - chain)
     }
 
@@ -221,14 +223,14 @@ class ControllerEditor(asset: AnimationControllerAsset) {
 
     /** Refuses while a state still points at it. */
     fun removeMotion(key: String) = edit {
-        require(states.none { it.motion == key }) { "Motion '$key' is used by state '${states.first { s -> s.motion == key }.name}'" }
+        states.firstOrNull { it.motion == key }?.let { ControllerProblem.MOTION_USED.refuse(key, it.name) }
         copy(motions = motions - key)
     }
 
     fun renameMotion(old: String, new: String) = edit {
-        require(old in motions) { "Unknown motion '$old'" }
-        require(new.isNotBlank()) { "A blend tree needs a name" }
-        require(new == old || new !in motions) { "Motion '$new' already exists" }
+        requireController(old in motions, ControllerProblem.UNKNOWN_MOTION, old)
+        requireController(new.isNotBlank(), ControllerProblem.MOTION_NAME_BLANK)
+        requireController(new == old || new !in motions, ControllerProblem.MOTION_NAME_TAKEN, new)
         copy(
             motions = motions.entries.associate { (k, v) -> (if (k == old) new else k) to v },
             states = states.map { if (it.motion == old) it.copy(motion = new) else it },
@@ -236,8 +238,8 @@ class ControllerEditor(asset: AnimationControllerAsset) {
     }
 
     fun <T : MotionDef> updateMotion(key: String, type: Class<T>, change: (T) -> MotionDef) = edit {
-        val current = motions[key] ?: throw IllegalArgumentException("Unknown motion '$key'")
-        require(type.isInstance(current)) { "Motion '$key' is a ${current::class.simpleName}" }
+        val current = motions[key] ?: ControllerProblem.UNKNOWN_MOTION.refuse(key)
+        requireController(type.isInstance(current), ControllerProblem.MOTION_OF_OTHER_KIND, key)
         @Suppress("UNCHECKED_CAST")
         copy(motions = motions + (key to change(current as T)))
     }

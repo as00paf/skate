@@ -1,6 +1,6 @@
 id: AUD-39
 title: Replay voices play WAV clips
-status: doing
+status: done
 priority: P2
 assignee: skate-audio
 deps: 

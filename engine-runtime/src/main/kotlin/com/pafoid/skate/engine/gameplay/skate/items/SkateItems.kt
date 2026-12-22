@@ -9,6 +9,6 @@ object SkateItems {
     const val GLASSES = "skate.glasses"
     const val JACKET = "skate.jacket"
 
-    /** Engine defaults: a hat and glasses on placeholder meshes, a skinned jacket. */
+    /** Engine defaults: a cap, sunglasses and a skinned jacket. */
     val BUNDLED: List<String> = listOf(Assets.Items.HAT, Assets.Items.GLASSES, Assets.Items.JACKET)
 }

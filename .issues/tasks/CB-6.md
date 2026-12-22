@@ -1,6 +1,6 @@
 id: CB-6
 title: CrashBang online modes: Online Time Trial, online Last One Standing, duos
-status: doing
+status: done
 priority: P3
 assignee: skate-gamedev
 deps: 

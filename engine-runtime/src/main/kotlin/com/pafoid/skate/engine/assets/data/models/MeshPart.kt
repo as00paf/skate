@@ -23,6 +23,9 @@ data class MeshPart(
     /** For hiding or overriding parts by name; empty when unnamed. */
     var name: String = "",
 ) {
+    /** Whether a bone moves any vertex: imported meshes without bones have [joints] too, with [weights] all 0. */
+    val isSkinned: Boolean by lazy(LazyThreadSafetyMode.PUBLICATION) { joints.isNotEmpty() && weights.any { it > 0f } }
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (javaClass != other?.javaClass) return false

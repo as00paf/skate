@@ -50,6 +50,7 @@ prefab is the reference set-up; copy what it adds when you build a different cha
 | `SkateBailCraterSystem` | presses a crater into sand or snow on a bail |
 | `SpotCameraSystem` | camera spots for skaters (`SkateStateComponent.spotCamera`) |
 | `SkateCustomizationSystem` | while the game runs, dresses the player's skater and recolours its board from the Customize options |
+| `LookPreviewSystem` | while the Customize screen is open, films the skater and an upright copy of its board |
 
 `SkateFeature.register` adds the skate input actions (`SkateActions`), the skate item set (`SkateItems`) and the
 skater's network prediction model.
@@ -74,6 +75,11 @@ A **Customize** row (`SkateCustomization`) opens the player's look, shown over a
 | `customize.deck` | Classic red, Blue, Green, Black, Pink | the colour of the deck's underside graphic |
 | `customize.trucks` | Silver, Black, Gold | the trucks' colour |
 | `customize.wheels` | Cream, White, Red, Blue | the wheels' colour |
+
+While the Customize screen is open, `LookPreviewSystem` films the skater from the front with its own camera and shows
+a copy of the board standing next to it, underside toward the camera; Back or resuming returns to the camera that was
+active, whose settings it never changes. The skater's **Look Preview** section (`SkateStateComponent.lookPreview`)
+sets the shot. The cap hides the model's own cap and headphones (James's `headwear` part).
 
 Camera and Customize are screens of the pause menu: the panel docks to the left so the skater stays in view, Left and
 Right (or the arrows of a row) step a value back and forth, **Reset to defaults** resets that screen only, and **Back**
