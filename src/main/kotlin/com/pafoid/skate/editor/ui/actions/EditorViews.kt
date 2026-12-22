@@ -60,7 +60,6 @@ interface PlayControls {
 }
 
 interface ViewportControls {
-    /** The scene view's own camera (not a scene object); null without a viewport. */
     val camera: CameraComponent?
 
     fun focusSelected()
@@ -89,9 +88,7 @@ interface VcsControls {
     }
 }
 
-/** The script editor window, as other windows open files in it. */
 interface ScriptEditorControls {
-    /** Opens [file] in a tab and shows the window; [line] (1-based) scrolls to it, as a click on an error does. */
     fun open(file: File, line: Int? = null)
 
     object None : ScriptEditorControls {
@@ -121,12 +118,6 @@ object EditorViews {
     @Volatile
     var scripts: ScriptEditorControls = ScriptEditorControls.None
 
-    /**
-     * Runs [op] on the editor's session: windows and inspectors call operations directly, with no request event or
-     * handler (docs/design/EDT-consolidation.md). The session reports a failure once (log and toast). An unexpected
-     * exception is logged and returned as a failure, never thrown into the frame being drawn. Null without an editor.
-     */
-    // Whatever an operation throws becomes its failure: the window drawing this frame must not be cut short.
     @Suppress("TooGenericExceptionCaught")
     fun <A> run(op: Operation<A>, args: A): OpResult? {
         val session = session ?: return null

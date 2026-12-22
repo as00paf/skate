@@ -18,11 +18,6 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import org.joml.Vector3f
 
-/**
- * The placement tools of the Placement window and the viewport menu, on the current scene: each runs its operation
- * (`scene.array`, `scene.dropToSurface`, `scene.alignAlongPath`, as the CLI and MCP do) on [session], one undo step,
- * then logs what it did and publishes it as a [PlacementResult].
- */
 class PlacementTools(private val session: EditorSession) {
     private val engine = session.engine
     private val strings = engine.stringManager
@@ -44,7 +39,6 @@ class PlacementTools(private val session: EditorSession) {
         }
     }
 
-    /** [points] are world positions, in path order. */
     fun alignAlongPath(targets: List<GameObject>, points: List<Vector3f>, faceAlong: Boolean) {
         val scene = engine.sceneManager.currentScene ?: return
         val args = PlacementOps.Align(targets(scene, targets), points, faceAlong)
@@ -59,7 +53,6 @@ class PlacementTools(private val session: EditorSession) {
 
     private fun targets(scene: Scene, objects: List<GameObject>) = EntityOps.Targets.of(scene, objects)
 
-    /** Runs [op]; its result object, or null when it failed (the session reported it). */
     private fun <A> run(scene: Scene, op: Operation<A>, args: A): Map<String, JsonElement>? {
         val result = session.run(op, args) as? OpResult.Ok ?: return null
         scene.isDirty = true
@@ -73,7 +66,6 @@ class PlacementTools(private val session: EditorSession) {
     }
 
     companion object {
-        /** The tools on the editor's session; null without an editor. */
         val editor: PlacementTools? get() = EditorViews.session?.let(::PlacementTools)
     }
 }

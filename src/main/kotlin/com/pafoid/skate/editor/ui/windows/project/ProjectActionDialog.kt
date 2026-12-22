@@ -21,7 +21,6 @@ import imgui.type.ImString
 
 class ProjectActionDialog(
     private val strings: StringManager,
-    /** Saves the edited actions asset: the set after the edit, its Command History label key and its arguments. */
     private val edit: (after: ProjectActionSet, labelKey: String, labelArgs: List<Any>) -> Unit,
 ) {
     private enum class Mode(val labelKey: String) {

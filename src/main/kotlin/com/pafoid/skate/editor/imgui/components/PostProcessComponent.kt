@@ -174,7 +174,6 @@ fun PostProcessComponent.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** A finished edit of [scene]'s overrides, one `postprocess.setScene` undo step; null = no override component. */
 internal fun setScenePostProcess(scene: Scene, before: PostProcessOverrides?, after: PostProcessOverrides?) =
     EditorViews.run(
         LookOps.setScenePostProcess,

@@ -38,7 +38,7 @@ class DeadZoneSaveTest {
         session.end(zones, edited = true, label = "Left stick")
 
         val e = published.single()
-        assertEquals(start, e.before!!.leftStick.inner)
+        assertEquals(start, requireNotNull(e.before).leftStick.inner)
         assertEquals(0.35f, e.after.leftStick.inner)
         assertEquals("Left stick", e.label)
         assertFalse(session.editing)
@@ -62,7 +62,7 @@ class DeadZoneSaveTest {
         zones.rightStick.mode = if (zones.rightStick.mode == DeadZoneMode.AXIAL) DeadZoneMode.RADIAL else DeadZoneMode.AXIAL
         session.commit(before, zones, "Right stick")
         assertEquals(zones.rightStick.mode, published.single().after.rightStick.mode)
-        assertEquals(before.rightStick.mode, published.single().before!!.rightStick.mode)
+        assertEquals(before.rightStick.mode, requireNotNull(published.single().before).rightStick.mode)
     }
 
     @Test

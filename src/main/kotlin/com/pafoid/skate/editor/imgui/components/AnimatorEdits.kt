@@ -9,12 +9,7 @@ import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.IkSetup
 
-/**
- * The Animator and IK Setup inspectors' edits: each runs its animation operation on the editor's session, one undo
- * step.
- */
 object AnimatorEdits {
-    /** [path] null removes the controller. */
     fun setController(animator: Animator, path: String?) =
         EditorViews.run(AnimationOps.setController, AnimationOps.SetController(Ref.live(animator), path))
 

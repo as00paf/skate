@@ -112,12 +112,10 @@ private const val MAX_VALUE = 48
 
 private val overridesView = PrefabOverridesView()
 
-/** The inspector's Apply and Revert buttons, through `prefab.applyOverrides` / `prefab.revertOverrides`. */
 internal object PrefabOverrideEdits {
     fun apply(instance: GameObject, keys: List<String>, asset: PrefabAsset) =
         EditorViews.run(PrefabOps.applyOverrides, PrefabOps.Overrides(ComponentOps.LiveOwner(instance), keys, asset))
 
-    /** [keys] null: every override. */
     fun revert(instance: GameObject, keys: List<String>?, asset: PrefabAsset) =
         EditorViews.run(PrefabOps.revertOverrides, PrefabOps.Overrides(ComponentOps.LiveOwner(instance), keys, asset))
 }

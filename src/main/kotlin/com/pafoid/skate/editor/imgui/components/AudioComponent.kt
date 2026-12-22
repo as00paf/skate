@@ -180,6 +180,5 @@ fun AudioComponent.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** One undo step through `audio.editComponent`. */
 internal fun AudioComponent.edit(settings: AudioComponentSettings) =
     EditorViews.run(AudioOps.editComponent, ComponentEdit(Ref.live(this)) { _, _ -> settings })

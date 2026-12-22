@@ -20,10 +20,6 @@ import imgui.ImGui
 import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiTableFlags
 
-/**
- * The project's achievements (defined in Project Settings > Steam) with their state on the current platform
- * services. Unlock and Reset are one undo step each (`achievements.*` operations).
- */
 class AchievementsWindow(
     private val engine: Engine,
     private val hasProject: () -> Boolean = { true },
@@ -84,10 +80,8 @@ class AchievementsWindow(
         }
     }
 
-    /** Unlocks [id] through `achievements.unlock` (one undo step) and logs it. */
     internal fun unlock(id: String) = run(AchievementOps.unlock, id, "achievements.log.unlocked", id)
 
-    /** Resets [id], or every achievement when null, through `achievements.reset`, and logs it. */
     internal fun reset(id: String?) {
         val key = if (id == null) "achievements.log.reset_all" else "achievements.log.reset"
         run(AchievementOps.reset, id, key, id.orEmpty())

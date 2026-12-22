@@ -139,6 +139,5 @@ fun JointComponent.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** One undo step through `physics.editJoint`. */
 internal fun JointComponent.edit(settings: JointSettings) =
     EditorViews.run(PhysicsOps.editJoint, ComponentEdit(Ref.live(this)) { _, _ -> settings })

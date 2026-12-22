@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** Windows and inspectors run operations on the editor's session through [EditorViews.run]. */
 class EditorViewsRunTest {
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
     private val toasts = mutableListOf<String>()

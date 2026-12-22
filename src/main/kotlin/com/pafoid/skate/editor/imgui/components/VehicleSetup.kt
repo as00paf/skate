@@ -11,13 +11,6 @@ import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.physics3d.VehiclePreset
 import imgui.ImGui
 
-/**
- * The simple part of the Vehicle inspector: presets and "Fit wheels to chassis" above the raw fields.
- *
- * A vehicle that was never set up (no wheels, or still the default component) gets a card that asks for a preset;
- * any other vehicle gets the same presets as a compact row. Every click is one undo step through the `physics.*`
- * operations the CLI uses.
- */
 internal object VehicleSetup {
 
     private val untouched = VehicleComponent()
@@ -62,13 +55,11 @@ internal object VehicleSetup {
         SetupCard.Choice(presetKey(preset)) { applyPreset(vehicle, preset) }
     }
 
-    /** `physics.applyVehiclePreset`, keeping the preset's mass. */
     fun applyPreset(vehicle: VehicleComponent, preset: VehiclePreset) = EditorViews.run(
         PhysicsOps.applyVehiclePreset,
         PhysicsOps.PresetArgs(Ref.live(vehicle), preset, mass = null, keepMass = false),
     )
 
-    /** `physics.fitWheels` with the default wheelbase. */
     fun fitWheels(vehicle: VehicleComponent) =
         EditorViews.run(PhysicsOps.fitWheels, PhysicsOps.FitArgs(Ref.live(vehicle), PhysicsOps.DEFAULT_WHEELBASE))
 }

@@ -19,10 +19,6 @@ import imgui.type.ImInt
 import imgui.type.ImString
 import kotlinx.serialization.json.Json
 
-/**
- * The game's quests (`Assets/Data/game.quests`): add, reorder and edit quests and their objectives, and start,
- * complete, fail or reset them for a debug run. Every edit is one undo step (`quests.*` operations).
- */
 class QuestsWindow(
     private val engine: Engine,
     private val hasProject: () -> Boolean = { true },
@@ -182,7 +178,6 @@ class QuestsWindow(
 
     private fun bufferKey(field: String) = ImGui.getID(field).toString()
 
-    /** Saves [set] through `quests.define`, one undo step. */
     internal fun define(set: QuestSet) =
         EditorViews.run(QuestOps.define, Json.encodeToJsonElement(QuestSet.serializer(), set))
 

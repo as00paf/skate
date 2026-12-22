@@ -14,10 +14,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/**
- * File > Update AI files (docs/design/CLI-5.md): runs `project.updateAiFiles` (the CLI's `skate ai update`) on the
- * open project and reports the result in the Console. Files the user changed are kept, so this never uses `force`.
- */
 class AiFilesUpdate(
     private val session: EditorSession,
     private val events: EventSystem = session.engine.eventSystem,
@@ -44,7 +40,6 @@ class AiFilesUpdate(
         if (kept.isNotEmpty()) {
             logger.logEditor(strings.getString("msg.ai_files.kept", kept.joinToString()), LogLevel.WARN)
         }
-        // The project browser shows the new files.
         if (written.isNotEmpty() || deleted.isNotEmpty() || kept.isNotEmpty()) {
             events.publish(FileSystemEvent.FileSystemChangedEvent(null))
         }

@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** The script editor writes and creates files through `script.save` on the editor's session, one undo step each. */
 class ScriptEditorFilesTest {
     @TempDir
     lateinit var dir: File
@@ -66,7 +65,7 @@ class ScriptEditorFilesTest {
     fun Create_WritesTheTemplate_AndOpensIt() {
         window().create(dir, "Spin")
 
-        val file = File(dir, ScriptTemplates.fileName("Spin")!!)
+        val file = File(dir, requireNotNull(ScriptTemplates.fileName("Spin")))
         assertEquals(ScriptTemplates.template(), file.readText())
         assertEquals(1, undo.getUndoCount())
         assertEquals(listOf(ScriptEditorWindow.NAME), shown)
@@ -77,7 +76,7 @@ class ScriptEditorFilesTest {
     fun Create_AnInvalidOrTakenName_OpensAnError_AndWritesNothing() {
         val editor = window()
         editor.create(dir, "bad name!")
-        val taken = File(dir, ScriptTemplates.fileName("Spin")!!).apply { writeText("mine") }
+        val taken = File(dir, requireNotNull(ScriptTemplates.fileName("Spin"))).apply { writeText("mine") }
         editor.create(dir, "Spin")
 
         val expected = listOf("error.create_script.invalid_name", "error.create_script.exists")

@@ -32,10 +32,6 @@ import imgui.flag.ImGuiTreeNodeFlags
 import java.io.File
 import java.util.IdentityHashMap
 
-/**
- * Open per-wave gestures, free of ImGui so it can be tested: the water's waves, flow and material from before the first
- * change of a drag, kept until the drag ends and becomes one [WaterWaveEdit].
- */
 internal class WaterWaveGestures {
     private val open = IdentityHashMap<WaterComponent, WaterWaveSettings>()
 
@@ -49,7 +45,6 @@ internal class WaterWaveGestures {
         open.remove(water)?.let { WaterWaveEdit(water, it, WaterWaveSettings.of(water)) }
 }
 
-/** [water]'s waves, flow and material go from [before] to [after]: one `water.editWaves` undo step. */
 internal data class WaterWaveEdit(
     val water: WaterComponent,
     val before: WaterWaveSettings,
@@ -234,7 +229,6 @@ internal fun isWaterMaterialPath(path: String): Boolean = path.endsWith(".skmat"
 private fun WaterComponent.setMaterial(engine: Engine, reference: String) {
     engine.eventSystem.publish(ComponentFieldAction.Set(this, MATERIAL, reference))
 }
-
 
 /** One nullable float of the water's sounds: null uses the engine default ([WaterAudioConfig]). */
 internal enum class WaterAudioValue(val fieldName: String, val step: Float) {

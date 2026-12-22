@@ -17,11 +17,6 @@ import imgui.flag.ImGuiCond
 import imgui.type.ImString
 import kotlinx.serialization.json.Json
 
-/**
- * The game's shops (`Assets/Data/game.shops`): add, reorder and edit shops and what they sell. A price is written
- * `currency=amount` pairs separated by commas (`coin=5, gem=1`). Every edit is one undo step
- * (`shop.define`).
- */
 class ShopsWindow(
     private val engine: Engine,
     private val hasProject: () -> Boolean = { true },
@@ -115,7 +110,6 @@ class ShopsWindow(
         if (ImGui.isItemDeactivatedAfterEdit()) commit(buffer.get()) else if (!ImGui.isItemActive()) buffer.set(value)
     }
 
-    /** Saves [set] through `shop.define`, one undo step. */
     internal fun define(set: ShopSet) =
         EditorViews.run(ShopOps.define, Json.encodeToJsonElement(ShopSet.serializer(), set))
 

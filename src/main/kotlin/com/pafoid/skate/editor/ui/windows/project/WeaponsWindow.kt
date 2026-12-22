@@ -23,10 +23,6 @@ import imgui.flag.ImGuiCond
 import imgui.type.ImString
 import kotlinx.serialization.json.Json
 
-/**
- * The game's weapons (`Assets/Data/game.weapons`): add, reorder and edit them. Every edit is one undo step
- * (`weapon.define`).
- */
 class WeaponsWindow(
     private val engine: Engine,
     private val hasProject: () -> Boolean = { true },
@@ -120,7 +116,6 @@ class WeaponsWindow(
         }
     }
 
-    /** Saves [weapons] through `weapon.define`, one undo step. */
     internal fun define(weapons: List<WeaponDefinition>) {
         EditorViews.run(WeaponOps.define, Json.encodeToJsonElement(WeaponSet.serializer(), WeaponSet(weapons)))
     }

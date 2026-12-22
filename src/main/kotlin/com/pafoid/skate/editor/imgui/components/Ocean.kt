@@ -244,10 +244,6 @@ internal object OceanMaskPreview {
     }
 }
 
-/**
- * `render.raiseFarPlane` on the open scene's cameras, one undo step. The viewport's own camera is raised too, so the
- * sea shows past 1 km while editing.
- */
 internal fun raiseDrawDistance(engine: Engine) = EditorViews.run(
     LookOps.raiseFarPlane,
     LookOps.FarPlane(scene = engine.sceneManager.currentScene, extraCameras = listOf(EditorViews.viewport.camera)),

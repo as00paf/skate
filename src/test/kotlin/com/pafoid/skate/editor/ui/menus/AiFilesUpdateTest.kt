@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** File > Update AI files runs project.updateAiFiles on the open project and reports it in the Console. */
 class AiFilesUpdateTest {
     @TempDir
     lateinit var dir: File

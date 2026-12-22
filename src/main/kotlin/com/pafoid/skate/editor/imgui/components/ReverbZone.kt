@@ -67,6 +67,5 @@ fun ReverbZone.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** One undo step through `audio.editReverbZone`. */
 internal fun ReverbZone.edit(settings: ReverbZoneSettings) =
     EditorViews.run(AudioOps.editReverbZone, ComponentEdit(Ref.live(this)) { _, _ -> settings })

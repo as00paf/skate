@@ -41,7 +41,7 @@ class WeatherPresetRowTest {
         val session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
         val env = EnvironmentComponent()
 
-        session.run(LookOps.applyEnvironmentPreset, env.weatherPresetArgs(EnvironmentPreset.FOGGY)!!)
+        session.run(LookOps.applyEnvironmentPreset, requireNotNull(env.weatherPresetArgs(EnvironmentPreset.FOGGY)))
 
         verify(exactly = 1) { undo.executeCommand(ofType<ApplyEnvironmentPresetCommand>()) }
         assertEquals(EnvironmentPreset.FOGGY, WeatherLook.activePreset(env))

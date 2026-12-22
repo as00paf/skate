@@ -33,7 +33,7 @@ class EditorActionsTest {
     fun tearDown() = EditorViews.reset()
 
     private fun strings(suffix: String): Properties = Properties().apply {
-        File("src/main/resources/editor/strings").listFiles()!!
+        File("src/main/resources/editor/strings").listFiles().orEmpty()
             .filter { it.extension == "properties" && it.nameWithoutExtension.endsWith("_fr") == (suffix == "_fr") }
             .forEach { f -> f.bufferedReader(Charsets.UTF_8).use { load(it) } }
     }
@@ -71,7 +71,7 @@ class EditorActionsTest {
         creates.forEach { action ->
             val op = EditorActions.operationOf(action.id)
             assertNotNull(op, "${action.id} names no operation")
-            assertNotNull(EditorOperations.find(op!!), "${action.id} runs unknown operation $op")
+            assertNotNull(EditorOperations.find(requireNotNull(op)), "${action.id} runs unknown operation $op")
         }
         assertEquals("entity.create", EditorActions.operationOf(EditorActions.CREATE_EMPTY))
         assertEquals("component.add", EditorActions.operationOf(EditorActions.CREATE_CAMERA))
@@ -188,9 +188,9 @@ class EditorActionsTest {
         val items = menus.flatMap { it.items }.filter { it.action != null }
         assertTrue(items.isNotEmpty())
         items.forEach { item ->
-            val action = EditorActions.find(item.action!!)
+            val action = EditorActions.find(requireNotNull(item.action))
             assertNotNull(action, "${item.id} names unknown action ${item.action}")
-            if (item.shortcut == null) assertEquals(action!!.shortcut, item.keys, item.id)
+            if (item.shortcut == null) assertEquals(requireNotNull(action).shortcut, item.keys, item.id)
         }
         val undo = HamburgerMenuModel.EDIT.items.first { it.action == "edit.undo" }
         assertEquals(EditorActions.get("edit.undo").shortcut, undo.keys)

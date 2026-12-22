@@ -96,7 +96,6 @@ class ScriptEditorWindow(
 
     private val pendingOpen = ConcurrentLinkedQueue<Pair<File, Int?>>()
 
-    /** What other windows reach as `EditorViews.scripts`. */
     val controls = object : ScriptEditorControls {
         override fun open(file: File, line: Int?) = this@ScriptEditorWindow.open(file, line)
     }
@@ -262,7 +261,6 @@ class ScriptEditorWindow(
         }
     }
 
-    /** Opens [file] in a tab and shows the window; [line] (1-based) scrolls to it. Other windows use [controls]. */
     fun open(file: File, line: Int? = null) {
         pendingOpen.add(file to line)
         EditorViews.windows.show(NAME)
@@ -472,10 +470,6 @@ class ScriptEditorWindow(
         check(doc)
     }
 
-    /**
-     * Writes [text] to [file] through `script.save` (one undo step; the runtime hot-reloads the file). The tabs showing
-     * that text are marked saved only once the write succeeded; a failure opens the error dialog instead.
-     */
     internal fun write(file: File, text: String): Boolean {
         if (EditorViews.run(ScriptOps.save, ScriptOps.Save(Ref.live(file), text)) !is OpResult.Ok) return false
         tabs.documents.filter { it.file.absoluteFile == file.absoluteFile && it.text == text }
@@ -484,7 +478,6 @@ class ScriptEditorWindow(
         return true
     }
 
-    /** New Script: writes the template as `Scripts/<input>.kts` and opens it; a bad or taken name opens an error. */
     internal fun create(directory: File, input: String) {
         val name = ScriptTemplates.fileName(input) ?: run {
             engine.logger.logEditor("Invalid script name: $input")

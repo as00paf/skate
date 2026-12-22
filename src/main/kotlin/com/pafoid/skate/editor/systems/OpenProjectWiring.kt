@@ -6,10 +6,6 @@ import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.project.Project
 
-/**
- * What follows the open project outside any window: its saved mix plays at once, and the Animator inspector lists the
- * project's controllers.
- */
 object OpenProjectWiring {
     fun subscribe(
         events: EventSystem,

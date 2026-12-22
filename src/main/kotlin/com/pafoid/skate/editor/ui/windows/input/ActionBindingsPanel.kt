@@ -73,10 +73,6 @@ class ActionBindingsPanel(
         for (line in ActionBindingsModel.issueLines(issues, ::s)) ImGui.bulletText(line)
     }
 
-    /**
-     * The editor's session and the live map the panel edits (with the project's actions); null without a project.
-     * Edits run there as the `input.*` operations the CLI and MCP run, one undo step each.
-     */
     private fun target(): Pair<EditorSession, InputSettingsOps.InputTarget>? {
         val session = EditorViews.session?.takeIf { it.projects.currentProject != null } ?: return null
         return actionMap()?.let { map -> session to InputSettingsOps.InputTarget(map, projectActions()) }
@@ -112,7 +108,6 @@ class ActionBindingsPanel(
     private fun nameOf(map: ActionMap, id: String): String =
         map.definition(id)?.let { ActionBindingsModel.actionName(it, ::translated) } ?: id
 
-    /** Replaces the project's actions asset with [after], one undo step named by [labelKey] in Command History. */
     private fun editProject(after: ProjectActionSet, labelKey: String, labelArgs: List<Any>) {
         val (session, target) = target()?.takeIf { it.second.projectActions != null } ?: return
         val edit = InputSettingsOps.ProjectActionsEdit(after, labelKey, labelArgs, target)

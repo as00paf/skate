@@ -106,7 +106,6 @@ class PostProcessWindow(
         projectGesture.finish()?.let { setDefaults(before = it, after = config.projectDefaults) }
     }
 
-    /** The project's defaults go from [before] to [after]: one `postprocess.setDefaults` undo step. */
     private fun setDefaults(before: PostProcessProfile, after: PostProcessProfile) =
         EditorViews.run(LookOps.setPostProcessDefaults, LookOps.Defaults(after, before, config))
 

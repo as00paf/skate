@@ -16,10 +16,6 @@ import imgui.flag.ImGuiCond
 import imgui.type.ImString
 import kotlinx.serialization.json.Json
 
-/**
- * The game's currencies (`Assets/Data/game.currencies`): add, reorder and edit them, and add, spend, set or reset the
- * player's balance for a debug run. Every edit is one undo step (`currency.*` operations).
- */
 class CurrenciesWindow(
     private val engine: Engine,
     private val hasProject: () -> Boolean = { true },
@@ -130,7 +126,6 @@ class CurrenciesWindow(
 
     private fun bufferKey(field: String) = ImGui.getID(field).toString()
 
-    /** Saves [set] through `currency.define`, one undo step. */
     internal fun define(set: CurrencySet) =
         EditorViews.run(CurrencyOps.define, Json.encodeToJsonElement(CurrencySet.serializer(), set))
 
