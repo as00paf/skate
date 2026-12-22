@@ -7,9 +7,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 
 /**
  * Builds an exported game's Android App Bundle (`.aab`, for Google Play) from the player's release bundle (the
@@ -69,19 +67,14 @@ class AabAssembler(
             val icons = launcherIcons(zip)
             if (app.icon != null && icons.isEmpty()) throw IOException("the bundle template has no launcher icon (mipmap/ic_launcher PNGs)")
             val source = app.icon?.let(ExportZip::readImage)
-            ZipOutputStream(output.outputStream().buffered()).use { out ->
-                for (entry in zip.entries()) {
-                    val name = entry.name
-                    if (entry.isDirectory || isReplaced(name)) continue
-                    val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                    val content = when {
-                        name == MANIFEST -> ProtoManifest.patch(bytes, ManifestPatch(app.packageId, app.versionCode, app.versionName, app.label))
-                        name == BUNDLE_CONFIG -> BundleConfigs.keepUncompressed(bytes, "${ApkAssembler.ASSETS}/${ApkAssembler.PACK}")
-                        source != null && name in icons -> ExportZip.scaledPng(source, bytes)
-                        else -> bytes
-                    }
-                    ExportZip.put(out, name, content, stored = entry.method == ZipEntry.STORED)
+            ExportZip.rewriteZip(zip, output, ::isReplaced, { name, bytes ->
+                when {
+                    name == MANIFEST -> ProtoManifest.patch(bytes, ManifestPatch(app.packageId, app.versionCode, app.versionName, app.label))
+                    name == BUNDLE_CONFIG -> BundleConfigs.keepUncompressed(bytes, "${ApkAssembler.ASSETS}/${ApkAssembler.PACK}")
+                    source != null && name in icons -> ExportZip.scaledPng(source, bytes)
+                    else -> bytes
                 }
+            }) { out ->
                 ExportZip.putStored(out, "$BASE_ASSETS/${ApkAssembler.PACK}", pack)
                 dex.forEach { (name, file) -> ExportZip.put(out, name, file.readBytes(), stored = false) }
             }
