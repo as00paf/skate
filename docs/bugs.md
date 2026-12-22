@@ -174,6 +174,7 @@ Known GPU-tier setup (not a bug): `VulkanPresentGpuTest` needs the Khronos valid
 - Cause: GL ES is right. Of the 1103 differing pixels, 1084 are the Materials area's third chart cube, behind the weapons lane. Desktop GL stores that texture as BC3 (lossy), GL ES as RGBA8. The test tolerated this only in a hand-written list of views, which `showcase-weapons` was not in. The SMP-46 to SMP-49 re-layout later moved the cube out of that frame, which hid the failure.
 - Second defect behind it: with `RhiCaps.blockCompression` off, `GlFormats` asked for the generic `GL_COMPRESSED_*` formats, so the driver compressed the texture anyway. The contract is "otherwise uncompressed", as on Vulkan and GL ES.
 - Fix: `GlFormats` maps the COMPRESSED formats to RGBA8 and SRGB8_ALPHA8. The parity reference is created with `allowBlockCompression = false`, and every view must match exactly; the list of tolerated views is gone.
+- Checked: all 33 views read `max 0` on both paths on master 4ead33d43 plus the fix. On the old layout (f6fc048f1 plus the fix) the cube matches, and a separate difference stays: 19 pixels of `showcase-weapons` off by 1 or 2 levels at the edge of a local light, and `showcase-ui-overview` off by 1. Its cause is not known (shader rounding is a guess), and no current view shows it. If a layout change brings it back, look there first.
 
 ## Suspected (from source markers, to verify at runtime)
 
