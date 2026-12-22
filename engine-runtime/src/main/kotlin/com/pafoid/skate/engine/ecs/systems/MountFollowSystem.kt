@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.getComponent
@@ -14,7 +13,8 @@ import org.joml.Vector3f
  * Runs after physics has written the rider's interpolated pose for this frame, so the drawn board never trails the
  * rider by a physics step.
  */
-class MountFollowSystem : System(priority = ExecutionPriority.LATE) {
+class MountFollowSystem : System() {
+    override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
 
     override val runsBefore = listOf(TransformSystem::class)
 
@@ -25,7 +25,6 @@ class MountFollowSystem : System(priority = ExecutionPriority.LATE) {
     private val position = Vector3f()
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         riders.forEach { go ->
             val mountRider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled && (it.mounted || it.carried) } ?: return@forEach
             val mount = findMountObject(scene, mountRider.mountTargetName, go) ?: return@forEach

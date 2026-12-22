@@ -16,7 +16,6 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.CollisionEnded
@@ -66,7 +65,8 @@ class PhysicsSystem(
     private val debugRenderer: DebugRenderer?,
     private val eventSystem: EventSystem? = null,
     physics3d: IPhysics3D? = null,
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     /** The backend the factory-made world was requested on; null for an injected world, which is never replaced. */
     private var worldBackend: PhysicsBackend? = if (physics3d == null) Physics3DFactory.defaultBackend else null
@@ -722,6 +722,8 @@ class PhysicsSystem(
 
 /** Per-frame companion of [PhysicsSystem], which itself only runs in the fixed-update phase. */
 class PhysicsFrameSystem(private val physicsSystem: PhysicsSystem) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter = listOf(CharacterMotionSystem::class)
 
     override fun update(dt: Float) = physicsSystem.onFrame(dt, fixedStepAlpha)

@@ -56,6 +56,9 @@ object EngineStats {
     /** All passes. */
     val terrainTriangles = AtomicInteger(0)
 
+    /** Bytes preallocated by the replay recorder's buffer (0 without a recorder). */
+    val replayBytes = AtomicLong(0)
+
     fun resetDrawCalls() {
         drawCalls.set(0)
         instancedDraws.set(0)

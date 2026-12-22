@@ -10,11 +10,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @Serializable
-class GameComponentsTestProbe(var tuning: Float = 1f) : Component() {
+class RegistryGameProbe(var tuning: Float = 1f) : Component() {
     @Transient var live: Float = 0f
 }
 
-class GameComponentsTest {
+class ComponentRegistryGamesTest {
 
     @Test
     fun aSerializerMadeBeforeTheGameRegisters_SavesAndLoadsTheGameComponent() {
@@ -22,23 +22,23 @@ class GameComponentsTest {
         try {
             roundTrip(serializer)
         } finally {
-            GameComponents.unregister(GameComponentsTestProbe::class)
+            ComponentRegistry.unregister(RegistryGameProbe::class)
         }
     }
 
     private fun roundTrip(serializer: Serializer) {
-        GameComponents.register { GameComponentsTestProbe() }
-        val version = GameComponents.version
-        GameComponents.register { GameComponentsTestProbe() }
-        assertEquals(version, GameComponents.version, "registering again changes nothing")
+        ComponentRegistry.register { RegistryGameProbe() }
+        val version = ComponentRegistry.version
+        ComponentRegistry.register { RegistryGameProbe() }
+        assertEquals(version, ComponentRegistry.version, "registering again changes nothing")
 
-        val go = GameObject("Thing").addComponent(GameComponentsTestProbe(tuning = 3f).apply { live = 9f })
+        val go = GameObject("Thing").addComponent(RegistryGameProbe(tuning = 3f).apply { live = 9f })
         val json = serializer.encode(listOf(go))
         val loaded = serializer.decode<List<GameObject>>(json).single()
-        val probe = loaded.components.filterIsInstance<GameComponentsTestProbe>().single()
+        val probe = loaded.components.filterIsInstance<RegistryGameProbe>().single()
 
         assertEquals(3f, probe.tuning, "tuning saved")
         assertEquals(0f, probe.live, "runtime state not saved")
-        assertTrue(GameComponents.isRegistered(GameComponentsTestProbe::class))
+        assertTrue(ComponentRegistry.isRegistered(RegistryGameProbe::class))
     }
 }

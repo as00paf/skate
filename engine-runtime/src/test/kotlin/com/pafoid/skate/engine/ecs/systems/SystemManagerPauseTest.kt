@@ -33,7 +33,7 @@ class SystemManagerPauseTest {
     private val physics = Physics()
     private val ui = Ui()
     private val draw = Draw()
-    private val scene = Scene("S")
+    private val scene = Scene("S").apply { isRunning = true }
     private val manager = SystemManager().apply {
         listOf(sim, physics, ui, draw).forEach { addSystem(it) }
         start()
@@ -82,7 +82,7 @@ class SystemManagerPauseTest {
     @Test
     fun SceneSwitch_ClearsPause() {
         manager.paused = true
-        val other = Scene("Other")
+        val other = Scene("Other").apply { isRunning = true }
         manager.loadScene(other)
         assertFalse(manager.paused)
         assertFalse(scene.isPaused, "the previous scene must not stay paused")

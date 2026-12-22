@@ -3,38 +3,24 @@ package com.pafoid.skate.editor.ui.windows.scene
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
-import com.pafoid.skate.engine.ecs.components.GameComponents
+import com.pafoid.skate.engine.ecs.components.ComponentCategory
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.SceneComponent
 import java.text.Normalizer
 import kotlin.reflect.KClass
 
 class AddableComponent(
     val type: KClass<out Component>,
-    val category: ComponentCategory = ComponentCategory.GAME,
+    val category: ComponentCategory,
     val create: () -> Component,
 ) {
-    val nameKey: String get() = nameKey(type)
-
-    companion object {
-        fun nameKey(type: KClass<out Component>) = "component.${type.java.simpleName}"
-    }
+    val nameKey: String get() = ComponentRegistry.nameKey(type)
 }
 
-/**
- * What the Add Component menu offers: the engine's [ComponentType]s that can be created, then the components registered
- * in [GameComponents] (a game's own) in Game.
- */
+/** What the Add Component menu and `component.add` offer: the addable [ComponentRegistry] entries, the game's last. */
 object AddableComponents {
-    /** The engine's creatable component types; their classes need one instance each, so they are made once. */
-    private val engine: List<AddableComponent> by lazy {
-        ComponentType.entries.filter { it.addable }.mapNotNull { type ->
-            type.instantiate()?.let { sample -> AddableComponent(sample::class, ComponentCategory.of(type)) { type.instantiate()!! } }
-        }
-    }
-
-    fun all(): List<AddableComponent> = engine + GameComponents.all.map {
-        AddableComponent(it.type, ComponentCategory.GAME, it.create)
+    fun all(): List<AddableComponent> = ComponentRegistry.all.mapNotNull { entry ->
+        entry.create?.takeIf { entry.addable }?.let { AddableComponent(entry.type, entry.category, it) }
     }
 
     fun fits(type: KClass<out Component>, target: GameObject): Boolean =

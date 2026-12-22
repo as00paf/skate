@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -83,8 +83,8 @@ class MountAndRespawnSystemsTest {
     @Test
     fun MountRider_IsARegisteredComponentType() {
         val c = MountRiderComponent()
-        assertEquals(ComponentType.MOUNT_RIDER, c.type)
-        assertTrue(ComponentType.MOUNT_RIDER.instantiate() is MountRiderComponent)
+        assertTrue(ComponentRegistry.isRegistered(MountRiderComponent::class))
+        assertTrue(ComponentRegistry.entry(MountRiderComponent::class)?.create?.invoke() is MountRiderComponent)
     }
 
     private class MountRig(val rider: GameObject, val riderHandle: FakeHandle, val board: FakeHandle, val system: MountSystem) {

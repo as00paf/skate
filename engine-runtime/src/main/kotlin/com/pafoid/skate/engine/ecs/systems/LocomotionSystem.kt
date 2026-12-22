@@ -14,7 +14,6 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.LocomotionState
@@ -28,7 +27,7 @@ class LocomotionSystem(
     private val cameraManager: CameraManager,
     private val inputSample: InputSampleSystem? = null,
     private val events: EventSystem? = null,
-) : System(priority = ExecutionPriority.DEFAULT) {
+) : System() {
 
     private val step = LocomotionStep()
     private val walkers = query(
@@ -37,7 +36,6 @@ class LocomotionSystem(
     )
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         walkers.forEach { go ->
             val controller = go.getComponent<PlayerController>() ?: return@forEach
             if (!controller.enabled) return@forEach
