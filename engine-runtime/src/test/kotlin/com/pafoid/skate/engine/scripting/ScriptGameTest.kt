@@ -46,7 +46,8 @@ class ScriptGameTest {
         var volume = 1f
         var language = "en"
         var quits = 0
-        val engine = ScriptGameControls(PlayerSettings(volume = { volume }, setVolume = { volume = it }), { language }, { language = it }, { quits++ })
+        val player = PlayerSettings(volume = { volume }, setVolume = { volume = it })
+        val engine = ScriptGameControls(player, { language }, { language = it }, { quits++ })
     }
 
     private class KotlinHost(val script: Script) : ScriptHost {

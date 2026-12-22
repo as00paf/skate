@@ -266,12 +266,13 @@ class ScriptSavesTest {
         var volume = 1f
         var language = "en"
         var quits = 0
+        val player = PlayerSettings(volume = { volume }, setVolume = { volume = it })
         val data = ScriptSaveData()
         val host = TypeScriptHost()
         try {
             val run = Run(
                 host, source, "menu.ts", GameSaves(SaveGameStore(dir)).apply { register(data) },
-                ScriptGameControls(PlayerSettings(volume = { volume }, setVolume = { volume = it }), { language }, { language = it }, { quits++ }), data,
+                ScriptGameControls(player, { language }, { language = it }, { quits++ }), data,
             )
 
             run.tick()

@@ -352,7 +352,8 @@ internal object Docs {
             "The game's own values (numbers, text, booleans, Vector3f, lists, maps), kept in every save and put " +
             "back by load; event saves.loaded follows a load. Shared by all scripts, emptied when Play starts.",
         "ScriptContext.game" to
-            "The game's saved player settings, pause and quitting: masterVolume, frameRate, fullscreen, language, paused, quit.",
+            "The game's saved player settings, pause and quitting: masterVolume, frameRate, " +
+            "fullscreen, language, paused, quit.",
         "ScriptGame.masterVolume" to
             "Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored, saved.",
         "ScriptGame.frameRate" to

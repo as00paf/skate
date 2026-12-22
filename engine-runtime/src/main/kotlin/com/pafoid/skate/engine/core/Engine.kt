@@ -136,9 +136,9 @@ import com.pafoid.skate.engine.ui.InventoryScreen
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
-import com.pafoid.skate.engine.ui.PlayerSettings
 import com.pafoid.skate.engine.ui.PauseRequested
 import com.pafoid.skate.engine.ui.PauseSource
+import com.pafoid.skate.engine.ui.PlayerSettings
 import com.pafoid.skate.engine.ui.QuestUiSystem
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem

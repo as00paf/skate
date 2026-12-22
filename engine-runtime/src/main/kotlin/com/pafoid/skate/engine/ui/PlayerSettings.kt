@@ -44,7 +44,7 @@ class PlayerSettings(
      * only saved, and false until chosen.
      */
     var fullscreen: Boolean
-        get() = read(FullscreenOption.OPTION_ID, FullscreenOption.VALUES, FullscreenOption.WINDOWED) == FullscreenOption.FULLSCREEN
+        get() = read(FullscreenOption.OPTION_ID, FullscreenOption.VALUES, FullscreenOption.WINDOWED).toBoolean()
         set(value) = write(FullscreenOption.OPTION_ID, value.toString())
 
     /** The current value of [option]: saved in the settings, else chosen this session, else its default. */

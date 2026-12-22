@@ -66,7 +66,8 @@ class PlayerSettingsTest {
             register(FullscreenOption.option(projectDefault = true, { window }, { window = it }))
         }
         val settings = PlayerSettings(options, { store }, { heard }, { heard = it })
-        val menu = PauseMenuSystem(setFrozen = {}, options = options, settings = { store }).also { it.player = settings }
+        val menu = PauseMenuSystem(setFrozen = {}, options = options, settings = { store })
+        menu.player = settings
         menu.init(playingLevel())
         val game = scriptGame(settings)
         assertTrue(game.fullscreen, "the project's display mode until the player chooses")
@@ -123,7 +124,8 @@ class PlayerSettingsTest {
     private fun label(menu: PauseMenuSystem, option: String): String? =
         row(menu, PauseMenu.OPTION_PREFIX + option)?.getComponent<UIButtonComponent>()?.labelKey
 
-    private fun slider(menu: PauseMenuSystem) = requireNotNull(row(menu, PauseMenu.VOLUME)?.getComponent<UISliderComponent>())
+    private fun slider(menu: PauseMenuSystem) =
+        requireNotNull(row(menu, PauseMenu.VOLUME)?.getComponent<UISliderComponent>())
 
     private fun row(menu: PauseMenuSystem, name: String) = menu.menu?.let { PauseMenu.find(it, name) }
 }

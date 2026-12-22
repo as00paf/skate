@@ -39,7 +39,8 @@ class GameScriptGame(private val controls: ScriptGameControls, private val warn:
         get() = controls.player?.frameRate ?: FrameRateOption.PROJECT
         set(value) {
             val player = controls.player ?: return warn("The frame rate cannot be changed here")
-            if (value !in player.frameRates) return warn("Frame rate '$value' ignored: use one of ${player.frameRates.joinToString()}")
+            val choices = player.frameRates
+            if (value !in choices) return warn("Frame rate '$value' ignored: use one of ${choices.joinToString()}")
             player.frameRate = value
         }
 

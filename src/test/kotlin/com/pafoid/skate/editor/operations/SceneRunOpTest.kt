@@ -159,7 +159,8 @@ class SceneRunOpTest {
         val result = run(buildJsonObject { put("frames", 1) })
         assertTrue(result is OpResult.Ok, "$result")
 
-        assertTrue(session.engine.logger.logs.any { "player 0.25 60 true" in it.message }, "the run reads back what it set")
+        val logs = session.engine.logger.logs
+        assertTrue(logs.any { "player 0.25 60 true" in it.message }, "the run reads back what it set")
         val kept = session.playEngine().engine.playerSettings
         assertEquals(0.25f, kept.masterVolume)
         assertEquals("60", kept.frameRate)
