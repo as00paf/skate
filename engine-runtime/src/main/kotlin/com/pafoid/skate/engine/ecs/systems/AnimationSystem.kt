@@ -40,7 +40,7 @@ class AnimationSystem(
 ) : System() {
     override val runsInEditMode: Boolean get() = true
 
-    /** In replay mode the recorded pose ([com.pafoid.skate.engine.animation.replay.PoseTrack]) drives the skin instead. */
+    /** Paused in replay mode: the recorded pose drives the skin (animation.replay.PoseTrack). */
     override val runsInReplay: Boolean get() = false
 
     /** World space; wired to the renderer's debug drawer by the engine. */

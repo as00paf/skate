@@ -162,7 +162,8 @@ class PoseTrackTest {
 
     @Test
     fun PoseTrack_RingWrapDropsOldestFramesAndKeepsTheNewest() {
-        val small = ReplaySettings(seconds = 0.5f, recordRate = 10f, entities = 8, movingEntities = 4, keyframeInterval = 2)
+        val small =
+            ReplaySettings(seconds = 0.5f, recordRate = 10f, entities = 8, movingEntities = 4, keyframeInterval = 2)
         val hero = character()
         val scene = scene(hero)
         val track = PoseTrack(characters = 1, bonesPerCharacter = 3)
