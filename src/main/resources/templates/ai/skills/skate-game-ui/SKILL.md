@@ -80,9 +80,9 @@ UI reads only these project actions (rebind them in the project's input actions,
 Buttons talk to scripts: a click, a tap, or `ui.confirm` on the focused button sends the `ui.clicked` event with the
 button's entity; the arrows move the focus between buttons. Build the menu from `BUTTON` elements, name each one, set
 its `UIButtonComponent` `labelKey` to a string key, and react by name. Tick `UIElementComponent` `initialFocus` on the
-menu's first button: it takes the focus each time the menu shows, so `ui.confirm` alone works. `ctx.game` changes what
-the stock Pause Menu changes: `masterVolume` (0 to 1, clamped), `setLanguage("fr")` (the text switches at once and
-the choice is kept for the next run; false for a bad code) and `quit()` (the exported game closes, editor Play stops).
+menu's first button: it takes the focus each time the menu shows, so `ui.confirm` alone works. `ctx.game` changes the
+stock Pause Menu's saved settings: `masterVolume` (0 to 1), `frameRate` (text, one of `frameRates`), `fullscreen` (only
+an exported game switches) and `setLanguage("fr")` (false for a bad code); `quit()` closes the game or stops Play.
 
 ```kotlin
 // MainMenu scene: one script on the canvas.

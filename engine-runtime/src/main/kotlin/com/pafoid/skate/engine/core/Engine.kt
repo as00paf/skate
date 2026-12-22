@@ -136,6 +136,7 @@ import com.pafoid.skate.engine.ui.InventoryScreen
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.PauseMenuActions
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.PlayerSettings
 import com.pafoid.skate.engine.ui.PauseRequested
 import com.pafoid.skate.engine.ui.PauseSource
 import com.pafoid.skate.engine.ui.QuestUiSystem
@@ -176,6 +177,14 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     val gameLocale = GameLocale(gameStrings)
 
     val gameOptions = GameOptions().also(EngineWiring::registerFrameRate)
+
+    /** What the pause menu and the scripts' `ctx.game` read and change. */
+    val playerSettings = PlayerSettings(
+        gameOptions,
+        store = { gameLocale.store },
+        volume = { systemManager.getSystem<AudioSystem>()?.masterVolume },
+        setVolume = { v -> systemManager.getSystem<AudioSystem>()?.masterVolume = v },
+    )
     init { assetsManager.attachAsyncLoading(jobSystem, eventSystem) }
     /** Kept to clear in [destroy]: they capture this engine, and the statics outlive it. */
     private val characterReader: (String) -> String? = { assetsManager.readText(it) }
@@ -405,8 +414,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         navigation = navigation,
         restart = { afterFrame.addLast { pauseActions.restart() } },
         game = ScriptGameControls(
-            masterVolume = { systemManager.getSystem<AudioSystem>()?.masterVolume ?: 1f },
-            setMasterVolume = { v -> systemManager.getSystem<AudioSystem>()?.masterVolume = v },
+            player = playerSettings,
             language = { gameStrings.locale },
             setLanguage = gameLocale::set,
             quit = { afterFrame.addLast { pauseActions.quit() } },
@@ -611,13 +619,11 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         setFrozen = ::setPaused,
         actions = pauseActions,
         toggleLanguage = { gameLocale.toggle() },
-        volume = { systemManager.getSystem<AudioSystem>()?.masterVolume ?: 1f },
-        setVolume = { v -> systemManager.getSystem<AudioSystem>()?.masterVolume = v },
         defer = defer,
         options = gameOptions,
         settings = { gameLocale.store },
         inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
-    )
+    ).also { it.player = playerSettings }
 
     private fun loadFont(path: String): UiFont? {
         val file = File(assetsManager.paths.localPath(path)).takeIf { it.isFile }

@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetworkIdentity
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.templates.EmptyTemplate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -137,6 +138,33 @@ class SceneRunOpTest {
         val result = run(buildJsonObject { put("frames", 2) })
         assertTrue(result is OpResult.Ok, "$result")
         assertTrue(session.engine.logger.logs.any { "hello from the run" in it.message }, "logs.list shows it")
+    }
+
+    @Test
+    fun SceneRun_ScriptPlayerSettings_AreKeptForTheSession_AndLeaveTheProjectsFileAlone() = withScript(
+        "Settings",
+        """
+        function onCreate(ctx)
+          local g = ctx.game
+          g.masterVolume = 0.25
+          g.frameRate = "60"
+          g.fullscreen = true
+          ctx.log.info("player " .. g.masterVolume .. " " .. g.frameRate .. " " .. tostring(g.fullscreen))
+        end
+        """.trimIndent(),
+    ) {
+        val file = gameSettingsFileIn(session.project.getProjectDirectory())
+        val before = file.takeIf { it.isFile }?.readText()
+
+        val result = run(buildJsonObject { put("frames", 1) })
+        assertTrue(result is OpResult.Ok, "$result")
+
+        assertTrue(session.engine.logger.logs.any { "player 0.25 60 true" in it.message }, "the run reads back what it set")
+        val kept = session.playEngine().engine.playerSettings
+        assertEquals(0.25f, kept.masterVolume)
+        assertEquals("60", kept.frameRate)
+        assertTrue(kept.fullscreen)
+        assertEquals(before, file.takeIf { it.isFile }?.readText())
     }
 
     /** `ctx.scene.restart()` restores the scene headless, as the exported game does. */

@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.ui.PlayerSettings
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.Test
@@ -217,6 +218,34 @@ class ScriptSavesTest {
         }
     }
 
+    @Test
+    fun TypeScript_ReadsAndSetsThePlayerSettings() {
+        val source = """
+            export function onUpdate(ctx: any, dt: number) {
+              const game = ctx.game;
+              ctx.log.info(game.frameRate + " " + game.fullscreen + " " + game.frameRates.join(","));
+              game.masterVolume = 0.25;
+              game.frameRate = 60;
+              game.fullscreen = true;
+              ctx.log.info(game.frameRate + " " + game.fullscreen + " " + game.masterVolume);
+            }
+        """.trimIndent()
+        val player = PlayerSettings()
+        val host = TypeScriptHost()
+        try {
+            val run = Run(host, source, "settings.ts", GameSaves(SaveGameStore(dir)), ScriptGameControls(player))
+
+            run.tick()
+
+            assertEquals(emptyList(), run.errors)
+            val said = run.infos().map { it.substringAfter("] ") }
+            assertEquals(listOf("project false project,30,60,120,144,uncapped", "60 true 0.25"), said)
+            assertEquals("60", player.frameRate)
+        } finally {
+            host.close()
+        }
+    }
+
     /** `ctx.game` and the save data (`ctx.saves.get/set`) reach TypeScript, whose host lets only the script API in. */
     @Test
     fun TypeScript_SetsVolumeAndLanguage_QuitsAndRestoresSaveData() {
@@ -242,7 +271,7 @@ class ScriptSavesTest {
         try {
             val run = Run(
                 host, source, "menu.ts", GameSaves(SaveGameStore(dir)).apply { register(data) },
-                ScriptGameControls({ volume }, { volume = it }, { language }, { language = it }, { quits++ }), data,
+                ScriptGameControls(PlayerSettings(volume = { volume }, setVolume = { volume = it }), { language }, { language = it }, { quits++ }), data,
             )
 
             run.tick()

@@ -86,7 +86,7 @@ class ScriptingSystem(
     /** As the given controls, but a quit asked by several scripts (or every frame) quits once. */
     private val gameControls = services.game.let { game ->
         ScriptGameControls(
-            game.masterVolume, game.setMasterVolume, game.language, game.setLanguage,
+            game.player, game.language, game.setLanguage,
             quit = game.quit?.let { quit -> { pendingQuit = quit } },
             pause = game.pause,
         )

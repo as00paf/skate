@@ -1,14 +1,16 @@
 package com.pafoid.skate.engine.scripting.runtime
 
 import com.pafoid.skate.engine.scripting.api.ScriptGame
+import com.pafoid.skate.engine.ui.FrameRateOption
+import com.pafoid.skate.engine.ui.PlayerSettings
 
 /**
- * The engine side of `ctx.game`, as the pause menu uses it. A null setter or [quit] means the host cannot do it
- * (tests, tools): the script call returns false.
+ * The engine side of `ctx.game`, as the pause menu uses it. A null [player], [setLanguage] or [quit] means the host
+ * cannot do it (tests, tools): the script call is ignored with a warning, or returns false.
  */
 class ScriptGameControls(
-    val masterVolume: () -> Float = { 1f },
-    val setMasterVolume: ((Float) -> Unit)? = null,
+    /** The saved volume, frame rate and display mode: the pause menu's own instance. */
+    val player: PlayerSettings? = null,
     val language: () -> String = { "en" },
     /** Switches the game's UI language and keeps the choice for the next run. */
     val setLanguage: ((String) -> Unit)? = null,
@@ -24,11 +26,28 @@ class ScriptPauseControl(val paused: () -> Boolean, val setPaused: (Boolean) -> 
 /** [ScriptGame] over [controls]; bad values are turned into false (or ignored) plus a [warn], never an exception. */
 class GameScriptGame(private val controls: ScriptGameControls, private val warn: (String) -> Unit) : ScriptGame {
     override var masterVolume: Float
-        get() = controls.masterVolume()
+        get() = controls.player?.masterVolume ?: 1f
         set(value) {
-            val set = controls.setMasterVolume ?: return warn("The master volume cannot be changed here")
+            val player = controls.player ?: return warn("The master volume cannot be changed here")
             if (!value.isFinite()) return warn("Master volume $value ignored: use a number from 0 to 1")
-            set(value.coerceIn(0f, 1f))
+            player.masterVolume = value
+        }
+
+    override val frameRates: List<String> get() = controls.player?.frameRates ?: FrameRateOption.VALUES
+
+    override var frameRate: String
+        get() = controls.player?.frameRate ?: FrameRateOption.PROJECT
+        set(value) {
+            val player = controls.player ?: return warn("The frame rate cannot be changed here")
+            if (value !in player.frameRates) return warn("Frame rate '$value' ignored: use one of ${player.frameRates.joinToString()}")
+            player.frameRate = value
+        }
+
+    override var fullscreen: Boolean
+        get() = controls.player?.fullscreen ?: false
+        set(value) {
+            val player = controls.player ?: return warn("The display mode cannot be changed here")
+            player.fullscreen = value
         }
 
     override val language: String get() = controls.language()

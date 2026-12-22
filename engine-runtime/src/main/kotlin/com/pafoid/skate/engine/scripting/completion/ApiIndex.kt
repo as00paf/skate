@@ -352,9 +352,14 @@ internal object Docs {
             "The game's own values (numbers, text, booleans, Vector3f, lists, maps), kept in every save and put " +
             "back by load; event saves.loaded follows a load. Shared by all scripts, emptied when Play starts.",
         "ScriptContext.game" to
-            "The game's player settings, pause and quitting: masterVolume, language, setLanguage, paused, quit.",
+            "The game's saved player settings, pause and quitting: masterVolume, frameRate, fullscreen, language, paused, quit.",
         "ScriptGame.masterVolume" to
-            "Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored.",
+            "Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored, saved.",
+        "ScriptGame.frameRate" to
+            "The player's frame rate limit, one of frameRates (the pause menu's row); applied now and saved.",
+        "ScriptGame.frameRates" to "The values frameRate takes: project, 30, 60, 120, 144, uncapped.",
+        "ScriptGame.fullscreen" to
+            "Fullscreen (true) or window (false), saved; an exported game switches now, editor Play only keeps it.",
         "ScriptGame.language" to "Language of the game's UI text, e.g. en or fr.",
         "ScriptGame.setLanguage" to
             "Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code.",
