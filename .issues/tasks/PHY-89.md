@@ -1,8 +1,8 @@
 id: PHY-89
 title: A disabled entity's rigid body keeps moving and colliding
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: 
 note: 
 created: 2026-12-22

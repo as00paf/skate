@@ -1,8 +1,8 @@
 id: NET-39
 title: Exported game: networked scene objects do not replicate after net.loadScene
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-online
 deps: 
 note: 
 created: 2026-12-22
