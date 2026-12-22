@@ -14,8 +14,8 @@ import kotlinx.serialization.Transient
 @Serializable
 data class ClothComponent(
     var profile: ClothProfile = flagProfile(),
-    var width: Float = 1.5f,
-    var height: Float = 1f,
+    @field:Range(min = 0.01, step = 0.05) var width: Float = 1.5f,
+    @field:Range(min = 0.01, step = 0.05) var height: Float = 1f,
     /** Runs the cloth in edit mode as well; otherwise the editor shows the animated (rest) pose. */
     var simulateInEditor: Boolean = false,
 ) : Component() {

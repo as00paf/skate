@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d.cloth
 
+import com.pafoid.skate.engine.ecs.components.Range
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -29,22 +30,22 @@ data class ClothProfile(
     var shearCompliance: Float = 0.2f,
     var bendCompliance: Float = 0.1f,
     /** Share of the velocity relative to the wearer lost per 1/60 s. */
-    var damping: Float = 0.05f,
+    @field:Range(min = 0.0, max = 1.0, step = 0.01) var damping: Float = 0.05f,
     var drag: Float = 1f,
     var lift: Float = 0.3f,
     var windScale: Float = 1f,
     /** Share of the wearer's motion the free particles feel: 1 is physical, 0 moves them rigidly with the wearer. */
     var inertiaScale: Float = 0.6f,
     /** A target that moves farther than this in one frame snaps the cloth to the animated pose. */
-    var resetDistance: Float = 2f,
-    var simulateDistance: Float = 25f,
+    @field:Range(min = 0.0, step = 0.1) var resetDistance: Float = 2f,
+    @field:Range(min = 0.0, step = 1.0) var simulateDistance: Float = 25f,
     /** Kilograms, spread evenly over the particles. */
-    var mass: Float = 0.6f,
+    @field:Range(min = 0.001, step = 0.05) var mass: Float = 0.6f,
     var iterations: Int = 4,
     var subSteps: Int = 2,
     /** m/s, relative to the wearer; stops one bad frame from exploding the cloth. */
-    var maxParticleSpeed: Float = 20f,
+    @field:Range(min = 0.0, step = 0.5) var maxParticleSpeed: Float = 20f,
     /** Coulomb coefficient on body capsules: a sub-step cancels at most this times the penetration of sliding. */
-    var friction: Float = 0.3f,
-    var collisionMargin: Float = 0.01f,
+    @field:Range(min = 0.0, step = 0.05) var friction: Float = 0.3f,
+    @field:Range(min = 0.0, step = 0.005) var collisionMargin: Float = 0.01f,
 )
