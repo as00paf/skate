@@ -5099,7 +5099,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: build.sh android assemble produces the app; build.sh android device reports GL ES 3.2 from the emulator; tests green.
   - From PHY-62: DeviceToolchainTest loads natives through NativeLibraryLoader(spec = BULLET/JOLT).loadNativeLibrary() and JoltRuntime.ensureLoaded(), not System.loadLibrary directly; package the snaploader jar in the APK.
   - Human 2026-12-08: minSdk = 36 (Android 16). No support for older Android versions anywhere; no SDK_INT branches.
-  - 2026-12-09: every AVD on this host (Pixel_8_Pro API 37.2 ps16k, Medium_Phone API 37 google_apis and playstore; host/angle/swiftshader, GLESDynamicVersion) gives GL ES 3.0; only the physical Pixel 8 Pro (37301FDJG004HB) gives 3.2. Device lane: emulator for non-render tests, phone (ANDROID_SERIAL) for GL tests. Finish: merge agents/android in round 59 (after 58), restart skate-builder, ask the human to plug in the phone, run build.sh android device.
+  - 2026-12-09: every AVD on this host (Pixel_8_Pro API 37.2 ps16k, Medium_Phone API 37 google_apis and playstore; host/angle/swiftshader, GLESDynamicVersion) gives GL ES 3.0; only the physical Pixel 8 Pro (<serial>) gives 3.2. Device lane: emulator for non-render tests, phone (ANDROID_SERIAL) for GL tests. Finish: merge agents/android in round 59 (after 58), restart skate-builder, ask the human to plug in the phone, run build.sh android device.
   - Human 2026-12-09 (revises TLG-12 Q2): the GL ES backend also supports GL ES 3.0 with fallbacks so GPU tests run on the emulator (GL ES 3.0 here) without the phone. AND-1's device check now needs GL ES 3.0 or newer on the emulator; the phone stays optional (ANDROID_SERIAL).
   - Deps: TLG-55
 - [x] **AND-2** `P2` GL ES 3.2 RHI backend
@@ -5186,7 +5186,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (AND-17 follow-up; lead decision 2026-12-14: the 30 fps target applies to GL ES 3.2 hardware, not the emulator's GL ES 3.0 translator) profile the Showcase on a device and tune MobileQualityTier and systems cost (physics fixed steps, animation) to 30 fps.
   - Done when: build.sh android device on GL ES 3.2 hardware records >=30 fps for the Showcase.
   - Lead 2026-12-14: Pixel 2 XL (Android 11, API 30) tried, can't install (minSdk 36). Waiting for the human's newer phone over wireless adb (USB port broken).
-  - Lead 2026-12-14: Pixel 8 Pro connected over USB (serial 37301FDJG004HB, API 37); REN-96 is done. Pixel 5 (API 34) dropped by the human.
+  - Lead 2026-12-14: Pixel 8 Pro connected over USB (serial <serial>, API 37); REN-96 is done. Pixel 5 (API 34) dropped by the human.
   - Lead 2026-12-14: Pixel 8 Pro now on Wi-Fi adb, serial 10.0.0.249:34159 (paired).
   - Deps: REN-96
 - [x] **AND-21** `P3` Drop EngineGame's explicit input detach (Engine.destroy does it)
@@ -5220,7 +5220,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AND-29** `P2` docs/android.md: mobile shadows and REN-109 fps row; confirmation ShowcasePlayerTest
   - Do: (REN-109 NEEDS AND) docs/android.md says mobile shadows use 6 local layers; now sun shadows only over 30 m (MobileQualityTier.MOBILE_SHADOWS). Add the REN-109 row to the frame-rate record (22.4 -> 34.3 fps). Run ShowcasePlayerTest once on the Pixel 8 Pro with render's 4fed59bea merged, using AND-27's preconditions.
   - Done when: the doc is updated; one valid confirmation run (thermal 0, power-save off, app in front) is recorded.
-  - AND-27: docs/android.md also still gives the short serial 37301FDJG004HB; the device lane needs --serial adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp. AND-27's valid runs (30.4, 28.6 fps) were without REN-109's shadow cut (4fed59bea).
+  - AND-27: docs/android.md also still gives the short serial <serial>; the device lane needs --serial <wireless serial>. AND-27's valid runs (30.4, 28.6 fps) were without REN-109's shadow cut (4fed59bea).
   - Deps: AND-27
 - [x] **AND-31** `P3` REN-107c: GL ES classes use the glcommon helpers
   - Do: slice 107c of docs/design/REN-107.md (approved by the lead 2026-12-16; on agents/render until merged) (REN reviews): GL ES classes switch to the helpers; GlesStateOps and GlesPrograms deleted. AND agrees to the note first.
