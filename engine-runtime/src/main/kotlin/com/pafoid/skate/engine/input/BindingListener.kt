@@ -87,18 +87,19 @@ class BindingListener(private val raw: RawInput) {
         return source.copy(scale = sign(value))
     }
 
-    private fun passes(source: ActionBinding): Boolean = !isBlocking || (!isListening && source !in hiddenUntilReleased)
+    private inline fun passes(source: () -> ActionBinding): Boolean =
+        !isBlocking || (!isListening && source() !in hiddenUntilReleased)
 
     private inner class Gate(private val input: RawInput) : RawInput by input {
-        override fun isKeyDown(key: Int) = passes(ActionBinding.Key(key)) && input.isKeyDown(key)
+        override fun isKeyDown(key: Int) = passes { ActionBinding.Key(key) } && input.isKeyDown(key)
 
-        override fun wasKeyPressed(key: Int) = passes(ActionBinding.Key(key)) && input.wasKeyPressed(key)
+        override fun wasKeyPressed(key: Int) = passes { ActionBinding.Key(key) } && input.wasKeyPressed(key)
 
         override fun isMouseButtonDown(button: Int) =
-            passes(ActionBinding.MouseButton(button)) && input.isMouseButtonDown(button)
+            passes { ActionBinding.MouseButton(button) } && input.isMouseButtonDown(button)
 
         override fun wasMouseButtonPressed(button: Int) =
-            passes(ActionBinding.MouseButton(button)) && input.wasMouseButtonPressed(button)
+            passes { ActionBinding.MouseButton(button) } && input.wasMouseButtonPressed(button)
 
         override fun mouseDeltaX() = if (isListening) 0f else input.mouseDeltaX()
 
@@ -107,13 +108,13 @@ class BindingListener(private val raw: RawInput) {
         override fun scrollY() = if (isListening) 0f else input.scrollY()
 
         override fun gamepadAxis(axis: Int, pad: Int) =
-            if (passes(ActionBinding.GamepadAxis(axis))) input.gamepadAxis(axis, pad) else 0f
+            if (passes { ActionBinding.GamepadAxis(axis) }) input.gamepadAxis(axis, pad) else 0f
 
         override fun isGamepadButtonDown(button: Int, pad: Int) =
-            passes(ActionBinding.GamepadButton(button)) && input.isGamepadButtonDown(button, pad)
+            passes { ActionBinding.GamepadButton(button) } && input.isGamepadButtonDown(button, pad)
 
         override fun wasGamepadButtonPressed(button: Int, pad: Int) =
-            passes(ActionBinding.GamepadButton(button)) && input.wasGamepadButtonPressed(button, pad)
+            passes { ActionBinding.GamepadButton(button) } && input.wasGamepadButtonPressed(button, pad)
     }
 
     private companion object {
