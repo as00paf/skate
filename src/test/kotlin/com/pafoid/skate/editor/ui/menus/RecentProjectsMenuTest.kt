@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -29,7 +30,7 @@ class RecentProjectsMenuTest {
         val folder = File(dir, name).apply { mkdirs() }
         val file = File(folder, "$name.skateproject")
         val project = Project(name = name, projectPath = file.path, defaultScene = "MainScene", scenesPath = emptyList(), lastOpenedDate = lastOpened)
-        file.writeText(serializer.encode(project))
+        file.writeText(serializer.encodeFile(FileKind.PROJECT, project))
         return file
     }
 

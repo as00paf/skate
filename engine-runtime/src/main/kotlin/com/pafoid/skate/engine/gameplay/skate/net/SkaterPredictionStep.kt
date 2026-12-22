@@ -71,7 +71,7 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
 
         val turnRate = if (grounded) MotionMath.lerpClamped(speed, ride.slowSpeed, ride.fastSpeed, ride.turnRateSlow, ride.turnRateFast)
             else air.airTurnRate
-        val yaw = Math.toRadians(transform.rotation.y.toDouble()) - cmd.steer * turnRate * dt
+        val yaw = Math.toRadians(heading(transform).toDouble()) - cmd.steer * turnRate * dt
 
         if (grounded && cmd.ollie && !ollieWasHeld) {
             verticalSpeed = air.ollieImpulse / tuning.mass
@@ -100,7 +100,7 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         if (state != SkateState.AIR) y = tuning.groundY
 
         pos.set(onGrid(x), onGrid(y), onGrid(z))
-        transform.rotation.y = Quantize.toFloat(Quantize.toInt(wrapDegrees(Math.toDegrees(yaw)), TransformReplicator.ROT_SCALE), TransformReplicator.ROT_SCALE)
+        transform.setEulerDegrees(0f, onRotationGrid(wrapDegrees(Math.toDegrees(yaw))), 0f)
         values[SPEED] = Quantize.toInt(speed, SPEED_SCALE)
         values[VERTICAL_SPEED] = Quantize.toInt(verticalSpeed, SPEED_SCALE)
         values[STATE] = state.ordinal
@@ -113,6 +113,14 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         speed >= ride.idleSpeed -> SkateState.RIDE
         else -> SkateState.IDLE
     }
+
+    /**
+     * The yaw in degrees snapped to [YAW_SCALE]: the grid value the last step wrote comes back exactly after a
+     * snapshot's quaternion, so server and replaying client start each step from the same bits.
+     */
+    private fun heading(transform: Transform): Float = onRotationGrid(transform.rotation.y)
+
+    private fun onRotationGrid(degrees: Float) = Quantize.toFloat(Quantize.toInt(degrees, YAW_SCALE), YAW_SCALE)
 
     private fun onGrid(v: Float) = Quantize.toFloat(Quantize.toInt(v, TransformReplicator.POS_SCALE), TransformReplicator.POS_SCALE)
 
@@ -129,6 +137,9 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         const val AIR_TICKS = 3
         const val BUTTONS = 4
         const val SPEED_SCALE = 1024f
+
+        /** The yaw grid, in 1/128 degree. */
+        const val YAW_SCALE = 128f
 
         fun state(go: GameObject): SkateState = SkateState.entries[go.getComponent<NetState>()!!.values[STATE]]
         fun speed(go: GameObject): Float = go.getComponent<NetState>()!!.values[SPEED] / SPEED_SCALE
