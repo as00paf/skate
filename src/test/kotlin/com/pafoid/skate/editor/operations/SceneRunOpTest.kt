@@ -177,6 +177,30 @@ class SceneRunOpTest {
     }
 
     @Test
+    fun ScenarioRun_EachScenarioStartsWithNoSaveSlots() = withScript(
+        "Slots",
+        "function onCreate(ctx)\n" +
+            "  if ctx.saves.exists('slot1') then ctx.log.error('slot1 is left over') end\n" +
+            "  ctx.saves.save('slot1')\n" +
+            "  if ctx.saves.exists('slot1') then ctx.log.info('TEST Saved: PASS') end\n" +
+            "end",
+    ) {
+        val folder = File(session.projectFile.parentFile, ScenarioFiles.DIR).apply { mkdirs() }
+        try {
+            for (name in listOf("first", "second")) {
+                File(folder, "$name${ScenarioFiles.EXTENSION}")
+                    .writeText("""{"frames": 2, "expect": {"pass": ["TEST Saved"]}}""")
+            }
+            val result = ScenarioOps.run.invoke(session, JsonObject(emptyMap()))
+            assertTrue(result is OpResult.Ok, "$result")
+            val report = (result as OpResult.Ok).data.jsonObject
+            assertEquals(2, report.getValue("passed").jsonPrimitive.int, "$report")
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test
     fun SceneRun_RefusesBadArguments() {
         if (!session.projects.hasProject()) create()
         assertTrue(run(buildJsonObject { put("frames", 0) }) is OpResult.Failed)

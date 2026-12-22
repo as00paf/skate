@@ -142,6 +142,6 @@ its `line`, `expect` label, `status` and `detail`), and `errors`, one per failed
 lists each as `Scenarios/fall.scenario.json:9: positions.Ball: Ball at [0.000, 5.900, 0.000] is outside min ... on y`,
 and the exit code is 1.
 
-Headless scenarios run in one editor session, one after the other; each plays a fresh copy of its scene, so none
-sees another's end state. Scenarios with `images` need a GPU and a desktop session (the capture opens a hidden
+Headless scenarios run in one editor session, one after the other; each plays a fresh copy of its scene and starts
+with no save slot, so none sees another's end state. Scenarios with `images` need a GPU and a desktop session (the capture opens a hidden
 window); without one their shots fail with the capture's error. A windowed scenario writes the game's logs under `Captures/scenarios/<name>-<time>/`.

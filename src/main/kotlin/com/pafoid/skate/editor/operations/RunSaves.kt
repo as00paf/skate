@@ -12,6 +12,7 @@ import java.nio.file.Files
 object RunSaves {
     /** Subfolder of a `project.play` output folder that the game saves in. */
     const val PLAY_DIR = "Saves"
+    private const val DIR_PREFIX = "skate-run-saves-"
 
     /**
      * Points [engine]'s game saves, opened by its project, at a new temporary folder and returns it. The engine's
@@ -19,9 +20,14 @@ object RunSaves {
      */
     fun redirect(engine: Engine, projectName: String?): File? {
         val name = projectName ?: return null
-        val dir = Files.createTempDirectory("skate-run-saves-").toFile()
+        val dir = Files.createTempDirectory(DIR_PREFIX).toFile()
         engine.openGameSaves(name, dir)
         return dir
+    }
+
+    fun clearSlots(engine: Engine) {
+        val store = engine.gameSaves?.store?.takeIf { it.directory.name.startsWith(DIR_PREFIX) } ?: return
+        store.slots().forEach(store::delete)
     }
 
     /** Deletes a folder [redirect] made, after its engine is destroyed (which may write a last save). */
