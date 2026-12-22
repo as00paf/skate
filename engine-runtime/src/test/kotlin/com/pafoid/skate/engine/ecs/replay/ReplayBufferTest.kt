@@ -1,10 +1,8 @@
 package com.pafoid.skate.engine.ecs.replay
 
-import com.sun.management.ThreadMXBean
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.lang.management.ManagementFactory
 
 class ReplayBufferTest {
 
@@ -71,22 +69,21 @@ class ReplayBufferTest {
 
     @Test
     fun ReplayBuffer_RecordingDoesNotAllocatePerFrame() {
+        assertRecordingDoesNotAllocateInAJvmWithoutMocks(ReplayBufferAllocationProbe::class.java)
+    }
+}
+
+object ReplayBufferAllocationProbe {
+    @JvmStatic
+    fun main(args: Array<String>) {
         val movers = List(100) { entity("M$it", it.toFloat()) }
         val scene = sceneWith(*movers.toTypedArray(), *Array(400) { entity("S$it", -it.toFloat()) })
         val buffer = ReplayBuffer(ReplaySettings(seconds = 10f))
-        fun frame(f: Int) {
-            movers.forEach { it.transform.translation.y = f * 0.01f }
-            buffer.record(scene, f / 30.0)
-        }
-        repeat(600) { frame(it) }
-
-        val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
-        val id = Thread.currentThread().id
-        val before = threads.getThreadAllocatedBytes(id)
-        for (f in 600 until 900) frame(f)
-        val perFrame = (threads.getThreadAllocatedBytes(id) - before) / 300
-
-        assertTrue(perFrame < 64, "recording allocated $perFrame bytes per frame")
+        printAllocatedBytesPerFrame(
+            warmUpFrames = 600,
+            change = { f -> movers.forEach { it.transform.translation.y = f * 0.01f } },
+            record = { f -> buffer.record(scene, f / 30.0) },
+        )
     }
 }
 
