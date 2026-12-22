@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
 import kotlin.math.cos
@@ -14,7 +13,9 @@ import kotlin.math.sin
  * Time only advances in Play; the sun and (with [DayNightCycleComponent.autoAmbient]) the ambient colour follow the
  * time of day in the editor too, so changing the time moves the sun.
  */
-class DayNightCycleSystem : System(priority = ExecutionPriority.EARLY) {
+class DayNightCycleSystem : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
     override val runsInEditMode: Boolean get() = true
 
     override fun update(dt: Float) {

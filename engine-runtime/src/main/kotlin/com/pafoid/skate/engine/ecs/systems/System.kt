@@ -6,13 +6,14 @@ import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ecs.random.RandomStream
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import kotlin.reflect.KClass
 
-abstract class System(
-    val priority: ExecutionPriority = ExecutionPriority.DEFAULT
-) {
-    open val phase: SystemPhase get() = priority.phase
+abstract class System {
+    /**
+     * The frame phase this system runs in. Within a phase, [runsAfter] and [runsBefore] order systems, and
+     * registration order breaks ties ([SystemOrdering]).
+     */
+    open val phase: SystemPhase get() = SystemPhase.UPDATE
 
     open val runsAfter: List<KClass<out System>> get() = emptyList()
 

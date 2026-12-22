@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.SwimComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
@@ -27,7 +26,7 @@ import kotlin.reflect.KClass
  * A mount left elsewhere (floating where the player fell off) stays there until recalled, and a carried one is
  * dropped at the bail. Runs before the player's movement of the frame.
  */
-class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
+class RespawnSystem : System() {
 
     override val runsBefore: List<KClass<out System>> get() = listOf(LocomotionSystem::class)
 

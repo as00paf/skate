@@ -20,7 +20,6 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.random.RandomService
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.DamagedEvent
 import com.pafoid.skate.engine.events.DestructibleDamaged
@@ -69,7 +68,7 @@ class DestructionSystem(
     private val settings: () -> DestructionSettings = { DestructionSettings() },
     fractureService: RuntimeFractureService = RuntimeFractureService(settings),
     cpuMeshes: (String) -> CpuMesh? = { ModelCpuMeshes.get(it) },
-) : System(priority = ExecutionPriority.EARLY), DestructionService, SaveParticipant {
+) : System(), DestructionService, SaveParticipant {
     override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.FIXED_UPDATE

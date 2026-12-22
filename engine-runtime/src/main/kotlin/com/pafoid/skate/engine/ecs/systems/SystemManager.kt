@@ -224,10 +224,4 @@ class SystemManager {
         hasStarted = false
         systemsNeedSort = false
     }
-
-    enum class ExecutionPriority(val phase: SystemPhase) {
-        EARLY(SystemPhase.PRE_UPDATE),
-        DEFAULT(SystemPhase.UPDATE),
-        LATE(SystemPhase.LATE_UPDATE)
-    }
 }

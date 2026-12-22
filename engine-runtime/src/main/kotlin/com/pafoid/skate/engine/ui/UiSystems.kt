@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.ui
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.getComponent
 
@@ -11,7 +10,7 @@ import com.pafoid.skate.engine.getComponent
 class UiLayoutSystem(
     private val screen: () -> UiScreenSize,
     private val dpiScale: () -> Float = { 1f },
-) : System(priority = ExecutionPriority.LATE) {
+) : System() {
     override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
@@ -64,7 +63,7 @@ private fun GameObject.isWidget() =
         getComponent<UIListComponent>() != null || getComponent<UITextInputComponent>() != null
 
 /** Hit-testing, hover/press, focus and gamepad/keyboard navigation for the active canvases. */
-class UiInputSystem(private val source: UiInputSource) : System(priority = ExecutionPriority.LATE) {
+class UiInputSystem(private val source: UiInputSource) : System() {
     override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE

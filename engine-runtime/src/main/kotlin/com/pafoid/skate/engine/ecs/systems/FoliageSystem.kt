@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -44,7 +43,9 @@ class FoliageSystem(
     private val warn: (String) -> Unit = { LOG.warning(it) },
     private val nanoTime: () -> Long = JSystem::nanoTime,
     private val assetPaths: () -> AssetPaths? = { null },
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
     override val runsInEditMode: Boolean get() = true
 
     override val runsWhilePaused: Boolean get() = true

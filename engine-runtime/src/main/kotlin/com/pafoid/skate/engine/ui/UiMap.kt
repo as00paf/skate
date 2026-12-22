@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.Serializable
@@ -105,7 +104,7 @@ class UIMapMarkerComponent(
 ) : Component()
 
 /** Places map markers before layout and wires full-screen map open/close buttons. */
-class UiMapSystem : System(priority = ExecutionPriority.LATE) {
+class UiMapSystem : System() {
     override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE

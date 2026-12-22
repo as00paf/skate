@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.systems
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.input.ActionRecording
 import com.pafoid.skate.engine.input.InputActionRecorder
 import com.pafoid.skate.engine.input.TimelineClock
@@ -74,7 +74,9 @@ class PlayInputRecorder(
         private val input: InputSystem,
         private val recording: ActionRecording,
         private val isPlaying: () -> Boolean,
-    ) : System(ExecutionPriority.EARLY) {
+    ) : System() {
+        override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
         override val runsInEditMode: Boolean get() = true
 
         override val runsAfter = listOf(InputSystem::class)

@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.components.ActionValue
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.ActionQuery
 import com.pafoid.skate.engine.gameplay.CharacterActions
@@ -46,7 +45,9 @@ class InputSampleSystem(
     private val activeScheme: () -> InputScheme? = { (reader as? ActionInputReader)?.schemes?.active },
     /** Player n's gamepad input, for states with [InputStateComponent.player] n; null keeps such a state neutral. */
     private val playerReader: (Int) -> InputReader? = { null },
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
     override val runsInEditMode: Boolean get() = true
 
     override val runsAfter get() = listOf(InputSystem::class)

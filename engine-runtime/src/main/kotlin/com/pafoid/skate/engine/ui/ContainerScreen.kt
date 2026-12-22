@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InventoryRefusals
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.events.ContainerOpened
 import com.pafoid.skate.engine.events.InventoryFull
@@ -124,7 +123,7 @@ class ContainerScreenSystem(
     private val items: ItemDatabase,
     private val inputContexts: () -> InputContextStack? = { null },
     private val nameOf: (String) -> String = { it },
-) : System(priority = ExecutionPriority.LATE) {
+) : System() {
     override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE

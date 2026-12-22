@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.isControlledCharacter
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.gameplay.weapons.Ammo
 import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
 import com.pafoid.skate.engine.gameplay.weapons.WeaponPhase
@@ -141,7 +141,9 @@ data class AmmoView(
  * Binds the ammo block and the crosshair to the controlled character's [WeaponHolderComponent] and its inventory.
  * A scene without an [AmmoWidget] or [CrosshairWidget] gets one the first time the player holds a weapon.
  */
-class WeaponUiSystem(private val events: EventSystem) : System(priority = ExecutionPriority.EARLY) {
+class WeaponUiSystem(private val events: EventSystem) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
     override val runsInEditMode: Boolean get() = true
 
     private val holders = query(WeaponHolderComponent::class)

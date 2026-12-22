@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.gameplay.achievements.AchievementDefinition
 import com.pafoid.skate.engine.gameplay.quests.ObjectiveEntry
@@ -140,7 +140,9 @@ class QuestUiSystem(
     private val quests: QuestService,
     private val journal: QuestJournal = QuestJournal(quests),
     settings: AchievementToastSettings = AchievementToastSettings(anchorX = 0.5f),
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
     override val runsInEditMode: Boolean get() = true
 
     override val runsWhilePaused get() = true

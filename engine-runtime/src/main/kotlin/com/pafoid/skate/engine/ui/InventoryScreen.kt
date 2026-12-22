@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.isControlledCharacter
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.events.InventoryFull
 import com.pafoid.skate.engine.events.InventoryRefused
@@ -226,7 +225,7 @@ class InventoryScreenSystem(
     private val setFrozen: (Boolean) -> Unit = {},
     private val inputContexts: () -> InputContextStack? = { null },
     private val nameOf: (String) -> String = { it },
-) : System(priority = ExecutionPriority.LATE) {
+) : System() {
     override val runsInEditMode: Boolean get() = true
 
     /** Defines the open action's default bindings; called each time a scene's screen is bound. */

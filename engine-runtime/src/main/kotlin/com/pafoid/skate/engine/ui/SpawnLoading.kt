@@ -4,7 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.getComponent
 import org.joml.Vector4f
@@ -58,7 +58,9 @@ class SpawnLoadingSystem(
     private val showDelayNanos: Long = SHOW_DELAY_NANOS,
     private val timeoutNanos: Long = TIMEOUT_NANOS,
     private val report: (String) -> Unit = {},
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
     override val runsInEditMode: Boolean get() = true
 
     override val runsAfter get() = listOf(TerrainStreamingSystem::class)
