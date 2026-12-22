@@ -79,8 +79,10 @@ class UiAssetRenameTest {
         assertTrue(registry.move(font, renamedFont))
 
         val reopened = serializer().decodeFile<Scene>(FileKind.SCENE, sceneFile.readText())
-        assertEquals(renamedLogo.normalized(), File(requireNotNull(reopened.texturePath()) { "no texture path" }).normalized())
-        assertEquals(renamedFont.normalized(), File(requireNotNull(reopened.fontPath("Title")) { "no font path" }).normalized())
+        val texturePath = requireNotNull(reopened.texturePath()) { "no texture path" }
+        val fontPath = requireNotNull(reopened.fontPath("Title")) { "no font path" }
+        assertEquals(renamedLogo.normalized(), File(texturePath).normalized())
+        assertEquals(renamedFont.normalized(), File(fontPath).normalized())
     }
 
     @Test
