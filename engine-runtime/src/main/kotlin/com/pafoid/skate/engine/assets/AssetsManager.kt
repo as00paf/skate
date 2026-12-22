@@ -443,7 +443,7 @@ class AssetsManager(
         val cooked = packedBlocks(path)
             ?: if (assetsResolver.takeIf { it.initialized }?.find(path) == null) TextureCooker.cookedPaths(path).firstNotNullOfOrNull(::packedBytes) else null
         val data = cooked?.let { NativeMemory.alloc(it.size).put(it).flip() } ?: assetsResolver.resolveData(path) ?: return null
-        val texture = textureLoader.loadFromBuffer(data)
+        val texture = textureLoader.loadFromBuffer(data).also { it.filePath = path }
         textures[path] = texture
         return texture
     }

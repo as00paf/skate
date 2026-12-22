@@ -16,7 +16,6 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
-import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.ecs.systems.InputSystem
@@ -163,9 +162,6 @@ class ProjectRuntime(
     private fun loadPackedScene(path: String): Scene? {
         val assets = engine.assetsManager
         val scene = assets.resolve<Scene>(path) ?: return null
-        scene.getComponent<EnvironmentComponent>()?.let { env ->
-            env.skyTexture?.filePath?.let { env.skyTexture = assets.resolveTexture(it) }
-        }
         scene.children.forEach { gameObject ->
             gameObject.getComponent<RenderComponent>()?.resolveModelFromByteArray(assets)
             gameObject.getComponent<Animator>()?.let { animator ->
