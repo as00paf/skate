@@ -362,6 +362,12 @@ object FeatureShowcase {
     const val SWIM_EDGE_Z_MIN = SWIM_MIN_Z
     const val SWIM_SLOPE_Z_MIN = 30f
     private const val SWIM_WALL = 0.5f
+
+    /** The deck's width north and west of the basin's walls; south it runs to the grey floor's near edge. */
+    const val SWIM_DECK = 3f
+    const val SWIM_DECK_NORTH = "[Swim] Deck north"
+    const val SWIM_DECK_WEST = "[Swim] Deck west"
+    const val SWIM_DECK_SOUTH = "[Swim] Deck south"
     private const val SWIM_SLAB = 0.5f
     val SWIM_WATER_LEVEL get() = -SWIM_FREEBOARD
     val SWIM_BOTTOM get() = SWIM_WATER_LEVEL - SWIM_DEPTH
@@ -2850,6 +2856,21 @@ object FeatureShowcase {
                 sizeX = run, sizeZ = SWIM_MAX_Z - SWIM_MIN_Z, depth = SWIM_DEPTH, waves = WaterPreset.CALM_POOL.waves(),
                 windDrivenWaves = true, material = WaterMaterials.POOL, cutsOcean = true,
             )))
+            swimDeck()
+        }
+
+        /** Floor round the basin's three walls, flush with the grey floor, so the basin lies inside the World floor. */
+        private fun swimDeck() {
+            val grey = Vector4f(0.5f, 0.5f, 0.5f, 1f)
+            val west = SWIM_MIN_X - SWIM_WALL - SWIM_DECK
+            val north = SWIM_MIN_Z - SWIM_WALL
+            val south = SWIM_MAX_Z + SWIM_WALL
+            fun deck(name: String, minX: Float, maxX: Float, minZ: Float, maxZ: Float) =
+                add(staticBox(name, Vector3f((minX + maxX) / 2f, FLOOR_CENTER.y, (minZ + maxZ) / 2f),
+                    Vector3f((maxX - minX) / 2f, FLOOR_HALF.y, (maxZ - minZ) / 2f), grey))
+            deck(SWIM_DECK_NORTH, west, SWIM_MAX_X, north - SWIM_DECK, north)
+            deck(SWIM_DECK_WEST, west, SWIM_MIN_X - SWIM_WALL, north, south)
+            deck(SWIM_DECK_SOUTH, west, SWIM_MAX_X, south, ShowcaseLayout.LEGACY_FLOOR_NEAR_EDGE)
         }
 
         private fun destructionArea() {

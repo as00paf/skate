@@ -43,7 +43,8 @@ object ShowcaseLayout {
     const val FOOTPRINT_CLEARANCE = 6f
     const val WEAPONS_HALF_LENGTH = 14f
 
-    val LEGACY_FLOOR = Zone("legacy", Vector3f())
+    /** The grey floor: no floor of its own, its areas stand on `Floor`. */
+    val WORLD = Zone("world", Vector3f())
 
     const val LEGACY_FLOOR_RIGHT_EDGE = 30f
     const val LEGACY_FLOOR_LEFT_EDGE = -30f
@@ -78,12 +79,19 @@ object ShowcaseLayout {
         floorReachesX = RENDERING_FLOOR_EAST_EDGE, floorReachesZ = LEGACY_FLOOR_NEAR_EDGE,
     )
 
-    val ZONES = listOf(LEGACY_FLOOR, SYSTEMS, CHARACTERS, RENDERING, PHYSICS)
+    val ZONES = listOf(WORLD, SYSTEMS, CHARACTERS, RENDERING, PHYSICS)
 
     val AUDIO_PUDDLE_SLOT = Footprint(8f, 16f, -4f, 4f)
 
     private const val FAR = -27f
     private const val NEAR = 28.5f
+    private const val NATURE_X = -16f
+    private const val TERRAIN_X = 6f
+    private const val CITY_X = 24f
+    private const val ITEMS_Z = -9f
+
+    /** The basin past the grey floor's left edge and the deck round it (`[Swim] Deck ...`), up to the near edge. */
+    private val SWIM_FOOTPRINT = Footprint(-16.5f, 3.6f, -9f, 7.5f)
 
     private val STANDARD = Vector3f(6f, 0f, 5f)
     private val SMALL = Vector3f(3.5f, 0f, 4f)
@@ -128,11 +136,11 @@ object ShowcaseLayout {
         PHYSICS.place("vehicle", 2 * ZONE_COLUMN, 0f, STANDARD),
         PHYSICS.place("destruction", 0f, PHYSICS_ROW, Vector3f(4f, 0f, 5f)),
         PHYSICS.place("surfaces", SURFACES_X, PHYSICS_ROW, Vector3f(20f, 0f, 7f), Footprint(-21f, 21f, -8f, 10f)),
-        LEGACY_FLOOR.place("nature", -15f, FAR, Vector3f(7.5f, 0f, 5f)),
-        LEGACY_FLOOR.place("terrain", 6f, FAR, STANDARD),
-        LEGACY_FLOOR.place("items", 17f, FAR, SMALL),
-        LEGACY_FLOOR.place("city", -3.9f, FAR, SMALL),
-        LEGACY_FLOOR.place("swim", -27f, NEAR, Vector3f(2.6f, 0f, 6f), Footprint(-14.5f, 3.6f, -7f, 7f)),
+        WORLD.place("nature", NATURE_X, FAR, Vector3f(7.5f, 0f, 5f)),
+        WORLD.place("terrain", TERRAIN_X, FAR, STANDARD),
+        WORLD.place("city", CITY_X, FAR, SMALL),
+        WORLD.place("items", TERRAIN_X, ITEMS_Z, SMALL),
+        WORLD.place("swim", -27f, NEAR, Vector3f(2.6f, 0f, 6f), SWIM_FOOTPRINT),
         SYSTEMS.place("achievements", 0f, 0f, SERVICE_PAD),
         SYSTEMS.place("quests", SYSTEMS_COLUMN, 0f, SERVICE_PAD),
         SYSTEMS.place("coop", 2 * SYSTEMS_COLUMN, 0f, SERVICE_PAD),

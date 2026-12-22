@@ -55,16 +55,14 @@ class ShowcaseLayoutTest {
     }
 
     @Test
-    fun `no two pads come closer than the clearance, apart from the known clashes`() {
+    fun `no two pads come closer than the clearance`() {
         val placements = ShowcaseLayout.PLACEMENTS
         val clashes = placements.flatMapIndexed { i, a ->
             placements.drop(i + 1)
                 .filter { b -> a.padFootprint.gapTo(b.padFootprint) < ShowcaseLayout.FOOTPRINT_CLEARANCE }
                 .map { b -> pair(a.area, b.area) }
-        }.toSet()
-        val known = KNOWN_CLASHES.flatMap { (a, bs) -> bs.map { pair(a, it) } }.toSet()
-        assertEquals(emptyList<String>(), (clashes - known).sorted(), "new clashes: move the area in ShowcaseLayout")
-        assertEquals(emptyList<String>(), (known - clashes).sorted(), "fixed clashes: remove them from KNOWN_CLASHES")
+        }
+        assertEquals(emptyList<String>(), clashes.sorted(), "clashes: move the area in ShowcaseLayout")
     }
 
     @Test
@@ -288,7 +286,45 @@ class ShowcaseLayoutTest {
         assertEquals(floor.centerZ, box.translation.z, 1e-4f)
         assertEquals((floor.maxX - floor.minX) / 2f, box.scale.x, 1e-4f)
         assertEquals(FeatureShowcase.FLOOR_CENTER.y, box.translation.y, 1e-4f)
-        assertEquals(null, ShowcaseLayout.floor(ShowcaseLayout.LEGACY_FLOOR))
+        assertEquals(null, ShowcaseLayout.floor(ShowcaseLayout.WORLD))
+    }
+
+    @Test
+    fun `the world zone holds its five areas on the grey floor, each footprint clear of every other footprint`() {
+        val world = ShowcaseLayout.placements(ShowcaseLayout.WORLD)
+        assertEquals(WORLD_AREAS, world.map { it.area }.toSet())
+        ShowcaseLayout.PLACEMENTS.forEach { other ->
+            world.filter { it !== other }.forEach { p ->
+                val gap = p.footprint.gapTo(other.footprint)
+                assertTrue(gap >= ShowcaseLayout.FOOTPRINT_CLEARANCE, "${p.area}/${other.area} gap $gap")
+            }
+        }
+        val grey = Footprint(
+            ShowcaseLayout.LEGACY_FLOOR_LEFT_EDGE, ShowcaseLayout.LEGACY_FLOOR_RIGHT_EDGE,
+            FeatureShowcase.FLOOR_FAR_EDGE, ShowcaseLayout.LEGACY_FLOOR_NEAR_EDGE,
+        )
+        world.forEach { p ->
+            val c = p.center
+            val pad = Footprint(c.x - p.halfSize.x, c.x + p.halfSize.x, c.z - p.halfSize.z, c.z + p.halfSize.z)
+            assertTrue(covers(grey, pad), "${p.area} pad ${bounds(pad)} off the floor")
+        }
+        world.filter { it.area != "swim" }.forEach { p -> assertTrue(covers(grey, p.footprint), p.area) }
+    }
+
+    @Test
+    fun `the city pad stands at the grey floor's far edge nearest causeway east, with a clear walk to it`() {
+        val scene = showcase()
+        val causeway = scene.named(FeatureShowcase.CITY_CAUSEWAY_EAST).transform()
+        val start = Vector3f(causeway.translation.x - causeway.scale.x, 0f, causeway.translation.z)
+        val city = ShowcaseLayout.placement("city")
+        val nearest = ShowcaseLayout.placements(ShowcaseLayout.WORLD).minBy { it.center.distance(start) }
+        assertEquals("city", nearest.area)
+        val far = FeatureShowcase.FLOOR_FAR_EDGE
+        assertTrue(city.padFootprint.minZ - far <= ShowcaseLayout.ZONE_FLOOR_MARGIN, "pad ${bounds(city.padFootprint)}")
+        val walk = Footprint(city.center.x, start.x, far, city.center.z)
+        ShowcaseLayout.PLACEMENTS.filter { it !== city }.forEach { p ->
+            assertTrue(walk.gapTo(p.footprint) > 0f, "${p.area} stands between the city pad and the causeway")
+        }
     }
 
     @Test
@@ -352,10 +388,7 @@ class ShowcaseLayoutTest {
 
         val PHYSICS_AREAS = setOf("physics", "joints", "vehicle", "destruction", "surfaces")
 
-        val KNOWN_CLASHES = mapOf(
-            "nature" to setOf("terrain", "city"),
-            "terrain" to setOf("items", "city"),
-        )
+        val WORLD_AREAS = setOf("nature", "terrain", "items", "city", "swim")
 
         val KNOWN_SPILLS = setOf(
             "terrain: [Terrain] Island",
