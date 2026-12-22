@@ -98,6 +98,8 @@ internal class VkCommandList(
     private val depthRegion = IntArray(6)
     private val blitClip = IntArray(8)
 
+    fun requireNoPass(what: String) = check(!inPass) { "$what inside a pass" }
+
     override fun beginPass(target: RhiRenderTarget?, layer: Int, clear: ClearValues?, viewport: IntRect?) {
         check(!inPass) { "beginPass inside a pass" }
         val cmd = frames.commandBuffer()

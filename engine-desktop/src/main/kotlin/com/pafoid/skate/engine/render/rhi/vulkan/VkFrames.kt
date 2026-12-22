@@ -50,6 +50,7 @@ internal const val DEFAULT_FRAMES_IN_FLIGHT = 2
 internal class FrameRing(
     val framesInFlight: Int,
     private val tracker: SubmissionTracker,
+    private val isSignaled: (slot: Int) -> Boolean = { false },
     private val waitFence: (slot: Int) -> Unit,
 ) {
     init {
@@ -69,6 +70,23 @@ internal class FrameRing(
     private val fenced = LongArray(framesInFlight)
 
     fun mustWait(slot: Int): Boolean = fenced[slot] > tracker.completed
+
+    /** Whether the GPU finished submission [serial]; asks the fences, never waits. */
+    fun isDone(serial: Long): Boolean {
+        if (serial > tracker.completed) {
+            for (slot in fenced.indices) if (mustWait(slot) && isSignaled(slot)) tracker.complete(fenced[slot])
+        }
+        return serial <= tracker.completed
+    }
+
+    /** Waits for the oldest frame that covers submission [serial]. */
+    fun await(serial: Long) {
+        if (isDone(serial)) return
+        val slot = fenced.indices.filter { fenced[it] >= serial }.minByOrNull { fenced[it] }
+        checkNotNull(slot) { "Submission $serial was never submitted" }
+        waitFence(slot)
+        tracker.complete(fenced[slot])
+    }
 
     /** Does nothing when a frame is already open. */
     fun begin(): Int {

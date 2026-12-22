@@ -55,6 +55,34 @@ class FrameRingTest {
     }
 
     @Test
+    fun FrameRing_IsDone_AsksTheFences_AndNeverWaits() {
+        val signaled = HashSet<Int>()
+        val r = FrameRing(2, tracker, { it in signaled }) { waited += it }
+        r.frame()
+        r.frame()
+        assertFalse(r.isDone(1))
+        signaled += 0
+        assertTrue(r.isDone(1))
+        assertFalse(r.isDone(2))
+        signaled += 1
+        assertTrue(r.isDone(2))
+        assertFalse(r.isDone(3), "not submitted yet")
+        assertTrue(waited.isEmpty())
+    }
+
+    @Test
+    fun FrameRing_Await_WaitsForTheOldestFrameThatCoversTheSerial() {
+        val r = ring(3)
+        repeat(3) { r.frame() }
+        r.await(2)
+        assertEquals(listOf(1), waited)
+        assertEquals(2L, tracker.completed)
+        r.await(1)
+        assertEquals(listOf(1), waited, "already covered")
+        assertThrows<IllegalStateException> { r.await(4) }
+    }
+
+    @Test
     fun FrameRing_AtMostFramesInFlightQueued() {
         val r = ring(2)
         repeat(10) {

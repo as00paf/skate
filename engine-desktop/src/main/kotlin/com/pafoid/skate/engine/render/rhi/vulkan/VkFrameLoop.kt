@@ -22,9 +22,20 @@ internal class VkFrameLoop(
     private val fenceUsed = BooleanArray(framesInFlight)
     private val commandBuffers = Array(framesInFlight) { core.allocateCommandBuffer() }
 
-    val ring = FrameRing(framesInFlight, core.submissions) { slot ->
-        vk(vkWaitForFences(core.device, fences[slot], true, -1L), "vkWaitForFences")
+    val ring = FrameRing(framesInFlight, core.submissions, ::isSignaled) { slot ->
+        core.checked(vkWaitForFences(core.device, fences[slot], true, -1L), "vkWaitForFences")
     }
+
+    private fun isSignaled(slot: Int): Boolean {
+        val status = vkGetFenceStatus(core.device, fences[slot])
+        if (status == VK_ERROR_DEVICE_LOST) core.deviceLost = true
+        return status == VK_SUCCESS
+    }
+
+    fun isDone(serial: Long): Boolean = ring.isDone(serial)
+
+    /** Waits for that submission's fence; commands still being recorded are submitted first. */
+    fun await(serial: Long) = if (serial > core.submissions.submitted) flushAndWait() else ring.await(serial)
 
     val slot: Int get() = ring.slot
     val isOpen: Boolean get() = ring.isOpen
@@ -114,7 +125,7 @@ internal class VkFrameLoop(
         vk(vkEndCommandBuffer(cmd), "vkEndCommandBuffer")
         submit(cmd, signal = VK_NULL_HANDLE, fence = VK_NULL_HANDLE)
         core.submissions.submit()
-        vk(vkQueueWaitIdle(core.queue), "vkQueueWaitIdle")
+        core.checked(vkQueueWaitIdle(core.queue), "vkQueueWaitIdle")
         core.submissions.completeAll()
         onSlotReady(slot)
         beginRecording(slot)
@@ -128,7 +139,7 @@ internal class VkFrameLoop(
             acquireWaitPending = false
         }
         if (signal != VK_NULL_HANDLE) info.pSignalSemaphores(s.longs(signal))
-        vk(vkQueueSubmit(core.queue, info, fence), "vkQueueSubmit")
+        core.checked(vkQueueSubmit(core.queue, info, fence), "vkQueueSubmit")
     }
 
     private fun createFence(): Long = stackPush().use { s ->
@@ -140,7 +151,7 @@ internal class VkFrameLoop(
     override fun close() {
         if (ring.isOpen) {
             vk(vkEndCommandBuffer(commandBuffers[ring.slot]), "vkEndCommandBuffer")
-            if (acquireWaitPending) submit(commandBuffers[ring.slot], VK_NULL_HANDLE, VK_NULL_HANDLE)
+            if (acquireWaitPending && !core.deviceLost) submit(commandBuffers[ring.slot], VK_NULL_HANDLE, VK_NULL_HANDLE)
             core.submissions.submit()
         }
         core.waitIdle()

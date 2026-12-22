@@ -17,6 +17,8 @@ import com.pafoid.skate.engine.render.RuntimeMeshPool
 import com.pafoid.skate.engine.render.capture.CaptureCamera
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
+import com.pafoid.skate.engine.render.rhi.vulkan.RhiBackend
+import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
 import com.pafoid.skate.engine.render.video.AviFile
 import com.pafoid.skate.engine.render.video.VideoEncoder
 import com.pafoid.skate.engine.render.video.VideoEncoders
@@ -31,9 +33,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.lwjgl.glfw.GLFW.GLFW_CLIENT_API
 import org.lwjgl.glfw.GLFW.GLFW_CONTEXT_VERSION_MAJOR
 import org.lwjgl.glfw.GLFW.GLFW_CONTEXT_VERSION_MINOR
 import org.lwjgl.glfw.GLFW.GLFW_FALSE
+import org.lwjgl.glfw.GLFW.GLFW_NO_API
 import org.lwjgl.glfw.GLFW.GLFW_VISIBLE
 import org.lwjgl.glfw.GLFW.glfwCreateWindow
 import org.lwjgl.glfw.GLFW.glfwDefaultWindowHints
@@ -154,14 +158,21 @@ class ReplayExportGpuTest {
         assumeTrue(glfwInit(), "no GLFW")
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3)
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3)
+        val vulkan = RhiBackend.selected() == RhiBackend.VULKAN
+        if (vulkan) {
+            glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API)
+        } else {
+            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3)
+            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3)
+        }
         val window = glfwCreateWindow(64, 64, "export", 0, 0)
         check(window != 0L) { "no window" }
-        glfwMakeContextCurrent(window)
-        val device = OpenGlDevice.create()
+        if (!vulkan) glfwMakeContextCurrent(window)
+        val validationErrors = VulkanDevice.validationErrors
+        val device = if (vulkan) VulkanDevice.create(window, validation = true) else OpenGlDevice.create()
         val engine = Engine()
         try {
+            if (device is VulkanDevice) assertTrue(device.validation, "no Vulkan validation layer")
             engine.start(window, device)
             engine.resizeFrameBuffer(GAME_W, GAME_H)
             val cube = Transform(Vector3f(0f, 1f, 0f))
@@ -180,6 +191,7 @@ class ReplayExportGpuTest {
             runCatching { device.close() }
             glfwDestroyWindow(window)
         }
+        assertEquals(validationErrors, VulkanDevice.validationErrors, "Vulkan validation errors")
     }
 
     private fun redPanel(at: Transform): GameObject {
