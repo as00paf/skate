@@ -4,8 +4,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.utils.toDegreesF
-import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -52,15 +50,13 @@ class WorldPose {
         /** True when [go] has a parent object below the scene (so its Transform is not its world pose). */
         fun isChild(go: GameObject): Boolean = go.parent.let { it != null && it !is Scene }
 
-        fun localRotation(t: Transform): Quaternionf =
-            Quaternionf().rotationXYZ(t.rotation.x.toRadiansF(), t.rotation.y.toRadiansF(), t.rotation.z.toRadiansF())
+        fun localRotation(t: Transform): Quaternionf = Quaternionf(t.orientation)
 
         /** Writes the world [position] and [rotation] into [t] as values relative to [parent]. */
         fun writeLocal(t: Transform, parent: WorldPose, position: Vector3f, rotation: Quaternionf) {
             val inverse = Quaternionf(parent.rotation).conjugate()
             Vector3f(position).sub(parent.position).rotate(inverse).div(parent.scale).let { t.translation.set(it) }
-            val euler = Quaternionf(inverse).mul(rotation).normalize().getEulerAnglesXYZ(Vector3f())
-            t.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())
+            t.setOrientation(inverse.mul(rotation))
         }
     }
 }

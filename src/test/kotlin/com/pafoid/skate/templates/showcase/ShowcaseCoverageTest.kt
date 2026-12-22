@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.ClothComponent
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
@@ -31,6 +32,7 @@ private val EXCLUDED = mapOf(
         "the toy car is one unevenly scaled box; the Racing template's car shows it (TLG-58, RacingTemplateTest)",
     SwimComponent::class to
         "swimming needs a basin deeper than the Nature pool (1.5 m): TLG adds it in GPL-29 slice t1",
+    ClothComponent::class to "the flag and caped figure in wind are slice S6 of docs/design/PHY-83.md (SMP)",
     WalletComponent::class to "the currency demo room is GPL-89f (SMP): merchants and chests carrying wallets",
     ProjectileComponent::class to "runtime only: the weapon system spawns it with each projectile shot",
     CloudLayerComponent::class to

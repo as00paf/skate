@@ -24,10 +24,11 @@ import java.util.concurrent.ConcurrentHashMap
  * are saved as `engine:<logical path>`, and a load → save round trip keeps them that way. Only values under
  * [PATH_KEYS] are rewritten in saved JSON; a guard test keeps that list in sync.
  *
- * Scenes and prefabs save a project model, script, image, font or material as its GUID ([referenceJson]), and a
- * `.skmat` its textures ([reference]), so a rename or move in the Project window keeps them working; [absoluteJson],
+ * Scenes and prefabs save a project model, prefab, script, image, font or material as its GUID ([referenceJson]), and
+ * a `.skmat` its textures ([reference]), so a rename or move in the Project window keeps them working; [absoluteJson],
  * [localPath] and [readBytes] turn the GUID back into the file's current path. The project file saves its scenes,
- * icon and splash the same way ([projectReferenceJson], [absoluteProjectJson]).
+ * icon and splash the same way ([projectReferenceJson], [absoluteProjectJson]). Values under [GUID_KEYS] are saved
+ * as GUIDs too, and stay GUIDs when loaded (their readers resolve GUIDs).
  */
 class AssetPaths {
     /** Null with no project, and in an exported game. */
@@ -65,7 +66,7 @@ class AssetPaths {
 
     fun relativizeJson(element: JsonElement): JsonElement = if (projectRoot != null) rewrite(element) { relativize(it) } else element
 
-    /** Also turns the model and script GUIDs of a saved scene or prefab ([referenceJson]) back into paths. */
+    /** Also turns the GUIDs of a saved scene or prefab ([referenceJson]) back into paths. */
     fun absoluteJson(element: JsonElement): JsonElement {
         if (projectRoot == null && pack?.initialized != true) return element
         return rewrite(element) { absolute(resolveReference(it)) }
@@ -75,10 +76,21 @@ class AssetPaths {
     fun packedJson(element: JsonElement): JsonElement =
         if (pack?.initialized == true) rewrite(element, ::resolveReference) else element
 
-    /** A scene or prefab as saved: [relativizeJson], then each project model or script file becomes its GUID. */
+    /**
+     * A scene or prefab as saved: [relativizeJson], then each project file of a kind saved by GUID becomes its GUID,
+     * and so does every project file named under [GUID_KEYS].
+     */
     fun referenceJson(element: JsonElement): JsonElement {
         val root = projectRoot ?: return element
-        return rewrite(element) { value -> relativize(value).let { modelGuidOf(value, it, root) ?: it } }
+        val saved = rewrite(element) { value -> relativize(value).let { modelGuidOf(value, it, root) ?: it } }
+        return rewriteKeys(saved, GUID_KEYS) { value -> guidKeyValueOf(value, root) ?: value }
+    }
+
+    /** Null for a blank value, a GUID, an `engine:` reference, or anything that is not a file in the project. */
+    private fun guidKeyValueOf(value: String, root: File): String? {
+        if (value.isBlank() || EngineDefaults.isReference(value) || AssetId.parseOrNull(value) != null) return null
+        val relative = relativize(value)
+        return File(root, relative).takeIf { !isAbsolute(relative) && it.isFile }?.let { guidOf(it).value }
     }
 
     /**
@@ -220,20 +232,29 @@ class AssetPaths {
         val PATH_KEYS = setOf(
             "path", "filePath", "soundFilePath", "clips", "texturePath", "controllerPath", "materialPath",
             "defaultScene", "scenesPath", "iconPath", "splashPath", "projectPath", "ambienceClip", "splashClips", "fontPath",
+            "brokenPrefab",
         )
+
+        /**
+         * Saved as the GUID of the project file they name, and loaded as that GUID: their readers take GUIDs
+         * (`MeshCollider3D.meshRef` through `CollisionMeshes`), so they are not [PATH_KEYS].
+         */
+        val GUID_KEYS = setOf("meshRef")
 
         private val MODEL_EXTENSIONS = setOf("obj", "gltf", "dae", "fbx")
 
         private val loadedGuids = ConcurrentHashMap<String, AssetId>()
 
         /**
-         * Saved as a GUID: models, textures, fonts, materials and script sources (`ScriptComponent.path`): Kotlin
+         * Saved as a GUID: models, prefabs (only `brokenPrefab` names them under [PATH_KEYS]), textures, fonts,
+         * materials and script sources (`ScriptComponent.path`): Kotlin
          * (`.kts`, `.kt`), Lua, TypeScript and JavaScript; listed here, not taken from `ScriptLanguage`, as assets do
          * not depend on scripting.
          */
         private val GUID_REFERENCED =
             FileType.MODEL_3D.extensions.toSet() + FileType.TEXTURE.extensions + FileType.FONT.extensions +
-                FileType.SCRIPT_KOTLIN.extensions + setOf("lua", "ts", "js") + FileType.MATERIAL.extensions
+                FileType.SCRIPT_KOTLIN.extensions + setOf("lua", "ts", "js") + FileType.MATERIAL.extensions +
+                FileType.PREFAB.extensions
 
         fun isGuidReferenced(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
 
@@ -327,3 +348,14 @@ private fun rewriteValue(value: JsonElement, map: (String) -> String): JsonEleme
     value is JsonArray -> JsonArray(value.map { rewriteValue(it, map) })
     else -> AssetPaths.rewrite(value, map)
 }
+
+/** Rewrites the string values of [keys] only, wherever they are. */
+private fun rewriteKeys(element: JsonElement, keys: Set<String>, map: (String) -> String): JsonElement =
+    when (element) {
+        is JsonObject -> JsonObject(element.mapValues { (key, value) ->
+            val named = key in keys && value is JsonPrimitive && value.isString
+            if (named) JsonPrimitive(map((value as JsonPrimitive).content)) else rewriteKeys(value, keys, map)
+        })
+        is JsonArray -> JsonArray(element.map { rewriteKeys(it, keys, map) })
+        else -> element
+    }

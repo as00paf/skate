@@ -112,6 +112,7 @@ object ComponentRegistry {
         component<CharacterBody3D>(PHYSICS) { CharacterBody3D() },
         component<JointComponent>(PHYSICS) { JointComponent() },
         component<RagdollComponent>(PHYSICS) { RagdollComponent() },
+        component<ClothComponent>(PHYSICS) { ClothComponent() },
         component<DestructibleComponent>(PHYSICS) { DestructibleComponent() },
         component<VehicleComponent>(PHYSICS) { VehicleComponent() },
         component<VehicleWheelComponent>(PHYSICS) { VehicleWheelComponent() },
