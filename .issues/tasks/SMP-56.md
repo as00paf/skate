@@ -1,6 +1,6 @@
 id: SMP-56
 title: Tetris on phones: touch wording and BEST card overlap
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: 
