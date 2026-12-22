@@ -266,7 +266,7 @@ completes later.
 | `project_save` | file | Writes the project file (settings, scene list); scenes are saved with scene.save |  |
 | `project_setAndroidSettings` | edit | Android export: package id, keystore and key alias (passwords are never saved) | `settings`* (object): The whole android block, as in the .skateproject file |
 | `project_setCollisionLayers` | edit | Collision layer names and which layers collide | `table`* (object): The whole table, as in the .skateproject file |
-| `project_setDefaultScene` | edit | Scene the game starts with | `scene`* (string): Scene file path, as listed in the project |
+| `project_setDefaultScene` | edit | Scene the game starts with | `scene`* (string): Name or file (absolute or relative to the project, Scenes/Title.scene) of a scene in the project's scene list |
 | `project_setDisplay` | edit | Whether the exported game opens fullscreen (else windowed) and waits for vsync | `fullscreen` (boolean): true: fullscreen, false: windowed (default: the current one)<br>`vsync` (boolean): true: wait for vsync (default: the current one) |
 | `project_setDisplayAspect` | edit | How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars | `mode`* (string): ADAPTIVE\|FIXED<br>`aspect` (string): FIXED ratio as 16:9, 21:9, 4:3 or a decimal (default: the current one, 16:9)<br>`barColor` (string): Colour of the bars as #RRGGBB (default: the current one, #000000) |
 | `project_setGameLanguage` | edit | Language the game's UI starts in (game.settings.json) | `locale`* (string): Locale code, e.g. en or fr |
@@ -284,7 +284,7 @@ completes later.
 | `project_setPhysicsBackend` | edit | Physics engine of the project | `backend`* (string): BULLET\|SIMPLE\|JOLT |
 | `project_setPhysicsRate` | edit | Fixed physics steps per second | `stepsPerSecond`* (integer): One of 30, 50, 60, 90, 120, 144, 240 |
 | `project_setRandomSeed` | edit | Seed of the project's random streams (procedural content, gameplay) | `seed`* (string): 64-bit integer (a string, so large seeds survive) |
-| `project_setSceneTest` | edit | Flags (or unflags) a scene of the project's scene list as a test scene: exports leave it out unless excludedScenes says otherwise | `scene`* (string): Scene name or file path, as listed in the project<br>`test`* (boolean): true flags the scene, false unflags it |
+| `project_setSceneTest` | edit | Flags (or unflags) a scene of the project's scene list as a test scene: exports leave it out unless excludedScenes says otherwise | `scene`* (string): Name or file (absolute or relative to the project, Scenes/Title.scene) of a scene in the project's scene list<br>`test`* (boolean): true flags the scene, false unflags it |
 | `project_setShadowQuality` | edit | Shadow quality preset | `quality`* (string): LOW\|MEDIUM\|HIGH |
 | `project_setSolverIterations` | edit | Physics constraint solver iterations per step | `iterations`* (integer): Iterations (clamped to the supported range) |
 | `project_setSplash` | edit | Splash image shown at game start and how long | `path`* (string): Image file (copied into the project), or empty for none<br>`seconds` (number): Seconds on screen (default 2) |

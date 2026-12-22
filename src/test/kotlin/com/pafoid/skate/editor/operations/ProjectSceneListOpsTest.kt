@@ -238,6 +238,22 @@ class ProjectSceneListOpsTest {
     }
 
     @Test
+    fun DefaultSceneAndTestFlag_TakeTheSceneByNameFileNameOrPath() {
+        ok(SceneOps.create, """{"name":"Title"}""")
+        val absolute = File(scenesDir, "Title.scene").invariantSeparatorsPath
+        for (scene in listOf("Title", "Title.scene", "Scenes/Title.scene", absolute)) {
+            assertTrue(ok(ProjectSettingsOps.setDefaultScene, """{"scene":"$scene"}""").changed, scene)
+            assertEquals("Title.scene", File(session.project.defaultScene).name)
+            assertTrue(session.undo())
+            assertTrue(ok(ProjectSettingsOps.setSceneTest, """{"scene":"$scene","test":true}""").changed, scene)
+            assertTrue(isTest("Title"))
+            assertTrue(session.undo())
+        }
+        val elsewhere = failure(ProjectSettingsOps.setDefaultScene, """{"scene":"Other/Title.scene"}""")
+        assertTrue("not in the project" in elsewhere, elsewhere)
+    }
+
+    @Test
     fun TestScenes_DuplicateAsTestCopiesTheSceneAsATestScene() {
         ok(SceneOps.duplicateAsTest, """{"scene":"$main"}""")
         assertEquals(listOf("$main.scene", "${main}_Test.scene"), listed())

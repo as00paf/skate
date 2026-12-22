@@ -1148,7 +1148,7 @@ Scene the game starts with
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--scene` | path | yes | Scene file path, as listed in the project |
+| `--scene` | path | yes | Name or file (absolute or relative to the project, Scenes/Title.scene) of a scene in the project's scene list |
 
 #### `project.setDisplay` (edit)
 
@@ -1301,7 +1301,7 @@ Flags (or unflags) a scene of the project's scene list as a test scene: exports 
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--scene` | path | yes | Scene name or file path, as listed in the project |
+| `--scene` | path | yes | Name or file (absolute or relative to the project, Scenes/Title.scene) of a scene in the project's scene list |
 | `--test` | bool | yes | true flags the scene, false unflags it |
 
 #### `project.setShadowQuality` (edit)
