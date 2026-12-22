@@ -31,7 +31,7 @@ object SkateboardShape {
     private const val TIP_STEPS = 8
     private const val WHEEL_SECTORS = 20
 
-    private val GRIP = Vector3f(0.035f, 0.035f, 0.04f)
+    private val GRIP_COLOR = Vector3f(0.035f, 0.035f, 0.04f)
     private val MAPLE = Vector3f(0.72f, 0.5f, 0.28f)
     private val GRAPHIC = Vector3f(0.65f, 0.1f, 0.06f)
     private val METAL = Vector3f(0.55f, 0.56f, 0.58f)
@@ -42,10 +42,32 @@ object SkateboardShape {
         deck(mesh)
         for (z in listOf(-TRUCK_Z, TRUCK_Z)) {
             truck(mesh, z)
-            for (x in listOf(-WHEEL_X, WHEEL_X)) mesh.append(wheel(), Matrix4f().translate(x, WHEEL_RADIUS, z).rotateZ(-PI.toFloat() / 2f))
+            for (x in listOf(-WHEEL_X, WHEEL_X)) mesh.append(wheel(), wheelAt(x, z))
         }
         return mesh
     }
+
+    /** The board's parts, each with the linear colour it has in [mesh]. */
+    enum class Part(private val linear: Vector3f) {
+        GRIP(GRIP_COLOR), EDGE(MAPLE), ART(GRAPHIC), TRUCKS(METAL), WHEELS(URETHANE);
+
+        val color: Vector3f get() = Vector3f(linear)
+    }
+
+    /** The same geometry as [mesh], one mesh per [Part]; their vertex colours are not meant to be drawn. */
+    fun parts(): Map<Part, MeshBuilder> {
+        val parts = Part.entries.associateWith { MeshBuilder() }
+        deckTop(parts.getValue(Part.GRIP))
+        deckBottom(parts.getValue(Part.ART))
+        deckSides(parts.getValue(Part.EDGE))
+        for (z in listOf(-TRUCK_Z, TRUCK_Z)) {
+            truck(parts.getValue(Part.TRUCKS), z)
+            for (x in listOf(-WHEEL_X, WHEEL_X)) parts.getValue(Part.WHEELS).append(wheel(), wheelAt(x, z))
+        }
+        return parts
+    }
+
+    private val wheelAt = { x: Float, z: Float -> Matrix4f().translate(x, WHEEL_RADIUS, z).rotateZ(-PI.toFloat() / 2f) }
 
     fun kick(z: Float): Float {
         val a = abs(z) - KICK_START
@@ -66,23 +88,40 @@ object SkateboardShape {
     }
 
     private fun deck(mesh: MeshBuilder) {
-        val rows = outline()
-        val top = { z: Float, x: Float -> Vector3f(x, DECK_TOP + kick(z) + CONCAVE * (x / HALF_WIDTH) * (x / HALF_WIDTH), z) }
-        val bottom = { z: Float, x: Float -> top(z, x).sub(0f, DECK_THICKNESS, 0f) }
-        val across = { row: Vector2f, point: (Float, Float) -> Vector3f ->
-            (0..ACROSS).map { c -> point(row.x, row.y * (2f * c / ACROSS - 1f)) }
-        }
-        mesh.color = GRIP
-        mesh.grid(rows.map { across(it, top) }) { MeshBuilder.UP }
+        mesh.color = GRIP_COLOR
+        deckTop(mesh)
         mesh.color = GRAPHIC
-        mesh.grid(rows.map { across(it, bottom) }) { MeshBuilder.DOWN }
+        deckBottom(mesh)
+        mesh.color = MAPLE
+        deckSides(mesh)
+        mesh.color = Vector3f(1f)
+    }
+
+    private val deckTopAt = { z: Float, x: Float ->
+        Vector3f(x, DECK_TOP + kick(z) + CONCAVE * (x / HALF_WIDTH) * (x / HALF_WIDTH), z)
+    }
+
+    private val deckBottomAt = { z: Float, x: Float -> deckTopAt(z, x).sub(0f, DECK_THICKNESS, 0f) }
+
+    private val across = { row: Vector2f, point: (Float, Float) -> Vector3f ->
+        (0..ACROSS).map { c -> point(row.x, row.y * (2f * c / ACROSS - 1f)) }
+    }
+
+    private fun deckTop(mesh: MeshBuilder) {
+        mesh.grid(outline().map { across(it, deckTopAt) }) { MeshBuilder.UP }
+    }
+
+    private fun deckBottom(mesh: MeshBuilder) {
+        mesh.grid(outline().map { across(it, deckBottomAt) }) { MeshBuilder.DOWN }
+    }
+
+    private fun deckSides(mesh: MeshBuilder) {
+        val rows = outline()
         val straight = LENGTH / 2f - HALF_WIDTH
         val outward = { p: Vector3f -> Vector3f(p.x, 0f, p.z - p.z.coerceIn(-straight, straight)) }
-        mesh.color = MAPLE
         for (side in listOf(-1f, 1f)) {
-            mesh.grid(rows.map { r -> listOf(bottom(r.x, side * r.y), top(r.x, side * r.y)) }, outward)
+            mesh.grid(rows.map { r -> listOf(deckBottomAt(r.x, side * r.y), deckTopAt(r.x, side * r.y)) }, outward)
         }
-        mesh.color = Vector3f(1f)
     }
 
     private fun truck(mesh: MeshBuilder, z: Float) {
