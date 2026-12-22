@@ -195,7 +195,8 @@ class AssetPaths {
 
         private val loadedGuids = ConcurrentHashMap<String, AssetId>()
 
-        private val GUID_REFERENCED = FileType.MODEL_3D.extensions.toSet()
+        /** Kinds of file that scenes and prefabs save by GUID, added once the readers of their fields are checked. */
+        private val GUID_REFERENCED = (FileType.MODEL_3D.extensions + FileType.SOUND.extensions).toSet()
 
         /** `SkateTrickInputComponent.controlsPath` reads them through `CharacterConfigs`, which takes any path. */
         private val GUID_REFERENCED_SUFFIXES = listOf(".character.json")

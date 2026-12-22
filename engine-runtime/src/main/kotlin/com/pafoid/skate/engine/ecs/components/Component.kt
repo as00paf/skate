@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.audio.SurfaceZone
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ComponentType.ANIMATOR
 import com.pafoid.skate.engine.ecs.components.ComponentType.AUDIO
@@ -147,6 +148,7 @@ abstract class Component {
                 is RigidBody3D -> RIGID_BODY_3D
                 is CharacterBody3D -> ComponentType.CHARACTER_BODY_3D
                 is ReverbZone -> ComponentType.REVERB_ZONE
+                is SurfaceZone -> ComponentType.SURFACE_ZONE
                 is RagdollComponent -> RAGDOLL
                 is VehicleComponent -> ComponentType.VEHICLE
                 is VehicleWheelComponent -> ComponentType.VEHICLE_WHEEL

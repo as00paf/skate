@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.assets.serialization
 
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.audio.SurfaceZone
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AppearanceComponent
@@ -135,6 +136,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(AudioComponent::class)
             subclass(AudioListener::class)
             subclass(ReverbZone::class)
+            subclass(SurfaceZone::class)
             subclass(NetworkIdentity::class)
             subclass(NetState::class)
             subclass(CameraComponent::class)

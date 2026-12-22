@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.audio.SurfaceZone
 import com.pafoid.skate.engine.ecs.replay.ReplayIgnored
 import com.pafoid.skate.engine.gameplay.replay.ReplayComponent
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
@@ -74,6 +75,7 @@ enum class ComponentType {
     RENDER,
     RIGID_BODY_3D,
     REVERB_ZONE,
+    SURFACE_ZONE,
     RAGDOLL,
     REPLAY,
     REPLAY_IGNORED,
@@ -183,6 +185,7 @@ enum class ComponentType {
             RENDER -> RenderComponent()
             RIGID_BODY_3D -> RigidBody3D()
             REVERB_ZONE -> ReverbZone()
+            SURFACE_ZONE -> SurfaceZone()
             RAGDOLL -> RagdollComponent()
             VEHICLE -> VehicleComponent()
             VEHICLE_WHEEL -> VehicleWheelComponent()

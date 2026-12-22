@@ -46,9 +46,12 @@ import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.audio.BusId
+import com.pafoid.skate.engine.audio.OverlaySurfaces
 import com.pafoid.skate.engine.audio.ReverbPreset
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.StreamMode
+import com.pafoid.skate.engine.audio.SurfaceZone
+import com.pafoid.skate.engine.audio.SurfaceZoneMode
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
@@ -707,6 +710,12 @@ object FeatureShowcase {
     const val ICE_SHEEN = "[Surfaces] Ice sheen"
     const val SNOW_SLOPE = "[Surfaces] Snow slope"
     const val COPING_LEDGE = "[Surfaces] Coping ledge"
+    const val ASPHALT_STRIP = "[Surfaces] Asphalt strip"
+    const val PUDDLE_ZONE = "[Surfaces] Puddle zone (Layer)"
+    const val GLASS_ZONE = "[Surfaces] Glass shards zone (Layer)"
+    const val GRAVEL_ZONE = "[Surfaces] Gravel zone (Replace)"
+    const val ASPHALT_STRIP_Z = 2.7f
+    const val ASPHALT_STRIP_HALF_Z = 0.7f
     /** Metres above its terrain, near the start line; it runs down toward -Z. */
     const val SNOW_RIDGE_HEIGHT = 1.2f
     /** Terrain-local Z. */
@@ -2878,8 +2887,10 @@ object FeatureShowcase {
             add(surfaced(staticBox(COPING_LEDGE, at("surfaces", copingX, SURFACE_LIFT + 0.15f, laneZ), Vector3f(0.1f, 0.15f, 2.5f),
                 Vector4f(0.55f, 0.58f, 0.62f, 1f)), SurfaceTypes.COPING.id).apply { tag = PrefabsGenerator.GRINDABLE_TAG })
 
-            // The board a metre ahead, within mount range.
             val startX = SURFACE_LANES_X + SURFACE_LANES.size * SURFACE_LANE_WIDTH / 2f
+            surfaceZones(startX)
+
+            // The board a metre ahead, within mount range.
             add(prefabs.spawn(PrefabType.SKATEBOARD, at("surfaces", startX, 0.06f, SURFACE_START_Z - 1f)).apply {
                 name = SURFACES_BOARD
                 getComponent<Transform>()!!.rotation.y = 180f
@@ -2900,6 +2911,31 @@ object FeatureShowcase {
                 .addComponent(Transform(at("surfaces", startX, 2.2f, SURFACE_START_Z + 3.9f)))
                 .addComponent(FollowCameraComponent(targetName = SURFACES_SKATER)))
             coins(startX)
+        }
+
+        private fun surfaceZones(centerX: Float) {
+            val halfX = SURFACE_LANES.size * SURFACE_LANE_WIDTH / 2f
+            val strip = staticBox(
+                ASPHALT_STRIP, at("surfaces", centerX, SURFACE_LIFT / 2f, ASPHALT_STRIP_Z),
+                Vector3f(halfX, SURFACE_LIFT / 2f, ASPHALT_STRIP_HALF_Z), Vector4f(0.24f, 0.24f, 0.27f, 1f),
+            )
+            add(surfaced(strip, SurfaceTypes.ASPHALT.id))
+            fun zone(name: String, x: Float, half: Float, component: SurfaceZone, color: Vector4f) {
+                val size = Vector3f(half, 1f, ASPHALT_STRIP_HALF_Z - 0.1f)
+                val pos = at("surfaces", x, SURFACE_LIFT, ASPHALT_STRIP_Z)
+                add(GameObject(name).addComponent(Transform(pos, size)).addComponent(component))
+                val decal = Material(baseColor = color, roughnessFactor = 0.1f, alphaMode = AlphaMode.BLEND)
+                val decalPos = Vector3f(pos).add(0f, 0.004f, 0f)
+                val decalSize = Vector3f(size.x, 0.003f, size.z)
+                add(mesh("$name decal", EngineDefaults.Models.CUBE, decalPos, decalSize, decal, castShadow = false))
+            }
+            val falloff = 0.2f
+            val puddle = SurfaceZone(OverlaySurfaces.PUDDLE.id, SurfaceZoneMode.LAYER, falloff = falloff)
+            zone(PUDDLE_ZONE, centerX, 1f, puddle, Vector4f(0.25f, 0.4f, 0.6f, 0.6f))
+            val glass = SurfaceZone(OverlaySurfaces.GLASS_SHARDS.id, SurfaceZoneMode.LAYER, falloff = falloff)
+            zone(GLASS_ZONE, centerX - 3f, 0.9f, glass, Vector4f(0.8f, 0.95f, 0.9f, 0.5f))
+            val gravel = SurfaceZone(SurfaceTypes.GRAVEL.id, SurfaceZoneMode.REPLACE, falloff = falloff)
+            zone(GRAVEL_ZONE, centerX + 3f, 0.9f, gravel, Vector4f(0.7f, 0.63f, 0.55f, 0.9f))
         }
 
         /**

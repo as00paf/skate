@@ -31,6 +31,9 @@ class FakeAudioBackend {
         var looping = false
         var relative = false
         var buffer = 0
+
+        /** What `AL_SAMPLE_OFFSET` reports. */
+        var sampleOffset = 0
         val position = Vector3f()
         val isPlaying get() = state == AL_PLAYING
         /** Streamed buffers waiting to play, and those already played (until unqueued). */
@@ -55,6 +58,9 @@ class FakeAudioBackend {
     var distanceModelDisabled = false
     var openAlDopplerFactor = 1f
 
+    /** The listener's `AL_GAIN` (0 = output muted). */
+    var listenerGain = 1f
+
     val playing: List<Source> get() = sources.values.filter { it.isPlaying }
 
     private var nextSource = 1
@@ -78,6 +84,7 @@ class FakeAudioBackend {
         override fun disableDistanceModel() { distanceModelDisabled = true }
         override fun setDopplerFactor(factor: Float) { openAlDopplerFactor = factor }
         override fun setSpeedOfSound(speed: Float) {}
+        override fun setGain(gain: Float) { listenerGain = gain }
     }
 
     val sourceApi = object : SourceApi {
@@ -105,6 +112,7 @@ class FakeAudioBackend {
             AL_SOURCE_STATE -> sources[id]?.state ?: AL_STOPPED
             AL_BUFFERS_QUEUED -> sources[id]?.let { it.queued.size + it.processed.size } ?: 0
             AL_BUFFERS_PROCESSED -> sources[id]?.processed?.size ?: 0
+            Al.SAMPLE_OFFSET -> sources[id]?.sampleOffset ?: 0
             else -> 0
         }
         override fun play(id: Int) { sources[id]?.state = AL_PLAYING }
@@ -161,5 +169,35 @@ class FakeAudioBackend {
         }
     }
 
-    val backend = AudioBackend(alc = alc, listener = listener, sources = sourceApi, efx = efx, buffers = buffers)
+    /** Whether the fake has `ALC_SOFT_loopback`; off by default, like a binding without it. */
+    var loopbackSupported = false
+
+    /** Stereo frames rendered through the loopback device so far. */
+    var renderedFrames = 0L
+
+    /** The context that was current during each render. */
+    val renderContexts = mutableListOf<Long>()
+
+    private val parts = AudioBackend(alc = alc, listener = listener, sources = sourceApi, efx = efx, buffers = buffers)
+
+    /** The fake as an `AudioDevice`, with a loopback device when [loopbackSupported]. */
+    val backend: AudioDevice = object : AudioDevice by parts {
+        override fun isLoopbackSupported() = loopbackSupported
+        override fun openLoopbackDevice() = if (loopbackSupported) LOOPBACK_DEVICE else 0L
+        override fun createLoopbackContext(device: Long, sampleRate: Int) =
+            if (device == LOOPBACK_DEVICE) LOOPBACK_CONTEXT else 0L
+
+        /** Every sample is the sum of the playing sources' gains: a voice that plays is heard. */
+        override fun renderSamples(device: Long, out: FloatArray, frames: Int) {
+            val level = playing.sumOf { it.gain.toDouble() }.toFloat() * listenerGain
+            out.fill(level, 0, frames * 2)
+            renderedFrames += frames
+            renderContexts += alc.currentContext()
+        }
+    }
+
+    companion object {
+        const val LOOPBACK_DEVICE = 11L
+        const val LOOPBACK_CONTEXT = 12L
+    }
 }
