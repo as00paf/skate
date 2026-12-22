@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.ui.ContainerScreenComponent
 import com.pafoid.skate.engine.ui.InventoryScreenComponent
 import com.pafoid.skate.engine.ui.PauseMenuComponent
@@ -122,6 +123,7 @@ abstract class Component {
                 is SwimComponent -> ComponentType.SWIM
                 is TrailWriterComponent -> ComponentType.TRAIL_WRITER
                 is ClimbableComponent -> ComponentType.CLIMBABLE
+                is CloudLayerComponent -> ComponentType.CLOUD_LAYER
                 is TakeControlComponent -> ComponentType.TAKE_CONTROL
                 is NavigationComponent -> ComponentType.NAVIGATION
                 is NavAgentComponent -> ComponentType.NAV_AGENT

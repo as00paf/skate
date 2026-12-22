@@ -91,6 +91,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.ui.ContainerScreenComponent
 import com.pafoid.skate.engine.ui.InventoryScreenComponent
@@ -217,6 +218,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(EnvironmentComponent::class)
             subclass(DayNightCycleComponent::class)
             subclass(PostProcessComponent::class)
+            subclass(CloudLayerComponent::class)
 
             subclass(UICanvasComponent::class)
             subclass(UIElementComponent::class)

@@ -82,7 +82,7 @@ class OpenGlDevice internal constructor(
         GlVertexInput(this, layout as GlVertexLayout, vertexBuffers, indexBuffer)
 
     override fun createTexture(desc: TextureDesc): RhiTexture {
-        caps.requireBlocks(desc)
+        caps.requireSupported(desc)
         return GlTexture(this, desc, caps.maxAnisotropy > 1f, caps.blockCompression)
     }
 
@@ -145,6 +145,7 @@ class OpenGlDevice internal constructor(
                 // BC3 RGBA comes from S3TC, its sRGB variant from EXT_texture_sRGB: both or neither
                 blockCompression = capabilities.GL_EXT_texture_compression_s3tc && capabilities.GL_EXT_texture_sRGB,
                 shaderLimits = shaderLimits,
+                texture3D = true,
             )
             return OpenGlDevice(api, caps).also { RhiContext.device = it }
         }

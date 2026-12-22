@@ -162,6 +162,7 @@ internal class GlesTexture(
             TextureType.CUBE -> api.texImage2D(
                 Gl.TEXTURE_CUBE_MAP_POSITIVE_X + layer, level, format.internal, w, h, format.format, format.type, data,
             )
+            TextureType.TEXTURE_3D -> throw UnsupportedOperationException("GL ES devices create no 3D textures")
             TextureType.TEXTURE_2D_ARRAY -> {
                 if (!allocated[level] || (restoring && layer == 0)) {
                     api.texImage3D(
