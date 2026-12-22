@@ -10,11 +10,6 @@ object EditorActionModel {
 
     val exemptCommands: Map<String, String> = mapOf(
         "CompositeCommand" to "groups other commands; its parts are routed",
-        "ClearLogsCommand" to "view-only: editor console",
-        "CopyToClipboardCommand" to "view-only: clipboard",
-        "SetRenderPassEnabledCommand" to "view-only: render graph debug view",
-        "ToggleIkDebugCommand" to "view-only: debug overlay",
-        "TogglePhysicsDebugCommand" to "view-only: debug overlay",
         "OpenSceneCommand" to "scene tabs: a session opens every scene of the project",
         "OpenSceneFileCommand" to "scene tabs: a session opens every scene of the project",
         "CloseSceneCommand" to "scene tabs",
@@ -47,91 +42,20 @@ object EditorActionModel {
     val migratingCommands: Map<String, String> = emptyMap()
 
     val actionHandlers: Map<String, String> = buildMap {
-        slice("EDT-266", "ConsoleActionHandler", "RenderGraphActionHandler")
-        slice("EDT-267", "AchievementActionHandler", "AiFilesActionHandler", "AnimatorActionHandler",
-            "AudioActionHandler", "CurrencyActionHandler", "EnvironmentActionHandler", "InputSettingsActionHandler",
-            "JointActionHandler", "KeyBindingsActionHandler", "OceanActionHandler", "PlacementActionHandler",
-            "PostProcessActionHandler", "PrefabActionHandler", "QuestActionHandler", "ScriptEditorActionHandler",
-            "TransformActionHandler", "VehicleActionHandler", "WaterActionHandler", "WeaponActionHandler")
-        slice("EDT-268", "AssetStoreActionHandler", "CityImportActionHandler", "EngineAssetActionHandler",
-            "FractureActionHandler", "MaterialActionHandler", "TerrainActionHandler")
-        slice("EDT-269", "ComponentFieldActionHandler", "PlayChangesActionHandler", "ProjectActionHandler",
-            "SceneActionHandler", "ViewportActionHandler")
-        slice("EDT-270", "CodeActionHandler", "EditorActionHandler", "VcsActionHandler")
+        slice("EDT-270", "CodeActionHandler", "VcsActionHandler")
     }
 
     val requestTypes: Map<String, String> = buildMap {
-        requests("EDT-267", "AchievementAction", "Reset", "Unlock")
-        requests("EDT-267", "AnimatorAction", "CreateIkTarget", "SetController", "SetLod", "SetMask", "SetRootMotion",
-            "ToggleIkDebug")
-        requests("EDT-267", "AudioAction", "EditBuses", "EditComponent", "EditReverbZone")
-        requests("EDT-268", "CityImportAction", "AddToScene", "Open", "Regenerate")
-        requests("EDT-269", "ComponentFieldAction", "Edited", "Reset", "Set")
-        requests("EDT-266", "ConsoleAction", "ClearLogs", "CopyToClipboard")
-        requests("EDT-267", "CurrencyAction", "Add", "Define", "DefineShops", "Reset", "SetBalance", "Spend")
-        requests("EDT-268", "EngineAssetAction", "CopyIntoProject", "ReplaceWithEngine")
-        requests("EDT-267", "EnvironmentAction", "ApplyPresetRequested")
-        requests("EDT-265", "EnvironmentAction", "SetAmbientIntensityRequested", "SetAmbientLightRequested",
-            "SetAutoAmbientRequested", "SetAutoCalculateBoundsRequested", "SetDepthBiasRequested",
-            "SetShadowDistanceRequested", "SetSlopeScaledBiasRequested", "SetStabilizeProjectionRequested",
-            "SetSunColorRequested", "SetSunDirectionRequested", "SetSunIntensityRequested", "SetTimeOfDayRequested")
-        requests("EDT-268", "FractureAction", "CreateFromModel", "Generate", "OpenGenerator")
-        requests("EDT-267", "InputSettingsAction", "SetDeadZones", "SetRumbleProfiles")
-        requests("EDT-267", "JointAction", "Edit")
-        requests("EDT-267", "KeyBindingsAction", "Apply", "DeleteProfile", "EditProjectActions", "SaveProfile")
-        requests("EDT-268", "MaterialAction", "CreateOverride", "Edit", "Load", "RemoveOverride", "Save", "SaveAs",
-            "SetModel", "Unlink")
-        requests("EDT-267", "OceanAction", "RaiseDrawDistance")
-        requests("EDT-267", "PlacementAction", "AlignAlongPath", "Array", "DropToSurface")
-        requests("EDT-269", "PlayChangesAction", "Keep")
-        requests("EDT-266", "PlayModeAction", "Pause", "Play", "Reset", "Stop", "StopThen", "ToggleInputRecording",
-            "TogglePause", "TogglePlay")
-        requests("EDT-267", "PostProcessAction", "SetDefaults", "SetScene")
-        requests("EDT-267", "PrefabAction", "ApplyOverrides", "OpenEditScene", "RevertAll", "RevertOverride")
-        requests("EDT-267", "QuestAction", "Complete", "Define", "Fail", "Reset", "Start")
-        requests("EDT-266", "RenderGraphAction", "EnableAll", "SetPassEnabled")
-        requests("EDT-267", "ScriptEditorAction", "Create", "EditProperties", "Open", "Save", "Saved", "SetPath")
-        requests("EDT-268", "TerrainAction", "ApplyPreset", "ClearTrails", "CreateAsset", "FlattenUnder", "Reroll",
-            "SaveAsset", "SetStamps")
-        requests("EDT-267", "TransformAction", "Dragged", "Edited", "UiRectEdited")
-        requests("EDT-266", "UndoRedoAction", "ClearHistory", "Redo", "RedoTo", "Undo", "UndoTo")
-        requests("EDT-270", "VcsAction", "AbortMerge", "Commit", "CreateBranch", "DeleteBranch", "Discard", "Fetch",
+        requests("EDT-270", "VcsAction", "AbortMerge", "Commit", "CreateBranch", "DeleteBranch", "Discard",
             "Initialize", "Merge", "Pull", "Push", "Resolve", "SetRemote", "SignIn", "SignOut", "SwitchBranch")
-        requests("EDT-267", "VehicleAction", "ApplyPreset", "FitWheels")
-        requests("EDT-269", "ViewportAction", "AddComponent", "ApplyAnimation", "CopyClipboard", "CreateCamera",
-            "CreateEmpty", "CreateEmptyChild", "CreateLight", "CreatePrimitive", "CreateUi", "CutClipboard", "Delete",
-            "DeleteConfirmed", "DropModel", "DropSound", "DropTexture", "Duplicate", "FocusSelected", "FrameAll",
-            "GameObjectSelected", "MultiSelectionChanged", "PasteClipboard", "RemoveComponent", "RenameGameObject",
-            "Reparent", "ResetCamera", "ResetTransform", "ScreenshotRequested", "SelectionCleared",
-            "SetComponentEnabled", "SetGameObjectEnabled", "SetSimulationTimeScale", "SpawnPrefab", "StartRename",
-            "TabSelected", "ToggleFullScreen", "ToggleGizmo", "ToggleLock", "TogglePhysicsDebug", "ToggleVisibility")
-        requests("EDT-265", "ViewportAction", "RenameComponent", "TextureApplied")
-        requests("EDT-267", "WaterAction", "EditWaves")
-        requests("EDT-267", "WeaponAction", "Define")
-        requests("EDT-266", "WindowAction", "HelpForFocused", "Hide", "HideAll", "ResetLayout", "RestoreMaximized",
-            "Show", "ShowDefault", "ToggleMaximizeFocused", "ToggleToolWindow")
-        requests("EDT-265", "CodeEvent", "Rebuild")
         requests("EDT-270", "CodeEvent", "NewFile", "ShowErrors")
-        requests("EDT-266", "EditorEvent", "Exit", "Minimize", "OpenSearch", "RenameScenePrompt", "ToggleMaximize")
-        requests("EDT-266", "FileSystemEvent", "RevealInProject")
-        requests("EDT-270", "FileSystemEvent", "ReimportRequested")
-        requests("EDT-268", "AssetStoreEvent", "ImportRequested")
-        requests("EDT-269", "ProjectEvent", "CloseProjectRequested", "CreateFileRequested", "CreateProjectRequested",
-            "DeleteFileRequested", "ExportRequested", "InstallAndroidRequested", "LaunchProjectRequested",
-            "LoadLastProjectRequested", "MoveFileRequested", "OpenProjectFileRequested", "OpenProjectRequested",
-            "RenameFileRequested", "SaveAsRequested", "SaveRequested", "SetAndroidSettingsRequested",
-            "SetCollisionLayersRequested", "SetDefaultSceneRequested", "SetFullscreenRequested",
-            "SetGameLanguageRequested", "SetGraphicsBackendRequested", "SetGraphicsQualityRequested", "SetLodRequested",
-            "SetMsaaSamplesRequested", "SetNetConfigRequested", "SetOnlineSettingsRequested",
-            "SetPauseMenuEntryShownRequested", "SetPauseMenuOptionShownRequested", "SetPhysicsRateRequested",
-            "SetPhysicsSolverIterationsRequested", "SetProjectIconRequested", "SetProjectMetadataRequested",
-            "SetProjectPhysicsBackendRequested", "SetProjectSplashRequested", "SetProjectTargetFpsRequested",
-            "SetRandomSeedRequested", "SetShadowQualityRequested", "SetSteamSettingsRequested",
-            "SetTextureQualityRequested", "SetVsyncRequested", "UpdateAiFilesRequested")
+        requests("EDT-270", "EditorEvent", "Exit", "Minimize", "RenameScenePrompt", "ToggleMaximize")
+        requests("EDT-270", "FileSystemEvent", "ReimportRequested", "RevealInProject")
+        requests("EDT-270", "ProjectEvent", "SaveAsRequested")
         put("VcsSignInRequested", "EDT-270")
     }
 
-    val consolidationTasks: Set<String> = setOf("EDT-265", "EDT-266", "EDT-267", "EDT-268", "EDT-269", "EDT-270")
+    val consolidationTasks: Set<String> = setOf("EDT-270")
 
     private fun MutableMap<String, String>.slice(task: String, vararg names: String) = names.forEach { put(it, task) }
 

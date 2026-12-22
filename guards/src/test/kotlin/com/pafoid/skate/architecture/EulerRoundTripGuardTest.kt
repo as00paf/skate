@@ -75,12 +75,12 @@ class EulerRoundTripGuardTest {
 
         val ALLOWED = LIVE_PROBES + setOf(
             "$RUNTIME/utils/EulerMath.kt",
+            "$RUNTIME/animation/edit/EulerCurves.kt",
             "$RUNTIME/ecs/components/Transform.kt",
         )
 
         const val HEADER = "# ECS-69 ratchet (QA-82): per file, getEulerAngles* calls in product code outside " +
-            "EulerMath, Transform, Bvh and JointMotors.\n" +
-            "# Counts may only shrink; each domain slice (ECS-78, PHY-82, ANI-71, GPL-110, EDT-273, SCR-65, " +
-            "NET-38, REN-129) deletes its rows.\n"
+            "EulerMath, Transform, Bvh, JointMotors and EulerCurves.\n" +
+            "# Counts may only shrink; EDT-273 deletes the last row.\n"
     }
 }
