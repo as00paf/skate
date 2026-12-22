@@ -38,10 +38,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwDestroyWindow
 import java.nio.ByteBuffer
 
-/**
- * Cooked KTX2 levels uploaded as they are and read back texel by texel (texelFetch into an RGBA8 target of the level's
- * size) match the engine's own decoders, so the desktop fallback and the GPU show the same texels.
- */
 @GpuTest
 class GlesBlockTextureGpuTest {
     private var window = 0L
@@ -113,10 +109,6 @@ class GlesBlockTextureGpuTest {
         texture.close()
     }
 
-    /**
-     * ETC2 decodes to 8 bits exactly. ASTC LDR decodes to 16 bits, and the 8 bits a GPU writes depend on its decode
-     * precision (fp16 by default, unorm8 with EXT_texture_compression_astc_decode_mode), so ASTC may differ by one.
-     */
     private fun assertTexels(image: Ktx2.Image, expected: ByteArray, actual: ByteArray, message: String) {
         if (!Ktx2.isAstc(image.vkFormat)) return assertArrayEquals(expected, actual, message)
         assertEquals(expected.size, actual.size, message)
@@ -149,7 +141,6 @@ class GlesBlockTextureGpuTest {
         else Etc2.decode(image.levels[level], w, h, Ktx2.hasEtc2Alpha(image.vkFormat))
     }
 
-    /** Draws one texture level into an RGBA8 target of its size; row 0 is the texture's first row. */
     private class Readback(private val device: GlesDevice) : AutoCloseable {
         private val quad = device.createBuffer(BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(-1f, -1f, 1f, -1f, 1f, 1f, -1f, 1f))
         private val indices = device.createBuffer(BufferUsage.INDEX, BufferUpdate.STATIC, intArrayOf(0, 1, 2, 2, 3, 0))
@@ -188,7 +179,6 @@ class GlesBlockTextureGpuTest {
         const val WIDTH = 20
         const val HEIGHT = 12
 
-        /** Gradients with a hard edge, so blocks pick different endpoints and modes; non-multiple-of-4 lower levels. */
         fun cook(format: TextureCooker.Format, alpha: Boolean): Ktx2.Image {
             val rgba = ByteArray(WIDTH * HEIGHT * 4)
             for (y in 0 until HEIGHT) for (x in 0 until WIDTH) {

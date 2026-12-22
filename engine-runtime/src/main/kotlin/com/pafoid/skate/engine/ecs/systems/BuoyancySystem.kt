@@ -71,7 +71,6 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
                 leaveAll(go)
                 continue
             }
-            // Only simulated bodies are pushed; kinematic controller bodies still get events
             val simulated = body.bodyType == BodyType.Dynamic && !handle.isKinematic
             val samples = samplesOf(go, body)
             handle.getLocation(position)
@@ -82,7 +81,6 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
             }
             updateMembership(go)
         }
-        // Bodies that left the scene while in water
         inside.keys.filter { it !in live }.forEach(::leaveAll)
         val volumesNow = waters.volumes.map { it.source }
         inside.forEach { (body, set) ->
@@ -134,7 +132,6 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
         }
         if (!applyForces || submergedVolume <= 0f || cached.volume <= 0f) return
 
-        // Drag never reverses the relative velocity within one step
         val dragScale = minOf(1f, body.mass / (dragMass * dt))
         val linear = handle.linearVelocity
         val angular = handle.angularVelocity
@@ -146,12 +143,9 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
             val volume = volumeBy[i] ?: continue
             rotation.transform(relative.set(cached.samples[i].local))
             val density = volume.density
-            // Archimedes: the weight of the displaced water, against gravity, at the sample
             force.set(gravity).mul(-density * displaced)
-            // Drag on the water this sample displaces, at the sample's own velocity, so rocking is damped too
             pointVelocity.set(angular).cross(relative).add(linear).sub(volume.flow)
             force.fma(-volume.linearDrag * density * displaced * dragScale, pointVelocity)
-            // Summed into one force and torque: one native call per body instead of one per sample
             totalForce.add(force)
             totalTorque.add(relative.cross(force))
         }
@@ -191,7 +185,6 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
         val scale = go.getComponent<Transform>()?.scale ?: ONE
         cache[body]?.let { if (it.scale == scale && it.colliderCount == colliderCount(go)) return it }
         val colliders = go.components.filterIsInstance<Collider3D>()
-        // No collider: the backends give the body a unit box, so it floats as one
         val parts = BodyDescription.parts(colliders).ifEmpty {
             if (colliders.isEmpty()) listOf(ShapePart(ColliderShape.Box(Vector3f(1f)), Vector3f())) else emptyList()
         }

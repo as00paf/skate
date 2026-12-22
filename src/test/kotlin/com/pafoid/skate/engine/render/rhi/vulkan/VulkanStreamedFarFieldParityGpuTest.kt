@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The camera moves 600 m, so chunks are evicted and re-streamed into reused slots and atlas layers. */
 @GpuTest
 class VulkanStreamedFarFieldParityGpuTest {
     private val colour = { pass: String -> pass == "GeometryPass" || pass == "TerrainPass" }
@@ -37,7 +36,6 @@ class VulkanStreamedFarFieldParityGpuTest {
         t.runtime.awaitOverview()
     }
 
-    /** Load completion and the time-budgeted upload queue run at a backend- and machine-dependent pace. */
     private fun Engine.settle() {
         val runtime = terrain!!.runtime
         var stable = 0
@@ -52,7 +50,7 @@ class VulkanStreamedFarFieldParityGpuTest {
             last = now
         }
         check(stable >= STABLE) { "streaming did not settle in $MAX_SETTLE_FRAMES frames" }
-        renderer.renderResources.renderPasses.picking.renderNow(sceneManager.currentScene!!) // runs the PICKING variant
+        renderer.renderResources.renderPasses.picking.renderNow(sceneManager.currentScene!!)
     }
 
     private fun record() {
@@ -62,7 +60,6 @@ class VulkanStreamedFarFieldParityGpuTest {
     private val views = listOf(
         ParityView("streamed", MAIN, colour) { e -> e.addStreamedIsland(); e.settle(); e.look(NEAR_EYE, NEAR_TARGET) },
         ParityView("streamed-horizon", MAIN, colour) { e -> record(); e.look(Vector3f(0f, 400f, 200f), Vector3f(0f, 0f, -3000f)); e.settle() },
-        // The shadow pass runs the streamed chunks' DEPTH_ONLY casters (its cascades do not reach the island's slopes here)
         ParityView("streamed-moved", MAIN, shadowed) { e ->
             e.look(MOVED_EYE, MOVED_TARGET); e.settle(); e.look(MOVED_EYE, MOVED_TARGET) },
         ParityView("streamed-no-macro", MAIN, colour) { e -> record(); terrain!!.runtime.macro = null; e.look(MOVED_EYE, MOVED_TARGET) },

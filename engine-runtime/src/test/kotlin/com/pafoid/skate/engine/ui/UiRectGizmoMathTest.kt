@@ -58,9 +58,7 @@ class UiRectGizmoMathTest {
     fun dragRect_ResizeMovesOnlyTheGrabbedEdgesAndSnapsThem() {
         val start = UiRectF(100f, 100f, 50f, 20f)
         assertRect(UiRectF(100f, 100f, 57f, 20f), UiEditing.dragRect(start, UiHandle.E, 7f, 99f))
-        // East edge 150 + 7 = 157 snaps to 160; the west edge stays.
         assertRect(UiRectF(100f, 100f, 60f, 20f), UiEditing.dragRect(start, UiHandle.E, 7f, 0f, snap = 10f))
-        // NW corner: both west and north move; south-east corner stays at (150, 120).
         assertRect(UiRectF(90f, 80f, 60f, 40f), UiEditing.dragRect(start, UiHandle.NW, -12f, -18f, snap = 10f))
     }
 
@@ -87,7 +85,7 @@ class UiRectGizmoMathTest {
         val before = e.rect
         UiEditing.setPivotKeepingRect(e, parent, before, 0f, 1.5f)
         assertEquals(0f, e.pivotX)
-        assertEquals(1f, e.pivotY) // clamped
+        assertEquals(1f, e.pivotY)
         assertRect(before, resolved(e))
     }
 
@@ -117,7 +115,6 @@ class UiRectGizmoMathTest {
     fun drag_IsAbsoluteFromTheStartSoSnappingDoesNotLoseSmallMotions() {
         val e = element(pointCenter, 0.5f, 0.5f)
         val start = UiDragStart(e.rect, parent, e.width, e.height, pointerX = 0f, pointerY = 0f, layoutManaged = false)
-        // Ten 1-unit frames with a 10-unit grid: incremental snapping would never move; absolute moves once.
         for (i in 1..10) UiEditing.drag(e, start, UiHandle.MOVE, i.toFloat(), 0f, snap = 10f)
         val expectedX = UiEditing.snapped(start.rect.x + 10f, 10f)
         assertEquals(expectedX, resolved(e).x, eps)
@@ -165,7 +162,7 @@ class UiRectGizmoMathTest {
         assertNull(UiEditing.hitGizmo(e, p, 900f, 450f, 4f))
 
         val offset = UIElementComponent().placed(0f, 0f, 300f, 300f, 50f, 50f).also { it.rect = UiRectF(300f, 300f, 50f, 50f) }
-        assertEquals(UiHandle.ANCHOR_MAX, UiEditing.hitGizmo(offset, p, 2f, 1f, 4f)) // point anchor: max wins, moves both
+        assertEquals(UiHandle.ANCHOR_MAX, UiEditing.hitGizmo(offset, p, 2f, 1f, 4f))
     }
 
     @Test

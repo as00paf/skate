@@ -22,9 +22,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.atan2
 
-/**
- * With the showcase script's throttle, on Bullet (engine solver) and Jolt (native), so the manual test holds on both.
- */
 class ShowcaseToyCarTest {
 
     private class Drive(val metresIn1s: Float, val speedAfter1s: Float, val speedAfterBrake: Float, val yawAfterTurn: Float)
@@ -66,7 +63,6 @@ class ShowcaseToyCarTest {
         seconds(1f)
         assertTrue(vehicle.wheelStates.all { it.grounded }, "$backend: the toy rests on its four wheels")
         val start = body.getWorldPosition()
-        // ShowcaseVehicle.kts: I gives throttle 0.8 at rest
         vehicle.throttle = 0.8f
         seconds(1f)
         val metres = body.getWorldPosition().distance(start)

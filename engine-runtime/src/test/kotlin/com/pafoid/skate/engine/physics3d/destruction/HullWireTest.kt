@@ -14,7 +14,6 @@ class HullWireTest {
         val edges = HullWire.edges(cube)
 
         assertEquals(12, edges.size)
-        // Every edge is 2 long: no diagonal of a face (2.83) or of the cube (3.46)
         edges.forEach { (a, b) -> assertEquals(2f, cube[a].distance(cube[b]), 1e-5f) }
         assertTrue(edges.all { (a, b) -> a < b })
     }

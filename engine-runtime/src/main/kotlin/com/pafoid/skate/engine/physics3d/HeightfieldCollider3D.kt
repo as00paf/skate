@@ -77,14 +77,12 @@ class HeightfieldCollider3D(
         if (changed && waitForStableEdits && !stable && bodies.isNotEmpty()) return publishPresence(runtime)
         if (changed) builtVersion = version
 
-        // Request shapes for wanted chunks without an up-to-date body
         val n = layout.chunksPerSide
         for (index in 0 until layout.chunkCount) {
             val chunk = runtime.chunk(index % n, index / n) ?: continue
             if (!runtime.isPhysicsChunk(chunk.cx, chunk.cz)) continue
             val body = bodies[index]
             val queued = pending[index]
-            // Unchanged version: a body or build for this very chunk is up to date, so heights are only read when needed
             val heights = if (changed || (body?.chunk !== chunk && queued?.chunk !== chunk)) chunk.colliderHeights() else null
             val current = body != null && body.chunk === chunk && (heights == null || body.shape.matches(chunk, heights))
             if (current) {
@@ -95,7 +93,6 @@ class HeightfieldCollider3D(
             queued?.drop()
             pending[index] = request(chunk, heights ?: chunk.colliderHeights(), async)
         }
-        // Builds for chunks no longer wanted
         pending.entries.removeIf { (index, p) -> (!wanted(runtime, index, p.chunk)).also { if (it) p.drop() } }
 
         var budget = maxChanges
@@ -129,16 +126,12 @@ class HeightfieldCollider3D(
             val (index, p) = it.next()
             if (!p.future.isDone || (onlyUrgent && !urgent(index))) continue
             it.remove()
-            // A failed build is retried by the next sync (the chunk is still wanted and has no current body)
             val prepared = runCatching { p.future.join() }.getOrNull() ?: continue
             bodies.remove(index)?.let { physics.removeRigidBody(it.handle) }
             val handle = physics.createRigidBody(prepared, 0f).apply {
                 friction = TERRAIN_FRICTION
-                // Per-contact friction and rolling resistance from the splat under the contact
                 usesContactSurfaces = true
                 setLocation(corner(p.chunk, origin))
-                // Terrain is on the Default layer and accepts every layer: the body's own mask (narrowed by the
-                // project's layer matrix) decides. Bullet's default would accept the Default layer only.
                 collisionLayer = DEFAULT_LAYER_BIT
                 collisionMask = ALL_LAYERS
             }
@@ -158,7 +151,6 @@ class HeightfieldCollider3D(
             val (index, body) = it.next()
             val n = runtime.layout?.chunksPerSide ?: 0
             val resident = n > 0 && index < n * n && runtime.chunk(index % n, index / n) != null
-            // A replaced or edited chunk keeps its old body until the new one is added (no gap): only unwanted indices go
             if (resident && runtime.isPhysicsChunk(index % n, index / n)) continue
             physics.removeRigidBody(body.handle)
             it.remove()

@@ -19,14 +19,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The driving state is compared before the pixels, so a state mismatch fails as such and not as a pixel diff. */
 @GpuTest
 class VulkanSurfaceTrailParityGpuTest {
     private val colour = { pass: String -> pass == "GeometryPass" || pass == "TerrainPass" }
 
     private val states = ArrayList<List<Long>>()
 
-    /** The engine stat counts one frame only. */
     private var uploaded = 0L
 
     @AfterEach
@@ -36,7 +34,6 @@ class VulkanSurfaceTrailParityGpuTest {
 
     private fun Engine.hillsPosition(): Vector3f = hills().getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
 
-    /** Settles on the identity of the resident chunk set, not on stable counts. */
     private fun Engine.settle() {
         val t = hills().getComponent<TerrainComponent>()!!
         var stable = 0
@@ -78,7 +75,6 @@ class VulkanSurfaceTrailParityGpuTest {
             val hills = e.hills().getComponent<TerrainComponent>()!!
             var frames = 0
             while (hills.runtime.heightField == null && frames++ < 600) e.update(1f / 60f)
-            // Let the debounced rebuild finish before stamping
             hills.layers.replaceAll { it.copy(surface = "snow") }
             repeat(60) { e.update(1f / 60f) }
             e.settle()
@@ -100,7 +96,6 @@ class VulkanSurfaceTrailParityGpuTest {
         ParityView("trails-scrolled", SHOWCASE, colour) { e ->
             e.record()
             val p = e.hillsPosition()
-            // Leave far enough that the ruts scroll out of the 102.4 m field's centre and the patch goes inactive
             e.look(Vector3f(p.x, p.y + 30f, p.z + 70f), Vector3f(p.x, p.y, p.z + 90f))
             e.settle()
             e.closeUp(fromFar = true)

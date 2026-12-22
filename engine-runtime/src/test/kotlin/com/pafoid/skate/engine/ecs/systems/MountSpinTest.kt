@@ -33,7 +33,6 @@ class MountSpinTest {
             listOf(Vector3f(1f, 0f, 0f), Vector3f(0f, 1f, 0f), Vector3f(0f, 0f, 1f)).forEach { v ->
                 val want = q.transform(Vector3f(v))
                 val got = back.transform(Vector3f(v))
-                // Float precision near the singularity is ~1e-4; the old conversion was off by up to 2 (axis flipped).
                 assertEquals(0f, want.distance(got), 1e-3f, "$q $v")
             }
         }
@@ -56,7 +55,6 @@ class MountSpinTest {
         val shove = Transform()
         val flip = Transform()
 
-        // A quarter shove-it turns the nose a further 90 degrees; a half kickflip rolls around the nose.
         system.follow(rider, shove, offset, Quaternionf().rotationY(Math.toRadians(90.0).toFloat()))
         system.follow(rider, flip, offset, Quaternionf().rotationZ(Math.toRadians(180.0).toFloat()))
 

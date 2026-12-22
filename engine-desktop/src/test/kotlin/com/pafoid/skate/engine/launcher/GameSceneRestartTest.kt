@@ -61,7 +61,7 @@ class GameSceneRestartTest {
             events.subscribe<ScriptErrorEvent> { errors += it }
             // As SystemManager.loadScene in the game: the current scene's systems start over, and the game is playing.
             events.subscribe<SceneAction.Changed> { start(it.scene) }
-            val start = pack.load("Menu")!!
+            val start = checkNotNull(pack.load("Menu")) { "the pack has no Menu scene" }
             scenes.openScene(start)
             start(start)
             restart = GameSceneRestart(scenes, serializer, events)
@@ -78,13 +78,13 @@ class GameSceneRestartTest {
             assertEquals(emptyList(), errors.map { it.error })
         }
 
-        fun current(): Scene = scenes.currentScene!!
+        fun current(): Scene = scenes.current()
 
-        fun box(): Vector3f = current().children.first { it.name == "Box" }.getComponent<Transform>()!!.translation
+        fun box(): Vector3f = current().children.first { it.name == "Box" }.transform().translation
 
         /** Gameplay in Level: the box moves and an object spawns. */
         fun play() {
-            current().children.first { it.name == "Box" }.getComponent<Transform>()!!.translation.set(9f, 9f, 9f)
+            current().children.first { it.name == "Box" }.transform().translation.set(9f, 9f, 9f)
             current().addChild(GameObject("Spawned"))
         }
 
@@ -132,12 +132,32 @@ class GameSceneRestartTest {
         val start = Scene("Start").apply { addChild(GameObject("Box").addComponent(Transform(Vector3f(1f, 2f, 3f)))) }
         scenes.openScene(start)
         val gameRestart = GameSceneRestart(scenes, Serializer(), gameEvents)
-        start.children[0].getComponent<Transform>()!!.translation.set(5f, 5f, 5f)
+        start.children[0].transform().translation.set(5f, 5f, 5f)
 
         assertTrue(gameRestart.restart())
 
-        assertEquals("Start", scenes.currentScene!!.name)
-        assertEquals(Vector3f(1f, 2f, 3f), scenes.currentScene!!.children[0].getComponent<Transform>()!!.translation)
+        assertEquals("Start", scenes.current().name)
+        assertEquals(Vector3f(1f, 2f, 3f), scenes.current().children[0].transform().translation)
+    }
+
+    @Test
+    fun Close_UnsubscribesAndDropsTheSnapshots_ASceneOpenedAfterIsNotRemembered() {
+        val events = EventSystem()
+        val scenes = manager(events)
+        val start = Scene("Start").apply { addChild(GameObject("Box").addComponent(Transform(Vector3f(1f, 2f, 3f)))) }
+        scenes.openScene(start)
+        val restart = GameSceneRestart(scenes, Serializer(), events)
+        val box = { scenes.current().children[0].transform().translation }
+        box().set(5f, 5f, 5f)
+
+        restart.close()
+
+        val other = Scene("Other").apply { addChild(GameObject("Box").addComponent(Transform(Vector3f(7f, 7f, 7f)))) }
+        scenes.openScene(other)
+        assertEquals("Other", scenes.current().name)
+        box().set(8f, 8f, 8f)
+        assertTrue(restart.restart(), "a closed restart still restores, from a fresh capture")
+        assertEquals(Vector3f(8f, 8f, 8f), box())
     }
 
     private companion object {
@@ -147,6 +167,10 @@ class GameSceneRestartTest {
             MENU_SCRIPT to "function onCreate(ctx) ctx.scene.load('Level') end",
             LEVEL_SCRIPT to "function onCreate(ctx) ctx.scene.restart() end",
         )
+
+        fun SceneManager.current(): Scene = checkNotNull(currentScene) { "no scene is open" }
+
+        fun GameObject.transform(): Transform = checkNotNull(getComponent<Transform>()) { "$name has no Transform" }
 
         fun manager(events: EventSystem, serializer: Serializer = Serializer()) =
             SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))

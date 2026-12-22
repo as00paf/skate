@@ -30,7 +30,6 @@ class PhysicsCalibrationTest {
 
         physics.add(cube)
 
-        // Time to fall distance h: t = sqrt(2h/g)
         val expectedTime = sqrt(2.0 * dropHeight / gravity) // sqrt(2/9.81) approx 0.4515s
 
         var totalTime = 0f
@@ -47,7 +46,6 @@ class PhysicsCalibrationTest {
             totalTime += dt
         }
 
-        // Off by up to two frames (dt)
         assertEquals(expectedTime, totalTime.toDouble(), dt.toDouble() * 2.0, "Object should hit the ground in approx 0.45s")
 
         physics.destroy()

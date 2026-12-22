@@ -72,7 +72,6 @@ class InputContextStackTest {
     @Test
     fun ContextStack_AllBlockingSilencesLowerContexts() {
         val s = InputContextStack.withDefaults()
-        // A modal goes above the base ui entry to silence everything, ui included.
         val h = s.push(menu, priority = InputContextStack.UI_PRIORITY + 100, blocking = ContextBlocking.ALL)
         assertTrue(s.isActive(menu))
         assertFalse(s.isActive(InputContext.GAMEPLAY))

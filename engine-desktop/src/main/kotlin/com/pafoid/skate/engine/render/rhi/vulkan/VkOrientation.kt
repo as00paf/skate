@@ -23,7 +23,6 @@ internal object VkOrientation {
         sx: Int, sy: Int, sw: Int, sh: Int, srcHeight: Int, srcTopFirst: Boolean,
         dx: Int, dy: Int, dw: Int, dh: Int, dstHeight: Int, dstTopFirst: Boolean,
     ): IntArray {
-        // Each rect as rows in its own image, listed from the GL top row (y + h) down to the GL bottom row (y)
         val srcTop = if (srcTopFirst) srcHeight - (sy + sh) else sy + sh
         val srcBottom = if (srcTopFirst) srcHeight - sy else sy
         val dstTop = if (dstTopFirst) dstHeight - (dy + dh) else dy + dh

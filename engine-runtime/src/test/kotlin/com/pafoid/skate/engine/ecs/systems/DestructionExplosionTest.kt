@@ -52,7 +52,6 @@ class DestructionExplosionTest {
         val world = PhysicsBackends.create(backend).also { worlds += it }
         val physics = PhysicsSystem(mockk(relaxed = true), events, world)
         destruction = DestructionSystem(events, queries = { physics.queries })
-        // No gravity: velocities after the blast come from the blast alone
         scene.getComponent<ScenePhysicsComponent>()?.gravity?.set(0f, 0f, 0f)
             ?: scene.addComponent(ScenePhysicsComponent().apply { gravity.set(0f, 0f, 0f) })
         events.subscribe<DestructibleDamaged> { damaged += it }
@@ -90,7 +89,6 @@ class DestructionExplosionTest {
         destruction.breakNow(barrel, Vector3f())
         repeat(2) { manager.update(1f / 60f) }
 
-        // 200 × (1 − 1/4) = 150 breaks the crate; 8 N·s × (1 − 2/4) on 1 kg pushes the ball at 4 m/s
         assertEquals(listOf(barrel, crate), fractured.map { it.target })
         assertEquals(150f, damaged.single { it.target === crate }.amount, 1f)
         assertEquals(DAMAGE_TYPE_EXPLOSION, damaged.single { it.target === crate }.type)
@@ -99,7 +97,6 @@ class DestructionExplosionTest {
 
     @Test
     fun ExplosiveProps_SetEachOtherOff() {
-        // 200 × (1 − 2/3) ≈ 67 damage reaches the next barrel 2 m away, more than its 50 integrity
         val barrels = (0..2).map { barrel("Barrel $it", Vector3f(2f * it, 0f, 0f), integrity = 50f, radius = 3f, impulse = 0f) }
         start(PhysicsBackend.BULLET)
 
@@ -140,7 +137,6 @@ class DestructionExplosionTest {
         manager.update(1f / 60f)
 
         assertEquals(listOf(near, far), hit, "nearest first")
-        // 200 × (1 − 1/4) = 150 breaks the near crate; 200 × (1 − 3/4) = 50 leaves the far one at 50
         assertEquals(150f, damaged.first { it.target === near }.amount, 1f)
         assertEquals(DAMAGE_TYPE_EXPLOSION, damaged.first().type)
         assertEquals(listOf(near), fractured.map { it.target })
@@ -159,7 +155,6 @@ class DestructionExplosionTest {
         val hit = destruction.explode(Vector3f(), radius = 4f, damage = 0f, impulse = 8f)
         manager.update(1f / 60f)
 
-        // 8 N·s × (1 − 2/4) on 1 kg: 4 m/s to the right; 8 × (1 − 1/4): 6 m/s to the left
         assertEquals(4f, velocityOf(right).x, 0.3f)
         assertEquals(-6f, velocityOf(left).x, 0.4f)
         assertTrue(velocityOf(outside).length() < 1e-3f)

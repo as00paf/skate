@@ -20,7 +20,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The showcase ball on a named layer lands while the matrix lets it hit Default, and falls through once unticked. */
 class PhysicsSystemShowcaseLayersTest {
     private val assetsManager = blankAssets()
     private val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assetsManager }
@@ -30,7 +29,6 @@ class PhysicsSystemShowcaseLayersTest {
         Physics3DFactory.collisionLayers = CollisionLayerTable()
     }
 
-    /** The showcase's Floor and Ball alone, in a scene of their own, with the ball on layer 1 ("Ghost"). */
     private fun floorAndBall(): Scene {
         val showcase = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" })
         val floor = showcase.children.single { it.name == "Floor" }
@@ -43,7 +41,6 @@ class PhysicsSystemShowcaseLayersTest {
         }
     }
 
-    /** Ball height after three seconds of Play, and the floor's top. */
     private fun play(table: CollisionLayerTable): Pair<Float, Float> {
         NativeLibraryLoader().loadNativeLibrary()
         Physics3DFactory.collisionLayers = table

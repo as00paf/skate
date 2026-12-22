@@ -44,14 +44,12 @@ object JoltLifecycleProbe {
         }
         val bodies = mutableListOf(w.body(Vector3f(0f, -0.5f, 0f), BoxCollider3D(Vector3f(20f, 0.5f, 20f)), mass = 0f))
         for (i in 0 until 4) for (j in 0 until 4) for (k in 0 until 4) {
-            // Small offsets so the pile topples in a non-trivial way
             val at = Vector3f(i * 1.1f + k * 0.07f, 0.5f + j * 1.05f, (i + j) * 0.03f + k * 1.1f)
             bodies += w.body(at, if ((i + j + k) % 3 == 0) CapsuleCollider3D(0.3f, 0.4f) else BoxCollider3D(Vector3f(0.5f)))
         }
         val a = w.createRigidBody(ColliderShape.Box(Vector3f(0.2f)), 1f).also { it.setLocation(Vector3f(-5f, 3f, 0f)) }
         val b = w.createRigidBody(ColliderShape.Box(Vector3f(0.2f)), 1f).also { it.setLocation(Vector3f(-5f, 2.5f, 0f)) }
         w.addConstraint(HingeConstraint3D(a, b, Vector3f(0f, -0.25f, 0f), Vector3f(0f, 0.25f, 0f), Vector3f(1f, 0f, 0f), Vector3f(1f, 0f, 0f)))
-        // A walking character: its CharacterVirtual, shapes, filters and inner body must be freed too
         val walker = CharacterScenes.characterObject(Vector3f(-8f, 0f, -8f))
         w.createCharacter(CharacterDescription.of(walker)!!, walker)!!.linearVelocity = Vector3f(1f, 0f, 0.5f)
         return bodies
@@ -70,7 +68,6 @@ object JoltLifecycleProbe {
         val leakBytes = args[1].toInt() * 1024 * 1024
         val os = ManagementFactory.getOperatingSystemMXBean() as OperatingSystemMXBean
         val threads = ManagementFactory.getThreadMXBean()
-        // Leaked on purpose (tests of the detection): kept reachable so jolt-jni's cleaner cannot free them
         val kept = mutableListOf<TempAllocatorImpl>()
         repeat(worlds) { n ->
             val w = PhysicsBackends.create(PhysicsBackend.JOLT) as JoltPhysics3D

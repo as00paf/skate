@@ -72,7 +72,6 @@ import java.util.WeakHashMap
 class BulletPhysics3D(
     private val debugRenderer: DebugRenderer?,
 ) : IPhysics3D {
-    // Bullet's default filter collides when either body's mask accepts the other; layers need both to agree
     private inner class LayeredPhysicsSpace : PhysicsSpace(BroadphaseType.DBVT) {
         override fun needsCollision(a: PhysicsCollisionObject, b: PhysicsCollisionObject): Boolean =
             super.needsCollision(a, b) &&
@@ -141,7 +140,6 @@ class BulletPhysics3D(
 
     override fun setGravity(gravity: JomlVector3f) {
         physicsSpace.setGravity(JmeVector3f(gravity.x, gravity.y, gravity.z))
-        // Protected (scaled) bodies keep their own gravity: rescale them to the new world gravity
         val g = getGravityJme()
         gravityScaled.keys.toList().forEach { it.applyGravity(g) }
     }
@@ -231,7 +229,6 @@ class BulletPhysics3D(
         }
 
         val excluded = excludedObject(excludeBody)
-        // Raw: libbulletjme's rayTest sorts into a new list, and the hits are sorted here after filtering anyway
         rayStart.set(from.x, from.y, from.z)
         rayEnd.set(to.x, to.y, to.z)
         rayResults.clear()
@@ -311,7 +308,6 @@ class BulletPhysics3D(
         ghost.setPhysicsRotation(Quaternion(rotation.x, rotation.y, rotation.z, rotation.w))
         val found = LinkedHashMap<GameObject, JomlVector3f>()
         physicsSpace.contactTest(ghost) { event ->
-            // Contacts within the contact threshold but still apart are not an overlap
             if (event.distance1 > OVERLAP_TOLERANCE) return@contactTest
             val other = if (event.objectA === ghost) event.objectB else event.objectA
             if (!isQueryable(other, layerMask, excluded)) return@contactTest
@@ -347,7 +343,6 @@ class BulletPhysics3D(
         }
 
         val shape = bodyShape(desc.parts)
-        // Scale before creating the body so its inertia matches the scaled shape
         applyScale(shape, desc.scale)
         val body = PhysicsRigidBody(shape, desc.mass)
         val handle = BulletRigidBodyHandle(body, this)
@@ -360,7 +355,6 @@ class BulletPhysics3D(
         handle.isTrigger = desc.isTrigger
         desc.ccdRadius?.let { handle.setContinuousCollision(it, it) }
         body.userObject = go
-        // Pose first: the space computes the broadphase bounds on add, and queries see stale bounds until a step
         syncBodyProperties(body, rb, go)
         ownedBodies.put(go, body)?.let {
             physicsSpace.remove(it)
@@ -385,7 +379,6 @@ class BulletPhysics3D(
 
     private fun syncBodyProperties(body: PhysicsRigidBody, rb: RigidBody3D, go: GameObject) {
         if (go.getComponent<Transform>() == null) return
-        // World pose: a child object's body sits where its parents put it
         val pose = WorldPose.of(go)
         val trans = pose.position
         val scale = pose.scale
@@ -416,8 +409,6 @@ class BulletPhysics3D(
         body.setAngularVelocity(JmeVector3f.ZERO)
         body.clearForces()
         body.activate(true)
-        // Re-insert so ray and shape queries see the new pose before the next step recomputes the broadphase bounds.
-        // Bodies held by joints keep their entry; the next step refreshes them.
         if (body.isInWorld && body.countJoints() == 0) {
             physicsSpace.remove(body)
             physicsSpace.add(body)
@@ -489,7 +480,6 @@ class BulletPhysics3D(
 
     override fun createStaticAnchor(location: JomlVector3f): IRigidBodyHandle {
         val body = PhysicsRigidBody(BoxCollisionShape(0.01f), 0f)
-        // A pivot, not an obstacle: the jointed body usually overlaps it, and joints let linked bodies collide
         body.isContactResponse = false
         body.setPhysicsLocation(location.toJme())
         physicsSpace.add(body)
@@ -541,7 +531,6 @@ class BulletPhysics3D(
         (handle as? BulletRigidBodyHandle)?.body
             ?: throw IllegalArgumentException("Rigid body was not created by the Bullet backend")
 
-    // Slider joints slide along the frame's X axis, so build a frame that maps X onto the requested axis
     private fun xAxisFrame(axis: org.joml.Vector3f): Matrix3f {
         val dir = org.joml.Vector3f(axis).normalize()
         return org.joml.Quaternionf().rotationTo(org.joml.Vector3f(1f, 0f, 0f), dir)
@@ -585,7 +574,6 @@ class BulletPhysics3D(
                 constraint.pivotA.toJme(), constraint.pivotB.toJme(),
                 xAxisFrame(constraint.axisA), xAxisFrame(constraint.axisB), true
             ).also {
-                // Bullet measures B's frame relative to A's, the opposite sign of A's displacement: negate and swap
                 it.setLowerLinLimit(-constraint.upperLimit)
                 it.setUpperLinLimit(-constraint.lowerLimit)
             }
@@ -633,7 +621,6 @@ class BulletPhysics3D(
     override fun setJointMotorTarget(constraint: IPhysicsConstraint, targetInConstraintSpace: org.joml.Quaternionf): Boolean {
         if (constraint !is ConeTwistConstraint3D || constraint.motor == null) return false
         val joint = constraint.rawJoint as? New6Dof ?: return false
-        // New6Dof's angles are those of frame A relative to frame B: the inverse of the target's rotation
         val angles = JointMotors.servoAngles(org.joml.Quaternionf(targetInConstraintSpace).conjugate())
         for (axis in 0..2) {
             val motor = joint.getRotationMotor(axis)
@@ -679,7 +666,6 @@ class BulletPhysics3D(
 
         recordPreStepVelocities(fixedDt)
         val startTime = System.nanoTime()
-        // The contact-processed callback (per-contact surfaces) costs a JNI call per point: only when a lookup is set
         physicsSpace.update(fixedDt, 0, false, contactSurfaces != null, false)
         applyRollingDrag(fixedDt)
         EngineStats.physicsStepTime.set(System.nanoTime() - startTime)
@@ -720,7 +706,6 @@ class BulletPhysics3D(
                     out.set(now.x - last.x, now.y - last.y, now.z - last.z).div(fixedDt)
                     last.set(now.x, now.y, now.z)
                 }
-                // libbulletjme only gives velocities of dynamic bodies; static ones are at rest
                 body.isDynamic -> body.getLinearVelocity(tempContactVec).let { out.set(it.x, it.y, it.z) }
                 else -> out.zero()
             }
@@ -750,7 +735,6 @@ class BulletPhysics3D(
     private val overlapObjects = HashMap<Long, Pair<GameObject, GameObject>>()
     private val collisionObjects = HashMap<Long, Pair<GameObject, GameObject>>()
 
-    // Updated per contactTest so a single listener instance serves every body
     private var testBody: PhysicsRigidBody? = null
     private var testSelf: GameObject? = null
     private var testIsTrigger = false
@@ -780,7 +764,6 @@ class BulletPhysics3D(
                 event.getNormalWorldOnB(tempContactVec)
                 contact.normal.set(tempContactVec.x, tempContactVec.y, tempContactVec.z)
                 if (!bodyIsA) contact.normal.negate()
-                // The normal points from the other body to this one
                 val selfInverse = preStepVelocity(body, selfVelocity)
                 val otherInverse = preStepVelocity(other, otherVelocity)
                 contact.impulse = ContactImpulse.of(selfVelocity.sub(otherVelocity).dot(contact.normal), selfInverse, otherInverse)
@@ -826,7 +809,6 @@ class BulletPhysics3D(
             collisionObjects.remove(key)?.let { queue(PENDING_COLLISION_END, it.first, it.second) }
         }
 
-        // Dispatch last: listeners may add or remove bodies, which touches the sets above
         for (i in 0 until pendingCount) {
             val c = pending[i]
             when (c.kind) {

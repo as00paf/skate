@@ -24,7 +24,6 @@ import org.lwjgl.stb.STBImageWrite.stbi_write_png
 import java.io.File
 import java.nio.ByteBuffer
 
-/** The real james.glb ragdoll after 3.5 s of Play must lie as one body, skin unstretched. GPU-only. */
 class RagdollShowcaseScreenshotGpuTest {
 
     @Test
@@ -40,7 +39,6 @@ class RagdollShowcaseScreenshotGpuTest {
             val animation = checkNotNull(systems.getSystem<AnimationSystem>())
             val physics = checkNotNull(systems.getSystem<PhysicsSystem>())
             val ragdolls = checkNotNull(systems.getSystem<RagdollSystem>())
-            // Play for 3.5 s with only the systems the ragdoll needs; it stays "running" for the rendered frames
             scene.isRunning = true
             repeat(210) {
                 transforms.update(1f / 60f)
@@ -62,7 +60,6 @@ class RagdollShowcaseScreenshotGpuTest {
         assertTrue(spread < 2f, "ragdoll bodies spread over $spread m")
     }
 
-    /** RGBA8 in GL row order (bottom first) to a PNG, top row first. */
     private fun writePng(file: File, rgba: ByteArray, width: Int = 1280, height: Int = 720) {
         val flipped = ByteBuffer.allocateDirect(rgba.size)
         for (row in 0 until height) flipped.put((height - 1 - row) * width * 4, rgba, row * width * 4, width * 4)

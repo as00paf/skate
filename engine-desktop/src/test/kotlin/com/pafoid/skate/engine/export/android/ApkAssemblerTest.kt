@@ -108,7 +108,6 @@ class ApkAssemblerTest {
 
     @Test
     fun Assemble_WithIcon_ReplacesTheShortenedIconsTheResourceTableNames() {
-        // The release player's table: mipmap/ic_launcher is res/9w.png (mdpi) ... res/o-.png (xxxhdpi)
         val arsc = checkNotNull(javaClass.getResourceAsStream("/export/android/player-release.arsc")).use { it.readBytes() }
         val sizes = mapOf("res/9w.png" to 48, "res/yn.png" to 72, "res/FS.png" to 96, "res/RJ.png" to 144, "res/o-.png" to 192)
         val other = png(10, 10)

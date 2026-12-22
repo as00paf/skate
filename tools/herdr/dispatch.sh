@@ -14,19 +14,27 @@
 #   5 still working when AWAIT_TIMEOUT_MS ran out (TLG-107): not a failure, wait on it again
 # AWAIT_TIMEOUT_MS (default 10800000, 3 h) bounds the wait; HERDR overrides the herdr binary (tests).
 # A status line names a task ID (DONE TLG-107:, NEEDS AST:) or, for skate-integrator, a round (DONE 60b-40-qa:).
+#
+# Master check (TLG-155): before sending, the task in the prompt (the first **XXX-N**) is read with `issues show`.
+# A warning is printed (never a refusal) when a dep is not done, when a dep has a task commit (subject `DEP:` or
+# a slice `DEPa:`) on a local branch that master does not hold (the branch is named), or when the task's Do or the
+# prompt names a repo path that master lacks (the branch that has it is named). It runs during /clear and waits
+# at most CHECK_TIMEOUT (default 10 s) after it; --no-check skips it. ISSUES overrides the issues binary,
+# DISPATCH_REPO the checkout (tests).
 set -euo pipefail
 
 herdr="${HERDR:-herdr}"
-keep=0 await=0
+keep=0 await=0 check=1
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --keep) keep=1 ;;
     --await) await=1 ;;
+    --no-check) check=0 ;;
     *) echo "dispatch: unknown option $1" >&2; exit 2 ;;
   esac
   shift
 done
-usage="usage: dispatch.sh [--await] [--keep] <agent> <prompt>"
+usage="usage: dispatch.sh [--await] [--keep] [--no-check] <agent> <prompt>"
 agent="${1:?$usage}"
 prompt="${2:?$usage}"
 pause="${DISPATCH_PAUSE:-1}"
@@ -40,6 +48,84 @@ case "$st" in
   "") echo "dispatch: $agent is not running (start it with tools/herdr/herd.sh)" >&2; exit 2 ;;
   *) echo "dispatch: $agent is $st; read its screen before dispatching" >&2; exit 2 ;;
 esac
+
+# Prints the master check's warnings for the task named in the prompt (see the header). Every git query covers
+# local branches only: on /mnt/c, --all (remote refs included) takes 5-18 s.
+master_check() (
+  set +e +o pipefail
+  repo="${DISPATCH_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
+  id="$(grep -oE '\*\*[A-Z]+-[0-9]+[a-z]?\*\*' <<<"$prompt" | head -1 | tr -d '*')"
+  [[ -n "$id" ]] || id="$(grep -oE '\b[A-Z]{2,}-[0-9]+[a-z]?\b' <<<"$prompt" | head -1)"
+  [[ -n "$id" ]] || exit 0
+  id="${id%%[a-z]}"
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  # Under WSL, Linux git reads a /mnt/c repo's loose objects over 9p (5-10 s for the log below at load);
+  # Windows git.exe takes under a second. It needs the shared git dir as a Windows path (a worktree's .git file
+  # names a Linux path). DISPATCH_GIT forces one.
+  g() { git -C "$repo" "$@"; }
+  if [[ "${DISPATCH_GIT:-}" != git && "$repo" == /mnt/* ]] && command -v git.exe >/dev/null && command -v wslpath >/dev/null; then
+    gd="$(wslpath -w "$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)" 2>/dev/null)"
+    [[ -n "$gd" ]] && git.exe --git-dir="$gd" rev-parse -q --verify master >/dev/null 2>&1 && g() { git.exe --git-dir="$gd" "$@"; }
+  fi
+  # The queries run in parallel: off-master commits with the branch that reaches them, master's top level (a
+  # token is a repo path only when its first segment is there), the local branches, and the task itself.
+  g log --source --branches --not master --format='%h %S %s' >"$tmp/log" 2>/dev/null &
+  g ls-tree --name-only master >"$tmp/top" 2>/dev/null &
+  g for-each-ref --format='%(refname)' refs/heads >"$tmp/refs" 2>/dev/null &
+  show="$(cd "$repo" && "${ISSUES:-issues}" show "$id" 2>/dev/null)"
+  wait
+  [[ -n "$show" ]] || exit 0
+
+  deps="$(sed -nE 's/^[[:space:]]*- Deps: //p' <<<"$show" | head -1 | tr ',' '\n' | sed -E 's/^ +//')"
+  while read -r dep st; do
+    [[ -n "$dep" ]] || continue
+    st="${st//[()]/}"
+    [[ -z "$st" || "$st" == done ]] || echo "dispatch: warning: $id dep $dep is $st"
+    read -r sha ref subject < <(awk -v d="$dep" '$3 ~ ("^" d "[a-z]*:$")' "$tmp/log" | head -1)
+    [[ -z "$sha" ]] || echo "dispatch: warning: $id dep $dep: its commit $sha ($subject) is on ${ref#refs/heads/}, not on master" \
+      | cut -c1-240
+  done <<<"$deps"
+
+  # Repo paths named by the task's Do or the prompt: dir/file tokens without globs or placeholders.
+  { sed -nE 's/^[[:space:]]*- Do: //p' <<<"$show"; printf '%s\n' "$prompt"; } \
+    | grep -oE '[A-Za-z0-9_.@-]+(/[A-Za-z0-9_.@-]+)+' | sed -E 's,[.:/]+$,,' | sort -u \
+    | while read -r path; do grep -qxF "${path%%/*}" "$tmp/top" && echo "$path"; done >"$tmp/paths"
+  [[ -s "$tmp/paths" ]] || exit 0
+  # One cat-file for master, then one for every local branch and path master lacks. A missing object prints
+  # '<input> missing' whatever the format: the asked line is pasted after each answer.
+  sed 's,^,master:,' "$tmp/paths" | g cat-file --batch-check='%(objectname)' 2>/dev/null \
+    | paste -d' ' - "$tmp/paths" | awk '$(NF-1) == "missing" { print $NF }' >"$tmp/missing"
+  [[ -s "$tmp/missing" ]] || exit 0
+  grep -vx 'refs/heads/master' "$tmp/refs" | while read -r ref; do sed "s,^,$ref:," "$tmp/missing"; done >"$tmp/ask"
+  g cat-file --batch-check='%(objectname)' <"$tmp/ask" 2>/dev/null | paste -d' ' - "$tmp/ask" \
+    | awk '$(NF-1) != "missing" { print $NF }' >"$tmp/found"
+  while read -r path; do
+    ref="$(awk -v p=":$path" 'substr($0, length($0) - length(p) + 1) == p { print substr($0, 1, length($0) - length(p)); exit }' "$tmp/found")"
+    echo "dispatch: warning: $id names $path, which master lacks ($( [[ -n "$ref" ]] && echo "on ${ref#refs/heads/}" || echo "a new file?"))"
+  done <"$tmp/missing"
+)
+
+check_out=""
+if (( check )); then
+  check_out="$(mktemp)"
+  master_check >"$check_out" 2>/dev/null &
+  check_pid=$!
+  trap 'rm -f "$check_out"' EXIT
+fi
+# Prints the check's warnings before the prompt goes out, waiting at most CHECK_TIMEOUT seconds for it.
+report_check() {
+  [[ -n "$check_out" ]] || return 0
+  local waited=0
+  while kill -0 "$check_pid" 2>/dev/null && (( waited < ${CHECK_TIMEOUT:-10} * 10 )); do sleep 0.1; waited=$((waited + 1)); done
+  if kill -0 "$check_pid" 2>/dev/null; then
+    kill "$check_pid" 2>/dev/null || true
+    echo "dispatch: master check skipped (still running after ${CHECK_TIMEOUT:-10} s)" >&2
+  else
+    cat "$check_out" >&2
+  fi
+  rm -f "$check_out"
+}
 
 if (( ! keep )); then
   "$herdr" agent prompt "$agent" "/clear" >/dev/null
@@ -58,6 +144,7 @@ if (( ! await )) && [[ "${NOTIFY_LEAD:-1}" != 0 && "$agent" != skate-lead ]]; th
   prompt+=" When you finish: commit first, then end your reply with the status line (include the commit sha), then run: herdr agent prompt skate-lead \"<your final DONE/BLOCKED/NEEDS line>\" (one short line, so the lead hears back without polling)."
 fi
 
+report_check
 "$herdr" agent prompt "$agent" "$prompt" >/dev/null
 # Copilot CLI sometimes leaves a prompt typed in its box without submitting it (right after /clear, or when sent
 # from a background shell): an agent that never starts working gets one Enter.

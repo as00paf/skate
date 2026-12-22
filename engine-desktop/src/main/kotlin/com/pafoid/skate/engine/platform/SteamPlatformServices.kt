@@ -232,7 +232,6 @@ class SteamPlatformServices private constructor() : PlatformServices {
                 val details = IntArray(MAX_DETAILS)
                 if (userStats.getDownloadedLeaderboardEntry(handle, i, e, details)) {
                     val id = SteamNativeHandle.getNativeHandle(e.steamIDUser)
-                    // Names of players who are not friends may be unknown until Steam sends them; ask for later.
                     if (id != me) friends.requestUserInformation(e.steamIDUser, true)
                     val name = friends.getFriendPersonaName(e.steamIDUser).orEmpty()
                     val sent = details.take(e.numDetails.coerceIn(0, MAX_DETAILS))
@@ -292,7 +291,6 @@ class SteamPlatformServices private constructor() : PlatformServices {
             filters.forEach { (k, v) ->
                 matchmaking.addRequestLobbyListStringFilter(k, v, SteamMatchmaking.LobbyComparison.Equal)
             }
-            // A join code must find its lobby wherever the host is; Steam's default searches nearby regions only.
             matchmaking.addRequestLobbyListDistanceFilter(SteamMatchmaking.LobbyDistanceFilter.Worldwide)
             matchmaking.requestLobbyList()
         }
