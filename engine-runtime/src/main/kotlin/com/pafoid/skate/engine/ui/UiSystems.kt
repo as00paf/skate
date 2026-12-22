@@ -231,6 +231,12 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         events?.publish(UiButtonClicked(go))
     }
 
+    private fun clickAt(node: UiNodeRef, pointerX: Float) {
+        val step = node.go.getComponent<UIButtonComponent>()?.onStep
+        val rect = pxRect(node)
+        if (step != null && pointerX < rect.x + rect.h * UI_STEP_ARROW_ASPECT) step(-1) else click(node.go)
+    }
+
     private fun activeCanvases(all: List<GameObject>): List<GameObject> {
         val visible = all.filter { it.getComponent<UICanvasComponent>()?.visible == true }
             .sortedBy { it.getComponent<UICanvasComponent>()!!.sortOrder }
@@ -278,7 +284,7 @@ class UiInputSystem(private val source: UiInputSource) : System() {
             sliderId?.let { byId[it]?.go?.getComponent<UISliderComponent>()?.dragging = false }
             pressedId = null
             sliderId = null
-            clicked?.go?.let(::click)
+            clicked?.let { clickAt(it, f.pointerX) }
         }
         if (f.scrollY != 0f) hit?.go?.getComponent<UIListComponent>()?.let { list ->
             val viewport = hit.element.rect.h
@@ -381,8 +387,18 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         return if (away) UiKeyResult.DISMISSED else UiKeyResult.NONE
     }
 
-    /** Sliders consume left/right and lists consume up/down while there is room to move; returns true if consumed. */
+    private fun stepInPlace(step: (Int) -> Unit, d: UiDirection): Boolean {
+        if (d != UiDirection.LEFT && d != UiDirection.RIGHT) return false
+        step(if (d == UiDirection.RIGHT) 1 else -1)
+        return true
+    }
+
+    /**
+     * Sliders and stepper buttons consume left/right and lists consume up/down while there is room to move; returns
+     * true if consumed.
+     */
     private fun adjustInPlace(node: UiNodeRef, d: UiDirection): Boolean {
+        node.go.getComponent<UIButtonComponent>()?.onStep?.let { return stepInPlace(it, d) }
         node.go.getComponent<UISliderComponent>()?.let { s ->
             if (d != UiDirection.LEFT && d != UiDirection.RIGHT) return false
             val step = if (s.step > 0f) s.step else (s.max - s.min) / 20f

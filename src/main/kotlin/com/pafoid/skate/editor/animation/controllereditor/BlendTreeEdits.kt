@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.animation.graph.Blend2DChild
 import com.pafoid.skate.engine.animation.graph.Blend2DDef
 import com.pafoid.skate.engine.animation.graph.BlendWeights
 import com.pafoid.skate.engine.animation.graph.ClipRef
-import com.pafoid.skate.engine.animation.graph.ControllerEditor
 import com.pafoid.skate.engine.animation.graph.MotionDef
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
@@ -50,7 +49,7 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
             }
             e.setMotion(key, def)
             e.updateState(state) { it.copy(motion = key) }
-            addFile(e, option)
+            controller.listProjectClip(e, option)
         }
         return if (ok) key else null
     }
@@ -116,12 +115,8 @@ class BlendTreeEdits(private val controller: AnimatorWindowController) {
     private fun editTree(key: String, option: ClipOption? = null, change: (MotionDef) -> MotionDef) =
         controller.edit(ControllerAction.SET_BLEND_TREE) { e ->
             e.updateMotion(key, MotionDef::class.java, change)
-            addFile(e, option)
+            controller.listProjectClip(e, option)
         }
-
-    private fun addFile(e: ControllerEditor, option: ClipOption?) {
-        if (option?.source == ClipSource.PROJECT) option.path?.let(e::addClipFile)
-    }
 
     /**
      * The parameter values the preview of tree [key] shows: the preview character's live values in play mode,

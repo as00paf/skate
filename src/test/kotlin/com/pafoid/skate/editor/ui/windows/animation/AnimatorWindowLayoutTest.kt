@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.animation
 
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowController
+import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowProject
 import com.pafoid.skate.editor.animation.controllereditor.ResolvedController
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
@@ -137,7 +138,7 @@ class AnimatorWindowLayoutTest {
                     else -> ResolvedController(p, null, asset.toJson())
                 }
             },
-            animationsDir = { File(dir, "Assets/Animations") },
+            project = AnimatorWindowProject { dir },
         )
         val window = AnimatorWindow(engine, mockk<Editor>(relaxed = true), projects, controller).also { it.isOpen.set(true) }
         val found = mutableListOf<String>()

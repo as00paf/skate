@@ -80,7 +80,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/mocap/Landmarks
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/mocap/PoseSolver.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/EngineDefaults.kt 5
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/clips/MixamoParkourClips.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabCatalog.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/components/ScriptDataComponent.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/prefab/PrefabService.kt 1
@@ -553,7 +552,6 @@ src/main/kotlin/com/pafoid/skate/editor/commands/objects/WeaponCommands.kt 1
 src/main/kotlin/com/pafoid/skate/editor/commands/scene/AlignAlongPathCommand.kt 1
 src/main/kotlin/com/pafoid/skate/editor/commands/scene/ArrayCommand.kt 1
 src/main/kotlin/com/pafoid/skate/editor/commands/scene/DropToSurfaceCommand.kt 1
-src/main/kotlin/com/pafoid/skate/editor/commands/scene/placement/ArrayPreview.kt 1
 src/main/kotlin/com/pafoid/skate/editor/commands/terrain/RerollTerrainCommand.kt 1
 src/main/kotlin/com/pafoid/skate/editor/gizmos/UiRectGizmo.kt 4
 src/main/kotlin/com/pafoid/skate/editor/gizmos/ViewportFraming.kt 1
@@ -570,7 +568,6 @@ src/main/kotlin/com/pafoid/skate/editor/operations/CaptureOps.kt 3
 src/main/kotlin/com/pafoid/skate/editor/operations/EditorSession.kt 1
 src/main/kotlin/com/pafoid/skate/editor/operations/EntityOps.kt 3
 src/main/kotlin/com/pafoid/skate/editor/operations/LookOps.kt 1
-src/main/kotlin/com/pafoid/skate/editor/operations/MaterialOps.kt 1
 src/main/kotlin/com/pafoid/skate/editor/operations/NavigationOps.kt 1
 src/main/kotlin/com/pafoid/skate/editor/operations/PlacementOps.kt 1
 src/main/kotlin/com/pafoid/skate/editor/operations/PlayAutomation.kt 1
@@ -649,7 +646,6 @@ src/test/kotlin/com/pafoid/skate/editor/commands/OpenSceneFileCommandTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/commands/TransformCommandTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/commands/UndoCoverageCommandsTest.kt 4
 src/test/kotlin/com/pafoid/skate/editor/commands/objects/ApplyPrefabOverridesCommandTest.kt 5
-src/test/kotlin/com/pafoid/skate/editor/commands/objects/CreateIkTargetCommandTest.kt 4
 src/test/kotlin/com/pafoid/skate/editor/commands/objects/KeepPlayChangesCommandTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/commands/objects/PrefabUndoByGuidTest.kt 3
 src/test/kotlin/com/pafoid/skate/editor/commands/objects/RevertPrefabOverrideCommandTest.kt 1
@@ -661,7 +657,6 @@ src/test/kotlin/com/pafoid/skate/editor/commands/terrain/TerrainCommandsTest.kt 
 src/test/kotlin/com/pafoid/skate/editor/data/EditorShortcutsTest.kt 3
 src/test/kotlin/com/pafoid/skate/editor/data/ToolWindowShortcutsTest.kt 12
 src/test/kotlin/com/pafoid/skate/editor/gizmos/EditorCameraMemoryTest.kt 1
-src/test/kotlin/com/pafoid/skate/editor/gizmos/GizmoMathTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/gizmos/IkTargetGizmoTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/gizmos/SceneVisualsGizmoTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/gizmos/UiViewportPickTest.kt 7

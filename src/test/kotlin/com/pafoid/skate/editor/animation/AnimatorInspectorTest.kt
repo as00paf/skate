@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import io.mockk.every
 import org.joml.Matrix4f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -180,8 +181,11 @@ class AnimatorInspectorTest {
     fun `ControllerCatalog_PickingBundledHumanoid_AssignsItThroughTheOperation`() {
         val events = EventSystem()
         val undo = UndoRedoManager(events, logger)
-        EditorViews.session = mockEditorSession(undo, logger)
-        // A humanoid character's Animator carries the clips the bundled controller's states name.
+        val session = mockEditorSession(undo, logger)
+        every { session.engine.assetsManager.loadAnimationSync(any()) } answers {
+            Animation(File(firstArg<String>()).nameWithoutExtension, emptyList(), 1f, firstArg())
+        }
+        EditorViews.session = session
         val animator = Animator(animations = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
             .map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList())
         GameObject("Humanoid").addComponent(SkeletonComponent(SkeletonPose(skeleton))).addComponent(animator)

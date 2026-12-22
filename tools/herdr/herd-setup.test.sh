@@ -40,6 +40,18 @@ review() { # last-review-date contents -> additionalContext
 }
 ctx=$(review "")
 check "counts only open observations" '[[ $ctx == *"2 open observations; last review: never."* ]]'
+printf -- '---\nstatus: "open"\n---\n' >"$obs/skill-observations/observation-log/d.md"
+printf -- "---\r\nstatus: 'open' # note\r\n---\r\n" >"$obs/skill-observations/observation-log/e.md"
+printf -- '---\nstatus: "actioned"\n---\nstatus: open\n' >"$obs/skill-observations/observation-log/f.md"
+check "counts quoted open statuses, and only in the frontmatter" '[[ $(review "") == *" 4 open observations;"* ]]'
+check "no staging manifest: no count of it" '[[ $(review "") != *PENDING.md* ]]'
+mkdir -p "$obs/skill-updates"
+manifest() { printf '%s\n' "$@" >"$obs/skill-updates/PENDING.md"; review ""; }
+check "staged entries: those without an installed heading count" \
+  '[[ $(manifest "# Staged, not installed" "Installed 2026-12-22: x" "## 2026-12-13 review" "- a" "## 2026-12-13: installed" "## 2026-12-16 one" "## 2026-12-16 two, not installed" "## 2026-12-20 three (installed 2026-12-21)") == *" 2 entries of $obs/skill-updates/PENDING.md are not installed"* ]]'
+check "staged entries: all installed reads 0" '[[ $(manifest "## 2026-12-13 review" "## 2026-12-13: installed") == *" 0 entries of "* ]]'
+check "both sessions name observe.py as the way to log" \
+  '[[ $(review "") == *tools/herdr/observe.py* && $(context "$(env HERDR_ENV=1 CLAUDE_PROJECT_DIR=/x/skate-worktrees/qa bash "$here/session-start.sh")") == *tools/herdr/observe.py* ]]'
 check "never reviewed: reminder fires" '[[ $ctx == *"review is due"* ]]'
 check "reviewed 30 days ago: reminder fires" '[[ $(review "$(date -d "30 days ago" +%F)") == *"review is due"* ]]'
 check "reviewed 2 days ago: reminder stays silent" '[[ $(review "$(date -d "2 days ago" +%F)") != *"review is due"* ]]'
@@ -65,6 +77,8 @@ for f in "$fake"/.claude/agents/*.md "$fake"/.opencode/agents/*.md; do
 done
 check "every generated agent has the question rule and task-observer" '((${#lacking[@]} == 0))'
 ((${#lacking[@]} == 0)) || printf '     lacking: %s\n' "${lacking[@]}" >&2
+check "every light-mode agent logs with observe.py, never with the skill's script" \
+  '[[ -z $(grep -LE "observe.py <short-slug>|\`observe <short-slug>|^## Session start: task-observer" "$fake"/.claude/agents/*.md) ]] && ! grep -lq new-observation.sh "$fake"/.claude/agents/*.md'
 check "every source agent is generated for Claude and OpenCode" \
   '[[ $(ls "$fake/.github/agents" | wc -l) -eq $(ls "$fake/.claude/agents" | wc -l) && $(ls "$fake/.github/agents" | wc -l) -eq $(ls "$fake/.opencode/agents" | wc -l) ]]'
 
@@ -80,7 +94,9 @@ check "a refused sync generates nothing" '[[ ! -e "$fake/.claude/agents/skate-re
 herd="$work/herd/skate"
 stub="$work/herdr-stub"
 mkdir -p "$herd/tools/herdr" "$herd/.claude/agents" "$herd/.github/agents" "$stub/bin" "$work/home"
-cp "$here/herd.sh" "$here/herd.conf" "$herd/tools/herdr/"
+cp "$here/herd.sh" "$herd/tools/herdr/"
+# Its own herd.conf: the shipped one is a setting the human changes. Both values differ from herd.sh's built-in defaults.
+printf 'kind=claude\nworktrees=1\n' >"$herd/tools/herdr/herd.conf"
 for s in sync-agents.sh install-hooks.sh build.sh graph.sh; do printf '#!/usr/bin/env bash\nexit 0\n' >"$herd/tools/herdr/$s"; done
 touch "$herd/.claude/agents/skate-render.md" "$herd/.github/agents/skate-render.agent.md"
 git -C "$herd" init -q
@@ -126,6 +142,8 @@ check "herd.sh says where kind and mode came from" '[[ $out == *"kind=claude (ru
 
 out=$(run_herd "$(agent_json)" --no-lead qa)
 check "no herd running: herd.conf decides" '[[ $out == *"kind=claude (herd.conf), worktrees=1 (herd.conf)"* && $(started skate-qa) == *"--kind claude "* ]]'
+check "the shipped herd.conf sets a kind and worktree mode herd.sh accepts" \
+  'grep -Eqx "kind=(copilot|opencode|claude|kiro|agy)" "$here/herd.conf" && grep -Eqx "worktrees=[01]" "$here/herd.conf"'
 check "no herd running: still a worktree" 'grep -q "^worktree create .*--branch agents/qa " "$stub/calls"'
 
 out=$(run_herd "$herd_up" --kind copilot --no-worktrees qa)

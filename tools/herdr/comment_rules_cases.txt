@@ -1,0 +1,63 @@
+# Rule 13 cases that comment_rules.py (comment-guard.test.sh) and CommentRulesGuardTest must answer alike.
+# "=== <path> scanned=<yes|no> disallowed=<n> forbidden=<n>", then the source up to the next header.
+=== engine-runtime/src/main/kotlin/A.kt scanned=yes disallowed=0 forbidden=0
+/**
+ * Radius in metres.
+ */
+fun a() = 1
+/** One line. */
+val x = 2 // a trailing note is not a comment line
+=== engine-desktop/src/main/kotlin/A.kt scanned=yes disallowed=4 forbidden=0
+/*
+ * A plain block.
+ */
+// A line.
+/** KDoc. */
+=== engine-runtime/src/main/kotlin/B.kt scanned=yes disallowed=1 forbidden=2
+/** Added by REN-12. */
+// See §4.2
+=== src/main/kotlin/A.kt scanned=yes disallowed=5 forbidden=0
+/**
+ * Editor KDoc.
+ */
+/* block */
+    // indented line
+=== src/test/kotlin/A.kt scanned=yes disallowed=1 forbidden=0
+/** Test KDoc. */
+=== src/main/kotlin/B.kt scanned=yes disallowed=6 forbidden=5
+// ---- helpers ----
+// region X
+// val y = compute()
+// }
+// TLG-1
+// Prose about a call such as this one.
+=== src/test/kotlin/Fixture.kt scanned=yes disallowed=1 forbidden=1
+val fixture = """
+// REN-12 inside a string
+/** KDoc in a string */
+"""
+val oneLine = """// not a comment"""
+// GPL-3 after the string
+=== src/test/kotlin/Quotes.kt scanned=yes disallowed=2 forbidden=0
+/** mentions """ in KDoc */
+// still counted
+=== tools/cli/src/main/kotlin/A.kt scanned=yes disallowed=1 forbidden=0
+/** Not an engine module. */
+=== guards/src/test/kotlin/A.kt scanned=yes disallowed=1 forbidden=0
+// line
+=== android/app/build.gradle.kts scanned=yes disallowed=1 forbidden=0
+// line
+=== build.gradle.kts scanned=yes disallowed=1 forbidden=0
+// line
+=== settings.gradle scanned=yes disallowed=1 forbidden=0
+// line
+=== guards/build.gradle.kts scanned=no disallowed=1 forbidden=0
+// line
+=== src/main/resources/templates/A.kts scanned=no disallowed=1 forbidden=0
+// line
+=== services/online/src/main/kotlin/A.kt scanned=no disallowed=1 forbidden=0
+// line
+=== tools/cli/build/generated/A.kt scanned=no disallowed=1 forbidden=0
+// line
+=== src/main/kotlin/A.java scanned=no disallowed=1 forbidden=0
+// line

@@ -84,6 +84,7 @@ import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
+import com.pafoid.skate.engine.gameplay.camera.StaticCeilings
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.gameplay.currency.CurrencyService
 import com.pafoid.skate.engine.gameplay.currency.ShopService
@@ -556,6 +557,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
                 CameraProbe(physicsSystem::sphereCast),
                 eventSystem,
                 waterQueries = { physicsSystem.waterQueries },
+                ceilings = StaticCeilings(physicsSystem.groundQueries),
             ),
             IkSetupSystem(),
             AnimationSystem(animationVisibility).also {

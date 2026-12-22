@@ -1,6 +1,6 @@
 id: CLI-58
 title: Replay L: replay.export operation (CLI and MCP)
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: REN-133, AUD-38

@@ -28,7 +28,9 @@ class PauseMenuStringsTest {
     )
 
     private val shownKeys: List<String> =
-        keysOf(UiFactory.create(UiKind.PAUSE_MENU)) + statusKeys + FrameRateOption.VALUES.map(FrameRateOption::labelKey)
+        keysOf(UiFactory.create(UiKind.PAUSE_MENU)) + statusKeys +
+            listOf(PauseMenu.RESET, PauseMenu.BACK).flatMap { keysOf(PauseMenu.pageButton(it)) } +
+            FrameRateOption.VALUES.map(FrameRateOption::labelKey)
 
     /** The French tables alone (no English fallback), so a missing translation fails. */
     private fun french(): Set<String> =
