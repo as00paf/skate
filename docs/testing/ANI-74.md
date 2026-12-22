@@ -29,7 +29,8 @@
   - `parkour_wall_run_right` (`Wall Run.fbx`) and `parkour_wall_run_left` (`Wall Run_left.fbx`): onto the wall, two
     steps along it, off. Their hips keep one height, because gameplay already lifts the body.
 - On-foot locomotion maps `SLIDE` to `run_slide`, `CRAWL` to `crawl` and `BALANCE` to `balance` by default
-  (`LocomotionConfig.DEFAULT_ANIMATIONS`, and the bundled `skater.character.json`).
+  (`LocomotionConfig.DEFAULT_ANIMATIONS`, and the bundled `skater.character.json`). The skater's
+  `skater.controller.json` has a `run_slide`, `crawl` and `balance` state for them, so the on-foot skater plays them too.
 - Traversal maps `WALL_RUN_SIDE` (the wall on the right) to `wall_run_right` and `WALL_RUN_SIDE_LEFT` to
   `wall_run_left`; both are out of `TraversalComponent.UNCLIPPED`. The Parkour runner carries the five clips.
 - The re-downloaded `Rope Swinging`, `Run And Swing` and `Climbing Ladder` (`(NewAnimations4)`) have the same motion
