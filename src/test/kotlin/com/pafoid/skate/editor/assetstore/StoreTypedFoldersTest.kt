@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
@@ -254,7 +255,8 @@ class StoreTypedFoldersTest {
     private fun assertMaterialFindsItsMaps(skmat: File, prefix: String) {
         val textures = MaterialAsset.load(skmat).textures.values
         assertTrue(textures.isNotEmpty())
-        textures.forEach {
+        val paths = AssetPaths().apply { projectRoot = project }
+        textures.map(paths::resolveReference).forEach {
             assertTrue(it.startsWith(prefix), it)
             assertTrue(File(project, it).isFile, it)
         }

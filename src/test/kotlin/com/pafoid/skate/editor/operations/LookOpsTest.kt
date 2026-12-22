@@ -4,6 +4,8 @@ import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.commands.render.WeatherLook
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -45,10 +47,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** The material, environment, post-processing, water and draw-distance operations on a headless session. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class LookOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-look-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -76,7 +76,6 @@ class LookOpsTest {
         return (result as OpResult.Failed).message
     }
 
-    /** The first entity (scene, path) in any open scene that has a [T]. */
     private inline fun <reified T : Component> first(): Triple<Scene, String, GameObject> =
         firstWhere(T::class.simpleName.orEmpty()) { it.getComponent<T>() != null }
 
@@ -84,7 +83,6 @@ class LookOpsTest {
         for (scene in session.scenes) {
             fun walk(go: GameObject, prefix: String): Triple<Scene, String, GameObject>? {
                 val path = if (prefix.isEmpty()) go.name else "$prefix/${go.name}"
-                // Paths address the first child of each name: skip entities a same-named sibling would shadow
                 if (has(go) && session.entity(scene, path) === go) return Triple(scene, path, go)
                 return go.children.firstNotNullOfOrNull { walk(it, path) }
             }
@@ -168,6 +166,24 @@ class LookOpsTest {
         ok(MaterialOps.save, """{$target, "path": "Assets/Materials/Glass.skmat"}""")
         val saved = MaterialAsset.load(File(projectFile.parentFile, "Assets/Materials/Glass.skmat"))
         assertEquals(0.8f, saved.params["transmission"]?.single())
+    }
+
+    @Test
+    fun MaterialFile_TexturePaths_AreSavedAsGuids_EngineTexturesKeepTheirReference() {
+        val root = projectFile.parentFile
+        val brick = File(root, "Assets/Textures/op_brick.png").apply { parentFile.mkdirs(); writeText("brick") }
+        val slots = mapOf("baseColor" to "Assets/Textures/op_brick.png", "normal" to EngineDefaults.Textures.ASPHALT)
+        fun save(textures: Map<String, String>): Map<String, String> {
+            val text = MaterialAsset(name = "Brick", textures = textures).toJson()
+            ok(MaterialOps.saveFile, """{"file": "Assets/Materials/OpBrick.skmat", "material": $text}""")
+            return MaterialAsset.load(File(root, "Assets/Materials/OpBrick.skmat")).textures
+        }
+
+        val saved = save(slots)
+
+        assertEquals(slots + ("baseColor" to AssetMeta.read(brick)?.guid?.value), saved)
+        assertEquals(saved, save(saved), "GUIDs are kept")
+        assertEquals(saved, save(slots + ("baseColor" to brick.absolutePath)))
     }
 
     @Test

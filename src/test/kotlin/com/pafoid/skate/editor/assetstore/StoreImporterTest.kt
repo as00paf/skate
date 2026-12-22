@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.attribution.LedgerEntry
 import com.pafoid.skate.engine.assets.attribution.LedgerLicense
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -115,7 +116,7 @@ open class StoreImporterTest {
     }
 
     @Test
-    fun Import_TextureSetWritesMaterialWithProjectRelativeTextures() {
+    fun Import_TextureSetWritesMaterialWithTextureGuids_ARenamedTextureIsStillFound() {
         val details = cc0Details("rock_wall_08", StoreAssetKind.TEXTURE_SET)
         val files = mapOf("rock_wall_08_diff_1k.jpg" to "d", "rock_wall_08_nor_gl_1k.jpg" to "n", "rock_wall_08_arm_1k.jpg" to "a")
         val material = MaterialSpec("rock_wall_08", mapOf(
@@ -127,8 +128,17 @@ open class StoreImporterTest {
         val skmat = File(project, "Assets/Materials/rock_wall_08.skmat")
         assertTrue(skmat.canonicalFile in outcome.files.map { it.canonicalFile })
         val asset = MaterialAsset.load(skmat)
-        assertEquals("Assets/Textures/rock_wall_08/rock_wall_08_diff_1k.jpg", asset.textures[MaterialSchema.Companion.Tex.BASE_COLOR])
-        asset.textures.values.forEach { assertTrue(File(project, it).isFile, it) }
+        val textures = File(project, "Assets/Textures/rock_wall_08")
+        val saved = material.textures.mapValues { (_, name) ->
+            registry.idOf("Assets/Textures/rock_wall_08/$name")?.value
+        }
+        assertEquals(saved, asset.textures)
+        val renamed = File(textures, "renamed.jpg")
+        assertTrue(registry.move(File(textures, "rock_wall_08_diff_1k.jpg"), renamed))
+        val paths = AssetPaths().apply { projectRoot = project }
+        val found = asset.textures[MaterialSchema.Companion.Tex.BASE_COLOR]
+            ?.let { File(paths.localPath(it)).canonicalFile }
+        assertEquals(renamed.canonicalFile, found)
         assertNotNull(registry.idOf("Assets/Materials/rock_wall_08.skmat"))
         val entry = AttributionLedger.load(project).entries.single()
         assertEquals(4, entry.assetIds.size)
@@ -236,6 +246,19 @@ open class StoreImporterTest {
         assertFalse(AttributionLedger.file(project).exists())
         importer.discard(staged)
         assertFalse(File(project, folder).exists())
+    }
+
+    @Test
+    fun Discard_TextureSet_LeavesNoSidecars() {
+        val material = MaterialSpec("rock", mapOf(MaterialSchema.Companion.Tex.BASE_COLOR to "rock_diff.jpg"))
+        val details = cc0Details("rock", StoreAssetKind.TEXTURE_SET)
+        val files = mapOf("rock_diff.jpg" to "d", "rock_nor.jpg" to "n")
+        val staged = importer.stage(request(files, "jpg-1k", details, material))
+        assertTrue(AssetMeta.sidecarOf(File(project, "Assets/Textures/rock/rock_diff.jpg")).isFile)
+
+        importer.discard(staged)
+
+        assertEquals(emptyList<File>(), File(project, "Assets").walkTopDown().filter { it.isFile }.toList())
     }
 }
 

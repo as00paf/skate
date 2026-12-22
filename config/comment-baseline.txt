@@ -460,7 +460,6 @@ src/main/kotlin/com/pafoid/skate/editor/assetstore/MovedToEngine.kt 1
 src/main/kotlin/com/pafoid/skate/editor/assetstore/OrmPacker.kt 4
 src/main/kotlin/com/pafoid/skate/editor/assetstore/StagingDownloader.kt 5
 src/main/kotlin/com/pafoid/skate/editor/assetstore/StoreHttp.kt 3
-src/main/kotlin/com/pafoid/skate/editor/assetstore/StoreImporter.kt 26
 src/main/kotlin/com/pafoid/skate/editor/assetstore/StoreModel.kt 7
 src/main/kotlin/com/pafoid/skate/editor/assetstore/StorePaths.kt 13
 src/main/kotlin/com/pafoid/skate/editor/assetstore/convert/UsdConverter.kt 17
@@ -746,7 +745,6 @@ src/main/kotlin/com/pafoid/skate/editor/operations/GamePlayer.kt 22
 src/main/kotlin/com/pafoid/skate/editor/operations/HeadlessEditorSession.kt 36
 src/main/kotlin/com/pafoid/skate/editor/operations/InputSettingsOps.kt 11
 src/main/kotlin/com/pafoid/skate/editor/operations/LookOps.kt 11
-src/main/kotlin/com/pafoid/skate/editor/operations/MaterialOps.kt 17
 src/main/kotlin/com/pafoid/skate/editor/operations/NavigationOps.kt 11
 src/main/kotlin/com/pafoid/skate/editor/operations/NetSceneRun.kt 38
 src/main/kotlin/com/pafoid/skate/editor/operations/NetTestHarness.kt 23
@@ -930,7 +928,6 @@ src/main/kotlin/com/pafoid/skate/editor/ui/windows/assets/FractureFileInspector.
 src/main/kotlin/com/pafoid/skate/editor/ui/windows/assets/ImportSettingsPanel.kt 26
 src/main/kotlin/com/pafoid/skate/editor/ui/windows/assets/InspectedFile.kt 6
 src/main/kotlin/com/pafoid/skate/editor/ui/windows/assets/ItemFileInspector.kt 14
-src/main/kotlin/com/pafoid/skate/editor/ui/windows/assets/MaterialFileInspector.kt 5
 src/main/kotlin/com/pafoid/skate/editor/ui/windows/assets/ModelImportPanel.kt 2
 src/main/kotlin/com/pafoid/skate/editor/ui/windows/assets/NewGameplayAssets.kt 5
 src/main/kotlin/com/pafoid/skate/editor/ui/windows/assets/SoundImportPanel.kt 1
@@ -1066,7 +1063,6 @@ src/test/kotlin/com/pafoid/skate/editor/animation/mocap/MocapProcessRunnerTest.k
 src/test/kotlin/com/pafoid/skate/editor/assetimport/osm/CityGeneratorTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/assetimport/osm/CityGeometryTest.kt 4
 src/test/kotlin/com/pafoid/skate/editor/assetimport/osm/map/MapTilesTest.kt 2
-src/test/kotlin/com/pafoid/skate/editor/assetstore/AmbientCgProviderTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/automation/UiScriptRunnerTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/capture/CaptureThenHeadlessGpuTest.kt 5
 src/test/kotlin/com/pafoid/skate/editor/capture/DeterministicCaptureGpuTest.kt 12
@@ -1144,7 +1140,6 @@ src/test/kotlin/com/pafoid/skate/editor/operations/FfmpegEncoderTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/operations/FractureOpsTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/operations/HeadlessInputSystemTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/operations/LifecycleOpsTest.kt 9
-src/test/kotlin/com/pafoid/skate/editor/operations/LookOpsTest.kt 4
 src/test/kotlin/com/pafoid/skate/editor/operations/MockEditorSession.kt 1
 src/test/kotlin/com/pafoid/skate/editor/operations/NavigationOpsTest.kt 3
 src/test/kotlin/com/pafoid/skate/editor/operations/NetTestHarnessTest.kt 1
