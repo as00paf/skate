@@ -30,6 +30,7 @@ class AudioSystemTest {
     @BeforeEach
     fun setUp() {
         every { scene.children } returns mutableListOf()
+        every { scene.replay } returns null
         every { cameraManager.camera } returns CameraComponent()
         every { cameraManager.transform } returns Transform()
 

@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.attribution.LedgerEntry
 import com.pafoid.skate.engine.assets.attribution.LedgerLicense
-import com.pafoid.skate.engine.events.Event
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -18,7 +17,7 @@ class AssetStoreServiceTest {
     lateinit var tmp: File
 
     private val http = FakeStoreHttp().route("https://x/a.gltf", "gltf").route("https://x/thumb.png", "png")
-    private val events = mutableListOf<Event>()
+    private val events = mutableListOf<StoreImportRequest>()
 
     private class FakeProvider : AssetStoreProvider {
         override val id = "fake"
@@ -85,7 +84,7 @@ class AssetStoreServiceTest {
         val s = service()
         val details = provider.details(StoreAssetRef("fake", "chair"))
         s.import(details, details.variants.first())
-        val request = (events.single() as AssetStoreEvent.ImportRequested).request
+        val request = events.single()
         assertEquals(StorePaths.stagingDir(projectDir!!, "fake", "chair", "gltf-1k"), request.stagingDir)
         assertTrue(File(request.stagingDir, "a.gltf").isFile)
         assertEquals(listOf(ImportEntry("a.gltf", "a.gltf")), request.plan.entries)

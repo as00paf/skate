@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.InputProvider
@@ -28,7 +27,7 @@ class RumbleNarrowDockTest {
     fun setup() {
         val rumble = RumbleManager()
         panel = InputTestPanel(
-            strings, EventSystem(), mockk<InputProvider>(relaxed = true), { null }, { null }, { rumble },
+            strings, mockk<InputProvider>(relaxed = true), { null }, { null }, { rumble },
             { mappings.rumbleProfiles.takeIf { hasProject } },
         )
     }

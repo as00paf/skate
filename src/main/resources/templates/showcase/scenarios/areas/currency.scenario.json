@@ -29,25 +29,25 @@
     "positions": {
       "[Currency] Area/[Currency] Coin 1": {
         "at": [
-          -1.5,
+          42.5,
           -2,
-          -19.0
+          -3.5
         ],
         "within": 0.02
       },
       "[Currency] Area/[Currency] Coin 2": {
         "at": [
-          -0.6,
+          43.4,
           -2,
-          -19.0
+          -3.5
         ],
         "within": 0.02
       },
       "[Currency] Area/[Currency] Coin 3": {
         "at": [
-          0.3,
+          44.3,
           -2,
-          -19.0
+          -3.5
         ],
         "within": 0.02
       }

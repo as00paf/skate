@@ -1,0 +1,4 @@
+{"frame": 0, "action": "moveY", "value": 1}
+{"frame": 0, "action": "sprint", "press": true}
+{"frame": 3000, "action": "sprint", "press": false}
+{"frame": 3000, "action": "moveY", "value": 0}

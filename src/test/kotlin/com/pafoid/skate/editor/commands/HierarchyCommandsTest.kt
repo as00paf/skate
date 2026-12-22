@@ -3,11 +3,11 @@ package com.pafoid.skate.editor.commands
 import com.pafoid.skate.editor.commands.objects.ReparentGameObjectCommand
 import com.pafoid.skate.editor.commands.scene.CreateGameObjectCommand
 import com.pafoid.skate.editor.commands.scene.DeleteGameObjectCommand
-import com.pafoid.skate.editor.events.ViewportAction.Reparent
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.ViewportActionHandler
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
@@ -27,7 +27,7 @@ class HierarchyCommandsTest {
 
     private val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
 
-    private fun obj(name: String) = GameObject(name).also { it.components.add(Transform()) }
+    private fun obj(name: String) = GameObject(name).also { it.attachComponent(Transform()) }
 
     private fun park(): Scene = Scene("Park").also { s ->
         s.addChild(obj("Floor"))
@@ -110,15 +110,15 @@ class HierarchyCommandsTest {
             every { this@mockk.sceneManager } returns sceneManager
             every { gameObjectManager } returns GameObjectManager().also { it.init(scene) }
         }
-        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo)).init()
+        val objects = SceneObjects(EditorSession(engine, mockk(relaxed = true), undo), mockk(relaxed = true), { null })
 
         val box = scene.named("Box")
         val board = scene.named("Board")
-        events.publish(Reparent(box, scene.named("Visual"))) // drop on a nested row
+        objects.reparent(box, scene.named("Visual")) // drop on a nested row
         assertEquals(listOf(scene.named("Visual"), board), box.ancestors().toList()) // nearest first
-        events.publish(Reparent(board, box)) // drop onto own descendant: rejected
+        objects.reparent(board, box) // drop onto own descendant: rejected
         assertTrue(board.isTopLevel)
-        events.publish(Reparent(box, scene)) // drop on the scene header
+        objects.reparent(box, scene) // drop on the scene header
         assertTrue(box.isTopLevel)
         assertEquals(2, undo.getUndoCount())
         assertConsistent(scene)

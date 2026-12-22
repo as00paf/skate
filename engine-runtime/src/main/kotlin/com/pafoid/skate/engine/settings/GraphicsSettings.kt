@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.settings
 
 import com.pafoid.skate.engine.core.DebrisSettings
+import com.pafoid.skate.engine.physics3d.cloth.ClothSettings
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.render.lod.LodSettings
@@ -45,6 +46,7 @@ data class GraphicsSettings(
         LodSettings.pixelErrorScale = lodErrorScale?.let(::sanitizeLodScale)
         LodSettings.bias = lodBias?.let(::sanitizeLodBias)
         DebrisSettings.applyQuality(quality.name)
+        ClothSettings.quality = quality
     }
 
     companion object {

@@ -554,6 +554,7 @@ tasks.named("assemble") { dependsOn(gameJar) }
 // -Pskate.android=true). The distribution puts it in lib/, beside the editor's jar, where GameJarLocator looks.
 val androidTemplate = layout.buildDirectory.file("libs/skate-player.apk")
 distributions.named("main") { contents { from(androidTemplate) { into("lib") } } }
+distributions.named("main") { contents { from(layout.buildDirectory.dir("libs/ffmpeg")) { into("lib/ffmpeg") } } }
 if (findProject(":android") != null) {
     tasks.named("assemble") { dependsOn(":android:playerTemplate") }
     tasks.matching { it.name in setOf("installDist", "distZip", "distTar") }.configureEach { dependsOn(":android:playerTemplate") }

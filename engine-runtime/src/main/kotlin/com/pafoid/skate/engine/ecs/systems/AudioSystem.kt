@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.SoundSource
 import com.pafoid.skate.engine.assets.decode.PlatformDecoders
+import com.pafoid.skate.engine.audio.Al
 import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.BusId
@@ -10,6 +11,8 @@ import com.pafoid.skate.engine.audio.ClipPicker
 import com.pafoid.skate.engine.audio.DestructionAudioConfig
 import com.pafoid.skate.engine.audio.DestructionSoundKind
 import com.pafoid.skate.engine.audio.DestructionSounds
+import com.pafoid.skate.engine.audio.FootstepCadence
+import com.pafoid.skate.engine.audio.OverlaySurfaces
 import com.pafoid.skate.engine.audio.ReverbZoneResolver
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.SoundImportSettingsCache
@@ -22,15 +25,26 @@ import com.pafoid.skate.engine.audio.SurfaceAudioConfig
 import com.pafoid.skate.engine.audio.SurfaceLoopMix
 import com.pafoid.skate.engine.audio.SurfaceSoundKind
 import com.pafoid.skate.engine.audio.SurfaceSounds
+import com.pafoid.skate.engine.audio.SurfaceZone
+import com.pafoid.skate.engine.audio.SurfaceZoneResult
+import com.pafoid.skate.engine.audio.SurfaceZoneVolume
+import com.pafoid.skate.engine.audio.SurfaceZones
 import com.pafoid.skate.engine.audio.SwimAudioConfig
 import com.pafoid.skate.engine.audio.SwimBreath
 import com.pafoid.skate.engine.audio.SwimSounds
+import com.pafoid.skate.engine.audio.TyreAudio
+import com.pafoid.skate.engine.audio.TyreContact
+import com.pafoid.skate.engine.audio.TyreSounds
 import com.pafoid.skate.engine.audio.UnderwaterFilter
 import com.pafoid.skate.engine.audio.UnderwaterProbe
 import com.pafoid.skate.engine.audio.VoiceManager
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.audio.ZoneShape
+import com.pafoid.skate.engine.audio.replay.AudioReplayFrame
+import com.pafoid.skate.engine.audio.replay.AudioReplaySource
+import com.pafoid.skate.engine.audio.replay.AudioReplayTrack
+import com.pafoid.skate.engine.audio.replay.ReplayVoicePlayer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -40,11 +54,15 @@ import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.AudioListener
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.ecs.replay.ReplayPlayback
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.BreathChanged
 import com.pafoid.skate.engine.events.DestructibleDamaged
@@ -53,6 +71,8 @@ import com.pafoid.skate.engine.events.SurfaceContact
 import com.pafoid.skate.engine.events.SurfaceLanded
 import com.pafoid.skate.engine.events.SwimSurfaced
 import com.pafoid.skate.engine.events.WaterEntered
+import com.pafoid.skate.engine.gameplay.CharacterBodies
+import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.surface.SurfaceBlend
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
@@ -61,13 +81,22 @@ import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Vector3f
+import org.joml.Vector3fc
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.sqrt
 
 /**
  * Sources with `playOnAwake` start when the scene starts running and every voice is released when it stops, which
  * re-arms `playOnAwake` for the next Play. Explicit `play()` also works while editing, for inspector previews.
+ *
+ * Replays: [replayTrack] records every voice heard (add it to the replay recorder's tracks). In replay mode the live
+ * voices are held and the track's voices play instead; leaving replay mode resumes the live ones where they were.
+ *
+ * Its event subscriptions are never removed: `EventSystem.unsubscribe` drops every listener of the type,
+ * gameplay's included.
  */
 class AudioSystem(
     val audioEngine: AudioEngine,
@@ -80,7 +109,11 @@ class AudioSystem(
     private val soundSettings: (String) -> SoundImportSettings = SoundImportSettingsCache()::get,
     /** Refreshed every fixed step; null hears every surface as concrete. */
     var surfaceQueries: SurfaceQueries? = null,
-) : System(priority = ExecutionPriority.LATE) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter = listOf(CameraManager::class)
 
     private var isInitialized = false
@@ -99,6 +132,8 @@ class AudioSystem(
     private var spatialConfigured = false
     private val listenerPos = Vector3f()
     private val listenerVel = Vector3f()
+    private val listenerForward = Vector3f(0f, 0f, -1f)
+    private val listenerUp = Vector3f(0f, 1f, 0f)
     private val previousPositions = mutableMapOf<Int, Vector3f>()
 
     private val playbacks = mutableMapOf<Int, Playback>()
@@ -127,18 +162,30 @@ class AudioSystem(
 
     var surfaceAudio = SurfaceAudioConfig()
 
-    /** A null surface is looked up at the position. */
-    private class SurfaceHit(val position: Vector3f, val surface: String?, val kind: SurfaceSoundKind, val volume: Float)
+    /**
+     * A null surface is looked up at the position. A footstep marker names the animated object in [character]: the
+     * character owning it gives the surface underfoot and the volume.
+     */
+    private class SurfaceHit(
+        val position: Vector3f,
+        val surface: String?,
+        val kind: SurfaceSoundKind,
+        val volume: Float,
+        val character: GameObject? = null,
+    )
 
     private class SurfaceBody {
         val roll = SurfaceLoopMix()
         val slide = SurfaceLoopMix()
+        val grind = SurfaceLoopMix()
         val position = Vector3f()
         var rollSpeed = 0f
         var slideSpeed = 0f
+        var grindSpeed = 0f
         var grounded = false
         var surface: String? = null
         var lastSeen = 0f
+        val isSilent: Boolean get() = roll.isSilent && slide.isSilent && grind.isSilent
     }
 
     private val pendingSurfaceHits = ConcurrentLinkedQueue<SurfaceHit>()
@@ -147,6 +194,28 @@ class AudioSystem(
     private val surfacePicker = ClipPicker()
     private val surfaceBlend = SurfaceBlend()
     private var nextSurfaceKey = -2
+
+    private val characters = query(GroundStateComponent::class)
+    private val surfaceZones = query(SurfaceZone::class)
+    private val zoneVolumes = ArrayList<SurfaceZoneVolume>()
+    private val activeZones = ArrayList<SurfaceZoneVolume>()
+    private val zoneResult = SurfaceZoneResult()
+    private val footsteps = mutableMapOf<Int, FootstepCadence>()
+    private val seenCharacters = mutableSetOf<Int>()
+
+    /** One tyre and one skid loop per vehicle, on the load-weighted surfaces of its grounded wheels ([TyreAudio]). */
+    private class VehicleTyres {
+        val tyre = SurfaceLoopMix()
+        val skid = SurfaceLoopMix()
+        val contact = TyreContact()
+        val position = Vector3f()
+        var seen = false
+        val isSilent: Boolean get() = tyre.isSilent && skid.isSilent
+    }
+
+    private val vehicles = query(VehicleComponent::class)
+    private val vehicleTyres = mutableMapOf<Int, VehicleTyres>()
+    private val wheelSurface: (String?, Vector3fc) -> SurfaceType = { id, p -> surfaceFor(id, p.x(), p.z()) }
 
     var destructionAudio = DestructionAudioConfig()
 
@@ -174,15 +243,17 @@ class AudioSystem(
     private val swimPicker = ClipPicker()
 
     init {
-        // Never unsubscribed: EventSystem.unsubscribe drops every listener of the type, gameplay's included.
         eventSystem?.subscribe<WaterEntered> { pendingSplashes.add(it) }
         eventSystem?.subscribe<AnimationEvent> { e ->
             val footstep = SurfaceSounds.isFootstep(e.name)
             if (!footstep && !SwimSounds.isStroke(e.name)) return@subscribe
             val m = e.gameObject.getComponent<Transform>()?.worldMatrix ?: return@subscribe
             val at = Vector3f(m.m30(), m.m31(), m.m32())
-            if (footstep) pendingSurfaceHits.add(SurfaceHit(at, null, SurfaceSoundKind.FOOTSTEP, 1f))
-            else pendingSwim.add(SwimEvent.Stroke(at))
+            if (footstep) {
+                pendingSurfaceHits.add(SurfaceHit(at, null, SurfaceSoundKind.FOOTSTEP, 1f, e.gameObject))
+            } else {
+                pendingSwim.add(SwimEvent.Stroke(at))
+            }
         }
         eventSystem?.subscribe<BreathChanged> { pendingSwim.add(SwimEvent.Breath(it.body, it.fraction, it.warning)) }
         eventSystem?.subscribe<SwimSurfaced> { pendingSwim.add(SwimEvent.Surfaced(it.body)) }
@@ -194,7 +265,6 @@ class AudioSystem(
             pendingDestruction.add(DestructionHit(Vector3f(e.point), e.surface, DestructionSoundKind.BREAK, e.impulse, e.target.uId))
         }
         eventSystem?.subscribe<DestructibleDamaged> { e ->
-            // The hit that breaks the prop is heard as its break (Fractured follows).
             if (e.remaining <= 0f) return@subscribe
             val surface = e.target.getComponent<DestructibleComponent>()?.surface ?: DestructionSounds.DEFAULT
             pendingDestruction.add(DestructionHit(Vector3f(e.point), surface, DestructionSoundKind.CRACK, e.amount, e.target.uId))
@@ -215,6 +285,7 @@ class AudioSystem(
             wasRunning = false
             playbacks.keys.toList().forEach { releasePlayback(it) }
             releaseEngineSounds()
+            closeReplayPlayer()
         }
         super.init(scene)
     }
@@ -235,6 +306,12 @@ class AudioSystem(
             audioEngine.configureSpatial()
             spatialConfigured = true
         }
+        val replay = scene.replay
+        if (replay != null) updateReplay(replay, dt) else updateLive(dt)
+    }
+
+    private fun updateLive(dt: Float) {
+        if (replayPlayer != null) leaveReplay()
         val running = scene.isRunning
         if (wasRunning && !running) stopAll()
         wasRunning = running
@@ -323,13 +400,13 @@ class AudioSystem(
             forward = Vector3f(camera.camForward)
             up = Vector3f(camera.camRight).cross(forward).normalize()
         }
-        // Only a physics body gives the listener a velocity: camera glides, cuts and free-fly are not physical motion
-        // and must not Doppler-shift what you hear.
         val body = listenerObject?.getComponent<RigidBody3D>()?.takeIf { it.rawBody != null }
         val velocity = body?.let { Vector3f(it.linearVelocity) } ?: Vector3f()
 
         listenerPos.set(pos)
         listenerVel.set(velocity)
+        listenerForward.set(forward)
+        listenerUp.set(up)
         audioEngine.setListenerPosition(pos.x, pos.y, pos.z)
         audioEngine.setListenerOrientation(
             floatArrayOf(forward.x, forward.y, forward.z),
@@ -374,6 +451,13 @@ class AudioSystem(
     }
 
     private class Playback(val clip: String, val source: SoundSource, val stream: StreamingPlayer?) : AutoCloseable {
+        /** This play's id in replays; 0 until it is started. */
+        var voiceId = 0
+        var entity: GameObject? = null
+
+        /** The static buffer's rate, to turn `AL_SAMPLE_OFFSET` into seconds; 0 when unknown or streamed. */
+        var sampleRate = 0
+
         override fun close() {
             source.stop()
             stream?.close()
@@ -400,7 +484,6 @@ class AudioSystem(
     private fun effectiveDoppler(ac: AudioComponent) = if (ac.bus == BusId.MUSIC) 0f else ac.dopplerFactor
 
     private fun applyParams(pb: Playback, ac: AudioComponent, sp: SpatialState) {
-        // Streamed sources loop by re-queueing, never through AL_LOOPING.
         pb.stream?.looping = ac.loops
         if (pb.stream == null) pb.source.setLooping(ac.loops)
         pb.source.setRelative(!ac.is3D)
@@ -444,6 +527,7 @@ class AudioSystem(
             if (ac.playRequested) {
                 ac.playRequested = false
                 startPlayback(id, ac, spatial)
+                playbacks[id]?.entity = gameObject
             }
 
             val pb = playbacks[id]
@@ -494,7 +578,6 @@ class AudioSystem(
         val clip = localPath(clipPicker.pick(id, ac.soundFilePath, ac.clips))
         if (clip.isBlank() || clip in failedClips) return
         if (!File(clip).isFile) {
-            // Checked on every start so a file added later plays; warned once so a looping source doesn't spam.
             if (missingClips.add(clip)) logger.log("AudioSystem: Sound file not found '$clip' - not played", LogLevel.WARN)
             return
         }
@@ -506,6 +589,7 @@ class AudioSystem(
 
         try {
             val playback = createPlayback(clip, ac)
+            playback.voiceId = ++nextVoiceId
             playbacks[id] = playback
             applyParams(playback, ac, spatial)
             ac.isPaused = false
@@ -532,7 +616,6 @@ class AudioSystem(
 
     private fun createPlayback(clip: String, ac: AudioComponent): Playback {
         val settings = soundSettings(clip)
-        // The component's own stream mode wins; on AUTO the sound's import setting decides.
         val mode = if (ac.streamMode == StreamMode.AUTO) settings.streamMode else ac.streamMode
         val stream = StreamPolicy.shouldStream(clip, ac.bus, mode, File(clip).length())
         val source = audioEngine.createSource(!stream && ac.loops, !ac.is3D)
@@ -547,7 +630,7 @@ class AudioSystem(
             if (buffer.bufferId == -1) throw IllegalStateException("sound buffer not loaded")
             applyLoopPoints(clip, buffer.bufferId, settings)
             source.setBuffer(buffer.bufferId)
-            return Playback(clip, source, null)
+            return Playback(clip, source, null).also { it.sampleRate = bufferRate(buffer.bufferId) }
         } catch (e: Exception) {
             source.close()
             throw e
@@ -600,7 +683,6 @@ class AudioSystem(
         updateSurfaces(running)
         updateDestruction(running)
         updateSwim(running)
-        // One-shots stay where they started; the listener moves, so their gain is refreshed every frame.
         engineSounds.entries.filter { it.value.kind.oneShot }.forEach { (key, ws) ->
             if (!ws.playback.source.isPlaying()) {
                 releaseEngineSound(key)
@@ -630,7 +712,6 @@ class AudioSystem(
         var started = 0
         while (true) {
             val event = pendingSplashes.poll() ?: break
-            // The rest of a burst is dropped, not delayed: a late splash sounds wrong.
             if (started >= defaults.maxSplashesPerFrame) continue
             if (!splashCooldown.tryStart(event.body.uId, clock, defaults.splashCooldown)) continue
             val position = event.body.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: continue
@@ -673,7 +754,6 @@ class AudioSystem(
                 waterCenter, atan2(m.m20(), m.m22()), water.sizeX, water.sizeZ, listenerPos, existing?.position ?: Vector3f()
             )
             val distance = point.distance(listenerPos)
-            // A little hysteresis so walking along the limit does not restart the loop every frame.
             val reach = if (existing == null) config.ambienceMaxDistance else config.ambienceMaxDistance * 1.1f
             if (distance > reach) return@forEach
             val gain = audioEngine.mixer.sourceGain(BusId.SFX, config.ambienceVolume) * SpatialAudio.attenuation(
@@ -736,7 +816,10 @@ class AudioSystem(
             source.setBuffer(buffer.bufferId)
             source.setLooping(looping)
             source.setRelative(false)
-            Playback(clip, source, null)
+            Playback(clip, source, null).also {
+                it.voiceId = ++nextVoiceId
+                it.sampleRate = bufferRate(buffer.bufferId)
+            }
         } catch (e: Exception) {
             source.close()
             audioEngine.voices.release(key)
@@ -746,8 +829,141 @@ class AudioSystem(
         }
     }
 
+    private fun bufferRate(bufferId: Int): Int = audioEngine.audioDevice.info(bufferId)?.sampleRate ?: 0
+
+    private var nextVoiceId = 0
+
+    /** Records what this system plays; add it to the replay recorder's tracks (`addReplay(tracks = ...)`). */
+    val replayTrack: AudioReplayTrack by lazy {
+        AudioReplayTrack(AudioReplaySource(::captureAudio), audioEngine.voices.maxVoices)
+    }
+
+    /** Silences the live output until the hold is closed (a replay export, whose audio is rendered offline). */
+    fun muteOutput(): AutoCloseable = audioEngine.muteOutput()
+
+    /** The live listener, reverb and every voice heard, for [replayTrack]. */
+    fun captureAudio(frame: AudioReplayFrame, entityIndex: (GameObject) -> Int) {
+        frame.listenerPosition.set(listenerPos)
+        frame.listenerForward.set(listenerForward)
+        frame.listenerUp.set(listenerUp)
+        frame.reverb = audioEngine.effects.reverb
+        playbacks.values.forEach { captureVoice(frame, it, entityIndex) }
+        engineSounds.values.forEach { captureVoice(frame, it.playback, entityIndex) }
+    }
+
+    private fun captureVoice(frame: AudioReplayFrame, pb: Playback, entityIndex: (GameObject) -> Int) {
+        val stream = pb.stream
+        val heard = if (stream != null) !stream.paused && !stream.isFinished else pb.source.isPlaying()
+        val id = pb.source.sourceId
+        val params = audioEngine.sources.paramsOf(id)
+        val v = if (heard && pb.voiceId != 0 && params != null) frame.add() else null
+        if (v == null || params == null) return
+        v.id = pb.voiceId
+        v.clip = pb.clip
+        v.entity = pb.entity?.let(entityIndex) ?: -1
+        v.looping = stream?.looping ?: params.looping
+        v.relative = params.relative
+        v.position.set(params.position)
+        v.gain = params.gain
+        v.pitch = params.pitch
+        v.lowPass = audioEngine.effects.lowPassOf(id)
+        v.send = audioEngine.effects.sendOf(id)
+        val sampleOffset = audioEngine.audioDevice.getSourceInt(id, Al.SAMPLE_OFFSET)
+        v.offset = when {
+            stream != null -> stream.playedFrame(sampleOffset).toDouble() / stream.sampleRate
+            pb.sampleRate > 0 -> sampleOffset.toDouble() / pb.sampleRate
+            else -> 0.0
+        }
+    }
+
+    private var replayPlayer: ReplayVoicePlayer? = null
+    private val heldByReplay = mutableSetOf<Int>()
+    private val heldEngineByReplay = mutableSetOf<Int>()
+    private var lastReplayTime = Double.NaN
+
+    /** Replay mode: the live voices are held and [replayTrack]'s voices play at the replayed time and speed. */
+    private fun updateReplay(replay: ReplayPlayback, dt: Float) {
+        val player = replayPlayer ?: enterReplay()
+        audioEngine.ensureContextCurrent()
+        if (!replay.playing || replay.reverse) {
+            if (replay.reverse) player.stopAll() else player.pause()
+            lastReplayTime = replay.time
+            return
+        }
+        val expected = lastReplayTime + dt.toDouble() * replay.speed
+        val jumped = lastReplayTime.isNaN() || abs(replay.time - expected) > REPLAY_JUMP_SECONDS
+        lastReplayTime = replay.time
+        player.sync(replayTrack.current, replay.speed, restart = jumped)
+    }
+
+    private fun enterReplay(): ReplayVoicePlayer {
+        heldByReplay.clear()
+        playbacks.forEach { (id, pb) ->
+            if (!pb.source.isPlaying()) return@forEach
+            pb.source.pause()
+            pb.stream?.paused = true
+            heldByReplay += id
+        }
+        heldEngineByReplay.clear()
+        engineSounds.forEach { (key, ws) ->
+            if (!ws.playback.source.isPlaying()) return@forEach
+            ws.playback.source.pause()
+            heldEngineByReplay += key
+        }
+        lastReplayTime = Double.NaN
+        return ReplayVoicePlayer(audioEngine, logger, soundSettings = soundSettings).also { replayPlayer = it }
+    }
+
+    private fun leaveReplay() {
+        closeReplayPlayer()
+        audioEngine.ensureContextCurrent()
+        heldByReplay.forEach { id ->
+            playbacks[id]?.let {
+                it.stream?.paused = false
+                it.source.play()
+            }
+        }
+        heldByReplay.clear()
+        heldEngineByReplay.forEach { engineSounds[it]?.playback?.source?.play() }
+        heldEngineByReplay.clear()
+    }
+
+    private fun closeReplayPlayer() {
+        val player = replayPlayer ?: return
+        replayPlayer = null
+        if (audioEngine.isInitialized) audioEngine.ensureContextCurrent()
+        player.close()
+    }
+
     private fun surfaceFor(id: String?, x: Float, z: Float): SurfaceType =
-        id?.let { SurfaceTypes[it] } ?: surfaceQueries?.surfaceAt(x, z) ?: SurfaceTypes.DEFAULT
+        id?.let(OverlaySurfaces::resolve) ?: surfaceQueries?.surfaceAt(x, z) ?: SurfaceTypes.DEFAULT
+
+    private fun collectSurfaceZones() {
+        activeZones.clear()
+        var i = 0
+        surfaceZones.forEach { go ->
+            val zone = go.getComponent<SurfaceZone>()?.takeIf { it.enabled } ?: return@forEach
+            if (go.getComponent<Transform>() == null) return@forEach
+            val v = zoneVolumes.getOrNull(i) ?: SurfaceZoneVolume().also { zoneVolumes += it }
+            i++
+            val m = go.worldMatrix()
+            m.getTranslation(v.center)
+            m.getUnnormalizedRotation(v.inverseRotation).normalize().conjugate()
+            m.getScale(v.halfExtents)
+            v.shape = zone.shape
+            v.surface = OverlaySurfaces.resolve(zone.surface)
+            v.mode = zone.mode
+            v.falloff = zone.falloff
+            v.priority = zone.priority
+            activeZones += v
+        }
+    }
+
+    private fun zonesAt(point: Vector3f, config: SurfaceAudioConfig): SurfaceZoneResult? {
+        val reach = config.maxDistance * config.maxDistance
+        if (activeZones.isEmpty() || point.distanceSquared(listenerPos) > reach) return null
+        return SurfaceZones.resolve(point, activeZones, zoneResult).takeUnless { it.isEmpty }
+    }
 
     private fun takeSurfaceKey(): Int = nextSurfaceKey.also {
         nextSurfaceKey = if (nextSurfaceKey <= Int.MIN_VALUE + 4) -2 else nextSurfaceKey - 4
@@ -756,11 +972,15 @@ class AudioSystem(
     private fun updateSurfaces(running: Boolean) {
         val config = surfaceAudio
         if (!running || !config.enabled) {
-            if (surfaceBodies.isNotEmpty() || engineSounds.values.any { it.kind.surface }) releaseSurfaces()
+            val heard = surfaceBodies.isNotEmpty() || vehicleTyres.isNotEmpty()
+            if (heard || engineSounds.values.any { it.kind.surface }) releaseSurfaces()
             pendingSurfaceHits.clear()
             pendingContacts.clear()
+            footsteps.clear()
             return
         }
+        if (config.characterFootsteps) updateCharacters(config) else footsteps.clear()
+        collectSurfaceZones()
         startSurfaceHits(config)
         while (true) {
             val c = pendingContacts.poll() ?: break
@@ -768,6 +988,7 @@ class AudioSystem(
             body.position.set(c.point)
             body.rollSpeed = c.rollSpeed
             body.slideSpeed = c.slideSpeed
+            body.grindSpeed = c.grindSpeed
             body.grounded = c.grounded
             body.surface = c.surface
             body.lastSeen = clock
@@ -776,8 +997,52 @@ class AudioSystem(
         while (it.hasNext()) {
             val body = it.next().value
             updateSurfaceBody(body, config)
-            if (clock - body.lastSeen > config.contactTimeout && body.roll.isSilent && body.slide.isSilent) it.remove()
+            if (clock - body.lastSeen > config.contactTimeout && body.isSilent) it.remove()
         }
+        updateVehicles(config)
+    }
+
+    private fun updateVehicles(config: SurfaceAudioConfig) {
+        vehicles.forEach { go ->
+            val vehicle = go.getComponent<VehicleComponent>()?.takeIf { it.enabled } ?: return@forEach
+            val tyres = vehicleTyres.getOrPut(go.uId) { VehicleTyres() }
+            tyres.seen = true
+            val body = go.getComponent<RigidBody3D>()
+            val chassisSpeed = if (body?.rawBody != null) body.linearVelocity.length() else 0f
+            val wheels = vehicle.wheels
+            val radius = { i: Int -> wheels.getOrNull(i)?.radius ?: 0f }
+            val c = TyreAudio.aggregate(vehicle.wheelStates, radius, chassisSpeed, wheelSurface, tyres.contact)
+            tyres.position.set(if (c.grounded) c.position else go.worldPosition)
+        }
+        val it = vehicleTyres.values.iterator()
+        while (it.hasNext()) {
+            val tyres = it.next()
+            if (!tyres.seen) tyres.contact.grounded = false
+            updateVehicleTyres(tyres, config)
+            if (!tyres.seen && tyres.isSilent) it.remove()
+            tyres.seen = false
+        }
+    }
+
+    private fun updateVehicleTyres(tyres: VehicleTyres, config: SurfaceAudioConfig) {
+        val c = tyres.contact
+        if (!c.grounded) {
+            tyres.tyre.silence()
+            tyres.skid.silence()
+        } else {
+            val tyreLevel = config.tyreVolume * SurfaceSounds.speedLevel(c.speed, config.fullTyreSpeed)
+            tyres.tyre.setTargets(c.first, c.firstWeight, c.second, c.secondWeight, tyreLevel)
+            val skidLevel = config.skidVolume * TyreAudio.skidLevel(c.slip, config)
+            tyres.skid.setTargets(c.first, c.firstWeight, c.second, c.secondWeight, skidLevel)
+            zonesAt(tyres.position, config)?.let { zones ->
+                zones.applyTo(tyres.tyre, tyreLevel)
+                zones.applyTo(tyres.skid, skidLevel)
+            }
+        }
+        tyres.tyre.step(frameDt, config.fadePerSecond)
+        tyres.skid.step(frameDt, config.fadePerSecond)
+        playLoopLayers(tyres.tyre, SurfaceSoundKind.TYRE, tyres.position, TyreAudio.pitch(c.speed, config), config)
+        playLoopLayers(tyres.skid, SurfaceSoundKind.SKID, tyres.position, 1f, config)
     }
 
     private fun startSurfaceHits(config: SurfaceAudioConfig) {
@@ -785,28 +1050,112 @@ class AudioSystem(
         while (true) {
             val hit = pendingSurfaceHits.poll() ?: break
             if (started >= config.maxOneShotsPerFrame) continue
-            val surface = surfaceFor(hit.surface, hit.position.x, hit.position.z)
-            val volume = if (hit.kind == SurfaceSoundKind.LAND) {
-                config.landVolume * SurfaceSounds.landGain(hit.volume, config.fullLandSpeed)
-            } else {
-                config.footstepVolume * hit.volume
-            }
-            val clips = config.clips(surface, hit.kind)
-            if (clips.isEmpty()) continue
-            val clip = surfacePicker.pick(SurfaceSounds.setName(surface, hit.kind).hashCode(), "", clips)
-            val key = takeSurfaceKey()
-            val gain = splashGain(hit.position, volume, config.minDistance, config.maxDistance)
-            val sound = startEngineSound(key, clip, looping = false, config.oneShotPriority, gain) ?: continue
+            val owner = hit.character?.let(::groundOwner)
+            if (owner != null) footsteps.getOrPut(owner.uId) { FootstepCadence() }.marker(clock)
+            val position = owner?.worldPosition ?: hit.position
+            val surfaceId = owner?.getComponent<GroundStateComponent>()?.groundSurface ?: hit.surface
+            val ground = surfaceFor(surfaceId, position.x, position.z)
+            val volume = oneShotVolume(hit, owner, config)
+            started += playSurfaceHit(ground, hit.kind, position, volume, config.maxOneShotsPerFrame - started)
+        }
+    }
+
+    private fun playSurfaceHit(
+        ground: SurfaceType, kind: SurfaceSoundKind, position: Vector3f, volume: Float, budget: Int,
+    ): Int {
+        val config = surfaceAudio
+        val zones = zonesAt(position, config)
+        val surface = zones?.oneShotSurface(ground) ?: ground
+        var started = if (playSurfaceOneShot(surface, kind, position, volume, config)) 1 else 0
+        if (zones != null && started < budget) {
+            val layer = zones.layerOver(surface)
+            val layerVolume = volume * zones.layerWeight
+            if (layer != null && playSurfaceOneShot(layer, kind, position, layerVolume, config)) started++
+        }
+        return started
+    }
+
+    private fun playSurfaceOneShot(
+        surface: SurfaceType, kind: SurfaceSoundKind, position: Vector3f, volume: Float, config: SurfaceAudioConfig,
+    ): Boolean {
+        val clips = config.clips(surface, kind)
+        if (clips.isEmpty()) return false
+        val clip = surfacePicker.pick(SurfaceSounds.setName(surface, kind).hashCode(), "", clips)
+        val key = takeSurfaceKey()
+        val gain = splashGain(position, volume, config.minDistance, config.maxDistance)
+        val sound = startEngineSound(key, clip, looping = false, config.oneShotPriority, gain)
+        if (sound != null) {
             EngineSound(
-                sound, hit.position, volume, EngineSoundKind.SURFACE_ONE_SHOT, clip, config.minDistance, config.maxDistance,
+                sound, position, volume, EngineSoundKind.SURFACE_ONE_SHOT, clip, config.minDistance, config.maxDistance,
             ).also {
                 engineSounds[key] = it
                 applyEngineSound(key, it, gain)
             }
             sound.source.play()
-            started++
         }
+        return sound != null
     }
+
+    /**
+     * Steps and landings of every character standing on its own feet ([FootstepCadence]), queued as surface hits on
+     * the ground probe's surface (null: the terrain at the character).
+     */
+    private fun updateCharacters(config: SurfaceAudioConfig) {
+        characters.forEach { go ->
+            val ground = go.getComponent<GroundStateComponent>()?.takeIf { it.enabled } ?: return@forEach
+            val body = CharacterBodies.of(go)?.takeIf { CharacterBodies.inWorld(it) } ?: return@forEach
+            seenCharacters += go.uId
+            val cadence = footsteps.getOrPut(go.uId) { FootstepCadence() }
+            val v = CharacterBodies.velocity(body)
+            val footing = when {
+                !canStep(go) -> FootstepCadence.Footing.OFF_FEET
+                ground.isGrounded -> FootstepCadence.Footing.STANDING
+                else -> FootstepCadence.Footing.AIRBORNE
+            }
+            val kind = cadence.update(frameDt, clock, footing, v, config) ?: return@forEach
+            val volume = if (kind == SurfaceSoundKind.LAND) {
+                cadence.impactSpeed
+            } else {
+                FootstepCadence.footstepGain(horizontalSpeed(v), config)
+            }
+            pendingSurfaceHits.add(SurfaceHit(Vector3f(go.worldPosition), ground.groundSurface, kind, volume))
+        }
+        footsteps.keys.retainAll(seenCharacters)
+        seenCharacters.clear()
+    }
+
+    /** Riding a board or vehicle, or swimming: the feet are not on the ground. */
+    private fun canStep(go: GameObject): Boolean {
+        val mounted = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled }?.mounted == true
+        val swim = go.getComponent<SwimComponent>()?.takeIf { it.enabled }
+        val swimming = swim != null && swim.state != SwimState.NONE
+        return !mounted && !swimming
+    }
+
+    /** The marker's object or its nearest ancestor with a ground probe. */
+    private fun groundOwner(go: GameObject): GameObject? {
+        var at: GameObject? = go
+        while (at != null) {
+            if (at.getComponent<GroundStateComponent>() != null) return at
+            at = at.parent
+        }
+        return null
+    }
+
+    /** A marker footstep on a character scales with its speed; full volume for a character without a body. */
+    private fun oneShotVolume(hit: SurfaceHit, owner: GameObject?, config: SurfaceAudioConfig): Float =
+        when (hit.kind) {
+            SurfaceSoundKind.LAND -> config.landVolume * SurfaceSounds.landGain(hit.volume, config.fullLandSpeed)
+            else -> config.footstepVolume * (owner?.let { speedGain(it, config) } ?: hit.volume)
+        }
+
+    /** Null without a body in the world. */
+    private fun speedGain(character: GameObject, config: SurfaceAudioConfig): Float? {
+        val body = CharacterBodies.of(character)?.takeIf { CharacterBodies.inWorld(it) } ?: return null
+        return FootstepCadence.footstepGain(horizontalSpeed(CharacterBodies.velocity(body)), config)
+    }
+
+    private fun horizontalSpeed(v: Vector3f): Float = sqrt(v.x * v.x + v.z * v.z)
 
     private fun updateSurfaceBody(body: SurfaceBody, config: SurfaceAudioConfig) {
         val p = body.position
@@ -814,8 +1163,9 @@ class AudioSystem(
         if (!heard) {
             body.roll.silence()
             body.slide.silence()
+            body.grind.silence()
         } else {
-            val fixed = body.surface?.let { SurfaceTypes[it] }
+            val fixed = body.surface?.let(OverlaySurfaces::resolve)
             val blend = surfaceBlend
             if (fixed != null) {
                 blend.first = fixed; blend.firstWeight = 1f; blend.second = fixed; blend.secondWeight = 0f
@@ -828,32 +1178,42 @@ class AudioSystem(
             }
             val rollLevel = config.rollVolume * SurfaceSounds.speedLevel(body.rollSpeed, config.fullRollSpeed)
             body.roll.setTargets(blend.first, blend.firstWeight, blend.second, blend.secondWeight, rollLevel)
-            // A slide grinds on the surface under it: the strongest one, no cross-fade.
             val slideLevel = config.slideVolume * SurfaceSounds.speedLevel(body.slideSpeed, config.fullSlideSpeed)
             body.slide.setTargets(blend.first, 1f, blend.first, 0f, slideLevel)
+            val grindLevel = config.grindVolume * SurfaceSounds.speedLevel(body.grindSpeed, config.fullGrindSpeed)
+            body.grind.setTargets(blend.first, 1f, blend.first, 0f, grindLevel)
+            zonesAt(p, config)?.let { zones ->
+                zones.applyTo(body.roll, rollLevel)
+                zones.applyTo(body.slide, slideLevel)
+                zones.applyTo(body.grind, grindLevel)
+            }
         }
         val dt = frameDt
         body.roll.step(dt, config.fadePerSecond)
         body.slide.step(dt, config.fadePerSecond)
+        body.grind.step(dt, config.fadePerSecond)
         val pitch = SurfaceSounds.rollPitch(body.rollSpeed, config)
         playLoopLayers(body.roll, SurfaceSoundKind.ROLL, p, pitch, config)
         playLoopLayers(body.slide, SurfaceSoundKind.SLIDE, p, 1f, config)
+        playLoopLayers(body.grind, SurfaceSoundKind.GRIND, p, SurfaceSounds.grindPitch(body.grindSpeed, config), config)
     }
 
+    /** Vehicle tyres and skids carry to [SurfaceAudioConfig.vehicleMaxDistance], the rest to its `maxDistance`. */
     private fun playLoopLayers(mix: SurfaceLoopMix, kind: SurfaceSoundKind, position: Vector3f, pitch: Float, config: SurfaceAudioConfig) {
+        val maxDistance = if (TyreSounds.isTyreKind(kind)) config.vehicleMaxDistance else config.maxDistance
         mix.removeSilent { layer -> if (layer.voiceKey != 0) releaseEngineSound(layer.voiceKey) }
         for (layer in mix.layers) {
-            // A stolen voice is gone from the map: start again when a voice frees up.
             if (layer.voiceKey != 0 && layer.voiceKey !in engineSounds) layer.voiceKey = 0
             if (layer.gain <= 0f) continue
-            val gain = splashGain(position, layer.gain, config.minDistance, config.maxDistance)
+            val gain = splashGain(position, layer.gain, config.minDistance, maxDistance)
             var ws = engineSounds[layer.voiceKey]
             if (ws == null) {
                 val clip = config.clips(layer.surface, kind).firstOrNull { it.isNotBlank() } ?: continue
                 val key = takeSurfaceKey()
                 val sound = startEngineSound(key, clip, looping = true, config.loopPriority, gain) ?: continue
                 ws = EngineSound(
-                    sound, Vector3f(position), layer.gain, EngineSoundKind.SURFACE_LOOP, clip, config.minDistance, config.maxDistance,
+                    sound, Vector3f(position), layer.gain, EngineSoundKind.SURFACE_LOOP, clip, config.minDistance,
+                    maxDistance,
                 )
                 engineSounds[key] = ws
                 layer.voiceKey = key
@@ -1015,6 +1375,7 @@ class AudioSystem(
     private fun releaseSurfaces() {
         engineSounds.filterValues { it.kind.surface }.keys.forEach { releaseEngineSound(it) }
         surfaceBodies.clear()
+        vehicleTyres.clear()
         pendingSurfaceHits.clear()
         pendingContacts.clear()
     }
@@ -1055,6 +1416,9 @@ class AudioSystem(
 }
 
 private const val SPLASH_PICKER_OWNER = -1
+
+/** A replay time this far from where playback should be is a seek: the replay voices restart at their offsets. */
+private const val REPLAY_JUMP_SECONDS = 0.1
 
 /**
  * Negative voice keys of engine sounds, never colliding: ambiences are multiples of -4, splashes odd, surface and

@@ -1,93 +1,26 @@
 package com.pafoid.skate.engine.assets.foliage
 
-import com.pafoid.skate.engine.assets.loading.AssetReloader
-import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.loading.CachedAssetSource
+import com.pafoid.skate.engine.assets.loading.VersionedCache
 import com.pafoid.skate.engine.assets.project.ReferenceResolver
 import com.pafoid.skate.engine.render.vegetation.FoliageType
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 /**
- * `.skfoliage` types by GUID or path, with their own references resolved to paths and a blank impostor filled with the
- * baked one. Cached, failures included, until changed; [version] grows on every change. Hot reload drops a changed
- * file once it is stable for two checks and rebakes its impostor.
+ * `.skfoliage` types, with their own references resolved to paths and a blank impostor filled with the baked one. Hot
+ * reload rebakes a changed file's impostor.
  */
-object FoliageAssets {
-    var pollIntervalMs: Long = 500
-    var clock: () -> Long = System::currentTimeMillis
-
-    private class Context(val key: Any?, val resolver: ReferenceResolver)
-
-    private val cache = ConcurrentHashMap<String, Result<FoliageType>>()
-    private val versions = ConcurrentHashMap<String, Long>()
-    private val reloader = AssetReloader()
-    private var context: Context? = null
-    private var lastPoll = Long.MIN_VALUE
-
-    fun get(reference: String, paths: AssetPaths): FoliageType? = load(reference, paths)?.getOrNull()
-
-    /** Null when it loads or is blank. */
-    fun failure(reference: String, paths: AssetPaths): String? =
-        load(reference, paths)?.exceptionOrNull()?.let { it.message ?: it::class.simpleName.orEmpty() }
-
-    fun version(reference: String): Long = versions[reference] ?: 0L
-
-    /** Bumps its [version]. */
-    fun invalidate(reference: String) {
-        cache.remove(reference)
-        versions.merge(reference, 1L, Long::plus)
+object FoliageAssets : VersionedCache<FoliageType>() {
+    override fun read(source: CachedAssetSource): FoliageType {
+        val text = source.paths.readText(source.path) ?: error("no .${FoliageType.EXTENSION} at ${source.path}")
+        val type = resolved(FoliageType.fromJson(text), source.resolver)
+        source.file?.let { FoliageImpostors.bake(it, type) }
+        return type.copy(impostor = type.impostor.ifBlank { impostorPath(source) })
     }
 
-    @Synchronized
-    fun clear() {
-        cache.clear()
-        reloader.watchedKeys.toList().forEach(reloader::unwatch)
-        versions.replaceAll { _, v -> v + 1 }
-        context = null
-    }
-
-    @Synchronized
-    fun poll(paths: AssetPaths): List<String> {
-        contextFor(paths)
-        val now = clock()
-        if (!AssetReloader.isPollDue(lastPoll, now, pollIntervalMs)) return emptyList()
-        lastPoll = now
-        return reloader.poll()
-    }
-
-    private fun load(reference: String, paths: AssetPaths): Result<FoliageType>? {
-        if (reference.isBlank()) return null
-        val resolver = contextFor(paths).resolver
-        cache[reference]?.let { return it }
-        val result = runCatching { read(reference, paths, resolver) }
-        cache[reference] = result
-        return result
-    }
-
-    @Synchronized
-    private fun contextFor(paths: AssetPaths): Context {
-        val key: Any? = paths.projectRoot?.absolutePath ?: paths.pack?.takeIf { it.initialized }
-        context?.takeIf { it.key == key }?.let { return it }
-        clear()
-        return Context(key, ReferenceResolver(paths)).also { context = it }
-    }
-
-    private fun read(reference: String, paths: AssetPaths, resolver: ReferenceResolver): FoliageType {
-        val path = resolver.resolve(reference) ?: error("unknown asset $reference")
-        val text = paths.readText(path) ?: error("no .${FoliageType.EXTENSION} at $path")
-        val type = resolved(FoliageType.fromJson(text), resolver)
-        val file = editorFile(path, paths)
-        if (file != null) {
-            synchronized(this) {
-                reloader.watch(reference, file) {
-                    invalidate(reference)
-                    runCatching { resolved(FoliageType.fromJson(it.readText()), resolver) }.getOrNull()
-                        ?.let { fresh -> FoliageImpostors.bake(it, fresh, force = true) }
-                }
-            }
-            FoliageImpostors.bake(file, type)
-        }
-        return type.copy(impostor = type.impostor.ifBlank { impostorPath(path, file, paths) })
+    override fun onChanged(file: File, resolver: ReferenceResolver) {
+        runCatching { resolved(FoliageType.fromJson(file.readText()), resolver) }.getOrNull()
+            ?.let { fresh -> FoliageImpostors.bake(file, fresh, force = true) }
     }
 
     /** An unknown GUID stays as it is, so its loader reports it missing. */
@@ -101,15 +34,11 @@ object FoliageAssets {
         )
     }
 
-    private fun editorFile(path: String, paths: AssetPaths): File? {
-        if (paths.projectRoot == null) return null
-        return File(paths.absolute(path)).takeIf { it.isFile && it.isAbsolute }
-    }
-
     /** Blank when no baked impostor exists. */
-    private fun impostorPath(path: String, file: File?, paths: AssetPaths): String {
-        val cached = FoliageImpostors.cachePath(path)
-        val exists = if (file != null) FoliageImpostors.cacheFile(file).isFile else paths.readBytes(cached) != null
+    private fun impostorPath(source: CachedAssetSource): String {
+        val cached = FoliageImpostors.cachePath(source.path)
+        val exists = source.file?.let { FoliageImpostors.cacheFile(it).isFile }
+            ?: (source.paths.readBytes(cached) != null)
         return if (exists) cached else ""
     }
 }

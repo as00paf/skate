@@ -1,9 +1,8 @@
 package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.ViewportActionHandler
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -80,25 +79,29 @@ class DeleteObjectsConfirmationTest {
     private val events = EventSystem()
     private val objects = mockk<GameObjectManager>(relaxed = true)
     private val undo = UndoRedoManager(events, mockk(relaxed = true))
-    private val dialog = DeleteObjectsDialog(events, mockk<StringManager>(relaxed = true))
+    private val dialog = DeleteObjectsDialog(mockk<StringManager>(relaxed = true))
+    private lateinit var sceneObjects: SceneObjects
 
     init {
         val engine = mockk<Engine>(relaxed = true) {
             every { eventSystem } returns events
             every { gameObjectManager } returns objects
         }
-        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo)).init()
+        val session = EditorSession(engine, mockk(relaxed = true), undo)
+        sceneObjects = SceneObjects(session, mockk(relaxed = true), { null }) { targets, scene ->
+            targets.forEach { dialog.confirmation.request(it, scene) }
+        }
     }
 
     @Test
     fun DeletePath_AsksFirstAndDeletesOnlyOnConfirm() {
         val s = scene()
         val box = s.find("Box")
-        events.publish(ViewportAction.Delete(box, s)) // Hierarchy, Viewport menu, Delete key, Search Anywhere
+        sceneObjects.delete(box, s) // Hierarchy, Viewport menu, Delete key, Search Anywhere
         verify(exactly = 0) { objects.removeGameObject(any()) }
         assertEquals(listOf("Box"), dialog.confirmation.pending.map { it.gameObject.name })
 
-        dialog.confirmation.confirm().forEach { events.publish(ViewportAction.DeleteConfirmed(it.gameObject, it.scene)) }
+        dialog.confirmation.confirm().forEach { sceneObjects.deleteNow(listOf(it.gameObject), it.scene) }
         verify(exactly = 1) { objects.removeGameObject(box) }
 
         undo.undo()
@@ -108,7 +111,7 @@ class DeleteObjectsConfirmationTest {
     @Test
     fun DeletePath_CancelDeletesNothing() {
         val s = scene()
-        events.publish(ViewportAction.Delete(s.find("Rail"), s))
+        sceneObjects.delete(s.find("Rail"), s)
         dialog.confirmation.cancel()
         verify(exactly = 0) { objects.removeGameObject(any()) }
     }
@@ -117,7 +120,7 @@ class DeleteObjectsConfirmationTest {
     fun DeletePath_CutDeletesWithoutAsking() {
         val s = scene()
         val box = s.find("Box")
-        events.publish(ViewportAction.Delete(box, s, confirm = false))
+        sceneObjects.deleteNow(listOf(box), s)
         verify(exactly = 1) { objects.removeGameObject(box) }
         assertTrue(dialog.confirmation.pending.isEmpty())
     }

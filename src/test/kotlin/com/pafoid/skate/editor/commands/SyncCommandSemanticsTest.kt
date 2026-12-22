@@ -8,7 +8,6 @@ import com.pafoid.skate.editor.commands.scene.DuplicateGameObjectCommand
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AudioComponent
@@ -63,7 +62,6 @@ class SyncCommandSemanticsTest {
             GameObject("Target"),
             "assets/Textures/test.png",
             mockk<AssetsManager>(relaxed = true),
-            mockk<EventSystem>(relaxed = true)
         )
         assertEquals(CommandCategory.UNDOABLE, command.getCategory())
     }

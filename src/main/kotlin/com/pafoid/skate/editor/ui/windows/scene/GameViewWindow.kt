@@ -14,10 +14,10 @@ import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
 import com.pafoid.skate.editor.systems.ScreenshotFolder
-import com.pafoid.skate.editor.ui.handlers.ViewportActionHandler
 import com.pafoid.skate.editor.ui.handlers.ViewportDragDropHandler
 import com.pafoid.skate.editor.ui.menus.ViewportContextMenu
 import com.pafoid.skate.editor.ui.windows.input.GamepadOverlay
+import com.pafoid.skate.editor.ui.windows.viewport.SceneViewport
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportOverlays
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportToolbar
@@ -53,13 +53,13 @@ class GameViewWindow(
         projectAspect = ::projectAspect,
     )
     private val uiRectGizmo = UiRectGizmo(
-        engine, viewportRenderer,
+        viewportRenderer,
         snap = { editor.gizmoSystem.uiSnap },
         selectTool = { editor.gizmoSystem.usingGizmo == GizmoTool.SELECTION_GIZMO },
     ).also { editor.gizmoSystem.uiGizmo = it }
-    private val viewportContextMenu = ViewportContextMenu(stringManager, engine.eventSystem)
+    private val viewportContextMenu = ViewportContextMenu(stringManager)
     private val viewportDragDropHandler =
-        ViewportDragDropHandler(viewportRenderer, editor.editorCamera, engine.eventSystem, engine.inputProvider)
+        ViewportDragDropHandler(viewportRenderer, editor.editorCamera, engine.inputProvider)
     private val viewportToolbar = ViewportToolbar(
         engine, stringManager, editor.gizmoSystem, editor.playModeHandler.controller,
         helpButton = { size -> WindowHeader.helpButton(stringManager, this, size) },
@@ -75,15 +75,7 @@ class GameViewWindow(
 
     override val icon: String = Icons.CUBE
     override val relatedWindows = listOf("window.hierarchy", "window.properties")
-    private val viewportActionHandler = ViewportActionHandler(
-        engine = engine,
-        undoRedoManager = editor.undoRedoManager,
-        clipboardService = editor.clipboardService,
-        editorCamera = editor.editorCamera,
-        viewportRenderer = viewportRenderer,
-        gizmoSystem = editor.gizmoSystem,
-        session = editor.editorSession,
-    )
+    private val sceneViewport = SceneViewport(engine, editor.editorCamera, viewportRenderer, editor.gizmoSystem)
 
     private val gamepadOverlay = GamepadOverlay(
         engine.assetsManager,
@@ -97,7 +89,7 @@ class GameViewWindow(
     private val tempVec2 = ImVec2()
 
     init {
-        viewportActionHandler.init()
+        sceneViewport.start()
     }
 
     override fun imgui() {
@@ -186,8 +178,10 @@ class GameViewWindow(
     private fun renderEmptyState(windowPos: ImVec2) {
         ImGui.setCursorPos(windowPos.x, windowPos.y + TOOLBAR_HEIGHT)
         if (ImGui.beginChild("##viewport_empty", 0f, 0f, false, ImGuiWindowFlags.NoBackground)) {
-            if (hasProject()) EmptyState.noScene(stringManager, "empty.viewport.hint")
-            else EmptyState.noProject(stringManager, engine.eventSystem)
+            when {
+                hasProject() -> EmptyState.noScene(stringManager, "empty.viewport.hint")
+                else -> EmptyState.noProject(stringManager)
+            }
         }
         ImGui.endChild()
     }

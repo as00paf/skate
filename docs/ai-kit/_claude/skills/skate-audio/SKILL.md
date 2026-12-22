@@ -72,6 +72,22 @@ while the listener is inside its `radius`. `sendLevel` is how much reverb, `lowP
 `priority` picks between overlapping zones (ties go to the nearest centre). Tune it with `audio.editReverbZone`.
 Use one per distinct space (a tunnel, a hall), not one per room of the same kind.
 
+## Surface zones
+
+Footsteps, landings and wheel loops play the set of the surface under them (the mesh material's `surface`, the
+terrain layer). A `SurfaceZone` changes that locally, as a volume sized by the entity's scale (a `BOX` of half-size
+`scale`, or a `SPHERE` of radius the largest scale). `surface` is a surface id: a built-in, a project `.sksurface`, or
+the zone-only `puddle` (splashes) and `glass_shards` (crunches). `mode` `LAYER` (the default) plays the zone's sounds on
+top of the ground's (an asphalt step plus a splash); `REPLACE` plays them instead (a carpet in a concrete hall).
+`falloff` (metres) fades the zone in from its sides, `priority` picks between overlapping zones of the same mode. It is
+sound only: grip still comes from the ground.
+
+```jsonl
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "Puddle", "position": "4,0,-2"}}
+{"op": "component.add", "args": {"scene": "MainScene", "entity": "Puddle", "type": "SurfaceZone"}}
+{"op": "component.set", "args": {"scene": "MainScene", "entity": "Puddle", "component": "SurfaceZone", "fields": {"surface": "puddle", "mode": "LAYER", "falloff": 0.3}}}
+```
+
 ## Worked example
 
 Background music and a jump sound for scripts to play (`skate batch . audio.jsonl`); the two files must exist in

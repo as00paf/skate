@@ -72,6 +72,12 @@ internal class GlTexture(
                 }
                 TextureType.CUBE ->
                     api.texImage2D(Gl.TEXTURE_CUBE_MAP_POSITIVE_X + layer, level, internal, w, h, format, type, data)
+                TextureType.TEXTURE_3D -> {
+                    val d = maxOf(1, desc.depth shr level)
+                    api.pixelStorei(Gl.UNPACK_ALIGNMENT, 1)
+                    api.texImage3D(Gl.TEXTURE_3D, level, internal, w, h, d, format, type, data)
+                    api.pixelStorei(Gl.UNPACK_ALIGNMENT, 4)
+                }
                 TextureType.TEXTURE_2D_ARRAY -> {
                     if (!layersAllocated[level]) {
                         api.texImage3D(Gl.TEXTURE_2D_ARRAY, level, internal, w, h, desc.layers, format, type, null)

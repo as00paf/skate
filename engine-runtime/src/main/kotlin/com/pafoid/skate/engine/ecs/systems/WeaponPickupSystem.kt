@@ -29,7 +29,7 @@ class WeaponPickupSystem(
 
     @Suppress("LoopWithTooManyJumpStatements") // skips dead and unconfigured pickups
     override fun update(dt: Float) {
-        if (!scene.isRunning || scene.isPaused) return
+        if (scene.isPaused) return
         val all = ArrayList<GameObject>()
         pickups.forEach { all += it }
         for (go in all) {

@@ -3,19 +3,21 @@ package com.pafoid.skate.editor.review
 import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.commands.objects.SetComponentFieldCommand
-import com.pafoid.skate.editor.events.AudioAction
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.components.MaterialEditSession
 import com.pafoid.skate.editor.imgui.components.StringFields
 import com.pafoid.skate.editor.imgui.components.flushAudioDrafts
 import com.pafoid.skate.editor.imgui.components.trackAudioDraft
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.shell.ShellLine
 import com.pafoid.skate.editor.shell.ShellSession
+import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -25,6 +27,7 @@ import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.project.Project
 import io.mockk.mockk
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -33,6 +36,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class Round16ReviewFixesTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
 
     private val events = EventSystem(mockk(relaxed = true))
 
@@ -40,39 +45,44 @@ class Round16ReviewFixesTest {
 
     private val labelField = Named::class.java.getDeclaredField("label")
 
+    private fun fieldEdits(): UndoRedoManager {
+        val undo = UndoRedoManager(events, mockk(relaxed = true))
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
+        return undo
+    }
+
     @Test
     fun StringField_BeingTyped_IsCommittedWhenItStopsBeingDrawn() {
-        val got = mutableListOf<ComponentFieldAction.Set>()
-        events.subscribe<ComponentFieldAction.Set> { got += it }
+        val undo = fieldEdits()
         val c = Named()
         StringFields.track(c, labelField, "typed", editing = true, frame = 10)
-        StringFields.endFrame(events, frame = 10)
-        assertTrue(got.isEmpty(), "still drawn this frame: nothing yet")
+        StringFields.endFrame(frame = 10)
+        assertEquals(0, undo.getUndoCount(), "still drawn this frame: nothing yet")
 
-        StringFields.endFrame(events, frame = 11) // selection changed: not drawn in frame 11
-        assertEquals(1, got.size)
-        assertEquals("typed", got.single().value)
-        StringFields.endFrame(events, frame = 12)
-        assertEquals(1, got.size, "committed once, then forgotten")
+        StringFields.endFrame(frame = 11) // selection changed: not drawn in frame 11
+        assertEquals(1, undo.getUndoCount())
+        assertEquals("typed", c.label)
+        StringFields.endFrame(frame = 12)
+        assertEquals(1, undo.getUndoCount(), "committed once, then forgotten")
     }
 
     @Test
     fun StringField_IdleDrafts_AreDroppedWithoutCommand_AndEqualComponentsDoNotShare() {
-        val got = mutableListOf<ComponentFieldAction.Set>()
-        events.subscribe<ComponentFieldAction.Set> { got += it }
+        val undo = fieldEdits()
         val a = Named(); val b = Named()
         StringFields.track(a, labelField, "x", editing = false, frame = 1)
         StringFields.track(b, labelField, "y", editing = true, frame = 1)
-        StringFields.endFrame(events, frame = 2)
-        assertEquals(1, got.size)
-        assertTrue(got.single().component === b)
+        StringFields.endFrame(frame = 2)
+        assertEquals(1, undo.getUndoCount())
+        assertEquals("a", a.label)
+        assertEquals("y", b.label)
     }
 
     @Test
     fun SetComponentField_MarksTheSceneDirtyOnExecuteAndUndo() {
         val scene = Scene()
         val go = GameObject("go").also(scene::addChild)
-        val c = Named().also { go.components.add(it); it.gameObject = go }
+        val c = Named().also { go.attachComponent(it); it.gameObject = go }
         val cmd = SetComponentFieldCommand(c, labelField, "b")
         cmd.execute(); assertTrue(scene.isDirty)
         scene.isDirty = false
@@ -91,16 +101,17 @@ class Round16ReviewFixesTest {
 
     @Test
     fun AudioDraft_NotDrawnAnyMore_IsCommittedOnce() {
-        val got = mutableListOf<AudioAction.EditComponent>()
-        events.subscribe<AudioAction.EditComponent> { got += it }
+        val undo = UndoRedoManager(events, mockk(relaxed = true))
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
         val audio = AudioComponent()
         val changed = AudioComponentSettings.of(audio).copy(soundFilePath = "assets/Sounds/x.ogg")
         trackAudioDraft(audio, changed, frame = 5)
-        flushAudioDrafts(events, frame = 5)
-        assertTrue(got.isEmpty())
-        flushAudioDrafts(events, frame = 6)
-        flushAudioDrafts(events, frame = 7)
-        assertEquals(1, got.size)
+        flushAudioDrafts(frame = 5)
+        assertEquals(0, undo.getUndoCount())
+        flushAudioDrafts(frame = 6)
+        flushAudioDrafts(frame = 7)
+        assertEquals(1, undo.getUndoCount(), "one audio.editComponent step")
+        assertEquals("assets/Sounds/x.ogg", audio.soundFilePath)
     }
 
     @Test

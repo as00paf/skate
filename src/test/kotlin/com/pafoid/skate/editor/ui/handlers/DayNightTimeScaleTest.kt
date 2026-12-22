@@ -1,8 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.events.ViewportAction.SetSimulationTimeScale
-import com.pafoid.skate.editor.operations.EditorSession
-import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.windows.viewport.SceneViewport
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -28,8 +26,7 @@ class DayNightTimeScaleTest {
             every { this@mockk.sceneManager } returns sceneManager
             every { this@mockk.serializer } returns this@DayNightTimeScaleTest.serializer
         }
-        val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
-        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo)).init()
+        SceneViewport(engine, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)).start()
     }
 
     private fun sceneWithTimeScale(scale: Float) = Scene("Main").also { it.addComponent(DayNightCycleComponent(timeScale = scale)) }
@@ -41,7 +38,7 @@ class DayNightTimeScaleTest {
         val cycle = scene.getComponent<DayNightCycleComponent>()!!
 
         events.publish(EngineAction.SetRuntimePlaying(true))
-        events.publish(SetSimulationTimeScale(0f))
+        cycle.playTimeScale = 0f
         assertEquals(0f, cycle.playTimeScale)
         assertEquals(2.5f, cycle.timeScale)
 

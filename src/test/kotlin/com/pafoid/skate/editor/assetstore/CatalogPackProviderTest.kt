@@ -1,10 +1,11 @@
 package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider
-import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
-import com.pafoid.skate.engine.events.Event
+import com.pafoid.skate.engine.core.StringManager
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -87,7 +88,7 @@ class CatalogPackProviderTest {
     }
 
 
-    private val events = mutableListOf<Event>()
+    private val events = mutableListOf<StoreImportRequest>()
     private val project by lazy { File(tmp, "project").apply { mkdirs() } }
 
     private fun service() = AssetStoreService(AssetStoreRegistry(listOf(kenney, quaternius)), FakeStoreHttp(), InlineJobs, { events += it }, { project }, File(tmp, "cache"))
@@ -103,7 +104,7 @@ class CatalogPackProviderTest {
         val zip = zip("kenney_mini-skate_1.0.zip", "Models/GLB format/ramp.glb", "Models/GLB format/Textures/colormap.png", "Models/FBX format/ramp.fbx", "License.txt")
         val s = service()
         s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip)
-        val request = (events.single() as AssetStoreEvent.ImportRequested).request
+        val request = events.single()
         assertTrue(File(request.stagingDir, "Models/GLB format/ramp.glb").isFile)
         assertTrue(!File(request.stagingDir, "Models/FBX format/ramp.fbx").exists(), "only importable entries are extracted")
         StoreImporter(project, AssetRegistry(project)).import(request)
@@ -121,7 +122,7 @@ class CatalogPackProviderTest {
         val s = service()
         s.selectProvider("quaternius")
         s.importPack(null, zip("Downtown City MegaKit[Standard].zip", "glTF/Building.gltf", "glTF/Building.bin"))
-        val request = (events.single() as AssetStoreEvent.ImportRequested).request
+        val request = events.single()
         assertEquals(StoreAssetRef("quaternius", "downtowncitymegakit"), request.ref)
         assertEquals(listOf("Building.gltf", "Building.bin"), request.plan.entries.map { it.targetPath })
     }
@@ -130,14 +131,31 @@ class CatalogPackProviderTest {
     fun ImportPack_RefusesWrongUnknownOrUnusableZips() {
         val s = service()
         s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("kenney_car-kit.zip", "a.glb"))
-        assertTrue(s.downloadError!!.contains("car-kit"))
+        assertTrue(s.downloadError.orEmpty().contains("car-kit"))
         s.importPack(null, zip("whatever.zip", "a.glb"))
-        assertTrue(s.downloadError!!.contains("select the pack"))
+        assertTrue(s.downloadError.orEmpty().startsWith("assetstore.error.unknown_pack"))
         s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("mini-skate.zip", "Models/FBX format/ramp.fbx"))
-        assertTrue(s.downloadError!!.contains("no glTF"))
+        assertTrue(s.downloadError.orEmpty().contains("no glTF"))
         s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("mini-skate2.zip", "../../evil.glb"))
         assertNotNull(s.downloadError)
         assertTrue(!File(tmp, "evil.glb").exists())
         assertTrue(events.isEmpty())
+    }
+
+    @Test
+    @Suppress("SpreadOperator")
+    fun ImportPack_MessagesAreTranslated() {
+        val fr = StringManager(mockk(relaxed = true), "en").apply {
+            loadStrings(Assets.Strings.EDITOR_STRINGS)
+            setLocale("fr")
+        }
+        val s = service().apply { tr = { key, args -> fr.getString(key, *args.toTypedArray()) } }
+        s.importPack(null, zip("whatever.zip", "a.glb"))
+        assertEquals(
+            "Impossible de savoir quel pack est whatever.zip : sélectionnez d'abord le pack dans la liste",
+            s.downloadError,
+        )
+        s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("kenney_car-kit.zip", "a.glb"))
+        assertTrue(s.downloadError.orEmpty().startsWith("kenney_car-kit.zip ressemble au pack"), s.downloadError)
     }
 }

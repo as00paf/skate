@@ -51,7 +51,7 @@ class FpsCounterSettingsTest {
     @Test
     fun FpsCounter_SettingsMenuTogglesFlipAndSave() {
         val settings = manager().apply { loadSettings() }
-        val menu = SettingsMenuBuilder(mockk(relaxed = true), settings, events)
+        val menu = SettingsMenuBuilder(mockk(relaxed = true), settings)
         assertTrue(menu.action("show_fps_counter")!!.checked)
         menu.action("show_fps_counter")!!.run()
         menu.action("show_frame_time")!!.run()

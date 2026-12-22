@@ -4,9 +4,10 @@ import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.data.EditorInputState
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.ViewportFocusReport
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.systems.EditorSettingsManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.WindowControls
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.SceneManager
@@ -14,6 +15,7 @@ import com.pafoid.skate.engine.input.InputBinding
 import com.pafoid.skate.engine.input.InputProvider
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -39,9 +41,16 @@ class EditorInputHandlerHelpTest {
         every { settingsManager.editorSettings } returns EditorSettings(editorInputMappings = mappings)
         every { input.isControlKeyDown() } returns false
         every { input.keyBeginPress(any()) } answers { firstArg<Int>() == key }
-        events.subscribe<WindowAction.HelpForFocused> { asked++ }
-        EditorInputHandler(mockk(relaxed = true), EditorInputState(), engine, settingsManager, ViewportFocusReport()) { textInput }
+        EditorViews.windows = object : WindowControls by WindowControls.None {
+            override fun helpForFocused() {
+                asked++
+            }
+        }
+        EditorInputHandler(EditorInputState(), engine, settingsManager, ViewportFocusReport()) { textInput }
     }
+
+    @AfterEach
+    fun tearDown() = EditorViews.reset()
 
     @Test
     fun `f1 asks for help`() {

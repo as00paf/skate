@@ -8,15 +8,14 @@ import com.pafoid.skate.editor.assetimport.osm.OsmDataTest
 import com.pafoid.skate.editor.assetimport.osm.OsmSamples
 import com.pafoid.skate.editor.assetstore.StoreCancelledException
 import com.pafoid.skate.editor.assetstore.StoreHttpException
-import com.pafoid.skate.editor.events.CityImportAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.CityImportActionHandler
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
@@ -24,6 +23,7 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -100,8 +100,13 @@ class CityImportModelTest {
         val scene = Scene("Main")
         val manager = GameObjectManager().also { it.init(scene) }
         val registered = ArrayList<File>()
-        CityImportActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), serializer, manager, { scene }, { registered += it }, {})
-        events.publish(CityImportAction.AddToScene(result))
+        val citySerializer = serializer
+        val engine = mockk<Engine>(relaxed = true) {
+            every { sceneManager.currentScene } returns scene
+            every { gameObjectManager } returns manager
+            every { serializer } returns citySerializer
+        }
+        CityImports(EditorSession(engine, mockk(relaxed = true), undo), { registered += it }).add(result)
         val city = scene.children.single()
         assertEquals(result.prefab.id, city.getComponent<PrefabInstance>()!!.prefabId)
         assertEquals(result.files.toSet(), registered.toSet())

@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.modules
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.GameComponents
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.events.Event
@@ -142,8 +142,8 @@ class HookLedger(
 
     @Synchronized
     override fun <T : Component> component(type: KClass<T>, serializer: KSerializer<T>, create: () -> T) =
-        claim("component", type.java.name, null, GameComponents.isRegistered(type), { GameComponents.unregister(type) }) {
-            GameComponents.register(type, serializer, create)
+        claim("component", type.java.name, null, ComponentRegistry.isRegistered(type), { ComponentRegistry.unregister(type) }) {
+            ComponentRegistry.register(type, serializer, create)
         }
 
     @Synchronized

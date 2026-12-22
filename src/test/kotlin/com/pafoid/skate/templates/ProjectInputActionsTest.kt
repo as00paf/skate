@@ -1,10 +1,10 @@
 package com.pafoid.skate.templates
 
-import com.pafoid.skate.editor.events.KeyBindingsAction
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.InputSettingsOps
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.KeyBindingsActionHandler
 import com.pafoid.skate.editor.vcs.VcsAuthor
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.AssetPaths
@@ -92,8 +92,11 @@ class ProjectInputActionsTest {
             every { it.currentProject } returns project
             every { it.getProjectDirectory() } returns projectDir
         }
-        KeyBindingsActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), projects, UndoRedoManager(events, logger)), { input.projectActions }) { input.actionMap }
-        events.publish(KeyBindingsAction.EditProjectActions(ProjectActionSet(actions = listOf(ProjectAction("jump", "Jump"))), "command.project_actions.add", listOf("jump")))
+        val target = InputSettingsOps.InputTarget(input.actionMap, input.projectActions)
+        val after = ProjectActionSet(actions = listOf(ProjectAction("jump", "Jump")))
+        val edit = InputSettingsOps.ProjectActionsEdit(after, "command.project_actions.add", listOf("jump"), target)
+        val session = EditorSession(mockk(relaxed = true), projects, UndoRedoManager(events, logger))
+        session.run(InputSettingsOps.editProjectActions, edit)
 
         assertEquals(ActionOrigin.PROJECT, input.actionMap.definition("jump")?.origin)
         val saved = ProjectActionSet.fromJson(File(projectDir, ProjectActionSet.DEFAULT_PATH).readText())

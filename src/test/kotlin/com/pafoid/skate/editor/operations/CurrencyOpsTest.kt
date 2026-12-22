@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.WalletComponent
 import com.pafoid.skate.engine.gameplay.currency.CurrencySet
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
@@ -122,7 +122,7 @@ class CurrencyOpsTest {
 
     @Test
     fun WalletComponent_IsAnAddableComponentType() {
-        val wallet = ComponentType.WALLET.instantiate()
-        assertTrue(wallet is WalletComponent && ComponentType.WALLET.addable)
+        val entry = ComponentRegistry.entry(WalletComponent::class)
+        assertTrue(entry?.create?.invoke() is WalletComponent && entry?.addable == true)
     }
 }

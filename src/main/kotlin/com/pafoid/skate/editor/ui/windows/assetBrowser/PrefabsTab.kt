@@ -2,13 +2,13 @@ package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.PrefabData
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.ASSET_BROWSER_ITEM_WIDTH
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.systems.ThumbnailCache
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.loading.AssetState
@@ -134,7 +134,8 @@ class PrefabsTab(
             }
             ImGui.separator()
             if (stringManager.tipped(ImGui.menuItem("${Icons.FOLDER} ${stringManager.getString("context.asset_browser.show_in_folder")}"), "context.asset_browser.show_in_folder")) {
-                File(entry.modelPath).absoluteFile.parentFile?.let { Desktop.getDesktop().open(it) }
+                assetsManager.paths.engineDefaults.resolve(entry.modelPath)?.parentFile
+                    ?.let { Desktop.getDesktop().open(it) }
             }
             ImGui.separator()
             if (stringManager.tipped(ImGui.menuItem("${Icons.INFO} ${stringManager.getString("context.asset_browser.properties")}"), "context.asset_browser.properties")) {
@@ -175,7 +176,7 @@ class PrefabsTab(
     }
 
     private fun spawnPrefab(data: PrefabData) {
-        engine.eventSystem.publish(ViewportAction.SpawnPrefab(data.type, material = data.material))
+        EditorViews.objects.spawnPrefab(data.type, material = data.material)
     }
 
     private val fileTiles = FileListTab(AssetFolder.PREFABS, engine.assetsManager, stringManager)

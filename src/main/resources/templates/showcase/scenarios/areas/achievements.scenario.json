@@ -24,25 +24,25 @@
     "positions": {
       "[Achievements] Area/[Achievements] Star 1": {
         "at": [
-          -23.5,
+          42.5,
           -2,
-          -19
+          -15.5
         ],
         "within": 0.02
       },
       "[Achievements] Area/[Achievements] Star 2": {
         "at": [
-          -22.6,
+          43.4,
           -2,
-          -19
+          -15.5
         ],
         "within": 0.02
       },
       "[Achievements] Area/[Achievements] Star 3": {
         "at": [
-          -21.7,
+          44.3,
           0.7,
-          -19
+          -15.5
         ],
         "within": 0.02
       }

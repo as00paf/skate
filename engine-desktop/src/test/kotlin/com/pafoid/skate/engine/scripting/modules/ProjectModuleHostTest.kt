@@ -2,11 +2,12 @@ package com.pafoid.skate.engine.scripting.modules
 
 import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.GameComponents
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.modules.HookLedger
@@ -141,7 +142,9 @@ class ProjectModuleHostTest {
         val scene = Scene("S")
         val go = GameObject("Wheel")
         scene.addChild(go)
-        go.components += MissingComponent("game.Spinner", JsonObject(mapOf("degreesPerSecond" to JsonPrimitive(degrees))))
+        go.attachComponent(
+            MissingComponent("game.Spinner", JsonObject(mapOf("degreesPerSecond" to JsonPrimitive(degrees)))),
+        )
         return scene to go
     }
 
@@ -173,7 +176,7 @@ class ProjectModuleHostTest {
         val spinner = spinnerOf(go)
         assertEquals(45f, spinner.prop("degreesPerSecond"))
         assertSame(go, spinner.gameObject)
-        assertTrue(GameComponents.all.any { it.type.java === spinner.javaClass })
+        assertTrue(ComponentRegistry.games.any { it.type.java === spinner.javaClass })
         assertEquals(listOf("component:game.Spinner"), ledger.entries("${project.name}/Code"))
         assertTrue(errors.isEmpty(), "$errors")
     }
@@ -219,7 +222,7 @@ class ProjectModuleHostTest {
         assertTrue(result is ProjectModuleHost.LoadResult.Failed, "$result")
         assertEquals(key, host.key)
         assertSame(before, spinnerOf(go))
-        assertTrue(GameComponents.isRegistered(before::class))
+        assertTrue(ComponentRegistry.isRegistered(before::class))
         assertTrue(errors.isNotEmpty() && errors.all { it.path == "Code/Spinner.kt" }, "$errors")
     }
 
@@ -337,7 +340,7 @@ class ProjectModuleHostTest {
         assertNotSame(oldLoader, newLoader)
         assertSame(newLoader, spinnerOf(go).javaClass.classLoader)
         assertTrue(go.components.none { it.javaClass.classLoader === oldLoader })
-        assertTrue(GameComponents.all.none { it.type.java.classLoader === oldLoader })
+        assertTrue(ComponentRegistry.games.none { it.type.java.classLoader === oldLoader })
         val systems = engine.systemManager.systems
         assertTrue(systems.none { it.javaClass.classLoader === oldLoader })
         assertEquals(1, systems.count { it.javaClass.classLoader === newLoader })

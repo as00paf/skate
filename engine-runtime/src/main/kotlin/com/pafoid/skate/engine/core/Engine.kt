@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CameraProbe
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
+import com.pafoid.skate.engine.ecs.systems.ClothSystem
 import com.pafoid.skate.engine.ecs.systems.CutsceneSystem
 import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionDustSystem
@@ -81,6 +82,7 @@ import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
+import com.pafoid.skate.engine.gameplay.camera.StaticCeilings
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.gameplay.currency.CurrencyService
 import com.pafoid.skate.engine.gameplay.currency.ShopService
@@ -491,6 +493,8 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             debris = debrisSystem,
             models = assetsManager::resolveModel,
         ).also(::addSaveParticipant)
+        val animationVisibility = FrustumVisibility { cameraManager.camera.projection to cameraManager.camera.view }
+        val clothGravity = org.joml.Vector3f()
         val engineSystems = listOfNotNull(
             gameObjectManager,
             TransformSystem(),
@@ -548,15 +552,17 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 CameraProbe(physicsSystem::sphereCast),
                 eventSystem,
                 waterQueries = { physicsSystem.waterQueries },
+                ceilings = StaticCeilings(physicsSystem.groundQueries),
             ),
             IkSetupSystem(),
-            AnimationSystem(FrustumVisibility { cameraManager.camera.projection to cameraManager.camera.view }).also {
+            AnimationSystem(animationVisibility).also {
                 it.eventSystem = eventSystem
                 it.ikDebugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
             },
             FootIkSystem(physicsSystem.groundQueries).also {
                 it.debugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
             },
+            ClothSystem(animationVisibility, gravity = { physicsSystem.gravity(clothGravity) }),
             RagdollSystem(),
             destructionDust,
             ParticleSystem(),
@@ -732,7 +738,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         val scene = sceneManager.currentScene ?: return
         systemManager.update(dt)
         scene.isRunning = runtimePlaying
-        if (runtimePlaying && !systemManager.paused) scene.update(dt)
         inputProvider.endFrame()
         while (afterFrame.isNotEmpty()) afterFrame.removeFirst().invoke()
     }
@@ -743,9 +748,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         sceneManager.currentScene?.let { scene ->
             systemManager.update(dt)
             scene.isRunning = runtimePlaying
-            if (runtimePlaying && !systemManager.paused) {
-                scene.update(dt)
-            }
 
             systemManager.render()
             if (!headless) renderer.render(scene)

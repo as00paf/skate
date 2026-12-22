@@ -43,7 +43,11 @@ class ControllerFormatTest {
         assertTrue(skater.parameters.isEmpty() && skater.layout.isEmpty())
         assertEquals(listOf("engine:Animations/Skate/skate_push.skanim", "engine:Animations/Skate/skate_ollie.skanim") +
             listOf("swim_tread", "swim_surface", "swim_under_idle", "swim_under", "swim_dive_in").map { "engine:Animations/Swim/Mixamo/$it.skanim" } +
-            "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim", skater.clips)
+            "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim" +
+            listOf("idle", "walk").map { "engine:Animations/Parkour/parkour_crouch_$it.skanim" } +
+            listOf("run_slide", "crawl", "balance").map { "engine:Animations/Parkour/Mixamo/parkour_$it.skanim" },
+            skater.clips,
+        )
         val inferred = ControllerParameters.effective(skater)
         assertTrue(inferred.isNotEmpty())
         assertEquals(setOf("swimSpeed", "swimPitch"), inferred.filter { it.type == ParameterType.FLOAT }.map { it.name }.toSet())

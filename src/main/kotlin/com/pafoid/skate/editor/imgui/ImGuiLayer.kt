@@ -7,14 +7,13 @@ import com.pafoid.skate.editor.automation.ScriptableImGuiGlfw
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.automation.UiScriptRunner
 import com.pafoid.skate.editor.events.EditorEvent
-import com.pafoid.skate.editor.events.ViewportAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.data.UiConstants
 import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.systems.EditorResources
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.WindowControls
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportImageLayout
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.engine.assets.Assets
@@ -61,11 +60,12 @@ import imgui.type.ImInt
 import org.lwjgl.glfw.GLFW
 import java.io.File
 
+@Suppress("TooManyFunctions") // the frame loop plus the window manager verbs (WindowControls) the actions call
 class ImGuiLayer(
     private val engine: Engine,
     editor: Editor,
     projectManager: ProjectManager,
-) {
+) : WindowControls {
     private val stringManager = engine.stringManager
     private val settingsManager = editor.settingsManager
     private val closeGuard = editor.closeGuard
@@ -101,7 +101,8 @@ class ImGuiLayer(
     )
 
     private val windowRegistry = WindowRegistry(engine, editor, projectManager)
-    private val windowManager = WindowManager(stringManager, windowRegistry, engine.eventSystem)
+    private val windowManager =
+        WindowManager(stringManager, windowRegistry, engine.eventSystem, editor.deleteConfirmation)
 
     // Maximize; its layout changes run at safe points of the frame.
     private val maximize = MaximizeDriver(
@@ -116,7 +117,7 @@ class ImGuiLayer(
         windowOf = { windowRegistry.getWindow(it) },
         load = { layoutStore.loadToolBars() },
         save = { layoutStore.saveToolBars(it) },
-        show = { eventSystem.publish(WindowAction.Show(it)) },
+        show = { show(it) },
         focus = { maximize.focus(it) },
     )
     private val toolBarView = ToolWindowBarView(stringManager, toolBars) { windowRegistry.getWindow(it) }
@@ -143,21 +144,8 @@ class ImGuiLayer(
         MImGui.strings = stringManager
 
         layoutStore.removeDockIds(windowRegistry.windows.filterIsInstance<EditorDialog>().map { it.name })
-        windowManager.init()
-        eventSystem.subscribe<WindowAction.ResetLayout> { resetLayout() }
         MaximizeSession.model = maximize.model
         MaximizeSession.defaultMode = { settingsManager.editorSettings.maximizeMode }
-        eventSystem.subscribe<WindowAction.ToggleMaximizeFocused> { toggleMaximizeFocused() }
-        // F1 opens the focused window's article, or the Help window's start page when none had focus.
-        eventSystem.subscribe<WindowAction.HelpForFocused> {
-            EditorWindow.lastFocused?.let { windowRegistry.getWindow(it) }?.openHelp()
-                ?: windowRegistry.helpWindow.isOpen.set(true)
-        }
-        eventSystem.subscribe<WindowAction.RestoreMaximized> { MaximizeSession.requestRestore() }
-        eventSystem.subscribe<WindowAction.ToggleToolWindow> { toolBars.toggle(it.name) }
-        eventSystem.subscribe<WindowAction.Show> { event ->
-            if (windowRegistry.getWindow(event.name)?.isDialog == false) maximize.model.onWindowShown(event.name)
-        }
         windowController.onToggleMaximize = { maximized -> windowRegistry.menuBar.setMaximized(maximized) }
         // File > Quit, the title bar's close button and the OS close (Alt+F4) ask about unsaved assets first.
         eventSystem.subscribe<EditorEvent.Exit> { closeGuard.request(CloseTarget.EDITOR) { windowController.close() } }
@@ -185,7 +173,30 @@ class ImGuiLayer(
         layoutStore.saveToolBars(toolBars.encode())
     }
 
-    private fun resetLayout() {
+    override fun show(name: String) {
+        windowManager.show(name)
+        if (windowRegistry.getWindow(name)?.isDialog == false) maximize.model.onWindowShown(name)
+    }
+
+    override fun hide(name: String) = windowManager.hide(name)
+
+    override fun showDefault() = windowRegistry.showDefaultWindows()
+
+    override fun hideAll() = windowRegistry.hideAllWindows()
+
+    override fun restoreMaximized() = MaximizeSession.requestRestore()
+
+    override fun toggleToolWindow(name: String) = toolBars.toggle(name)
+
+    override fun toggleFullScreen() = fullScreen.toggle()
+
+    /** F1: the focused window's article, or the Help window's start page when none had focus. */
+    override fun helpForFocused() {
+        EditorWindow.lastFocused?.let { windowRegistry.getWindow(it) }?.openHelp()
+            ?: windowRegistry.helpWindow.isOpen.set(true)
+    }
+
+    override fun resetLayout() {
         // The maximize state is dropped, not restored: the layout is replaced anyway.
         maximize.onResetLayout()
         layoutStore.clear()
@@ -256,10 +267,8 @@ class ImGuiLayer(
                     ImGui.getWindowContentRegionMaxX() - exitWidth - margin,
                     ImGui.getWindowContentRegionMinY() + margin,
                 )
-                FullScreenButton.renderExit(stringManager, eventSystem)
-                if (!engine.runtimePlaying && ImGui.isKeyPressed(ImGuiKey.Escape, false)) {
-                    eventSystem.publish(ViewportAction.ToggleFullScreen)
-                }
+                FullScreenButton.renderExit(stringManager)
+                if (!engine.runtimePlaying && ImGui.isKeyPressed(ImGuiKey.Escape, false)) fullScreen.toggle()
             }
 
             end()
@@ -292,7 +301,7 @@ class ImGuiLayer(
      * input queue, and the real mouse and keys are ignored until it ends.
      */
     fun runScript(path: String) {
-        val input = ImGuiUiInput(imGuiGlfw, inputProvider.keyListener, glfwWindow)
+        val input = ImGuiUiInput(imGuiGlfw, inputProvider.keyListener, inputProvider.mouseListener, glfwWindow)
         script = EditorScript.load(path, input) { message, error ->
             val level = if (error) LoggerService.LogLevel.ERROR else LoggerService.LogLevel.INFO
             logger.log("${UiScriptRunner.LOG_TAG} $message", level, source = "editor", outputToConsole = true)
@@ -372,9 +381,9 @@ class ImGuiLayer(
         end()
     }
 
-    private fun toggleMaximizeFocused() {
+    override fun toggleMaximizeFocused() {
         val target = maximize.model.window ?: MaximizeSession.focused ?: return
-        if (isViewportMaximized) eventSystem.publish(ViewportAction.ToggleFullScreen)
+        if (isViewportMaximized) fullScreen.toggle()
         MaximizeSession.request(target)
     }
 

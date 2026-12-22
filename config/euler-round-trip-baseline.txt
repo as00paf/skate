@@ -1,0 +1,2 @@
+# ECS-69 ratchet (QA-82): per file, getEulerAngles* calls in product code outside EulerMath, Transform, Bvh, JointMotors and EulerCurves.
+# Counts may only shrink; EDT-273 deletes the last row.

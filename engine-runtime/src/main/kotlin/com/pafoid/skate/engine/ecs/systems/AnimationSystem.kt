@@ -23,7 +23,6 @@ import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WarpTarget
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.getComponent
@@ -38,7 +37,11 @@ class AnimationSystem(
     /** Null: everything updates every frame. */
     var visibility: AnimationVisibility? = null,
     var eventSystem: EventSystem? = null,
-) : System(priority = ExecutionPriority.DEFAULT) {
+) : System() {
+    override val runsInEditMode: Boolean get() = true
+
+    /** Paused in replay mode: the recorded pose drives the skin (animation.replay.PoseTrack). */
+    override val runsInReplay: Boolean get() = false
 
     /** World space; wired to the renderer's debug drawer by the engine. */
     var ikDebugSink: IkDebugSink? = null
@@ -55,6 +58,7 @@ class AnimationSystem(
     private val tmpWarpDelta = RootDelta()
     private val warpTargets = query(WarpTarget::class)
     private val tmpMove = Vector3f()
+    private val tmpYaw = Quaternionf()
 
     override fun invalidateCache() {
         super.invalidateCache()
@@ -83,7 +87,6 @@ class AnimationSystem(
                 return@forEach
             }
             updated++
-            ago.animator.update(step)
             updateAnimation(ago, step)
             if (drawIkDebug) drawIkDebug(ago)
         }
@@ -310,7 +313,7 @@ class AnimationSystem(
         }
     }
 
-    /** Yaw is radians (`rotation.y`). */
+    /** Yaw is radians, about world +Y. */
     private fun objectPose(ago: AnimatedGameObject): Triple<Vector3f, Float, Vector3f> {
         val owner = ago.skeleton.gameObject
         val transform = owner?.getComponent<Transform>()
@@ -323,7 +326,7 @@ class AnimationSystem(
 
     private fun worldYaw(go: GameObject, transform: Transform): Float =
         if (go.isTopLevel) {
-            Math.toRadians(transform.rotation.y.toDouble()).toFloat()
+            MotionMath.yawOfRotation(transform.orientation)
         } else {
             MotionMath.yawOfRotation(go.worldRotation)
         }
@@ -339,7 +342,7 @@ class AnimationSystem(
         val move = tmpMove.set(delta.translation).mul(transform.scale).rotateY(yaw)
         if (owner.isTopLevel) {
             transform.translation.add(move)
-            transform.rotation.y += Math.toDegrees(delta.yaw.toDouble()).toFloat()
+            transform.rotateWorld(tmpYaw.rotationY(delta.yaw))
         } else {
             owner.setWorldPose(owner.worldPosition.add(move), Quaternionf().rotateY(yaw + delta.yaw))
         }

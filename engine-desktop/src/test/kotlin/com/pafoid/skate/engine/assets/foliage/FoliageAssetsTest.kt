@@ -130,6 +130,23 @@ class FoliageAssetsTest {
     }
 
     @Test
+    fun HotReload_ABrokenTypeLoadsOnceFixed() {
+        val (file, guid) = projectTree(AssetRegistry(projectDir))
+        val valid = file.readText()
+        file.writeText("{")
+        assertNull(FoliageAssets.get(guid, editor))
+        assertNotNull(FoliageAssets.failure(guid, editor))
+
+        file.writeText(valid)
+        now += 1000
+        FoliageAssets.poll(editor)
+        now += 1000
+        assertEquals(listOf(guid), FoliageAssets.poll(editor))
+        assertNull(FoliageAssets.failure(guid, editor))
+        assertNotNull(FoliageAssets.get(guid, editor))
+    }
+
+    @Test
     fun ImpostorHook_BakesOncePerChange_AndTheTypePointsAtTheAtlas() {
         val registry = AssetRegistry(projectDir)
         val (file, guid) = projectTree(registry)

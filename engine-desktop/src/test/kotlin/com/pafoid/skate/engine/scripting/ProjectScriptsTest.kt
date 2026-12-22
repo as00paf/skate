@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.scripting
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -133,6 +134,7 @@ class ProjectScriptsTest {
         scripts.install(targets)
         assertTrue("$prefix.mode" in options)
         val (scene, coin) = coinScene(prefix)
+        scene.isRunning = true
         systems.loadScene(scene)
         systems.update(1f / 60f)
         assertEquals(2.0, coin.values["value"], logs.joinToString("\n"))
@@ -238,6 +240,7 @@ class ProjectScriptsTest {
             addChild(gem)
             addChild(GameObject("rock").apply { addComponent(Transform()) })
         }
+        scene.isRunning = true
         systems.loadScene(scene)
         systems.update(1f / 60f)
 
@@ -288,6 +291,7 @@ class ProjectScriptsTest {
         val (scene, _) = ScriptDataComponent.create("Boom")!!.let { c ->
             Scene("S").apply { addChild(GameObject("b").apply { addComponent(c) }) } to c
         }
+        scene.isRunning = true
         systems.loadScene(scene)
         systems.update(1f / 60f)
 
@@ -301,7 +305,10 @@ class ProjectScriptsTest {
         ScriptDataTypes.register("Saved", mapOf("value" to 3, "label" to "gold", "dir" to Vector3f(1f, 2f, 3f)))
         val serializer = Serializer()
         val scene = Scene("S").apply {
-            addChild(GameObject("coin").apply { components += Transform(); components += ScriptDataComponent.create("Saved")!! })
+            addChild(GameObject("coin").apply {
+                attachComponent(Transform())
+                attachComponent(checkNotNull(ScriptDataComponent.create("Saved")))
+            })
         }
         val text = serializer.encodeFile(FileKind.SCENE, scene)
         assertTrue("\"typeId\": \"script:Saved\"" in text, text)

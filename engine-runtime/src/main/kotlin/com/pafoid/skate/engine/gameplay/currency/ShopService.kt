@@ -3,12 +3,12 @@ package com.pafoid.skate.engine.gameplay.currency
 import com.pafoid.skate.engine.assets.save.SaveGame
 import com.pafoid.skate.engine.assets.save.SaveParticipant
 import com.pafoid.skate.engine.assets.save.SaveSections
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.gameplay.items.Inventory
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -50,14 +50,12 @@ data class ShopSet(val shops: List<ShopDefinition> = emptyList()) {
         return problems
     }
 
-    fun encode(): String = JSON.encodeToString(serializer(), this)
+    fun encode(): String = engineJson.encodeToString(serializer(), this)
 
     companion object {
         const val EXTENSION = "shops"
 
-        private val JSON = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
-
-        fun decode(text: String): ShopSet = JSON.decodeFromString(serializer(), text)
+        fun decode(text: String): ShopSet = engineJson.decodeFromString(serializer(), text)
     }
 }
 

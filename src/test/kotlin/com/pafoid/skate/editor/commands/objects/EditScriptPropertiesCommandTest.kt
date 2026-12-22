@@ -1,18 +1,22 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.editor.events.ScriptEditorAction
+import com.pafoid.skate.editor.operations.Ref
+import com.pafoid.skate.editor.operations.ScriptOps
 import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import org.junit.jupiter.api.AfterEach
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class EditScriptPropertiesCommandTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
 
     @Test
     fun EditScriptProperties_ExecuteAndUndoSwapTheWholeMap() {
@@ -38,11 +42,11 @@ class EditScriptPropertiesCommandTest {
         val events = EventSystem()
         val logger = LoggerService()
         val undo = UndoRedoManager(events, logger)
-        ScriptEditorActionHandler(events, mockEditorSession(undo, logger))
+        EditorViews.session = mockEditorSession(undo, logger)
         val component = ScriptComponent("a.kts")
 
-        events.publish(ScriptEditorAction.EditProperties(component, mapOf("speed" to "4.0")))
-        events.publish(ScriptEditorAction.EditProperties(component, mapOf("speed" to "4.0")))
+        EditorViews.run(ScriptOps.editProperties, ScriptOps.Properties(Ref.live(component), mapOf("speed" to "4.0")))
+        EditorViews.run(ScriptOps.editProperties, ScriptOps.Properties(Ref.live(component), mapOf("speed" to "4.0")))
         assertEquals(mapOf("speed" to "4.0"), component.properties.toMap())
 
         undo.undo()

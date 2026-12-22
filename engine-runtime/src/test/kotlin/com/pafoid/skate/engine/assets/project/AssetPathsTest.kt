@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AudioComponent
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -150,15 +151,15 @@ class AssetPathsTest {
             assertTrue(file.isAbsolute && file.isFile && file.startsWith(after.absoluteFile), "$path is not a file in the moved project")
         }
         val board = loaded.children.single()
-        val render = board.getComponent<RenderComponent>()!!
+        val render = board.requireComponent<RenderComponent>()
         inAfter(render.model?.path); inAfter(render.material?.baseColorTexture?.filePath); inAfter(render.materialPath)
-        val animator = board.getComponent<Animator>()!!
+        val animator = board.requireComponent<Animator>()
         inAfter(animator.controllerPath); inAfter(animator.animations.single().path)
-        val audio = board.getComponent<AudioComponent>()!!
+        val audio = board.requireComponent<AudioComponent>()
         inAfter(audio.soundFilePath); audio.clips.forEach(inAfter)
-        inAfter(board.getComponent<ScriptComponent>()?.path)
-        inAfter(board.getComponent<ParticleEmitter>()!!.texturePath)
-        inAfter(loaded.getComponent<EnvironmentComponent>()!!.skyTexture?.filePath)
+        inAfter(board.requireComponent<ScriptComponent>().path)
+        inAfter(board.requireComponent<ParticleEmitter>().texturePath)
+        inAfter(loaded.requireComponent<EnvironmentComponent>().skyTexture?.filePath)
 
         // The linked .skmat and the controller load from the moved folder, textures included.
         assertNull(render.resolveMaterialAsset(paths::readText) { Texture(filePath = paths.absolute(it)) })
@@ -178,8 +179,10 @@ class AssetPathsTest {
         assertEquals(guid, board.getComponent<RenderComponent>()?.model?.path, "saved by GUID, unresolved")
         val scriptGuid = requireNotNull(AssetMeta.read(f.getValue("script"))) { "no script .meta" }.guid.value
         assertEquals(scriptGuid, board.getComponent<ScriptComponent>()?.path, "scripts too")
-        val spark = board.getComponent<ParticleEmitter>()?.texturePath
-        assertEquals("Assets/Textures/spark.png", spark, "other references stay relative")
+        val sparkGuid = requireNotNull(AssetMeta.read(f.getValue("spark"))) { "no texture .meta" }.guid.value
+        assertEquals(sparkGuid, board.getComponent<ParticleEmitter>()?.texturePath, "textures too (GUI-58)")
+        val songGuid = requireNotNull(AssetMeta.read(f.getValue("song"))) { "no sound .meta" }.guid.value
+        assertEquals(songGuid, board.getComponent<AudioComponent>()?.soundFilePath, "sounds too (AUD-37)")
         val element = Json.parseToJsonElement(saved)
         assertTrue(element is JsonObject)
     }
@@ -269,3 +272,6 @@ class AssetPathsTest {
         assertNull(paths.readBytes(AssetId.generate().value))
     }
 }
+
+private inline fun <reified T : Component> GameObject.requireComponent(): T =
+    requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }

@@ -1,23 +1,21 @@
 package com.pafoid.skate.editor.ui.menus
 
 import com.pafoid.skate.editor.data.EditorShortcuts
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.HamburgerMenuRenderer
 import com.pafoid.skate.editor.imgui.MenuAction
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
 class ToolsMenuBuilder(
     private val stringManager: StringManager,
-    private val eventSystem: EventSystem,
 ) {
     fun render() = HamburgerMenuRenderer.menu(stringManager, HamburgerMenuModel.TOOLS, ::action)
 
     private fun action(id: String): MenuAction? = when (id) {
         "test_input" -> MenuAction { openTestInput() }
-        "shell" -> MenuAction { eventSystem.publish(WindowAction.Show(SHELL)) }
+        "shell" -> MenuAction { EditorViews.windows.show(SHELL) }
         else -> null
     }
 
@@ -28,7 +26,7 @@ class ToolsMenuBuilder(
         if (io.keyCtrl == combo.ctrl && io.keyShift == combo.shift && ImGui.isKeyPressed(combo.key, false)) openTestInput()
     }
 
-    private fun openTestInput() = eventSystem.publish(WindowAction.Show(KeyBindingsWindow.TEST_TAB))
+    private fun openTestInput() = EditorViews.windows.show(KeyBindingsWindow.TEST_TAB)
 }
 
 private const val SHELL = "window.shell"

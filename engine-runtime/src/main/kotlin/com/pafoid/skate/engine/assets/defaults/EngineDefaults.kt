@@ -171,6 +171,9 @@ object EngineDefaults {
         /** The skateboarding splash art, for the Skate template to set as its `splashPath`; never a default. */
         const val SPLASH_SKATE = "engine:Textures/splash_screen.png"
 
+        /** The editor's gamepad overlay. Not in [CATALOG]: read from the engine, never copied or packed. */
+        const val XBOX_CONTROLLER = "engine:Textures/xbox_controller.png"
+
         val ALL = listOf(
             ASPHALT, CONCRETE_SIMPLE, METAL, WOOD_BROWN, WOOD_LIGHT, WOOD_TAN, WOOD_DARK, SKY_HDRI,
             APP_ICON, SPLASH_SCREEN, SPLASH_SKATE,
@@ -261,12 +264,18 @@ object EngineDefaults {
         /** Foliage impostor atlases. */
         const val IMPOSTOR_BAKE = "engine:Shaders/impostor_bake.glsl"
 
+        /** The cloud layer composited over the sky. */
+        const val CLOUDS = "engine:Shaders/clouds.glsl"
+
         val BASIC = listOf(
             DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
         )
 
-        val INTERNAL = listOf(EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE, SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE)
+        val INTERNAL = listOf(
+            EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE,
+            SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS,
+        )
     }
 
     val CATALOG: List<String> =

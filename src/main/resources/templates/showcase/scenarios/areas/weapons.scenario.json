@@ -8,9 +8,9 @@
     "positions": {
       "[Weapons] Area/[Weapons] Backstop": {
         "at": [
-          14.3,
+          -43.2,
           1.5,
-          -5.0
+          -28.5
         ],
         "within": 0.05
       }

@@ -1,16 +1,18 @@
 package com.pafoid.skate.editor.ui.menus
 
-import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.project.ProjectFileReader
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.RecordingProject
+import com.pafoid.skate.editor.ui.actions.RecordingWindows
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.project.Project
 import imgui.ImGui
 import io.mockk.mockk
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -29,11 +31,14 @@ class RecentProjectsMenuTest {
         val folder = File(dir, name).apply { mkdirs() }
         val file = File(folder, "$name.skateproject")
         val project = Project(name = name, projectPath = file.path, defaultScene = "MainScene", scenesPath = emptyList(), lastOpenedDate = lastOpened)
-        file.writeText(serializer.encode(project))
+        file.writeText(serializer.encodeFile(FileKind.PROJECT, project))
         return file
     }
 
     private val read: (File) -> Project? = { ProjectFileReader.readOrNull(serializer, it) }
+
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
 
     @Test
     fun Entries_ListRecentProjectsNewestFirst_WithTheCurrentTicked_AndMissingOnesGreyed() {
@@ -52,14 +57,12 @@ class RecentProjectsMenuTest {
 
     @Test
     fun Picking_OpensTheProject_ButNotTheOpenOneOrAnUnreadableOne() {
-        val events = EventSystem()
-        val opened = mutableListOf<String>()
-        val hidden = mutableListOf<String>()
-        events.subscribe<ProjectEvent.OpenProjectRequested> { opened += it.projectPath }
-        events.subscribe<WindowAction.Hide> { hidden += it.name }
+        val hidden = RecordingWindows.install().hidden
+        val opened = RecordingProject().install().opened
         val park = project("Park")
         val city = project("City")
-        val menu = RecentProjectsMenu(strings, events, { listOf(park.path, city.path, File(dir, "x.skateproject").apply { writeText("{ not json") }.path) }, { city.path }, read)
+        val broken = File(dir, "x.skateproject").apply { writeText("{ not json") }.path
+        val menu = RecentProjectsMenu(strings, { listOf(park.path, city.path, broken) }, { city.path }, read)
         val entries = RecentProjectsMenu.entries(listOf(park.path, city.path, File(dir, "x.skateproject").apply { writeText("{ not json") }.path), city.path, read)
 
         assertTrue(menu.pick(entries[0]))
@@ -82,7 +85,8 @@ class RecentProjectsMenuTest {
     fun TheMenu_DrawsInAPopup_InEnglishAndFrench() {
         ImGuiTestHarness.use(1200f, 800f, theme = "dark") {
             val park = project("Park")
-            val menu = RecentProjectsMenu(strings, EventSystem(), { listOf(park.path, File(dir, "x.skateproject").apply { writeText("{ not json") }.path) }, { null }, read)
+            val broken = File(dir, "x.skateproject").apply { writeText("{ not json") }.path
+            val menu = RecentProjectsMenu(strings, { listOf(park.path, broken) }, { null }, read)
             for (locale in listOf("en", "fr")) {
                 strings.setLocale(locale)
                 var drawn = false

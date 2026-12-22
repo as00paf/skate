@@ -53,6 +53,13 @@ class EngineDefaultsResolutionTest {
     }
 
     @Test
+    fun GamepadOverlayTexture_ResolvesFromTheEngine_ButIsNotCopiedOrPacked() {
+        val overlay = EngineDefaults.Textures.XBOX_CONTROLLER
+        assertEquals("xbox_controller.png", EngineDefaultResolver().resolve(overlay)?.name)
+        assertTrue(overlay !in EngineDefaults.CATALOG)
+    }
+
+    @Test
     fun Resolve_EngineFileWithoutOverride_ThenTheOverride_EvenMoved() {
         val source = engineFile("Models/cube.obj")
         val paths = paths()

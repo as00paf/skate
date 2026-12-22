@@ -16,7 +16,6 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.CollisionEnded
@@ -52,7 +51,6 @@ import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
-import com.pafoid.skate.engine.utils.toDegreesF
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.Collections
@@ -66,7 +64,8 @@ class PhysicsSystem(
     private val debugRenderer: DebugRenderer?,
     private val eventSystem: EventSystem? = null,
     physics3d: IPhysics3D? = null,
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     /** The backend the factory-made world was requested on; null for an injected world, which is never replaced. */
     private var worldBackend: PhysicsBackend? = if (physics3d == null) Physics3DFactory.defaultBackend else null
@@ -210,13 +209,14 @@ class PhysicsSystem(
     }
 
     private val tempPos = Vector3f()
-    private val tempEuler = Vector3f()
     private val blendedRot = Quaternionf()
     private val parentPose = WorldPose()
     private val appliedGravity = Vector3f(0f, -9.81f, 0f)
 
     /** The gravity the world currently uses (a copy); scripts read it as `ctx.physics.gravity`. */
     val gravity: Vector3f get() = Vector3f(appliedGravity)
+
+    fun gravity(out: Vector3f): Vector3f = out.set(appliedGravity)
 
     /** The two most recent simulated poses of a body, blended per frame so motion stays smooth at any frame rate. */
     private class BodyState(val go: GameObject) {
@@ -293,8 +293,7 @@ class PhysicsSystem(
                 WorldPose.writeLocal(transform, WorldPose.parentOf(state.go, parentPose), tempPos, blendedRot)
             } else {
                 transform.translation.set(tempPos)
-                blendedRot.getEulerAnglesXYZ(tempEuler)
-                transform.rotation.set(tempEuler.x.toDegreesF(), tempEuler.y.toDegreesF(), tempEuler.z.toDegreesF())
+                transform.setOrientation(blendedRot)
             }
             state.markSynced()
         }
@@ -722,6 +721,8 @@ class PhysicsSystem(
 
 /** Per-frame companion of [PhysicsSystem], which itself only runs in the fixed-update phase. */
 class PhysicsFrameSystem(private val physicsSystem: PhysicsSystem) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter = listOf(CharacterMotionSystem::class)
 
     override fun update(dt: Float) = physicsSystem.onFrame(dt, fixedStepAlpha)

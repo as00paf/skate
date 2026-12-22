@@ -3,12 +3,24 @@ package com.pafoid.skate.engine.audio
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 
-/** Set names are `surface.<id>.footstep|roll|land|slide`. */
+/**
+ * Set names are `surface.<id>.footstep|roll|land|slide|grind|tyre|skid`. A surface without a grind set grinds with its
+ * slide set ([SurfaceAudioConfig.clips]); a surface without a tyre or skid set is silent for that kind ([TyreSounds]).
+ */
 enum class SurfaceSoundKind(val suffix: String, val looping: Boolean) {
     FOOTSTEP("footstep", false),
     ROLL("roll", true),
     LAND("land", false),
     SLIDE("slide", true),
+
+    /** A skateboard's trucks or deck along a rail, ledge or coping. */
+    GRIND("grind", true),
+
+    /** A vehicle's tyres rolling: one loop per vehicle ([TyreAudio]). */
+    TYRE("tyre", true),
+
+    /** A vehicle's tyres slipping (wheelspin, locked brakes, a slide): one loop per vehicle ([TyreAudio]). */
+    SKID("skid", true),
 }
 
 /** All on the SFX bus, in 3D. */
@@ -28,8 +40,43 @@ data class SurfaceAudioConfig(
     val maxRollPitch: Float = 1.3f,
     /** Sideways speed (m/s) at which the slide loop is at full volume. */
     val fullSlideSpeed: Float = 5f,
+    val grindVolume: Float = 0.9f,
+    /** Grind speed (m/s) at which the grind loop is at full volume and top pitch. */
+    val fullGrindSpeed: Float = 6f,
+    val minGrindPitch: Float = 0.85f,
+    val maxGrindPitch: Float = 1.2f,
+    val tyreVolume: Float = 0.8f,
+    /** Mean wheel speed (m/s) at which the tyre loop is at full volume and top pitch. */
+    val fullTyreSpeed: Float = 25f,
+    val minTyrePitch: Float = 0.75f,
+    val maxTyrePitch: Float = 1.4f,
+    val skidVolume: Float = 0.9f,
+    /** Slip speed (m/s, a tyre's speed over the ground) under which a vehicle does not skid: grip in a turn. */
+    val minSkidSlip: Float = 1.5f,
+    /** Slip speed (m/s) at which the skid loop is at full volume. */
+    val fullSkidSlip: Float = 6f,
+    /** Vehicle tyres and skids are heard to this distance, further than footsteps. */
+    val vehicleMaxDistance: Float = 60f,
     /** Impact speed (m/s) at and above which a landing plays at full volume. */
     val fullLandSpeed: Float = 6f,
+    /**
+     * Characters (a `GroundStateComponent` and a body, not mounted, not swimming) step and land on their own
+     * ([FootstepCadence]); false leaves only animation markers.
+     */
+    val characterFootsteps: Boolean = true,
+    /** Seconds after a `footstep` marker during which the character makes no stride steps of its own. */
+    val footstepMarkerTimeout: Float = 1f,
+    /** Metres between stride steps at a walk and at [fullFootstepSpeed]. */
+    val minStrideLength: Float = 0.8f,
+    val maxStrideLength: Float = 1.6f,
+    /** Character speed (m/s) at which footsteps are loudest and the stride longest. */
+    val fullFootstepSpeed: Float = 7f,
+    /** Below this speed (m/s) a standing character makes no stride steps. */
+    val minFootstepSpeed: Float = 0.5f,
+    /** Footstep gain at a crawl; 1 at [fullFootstepSpeed]. */
+    val minFootstepGain: Float = 0.4f,
+    /** A character touching down slower than this (m/s, a step off a kerb) plays no landing. */
+    val minLandSpeed: Float = 2.5f,
     /** How fast a loop layer's gain moves towards its target, in gain per second (border cross-fade, take-off). */
     val fadePerSecond: Float = 6f,
     /** A body whose contact has not been reported for this many seconds fades out (it stopped publishing or left). */
@@ -39,8 +86,19 @@ data class SurfaceAudioConfig(
     /** Clips by set name (`surface.sand.footstep`), replacing the built-in placeholders; an empty list mutes the set. */
     val clips: Map<String, List<String>> = emptyMap(),
 ) {
-    fun clips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> =
-        clips[SurfaceSounds.setName(surface, kind)] ?: SurfaceSounds.placeholderClips(surface, kind)
+    /**
+     * A grind falls back to the slide (the game's or the placeholder) when neither the game nor the engine has a grind
+     * set for the surface.
+     */
+    fun clips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> {
+        val own = clips[SurfaceSounds.setName(surface, kind)]
+        return when {
+            own != null -> own
+            kind == SurfaceSoundKind.GRIND && !SurfaceSounds.hasGrindPlaceholder(surface) ->
+                clips(surface, SurfaceSoundKind.SLIDE)
+            else -> SurfaceSounds.placeholderClips(surface, kind)
+        }
+    }
 }
 
 object SurfaceSounds {
@@ -50,30 +108,37 @@ object SurfaceSounds {
     fun placeholderCount(kind: SurfaceSoundKind): Int = when (kind) {
         SurfaceSoundKind.FOOTSTEP -> 3
         SurfaceSoundKind.LAND -> 2
-        SurfaceSoundKind.ROLL, SurfaceSoundKind.SLIDE -> 1
+        SurfaceSoundKind.ROLL, SurfaceSoundKind.SLIDE, SurfaceSoundKind.GRIND,
+        SurfaceSoundKind.TYRE, SurfaceSoundKind.SKID -> 1
     }
+
+    /** The built-ins with a grind file of their own; every other surface grinds with its slide. */
+    val GRIND_PLACEHOLDERS: Set<String> = setOf(SurfaceTypes.COPING.id, SurfaceTypes.METAL.id)
+
+    fun hasGrindPlaceholder(surface: SurfaceType): Boolean = surface.id in GRIND_PLACEHOLDERS
 
     fun setName(surface: SurfaceType, kind: SurfaceSoundKind): String = "${surface.audio}.${kind.suffix}"
 
     /**
-     * Water has no files of its own: footsteps and landings in water are the water splashes, and nothing rolls or slides
-     * on it.
+     * Footsteps and landings in water are the water splashes, and nothing rolls, slides or grinds on it; its only files
+     * are the tyre spray and skid. Only [GRIND_PLACEHOLDERS] have grind files, and only [TyreSounds.PLACEHOLDERS] tyre
+     * and skid files: the rest have no placeholder for those kinds.
      */
-    fun placeholderClips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> {
-        if (surface.id == SurfaceTypes.WATER.id) {
-            return if (kind.looping) emptyList() else WaterAudio.DEFAULT_SPLASHES
-        }
-        val n = placeholderCount(kind)
-        return List(n) { i -> clipPath(surface.id, kind, i + 1) }
+    fun placeholderClips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> = when {
+        TyreSounds.isTyreKind(kind) && surface.id !in TyreSounds.PLACEHOLDERS -> emptyList()
+        TyreSounds.isTyreKind(kind) -> List(placeholderCount(kind)) { i -> clipPath(surface.id, kind, i + 1) }
+        surface.id == SurfaceTypes.WATER.id -> if (kind.looping) emptyList() else WaterAudio.DEFAULT_SPLASHES
+        kind == SurfaceSoundKind.GRIND && !hasGrindPlaceholder(surface) -> emptyList()
+        else -> List(placeholderCount(kind)) { i -> clipPath(surface.id, kind, i + 1) }
     }
 
     fun clipPath(surfaceId: String, kind: SurfaceSoundKind, index: Int): String =
         "$ROOT/$surfaceId/${kind.suffix}_${index.toString().padStart(2, '0')}.wav"
 
-    /** Every placeholder file of the built-in surfaces, for packing exports. */
-    val ALL_PLACEHOLDERS: List<String> = SurfaceTypes.ALL
-        .filter { it.id != SurfaceTypes.WATER.id }
+    /** Every placeholder file of the built-in and overlay surfaces, for packing exports (not the water splashes). */
+    val ALL_PLACEHOLDERS: List<String> = (SurfaceTypes.ALL + OverlaySurfaces.ALL).distinctBy { it.id }
         .flatMap { s -> SurfaceSoundKind.entries.flatMap { k -> placeholderClips(s, k) } }
+        .filter { it.startsWith("$ROOT/") }
 
     /** True for animation markers that are footsteps: `footstep`, `footstep_l`, `Footstep.Right`, ... */
     fun isFootstep(markerName: String): Boolean = markerName.startsWith("footstep", ignoreCase = true)
@@ -90,12 +155,16 @@ object SurfaceSounds {
 
     fun rollPitch(speed: Float, config: SurfaceAudioConfig): Float =
         config.minRollPitch + (config.maxRollPitch - config.minRollPitch) * speedLevel(speed, config.fullRollSpeed)
+
+    fun grindPitch(speed: Float, config: SurfaceAudioConfig): Float =
+        config.minGrindPitch + (config.maxGrindPitch - config.minGrindPitch) * speedLevel(speed, config.fullGrindSpeed)
 }
 
 /**
- * The gains of one body's loop (roll or slide) across surfaces: one layer per surface heard, each fading towards its
- * target, so crossing a sand/rock border cross-fades the two clips instead of cutting, and leaving the ground fades
- * out. Pure: `AudioSystem` gives each audible layer a voice and releases it once the layer is [removeSilent]d.
+ * The gains of one body's loop (roll, slide or grind) across surfaces: one layer per surface heard, each fading
+ * towards its target, so crossing a sand/rock border cross-fades the two clips instead of cutting, and leaving the
+ * ground fades out. Pure: `AudioSystem` gives each audible layer a voice and releases it once the layer is
+ * [removeSilent]d.
  */
 class SurfaceLoopMix {
     class Layer(val surface: SurfaceType) {
@@ -115,6 +184,23 @@ class SurfaceLoopMix {
         layer(first).target += level * a
         if (second !== first) layer(second).target += level * (1f - a)
         else layer(first).target += level * (1f - a)
+    }
+
+    /** Moves [weight] (0..1) of every layer's target to [surface]: a replace zone, cross-faded at its rim. */
+    fun replaceTargets(surface: SurfaceType, weight: Float) {
+        if (weight <= 0f) return
+        var moved = 0f
+        for (l in layers) {
+            val m = l.target * weight
+            l.target -= m
+            moved += m
+        }
+        layer(surface).target += moved
+    }
+
+    /** Adds [level] to [surface]'s target, on top of the others: a layer zone. */
+    fun addTarget(surface: SurfaceType, level: Float) {
+        if (level > 0f) layer(surface).target += level
     }
 
     fun silence() {

@@ -81,9 +81,9 @@ class GizmoSystem(
 
     val ikTargetGizmo by lazy { IkTargetGizmo(debugRenderer) }
 
-    val colliderGizmo by lazy { ColliderGizmo(engine.inputProvider, engine.eventSystem, debugRenderer) }
+    val colliderGizmo by lazy { ColliderGizmo(engine.inputProvider, debugRenderer) }
 
-    val wheelGizmo by lazy { WheelGizmo(engine.inputProvider, engine.eventSystem, debugRenderer) }
+    val wheelGizmo by lazy { WheelGizmo(engine.inputProvider, debugRenderer) }
 
     /** Editor camera axes for this frame, taken from its transform (`camera.view` is one frame behind). */
     private var viewBasis = EditorVisuals.viewBasis(editorCamera.transform.rotation)

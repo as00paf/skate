@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.events.SurfaceContact
 import com.pafoid.skate.engine.events.SurfaceLanded
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import org.joml.Quaternionf
@@ -73,6 +74,24 @@ class SkateSurfaceAudioTest {
     }
 
     @Test
+    fun `grind carries the speed along the rail and the rail's surface, with no roll or slide`() {
+        val board = GameObject("Skateboard")
+        val e = BoardSurfaceEvents.grind(board, hitOn(mesh("Rail", "metal")), Vector3f(), Vector3f(3f, -1f, 0f))
+
+        assertSame(board, e.body)
+        assertTrue(e.grounded)
+        assertEquals("metal", e.surface)
+        assertEquals(Vector3f(3f, -1f, 0f).length(), e.grindSpeed, 1e-5f)
+        assertEquals(0f, e.rollSpeed)
+        assertEquals(0f, e.slideSpeed)
+
+        val off = BoardSurfaceEvents.grind(board, null, Vector3f(1f, 2f, 3f), Vector3f(5f, 0f, 0f))
+        assertFalse(off.grounded)
+        assertEquals(0f, off.grindSpeed)
+        assertEquals(Vector3f(1f, 2f, 3f), off.point)
+    }
+
+    @Test
     fun `landed carries the impact speed and the surface landed on`() {
         val board = GameObject("Skateboard")
         val e = BoardSurfaceEvents.landed(board, hitOn(mesh("Rail", "metal")), Vector3f(), 4.5f)
@@ -90,10 +109,19 @@ class SkateSurfaceAudioTest {
         val board = GameObject("Skateboard").addComponent(Transform())
         val skater = GameObject("Skater").addComponent(Transform()).addComponent(RigidBody3D(80f)).withSkateComponents()
         var under: GameObject? = null
+
+        /** Only a sphere finds it: a thin rail beside the board's centre line. */
+        var beside: GameObject? = null
         val queries = object : GroundQueries {
             override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?) =
                 under?.let { PhysicsHit(it, Vector3f(from.x, 0f, from.z), Vector3f(0f, 1f, 0f), 0.5f) }
-            override fun sphereCast(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?) = null
+            override fun sphereCast(
+                radius: Float,
+                from: Vector3f,
+                to: Vector3f,
+                layerMask: Int,
+                exclude: IPhysicsBody3D?,
+            ) = beside?.let { PhysicsHit(it, Vector3f(from.x + radius, 0.5f, from.z), Vector3f(0f, 1f, 0f), 0.5f) }
         }
         val system = SkateSurfaceAudioSystem(queries, events)
 
@@ -150,6 +178,29 @@ class SkateSurfaceAudioTest {
         assertTrue(touchdown.filterIsInstance<SurfaceContact>().single().grounded)
 
         assertTrue(r.step(SkateState.RIDE).none { it is SurfaceLanded }, "one landing per touchdown")
+    }
+
+    @Test
+    fun `grinding publishes a grind contact on the rail's surface, even when only a sphere finds the rail`() {
+        val r = Rig()
+        r.skater.getComponent<RigidBody3D>()?.linearVelocity = Vector3f(0f, 0f, 4f)
+        r.under = mesh("Ledge", "coping")
+
+        val onLedge = r.step(SkateState.GRIND, grounded = false).single() as SurfaceContact
+        assertTrue(onLedge.grounded, "a grind is a contact even off the wheels")
+        assertEquals("coping", onLedge.surface)
+        assertEquals(4f, onLedge.grindSpeed, 1e-5f)
+        assertEquals(0f, onLedge.rollSpeed)
+
+        r.under = null
+        r.beside = mesh("Rail", "metal")
+        val onRail = r.step(SkateState.GRIND, grounded = false).single() as SurfaceContact
+        assertTrue(onRail.grounded)
+        assertEquals("metal", onRail.surface)
+
+        val riding = r.step(SkateState.RIDE).single() as SurfaceContact
+        assertFalse(riding.grounded, "the sphere is for grinds only: riding past a rail is no contact")
+        assertEquals(0f, riding.grindSpeed)
     }
 
     @Test

@@ -27,6 +27,7 @@ class SpawnLoadingSystemTest {
 
     /** Stands for physics and gameplay: does not run while paused. */
     private class Simulation(val onFirstFrame: () -> Unit = {}) : System() {
+        override val runsInEditMode get() = true
         var frames = 0
         override fun update(dt: Float) { if (frames++ == 0) onFirstFrame() }
     }

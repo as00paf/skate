@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -9,7 +10,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
 import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.ScatterInstance
 import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
@@ -79,7 +79,11 @@ class TerrainScatterEntitySystem(
     private val resolver: ScatterPrefabResolver,
     private val spawnsPerFrame: Int = DEFAULT_SCATTER_SPAWNS_PER_FRAME,
     private val cameraPosition: () -> Vector3f? = { null },
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter = listOf(TerrainSystem::class)
     override val runsWhilePaused: Boolean get() = true
 
@@ -339,7 +343,10 @@ class TerrainScatterEntitySystem(
             }
             entity.isRuntimeOnly = true
             val transform = entity.getComponent<Transform>()
-                ?: Transform().also { entity.components.add(0, it); it.init(entity) }
+                ?: Transform().also {
+                    entity.attachComponent(it, index = 0)
+                    it.init(entity)
+                }
             val spawned = Spawned(entity, Vector3f(transform.scale), spawn.transform != null, spawn.overrides)
             val rule = entries?.getOrNull(key.entry)?.rule
             if (spawn.transform != null) applyRecordedTransform(transform, spawn.transform)

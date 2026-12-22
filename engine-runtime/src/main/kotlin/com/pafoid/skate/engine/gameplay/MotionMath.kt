@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay
 
-import org.joml.Quaternionf
+import com.pafoid.skate.engine.utils.EulerMath
+import org.joml.Quaternionfc
 import org.joml.Vector2f
 import org.joml.Vector3f
 import kotlin.math.PI
@@ -8,9 +9,10 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 object MotionMath {
+
+    private const val DEG_TO_RAD = (PI / 180.0).toFloat()
 
     fun approach(current: Float, target: Float, maxDelta: Float): Float = when {
         current < target -> min(current + maxDelta, target)
@@ -33,23 +35,12 @@ object MotionMath {
         dest.set(sin(yaw), 0f, cos(yaw))
 
     /** 0 = +Z. */
-    fun yawOfRotation(q: Quaternionf): Float =
-        atan2(2f * (q.w * q.y + q.x * q.z), 1f - 2f * (q.y * q.y + q.z * q.z))
+    fun yawOfRotation(q: Quaternionfc): Float =
+        atan2(2f * (q.w() * q.y() + q.x() * q.z()), 1f - 2f * (q.y() * q.y() + q.z() * q.z()))
 
-    /** Stable at the ±90° middle angle where JOML's `getEulerAnglesXYZ` loses the outer angles (a board heading 90° mid-flip). */
-    fun eulerXYZ(q: Quaternionf, dest: Vector3f = Vector3f()): Vector3f {
-        val m = org.joml.Matrix3f().set(q)
-        // JOML names fields column first: m20 is column 2, row 0 (sin of the middle angle for Rx·Ry·Rz).
-        // cos of the middle angle from the other terms of its row: atan2 keeps precision where asin(≈1) does not.
-        val cosY = sqrt(m.m00 * m.m00 + m.m10 * m.m10)
-        val y = atan2(m.m20, cosY)
-        return if (cosY > 1e-6f) {
-            dest.set(atan2(-m.m21, m.m22), y, atan2(-m.m10, m.m00))
-        } else {
-            // Gimbal lock: only x ± z is defined; put it all in x.
-            dest.set(atan2(m.m12, m.m11), y, 0f)
-        }
-    }
+    /** [EulerMath.eulerDegrees] in radians. Retired: delete once its last callers use `setOrientation`. */
+    fun eulerXYZ(q: Quaternionfc, dest: Vector3f = Vector3f()): Vector3f =
+        EulerMath.eulerDegrees(q, dest).mul(DEG_TO_RAD)
 
     fun wrapAngle(angle: Float): Float {
         var a = angle

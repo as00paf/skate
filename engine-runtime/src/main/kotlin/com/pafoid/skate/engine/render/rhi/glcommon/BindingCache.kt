@@ -10,7 +10,7 @@ internal class BindingCache(
     private val glBindTexture: (kind: Int, id: Int) -> Unit,
     private val onStateChange: () -> Unit = {},
     textureUnits: Int = 16,
-    kinds: Int = 3,
+    kinds: Int = 4,
 ) {
     private var vao = UNKNOWN
     private var activeUnit = UNKNOWN

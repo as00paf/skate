@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.loading
 
-import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
+import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.engine.utils.ExportStep
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -17,7 +17,7 @@ class LoadingStringsTest {
     fun EveryExportStep_HasALabel() {
         listOf("core.properties", "core_fr.properties").forEach { file ->
             val keys = keys(file)
-            val missing = ExportStep.entries.map(ProjectActionHandler::exportStepKey).filter { it !in keys }
+            val missing = ExportStep.entries.map(ProjectLifecycle::exportStepKey).filter { it !in keys }
             assertTrue(missing.isEmpty(), "$file is missing $missing")
         }
     }

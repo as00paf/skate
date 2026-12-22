@@ -1,11 +1,9 @@
 package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.editor.events.FractureAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.operations.FractureOps
 import com.pafoid.skate.engine.assets.cpumesh.CpuMesh
 import com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.physics3d.destruction.FractureGenerator
 import imgui.ImGui
@@ -51,12 +49,14 @@ class FractureGeneratorDraft(val materials: List<String>) {
 
 /**
  * Asset Browser › Generate Fracture…: the generator's settings for one model, a Preview that cuts it without saving and
- * reports the pieces, and Generate, which publishes [FractureAction.Generate] (the handler saves
+ * reports the pieces, and Generate, which runs [FractureBakes.generate] (it saves
  * `<model>_fractured.obj` and its `.skfracture`, one undo step).
  */
 class FractureGeneratorModal(
-    private val eventSystem: EventSystem,
     strings: StringManager,
+    private val generateFile: (File, FractureGenerator.Settings) -> Unit = { file, settings ->
+        FractureBakes.editor?.generate(file, settings)
+    },
     private val readMesh: (File) -> CpuMesh = { CpuMeshReader.read(it.absolutePath) },
 ) : EditorModal(strings, Icons.CUBES, minWidth = 420f) {
     private var model: File? = null
@@ -75,7 +75,7 @@ class FractureGeneratorModal(
     override val titleKey = "dialog.fracture_generator.title"
 
     init {
-        eventSystem.subscribe<FractureAction.OpenGenerator> { show(it.model) }
+        shown = this
     }
 
     fun show(file: File) {
@@ -149,7 +149,7 @@ class FractureGeneratorModal(
             summary = previewText(file)
             return false
         }
-        eventSystem.publish(FractureAction.Generate(file, draft.settings()))
+        generateFile(file, draft.settings())
         model = null
         return true
     }
@@ -162,14 +162,17 @@ class FractureGeneratorModal(
         },
     )
 
-    private companion object {
-        const val KEY_PIECES = "dialog.fracture_generator.pieces"
-        const val KEY_SEED = "dialog.fracture_generator.seed"
-        const val KEY_REROLL = "dialog.fracture_generator.reroll"
-        const val KEY_INTERIOR = "dialog.fracture_generator.interior"
-        const val KEY_INTERIOR_SURFACE = "dialog.fracture_generator.interior_surface"
-        const val KEY_BASE = "dialog.fracture_generator.keep_base"
-        const val KEY_PREVIEW = "dialog.fracture_generator.preview"
-        const val KEY_GENERATE = "dialog.fracture_generator.generate"
+    companion object {
+        @Volatile
+        var shown: FractureGeneratorModal? = null
+
+        private const val KEY_PIECES = "dialog.fracture_generator.pieces"
+        private const val KEY_SEED = "dialog.fracture_generator.seed"
+        private const val KEY_REROLL = "dialog.fracture_generator.reroll"
+        private const val KEY_INTERIOR = "dialog.fracture_generator.interior"
+        private const val KEY_INTERIOR_SURFACE = "dialog.fracture_generator.interior_surface"
+        private const val KEY_BASE = "dialog.fracture_generator.keep_base"
+        private const val KEY_PREVIEW = "dialog.fracture_generator.preview"
+        private const val KEY_GENERATE = "dialog.fracture_generator.generate"
     }
 }

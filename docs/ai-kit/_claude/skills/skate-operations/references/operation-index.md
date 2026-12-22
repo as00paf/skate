@@ -31,6 +31,8 @@
 | `audio.editBuses` | edit | skate-audio | The project's mixer buses (volumes, mutes); written to the project at once |
 | `audio.editComponent` | edit | skate-audio | An Audio Source's settings (clips, bus, volume, looping, 3D attenuation...) |
 | `audio.editReverbZone` | edit | skate-audio | A Reverb Zone's preset, radius, priority and levels |
+| `cache.clear` | file | skate-project | Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again |
+| `cache.stats` | query | skate-project | Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget |
 | `code.build` | file | skate-scripting | Compiles the game module (Code/**/*.kt) now and loads it; returns ok, key, entry, errors (path, line, column, message) and millis |
 | `code.status` | query | skate-scripting | The state of Code/: ok, the loaded game module (key, entry, last build errors, errors and failed systems of the last run), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts (.kts, .lua, .ts) with their state (loaded or failed), errors and registrations |
 | `component.add` | edit | skate-scenes | Adds a component (and the components it requires) to an entity or a scene |
@@ -45,8 +47,9 @@
 | `currency.reset` | edit | skate-scenes | Puts every balance back to its initial value; one undo step |
 | `currency.set` | edit | skate-scenes | Sets the player's balance, clamped to the currency's bounds; one undo step |
 | `currency.spend` | edit | skate-scenes | Takes from the player's balance; refused when it would go under the currency's min; one undo step |
+| `editor.action` | edit | skate-scenes | Runs an editor action by id, as a person does from a menu, the search palette, a shortcut or a toolbar button: create.3d.cube, edit.undo, edit.delete (the selection), scene.save, play.toggle, window.show {name}, viewport.frame_all, vcs.fetch.. |
+| `editor.actions` | query | skate-scenes | Lists the editor's actions (what editor.action runs): id, label and label key, icon, search keywords, default shortcut, arguments and, for a Create action, the operation it runs |
 | `editor.inspector.set` | edit | skate-scenes | Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step |
-| `editor.menu` | edit | skate-scenes | Clicks a menu item of the editor window, as a user does: the same event the menu sends |
 | `editor.play` | query | skate-scenes | Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection and the undo history are as they were (reported under 'restored') |
 | `editor.select` | query | skate-scenes | Selects objects in a scene, as a click in the Hierarchy does; the last one is the primary (the inspector's) |
 | `editor.shot` | file, needs display | skate-scenes | Writes a PNG of the open scene (or 'scene') as the game draws it, edits not yet saved included: the game camera, or 'camera' / 'view' |

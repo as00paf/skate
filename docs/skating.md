@@ -49,6 +49,7 @@ prefab is the reference set-up; copy what it adds when you build a different cha
 | `SkateSurfaceParticlesSystem` | dust and sparks on landings, sharp turns and bails |
 | `SkateBailCraterSystem` | presses a crater into sand or snow on a bail |
 | `SpotCameraSystem` | camera spots for skaters (`SkateStateComponent.spotCamera`) |
+| `SkateCustomizationSystem` | while the game runs, dresses the player's skater and recolours its board from the Customize options |
 
 `SkateFeature.register` adds the skate input actions (`SkateActions`), the skate item set (`SkateItems`) and the
 skater's network prediction model.
@@ -63,6 +64,26 @@ The keys and gamepad layouts are in [controls.md](controls.md). Two pause menu o
 The engine registers both for every project, and applies their saved values at every scene load, but the pause menu
 shows them only over a scene that has an object with a `SkateStateComponent` (`GameOption.shownIn`). A project can
 also hide them for good in its pause-menu settings.
+
+A **Customize** row (`SkateCustomization`) opens the player's look, shown over a scene with a skater that has a
+`PlayerController`:
+
+| Option | Values | What it changes |
+|---|---|---|
+| `customize.head`, `customize.eyes`, `customize.torso` | Default, None, the skate item (cap, sunglasses, jacket) | the item in the skater's `EquipmentComponent` slot `HEAD`, `EYES` or `TORSO`; Default keeps the scene's |
+| `customize.deck` | Classic red, Blue, Green, Black, Pink | the colour of the deck's underside graphic |
+| `customize.trucks` | Silver, Black, Gold | the trucks' colour |
+| `customize.wheels` | Cream, White, Red, Blue | the wheels' colour |
+
+Camera and Customize are screens of the pause menu: the panel docks to the left so the skater stays in view, Left and
+Right (or the arrows of a row) step a value back and forth, **Reset to defaults** resets that screen only, and **Back**
+(Escape, gamepad B or Start) returns to the pause menu.
+
+The choices are saved with the other options in `game.settings.json` and apply while the game runs, at once behind
+the paused menu. A slot is set again only when its choice changes, so an item the player equips from the inventory
+stays on. The board is the one the skater's `MountRiderComponent` names; with a colour other than the board's own,
+a runtime-only `Board Look` child draws it in parts (`SkateboardShape.parts`) in place of its model, never saved. In
+edit mode the scene keeps its own look.
 
 ## Tuning
 

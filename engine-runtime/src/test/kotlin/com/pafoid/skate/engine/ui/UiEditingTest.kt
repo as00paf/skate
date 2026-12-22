@@ -2,10 +2,10 @@ package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentCategory
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -68,10 +68,12 @@ class UiEditingTest {
     }
 
     @Test
-    fun ComponentType_UiTypesInstantiateAndResolveBack() {
-        ComponentType.entries.filter { it.name.startsWith("UI_") }.forEach { t ->
-            val c = assertNotNull(t.instantiate(), t.name).let { t.instantiate()!! }
-            assertEquals(t, c.type)
+    fun ComponentRegistry_UiComponentsAreRegisteredInUi_AndTheirFactoriesMakeThem() {
+        val ui = ComponentRegistry.builtIn.filter { it.category == ComponentCategory.UI }
+        assertTrue(UIButtonComponent::class in ui.map { it.type })
+        ui.forEach { entry ->
+            val c = requireNotNull(entry.create?.invoke()) { "${entry.type.simpleName} factory" }
+            assertEquals(entry.type, c::class)
         }
     }
 }

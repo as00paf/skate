@@ -10,7 +10,6 @@ import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.TrickCompleted
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.RespawnParticipant
@@ -52,7 +51,7 @@ internal fun skateControllerReadsIntent(go: GameObject): Boolean =
 class SkateIntentSystem(
     private val cameraManager: CameraManager,
     private val inputSample: InputSampleSystem? = null,
-) : System(priority = ExecutionPriority.DEFAULT) {
+) : System() {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, InputSampleSystem::class)
     override val runsBefore: List<KClass<out System>> get() = listOf(SkateStateSystem::class)
@@ -61,7 +60,6 @@ class SkateIntentSystem(
     private val skaters = query(*SKATER, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         forEachSkater(skaters.entities, cameraManager, inputSample) { go, skater, body, input ->
             val rider = skater.rider
             rider.mountDistance = if (rider.enabled) mountDistance(scene, go, rider, body) else Float.NaN
@@ -79,7 +77,7 @@ class SkateStateSystem(
     private val cameraManager: CameraManager,
     private val inputSample: InputSampleSystem? = null,
     private val events: EventSystem? = null,
-) : System(priority = ExecutionPriority.DEFAULT), RespawnParticipant {
+) : System(), RespawnParticipant {
 
     // A swimming skater (WaterResponse.SWIM) is moved by SwimSystem; the skate state waits.
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, SwimSystem::class)
@@ -92,7 +90,6 @@ class SkateStateSystem(
     private val skaters = query(*SKATER, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         forEachSkater(skaters.entities, cameraManager, inputSample) { go, skater, _, input ->
             if (go.getComponent<SwimComponent>()?.active == true) return@forEachSkater
             val landedBefore = skater.landedTricks

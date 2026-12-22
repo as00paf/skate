@@ -111,7 +111,8 @@ class OperationCommandsTest {
 
     private fun snapshot(project: String): Map<String, ByteArray> {
         val root = File(project).let { if (it.isDirectory) it else it.parentFile }
-        return root.walkTopDown().filter { it.isFile }.associate { it.relativeTo(root).path to it.readBytes() }
+        return root.walkTopDown().onEnter { it.name != ".skate" }.filter { it.isFile }
+            .associate { it.relativeTo(root).path to it.readBytes() }
     }
 
     private fun assertUnchanged(before: Map<String, ByteArray>, project: String) {

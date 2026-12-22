@@ -10,9 +10,9 @@ import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.appearance.MaterialOverride
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
 import com.pafoid.skate.engine.gameplay.combat.DamageMath
@@ -103,7 +103,7 @@ class ItemFileDraft {
     fun show(file: File, text: String) {
         if (file == this.file && dirty) return
         this.file = file
-        val parsed = runCatching { CharacterConfigs.json.decodeFromString(ItemDef.serializer(), text) }
+        val parsed = runCatching { engineJson.decodeFromString(ItemDef.serializer(), text) }
         error = parsed.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }
         saved = parsed.getOrNull()
         revert()
@@ -141,7 +141,7 @@ class ItemFileDraft {
             )
         }
         val out = item.copy(iconPath = item.iconPath?.takeIf(String::isNotBlank)?.let(relativize), equip = equip)
-        return CharacterConfigs.json.encodeToString(ItemDef.serializer(), out) + "\n"
+        return engineJson.encodeToString(ItemDef.serializer(), out) + "\n"
     }
 
     companion object {

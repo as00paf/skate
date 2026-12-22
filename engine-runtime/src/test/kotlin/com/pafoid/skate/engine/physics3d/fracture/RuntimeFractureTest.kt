@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d.fracture
 
+import com.pafoid.skate.engine.ecs.systems.RuntimeBreaker
 import com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMath
 import com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMathTest
 import org.joml.Vector3f
@@ -7,6 +8,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 class RuntimeFractureTest {
 
@@ -89,6 +92,24 @@ class RuntimeFractureTest {
         assertEquals(RuntimeFracture.Rejection.TOO_MANY_TRIANGLES, (RuntimeFracture.fracture(RuntimeFracture.Request(big, Vector3f(), 4, 1L)) as RuntimeFracture.Result.Rejected).reason)
         assertFalse(RuntimeFracture.isWatertight(open))
         assertTrue(RuntimeFracture.isWatertight(cube))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "-8814742691073330236, 3, 521801440476068482",
+        "-6672099988337940668, 2, -6125567543972185662",
+        "4268426416161591044, 2, 888179953943506306",
+    )
+    fun PieceCutAgain_KeepsItsVolume_WhenWeldingCollapsesASliver(crateSeed: Long, index: Int, pieceSeed: Long) {
+        val crate = RuntimeBreakMathTest.centred(block(4, 0.25f))
+        val piece = pieces(RuntimeFracture.Request(crate, Vector3f(0.525f, 0.025f, 0.025f), pieces = 4, seed = crateSeed)).pieces[index]
+        val recentred = RuntimeBreaker.recentred(piece.mesh, piece.center)
+
+        val again = pieces(RuntimeFracture.Request(recentred, Vector3f(0.025f), pieces = 2, seed = pieceSeed))
+
+        assertEquals(2, again.pieces.size)
+        assertEquals(piece.volume, again.pieces.map { it.volume }.sum(), piece.volume * 0.001f)
+        again.pieces.forEach { assertEquals(null, RuntimeFracture.watertightProblem(it.mesh)) }
     }
 
     @Test

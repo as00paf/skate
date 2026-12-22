@@ -69,13 +69,18 @@ Commands:
   online sync-boards <project>              Send the project's leaderboards (Online settings) to the Skate
                                             online service (online.syncBoards); needs the service admin's
                                             SKATE_ONLINE_ADMIN_TOKEN in the environment
+  cache stats <project>                     Print the project's import cache (.skate/cache/import): path,
+                                            entries, bytes per kind and the size budget (cache.stats)
+  cache clear <project>                     Delete the project's import cache (cache.clear); always safe,
+                                            the next imports cook again
   version, --version                        Print the engine version and exit
   help, --help, -h                          Show this help
 
 <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test,
-ai update and online sync-boards are aliases of the operations project.create, project.validate, project.pack,
-project.export, scene.run, scenario.run, project.updateAiFiles and online.syncBoards; they print the operation's JSON result (validate prints its errors and
-warnings). See docs/cli.md.
+ai update, online sync-boards, cache stats and cache clear are aliases of the operations project.create,
+project.validate, project.pack, project.export, scene.run, scenario.run, project.updateAiFiles,
+online.syncBoards, cache.stats and cache.clear; they print the operation's JSON result (validate prints its
+errors and warnings). See docs/cli.md.
 ```
 
 `skate op <id> <project>` opens the project in a fresh headless editor session, runs the operation and saves
@@ -342,6 +347,16 @@ A Reverb Zone's preset, radius, priority and levels
 | `--entity` | entity | yes | Entity path, Parent/Child |
 | `--fields` | json | yes | Field values to change, as entity.get shows them; other fields keep their value |
 
+### cache
+
+#### `cache.clear` (file)
+
+Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone, not even with --dry-run
+
+#### `cache.stats` (query)
+
+Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget
+
 ### code
 
 #### `code.build` (file)
@@ -464,6 +479,19 @@ Takes from the player's balance; refused when it would go under the currency's m
 
 ### editor
 
+#### `editor.action` (edit)
+
+Runs an editor action by id, as a person does from a menu, the search palette, a shortcut or a toolbar button: create.3d.cube, edit.undo, edit.delete (the selection), scene.save, play.toggle, window.show {name}, viewport.frame_all, vcs.fetch... editor.actions lists them all with their arguments. View actions (windows, Play, camera, debug overlays) add no Undo entry. Needs the editor window: a CLI or MCP session has none and fails
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--id` | string | yes | action id, e.g. create.3d.cube |
+| `--args` | json | no | the action's arguments, e.g. {"name":"window.console"} |
+
+#### `editor.actions` (query)
+
+Lists the editor's actions (what editor.action runs): id, label and label key, icon, search keywords, default shortcut, arguments and, for a Create action, the operation it runs. Works headless (English labels); with the editor window it also reports 'enabled', whether the action can run now
+
 #### `editor.inspector.set` (edit)
 
 Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step. Values as entity.get shows them; Transform takes translation, rotation (Euler degrees) and scale as x,y,z
@@ -473,14 +501,6 @@ Sets fields of a component of the selected objects, as the inspector does: the p
 | `--scene` | string | no | Scene name; default the open (current) scene |
 | `--component` | component | yes | Component type (Transform, BoxCollider3D) or the component's name |
 | `--fields` | json | yes | {"field": value, ...} |
-
-#### `editor.menu` (edit)
-
-Clicks a menu item of the editor window, as a user does: the same event the menu sends. 'item' is menu/item: play/play_pause, play/stop, play/reset, edit/undo, edit/redo, edit/copy, edit/paste, edit/duplicate, edit/delete (the selection), file/save_scene, file/save_project, file/new_scene, create/empty, create/cube, create/sphere, create/cylinder, create/plane, create/camera, create/directional_light, create/point_light, create/spot_light. Needs the editor window: a CLI or MCP session has none and fails
-
-| Option | Type | Required | Description |
-|--------|------|----------|-------------|
-| `--item` | string | yes | menu/item, e.g. create/cube |
 
 #### `editor.play` (query)
 
@@ -846,7 +866,7 @@ Sets values of an entity's material override (colour, PBR factors, alpha, textur
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Entity path in the scene, Parent/Child |
-| `--values` | json | yes | Any of baseColor [r,g,b,a], baseColorFactor, metallic, roughness, emissive [r,g,b], doubleSided, alphaMode (OPAQUE\|MASK\|BLEND), alphaCutoff, shader, surface, and the texture paths baseColorTexture, normalMap, metallicRoughnessTexture, aoTexture, emissiveTexture (null clears) |
+| `--values` | json | yes | Any of baseColor [r,g,b,a], baseColorFactor, metallic, roughness, emissive [r,g,b], doubleSided, alphaMode (OPAQUE\|MASK\|BLEND), alphaCutoff, transmission (glass, 0..1, alphaMode BLEND only), shader, surface, and the texture paths baseColorTexture, normalMap, metallicRoughnessTexture, aoTexture, emissiveTexture (null clears) |
 
 #### `material.save` (file)
 

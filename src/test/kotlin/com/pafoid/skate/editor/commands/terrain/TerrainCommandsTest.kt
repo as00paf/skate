@@ -7,8 +7,8 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.terrain.TerrainBrush
 import com.pafoid.skate.editor.terrain.TerrainEditRecorder
 import com.pafoid.skate.editor.terrain.TerrainEditing
+import com.pafoid.skate.editor.terrain.TerrainFootprint
 import com.pafoid.skate.editor.terrain.TerrainTool
-import com.pafoid.skate.editor.ui.handlers.TerrainActionHandler
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
@@ -17,7 +17,6 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -160,7 +159,7 @@ class TerrainCommandsTest {
     @Test
     fun AddComponent_NamesTheTerrainSeedAfterItsObject() {
         val go = GameObject("Hills").apply { addComponent(Transform()) }
-        AddComponentCommand(go, { ComponentType.TERRAIN.instantiate()!! }, LoggerService().apply { consoleSink = { _, _ -> } }).execute()
+        AddComponentCommand(go, { TerrainComponent() }, LoggerService().apply { consoleSink = { _, _ -> } }).execute()
         assertEquals("terrain/Hills", go.getComponent<TerrainComponent>()!!.seedName)
     }
 
@@ -173,12 +172,13 @@ class TerrainCommandsTest {
         scene.addChild(GameObject("Far").addComponent(Transform().apply { translation.set(200f, 0f, 0f); worldMatrix.translation(200f, 0f, 0f) }).addComponent(far))
         val terrains = TerrainEditing.terrainsIn(scene)
         assertEquals(listOf(near, far), terrains)
-        assertSame(far, TerrainActionHandler.terrainUnder(terrains, Vector3f(205f, 0f, 3f)))
-        assertSame(near, TerrainActionHandler.terrainUnder(terrains, Vector3f(500f, 0f, 0f)), "outside every terrain: the first")
-        assertNull(TerrainActionHandler.terrainUnder(emptyList(), Vector3f()))
+        assertSame(far, TerrainFootprint.terrainUnder(terrains, Vector3f(205f, 0f, 3f)))
+        val outside = TerrainFootprint.terrainUnder(terrains, Vector3f(500f, 0f, 0f))
+        assertSame(near, outside, "outside every terrain: the first")
+        assertNull(TerrainFootprint.terrainUnder(emptyList(), Vector3f()))
 
         val box = GameObject("Box").addComponent(Transform())
-        val bounds = TerrainActionHandler.boundsOf(box, Vector3f(3f, 1f, 2f))
+        val bounds = TerrainFootprint.boundsOf(box, Vector3f(3f, 1f, 2f))
         assertEquals(1, bounds.size)
         assertEquals(Vector3f(3f, 1f, 2f), bounds[0].first)
         assertNotNull(bounds[0].second)

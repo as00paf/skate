@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.vcs
 
 import com.pafoid.skate.editor.events.VcsAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -10,6 +9,7 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.theme.ThemeColors
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.vcs.BranchButtonModel
 import com.pafoid.skate.editor.vcs.DiffSlot
 import com.pafoid.skate.editor.vcs.Resolution
@@ -49,7 +49,11 @@ class ConflictsDialog(
         if (conflicts.isEmpty()) {
             EmptyState.render(
                 strings, Icons.CHECK, "vcs.conflicts.none", "vcs.conflicts.none.hint",
-                listOf(EmptyState.Action("vcs.conflicts.open_commit", Icons.CHECK) { eventSystem.publish(WindowAction.Show(VcsWindows.COMMIT)) }),
+                listOf(
+                    EmptyState.Action("vcs.conflicts.open_commit", Icons.CHECK) {
+                        EditorViews.windows.show(VcsWindows.COMMIT)
+                    },
+                ),
             )
             return
         }

@@ -327,6 +327,7 @@ internal fun samplerCompatible(type: TextureType, isDepth: Boolean, compares: Bo
         TextureType.TEXTURE_2D -> SpirvReflection.ImageDim.D2
         TextureType.TEXTURE_2D_ARRAY -> SpirvReflection.ImageDim.D2_ARRAY
         TextureType.CUBE -> SpirvReflection.ImageDim.CUBE
+        TextureType.TEXTURE_3D -> null
     }
     if (dim != d.dim) return false
     return if (d.depth) isDepth else !compares

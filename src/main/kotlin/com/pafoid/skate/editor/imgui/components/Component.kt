@@ -78,7 +78,7 @@ private fun Component.dispatchInspector(engine: Engine) {
         is PointLightComponent -> this.imgui(engine)
         is SpotLightComponent -> this.imgui(engine)
 
-        is Transform -> this.imgui(engine)
+        is Transform -> this.imgui()
         is RenderComponent -> this.imgui(engine)
         is SpriteRenderer -> this.imgui(engine)
         is CameraComponent -> this.imgui(engine)

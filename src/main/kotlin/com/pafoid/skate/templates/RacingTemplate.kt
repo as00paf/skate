@@ -31,6 +31,7 @@ import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
@@ -96,7 +97,10 @@ object RacingTemplate : ProjectTemplate {
         Gate("${GATE_PREFIX}3", 0f, -CENTER_HALF_Z, 90f),
     )
 
-    data class TrackBox(val name: String, val center: Vector3f, val half: Vector3f, val color: Vector4f, val yaw: Float = 0f)
+    data class TrackBox(
+        val name: String, val center: Vector3f, val half: Vector3f, val color: Vector4f, val yaw: Float = 0f,
+        val surface: String = SurfaceTypes.CONCRETE.id,
+    )
 
     private val ASPHALT = Vector4f(0.22f, 0.23f, 0.25f, 1f)
     private val GRASS = Vector4f(0.3f, 0.55f, 0.25f, 1f)
@@ -112,10 +116,12 @@ object RacingTemplate : ProjectTemplate {
 
     val TRACK: List<TrackBox> = buildList {
         val margin = 20f
-        add(TrackBox("Ground", Vector3f(0f, -0.5f, 0f), Vector3f(OUTER_X + margin, 0.5f, OUTER_Z + margin), ASPHALT))
+        add(TrackBox("Ground", Vector3f(0f, -0.5f, 0f), Vector3f(OUTER_X + margin, 0.5f, OUTER_Z + margin), ASPHALT,
+            surface = SurfaceTypes.ASPHALT.id))
         add(TrackBox("Infield",
             Vector3f(0f, INFIELD_HEIGHT / 2f, 0f),
-            Vector3f(CENTER_HALF_X - TRACK_HALF_WIDTH, INFIELD_HEIGHT / 2f, CENTER_HALF_Z - TRACK_HALF_WIDTH), GRASS))
+            Vector3f(CENTER_HALF_X - TRACK_HALF_WIDTH, INFIELD_HEIGHT / 2f, CENTER_HALF_Z - TRACK_HALF_WIDTH), GRASS,
+            surface = SurfaceTypes.GRASS.id))
         val t = WALL_THICKNESS / 2f
         val h = WALL_HEIGHT / 2f
         add(TrackBox("Wall_East", Vector3f(OUTER_X + t, h, 0f), Vector3f(t, h, OUTER_Z + 2 * t), WALL))
@@ -125,6 +131,24 @@ object RacingTemplate : ProjectTemplate {
         listOf(1f to 1f, -1f to 1f, -1f to -1f, 1f to -1f).forEachIndexed { i, (sx, sz) ->
             add(TrackBox("Corner_$i", Vector3f(sx * OUTER_X, h, sz * OUTER_Z), Vector3f(CORNER_CUT_HALF, h, CORNER_CUT_HALF), RED, yaw = 45f))
         }
+    }
+
+    const val PATCH_TOP = 0.005f
+    const val PATCH_LENGTH = 8f
+
+    val SURFACE_STRIP: List<TrackBox> = listOf(
+        Triple(SurfaceTypes.CONCRETE, 34f, Vector4f(0.62f, 0.62f, 0.62f, 1f)),
+        Triple(SurfaceTypes.DIRT, 24f, Vector4f(0.51f, 0.35f, 0.2f, 1f)),
+        Triple(SurfaceTypes.GRAVEL, 14f, Vector4f(0.71f, 0.63f, 0.55f, 1f)),
+        Triple(SurfaceTypes.GRASS, -6f, Vector4f(0.24f, 0.6f, 0.24f, 1f)),
+        Triple(SurfaceTypes.SAND, -16f, Vector4f(0.94f, 0.82f, 0.51f, 1f)),
+        Triple(SurfaceTypes.SNOW, -26f, Vector4f(0.95f, 0.97f, 1f, 1f)),
+        Triple(SurfaceTypes.WATER, -36f, Vector4f(0.12f, 0.39f, 0.9f, 1f)),
+    ).map { (surface, z, color) ->
+        val half = 0.25f
+        val name = "Surface_${surface.id.replaceFirstChar { it.uppercase() }}"
+        TrackBox(name, Vector3f(-CENTER_HALF_X, PATCH_TOP - half, z), Vector3f(TRACK_HALF_WIDTH, half, PATCH_LENGTH / 2f),
+            color, surface = surface.id)
     }
 
     private val strings = listOf(
@@ -209,8 +233,12 @@ object RacingTemplate : ProjectTemplate {
         .addComponent(Transform(Vector3f(center), Vector3f(half)).also { it.rotation.y = yaw })
         .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), material(color, glow)))
 
+    private fun surfaced(b: TrackBox) = material(b.color).also { it.surface = b.surface }
+
     // Bullet scales the unit box collider with the transform.
-    private fun solid(b: TrackBox) = visual(b.name, b.center, b.half, b.color, b.yaw)
+    private fun solid(b: TrackBox) = GameObject(b.name)
+        .addComponent(Transform(Vector3f(b.center), Vector3f(b.half)).also { it.rotation.y = b.yaw })
+        .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), surfaced(b)))
         .addComponent(RigidBody3D(0f, BodyType.Static).also { it.friction = 1f })
         .addComponent(BoxCollider3D(Vector3f(1f)))
 
@@ -271,6 +299,7 @@ object RacingTemplate : ProjectTemplate {
             .addComponent(ScenePhysicsComponent())
         scene.children.add(SceneSun.create())
         TRACK.forEach { scene.children.add(solid(it)) }
+        SURFACE_STRIP.forEach { scene.children.add(solid(it)) }
         GATES.forEachIndexed { i, g -> scene.children.add(gate(g, start = i == 0)) }
         scene.children.add(car())
         scene.children.add(

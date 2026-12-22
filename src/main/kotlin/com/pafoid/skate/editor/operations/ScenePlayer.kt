@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.InputTimelineException
+import com.pafoid.skate.engine.launcher.GameSceneRestart
 import com.pafoid.skate.engine.net.online.Online
 import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
@@ -89,7 +90,7 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
         private set
 
     /** While the copy runs: Restart restores the current scene as the exported game does. */
-    private var restart: PlaySceneRestart? = null
+    private var restart: GameSceneRestart? = null
     private var previousRestart: (() -> Unit)? = null
 
     /** One edit-mode frame (dt 0) that simulates nothing: world matrices, bodies and resources settle. Frame 0. */
@@ -124,7 +125,7 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
      * scene as it was when it became current, then replays the run's random values, as the exported game does.
      */
     private fun installRestart() {
-        val sceneRestart = PlaySceneRestart(engine.sceneManager, engine.serializer, engine.eventSystem)
+        val sceneRestart = GameSceneRestart(engine.sceneManager, engine.serializer, engine.eventSystem)
         restart = sceneRestart
         previousRestart = engine.pauseActions.restart
         engine.pauseActions.restart = {

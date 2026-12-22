@@ -8,7 +8,6 @@ import com.pafoid.skate.editor.commands.project.MoveFileCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.commands.project.RenameFileCommand
-import com.pafoid.skate.editor.events.ProjectEvent.CreateProjectRequested
 import com.pafoid.skate.editor.project.AdbInstaller
 import com.pafoid.skate.editor.project.AndroidExport
 import com.pafoid.skate.editor.project.AndroidFormat
@@ -16,6 +15,7 @@ import com.pafoid.skate.editor.project.AndroidPackaging
 import com.pafoid.skate.editor.project.ExportDetailText
 import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.project.KeystorePasswords
+import com.pafoid.skate.editor.project.NewProject
 import com.pafoid.skate.editor.systems.PreparedProject
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
@@ -68,7 +68,7 @@ object ProjectLifecycleOps {
     }
 
     /** [preparedDir] and [prepared]: the editor builds the project behind its loading screen first. */
-    data class Create(val request: CreateProjectRequested, val preparedDir: File? = null, val prepared: PreparedProject? = null)
+    data class Create(val request: NewProject, val preparedDir: File? = null, val prepared: PreparedProject? = null)
 
     val create = object : Operation<Create>(
         "project.create", "Creates a project from a template and opens it in this session", OpKind.FILE,
@@ -98,7 +98,7 @@ object ProjectLifecycleOps {
                 versionControl = args.bool("versionControl", defaults.versionControl),
             )
             settings.problems().firstOrNull()?.let { throw OpFailure(it) }
-            return Create(CreateProjectRequested(args.string("name"), args.string("folder"), settings))
+            return Create(NewProject(args.string("name"), args.string("folder"), settings))
         }
 
         override fun run(session: EditorSession, args: Create): OpResult {

@@ -51,7 +51,6 @@ class KeyBindingsWindow(
 
     private val actionPanel = ActionBindingsPanel(
         stringManager,
-        engine.eventSystem,
         { engine.systemManager.getSystem<InputSystem>()?.actionMap.takeIf { projectManager.hasProject() } },
         ProviderRawInput(engine.inputProvider),
         { projectManager.getProjectDirectory()?.let { BindingProfileStore(File(it, BindingProfileStore.DIRECTORY)) } },
@@ -68,7 +67,6 @@ class KeyBindingsWindow(
 
     private val testPanel = InputTestPanel(
         stringManager,
-        engine.eventSystem,
         engine.inputProvider,
         { engine.systemManager.getSystem<InputSystem>()?.actionMap },
         { engine.systemManager.getSystem<InputSystem>()?.contexts },
@@ -222,7 +220,7 @@ class KeyBindingsWindow(
         val REBINDABLE_TABS = TAB_EDITOR..TAB_TOOL_WINDOWS
 
         /**
-         * Window target that opens this dialog on its Test tab ([openTestTab]): publish `WindowAction.Show(TEST_TAB)`.
+         * Window target that opens this dialog on its Test tab ([openTestTab]): `EditorViews.windows.show(TEST_TAB)`.
          */
         const val TEST_TAB = "window.keybindings#test"
 

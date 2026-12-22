@@ -19,7 +19,8 @@ data class SurfaceLanded(
 /**
  * Published every fixed step while the body rolls or slides. [rollSpeed] and [slideSpeed] are in m/s. A body that
  * stops publishing fades out after `SurfaceAudioConfig.contactTimeout`. [surface] is the surface id when the caller
- * knows it (a mesh: no cross-fade); null blends the terrain at [point].
+ * knows it (a mesh: no cross-fade); null blends the terrain at [point]. [grindSpeed] (m/s) is a skateboard's
+ * trucks or deck sliding along a rail, ledge or coping, which plays that surface's grind loop.
  */
 data class SurfaceContact(
     val body: GameObject,
@@ -28,4 +29,5 @@ data class SurfaceContact(
     val slideSpeed: Float = 0f,
     val grounded: Boolean = true,
     val surface: String? = null,
+    val grindSpeed: Float = 0f,
 ) : AudioEvent("audio.surface_contact")

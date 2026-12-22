@@ -63,6 +63,7 @@ class AiSystem(
     private val assetPaths: () -> AssetPaths? = { null },
     private val debugLines: DebugLines? = null,
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val runsAfter: List<KClass<out System>> = listOf(NavigationSystem::class, CombatSystem::class)
     override val runsBefore: List<KClass<out System>> = listOf(NavAgentSystem::class)

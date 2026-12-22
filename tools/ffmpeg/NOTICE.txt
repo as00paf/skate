@@ -1,0 +1,19 @@
+This game ships FFmpeg (https://ffmpeg.org) as a separate program, tools/ffmpeg (tools/ffmpeg.exe on Windows), used
+only to save replay videos. FFmpeg is free software licensed under the GNU Lesser General Public License, version 2.1
+or later (LGPL-2.1-or-later); the full text is in FFMPEG-COPYING.LGPLv2.1 next to this file.
+
+This build is unmodified FFmpeg 9.1, configured without --enable-gpl and without --enable-nonfree, linked with
+libvpx 1.17.0 (BSD-3-Clause, https://chromium.googlesource.com/webm/libvpx) and Opus 1.6.1 (BSD-3-Clause,
+https://opus-codec.org).
+
+Source code:
+  FFmpeg 9.1:    https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+                 SHA-256 1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
+  libvpx 1.17.0: https://github.com/webmproject/libvpx/archive/refs/tags/v1.17.0.tar.gz
+                 SHA-256 1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a
+  Opus 1.6.1:    https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz
+                 SHA-256 6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1
+  Build script and configure flags: https://github.com/as00paf/skate/blob/master/tools/ffmpeg/build-ffmpeg.sh
+
+You may replace tools/ffmpeg with your own build of FFmpeg; the game runs it as a separate program and passes it
+frames on its standard input.

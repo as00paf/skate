@@ -46,9 +46,12 @@ import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.audio.BusId
+import com.pafoid.skate.engine.audio.OverlaySurfaces
 import com.pafoid.skate.engine.audio.ReverbPreset
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.StreamMode
+import com.pafoid.skate.engine.audio.SurfaceZone
+import com.pafoid.skate.engine.audio.SurfaceZoneMode
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
@@ -176,6 +179,7 @@ import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessParam
@@ -223,6 +227,7 @@ import java.util.Locale
 import java.util.UUID
 import javax.imageio.ImageIO
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -234,8 +239,11 @@ import kotlin.math.sqrt
  */
 object FeatureShowcase {
 
-    /** [key] names its legend string (`showcase.area.<key>`); [center] is the middle of its ground pad. */
-    class Area(val key: String, val label: String, val center: Vector3f, val size: Vector3f, val color: Vector4f)
+    /** [key] names its legend string (`showcase.area.<key>`); [ShowcaseLayout] places its pad. */
+    class Area(val key: String, val label: String, val color: Vector4f) {
+        val center: Vector3f = ShowcaseLayout.center(key)
+        val size: Vector3f = ShowcaseLayout.halfSize(key)
+    }
 
     const val SCENE_NAME = "FeatureShowcase"
 
@@ -249,91 +257,38 @@ object FeatureShowcase {
         ASSET_MATERIAL_NAME,
     )
 
-    private const val BACK = -12f
-    private const val MIDDLE = 2f
-    private const val FRONT = 14.5f
-    private const val FAR = -27f
-    private const val NEAR = 28.5f
-    private const val AI_X = 25f
-    private const val AI_Z = 21f
-    private const val COOP_X = -7f
-    private const val COOP_Z = -19.5f
-    private const val RATIOS_X = 22f
-    private const val RATIOS_Z = -19.5f
-    private const val ONLINE_X = 7.5f
-    private const val ONLINE_Z = -19.5f
-    private const val ACHIEVEMENTS_X = -22f
-    private const val ACHIEVEMENTS_Z = -19.5f
-    private const val STATS_X = 14.5f
-    private const val STATS_Z = -19.5f
-    private const val QUESTS_X = -14.5f
-    private const val QUESTS_Z = -19.5f
-    private const val CURRENCY_X = 0f
-    private const val CURRENCY_Z = -19.5f
-    private const val WEAPONS_Z = -5f
-    private const val WEAPONS_HALF_LENGTH = 14f
+    private const val WEAPONS_HALF_LENGTH = ShowcaseLayout.WEAPONS_HALF_LENGTH
 
     val AREAS = listOf(
-        Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
-        Area("shadows", "Shadows", Vector3f(-7f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.55f, 0.55f, 0.5f, 1f)),
-        Area("materials", "Materials", Vector3f(8f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.3f, 0.4f, 0.35f, 1f)),
-        Area("particles", "Particles", Vector3f(22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.25f, 0.25f, 0.3f, 1f)),
-        Area("physics", "Physics", Vector3f(-22f, 0f, MIDDLE), Vector3f(6f, 0f, 5f), Vector4f(0.45f, 0.35f, 0.3f, 1f)),
-        Area("joints", "Joints", Vector3f(-7f, 0f, MIDDLE), Vector3f(6f, 0f, 5f), Vector4f(0.3f, 0.35f, 0.5f, 1f)),
-        Area("vehicle", "Vehicle", Vector3f(8f, 0f, MIDDLE), Vector3f(6f, 0f, 5f), Vector4f(0.4f, 0.4f, 0.3f, 1f)),
-        Area("audio", "Audio", Vector3f(22f, 0f, MIDDLE), Vector3f(6f, 0f, 5f), Vector4f(0.3f, 0.45f, 0.45f, 1f)),
-        Area("prefabs", "Prefabs", Vector3f(-13f, 0f, FRONT), Vector3f(15f, 0f, 5f), Vector4f(0.45f, 0.45f, 0.45f, 1f)),
-        Area("netcode", "Netcode", Vector3f(6f, 0f, FRONT), Vector3f(3.5f, 0f, 4f), Vector4f(0.25f, 0.3f, 0.4f, 1f)),
-        Area("animation", "Animation", Vector3f(13.5f, 0f, FRONT), Vector3f(3.5f, 0f, 4f), Vector4f(0.4f, 0.3f, 0.4f, 1f)),
-        Area("fog", "Fog", Vector3f(24f, 0f, FRONT), Vector3f(4f, 0f, 4f), Vector4f(0.5f, 0.55f, 0.6f, 1f)),
-        Area("nature", "Nature", Vector3f(-15f, 0f, FAR), Vector3f(7.5f, 0f, 5f), Vector4f(0.55f, 0.72f, 0.78f, 1f)),
-        Area("terrain", "Terrain", Vector3f(6f, 0f, FAR), Vector3f(6f, 0f, 5f), Vector4f(0.4f, 0.45f, 0.3f, 1f)),
-        Area("items", "Items", Vector3f(17f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.5f, 0.4f, 0.25f, 1f)),
-        Area("postfx", "PostFX", Vector3f(25.5f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.2f, 0.2f, 0.25f, 1f)),
-        // Between the pool's east wall (x = -8.8) and the Terrain pad (x = 0)
-        Area("city", "City", Vector3f(-3.9f, 0f, FAR), Vector3f(3.5f, 0f, 4f), Vector4f(0.35f, 0.32f, 0.3f, 1f)),
-        Area("surfaces", "Surfaces", Vector3f(0f, 0f, NEAR), Vector3f(20f, 0f, 7f), Vector4f(0.42f, 0.42f, 0.4f, 1f)),
-        Area("destruction", "Destruction", Vector3f(25f, 0f, NEAR), Vector3f(4f, 0f, 5f), Vector4f(0.45f, 0.38f, 0.33f, 1f)),
-        Area("swim", "Swim", Vector3f(-27f, 0f, NEAR), Vector3f(2.6f, 0f, 6f), Vector4f(0.25f, 0.42f, 0.5f, 1f)),
-        // Between Fog (z <= 18.5) and Destruction (z >= 23.5), east of the Walker.
-        Area("ai", "AI", Vector3f(AI_X, 0f, AI_Z), Vector3f(4.5f, 0f, 2.3f), Vector4f(0.4f, 0.3f, 0.3f, 1f)),
-        // In the empty strip between Shadows (z >= -17) and the Nature pool's south wall (z = -23.85).
-        Area("coop", "Co-op", Vector3f(COOP_X, 0f, COOP_Z), Vector3f(3f, 0f, 2f), Vector4f(0.35f, 0.35f, 0.45f, 1f)),
-        // In the same strip, between Particles (z >= -17) and PostFX (z <= -23).
-        Area(
-            "ratios", "Ratios", Vector3f(RATIOS_X, 0f, RATIOS_Z), Vector3f(3f, 0f, 2f),
-            Vector4f(0.3f, 0.38f, 0.42f, 1f),
-        ),
-        // In the same strip, between Materials (z >= -17) and Terrain (z <= -22), from Co-op's east edge to Items.
-        Area(
-            "online", "Online", Vector3f(ONLINE_X, 0f, ONLINE_Z), Vector3f(6f, 0f, 2f),
-            Vector4f(0.28f, 0.34f, 0.48f, 1f),
-        ),
-        // In the same strip, west of Co-op, under the Nature pool's west half.
-        Area(
-            "achievements", "Achievements", Vector3f(ACHIEVEMENTS_X, 0f, ACHIEVEMENTS_Z), Vector3f(3f, 0f, 2f),
-            Vector4f(0.45f, 0.38f, 0.2f, 1f),
-        ),
-        // In the same strip, between Online and Ratios.
-        Area(
-            "stats", "Stats", Vector3f(STATS_X, 0f, STATS_Z), Vector3f(3f, 0f, 2f),
-            Vector4f(0.4f, 0.28f, 0.3f, 1f),
-        ),
-        // In the same strip, between Achievements and Co-op.
-        Area(
-            "quests", "Quests", Vector3f(QUESTS_X, 0f, QUESTS_Z), Vector3f(3f, 0f, 2f),
-            Vector4f(0.3f, 0.4f, 0.28f, 1f),
-        ),
-        // In the same strip, between Co-op and Online.
-        Area(
-            "currency", "Currency", Vector3f(CURRENCY_X, 0f, CURRENCY_Z), Vector3f(3f, 0f, 2f),
-            Vector4f(0.42f, 0.36f, 0.2f, 1f),
-        ),
-        // The free strip between the back and middle rows.
-        Area(
-            "weapons", "Weapons", Vector3f(0f, 0f, WEAPONS_Z), Vector3f(WEAPONS_HALF_LENGTH, 0f, 1.5f),
-            Vector4f(0.4f, 0.28f, 0.28f, 1f),
-        ),
+        Area("lights", "Lights", Vector4f(0.35f, 0.3f, 0.45f, 1f)),
+        Area("shadows", "Shadows", Vector4f(0.55f, 0.55f, 0.5f, 1f)),
+        Area("materials", "Materials", Vector4f(0.3f, 0.4f, 0.35f, 1f)),
+        Area("particles", "Particles", Vector4f(0.25f, 0.25f, 0.3f, 1f)),
+        Area("physics", "Physics", Vector4f(0.45f, 0.35f, 0.3f, 1f)),
+        Area("joints", "Joints", Vector4f(0.3f, 0.35f, 0.5f, 1f)),
+        Area("vehicle", "Vehicle", Vector4f(0.4f, 0.4f, 0.3f, 1f)),
+        Area("audio", "Audio", Vector4f(0.3f, 0.45f, 0.45f, 1f)),
+        Area("prefabs", "Prefabs", Vector4f(0.45f, 0.45f, 0.45f, 1f)),
+        Area("netcode", "Netcode", Vector4f(0.25f, 0.3f, 0.4f, 1f)),
+        Area("animation", "Animation", Vector4f(0.4f, 0.3f, 0.4f, 1f)),
+        Area("fog", "Fog", Vector4f(0.5f, 0.55f, 0.6f, 1f)),
+        Area("nature", "Nature", Vector4f(0.55f, 0.72f, 0.78f, 1f)),
+        Area("terrain", "Terrain", Vector4f(0.4f, 0.45f, 0.3f, 1f)),
+        Area("items", "Items", Vector4f(0.5f, 0.4f, 0.25f, 1f)),
+        Area("postfx", "PostFX", Vector4f(0.2f, 0.2f, 0.25f, 1f)),
+        Area("city", "City", Vector4f(0.35f, 0.32f, 0.3f, 1f)),
+        Area("surfaces", "Surfaces", Vector4f(0.42f, 0.42f, 0.4f, 1f)),
+        Area("destruction", "Destruction", Vector4f(0.45f, 0.38f, 0.33f, 1f)),
+        Area("swim", "Swim", Vector4f(0.25f, 0.42f, 0.5f, 1f)),
+        Area("ai", "AI", Vector4f(0.4f, 0.3f, 0.3f, 1f)),
+        Area("coop", "Co-op", Vector4f(0.35f, 0.35f, 0.45f, 1f)),
+        Area("ratios", "Ratios", Vector4f(0.3f, 0.38f, 0.42f, 1f)),
+        Area("online", "Online", Vector4f(0.28f, 0.34f, 0.48f, 1f)),
+        Area("achievements", "Achievements", Vector4f(0.45f, 0.38f, 0.2f, 1f)),
+        Area("stats", "Stats", Vector4f(0.4f, 0.28f, 0.3f, 1f)),
+        Area("quests", "Quests", Vector4f(0.3f, 0.4f, 0.28f, 1f)),
+        Area("currency", "Currency", Vector4f(0.42f, 0.36f, 0.2f, 1f)),
+        Area("weapons", "Weapons", Vector4f(0.4f, 0.28f, 0.28f, 1f)),
     )
 
     /** The template generates the city because the OSM generator is editor-only. */
@@ -375,6 +330,15 @@ object FeatureShowcase {
     val FLOOR_HALF = Vector3f(30f, 0.5f, 35f)
     val FLOOR_FAR_EDGE: Float get() = FLOOR_CENTER.z - FLOOR_HALF.z
     val FLOOR_RIGHT_EDGE: Float get() = FLOOR_CENTER.x + FLOOR_HALF.x
+    val ZONE_FLOORS: List<Pair<ShowcaseLayout.Zone, ShowcaseLayout.Footprint>>
+        get() = ShowcaseLayout.ZONES.mapNotNull { zone -> ShowcaseLayout.floor(zone)?.let { zone to it } }
+    private val ZONE_FLOOR_COLOR = Vector4f(0.47f, 0.49f, 0.53f, 1f)
+
+    fun zoneFloorName(zone: ShowcaseLayout.Zone) = "Floor ${zone.key}"
+
+    fun isOnFloor(x: Float, z: Float): Boolean =
+        (abs(x - FLOOR_CENTER.x) <= FLOOR_HALF.x && abs(z - FLOOR_CENTER.z) <= FLOOR_HALF.z) ||
+            ZONE_FLOORS.any { (_, f) -> x in f.minX..f.maxX && z in f.minZ..f.maxZ }
     /** The causeway north runs along the island's east side, in line with the city's way in. */
     val CITY_CAUSEWAY_X: Float get() = ISLAND_CENTER.x + ISLAND_HALF_SIZE + CITY_ISLAND_CLEARANCE + CITY_CAUSEWAY_HALF_WIDTH
     /** The outskirts' near edge, past the island's far edge. */
@@ -399,6 +363,11 @@ object FeatureShowcase {
     const val SWIM_EDGE_Z_MIN = SWIM_MIN_Z
     const val SWIM_SLOPE_Z_MIN = 30f
     private const val SWIM_WALL = 0.5f
+
+    const val SWIM_DECK = 3f
+    const val SWIM_DECK_NORTH = "[Swim] Deck north"
+    const val SWIM_DECK_WEST = "[Swim] Deck west"
+    const val SWIM_DECK_SOUTH = "[Swim] Deck south"
     private const val SWIM_SLAB = 0.5f
     val SWIM_WATER_LEVEL get() = -SWIM_FREEBOARD
     val SWIM_BOTTOM get() = SWIM_WATER_LEVEL - SWIM_DEPTH
@@ -515,6 +484,22 @@ object FeatureShowcase {
         return target
     }
     const val REVERB_ZONE = "[Audio] Reverb zone"
+
+    /** Surface zones in [ShowcaseLayout.AUDIO_PUDDLE_SLOT], walked across toward -Z. */
+    const val ASPHALT_STRIP = "[Audio] Asphalt strip"
+    const val PUDDLE_ZONE = "[Audio] Puddle zone (Layer)"
+    const val GLASS_ZONE = "[Audio] Glass shards zone (Layer)"
+    const val GRAVEL_ZONE = "[Audio] Gravel zone (Replace)"
+    const val ASPHALT_STRIP_HALF_X = 1.2f
+    const val ASPHALT_STRIP_HALF_Z = 3.8f
+    const val ASPHALT_STRIP_LIFT = 0.03f
+
+    /** An engine-only character at the strip's south end, its input source None: press T near it in Play. */
+    const val AUDIO_WALKER = "[Audio] Walker (T, then W across the zones)"
+    const val AUDIO_WALKER_CAMERA = "[Audio] Walker camera"
+
+    /** Inside the audio footprint, which sizes the Systems floor; the follow camera eases out to its own distance. */
+    const val AUDIO_WALKER_CAMERA_BACK = 1.4f
     const val INPUT_CONTEXT = "[Input] Context"
     const val ATTACHED = "[Animation] Head attachment"
 
@@ -1461,8 +1446,14 @@ object FeatureShowcase {
     const val MAP_CLOSE = "MapClose"
     /** The showcase has no player character: the camera is "you". */
     const val MAP_TARGET = "Camera"
-    /** The floor with a 2 m margin. */
-    val MAP_WORLD = MapBounds(-32f, -36f, 32f, 38f)
+
+    /** The floors with a 2 m margin. */
+    val MAP_WORLD = MapBounds(
+        minOf(-32f, ZONE_FLOORS.minOf { it.second.minX } - 2f),
+        minOf(-36f, ZONE_FLOORS.minOf { it.second.minZ } - 2f),
+        maxOf(32f, ZONE_FLOORS.maxOf { it.second.maxX } + 2f),
+        maxOf(38f, ZONE_FLOORS.maxOf { it.second.maxZ } + 2f),
+    )
     const val MINIMAP_VIEW = 36f
     const val MINIMAP_SIZE = 240f
 
@@ -1516,21 +1507,28 @@ object FeatureShowcase {
     const val LEGEND_ROW = 20f
     /** Fits a [LEGEND_ROW] - 6 high button. */
     const val LEGEND_FONT = 14f
-    private val OVERVIEW_EYE = Vector3f(0f, 40f, 72f)
-    private val OVERVIEW_LOOK_AT = Vector3f(0f, 0f, 0f)
+    const val OVERVIEW_PITCH = 29f
 
     /** Degrees, from the +Z side like the overview. */
     const val FOCUS_PITCH = 35f
 
-    fun overviewTarget() = focusTargetLookingAt(OVERVIEW, OVERVIEW_EYE, OVERVIEW_LOOK_AT, focusButtonName(OVERVIEW))
+    fun overviewTarget(): CameraFocusTarget {
+        val pads = ShowcaseLayout.PLACEMENTS.map { it.padFootprint }
+        val all = ShowcaseLayout.Footprint(
+            pads.minOf { it.minX }, pads.maxOf { it.maxX }, pads.minOf { it.minZ }, pads.maxOf { it.maxZ },
+        )
+        val lookAt = ShowcaseFraming.lookAt(all)
+        val distance = ShowcaseFraming.distanceToFit(all, OVERVIEW_PITCH)
+        val eye = ShowcaseFraming.backDirection(OVERVIEW_PITCH).mul(distance).add(lookAt)
+        return focusTargetLookingAt(OVERVIEW, eye, lookAt, focusButtonName(OVERVIEW))
+    }
 
-    /** Far enough back that the pad plus a margin fits the default 45 degree vertical field of view at 16:9. */
     fun focusTarget(area: Area): CameraFocusTarget {
         if (area.key == "city") return cityFocusTarget(area)
-        val lookAt = Vector3f(area.center).add(0f, 1f, 0f)
-        val distance = maxOf(area.size.x * 1.7f, area.size.z * 2.6f) + 3f
-        val pitch = Math.toRadians(FOCUS_PITCH.toDouble())
-        val eye = Vector3f(0f, sin(pitch).toFloat(), cos(pitch).toFloat()).mul(distance).add(lookAt)
+        val footprint = ShowcaseLayout.footprint(area.key)
+        val lookAt = ShowcaseFraming.lookAt(footprint)
+        val distance = ShowcaseFraming.distanceToFit(footprint, FOCUS_PITCH)
+        val eye = ShowcaseFraming.backDirection(FOCUS_PITCH).mul(distance).add(lookAt)
         return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
     }
 
@@ -1592,6 +1590,10 @@ object FeatureShowcase {
                 .addComponent(FreeFlyCameraComponent())
                 .addComponent(AudioListener())) // explicit listener: the audio follows this camera
             add(staticBox("Floor", Vector3f(FLOOR_CENTER), Vector3f(FLOOR_HALF), Vector4f(0.5f, 0.5f, 0.5f, 1f)))
+            ZONE_FLOORS.forEach { (zone, f) ->
+                add(staticBox(zoneFloorName(zone), Vector3f(f.centerX, FLOOR_CENTER.y, f.centerZ),
+                    Vector3f((f.maxX - f.minX) / 2f, FLOOR_HALF.y, (f.maxZ - f.minZ) / 2f), ZONE_FLOOR_COLOR))
+            }
             AREAS.forEach { area ->
                 val pad = mesh(padName(area), EngineDefaults.Models.CUBE, Vector3f(area.center).add(0f, 0.01f, 0f),
                     Vector3f(area.size.x, 0.01f, area.size.z), Material(baseColor = area.color), castShadow = false)
@@ -1886,7 +1888,7 @@ object FeatureShowcase {
             val meshCollider = meshColliderFromTriangles(PrefabCatalog.shape(PrefabType.BANK)!!.mesh.triangles())
             add(prefabs.spawn(PrefabType.BANK, at("physics", 4f, 0f, 3.5f)).apply {
                 name = "[Physics] Triangle mesh bank"
-                components.removeAll { it is Collider3D }
+                components.filter { it is Collider3D }.forEach { removeComponent(it) }
             }.addComponent(meshCollider))
             listOf("hull" to -4f, "mesh" to 4f).forEach { (kind, x) ->
                 add(mesh("[Physics] Ball on $kind bank", EngineDefaults.Models.SPHERE, at("physics", x, 2.5f, 3.2f), Vector3f(0.3f),
@@ -1970,6 +1972,58 @@ object FeatureShowcase {
                     maxDistance = 25f, dopplerFactor = 0f, playOnAwake = true,
                 )))
             add(node(REVERB_ZONE, at("audio", 0f, 1f, 0f)).addComponent(ReverbZone(preset = ReverbPreset.CAVE, radius = 4f)))
+            surfaceZones()
+        }
+
+        /** An asphalt strip along Z in [ShowcaseLayout.AUDIO_PUDDLE_SLOT]; from the south: glass, puddle, gravel. */
+        private fun surfaceZones() {
+            val slot = ShowcaseLayout.AUDIO_PUDDLE_SLOT
+            val centerX = (slot.minX + slot.maxX) / 2f
+            val centerZ = (slot.minZ + slot.maxZ) / 2f
+            val strip = staticBox(
+                ASPHALT_STRIP, at("audio", centerX, ASPHALT_STRIP_LIFT / 2f, centerZ),
+                Vector3f(ASPHALT_STRIP_HALF_X, ASPHALT_STRIP_LIFT / 2f, ASPHALT_STRIP_HALF_Z),
+                Vector4f(0.24f, 0.24f, 0.27f, 1f),
+            )
+            add(surfaced(strip, SurfaceTypes.ASPHALT.id))
+            fun zone(name: String, z: Float, half: Float, component: SurfaceZone, color: Vector4f) {
+                val size = Vector3f(ASPHALT_STRIP_HALF_X - 0.1f, 1f, half)
+                val pos = at("audio", centerX, ASPHALT_STRIP_LIFT, centerZ + z)
+                add(GameObject(name).addComponent(Transform(pos, size)).addComponent(component))
+                val decal = Material(baseColor = color, roughnessFactor = 0.1f, alphaMode = AlphaMode.BLEND)
+                val decalPos = Vector3f(pos).add(0f, 0.004f, 0f)
+                val decalSize = Vector3f(size.x, 0.003f, size.z)
+                add(mesh("$name decal", EngineDefaults.Models.CUBE, decalPos, decalSize, decal, castShadow = false))
+            }
+            val falloff = 0.2f
+            val glass = SurfaceZone(OverlaySurfaces.GLASS_SHARDS.id, SurfaceZoneMode.LAYER, falloff = falloff)
+            zone(GLASS_ZONE, 2.6f, 0.9f, glass, Vector4f(0.8f, 0.95f, 0.9f, 0.5f))
+            val puddle = SurfaceZone(OverlaySurfaces.PUDDLE.id, SurfaceZoneMode.LAYER, falloff = falloff)
+            zone(PUDDLE_ZONE, 0f, 1f, puddle, Vector4f(0.25f, 0.4f, 0.6f, 0.6f))
+            val gravel = SurfaceZone(SurfaceTypes.GRAVEL.id, SurfaceZoneMode.REPLACE, falloff = falloff)
+            zone(GRAVEL_ZONE, -2.6f, 0.9f, gravel, Vector4f(0.7f, 0.63f, 0.55f, 0.9f))
+            audioWalker(centerX, slot.maxZ + 0.6f)
+        }
+
+        /** Like the Items player: W walks it up the strip (-Z), its camera starts behind it. */
+        private fun audioWalker(x: Float, z: Float) {
+            val clips = with(EngineDefaults.Animations) { listOf(WALKING, RUNNING, JUMP, FALLING_IDLE) }
+            val start = at("audio", x, 0.05f, z)
+            add(prefabs.spawnAnimatedCharacter(AUDIO_WALKER, start, EngineDefaults.Animations.IDLE_0, clips).apply {
+                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
+                val height = WALKER_HEIGHT - 2f * WALKER_RADIUS
+                addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = height, mass = WALKER_MASS))
+                addComponent(InputStateComponent(source = InputSource.NONE))
+                addComponent(PlayerController())
+                addComponent(GroundStateComponent())
+                addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
+                addComponent(CharacterAnimationComponent())
+                addComponent(TakeControlComponent(cameraName = AUDIO_WALKER_CAMERA))
+            })
+            add(GameObject(AUDIO_WALKER_CAMERA)
+                .addComponent(CameraComponent())
+                .addComponent(Transform(at("audio", x, 2.2f, z + AUDIO_WALKER_CAMERA_BACK)))
+                .addComponent(FollowCameraComponent(targetName = AUDIO_WALKER)))
         }
 
         /** The project defines no context of this id. */
@@ -2259,7 +2313,7 @@ object FeatureShowcase {
         private fun fog() {
             // About 4 m to 34 m from the Fog focus view, so each fog curve is easy to compare.
             (0 until 8).forEach { i ->
-                add(mesh("[Fog] Post_$i", EngineDefaults.Models.CUBE, Vector3f(29f, 1.5f, 17f - i * 5f), Vector3f(0.3f, 1.5f, 0.3f),
+                add(mesh("[Fog] Post_$i", EngineDefaults.Models.CUBE, at("fog", 5f, 1.5f, 2.5f - i * 5f), Vector3f(0.3f, 1.5f, 0.3f),
                     Material(baseColor = Vector4f(0.85f, 0.35f, 0.2f, 1f))))
             }
             add(mesh("[Fog] Tower", EngineDefaults.Models.CUBE, at("fog", 0f, 4f, 0f), Vector3f(0.5f, 4f, 0.5f)))
@@ -2802,6 +2856,20 @@ object FeatureShowcase {
                 sizeX = run, sizeZ = SWIM_MAX_Z - SWIM_MIN_Z, depth = SWIM_DEPTH, waves = WaterPreset.CALM_POOL.waves(),
                 windDrivenWaves = true, material = WaterMaterials.POOL, cutsOcean = true,
             )))
+            swimDeck()
+        }
+
+        private fun swimDeck() {
+            val grey = Vector4f(0.5f, 0.5f, 0.5f, 1f)
+            val west = SWIM_MIN_X - SWIM_WALL - SWIM_DECK
+            val north = SWIM_MIN_Z - SWIM_WALL
+            val south = SWIM_MAX_Z + SWIM_WALL
+            fun deck(name: String, minX: Float, maxX: Float, minZ: Float, maxZ: Float) =
+                add(staticBox(name, Vector3f((minX + maxX) / 2f, FLOOR_CENTER.y, (minZ + maxZ) / 2f),
+                    Vector3f((maxX - minX) / 2f, FLOOR_HALF.y, (maxZ - minZ) / 2f), grey))
+            deck(SWIM_DECK_NORTH, west, SWIM_MAX_X, north - SWIM_DECK, north)
+            deck(SWIM_DECK_WEST, west, SWIM_MIN_X - SWIM_WALL, north, south)
+            deck(SWIM_DECK_SOUTH, west, SWIM_MAX_X, south, ShowcaseLayout.LEGACY_FLOOR_NEAR_EDGE)
         }
 
         private fun destructionArea() {
@@ -3118,6 +3186,10 @@ object FeatureShowcase {
                     openButton = if (follow) "" else MAP_BUTTON, closeButton = if (follow) "" else MAP_CLOSE,
                 ))
             map.addChild(marker("Floor", FLOOR_CENTER.x, FLOOR_CENTER.z, FLOOR_HALF.x * 2f, FLOOR_HALF.z * 2f, Vector4f(0.3f, 0.3f, 0.32f, 1f)))
+            ZONE_FLOORS.forEach { (zone, f) ->
+                val color = Vector4f(0.3f, 0.3f, 0.32f, 1f)
+                map.addChild(marker(zoneFloorName(zone), f.centerX, f.centerZ, f.maxX - f.minX, f.maxZ - f.minZ, color))
+            }
             AREAS.forEach { area ->
                 val pad = marker("Area_${area.key}", area.center.x, area.center.z, area.size.x * 2f, area.size.z * 2f,
                     Vector4f(area.color).also { it.w = 1f }.mul(1.4f, 1.4f, 1.4f, 1f))

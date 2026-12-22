@@ -1,14 +1,18 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.LoadingEvent
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.LoadingScreenState
 import com.pafoid.skate.editor.loading.WorkerStepExecutor
+import com.pafoid.skate.editor.project.NewProject
+import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.RecordingWindows
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -53,21 +57,26 @@ class ProjectOpenLoadingTest {
     private val loading = LoadingRunner(events, executor)
     private val loadingEvents = mutableListOf<LoadingEvent>()
     private val openedOnThreads = mutableListOf<String>()
-    private val outcomes = mutableListOf<ProjectEvent>()
+    private val toasts = mutableListOf<String>()
+    private val errors = mutableListOf<EditorError>()
 
     init {
-        UndoRedoManager(events, mockk(relaxed = true)).let { undo -> ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), loading, session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo)) }
+        UndoRedoManager(events, mockk(relaxed = true)).let { undo ->
+            val session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo)
+            session.toast = { message -> toasts += message }
+            ProjectLifecycle(engine, projects, settings, mockk(relaxed = true), loading, session = session)
+                .also { it.start() }
+        }
         events.subscribe<LoadingEvent.Started> { loadingEvents += it }
         events.subscribe<LoadingEvent.Progressed> { loadingEvents += it }
         events.subscribe<LoadingEvent.Finished> { loadingEvents += it }
         events.subscribe<ProjectEvent.Opened> { openedOnThreads += Thread.currentThread().name }
-        events.subscribe<ProjectEvent.OpenProjectSucceeded> { outcomes += it }
-        events.subscribe<ProjectEvent.OpenProjectFailed> { outcomes += it }
-        events.subscribe<ProjectEvent.CreateProjectFailed> { outcomes += it }
+        events.subscribe<EditorError> { errors += it }
     }
 
     @AfterEach
     fun cleanup() {
+        EditorViews.reset()
         executor.shutdown()
         runCatching { dir.deleteRecursively() }
     }
@@ -97,14 +106,15 @@ class ProjectOpenLoadingTest {
         val file = createClosed("Opened")
         readThreads.clear()
 
-        events.publish(ProjectEvent.OpenProjectRequested(file.absolutePath))
+        EditorViews.project.open(file.absolutePath)
 
         assertNull(projects.currentProject, "publish returns at once: the UI thread is not blocked by the read")
         assertTrue(loadingEvents.first() is LoadingEvent.Started)
         executor.runAll()
         assertTrue(executor.frames > 2, "the load spans frames, so the screen redraws (${executor.frames})")
         assertLoadedBehindTheScreen("Opened")
-        assertEquals(listOf(ProjectEvent.OpenProjectSucceeded(file.absolutePath)), outcomes)
+        assertEquals(emptyList<EditorError>(), errors)
+        assertEquals(emptyList<String>(), toasts)
     }
 
     @Test
@@ -115,7 +125,7 @@ class ProjectOpenLoadingTest {
         var closedInStep: String? = null
         events.subscribe<ProjectEvent.Closed> { closedInStep = (loadingEvents.lastOrNull() as? LoadingEvent.Progressed)?.stepKey }
 
-        events.publish(ProjectEvent.OpenProjectRequested(other.absolutePath))
+        EditorViews.project.open(other.absolutePath)
         assertEquals("Current", projects.currentProject?.name, "the open project stays open while the other is read")
         executor.runAll()
 
@@ -131,7 +141,7 @@ class ProjectOpenLoadingTest {
         val finished = mutableListOf<ProjectEvent.LoadLastProjectFinished>()
         events.subscribe<ProjectEvent.LoadLastProjectFinished> { finished += it }
 
-        events.publish(ProjectEvent.LoadLastProjectRequested)
+        EditorViews.project.openAtStartup()
         assertNull(projects.currentProject)
         assertTrue(finished.isEmpty())
         executor.runAll()
@@ -144,35 +154,38 @@ class ProjectOpenLoadingTest {
     fun OpenMissingFile_EndsTheScreen_AndKeepsTheOpenProject() {
         assertTrue(projects.createProject("Kept", dir).isSuccess)
 
-        events.publish(ProjectEvent.OpenProjectRequested(File(dir, "missing.skateproject").absolutePath))
+        EditorViews.project.open(File(dir, "missing.skateproject").absolutePath)
         executor.runAll()
 
         assertEquals(LoadingEvent.Finished, loadingEvents.last())
         assertEquals("Kept", projects.currentProject?.name, "a failed read does not close the open project")
         assertNotNull(projects.lastError)
-        val failed = outcomes.single() as ProjectEvent.OpenProjectFailed
-        assertEquals(projects.lastError, failed.reason, "the wizard shows why")
+        val error = errors.single()
+        assertEquals("error.open_project.title", error.titleKey)
+        assertEquals(projects.lastError, error.detail, "the error dialog shows why")
+        assertEquals(emptyList<String>(), toasts, "one report: the dialog, not also a toast")
     }
 
     @Test
-    fun CreateProjectRequested_ExistingProject_PublishesFailedWithTheReason_AndKeepsTheOpenProject() {
+    fun CreateProjectRequested_ExistingProject_ShowsTheReasonInTheErrorDialog_AndKeepsTheOpenProject() {
         assertTrue(projects.createProject("Kept", dir).isSuccess)
 
-        events.publish(ProjectEvent.CreateProjectRequested("Kept", dir.absolutePath))
+        EditorViews.project.create(NewProject("Kept", dir.absolutePath))
         executor.runAll()
 
-        val failed = outcomes.single() as ProjectEvent.CreateProjectFailed
-        assertTrue("already exists" in failed.reason, failed.reason)
+        val error = errors.single()
+        assertEquals("error.create_project.title", error.titleKey)
+        assertTrue(error.detail.orEmpty().contains("already exists"), error.toString())
+        assertEquals(emptyList<String>(), toasts, "one report: the dialog, not also a toast")
         assertEquals("Kept", projects.currentProject?.name)
     }
 
     @Test
     fun CloseProjectRequested_ClosesTheProject_AndShowsTheWizard() {
         assertTrue(projects.createProject("Closed", dir).isSuccess)
-        val shown = mutableListOf<String>()
-        events.subscribe<WindowAction.Show> { shown += it.name }
+        val shown = RecordingWindows.install().shown
 
-        events.publish(ProjectEvent.CloseProjectRequested)
+        EditorViews.project.closeProject()
 
         assertNull(projects.currentProject)
         assertEquals(listOf("window.project_wizard"), shown)

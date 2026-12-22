@@ -7,17 +7,17 @@
     "positions": {
       "[Lights] Area/[Lights] Sphere": {
         "at": [
-          -22,
+          -68,
           1.5,
-          -12
+          52
         ],
         "within": 0.02
       },
       "[Lights] Area/[Lights] SpotGreen": {
         "at": [
-          -22,
+          -68,
           7,
-          -9
+          55
         ],
         "within": 0.02
       }

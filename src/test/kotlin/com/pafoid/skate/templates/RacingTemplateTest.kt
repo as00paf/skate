@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
@@ -98,6 +99,23 @@ class RacingTemplateTest {
     }
 
     @Test
+    fun `the surface patches lie flat across the back straight, each a solid box with its surface's material`() {
+        val strip = RacingTemplate.SURFACE_STRIP
+        assertEquals(listOf("concrete", "dirt", "gravel", "grass", "sand", "snow", "water"), strip.map { it.surface })
+        assertEquals("asphalt", RacingTemplate.TRACK.single { it.name == "Ground" }.surface)
+        strip.forEach { box ->
+            val obj = scene.children.single { it.name == box.name }
+            assertEquals(BodyType.Static, obj.getComponent<RigidBody3D>()?.bodyType, box.name)
+            assertTrue(obj.getComponent<BoxCollider3D>() != null, box.name)
+            assertEquals(box.surface, obj.getComponent<RenderComponent>()?.material?.surface, box.name)
+            val top = box.center.y + box.half.y
+            assertEquals(RacingTemplate.PATCH_TOP, top, 1e-6f, "${box.name}: just above the asphalt")
+            assertEquals(-RacingTemplate.CENTER_HALF_X, box.center.x, "${box.name}: across the -X straight")
+            assertTrue(abs(box.center.z) - box.half.z > 1f, "${box.name}: clear of Gate_2's line")
+        }
+    }
+
+    @Test
     fun `the project's actions drive, steer and restart from keys and the gamepad`() {
         val actions = RacingTemplate.inputActions.actions.associateBy { it.id }
         assertEquals(ActionKind.AXIS, actions.getValue(RacingTemplate.DRIVE_ACTION).kind)
@@ -145,6 +163,7 @@ class RacingTemplateTest {
             val rimLow = FloatArray(wheels.size) { 1f }
             val rimHigh = FloatArray(wheels.size) { -1f }
             val passed = mutableListOf<Int>()
+            val surfaces = mutableSetOf<String>()
             var next = 0
             var previous = body.getWorldPosition()
             var steps = 0
@@ -163,6 +182,7 @@ class RacingTemplateTest {
                 system.fixedUpdate(dt)
                 system.onFrame(dt, 1f) // the frame pass places the wheel objects
                 steps++
+                vehicle.wheelStates.filter { it.grounded }.mapNotNullTo(surfaces) { it.contactSurface }
 
                 wheels.forEachIndexed { i, t ->
                     val q = Quaternionf().rotationXYZ(Math.toRadians(t.rotation.x.toDouble()).toFloat(),
@@ -188,6 +208,8 @@ class RacingTemplateTest {
             }
             assertEquals(listOf(0, 1, 2, 3, 0), passed, "$backend: gates passed in ${steps * dt} s, car at ${body.getWorldPosition()}")
             assertTrue(vehicle.wheelStates.count { it.grounded } >= 3, "$backend: still on its wheels")
+            val strip = RacingTemplate.SURFACE_STRIP.map { it.surface }
+            assertEquals((strip + "asphalt").toSet(), surfaces, "$backend: tyres on the asphalt and every patch")
             vehicle.wheels.forEachIndexed { i, w ->
                 assertTrue(rimLow[i] < -0.9f && rimHigh[i] > 0.9f, "$backend: wheel $i spins (rim height ${rimLow[i]}..${rimHigh[i]})")
                 if (w.steerable) assertTrue(turn[i] > 0.15f, "$backend: front wheel $i steers into the corners (axle turn ${turn[i]})")

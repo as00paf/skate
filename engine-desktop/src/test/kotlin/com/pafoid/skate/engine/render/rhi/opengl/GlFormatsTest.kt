@@ -24,15 +24,15 @@ class GlFormatsTest {
     }
 
     @Test
-    fun SrgbAndCompressedFormats_UseSrgbAndCompressedInternalFormats() {
+    fun SrgbAndCompressedFormats_WithoutBlockCompression_AreStoredUncompressed() {
         assertEquals(Triple(GL21.GL_SRGB8_ALPHA8, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE), GlFormats.texture(PixelFormat.SRGBA8))
-        assertEquals(GL13.GL_COMPRESSED_RGBA, GlFormats.texture(PixelFormat.COMPRESSED_RGBA).first)
-        assertEquals(GL21.GL_COMPRESSED_SRGB_ALPHA, GlFormats.texture(PixelFormat.COMPRESSED_SRGBA).first)
+        assertEquals(GlFormats.texture(PixelFormat.RGBA8), GlFormats.texture(PixelFormat.COMPRESSED_RGBA))
+        assertEquals(GlFormats.texture(PixelFormat.SRGBA8), GlFormats.texture(PixelFormat.COMPRESSED_SRGBA))
     }
 
     @Test
     fun TargetsFiltersWrapsAndCompareFunctions() {
-        val targets = listOf(GL11.GL_TEXTURE_2D, GL30.GL_TEXTURE_2D_ARRAY, GL13.GL_TEXTURE_CUBE_MAP)
+        val targets = listOf(GL11.GL_TEXTURE_2D, GL30.GL_TEXTURE_2D_ARRAY, GL13.GL_TEXTURE_CUBE_MAP, GL12.GL_TEXTURE_3D)
         assertEquals(targets, TextureType.entries.map(GlEnums::textureTarget))
         val filters = listOf(
             GL11.GL_NEAREST, GL11.GL_LINEAR, GL11.GL_NEAREST_MIPMAP_LINEAR, GL11.GL_LINEAR_MIPMAP_LINEAR,

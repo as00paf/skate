@@ -6,7 +6,7 @@ import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.ComponentFieldActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -21,6 +21,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.joml.Vector3f
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -47,7 +48,12 @@ class ColliderGizmoTest {
         every { renderer.renderResources.renderers.debug } returns debug
     }
     private val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
-    private val fieldEdits = ComponentFieldActionHandler(events, EditorSession(engine, mockk(relaxed = true), undo))
+    init {
+        EditorViews.session = EditorSession(engine, mockk(relaxed = true), undo)
+    }
+
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
     private val settings = mockk<EditorSettingsManager> { every { editorSettings } returns EditorSettings() }
     private val camera = EditorCamera(mockk(relaxed = true), EditorInputState())
     private val gizmos = GizmoSystem(engine, settings, undo, camera, EditorInputState()).apply { usingGizmo = GizmoTool.TRANSLATE_GIZMO }

@@ -30,7 +30,7 @@ class AnimationCleanupTools(private val controller: AnimationEditorController, p
         val fps = clip.fps
         val r = controller.toolRange()
         ImGui.text(strings.getString("lbl.animation_editor.range", Math.round(r.start * fps), Math.round(r.endInclusive * fps)))
-        Tooltips.always(strings.getString("lbl.animation_editor.range.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.range.tooltip"))
         if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.range_in")), "btn.animation_editor.range_in")) controller.setRangeStartAtPlayhead()
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.range_out")), "btn.animation_editor.range_out")) controller.setRangeEndAtPlayhead()
@@ -47,16 +47,16 @@ class AnimationCleanupTools(private val controller: AnimationEditorController, p
 
         ImGui.setNextItemWidth(70f)
         ImGui.inputFloat(strings.label("lbl.animation_editor.resample_fps"), resampleFps, 0f, 0f, "%.0f")
-        Tooltips.always(strings.getString("lbl.animation_editor.resample_fps.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.resample_fps.tooltip"))
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.resample")), "btn.animation_editor.resample")) controller.resample(resampleFps.get())
 
         ImGui.setNextItemWidth(70f)
         ImGui.inputFloat(strings.label("lbl.animation_editor.reduce_deg"), reduceDeg, 0f, 0f, "%.2f")
-        Tooltips.always(strings.getString("lbl.animation_editor.reduce_deg.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.reduce_deg.tooltip"))
         ImGui.setNextItemWidth(70f)
         ImGui.inputFloat(strings.label("lbl.animation_editor.reduce_mm"), reduceMm, 0f, 0f, "%.1f")
-        Tooltips.always(strings.getString("lbl.animation_editor.reduce_mm.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.reduce_mm.tooltip"))
         if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.reduce")), "btn.animation_editor.reduce")) {
             val mm = reduceMm.get().coerceAtLeast(0f) / 1000f
             controller.reduceKeys(ReductionTolerance(translationMetres = mm, rotationDeg = reduceDeg.get().coerceAtLeast(0f), scale = mm))
@@ -69,17 +69,17 @@ class AnimationCleanupTools(private val controller: AnimationEditorController, p
             for ((f, k) in filterKeys) if (ImGui.selectable(strings.getString(k), f == smoothFilter)) smoothFilter = f
             ImGui.endCombo()
         }
-        Tooltips.always(strings.getString("lbl.animation_editor.smooth_filter.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.smooth_filter.tooltip"))
         ImGui.setNextItemWidth(70f)
         ImGui.inputFloat(strings.label("lbl.animation_editor.smooth_strength"), smoothStrength, 0f, 0f, "%.1f")
-        Tooltips.always(strings.getString("lbl.animation_editor.smooth_strength.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.smooth_strength.tooltip"))
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.smooth")), "btn.animation_editor.smooth")) controller.smooth(smoothFilter, smoothStrength.get())
         ImGui.separator()
 
         ImGui.setNextItemWidth(70f)
         ImGui.inputFloat(strings.label("lbl.animation_editor.foot_blend"), footBlend, 0f, 0f, "%.0f")
-        Tooltips.always(strings.getString("lbl.animation_editor.foot_blend.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.foot_blend.tooltip"))
         val left = controller.legChain(left = true)
         val right = controller.legChain(left = false)
         ImGui.beginDisabled(left == null)
@@ -105,7 +105,7 @@ class AnimationCleanupTools(private val controller: AnimationEditorController, p
         ImGui.endDisabled()
         ImGui.setNextItemWidth(70f)
         ImGui.inputFloat(strings.label("lbl.animation_editor.seam_frames"), seamFrames, 0f, 0f, "%.0f")
-        Tooltips.always(strings.getString("lbl.animation_editor.seam_frames.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.seam_frames.tooltip"))
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.loop_seam")), "btn.animation_editor.loop_seam")) controller.loopSeam(seamFrames.get())
     }

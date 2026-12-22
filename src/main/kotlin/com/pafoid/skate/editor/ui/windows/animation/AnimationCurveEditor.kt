@@ -151,13 +151,13 @@ class AnimationCurveEditor(
             for (t in offered) if (ImGui.selectable("${t.first} ${PATH_LETTER.getValue(t.second)}", t == shown)) controller.curveTrack = t
             ImGui.endCombo()
         }
-        Tooltips.always(strings.getString("lbl.animation_editor.curve_track.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.curve_track.tooltip"))
         for (c in 0 until CurveEditing.COMPONENTS) {
             ImGui.sameLine()
             ImGui.pushStyleColor(ImGuiCol.Text, AXIS_COLORS[c][0], AXIS_COLORS[c][1], AXIS_COLORS[c][2], 1f)
             if (ImGui.checkbox(strings.label(AXIS_KEYS[c]), showComponent[c])) showComponent[c] = !showComponent[c]
             ImGui.popStyleColor()
-            Tooltips.always(strings.getString("${AXIS_KEYS[c]}.tooltip"))
+            Tooltips.text(strings.getString("${AXIS_KEYS[c]}.tooltip"))
         }
         ImGui.sameLine()
         if (strings.tippedWith(ImGui.button("${Icons.EXPAND}##fit_curves"), "btn.animation_editor.fit_curves")) curveFitFor = null

@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.commands.objects.AddComponentCommand
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.getComponent
@@ -20,7 +19,7 @@ class AddWaterComponentCommandTest {
     fun AddComponent_WaterIsListedAndAddedToGameObject_UndoRemovesIt() {
         val go = GameObject("Pool").apply { addComponent(Transform()) }
 
-        val cmd = AddComponentCommand(go, { ComponentType.WATER.instantiate()!! }, logger).also { it.execute() }
+        val cmd = AddComponentCommand(go, { WaterComponent() }, logger).also { it.execute() }
 
         assertNotNull(go.getComponent<WaterComponent>())
         cmd.undo()

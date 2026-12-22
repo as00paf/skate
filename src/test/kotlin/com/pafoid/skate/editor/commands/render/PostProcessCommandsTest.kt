@@ -1,11 +1,12 @@
 package com.pafoid.skate.editor.commands.render
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.events.PostProcessAction
 import com.pafoid.skate.editor.imgui.components.PostProcessGesture
+import com.pafoid.skate.editor.imgui.components.setScenePostProcess
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.LookOps
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.PostProcessActionHandler
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessConfig
@@ -15,6 +16,7 @@ import com.pafoid.skate.engine.render.post.PostProcessProfile
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -23,6 +25,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class PostProcessCommandsTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
 
     private fun Scene.overrides(): PostProcessComponent? = components.firstOrNull { it is PostProcessComponent } as PostProcessComponent?
 
@@ -102,22 +106,23 @@ class PostProcessCommandsTest {
     }
 
     @Test
-    fun Handler_RunsEditsThroughTheUndoManager_AndSkipsNoOps() {
-        val events = EventSystem()
+    fun Operations_RunEditsThroughTheUndoManager_AndSkipNoOps() {
         val undo = mockk<UndoRedoManager>()
         every { undo.executeCommand(any()) } answers { firstArg<Command>().execute() }
         every { undo.getUndoCount() } returns 0
         val config = PostProcessConfig()
-        PostProcessActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), config)
+        val session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
+        EditorViews.session = session
         val scene = Scene("s")
 
-        events.publish(PostProcessAction.SetDefaults(PostProcessProfile(), PostProcessProfile()))
+        val defaults = LookOps.setPostProcessDefaults
+        session.run(defaults, LookOps.Defaults(PostProcessProfile(), PostProcessProfile(), config))
         verify(exactly = 0) { undo.executeCommand(any()) }
 
-        events.publish(PostProcessAction.SetDefaults(PostProcessProfile(), PostProcessProfile(fxaaEnabled = false)))
+        session.run(defaults, LookOps.Defaults(PostProcessProfile(fxaaEnabled = false), PostProcessProfile(), config))
         assertFalse(config.projectDefaults.fxaaEnabled)
 
-        events.publish(PostProcessAction.SetScene(scene, null, PostProcessOverrides()))
+        setScenePostProcess(scene, null, PostProcessOverrides())
         assertTrue(scene.overrides() != null)
         assertTrue(scene.isDirty)
         verify(exactly = 2) { undo.executeCommand(any()) }

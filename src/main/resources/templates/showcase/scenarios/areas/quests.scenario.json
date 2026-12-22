@@ -39,25 +39,25 @@
     "positions": {
       "[Quests] Area/[Quests] Orb 1": {
         "at": [
-          -16.0,
+          56.5,
           -2,
-          -19
+          -15.5
         ],
         "within": 0.02
       },
       "[Quests] Area/[Quests] Orb 2": {
         "at": [
-          -15.1,
+          57.4,
           -2,
-          -19
+          -15.5
         ],
         "within": 0.02
       },
       "[Quests] Area/[Quests] Orb 3": {
         "at": [
-          -14.2,
+          58.3,
           -2,
-          -19
+          -15.5
         ],
         "within": 0.02
       }

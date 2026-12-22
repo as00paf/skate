@@ -19,26 +19,26 @@
     "positions": {
       "[Online] Area/[Online] Racer 1 (host)": {
         "min": [
-          11.4,
+          50.9,
           0.2,
-          -20.5
+          9.0
         ],
         "max": [
-          11.6,
+          51.1,
           0.5,
-          -20.1
+          9.4
         ]
       },
       "[Online] Area/[Online] Racer 2 (player 2 or pacer)": {
         "min": [
-          8.8,
+          48.3,
           0.2,
-          -18.9
+          10.6
         ],
         "max": [
-          10.4,
+          49.9,
           0.5,
-          -18.5
+          11.0
         ]
       }
     }

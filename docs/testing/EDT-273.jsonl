@@ -1,0 +1,30 @@
+{"op":"wait","seconds":3}
+{"op":"click","path":"window.hierarchy/Sun"}
+{"op":"expect","path":"window.hierarchy/Sun","text":"selected"}
+{"op":"click","path":"window.properties/Transform"}
+{"op":"expect","path":"window.properties/Transform","text":"open"}
+{"op":"type","path":"window.properties/Transform/translation/X","text":"0"}
+{"op":"type","path":"window.properties/Transform/translation/Y","text":"-2.5"}
+{"op":"type","path":"window.properties/Transform/translation/Z","text":"0"}
+{"op":"type","path":"window.properties/Transform/rotation/X","text":"-90"}
+{"op":"type","path":"window.properties/Transform/rotation/Y","text":"0"}
+{"op":"type","path":"window.properties/Transform/rotation/Z","text":"0"}
+{"op":"click","path":"window.game_viewport/toolbar.rotate"}
+{"op":"click","path":"window.game_viewport/tooltip.viewport_toolbar.snap"}
+{"op":"hover","path":"window.game_viewport/viewport.image"}
+{"op":"key","keys":"home"}
+{"op":"wait","seconds":4}
+{"op":"log","text":"before drag"}
+{"op":"wait","seconds":3}
+{"op":"drag","path":"window.game_viewport/viewport.image","dx":60,"dy":300,"frames":60}
+{"op":"log","text":"after drag"}
+{"op":"expect","path":"window.properties/Transform/rotation/X","text":"-90.000"}
+{"op":"expect","path":"window.properties/Transform/rotation/Y","text":"165.000"}
+{"op":"expect","path":"window.properties/Transform/rotation/Z","text":"0.000"}
+{"op":"wait","seconds":5}
+{"op":"key","keys":"ctrl+z"}
+{"op":"wait","seconds":1}
+{"op":"expect","path":"window.properties/Transform/rotation/X","text":"-90.000"}
+{"op":"expect","path":"window.properties/Transform/rotation/Y","text":"0.000"}
+{"op":"click","path":"window.game_viewport/tooltip.viewport_toolbar.snap"}
+{"op":"log","text":"after undo"}

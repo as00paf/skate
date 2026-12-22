@@ -1,14 +1,13 @@
 package com.pafoid.skate.editor.operations
 
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
+import com.pafoid.skate.engine.assets.serialization.array
+import com.pafoid.skate.engine.assets.serialization.double
+import com.pafoid.skate.engine.assets.serialization.obj
+import com.pafoid.skate.engine.assets.serialization.string
+import com.pafoid.skate.engine.assets.serialization.strings
+import com.pafoid.skate.engine.assets.serialization.textOrNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.floatOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.io.File
@@ -168,11 +167,11 @@ object ScenarioOps {
         val entries = logger.logs.toList()
         val start = before?.let { b -> entries.indexOfFirst { it === b } + 1 } ?: 0
         val logs = entries.drop(start).map { ScenarioLog(it.level.name, it.message) }
-        val tracked = data["tracked"] as? JsonObject
+        val tracked = data.obj("tracked")
         val positions = scenario.trackedEntities.associateWith { entity ->
-            (tracked?.get(entity) as? JsonArray)?.map { it.jsonPrimitive.floatOrNull ?: Float.NaN }
+            tracked?.array(entity)?.map { it.textOrNull()?.toFloatOrNull() ?: Float.NaN }
         }
-        val unknown = strings(data["unknownActions"])
+        val unknown = data.strings("unknownActions")
         val images = scenario.expect.filterIsInstance<Expectation.Images>().firstOrNull()
             ?: return ScenarioOutcome(positions, logs, unknownActions = unknown)
         val out = CaptureOps.defaultOutDir(session.projectFile.parentFile, "scenarios", scenario.name)
@@ -199,29 +198,26 @@ object ScenarioOps {
             is OpResult.Ok -> result.data as JsonObject
             is OpResult.Failed -> throw OpFailure(result.message)
         }
-        val exit = data["exit"]?.jsonPrimitive?.contentOrNull
+        val exit = data.string("exit")
         if (exit != "ok") {
-            val crash = (data["crash"] as? JsonPrimitive)?.contentOrNull?.lineSequence()?.first()
+            val crash = data.string("crash")?.lineSequence()?.first()
             throw OpFailure("the game ended with '$exit'" + (crash?.let { ": $it" } ?: ""))
         }
-        val logFile = ((data["logs"] as? JsonObject)?.get("log") as? JsonPrimitive)?.contentOrNull
+        val logFile = data.obj("logs")?.string("log")
             ?.let { File(it).let { f -> if (f.isAbsolute) f else File(projectDir, it) } }
         val logs = if (logFile?.isFile == true) {
             PlayLogs.parse(logFile.readText()).filter { !it.isCrash }.map { ScenarioLog(it.level, it.message) }
         } else {
-            strings(data["errors"]).map { ScenarioLog("ERROR", it) }
+            data.strings("errors").map { ScenarioLog("ERROR", it) }
         }
-        val low1 = ((data["fps"] as? JsonObject)?.get("low1") as? JsonPrimitive)?.doubleOrNull
+        val low1 = data.obj("fps")?.double("low1")
         // project.play reports no positions: ScenarioFiles refuses position expectations in windowed scenarios.
-        return ScenarioOutcome(logs = logs, fpsLow1 = low1, unknownActions = strings(data["unknownActions"]))
+        return ScenarioOutcome(logs = logs, fpsLow1 = low1, unknownActions = data.strings("unknownActions"))
     }
 
     /** Relative to the working directory when it is there, else to the project. */
     private fun resolve(path: String, projectDir: File): File =
         File(path).let { if (it.isAbsolute || it.isFile) it else File(projectDir, path) }.absoluteFile
-
-    private fun strings(element: JsonElement?): List<String> =
-        (element as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
 
     val all: List<Operation<*>> = listOf(run)
 }

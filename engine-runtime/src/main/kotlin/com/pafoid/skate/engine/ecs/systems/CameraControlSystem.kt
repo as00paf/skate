@@ -46,6 +46,7 @@ class ReaderFlyInputSource(
  * resumes from wherever the camera is.
  */
 class CameraControlSystem(private val input: FlyInputSource) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.UPDATE
 

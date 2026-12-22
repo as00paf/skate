@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.builtins.ListSerializer
@@ -54,7 +55,11 @@ open class GameObject(
             field = value
         }
 
-    val components = mutableListOf<Component>()
+    @SerialName("components")
+    private val componentList = mutableListOf<Component>()
+
+    /** In order. Read-only: change it with `addComponent`, `attachComponent` and `removeComponent`. */
+    val components: List<Component> get() = componentList
 
     /**
      * The object this one hangs under. Top-level objects have their [Scene] as parent (set by [addChild],
@@ -66,7 +71,8 @@ open class GameObject(
 
     /**
      * Children in order. Runtime-only ones ([isRuntimeOnly]) are skipped when saving, so scene files, prefabs, the
-     * clipboard and Play snapshots never contain them.
+     * clipboard and Play snapshots never contain them. So are destroyed ones ([isDead]) that `GameObjectManager` has
+     * not swept yet.
      */
     @Serializable(with = PersistentChildrenSerializer::class)
     val children = mutableListOf<GameObject>()
@@ -148,14 +154,18 @@ open class GameObject(
         EcsChanges.touch()
     }
 
-    open fun start() {}
-
-    open fun update(dt: Float) {
-        if (!isEnabled) return
-        components.forEach {
-            if (it.enabled) it.update(dt)
-        }
+    internal fun insertComponent(component: Component, index: Int = -1) {
+        if (index in 0..componentList.size) componentList.add(index, component) else componentList.add(component)
+        EcsChanges.touch()
     }
+
+    internal fun removeComponentsIf(predicate: (Component) -> Boolean): Boolean {
+        val removed = componentList.removeAll(predicate)
+        if (removed) EcsChanges.touch()
+        return removed
+    }
+
+    open fun start() {}
 
     fun generateUid() {
         uId = ID_COUNTER.getAndIncrement()
@@ -198,7 +208,7 @@ internal object PersistentChildrenSerializer : KSerializer<MutableList<GameObjec
     private val delegate by lazy { ListSerializer(GameObject.serializer()) }
     override val descriptor: SerialDescriptor get() = delegate.descriptor
     override fun serialize(encoder: Encoder, value: MutableList<GameObject>) =
-        delegate.serialize(encoder, value.filterNot { it.isRuntimeOnly })
+        delegate.serialize(encoder, value.filterNot { it.isRuntimeOnly || it.isDead })
     override fun deserialize(decoder: Decoder): MutableList<GameObject> = delegate.deserialize(decoder).toMutableList()
 }
 

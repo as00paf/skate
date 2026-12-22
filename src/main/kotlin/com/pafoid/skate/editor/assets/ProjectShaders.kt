@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.assets
 
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.events.ProjectEvent
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -79,7 +79,7 @@ object ProjectShaders {
      */
     fun requestNewShader(projectRoot: File, events: EventSystem): File? {
         val file = newShaderFile(projectRoot)
-        events.publish(ProjectEvent.CreateFileRequested(file.absolutePath, false, ShaderTemplates.PBR_MATERIAL))
+        EditorViews.project.createFile(file.absolutePath, false, ShaderTemplates.PBR_MATERIAL)
         if (!file.isFile) return null
         events.publish(FileSystemEvent.RevealInProject(file.absolutePath))
         return file

@@ -97,11 +97,10 @@ class FeatureShowcaseCreateAndPlayTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** As Engine.updateRunningState: systems, the scene, then the input end of frame. */
+    /** As Engine.updateRunningState: systems, then the input end of frame. */
     private fun frame() {
         systems.update(DT)
         scene.isRunning = true
-        scene.update(DT)
         keys.endFrame()
     }
 

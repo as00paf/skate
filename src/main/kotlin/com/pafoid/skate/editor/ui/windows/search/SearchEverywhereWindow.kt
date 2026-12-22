@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.search
 
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -11,6 +10,7 @@ import com.pafoid.skate.editor.search.data.SearchResult
 import com.pafoid.skate.editor.search.data.SearchResultWithCategory
 import com.pafoid.skate.editor.search.history.SearchHistory
 import com.pafoid.skate.editor.search.history.SearchHistoryEntry
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui
 import imgui.ImVec4
@@ -426,7 +426,7 @@ class SearchEverywhereWindow(
 
     private fun selectResult(result: SearchResult) {
         PaletteCommands.byId(result.id)?.let { command ->
-            engine.eventSystem.publish(WindowAction.Show(command.window))
+            EditorViews.windows.show(command.window)
             return
         }
         engine.jobSystem.runAsync {
