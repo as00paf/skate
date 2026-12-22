@@ -44,11 +44,6 @@ class FollowCameraComponent(
     @Range(min = 0.0, max = 2.0) var probeRadius: Float = 0.25f,
     @Range(min = 0.0) var minDistance: Float = 0.6f,
     @Range(min = 0.0) var returnSharpness: Float = 4f,
-    /** Under a low ceiling the pivot drops below it and the camera levels out behind the target. */
-    var duckUnderCeilings: Boolean = true,
-    /** A ceiling closer than this above the pivot is low (m). */
-    @Range(min = 0.0, max = 3.0) var duckHeadroom: Float = 0.4f,
-    @Range(min = 0.0) var duckSharpness: Float = 12f,
     /** Trauma lost per second. */
     @Range(min = 0.0) var shakeDecay: Float = 1.2f,
     @Range(min = 0.0, max = 2.0) var shakeMaxOffset: Float = 0.12f,
@@ -65,6 +60,16 @@ class FollowCameraComponent(
     /** Highest orbit pitch while the target swims under water (degrees). */
     @Range(min = -89.0, max = 89.0) var underwaterMaxPitch: Float = 70f,
 ) : Component() {
+
+    /** Under a low ceiling the pivot drops below it and the camera levels out behind the target. */
+    var duckUnderCeilings: Boolean = true
+
+    /** A ceiling closer than this above the pivot is low (m). */
+    @field:Range(min = 0.0, max = 3.0)
+    var duckHeadroom: Float = 0.4f
+
+    @field:Range(min = 0.0)
+    var duckSharpness: Float = 12f
 
     @Transient val state = FollowCameraState()
 

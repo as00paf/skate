@@ -33,17 +33,20 @@ class ParkourLowCeilingCameraTest {
         try {
             val course = ParkourTemplate.course(prefabsOver(pathEchoAssets()))
             val scene = Scene("Course")
-            course.children.filter { go -> go.components.any { it is BoxCollider3D } && go.name != ParkourTemplate.RUNNER }
+            course.children.filter { it.getComponent<BoxCollider3D>() != null && it.name != ParkourTemplate.RUNNER }
                 .forEach(scene::addChild)
             val runner = GameObject(ParkourTemplate.RUNNER).addComponent(Transform(Vector3f(0f, 0f, fromZ)))
             runner.requireComponent<Transform>().rotation.y = 180f
             scene.addChild(runner)
-            val authored = course.children.single { it.name == ParkourTemplate.CAMERA }.requireComponent<FollowCameraComponent>()
+            val courseCamera = course.children.single { it.name == ParkourTemplate.CAMERA }
+            val authored = courseCamera.requireComponent<FollowCameraComponent>()
             val camera = GameObject(ParkourTemplate.CAMERA).addComponent(Transform()).addComponent(authored)
             scene.addChild(camera)
             val physics = PhysicsSystem(debug, physics3d = world)
             val system = FollowCameraSystem(
-                CameraProbe(physics::sphereCast), playerSettings = { CameraSettings.DEFAULT }, ceilings = StaticCeilings(physics.groundQueries),
+                CameraProbe(physics::sphereCast),
+                playerSettings = { CameraSettings.DEFAULT },
+                ceilings = StaticCeilings(physics.groundQueries),
             )
             physics.init(scene)
             system.init(scene)

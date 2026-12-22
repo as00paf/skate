@@ -61,8 +61,8 @@ object FollowCameraSections {
 }
 
 /**
- * FollowCameraComponent inspector: the generic rows grouped into Follow, Orbit, Spring Arm, Low Ceilings, Shake and Water, with the
- * fields of a switched-off option (player presets, auto align, spring-arm collision) greyed out.
+ * FollowCameraComponent inspector: the generic rows grouped into [FollowCameraSections], with the fields
+ * of a switched-off option (player presets, auto align, spring-arm collision) greyed out.
  */
 fun FollowCameraComponent.imgui(engine: Engine) {
     val strings = engine.stringManager

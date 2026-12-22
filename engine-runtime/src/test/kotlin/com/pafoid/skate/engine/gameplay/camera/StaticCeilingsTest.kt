@@ -17,12 +17,13 @@ class StaticCeilingsTest {
     private fun rise(type: BodyType, normal: Vector3f, fraction: Float = 0.5f): Float? {
         val body = GameObject("Hit").addComponent(RigidBody3D(1f, type))
         val queries = object : GroundQueries {
-            override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): PhysicsHit? = null
+            override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?) = null
 
-            override fun sphereCast(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?) =
-                PhysicsHit(body, Vector3f(), normal, fraction)
+            override fun sphereCast(
+                radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?,
+            ) = PhysicsHit(body, Vector3f(), normal, fraction)
         }
-        return StaticCeilings(queries).probe(null).cast(Vector3f(), Vector3f(0f, 1f, 0f), 0.25f)
+        return StaticCeilings(queries).cast(Vector3f(), Vector3f(0f, 1f, 0f), 0.25f, null)
     }
 
     @Test

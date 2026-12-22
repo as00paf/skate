@@ -37,6 +37,9 @@ fun interface WaterSurface {
 /** Hit fraction 0..1, or null when clear. */
 fun interface SphereProbe {
     fun cast(from: Vector3f, to: Vector3f, radius: Float): Float?
+
+    /** The same fraction for a sphere rising to a ceiling the camera should duck under. */
+    fun ceiling(from: Vector3f, to: Vector3f, radius: Float): Float? = null
 }
 
 /** The arm length the target's settings ask for: the preset's or the component's, scaled. */
@@ -57,12 +60,9 @@ object FollowCameraRig {
     fun yawBehind(targetYaw: Float): Float = 180f - Math.toDegrees(targetYaw.toDouble()).toFloat()
 
     /** Edit mode, a paused Play, a settings edit. */
-    fun snap(
-        camera: FollowCameraComponent, target: FollowTarget, probe: SphereProbe?, out: Transform, water: WaterSurface? = null,
-        ceiling: CeilingProbe? = null,
-    ) {
+    fun snap(camera: FollowCameraComponent, target: FollowTarget, probe: SphereProbe?, out: Transform, water: WaterSurface? = null) {
         camera.state.initialized = false
-        update(camera, target, 0f, probe, out, water, ceiling)
+        update(camera, target, 0f, probe, out, water)
     }
 
     fun pitchLimits(camera: FollowCameraComponent, target: FollowTarget): Pair<Float, Float> =
@@ -82,13 +82,10 @@ object FollowCameraRig {
 
     /**
      * When the player's [FollowTarget.settings] change, the arm and pivot go to the new distance and height at once
-     * instead of easing, so a change made in the pause menu shows behind it. Under a low [ceiling] the camera ducks
+     * instead of easing, so a change made in the pause menu shows behind it. Under a low ceiling the camera ducks
      * below that pose ([CameraDuck]).
      */
-    fun update(
-        camera: FollowCameraComponent, target: FollowTarget, dt: Float, probe: SphereProbe?, out: Transform, water: WaterSurface? = null,
-        ceiling: CeilingProbe? = null,
-    ) {
+    fun update(camera: FollowCameraComponent, target: FollowTarget, dt: Float, probe: SphereProbe?, out: Transform, water: WaterSurface? = null) {
         val s = camera.state
         val step = CameraMotion.clampDt(dt)
         val wantDistance = wantedDistance(camera, target)
@@ -132,11 +129,12 @@ object FollowCameraRig {
         if (target.look.x != 0f || target.look.y != 0f) look(camera, target) else autoAlign(camera, target, step)
 
         val duck = s.duck
-        duck.update(camera, target, probe, ceiling, jump, step)
+        duck.update(camera, target, probe, jump, step)
         val pitch = s.pitch - duck.pitchDrop
         val allowed = if (camera.collision && probe != null) {
             val from = Vector3f(s.pivot).sub(0f, duck.sweptPivotDrop, 0f)
-            val wanted = Vector3f(from).fma(-s.distance, freeFlyForward(Vector3f(s.pitch - duck.sweptPitchDrop, s.yaw, 0f)))
+            val sweptForward = freeFlyForward(Vector3f(s.pitch - duck.sweptPitchDrop, s.yaw, 0f))
+            val wanted = Vector3f(from).fma(-s.distance, sweptForward)
             SpringArm.clampedLength(s.distance, probe.cast(from, wanted, camera.probeRadius), camera.minDistance)
         } else s.distance
         s.armLength = SpringArm.smoothed(s.armLength, allowed, camera.returnSharpness, step)

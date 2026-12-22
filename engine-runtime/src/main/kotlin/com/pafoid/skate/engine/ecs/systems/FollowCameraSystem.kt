@@ -91,21 +91,30 @@ class FollowCameraSystem(
             if (paused && !edited && !settingsChanged) return@forEach
             val target = scene.findFirstByName(camera.targetName, exclude = go) ?: return@forEach
             val own = CharacterBodies.of(target)
-            val sphere = probe?.let { p -> SphereProbe { from, to, r -> p.cast(from, to, r, own) } }
-            val ceiling = ceilings?.probe(own)
+            val sphere = probe?.let { BodyProbe(it, ceilings, own) }
             val pose = followTarget(target).copy(settings = player)
             if (running && !paused) {
                 impacts.forEach { if (it.self === target && it.impulse >= camera.impactShakeImpulse) camera.shake(camera.impactShake) }
             }
             if (edited) {
-                FollowCameraRig.snap(camera, pose, sphere, transform, water, ceiling)
+                FollowCameraRig.snap(camera, pose, sphere, transform, water)
                 if (!running) camera.state.initialized = false
             } else {
-                FollowCameraRig.update(camera, pose, if (paused) 0f else dt, sphere, transform, water, ceiling)
+                FollowCameraRig.update(camera, pose, if (paused) 0f else dt, sphere, transform, water)
             }
         }
         impacts.clear()
     }
+}
+
+private class BodyProbe(
+    private val arm: CameraProbe,
+    private val ceilings: StaticCeilings?,
+    private val own: IPhysicsBody3D?,
+) : SphereProbe {
+    override fun cast(from: Vector3f, to: Vector3f, radius: Float): Float? = arm.cast(from, to, radius, own)
+
+    override fun ceiling(from: Vector3f, to: Vector3f, radius: Float): Float? = ceilings?.cast(from, to, radius, own)
 }
 
 private val FOLLOW_CAMERA_RUNTIME_FIELDS = setOf("state")
