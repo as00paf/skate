@@ -92,7 +92,7 @@ class AchievementToastTest {
         toast.update(scene, 0.1f)
         assertEquals("Toast", toast.overlay.name)
         assertTrue(toast.overlay.parent === scene)
-        assertTrue(toast.overlay.getComponent<UICanvasComponent>()!!.visible)
+        assertTrue(toast.overlay.getComponent<UICanvasComponent>()?.visible == true)
         assertEquals(listOf("a"), filled)
         assertEquals(2, placed)
         toast.detach()
