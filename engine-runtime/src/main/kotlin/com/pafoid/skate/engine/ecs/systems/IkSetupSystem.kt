@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import org.joml.Matrix4f
 import java.util.Collections
@@ -25,7 +24,7 @@ import java.util.IdentityHashMap
  * nothing, at most every [MISS_RETRY_FRAMES] frames (a rename does not change the structure version). Renaming
  * another object to a name that is already resolved does not take the target over until the structure changes.
  */
-class IkSetupSystem : System(priority = ExecutionPriority.DEFAULT) {
+class IkSetupSystem : System() {
     override val runsInEditMode: Boolean get() = true
 
     private val characters = query(

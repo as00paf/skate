@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.launcher
 
-import com.pafoid.skate.editor.operations.PlayAutomation
 import com.pafoid.skate.editor.operations.PlayLogs
 import com.pafoid.skate.editor.operations.PlayTracks
 import com.pafoid.skate.engine.addComponent
@@ -47,7 +46,9 @@ class GameAutomationTest {
     @Test
     fun Parse_ReadsTheFileTheEditorWrites(@TempDir dir: File) {
         val timeline = InputTimeline.parse("""[{"t": 0.5, "action": "steer", "value": -0.5}, {"t": 1, "action": "jump", "tap": true}]""")
-        val written = PlayAutomation(12.0, "Level1", true, 800, 600, timeline, File(dir, "log.jsonl"), File(dir, "frames.txt")).toJson()
+        val written = GameAutomationConfig(
+            12.0, "Level1", true, 800, 600, timeline, File(dir, "log.jsonl"), File(dir, "frames.txt"),
+        ).toJson()
 
         val config = GameAutomationConfig.parse(written)
 
@@ -62,7 +63,8 @@ class GameAutomationTest {
 
     @Test
     fun Parse_DefaultsKeepTheProjectsWindowAndScene(@TempDir dir: File) {
-        val config = GameAutomationConfig.parse(PlayAutomation(5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b")).toJson())
+        val written = GameAutomationConfig(5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b")).toJson()
+        val config = GameAutomationConfig.parse(written)
 
         assertNull(config.scene)
         assertFalse(config.hidden)
@@ -113,8 +115,7 @@ class GameAutomationTest {
     fun FromEnvironment_NullWithoutTheVariable() {
         assertNull(GameAutomationConfig.fromEnvironment(emptyMap()))
         assertNull(GameAutomationConfig.fromEnvironment(mapOf(GameAutomationConfig.ENV to " ")))
-        assertEquals("SKATE_PLAY_AUTOMATION", PlayAutomation.ENV, "the editor and the game share the variable")
-        assertEquals(PlayAutomation.ENV, GameAutomationConfig.ENV)
+        assertEquals("SKATE_PLAY_AUTOMATION", GameAutomationConfig.ENV)
     }
 
     @Test
@@ -127,7 +128,7 @@ class GameAutomationTest {
 
     @Test
     fun Parse_ReadsTheTrackedEntities(@TempDir dir: File) {
-        val written = PlayAutomation(
+        val written = GameAutomationConfig(
             5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b"),
             listOf("Player", "Level/Ball"), File(dir, "tracked.json"),
         ).toJson()
@@ -136,7 +137,7 @@ class GameAutomationTest {
 
         assertEquals(listOf("Player", "Level/Ball"), config.track)
         assertEquals(File(dir, "tracked.json").absolutePath, config.trackFile!!.path)
-        val plain = PlayAutomation(5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b")).toJson()
+        val plain = GameAutomationConfig(5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b")).toJson()
         val untracked = GameAutomationConfig.parse(plain)
         assertEquals(emptyList<String>(), untracked.track)
         assertNull(untracked.trackFile)
@@ -146,7 +147,7 @@ class GameAutomationTest {
     @Test
     fun Parse_ReadsTheSaveFolder(@TempDir dir: File) {
         val saves = File(dir, "out/Saves")
-        fun automation(savesDir: File?) = PlayAutomation(
+        fun automation(savesDir: File?) = GameAutomationConfig(
             5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b"), savesDir = savesDir,
         ).toJson()
 
@@ -303,7 +304,10 @@ class GameAutomationTest {
     @Test
     fun ChildProcess_CrashExitsNonZero_WithTheCrashInTheLog(@TempDir dir: File) {
         val auto = File(dir, "automation.json").apply {
-            writeText(PlayAutomation(5.0, null, true, null, null, null, File(dir, "log.jsonl"), File(dir, "frames.txt")).toJson())
+            val automation = GameAutomationConfig(
+                5.0, null, true, null, null, null, File(dir, "log.jsonl"), File(dir, "frames.txt"),
+            )
+            writeText(automation.toJson())
         }
         val java = File(System.getProperty("java.home"), "bin/" + if (File.separatorChar == '\\') "java.exe" else "java")
         val process = ProcessBuilder(java.path, "-cp", System.getProperty("java.class.path"), GameAutomationCrashProbe::class.java.name)

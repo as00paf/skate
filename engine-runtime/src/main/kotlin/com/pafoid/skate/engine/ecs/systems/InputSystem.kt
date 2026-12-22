@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.ActionEvent
 import com.pafoid.skate.engine.events.ActionPhase
 import com.pafoid.skate.engine.events.EngineAction
@@ -51,7 +50,9 @@ class InputSystem(
     warn: (String) -> Unit = {},
     val schemes: InputSchemeTracker = InputSchemeTracker(),
     private val activeCamera: () -> CameraComponent? = { null },
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
     override val runsInEditMode: Boolean get() = true
 
     /** So the pause menu can be driven. */

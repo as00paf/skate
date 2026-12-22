@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.FlickComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import org.joml.Quaternionf
@@ -15,7 +14,8 @@ import org.joml.Vector3f
  * Puts the pose on the object after the systems that place it (mounts, cameras), before world matrices are built;
  * [FlickRestoreSystem] takes it off at the start of the next frame.
  */
-class FlickSystem : System(priority = ExecutionPriority.LATE) {
+class FlickSystem : System() {
+    override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
 
     override val runsAfter = listOf(MountFollowSystem::class, FollowCameraSystem::class, CameraCycleSystem::class)
     override val runsBefore = listOf(TransformSystem::class)
@@ -71,7 +71,9 @@ class FlickSystem : System(priority = ExecutionPriority.LATE) {
  * Takes last frame's [FlickComponent] pose off its object before anything reads it, unless another system has placed
  * the object since. Also when the scene stops, so a flick never stays in the saved pose.
  */
-class FlickRestoreSystem : System(priority = ExecutionPriority.EARLY) {
+class FlickRestoreSystem : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
     override val runsInEditMode: Boolean get() = true
 
     override val runsWhilePaused: Boolean get() = true

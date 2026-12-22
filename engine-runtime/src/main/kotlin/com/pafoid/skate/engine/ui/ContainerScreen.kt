@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InventoryRefusals
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.events.ContainerOpened
 import com.pafoid.skate.engine.events.InventoryFull
@@ -50,36 +49,21 @@ object ContainerScreen {
     /** Panel height without the grids: padding, title, side labels, details, status, Close and the spacing between. */
     const val PANEL_BASE_HEIGHT = 420f
 
-    fun create(): GameObject = GameObject(NAME).apply {
-        addComponent(UICanvasComponent(sortOrder = 90, visible = false, modal = true))
-        addComponent(UIElementComponent().stretched())
-        addChild(GameObject("Dim").apply {
-            addComponent(UIElementComponent().stretched())
-            addComponent(UIImageComponent(tint = Vector4f(0f, 0f, 0f, 0.45f)))
+    fun create(): GameObject = UiModal.panel(
+        NAME, 90, PANEL,
+        UiModalStyle(2 * GRID_WIDTH + GAP + 80f, PANEL_BASE_HEIGHT + CELL_HEIGHT, 40f, 30f, 16f, dimAlpha = 0.45f),
+    ) {
+        addChild(text("Title", "inventory.container.title", 56f, 0.5f, 70f))
+        addChild(GameObject("Sides").apply {
+            addComponent(UIElementComponent(height = 52f + CELL_HEIGHT, layout = UiLayoutGroup(UiLayoutKind.HORIZONTAL, spacing = GAP, fillCross = true)))
+            addChild(side(ContainerSide.OWN, "inventory.container.yours"))
+            addChild(side(ContainerSide.STORED, "inventory.container.contents"))
         })
-        addChild(GameObject(PANEL).apply {
-            addComponent(
-                UIElementComponent(
-                    layout = UiLayoutGroup(
-                        UiLayoutKind.VERTICAL,
-                        paddingLeft = 40f, paddingTop = 30f, paddingRight = 40f, paddingBottom = 30f,
-                        spacing = 16f, fillCross = true,
-                    )
-                ).placed(0.5f, 0.5f, 0f, 0f, 2 * GRID_WIDTH + GAP + 80f, PANEL_BASE_HEIGHT + CELL_HEIGHT)
-            )
-            addComponent(UIImageComponent(tint = Vector4f(0.1f, 0.1f, 0.14f, 0.95f)))
-            addChild(text("Title", "inventory.container.title", 56f, 0.5f, 70f))
-            addChild(GameObject("Sides").apply {
-                addComponent(UIElementComponent(height = 52f + CELL_HEIGHT, layout = UiLayoutGroup(UiLayoutKind.HORIZONTAL, spacing = GAP, fillCross = true)))
-                addChild(side(ContainerSide.OWN, "inventory.container.yours"))
-                addChild(side(ContainerSide.STORED, "inventory.container.contents"))
-            })
-            addChild(text(DETAILS, "", 36f, 0f, 48f))
-            addChild(text(STATUS, "", 28f, 0f, 36f).also { it.getComponent<UITextComponent>()!!.color = Vector4f(1f, 0.55f, 0.4f, 1f) })
-            addChild(GameObject(CLOSE).apply {
-                addComponent(UIElementComponent(height = 70f))
-                addComponent(UIButtonComponent(labelKey = "inventory.close", fontSize = 36f))
-            })
+        addChild(text(DETAILS, "", 36f, 0f, 48f))
+        addChild(text(STATUS, "", 28f, 0f, 36f).also { it.getComponent<UITextComponent>()!!.color = Vector4f(1f, 0.55f, 0.4f, 1f) })
+        addChild(GameObject(CLOSE).apply {
+            addComponent(UIElementComponent(height = 70f))
+            addComponent(UIButtonComponent(labelKey = "inventory.close", fontSize = 36f))
         })
     }
 
@@ -124,7 +108,7 @@ class ContainerScreenSystem(
     private val items: ItemDatabase,
     private val inputContexts: () -> InputContextStack? = { null },
     private val nameOf: (String) -> String = { it },
-) : System(priority = ExecutionPriority.LATE) {
+) : System() {
     override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE

@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The Animator window's combos and headers are reported to UiProbe, so UI scripts and screenshots reach them. */
 class UiProbeAnimatorCoverageGuardTest {
     private val animation = File("src/main/kotlin/com/pafoid/skate/editor/ui/windows/animation").absoluteFile
     private val animatorFiles = listOf("AnimatorWindow.kt", "AnimatorInspector.kt", "AnimatorStateInspector.kt")

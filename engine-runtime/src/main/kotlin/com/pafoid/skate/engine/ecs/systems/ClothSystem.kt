@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.animation.AnimationVisibility
 import com.pafoid.skate.engine.ecs.components.ClothComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.environment.WindField
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.cloth.ClothDriver
@@ -33,7 +32,7 @@ class ClothSystem(
     private val quality: () -> GraphicsQuality = { ClothSettings.quality },
     private val gravity: () -> Vector3f? = { null },
     private val fixedDt: Float = DEFAULT_CLOTH_FIXED_DT,
-) : System(priority = ExecutionPriority.DEFAULT) {
+) : System() {
     override val phase = SystemPhase.LATE_UPDATE
     override val runsInEditMode: Boolean get() = true
     override val runsAfter = listOf(TransformSystem::class, FootIkSystem::class)

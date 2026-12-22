@@ -1,6 +1,7 @@
 package com.pafoid.skate.cli
 
 import com.pafoid.skate.editor.operations.ExportOps
+import com.pafoid.skate.editor.operations.ImportCacheOps
 import com.pafoid.skate.editor.operations.OnlineOps
 import com.pafoid.skate.editor.operations.ProjectAiFilesOps
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
@@ -48,6 +49,8 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
     })
     is CliCommand.AiUpdate -> OperationCall(ProjectAiFilesOps.update.id, project, buildJsonObject { if (force) put("force", true) })
     is CliCommand.OnlineSyncBoards -> OperationCall(OnlineOps.syncBoards.id, project, JsonObject(emptyMap()))
+    is CliCommand.CacheStats -> OperationCall(ImportCacheOps.stats.id, project, JsonObject(emptyMap()))
+    is CliCommand.CacheClear -> OperationCall(ImportCacheOps.clear.id, project, JsonObject(emptyMap()))
     CliCommand.Help, is CliCommand.CommandHelp, CliCommand.Version,
     is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null
 }

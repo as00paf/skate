@@ -3,10 +3,10 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getAllChildren
 
-class GameObjectManager : System(priority = ExecutionPriority.EARLY) {
+class GameObjectManager : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
 
     override fun init(scene: Scene) {
         super.init(scene)
@@ -22,8 +22,20 @@ class GameObjectManager : System(priority = ExecutionPriority.EARLY) {
         }
     }
 
+    /** Runs in edit mode too: destroyed objects are swept in both modes. */
+    override val runsInEditMode: Boolean get() = true
+
+    /** Sweeps dead objects at every depth. */
     override fun update(dt: Float) {
-        val iterator = scene.children.iterator()
+        sweepDead(scene)
+    }
+
+    /**
+     * Removes every [GameObject.isDead] object from its parent's children, at any depth, and detaches it; the
+     * subtree of a dead object goes with it.
+     */
+    private fun sweepDead(node: GameObject) {
+        val iterator = node.children.iterator()
         while (iterator.hasNext()) {
             val go = iterator.next()
             if (go.isDead) {
@@ -32,7 +44,7 @@ class GameObjectManager : System(priority = ExecutionPriority.EARLY) {
                 EcsChanges.touch()
                 continue
             }
-            go.update(dt)
+            sweepDead(go)
         }
     }
 

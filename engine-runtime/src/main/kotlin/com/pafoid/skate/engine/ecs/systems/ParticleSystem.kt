@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.particles.ParticleSimulator
 
@@ -10,7 +9,9 @@ import com.pafoid.skate.engine.render.particles.ParticleSimulator
  * After transforms are final. Leaving play mode, or disabling an emitter or its object, clears its particles and drops
  * a script burst that has not spawned yet.
  */
-class ParticleSystem : System(priority = ExecutionPriority.LATE) {
+class ParticleSystem : System() {
+    override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
+
     override val runsInEditMode: Boolean get() = true
 
     override val runsAfter = listOf(TransformSystem::class)

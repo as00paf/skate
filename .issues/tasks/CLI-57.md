@@ -1,8 +1,8 @@
 id: CLI-57
 title: Import cache 5: skate cache stats/clear and MCP op
-status: todo
+status: done
 priority: P3
-assignee: 
+assignee: skate-cli
 deps: AST-102
 note: 
 created: 2026-12-21

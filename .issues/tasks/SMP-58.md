@@ -1,0 +1,13 @@
+id: SMP-58
+title: Replay P: Feature Showcase Replay station
+status: todo
+priority: P3
+assignee: 
+deps: GUI-59
+note: 
+created: 2026-12-21
+updated: 2026-12-21
+---
+- Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130p: Showcase Replay station and docs/samples.md.
+- Done when: station in the Showcase, scenario test green
+- Also (TLG-156 NEEDS SMP): turn on includeVideoExport in the Skate template project.

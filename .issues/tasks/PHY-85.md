@@ -1,6 +1,6 @@
 id: PHY-85
 title: Cloth S3: ClothComponent and ClothSystem
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: PHY-84

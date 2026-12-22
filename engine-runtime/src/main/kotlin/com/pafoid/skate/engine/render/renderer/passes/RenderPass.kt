@@ -14,7 +14,16 @@ interface RenderPass {
     /** See [com.pafoid.skate.engine.render.graph.RenderResourceIds]. */
     val inputs: Set<String> get() = emptySet()
 
-    /** May be empty. */
+    /**
+     * The part of [inputs] that may have no writer in the graph (the shadow maps, on a device without them). Any other
+     * input without a writer fails [com.pafoid.skate.engine.render.graph.RenderGraph.validate].
+     */
+    val optionalInputs: Set<String> get() = emptySet()
+
+    /**
+     * May be empty. Writing a resource without reading it replaces its content: a pass that draws on top of a target
+     * lists it in [inputs] too.
+     */
     val outputs: Set<String> get() = emptySet()
 
     /** So most frames have no timing. */

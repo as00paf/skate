@@ -56,7 +56,6 @@ class FeatureShowcaseCameraCycleTest {
         reader.update()
         scene.isRunning = true
         rig.systems.update(1f / 60f)
-        scene.update(1f / 60f)
     }
 
     private fun pressC(scene: Scene) {

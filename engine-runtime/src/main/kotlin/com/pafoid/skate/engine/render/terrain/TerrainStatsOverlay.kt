@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.render.terrain
 
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.EngineStats
@@ -100,7 +99,7 @@ class TerrainStatsOverlaySystem(
     terrainLines: () -> List<String> = { emptyList() },
     /** Render systems get no `dt`: the overlay times the frames it draws. */
     private val nanoTime: () -> Long = JSystem::nanoTime,
-) : System(priority = ExecutionPriority.LATE) {
+) : System() {
     override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.RENDER

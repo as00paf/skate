@@ -1064,15 +1064,6 @@ src/main/kotlin/com/pafoid/skate/templates/TemplateTones.kt 1
 src/main/kotlin/com/pafoid/skate/templates/TetrisTemplate.kt 10
 src/main/kotlin/com/pafoid/skate/templates/WeaponSamples.kt 8
 src/main/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcase.kt 337
-src/test/kotlin/com/pafoid/skate/architecture/ActionIconsGuardTest.kt 2
-src/test/kotlin/com/pafoid/skate/architecture/CliMcpParityGuardTest.kt 20
-src/test/kotlin/com/pafoid/skate/architecture/ComponentInspectorCoverageGuardTest.kt 7
-src/test/kotlin/com/pafoid/skate/architecture/EditorStringKeysTest.kt 5
-src/test/kotlin/com/pafoid/skate/architecture/EngineGameBoundaryGuardTest.kt 30
-src/test/kotlin/com/pafoid/skate/architecture/HelpArticleCoverageTest.kt 4
-src/test/kotlin/com/pafoid/skate/architecture/ProjectRelativePathsGuardTest.kt 3
-src/test/kotlin/com/pafoid/skate/architecture/UiProbeAnimatorCoverageGuardTest.kt 1
-src/test/kotlin/com/pafoid/skate/architecture/WindowStandardGuardTest.kt 8
 src/test/kotlin/com/pafoid/skate/editor/EditorLaunchStartupTest.kt 4
 src/test/kotlin/com/pafoid/skate/editor/animation/AnimatorInspectorTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/animation/SkaterInspectorPlaybackTest.kt 1

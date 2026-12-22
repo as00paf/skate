@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.operations.QueryOps.putStrings
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.TimelineAt
+import com.pafoid.skate.engine.launcher.GameAutomationConfig
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.GameLauncher
@@ -136,13 +137,13 @@ object PlayOps {
             val savesDir = RunSaves.playDir(outDir).apply { deleteRecursively() }
             val automationFile = File(outDir, AUTOMATION_FILE)
             automationFile.writeText(
-                PlayAutomation(
+                GameAutomationConfig(
                     args.seconds, args.scene?.let { scene }, args.hidden, args.width, args.height, timeline,
                     logFile, frameTimesFile, args.track, trackFile.takeIf { args.track.isNotEmpty() }, savesDir,
                 ).toJson(),
             )
             val captures = args.shots.isNotEmpty() || args.record
-            val environment = mapOf(PlayAutomation.ENV to automationFile.absolutePath) +
+            val environment = mapOf(GameAutomationConfig.ENV to automationFile.absolutePath) +
                 (if (captures) PlayAutomation.captureEnvironment(outDir, args.shots, if (args.record) args.fps else 0) else emptyMap())
             val stdout = File(outDir, STDOUT_FILE)
             val stderr = File(outDir, STDERR_FILE)

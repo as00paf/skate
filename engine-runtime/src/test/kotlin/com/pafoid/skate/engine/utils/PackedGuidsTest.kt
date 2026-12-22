@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.AssetId
@@ -14,6 +15,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.meshColliderFromModel
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
@@ -62,6 +64,28 @@ class PackedGuidsTest {
         val atlas = Serializer().decode<Atlas>(bin.copyOfRange(Int.SIZE_BYTES, headerSize).toString(Charsets.UTF_8))
         val resolver = AssetsResolver(Serializer(), LoggerService()).apply { initialize(atlas, bin, headerSize) }
         return AssetPaths().apply { pack = resolver; engineDefaults = EngineDefaultResolver(File(dir, "no-engine")) }
+    }
+
+    @Test
+    fun ExportedGame_ResolvesASceneModelSavedByGuid_ToItsPackedPath() {
+        val (_, guid) = collisionModel()
+        val scene = Scene("Main").apply {
+            addChild(GameObject("Chunk").addComponent(RenderComponent(model = `3dModel`(guid.value))))
+        }
+        val out = File(dir, "out")
+        val packer = AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings"))
+        assertTrue(packer.pack(project(scene), outputDir = out))
+        projectDir.renameTo(File(dir, "Hidden"))
+
+        val game = openPack(out)
+        val pack = checkNotNull(game.pack) { "the game reads the pack" }
+        val resolver = AssetsResolver(Serializer(game), LoggerService())
+        resolver.initialize(pack.assetsAtlas, pack.source, pack.headerOffset)
+        val loaded = resolver.resolve<Scene>("Scenes/Main.scene")
+        val render = checkNotNull(loaded?.children?.single()?.getComponent<RenderComponent>()) { "no renderer" }
+        val path = checkNotNull(render.model) { "the renderer's model" }.path
+        assertEquals("Assets/Models/city/chunk_0_0.collision.obj", path)
+        assertTrue(pack.resolveBytes(path) != null, "the game reads the model's bytes")
     }
 
     @Test

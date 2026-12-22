@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
@@ -178,7 +179,7 @@ class PropertiesWindow(
      * the fields under it are reported in its scope: `window.properties/Transform/translation/X`.
      */
     private fun headerTitle(component: Component): String {
-        val key = AddableComponent.nameKey(component::class)
+        val key = ComponentRegistry.nameKey(component::class)
         return if (stringManager.hasString(key)) stringManager.getString(key) else component.name
     }
 

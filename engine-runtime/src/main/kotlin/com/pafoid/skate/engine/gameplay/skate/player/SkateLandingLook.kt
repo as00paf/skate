@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.IkSetupSystem
 import com.pafoid.skate.engine.ecs.systems.SkateStateSystem
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
@@ -54,7 +53,7 @@ class LandingLook {
 }
 
 /** Runs after [SkateStateSystem] and before [IkSetupSystem], which reads the goal. */
-class SkateLandingLookSystem : System(priority = ExecutionPriority.DEFAULT) {
+class SkateLandingLookSystem : System() {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(SkateStateSystem::class)
     override val runsBefore: List<KClass<out System>> get() = listOf(IkSetupSystem::class)

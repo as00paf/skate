@@ -186,6 +186,7 @@ uniform float u_RoughnessFactor;
 uniform vec3 u_EmissiveFactor;
 uniform int u_AlphaMode; // 0: OPAQUE, 1: MASK, 2: BLEND
 uniform float u_AlphaCutoff;
+uniform float u_Transmission; // glass with BLEND: light passing through where it is not reflected
 
 #ifdef INSTANCED
 in float fInstanceTint; // -1..1 per instance (REN-29 §3.2 tintVariation)
@@ -294,20 +295,34 @@ void main()
     vec3 F0 = vec3(0.04); 
     F0 = mix(F0, albedo.rgb, metallic);
 
+    bool glass = u_AlphaMode == 2 && u_Transmission > 0.0;
+    // Glass scatters only the light it does not let through; reflections (the specular terms) stay whole
+    vec3 diffuseAlbedo = glass ? albedo.rgb * (1.0 - u_Transmission) : albedo.rgb;
+
     vec3 Lo = vec3(0.0);
     
     // --- Sun Light Pass ---
-    Lo += sunLighting(fWorldPos, fViewDepth, N, V, geomN, F0, albedo.rgb, roughness, metallic);
+    Lo += sunLighting(fWorldPos, fViewDepth, N, V, geomN, F0, diffuseAlbedo, roughness, metallic);
 
     // --- Point and Spot Lights Pass ---
-    Lo += localLighting(fWorldPos, N, V, geomN, F0, albedo.rgb, roughness, metallic);
+    Lo += localLighting(fWorldPos, N, V, geomN, F0, diffuseAlbedo, roughness, metallic);
 
     // 5. Ambient & Final Composition
-    vec3 ambient = ambientLighting(N, V, F0, albedo.rgb, roughness, metallic, ao);
+    vec3 ambient = ambientLighting(N, V, F0, diffuseAlbedo, roughness, metallic, ao);
     vec3 colorOut = ambient + Lo + emissive;
 
     // 6. Exposure, tone curve and gamma (tone.glsl)
     colorOut = toneMap(colorOut);
+
+    if (glass) {
+        // The blend is src * a + dst * (1 - a): what shows through is (1 - a), so a is what glass does not transmit
+        // (more at grazing angles, Fresnel), and the colour is divided by a to add the reflection at full strength.
+        // A highlight brighter than a can carry raises a instead, hiding a little of what is behind it.
+        float reflected = fresnelSchlickRoughness(max(dot(N, V), 0.0), F0, roughness).g;
+        alpha = 1.0 - clamp(u_Transmission, 0.0, 1.0) * (1.0 - reflected);
+        alpha = clamp(max(alpha, max(colorOut.r, max(colorOut.g, colorOut.b))), 1e-3, 1.0);
+        colorOut /= alpha;
+    }
 
     vec4 finalColor = vec4(colorOut, alpha);
 

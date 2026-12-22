@@ -118,9 +118,9 @@ class SystemManagerEditModeTest {
             UiLayoutSystem({ mockk(relaxed = true) }),
             UiInputSystem { mockk(relaxed = true) },
             ScriptingSystem(),
+            GameObjectManager(),
         )
         val play = listOf(
-            GameObjectManager(),
             CharacterMotionSystem(),
             CharacterAnimationSystem(),
             FlickSystem(),

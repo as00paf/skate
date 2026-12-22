@@ -11,11 +11,11 @@ import org.junit.jupiter.api.Test
 class FoliageComponentRegistrationTest {
     @Test
     fun ComponentRegistry_FoliageIsAddable_InstantiatesAndMapsBack() {
-        assertTrue(ComponentType.FOLIAGE.addable)
-        val foliage = ComponentType.FOLIAGE.instantiate()
+        assertTrue(ComponentRegistry.entry(FoliageComponent::class)?.addable == true)
+        val foliage = requireNotNull(ComponentRegistry.entry(FoliageComponent::class)?.create?.invoke())
 
         assertTrue(foliage is FoliageComponent)
-        assertEquals(ComponentType.FOLIAGE, foliage!!.type)
+        assertTrue(ComponentRegistry.isRegistered(FoliageComponent::class))
     }
 
     @Test
@@ -23,7 +23,7 @@ class FoliageComponentRegistrationTest {
         val foliage = FoliageComponent(areaSizeX = 24f, placement = FoliagePlacement.TERRAIN, seedOffset = 3)
         val go = GameObject("Meadow").addComponent(foliage)
 
-        assertSame(foliage, go.components.single { it.type == ComponentType.FOLIAGE })
+        assertSame(foliage, go.components.single { it is FoliageComponent })
         val serializer = Serializer()
         assertEquals(foliage, serializer.decode<Component>(serializer.encode<Component>(foliage)))
     }

@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.isControlledCharacter
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.gameplay.currency.Cost
 import com.pafoid.skate.engine.gameplay.currency.CurrencyChanged
@@ -133,7 +133,9 @@ class CurrencyUiSystem(
     private val items: ItemDatabase,
     private val text: (String) -> String = { it },
     private val deltaSeconds: Float = DELTA_SECONDS,
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
     override val runsInEditMode: Boolean get() = true
 
     override val runsWhilePaused get() = true

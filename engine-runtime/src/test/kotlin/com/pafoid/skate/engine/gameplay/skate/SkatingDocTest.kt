@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.gameplay.skate
 
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,8 +17,7 @@ class SkatingDocTest {
 
     @Test
     fun Doc_NamesEverySkateComponent() {
-        val components = ComponentType.entries.filter { it.name.startsWith("SKATE") }
-            .map { it.instantiate()!!.javaClass.simpleName }
+        val components = ComponentRegistry.builtIn.map { it.type.java.simpleName }.filter { it.startsWith("Skate") }
         assertEquals(3, components.size, "found $components")
         val missing = components.filter { "`$it`" !in doc }
         assertTrue(missing.isEmpty(), "docs/skating.md does not name the skate components $missing")

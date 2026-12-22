@@ -10,11 +10,6 @@ import java.nio.file.Paths
 import kotlin.io.path.name
 import kotlin.io.path.readText
 
-/**
- * Every editor window declares a header icon, opens with `beginWindow`, draws the header strip with `?` and has a
- * help article in English and French. A modal host (its `imgui()` only renders an `EditorModal`) has no tab or header
- * strip: its modal names it as `helpWindow` to show its `?`.
- */
 class WindowStandardGuardTest {
 
     private val root: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
@@ -195,9 +190,7 @@ class WindowStandardGuardTest {
         private const val REGISTRY = "src/main/kotlin/com/pafoid/skate/editor/imgui/WindowRegistry.kt"
 
         val NO_CATEGORY = setOf(
-            // Search Anywhere palette: transient popup, opened from Edit > Search, its shortcut and the title-bar search.
             "SearchEverywhereWindow",
-            // New Project modal host: opened from File > New Project, the no-project empty state and the project menu.
             "ProjectWizardWindow",
         )
 
@@ -206,7 +199,6 @@ class WindowStandardGuardTest {
             val open = start.range.last
             val end = skipParens(registrySource, open) ?: return emptyList()
             val body = registrySource.substring(open + 1, end - 1)
-            // Top-level entries only: split on commas at depth 0 of () and {}.
             val entries = mutableListOf<String>()
             var depth = 0
             var from = 0

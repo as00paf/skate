@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
@@ -20,7 +19,7 @@ import kotlin.reflect.KClass
  * of impulse / mass. An intent with a vertical velocity (swimming) sets it in place of the ground following, on any
  * body. The intent's mount request is left for [MountSystem], which consumes it.
  */
-class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
+class CharacterMotionSystem : System() {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(LocomotionSystem::class)
 

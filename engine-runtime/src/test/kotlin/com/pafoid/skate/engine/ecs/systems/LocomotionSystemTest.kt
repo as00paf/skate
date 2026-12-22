@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
@@ -212,10 +212,10 @@ class LocomotionSystemTest {
 
     @Test
     fun Registration_LocomotionAndIntentAreComponentTypes() {
-        assertTrue(ComponentType.LOCOMOTION.instantiate() is LocomotionComponent)
-        assertTrue(ComponentType.MOTION_INTENT.instantiate() is MotionIntent)
-        assertEquals(ComponentType.LOCOMOTION, LocomotionComponent().type)
-        assertEquals(ComponentType.MOTION_INTENT, MotionIntent().type)
+        assertTrue(ComponentRegistry.entry(LocomotionComponent::class)?.create?.invoke() is LocomotionComponent)
+        assertTrue(ComponentRegistry.entry(MotionIntent::class)?.create?.invoke() is MotionIntent)
+        assertTrue(ComponentRegistry.isRegistered(LocomotionComponent::class))
+        assertTrue(ComponentRegistry.isRegistered(MotionIntent::class))
     }
 
     @Test

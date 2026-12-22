@@ -736,7 +736,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         val scene = sceneManager.currentScene ?: return
         systemManager.update(dt)
         scene.isRunning = runtimePlaying
-        if (runtimePlaying && !systemManager.paused) scene.update(dt)
         inputProvider.endFrame()
         while (afterFrame.isNotEmpty()) afterFrame.removeFirst().invoke()
     }
@@ -747,9 +746,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         sceneManager.currentScene?.let { scene ->
             systemManager.update(dt)
             scene.isRunning = runtimePlaying
-            if (runtimePlaying && !systemManager.paused) {
-                scene.update(dt)
-            }
 
             systemManager.render()
             if (!headless) renderer.render(scene)

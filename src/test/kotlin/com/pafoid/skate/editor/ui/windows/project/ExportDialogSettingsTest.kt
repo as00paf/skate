@@ -112,7 +112,8 @@ class ExportDialogSettingsTest {
         assertEquals("Assets/Textures/icon.png", saved.iconPath.replace('\\', '/').substringAfter("P/"), "saved project-relative")
         assertEquals(3.5f, saved.splashSeconds)
         val raw = project.getProjectFile().readText()
-        assertTrue("\"splashPath\": \"Assets/Textures/logo.png\"" in raw, "saved project-relative: $raw")
+        val logoGuid = com.pafoid.skate.engine.assets.meta.AssetMeta.read(copied)?.guid?.value
+        assertTrue("\"splashPath\": \"$logoGuid\"" in raw, "saved by GUID (AST-101): $raw")
         assertTrue("Downloads" !in raw, "nothing outside the project is referenced")
         assertEquals(Project.MAX_TARGET_FPS, saved.targetFps)
         assertEquals(PhysicsBackend.JOLT, saved.physicsBackend)
