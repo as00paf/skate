@@ -116,6 +116,16 @@
         "followSharpness": 3.0,
         "aimHeight": 1.0
     },
+    "lookPreview": {
+        "distance": 3.8,
+        "angle": -30.0,
+        "pitch": -6.0,
+        "aimHeight": 0.9,
+        "fov": 35.0,
+        "screenShift": 0.35,
+        "boardGap": 0.75,
+        "boardHeight": 0.9
+    },
     "prediction": {
         "mass": 180.0,
         "gravity": 9.81,

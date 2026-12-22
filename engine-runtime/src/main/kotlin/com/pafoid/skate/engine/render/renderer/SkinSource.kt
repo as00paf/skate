@@ -17,7 +17,7 @@ object SkinSource {
     /** Null when not skinned. */
     fun owner(go: GameObject, model: `3dModel`?): GameObject? {
         if (go.getComponent<SkeletonComponent>() != null) return go
-        if (model == null || !hasJoints(model)) return null
+        if (model == null || !isSkinned(model)) return null
         var p = go.parent
         while (p != null) {
             if (p.getComponent<SkeletonComponent>() != null) return p
@@ -35,8 +35,8 @@ object SkinSource {
         return owner.getComponent<Transform>() ?: own
     }
 
-    private fun hasJoints(model: `3dModel`): Boolean {
-        for (part in model.mesh) if (part.joints.isNotEmpty()) return true
+    private fun isSkinned(model: `3dModel`): Boolean {
+        for (part in model.mesh) if (part.isSkinned) return true
         return false
     }
 }

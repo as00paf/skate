@@ -9,8 +9,8 @@ private const val SKATE_STATE = "component.SkateStateComponent"
 
 /**
  * SkateStateComponent inspector: the generic rows draw the stance, the skeleton config, the tuning sections (input,
- * push, ride, air, grind, manual, bail, tricks, spotCamera, prediction) and the animations map; then the live riding
- * state, read-only, so a designer sees why the skater is in BAIL.
+ * push, ride, air, grind, manual, bail, tricks, spotCamera, lookPreview, prediction) and the animations map; then the
+ * live riding state, read-only, so a designer sees why the skater is in BAIL.
  */
 fun SkateStateComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
