@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.gameplay.quests
 
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 @Serializable
 data class ObjectiveDefinition(
@@ -76,7 +76,7 @@ data class QuestSet(val quests: List<QuestDefinition> = emptyList()) {
         return quests.any { visit(it.id) }
     }
 
-    fun encode(): String = JSON.encodeToString(serializer(), this)
+    fun encode(): String = engineJson.encodeToString(serializer(), this)
 
     companion object {
         const val EXTENSION = "quests"
@@ -84,8 +84,6 @@ data class QuestSet(val quests: List<QuestDefinition> = emptyList()) {
         /** Where a game keeps it: `Assets/Data/<FILE_NAME>`. */
         const val FILE_NAME = "game.$EXTENSION"
 
-        private val JSON = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
-
-        fun decode(text: String): QuestSet = JSON.decodeFromString(serializer(), text)
+        fun decode(text: String): QuestSet = engineJson.decodeFromString(serializer(), text)
     }
 }

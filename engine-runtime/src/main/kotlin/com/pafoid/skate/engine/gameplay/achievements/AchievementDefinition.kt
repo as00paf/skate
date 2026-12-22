@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.gameplay.achievements
 
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 @Serializable
 data class AchievementDefinition(
@@ -35,7 +35,7 @@ data class AchievementSet(val achievements: List<AchievementDefinition> = emptyL
         return problems
     }
 
-    fun encode(): String = JSON.encodeToString(serializer(), this)
+    fun encode(): String = engineJson.encodeToString(serializer(), this)
 
     companion object {
         const val EXTENSION = "achievements"
@@ -43,8 +43,6 @@ data class AchievementSet(val achievements: List<AchievementDefinition> = emptyL
         /** Where a game keeps it: `Assets/Data/<FILE_NAME>`. */
         const val FILE_NAME = "game.$EXTENSION"
 
-        private val JSON = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
-
-        fun decode(text: String): AchievementSet = JSON.decodeFromString(serializer(), text)
+        fun decode(text: String): AchievementSet = engineJson.decodeFromString(serializer(), text)
     }
 }

@@ -17,6 +17,10 @@ data class CharacterInput(
     val mountDistance: Float = Float.NaN,
     val crouch: Boolean = false,
     val crouched: Boolean = false,
+    /** Free height above the feet, in metres; NaN when nothing is within the probe. */
+    val overheadClearance: Float = Float.NaN,
+    /** Width of the ground across the heading, in metres; NaN when wide. */
+    val groundWidth: Float = Float.NaN,
     val grounded: Boolean = true,
     val horizontalSpeed: Float = 0f,
     /** + up. */
@@ -52,6 +56,8 @@ data class CharacterMotion(
     val mount: MountRequest = MountRequest.NONE,
     /** NaN leaves it to gravity and the ground following. */
     val verticalVelocity: Float = Float.NaN,
+    /** The body should crouch (crouching, sliding, crawling). */
+    val crouch: Boolean = false,
     /** Playback rate of [animation]: 1 plays it at its authored speed. */
     val animationRate: Float = 1f,
 )

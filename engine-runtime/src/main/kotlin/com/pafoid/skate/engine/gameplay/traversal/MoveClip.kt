@@ -150,6 +150,9 @@ object MoveClips {
     val WALL_UP: MoveClip get() = keyed("wall_up", 2f, listOf(0f to v(0f, 0f, 0f), 1f to v(0f, 1.15f, 0f)), loop = true)
     val WALL_DOWN: MoveClip get() = keyed("wall_down", 2f, listOf(0f to v(0f, 0f, 0f), 1f to v(0f, -1.15f, 0f)), loop = true)
 
+    /** 0.55 m per 0.6 s cycle. */
+    val POLE: MoveClip get() = keyed("pole_climb", 0.6f, listOf(0f to v(0f, 0f, 0f), 1f to v(0f, 0.55f, 0f)), loop = true)
+
     /** 0.46 m per 0.77 s cycle. */
     val LADDER: MoveClip get() = keyed("ladder", 0.77f, listOf(0f to v(0f, 0f, 0f), 1f to v(0f, 0.46f, 0f)), loop = true)
 }

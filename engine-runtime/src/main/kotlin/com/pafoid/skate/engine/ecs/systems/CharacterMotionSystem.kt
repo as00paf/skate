@@ -52,7 +52,6 @@ class CharacterMotionSystem : System(priority = ExecutionPriority.DEFAULT) {
             body.linearVelocity = velocity
         }
         if (!intent.verticalVelocity.isNaN()) {
-            // The swim sets the whole velocity, no ground following.
             val velocity = CharacterBodies.velocity(body)
             velocity.y = intent.verticalVelocity
             body.linearVelocity = velocity

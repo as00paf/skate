@@ -107,6 +107,9 @@ object TraversalGoals {
     const val LEFT_FOOT = "left foot"
     const val RIGHT_FOOT = "right foot"
     const val HIPS = "hips"
+
+    /** Set every frame, so not in [ALL]. */
+    const val LOOK = "look"
     val ALL = listOf(LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT, HIPS)
 }
 

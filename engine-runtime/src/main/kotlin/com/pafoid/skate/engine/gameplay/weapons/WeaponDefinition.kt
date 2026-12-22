@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.gameplay.weapons
 
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.gameplay.combat.DamageTypes
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 enum class WeaponKind { HITSCAN, PROJECTILE }
 
@@ -116,13 +116,11 @@ data class WeaponSet(val weapons: List<WeaponDefinition> = emptyList()) {
         return problems
     }
 
-    fun encode(): String = JSON.encodeToString(serializer(), this)
+    fun encode(): String = engineJson.encodeToString(serializer(), this)
 
     companion object {
         const val EXTENSION = "weapons"
 
-        private val JSON = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
-
-        fun decode(text: String): WeaponSet = JSON.decodeFromString(serializer(), text)
+        fun decode(text: String): WeaponSet = engineJson.decodeFromString(serializer(), text)
     }
 }

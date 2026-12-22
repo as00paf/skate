@@ -165,7 +165,6 @@ class InventoryScreenSystemTest {
     @Test
     fun gamepad_NavigatesAndConfirms_ToEquipAndMove() {
         open()
-        // The first focus of the modal screen is its top-left slot: the HEAD equipment slot.
         assertEquals(InventoryScreen.EQUIP_PREFIX + "HEAD", focused())
         nav(UiDirection.DOWN)
         assertEquals(InventoryScreen.SLOT_PREFIX + 0, focused())

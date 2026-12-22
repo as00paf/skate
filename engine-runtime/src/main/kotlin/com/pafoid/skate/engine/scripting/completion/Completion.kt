@@ -7,11 +7,6 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-/*
- * Providers must be pure functions of the [CompletionRequest]: no ImGui, GL or editor types, tolerant of
- * incomplete/invalid text, and must poll [CancellationToken.throwIfCancelled] in any long loop.
- */
-
 enum class CompletionKind { PROPERTY, METHOD, VARIABLE, KEYWORD, SNIPPET }
 
 /**
@@ -50,6 +45,10 @@ data class CompletionRequest(
     val cancellation: CancellationToken = CancellationToken(),
 )
 
+/**
+ * Providers must be pure functions of the [CompletionRequest]: no ImGui, GL or editor types, tolerant of
+ * incomplete/invalid text, and must poll [CancellationToken.throwIfCancelled] in any long loop.
+ */
 interface CompletionProvider {
     /** Never throws for malformed text; returns an empty list when nothing applies. */
     fun complete(request: CompletionRequest): List<Completion>

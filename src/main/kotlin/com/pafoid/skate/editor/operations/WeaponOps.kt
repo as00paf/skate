@@ -16,8 +16,6 @@ import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.getComponent
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -187,8 +185,6 @@ object WeaponOps {
         return trial.slots
     }
 
-    private val setJson = Json { ignoreUnknownKeys = true }
-
     fun loadWeapons(session: EditorSession): WeaponSet =
         CurrencyOps.read(weaponsFile(session), ::WeaponSet) { WeaponSet.decode(it) }
 
@@ -197,24 +193,14 @@ object WeaponOps {
         return set.validate(items.takeIf { it.all.isNotEmpty() }?.let { db -> { id -> db[id] != null } })
     }
 
-    val define = object : Operation<JsonElement>(
+    val define = definitionSetOperation(
         "weapon.define",
         "Replaces the game's weapon definitions with a whole set ({\"weapons\": [...]}, as the .weapons file holds " +
             "it) and writes the file; refused when invalid; one undo step",
-        OpKind.EDIT,
-        listOf(OpParam("set", OpParamType.JSON, required = true, doc = "The whole weapon set")),
-    ) {
-        override fun parse(args: OpArgs) = args.json("set") ?: throw OpFailure("Missing 'set'")
-
-        override fun run(session: EditorSession, args: JsonElement): OpResult {
-            val set = try {
-                setJson.decodeFromJsonElement(WeaponSet.serializer(), args)
-            } catch (e: IllegalArgumentException) {
-                throw OpFailure("'set' is not a valid weapon set: ${e.message}").apply { initCause(e) }
-            }
-            return replaceWeapons(session, set)
-        }
-    }
+        "weapon set",
+        WeaponSet.serializer(),
+        WeaponOps::replaceWeapons,
+    )
 
     fun replaceWeapons(session: EditorSession, set: WeaponSet): OpResult {
         val problems = validate(session, set)

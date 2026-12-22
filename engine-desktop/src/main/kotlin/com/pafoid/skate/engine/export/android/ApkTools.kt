@@ -51,7 +51,6 @@ class ApkTools(private val zipalign: File, private val apksignerJar: File, priva
         "--key-pass", "env:$KEY_PASSWORD_ENV",
         "--min-sdk-version", ScriptDexer.MIN_API.toString(),
         "--v1-signing-enabled", "false",
-        // No .idsig file beside the APK (v4 is for incremental adb installs)
         "--v4-signing-enabled", "false",
         "--out", output.path,
         input.path,

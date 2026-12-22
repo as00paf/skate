@@ -8,8 +8,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.CameraAction
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.utils.WORLD_UP
-import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Matrix4f
 import org.joml.Vector3f
 
@@ -56,11 +54,7 @@ class CameraManager(
 
     private fun calculateView() {
         with(camera) {
-            view.identity()
-
-            view.rotate(transform.rotation.x.toRadiansF(), Vector3f(1f, 0f, 0f))
-            view.rotate(transform.rotation.y.toRadiansF(), WORLD_UP)
-            view.rotate(transform.rotation.z.toRadiansF(), Vector3f(0f, 0f, 1f))
+            view.rotation(transform.orientation)
 
             val negativeCameraPos = Vector3f(transform.worldMatrix.getTranslation(Vector3f())).negate()
             view.translate(negativeCameraPos)

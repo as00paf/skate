@@ -33,7 +33,6 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
     private fun probe(state: GroundStateComponent, body: IPhysicsBody3D) {
         val config = state.config
         val mask = CharacterBodies.collisionMask(body)
-        // Probe only what the character collides with: a ridden board (mount layer) must not count as ground
         val detector = GroundDetector(config) { from, to -> queries.raycast(from, to, mask, body)?.fraction }
         val feet = CharacterBodies.feet(body, config.footOffset)
 

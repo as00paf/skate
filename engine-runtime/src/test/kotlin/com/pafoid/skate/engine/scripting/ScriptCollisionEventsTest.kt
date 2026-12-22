@@ -65,8 +65,6 @@ class ScriptCollisionEventsTest {
         assertNull(nameOf(Landing(Vector3f(), 1f)))
     }
 
-    // The same scenario in each language: a snowball hits a wall, bounces off, then flies through a gate.
-
     private fun play(host: ScriptHost, path: String, source: String): List<String> {
         val w = World()
         val errors = mutableListOf<ScriptError>()

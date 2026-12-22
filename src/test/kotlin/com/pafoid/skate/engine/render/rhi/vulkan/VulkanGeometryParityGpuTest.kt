@@ -21,7 +21,6 @@ import java.io.File
 
 @GpuTest
 class VulkanGeometryParityGpuTest {
-    // The geometry pass's blended draws moved into TransparentPass
     private val geometryOnly = { pass: String -> pass == "GeometryPass" || pass == "TransparentPass" }
 
     private fun View(name: String, scene: String, setup: (Engine) -> Unit) = ParityView(name, scene, geometryOnly, setup)
@@ -53,13 +52,11 @@ class VulkanGeometryParityGpuTest {
                 if (key == "animation") e.animate()
             })
         }
-        // Alpha MASK: the transparent cube (alpha 0.4) passes a 0.3 cutoff, the textured cube (alpha 0.2) is discarded
         add(View("showcase-alpha-mask", SHOWCASE) { e ->
             e.focus(FeatureShowcase.focusTarget(FeatureShowcase.AREAS.first { it.key == "materials" }))
             e.material("[Materials] Transparent").apply { alphaMode = AlphaMode.MASK; alphaCutoff = 0.3f }
             e.material("[Materials] Textured").apply { alphaMode = AlphaMode.MASK; alphaCutoff = 0.5f; baseColor.w = 0.2f }
         })
-        // Culling: from inside the fog tower only double-sided faces are visible
         for (doubleSided in listOf(false, true)) {
             add(View(if (doubleSided) "showcase-inside-double-sided" else "showcase-inside-culled", SHOWCASE) { e ->
                 val tower = e.objectPosition("[Fog] Tower")
@@ -87,7 +84,6 @@ class VulkanGeometryParityGpuTest {
     }
 
     companion object {
-        /** Allows the drivers' rounding (blending, filtering, interpolation) on scattered pixels, not a visible difference. */
         val TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 2, minShareWithin = 0.999)
     }
 }

@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.WorldPose
-import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -49,13 +48,11 @@ object RigidBodyNetBodies : NetBodies {
     }
 
     override fun place(go: GameObject) {
-        // The physics system writes a child's pose parent-relative: only top-level objects are placed
         val handle = dynamicBody(go)?.rawBody?.takeIf { !WorldPose.isChild(go) }
         val t = go.getComponent<Transform>()
         if (handle == null || t == null) return
         handle.setLocation(position.set(t.translation))
-        val r = t.rotation
-        handle.setRotation(rotation.rotationXYZ(r.x.toRadiansF(), r.y.toRadiansF(), r.z.toRadiansF()))
+        handle.setRotation(rotation.set(t.orientation))
     }
 
     override fun velocity(go: GameObject, linear: Vector3f, angular: Vector3f) {

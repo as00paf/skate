@@ -64,7 +64,6 @@ class StringManagerConcurrencyTest {
     fun Lookup_DoesNotWaitForAReloadInProgress() {
         val sm = StringManager(mockk(relaxed = true)).apply { addStrings(game) }
         val done = CountDownLatch(1)
-        // Writers serialize on the manager's monitor; hold it as a long reload would.
         synchronized(sm) {
             Thread {
                 sm.getString("title"); sm.hasString("title"); sm.getString("score", 1); sm.getQuantityString("items", 1)
@@ -86,7 +85,7 @@ class StringManagerConcurrencyTest {
         val output = process.inputStream.bufferedReader().readText().trim()
         assertTrue(process.waitFor(60, TimeUnit.SECONDS))
         val allocated = output.lines().last().toLongOrNull()
-        if (allocated == -1L) return // no per-thread allocation counter on this JVM
+        if (allocated == -1L) return
         assertTrue(allocated != null && allocated < 64 * 1024, "300k lookups allocated: $output")
     }
 }
