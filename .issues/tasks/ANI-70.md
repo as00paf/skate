@@ -1,6 +1,6 @@
 id: ANI-70
 title: Dedup (ANI): AnimationControllerAsset.kt, mocap/Landmarks.kt
-status: doing
+status: done
 priority: P3
 assignee: skate-animation
 deps: AST-97
