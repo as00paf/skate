@@ -34,9 +34,6 @@ engine-desktop/src/test/kotlin/com/pafoid/skate/engine/assets/loaders/AssimpLoad
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/assets/loading/SceneAssetPrefetchTest.kt 3
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/assets/meta/TextureImportSettingsTest.kt 2
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/audio/Mp3DecoderTest.kt 2
-engine-desktop/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/AudioSurfaceSoundsTest.kt 4
-engine-desktop/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/AudioSwimSoundsTest.kt 1
-engine-desktop/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/AudioWaterSoundsTest.kt 3
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/export/android/AabAssemblerTest.kt 8
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/export/android/ApkAssemblerTest.kt 6
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/export/android/BinaryManifestTest.kt 1
@@ -80,7 +77,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/clips/Mix
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/components/ScriptDataComponent.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/prefab/PrefabService.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/AudioSystem.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/environment/OceanRuntime.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/ground/GroundDetection.kt 3
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/ik/FootIk.kt 2
@@ -190,10 +186,8 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/assets/surface/ProjectSur
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/assets/terrain/PackedTerrainRandomAccessTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/assets/terrain/TerrainAssetTest.kt 25
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/assets/terrain/TerrainBiomeAssetTest.kt 12
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/audio/AudioNativeMemoryTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/components/AnimationRuntimeStateSerializationTest.kt 3
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/AnimationSystemRootMotionTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/AudioDopplerTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/CharacterAnimationSystemTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/FootIkSystemTest.kt 15
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/ecs/systems/IkClipCurveWeightTest.kt 1
@@ -670,8 +664,6 @@ src/test/kotlin/com/pafoid/skate/editor/vcs/VcsSettingsTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/vcs/auth/WindowsCredentialStoreTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/animation/RootMotionRealAssetsTest.kt 10
 src/test/kotlin/com/pafoid/skate/engine/assets/SkAnimAssetTypeTest.kt 1
-src/test/kotlin/com/pafoid/skate/engine/ecs/systems/AudioSystemShowcaseTest.kt 7
-src/test/kotlin/com/pafoid/skate/engine/ecs/systems/AudioUnderwaterListenerTest.kt 2
 src/test/kotlin/com/pafoid/skate/engine/ecs/systems/PlayerSceneCursorCaptureTest.kt 3
 src/test/kotlin/com/pafoid/skate/engine/environment/WindSettingsTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/PauseMenuParityTest.kt 16

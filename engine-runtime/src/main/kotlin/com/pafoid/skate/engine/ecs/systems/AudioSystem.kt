@@ -1311,15 +1311,15 @@ class AudioSystem(
         gone.forEach { swimBodies.remove(it); swimBreaths.remove(it) }
         for ((id, breath) in swimBreaths) {
             val position = swimBodies[id]?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
-            var key = heartbeats[id]
+            val held = heartbeats[id]
             if (!breath.heartbeat || position == null || config.heartbeatClip.isBlank()) {
-                key?.let { releaseEngineSound(it); heartbeats.remove(id) }
+                held?.let { releaseEngineSound(it); heartbeats.remove(id) }
                 continue
             }
             val gain = splashGain(position, config.heartbeatVolume, config.breathMinDistance, config.breathMaxDistance)
-            val existing = key?.let { engineSounds[it] }
-            if (existing == null) {
-                key = takeSurfaceKey()
+            val existing = held?.let { engineSounds[it] }
+            if (held == null || existing == null) {
+                val key = takeSurfaceKey()
                 val sound = startEngineSound(key, config.heartbeatClip, looping = true, config.heartbeatPriority, gain) ?: continue
                 EngineSound(
                     sound, position, config.heartbeatVolume, EngineSoundKind.SWIM_LOOP, config.heartbeatClip,
@@ -1328,7 +1328,7 @@ class AudioSystem(
                 sound.source.play()
             } else {
                 existing.position.set(position)
-                applyEngineSound(key!!, existing, gain)
+                applyEngineSound(held, existing, gain)
             }
         }
         heartbeats.keys.filter { it !in swimBreaths }.forEach { id -> heartbeats.remove(id)?.let { releaseEngineSound(it) } }

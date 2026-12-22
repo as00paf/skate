@@ -23,11 +23,13 @@ import com.pafoid.skate.engine.events.SurfaceLanded
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.FakeBodyHandle
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainWeights
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -96,12 +98,12 @@ class AudioSurfaceSoundsTest {
             biomes += Biome("all", layerRules = listOf(LayerRule(layer = 0)))
             runtime.ensureBuilt(key(1L), parallel = false)
         }
-        val chunk = terrain.runtime.chunk(0, 0)!!
+        val chunk = terrain.runtime.chunk(0, 0).orFail()
         val n = chunk.chunkQuads + 1
         for (j in 0 until n) for (i in 3 until n) {
             val o = (j * n + i) * TerrainWeights.LAYERS
-            for (l in 0 until TerrainWeights.LAYERS) chunk.splat!![o + l] = 0
-            chunk.splat!![o + 2] = 255.toByte()
+            for (l in 0 until TerrainWeights.LAYERS) chunk.splat.orFail()[o + l] = 0
+            chunk.splat.orFail()[o + 2] = 255.toByte()
         }
         queries.addTerrain(terrain.runtime, terrain.effectiveLayers(), 0f, 0f, 0f)
     }
@@ -136,7 +138,7 @@ class AudioSurfaceSoundsTest {
         assertTrue(playing("surface.rock.footstep").isEmpty())
         assertEquals(1, al.sources.size)
 
-        walker.getComponent<Transform>()!!.translation.set(-3f, 0f, -4f)
+        walker.requireComponent<Transform>().translation.set(-3f, 0f, -4f)
         frame()
         events.publish(AnimationEvent(walker, "footstep_r", "walk"))
         frame()
