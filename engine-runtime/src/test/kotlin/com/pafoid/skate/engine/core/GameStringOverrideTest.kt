@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.pack.PackedStrings
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -13,7 +14,7 @@ class GameStringOverrideTest {
     private val warnings get() = logger.logs.map { it.message }.filter { "several tables" in it }
 
     private fun packed(vararg extra: Pair<String, String>): Map<String, ByteArray> =
-        File(Assets.Strings.GAME_STRINGS).listFiles { f -> f.extension == "properties" }!!
+        File(Assets.Strings.GAME_STRINGS).listFiles { f -> f.extension == "properties" }.orFail()
             .associate { "${PackedStrings.PACK_DIR}/${it.name}" to it.readBytes() } +
             extra.associate { "${PackedStrings.PACK_DIR}/${it.first}" to it.second.toByteArray(Charsets.UTF_8) }
 

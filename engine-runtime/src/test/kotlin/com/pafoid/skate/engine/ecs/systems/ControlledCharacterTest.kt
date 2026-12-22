@@ -16,7 +16,7 @@ import com.pafoid.skate.engine.events.InteractEvent
 import com.pafoid.skate.engine.events.InteractionFocusChanged
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.UiFactory
 import com.pafoid.skate.engine.ui.UiKind
@@ -45,7 +45,7 @@ class ControlledCharacterTest {
         listOf(waiting, driven, hat).forEach(it::addChild)
     }
     private val transforms = TransformSystem().also { it.init(scene) }
-    private fun count(go: GameObject) = go.getComponent<InventoryComponent>()!!.inventory.count("hat")
+    private fun count(go: GameObject) = go.requireComponent<InventoryComponent>().inventory.count("hat")
 
     @Test
     fun OnlyTheLocalPlayer_IsControlled() {
@@ -64,13 +64,13 @@ class ControlledCharacterTest {
         assertSame(driven, screen.owner, "not the first character with an inventory")
         screen.close()
 
-        driven.getComponent<InputStateComponent>()!!.source = InputSource.NONE
-        waiting.getComponent<InputStateComponent>()!!.source = InputSource.LOCAL
+        driven.requireComponent<InputStateComponent>().source = InputSource.NONE
+        waiting.requireComponent<InputStateComponent>().source = InputSource.LOCAL
         screen.open()
         assertSame(waiting, screen.owner)
         screen.close()
 
-        waiting.getComponent<InputStateComponent>()!!.source = InputSource.NONE
+        waiting.requireComponent<InputStateComponent>().source = InputSource.NONE
         screen.open()
         assertNull(screen.owner, "nobody under control: nothing opens")
     }
@@ -102,8 +102,8 @@ class ControlledCharacterTest {
         interaction.update(0f)
         focus.clear()
 
-        driven.getComponent<InputStateComponent>()!!.source = InputSource.NONE
-        waiting.getComponent<InputStateComponent>()!!.source = InputSource.LOCAL
+        driven.requireComponent<InputStateComponent>().source = InputSource.NONE
+        waiting.requireComponent<InputStateComponent>().source = InputSource.LOCAL
         interaction.update(0f)
         assertNull(focus.single { it.interactor === driven }.target, "its prompt goes away")
         assertSame(hat, focus.single { it.interactor === waiting }.target)

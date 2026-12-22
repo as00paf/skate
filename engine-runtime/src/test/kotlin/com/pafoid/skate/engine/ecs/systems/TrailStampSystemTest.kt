@@ -9,11 +9,11 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.AnimationEvent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
@@ -39,7 +39,7 @@ class TrailStampSystemTest {
             runtime.ensureBuilt(key(1L), parallel = false)
         })
     }
-    private val trails get() = terrainObject.getComponent<TerrainComponent>()!!.runtime.trails
+    private val trails get() = terrainObject.requireComponent<TerrainComponent>().runtime.trails
 
     /** The terrain's ground at y = 0 over |x|, |z| < 8; a [ramp] box over it from x = 2 to 4, 0.5 m up. */
     private val ramp = GameObject("Ramp")
@@ -65,7 +65,7 @@ class TrailStampSystemTest {
     }
 
     private fun GameObject.moveTo(x: Float, y: Float, z: Float) {
-        getComponent<Transform>()!!.apply { translation.set(x, y, z); worldMatrix.translation(x, y, z) }
+        requireComponent<Transform>().apply { translation.set(x, y, z); worldMatrix.translation(x, y, z) }
     }
 
     private fun start(vararg objects: GameObject) {
@@ -87,7 +87,7 @@ class TrailStampSystemTest {
             board.moveTo(-1f, 0.05f, -4f + i * 0.1f)
             manager.update(dt)
             steps++
-            val c = board.getComponent<TrailWriterComponent>()!!
+            val c = board.requireComponent<TrailWriterComponent>()
             assertTrue(c.pending.isEmpty(), "nothing waits past the fixed step")
         }
         assertTrue(depth(-1.08f, -1f) > 0f, "left wheel line: ${depth(-1.08f, -1f)}")
@@ -102,7 +102,7 @@ class TrailStampSystemTest {
         start(walker)
         manager.fixedTimeStep = 1f
         events.publish(AnimationEvent(walker, "footstep_l", "walk"))
-        assertEquals(1, walker.getComponent<TrailWriterComponent>()!!.pending.size, "queued")
+        assertEquals(1, walker.requireComponent<TrailWriterComponent>().pending.size, "queued")
         manager.update(0.5f)
         assertEquals(0f, depth(0.11f, 0f), "not before the step")
         manager.update(0.5f)
@@ -134,7 +134,9 @@ class TrailStampSystemTest {
     fun `a bail crater queued by the game is pressed at the next fixed step, and nothing runs while editing`() {
         val skater = mover("Skater", TrailWriterComponent(), Vector3f(0f, 0f, -6f))
         start(skater)
-        com.pafoid.skate.engine.gameplay.trails.TrailWriters.crater(skater.getComponent<TrailWriterComponent>()!!, Vector3f(0f, 0f, -6f), Vector3f(0f, 0f, 1f), 8f)
+        com.pafoid.skate.engine.gameplay.trails.TrailWriters.crater(
+            skater.requireComponent<TrailWriterComponent>(), Vector3f(0f, 0f, -6f), Vector3f(0f, 0f, 1f), 8f,
+        )
         scene.isRunning = false
         manager.update(dt)
         assertEquals(0f, depth(0f, -5.5f), "edit mode: no stamps")

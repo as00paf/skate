@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 
 /**
@@ -61,7 +61,7 @@ class ParticleBurstPool(private val baseName: String, val maxLive: Int) {
     /** Names the burst `baseName:suffix`, places it at world [point] and adds it to [scene]. */
     fun start(scene: Scene, burst: Burst, suffix: String, point: Vector3f) {
         burst.go.name = "$baseName:$suffix"
-        val t = burst.go.getComponent<Transform>()!!
+        val t = burst.go.requireComponent<Transform>()
         t.translation.set(point)
         t.worldMatrix.translation(point) // right for the first step, before the transforms update
         burst.age = 0f

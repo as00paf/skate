@@ -22,11 +22,12 @@ import com.pafoid.skate.engine.ecs.systems.PrefabFileResolver
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.events.DestructibleDamaged
 import com.pafoid.skate.engine.events.Fractured
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_BUDGET_LOW
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.physics3d.destruction.FracturePiece
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -91,7 +92,7 @@ class DestructionWiringTest {
 
     @Test
     fun PlayedScene_AnImpactBreaksACrate_AndAnExplosionDamagesAnother() {
-        box("Floor", Vector3f(0f, -0.5f, 0f), 0.5f, 0f).getComponent<Transform>()!!.scale.set(40f, 1f, 40f)
+        box("Floor", Vector3f(0f, -0.5f, 0f), 0.5f, 0f).requireComponent<Transform>().scale.set(40f, 1f, 40f)
         val dropped = box("Dropped", Vector3f(0f, 5.5f, 0f), 0.5f, 10f)
         dropped.addComponent(DestructibleComponent(
             mode = DestructionMode.SWAP, integrity = 50f, impactThreshold = 20f, impactDamagePerNs = 1f, brokenPrefab = brokenPrefab(),
@@ -112,7 +113,7 @@ class DestructionWiringTest {
 
         assertTrue(barrel in hit, "$hit")
         assertEquals(60f, damaged.last { it.target === barrel }.amount, 1f)
-        assertEquals(40f, barrel.getComponent<DestructibleComponent>()!!.integrity, 1f)
+        assertEquals(40f, barrel.requireComponent<DestructibleComponent>().integrity, 1f)
         assertTrue(barrel in scene.children)
     }
 
@@ -129,7 +130,7 @@ class DestructionWiringTest {
     fun PlayedScene_AShatterPropBreaksIntoDebris_WithinTheQualityBudget() {
         DebrisSettings.applyQuality("LOW")
         fractures["crate.skfracture"] = shards(6)
-        box("Floor", Vector3f(0f, -0.5f, 0f), 0.5f, 0f).getComponent<Transform>()!!.scale.set(40f, 1f, 40f)
+        box("Floor", Vector3f(0f, -0.5f, 0f), 0.5f, 0f).requireComponent<Transform>().scale.set(40f, 1f, 40f)
         val crate = box("Crate", Vector3f(0f, 5.5f, 0f), 0.5f, 10f)
         crate.addComponent(RenderComponent(model = `3dModel`("crate.glb", (0 until 6).map { MeshPart(name = "shard$it") })))
         crate.addComponent(DestructibleComponent(
@@ -141,7 +142,7 @@ class DestructionWiringTest {
 
         assertEquals(DestructionMode.SHATTER, fractured.single().mode, "the drop shattered the crate: $warnings")
         assertFalse(crate in scene.children)
-        val system = debris!!
+        val system = debris.orFail()
         assertEquals(DEBRIS_BUDGET_LOW, system.maxActiveDebris, "Low quality's budget")
         assertEquals(6, system.activeCount)
         assertEquals(6, scene.children.count { it.name.startsWith("Crate piece") })

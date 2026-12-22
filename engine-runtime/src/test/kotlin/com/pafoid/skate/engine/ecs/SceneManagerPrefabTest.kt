@@ -11,7 +11,8 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import io.mockk.verify
 import org.joml.Vector3f
@@ -43,7 +44,7 @@ class SceneManagerPrefabTest {
     private fun saved(lidScale: Float = 1f): PrefabAsset =
         service.createAsset("crate", crate(lidScale)).also { store.save(it, file) }
 
-    private fun GameObject.transform() = getComponent<Transform>()!!
+    private fun GameObject.transform() = requireComponent<Transform>()
     private fun GameObject.lid() = children.single { it.name == "Lid" }
 
     private fun sceneWithInstance(asset: PrefabAsset): Pair<Scene, GameObject> {
@@ -62,7 +63,7 @@ class SceneManagerPrefabTest {
 
         assertEquals(Vector3f(0.5f), instance.lid().transform().scale)
         assertEquals(Vector3f(5f, 0f, 0f), instance.transform().translation)
-        assertEquals(edited.hash, instance.getComponent<PrefabInstance>()!!.templateHash)
+        assertEquals(edited.hash, instance.requireComponent<PrefabInstance>().templateHash)
         assertTrue(scene.isDirty)
     }
 
@@ -81,7 +82,7 @@ class SceneManagerPrefabTest {
     fun OpenScene_WithoutAProject_DoesNotTouchInstances() {
         val asset = saved()
         val (scene, instance) = sceneWithInstance(asset)
-        instance.getComponent<PrefabInstance>()!!.templateHash = "older"
+        instance.requireComponent<PrefabInstance>().templateHash = "older"
         serializer.assetPaths.projectRoot = null
         val lid = instance.lid()
 
@@ -99,7 +100,7 @@ class SceneManagerPrefabTest {
         assertTrue(manager.saveScene(scene, scenes.path))
         manager.flushSaves()
 
-        assertEquals(setOf(translationKey, scaleKey), instance.getComponent<PrefabInstance>()!!.overrides.keys)
+        assertEquals(setOf(translationKey, scaleKey), instance.requireComponent<PrefabInstance>().overrides.keys)
         assertTrue(File(scenes, "Level.scene").isFile)
     }
 
@@ -107,7 +108,7 @@ class SceneManagerPrefabTest {
     fun OpenPrefab_OpensOneStagePerFile() {
         saved()
 
-        val stage = manager.openPrefab(file)!!
+        val stage = manager.openPrefab(file).orFail()
         val again = manager.openPrefab(file)
 
         assertSame(stage, again)
@@ -130,8 +131,8 @@ class SceneManagerPrefabTest {
     fun SaveStage_WritesThePrefabAndUpdatesOpenInstancesKeepingOverrides(@TempDir scenes: File) {
         val (scene, instance) = sceneWithInstance(saved())
         manager.openScene(scene)
-        val stage = manager.openPrefab(file)!!
-        stage.prefabRoot!!.lid().transform().scale.set(0.25f)
+        val stage = manager.openPrefab(file).orFail()
+        stage.prefabRoot.orFail().lid().transform().scale.set(0.25f)
         stage.isDirty = true
 
         assertTrue(manager.saveScene(stage, scenes.path))
@@ -151,14 +152,14 @@ class SceneManagerPrefabTest {
         instance.lid().transform().scale.set(3f)
         service.captureOverrides(instance, asset)
         manager.openScene(scene)
-        val stage = manager.openPrefab(file)!!
-        val root = stage.prefabRoot!!
+        val stage = manager.openPrefab(file).orFail()
+        val root = stage.prefabRoot.orFail()
         root.removeChild(root.lid())
 
         assertTrue(manager.saveScene(stage, scenes.path))
 
         assertTrue(instance.children.isEmpty())
-        assertEquals(setOf(translationKey), instance.getComponent<PrefabInstance>()!!.overrides.keys)
+        assertEquals(setOf(translationKey), instance.requireComponent<PrefabInstance>().overrides.keys)
         verify { logger.log(match { it.contains("dropped") && it.contains("Lid") }, LogLevel.WARN) }
     }
 
@@ -180,8 +181,8 @@ class SceneManagerPrefabTest {
         instance.addChild(scattered)
         val children = scattered.children.toList()
         manager.openScene(scene)
-        val stage = manager.openPrefab(file)!!
-        stage.prefabRoot!!.lid().transform().scale.set(0.25f)
+        val stage = manager.openPrefab(file).orFail()
+        stage.prefabRoot.orFail().lid().transform().scale.set(0.25f)
         stage.isDirty = true
 
         assertTrue(manager.saveScene(stage, scenes.path))
@@ -192,6 +193,6 @@ class SceneManagerPrefabTest {
         assertEquals(children, scattered.children)
         assertSame(instance, scattered.parent, "rebuilding the instance keeps its runtime-only children")
         assertFalse(scattered.isDead)
-        assertTrue(scattered.getComponent<PrefabInstance>()!!.overrides.isEmpty())
+        assertTrue(scattered.requireComponent<PrefabInstance>().overrides.isEmpty())
     }
 }

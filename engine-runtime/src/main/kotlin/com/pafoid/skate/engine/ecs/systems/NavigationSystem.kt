@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.gameplay.navigation.NavPathRequest
 import com.pafoid.skate.engine.gameplay.navigation.NavSources
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import kotlin.reflect.KClass
 import kotlin.system.measureNanoTime
@@ -114,5 +115,6 @@ class NavigationSystem(
         return budget
     }
 
-    private fun center(go: GameObject): Vector3f = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+    private fun center(go: GameObject): Vector3f =
+        go.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
 }

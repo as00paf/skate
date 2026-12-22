@@ -10,8 +10,8 @@ import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.Fractured
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.particles.DustPresets
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -54,10 +54,10 @@ class DestructionDustSystemTest {
         assertEquals("Dust:wood", burst.name)
         assertTrue(burst.isRuntimeOnly, "never saved, not in the hierarchy")
         assertTrue(burst !in scene.persistentChildren)
-        val emitter = burst.getComponent<ParticleEmitter>()!!
+        val emitter = burst.requireComponent<ParticleEmitter>()
         assertEquals(DustPresets.WOOD.startColor, emitter.startColor)
         assertTrue(emitter.runtime.pool.count > 0, "particles flying")
-        val at = burst.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+        val at = burst.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
         assertTrue(at.distance(1f, 2.4f, 3f) < 1e-5f, "at the break point: $at")
 
         repeat((DustPresets.WOOD.lifetimeMax / dt).toInt() + 40) { frame() }

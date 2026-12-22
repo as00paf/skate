@@ -34,6 +34,7 @@ import com.pafoid.skate.engine.physics3d.fracture.FractureMesh
 import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.render.RuntimeMeshPool
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Quaternionfc
 import org.joml.Vector3f
 import java.util.IdentityHashMap
@@ -70,8 +71,8 @@ class DebrisSystem(
         lateinit var info: SpawnedPiece
         var remainsOf: GameObject? = null
         val parts = ArrayList<MeshPart>()
-        val body: RigidBody3D = root.getComponent<RigidBody3D>()!!
-        val visualTransform: Transform = visual.getComponent<Transform>()!!
+        val body: RigidBody3D = root.requireComponent<RigidBody3D>()
+        val visualTransform: Transform = visual.requireComponent<Transform>()
         val linear = Vector3f()
         val angular = Vector3f()
         var velocityPending = false
@@ -220,7 +221,7 @@ class DebrisSystem(
             place(root, null, center, request.rotation)
             if (request.parent !is Scene) {
                 val parentPose = WorldPose.of(request.parent)
-                val transform = root.getComponent<Transform>()!!
+                val transform = root.requireComponent<Transform>()
                 WorldPose.writeLocal(transform, parentPose, center, request.rotation)
                 transform.scale.set(request.scale).div(parentPose.scale)
             }
@@ -341,7 +342,7 @@ class DebrisSystem(
     }
 
     private fun place(root: GameObject, piece: Piece?, center: Vector3f, rotation: Quaternionfc) {
-        val transform = root.getComponent<Transform>()!!
+        val transform = root.requireComponent<Transform>()
         transform.translation.set(center)
         transform.setOrientation(rotation)
         piece?.let { shrink(it, 1f) }
@@ -367,19 +368,23 @@ class DebrisSystem(
                     if (look != null) { castShadow = look.castShadow; receiveShadow = look.receiveShadow; textureScale = look.textureScale }
                 },
             )
-        } else partsOf(request.model, fp.meshPart, fp.partIndex).takeIf { it.isNotEmpty() }?.let { parts ->
-            val look = request.render
-            visual.addComponent(
-                RenderComponent(model = `3dModel`(request.model!!.path, parts)).apply {
-                    if (look != null) {
-                        material = look.material
-                        materialPath = look.materialPath
-                        textureScale = look.textureScale
-                        castShadow = look.castShadow
-                        receiveShadow = look.receiveShadow
-                    }
-                },
-            )
+        } else {
+            val parts = partsOf(request.model, fp.meshPart, fp.partIndex)
+            val model = request.model?.takeIf { parts.isNotEmpty() }
+            if (model != null) {
+                val look = request.render
+                visual.addComponent(
+                    RenderComponent(model = `3dModel`(model.path, parts)).apply {
+                        if (look != null) {
+                            material = look.material
+                            materialPath = look.materialPath
+                            textureScale = look.textureScale
+                            castShadow = look.castShadow
+                            receiveShadow = look.receiveShadow
+                        }
+                    },
+                )
+            }
         }
         root.addChild(visual)
         return root

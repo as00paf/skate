@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.events
 
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -46,9 +47,9 @@ class EventSystemTest {
         eventSystem.publish(Landing(testVelocity, 10f))
 
         assertNotNull(receivedVelocity, "Should receive typed event data")
-        assertEquals(testVelocity.x, receivedVelocity!!.x, 0.01f)
-        assertEquals(testVelocity.y, receivedVelocity!!.y, 0.01f)
-        assertEquals(testVelocity.z, receivedVelocity!!.z, 0.01f)
+        assertEquals(testVelocity.x, receivedVelocity.orFail().x, 0.01f)
+        assertEquals(testVelocity.y, receivedVelocity.orFail().y, 0.01f)
+        assertEquals(testVelocity.z, receivedVelocity.orFail().z, 0.01f)
     }
 
     @Test
@@ -106,6 +107,6 @@ class EventSystemTest {
 
         eventSystem.publish(Landing(testVelocity, testForce))
 
-        assertEquals(testForce, receivedForce!!, 0.01f, "Event data should be passed correctly")
+        assertEquals(testForce, receivedForce.orFail(), 0.01f, "Event data should be passed correctly")
     }
 }

@@ -4,8 +4,8 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.components.NonPickable
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.BeforeEach
@@ -156,17 +156,17 @@ class ComponentQueryTest {
         val child = obj("child")
         scene.addChild(group)
         group.addChild(child)
-        val groupT = group.getComponent<Transform>()!!
+        val groupT = group.requireComponent<Transform>()
         groupT.translation.set(10f, 2f, -5f)
         groupT.rotation.set(0f, 90f, 0f)
 
         child.setWorldPose(Vector3f(10f, 2f, -8f), Quaternionf().rotateY(Math.toRadians(90.0).toFloat()))
 
-        assertEquals(0f, child.getComponent<Transform>()!!.translation.distance(Vector3f(3f, 0f, 0f)), 1e-4f)
+        assertEquals(0f, child.requireComponent<Transform>().translation.distance(Vector3f(3f, 0f, 0f)), 1e-4f)
         assertEquals(0f, child.worldPosition.distance(Vector3f(10f, 2f, -8f)), 1e-4f)
         val expected = Quaternionf().rotateY(Math.toRadians(90.0).toFloat())
         assertEquals(1f, Math.abs(child.worldRotation.dot(expected)), 1e-4f)
-        assertEquals(0f, child.getComponent<Transform>()!!.rotation.length(), 1e-3f)
+        assertEquals(0f, child.requireComponent<Transform>().rotation.length(), 1e-3f)
     }
 
     @Test

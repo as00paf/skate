@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.WeaponPickedUp
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import kotlin.reflect.KClass
 
@@ -53,11 +54,11 @@ class WeaponPickupSystem(
     }
 
     private fun holderNear(go: GameObject, pickup: WeaponPickupComponent): GameObject? {
-        val at = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+        val at = go.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
         var found: GameObject? = null
         holders.forEach { holder ->
             if (found != null || holder === go) return@forEach
-            val position = holder.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+            val position = holder.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
             if (position.distance(at) <= pickup.radius) found = holder
         }
         return found
@@ -72,7 +73,7 @@ class WeaponPickupSystem(
         val offered = if (pickup.ammoLeft >= 0) pickup.ammoLeft else pickup.ammoCount
         val given = give(holderObject, ammoItem, offered)
         if (!newWeapon && given == 0) return
-        if (newWeapon) holder.weapons += weapon!!
+        if (newWeapon) holder.weapons += weapon
         events.publish(WeaponPickedUp(holderObject, weapon.orEmpty(), ammoItem, given))
         if (given > 0) publishAmmo(holderObject, holder, ammoItem)
         pickup.ammoLeft = offered - given

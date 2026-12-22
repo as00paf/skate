@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.skater
 import com.pafoid.skate.engine.gameplay.skate.player.withSkateComponents
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.FakeBodyHandle
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -60,15 +61,15 @@ class LocomotionSystemTest {
     fun Walker_WithoutBehavior_WalksForwardThroughTheIntent() {
         val (go, body) = character()
         chain.init(scene)
-        val input = go.getComponent<InputStateComponent>()!!
+        val input = go.requireComponent<InputStateComponent>()
         input.moveDirection.set(0f, 0.65f)
         repeat(60) { chain.update(dt) }
 
-        val locomotion = go.getComponent<LocomotionComponent>()!!
+        val locomotion = go.requireComponent<LocomotionComponent>()
         assertEquals(LocomotionState.WALK, locomotion.state)
         assertEquals(locomotion.walkSpeed, locomotion.speed, 1e-3f)
         assertTrue(body.linearVelocity.z < -2f, "walks toward the camera's forward (-Z): ${body.linearVelocity}")
-        assertFalse(go.getComponent<MotionIntent>()!!.pending, "the applier consumed the intent")
+        assertFalse(go.requireComponent<MotionIntent>().pending, "the applier consumed the intent")
     }
 
     @Test
@@ -108,10 +109,10 @@ class LocomotionSystemTest {
         )
         go.addComponent(animator)
         chain.init(scene)
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.4f)
+        go.requireComponent<InputStateComponent>().moveDirection.set(0f, 0.4f)
         repeat(60) { chain.update(dt) }
 
-        val animation = go.getComponent<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>()!!
+        val animation = go.requireComponent<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>()
         assertEquals("WALK", animation.state)
         assertEquals("walking", animator.currentAnimation?.name)
     }
@@ -122,7 +123,7 @@ class LocomotionSystemTest {
         val (go, _) = character(controller)
         chain.init(scene)
         chain.update(dt)
-        val animation = go.getComponent<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>()!!
+        val animation = go.requireComponent<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>()
         assertFalse(com.pafoid.skate.engine.animation.CombatAnimation.AIM_PITCH in animation.floats, "no aim: no pitch")
         controller.aimPitch = 30f
         chain.update(dt)
@@ -137,7 +138,7 @@ class LocomotionSystemTest {
         scene.addComponent(ScenePhysicsComponent(gravity = Vector3f(0f, -20f, 0f)))
         val (go, body) = character(locomotion = LocomotionComponent(jumpHeight = 1.25f))
         chain.init(scene)
-        val input = go.getComponent<InputStateComponent>()!!
+        val input = go.requireComponent<InputStateComponent>()
         input.jumpPressed = true
         input.jumpHeld = true
         chain.update(dt)
@@ -151,10 +152,10 @@ class LocomotionSystemTest {
     fun TuningEdits_ApplyOnTheNextFrame() {
         val (go, body) = character()
         chain.init(scene)
-        val locomotion = go.getComponent<LocomotionComponent>()!!
+        val locomotion = go.requireComponent<LocomotionComponent>()
         locomotion.walkSpeed = 1f
         locomotion.acceleration = 1000f
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.65f)
+        go.requireComponent<InputStateComponent>().moveDirection.set(0f, 0.65f)
         repeat(3) { chain.update(dt) }
         assertEquals(1f, -body.linearVelocity.z, 1e-3f)
     }
@@ -163,7 +164,7 @@ class LocomotionSystemTest {
     fun NoLocomotionComponent_NoBehavior_DoesNotMove() {
         val (go, body) = character(locomotion = null)
         chain.init(scene)
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        go.requireComponent<InputStateComponent>().moveDirection.set(0f, 1f)
         repeat(10) { chain.update(dt) }
         assertEquals(0f, body.linearVelocity.length())
     }
@@ -173,10 +174,10 @@ class LocomotionSystemTest {
         val (go, body) = character(PlayerController(), LocomotionComponent(walkSpeed = 1.5f, acceleration = 1000f))
         go.withSkateComponents()
         chain.init(scene)
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.65f)
+        go.requireComponent<InputStateComponent>().moveDirection.set(0f, 0.65f)
         repeat(5) { chain.update(dt) }
 
-        val locomotion = go.getComponent<LocomotionComponent>()!!
+        val locomotion = go.requireComponent<LocomotionComponent>()
         assertSame(locomotion, go.skater.locomotion, "the skater walks with the entity's component")
         assertEquals(LocomotionState.WALK, locomotion.state)
         assertEquals(1.5f, -body.linearVelocity.z, 1e-3f, "tuned on the component, not the config file")
@@ -188,19 +189,21 @@ class LocomotionSystemTest {
         go.withSkateComponents()
         go.skater.mounted = true
         chain.init(scene)
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        go.requireComponent<InputStateComponent>().moveDirection.set(0f, 1f)
         repeat(5) { chain.update(dt) }
 
         assertEquals(com.pafoid.skate.engine.gameplay.skate.player.SkateState.PUSH, go.skater.skate.state, "the riding state is on the component")
         assertTrue(body.linearVelocity.z > 0f, "rolls along the board's heading (+Z): ${body.linearVelocity}")
-        assertEquals(LocomotionState.IDLE, go.getComponent<LocomotionComponent>()!!.state, "locomotion did not step it")
+        assertEquals(
+            LocomotionState.IDLE, go.requireComponent<LocomotionComponent>().state, "locomotion did not step it",
+        )
     }
 
     @Test
     fun PendingIntent_WrittenByAnotherSystem_IsLeftAlone() {
         val (go, _) = character()
         chain.init(scene)
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        go.requireComponent<InputStateComponent>().moveDirection.set(0f, 1f)
         val intent = CharacterInputs.intentOf(go)
         intent.set(com.pafoid.skate.engine.gameplay.CharacterMotion("DRIVE", org.joml.Vector3f(5f, 0f, 0f)))
 
@@ -223,7 +226,7 @@ class LocomotionSystemTest {
         val (go, body) = character()
         val manager = SystemManager().apply { chain.systems.forEach(::addSystem); start(); loadScene(scene) }
         scene.isRunning = false
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        go.requireComponent<InputStateComponent>().moveDirection.set(0f, 1f)
         manager.update(dt)
         assertEquals(0f, body.linearVelocity.length())
     }
@@ -235,13 +238,13 @@ class LocomotionSystemTest {
         events.subscribe<NoiseEvent> { noises += it }
         val (go, _) = character()
         val system = LocomotionSystem(cameras, null, events).also { it.init(scene) }
-        val locomotion = go.getComponent<LocomotionComponent>()!!
-        val ground = go.getComponent<GroundStateComponent>()!!
+        val locomotion = go.requireComponent<LocomotionComponent>()
+        val ground = go.requireComponent<GroundStateComponent>()
         fun frame() {
             system.update(dt)
             go.getComponent<MotionIntent>()?.pending = false
         }
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        go.requireComponent<InputStateComponent>().moveDirection.set(0f, 1f)
         repeat(30) { frame() }
         assertEquals(LocomotionState.RUN, locomotion.state)
         noises.clear()
@@ -256,7 +259,7 @@ class LocomotionSystemTest {
         noises.clear()
         repeat(30) { frame() }
         assertTrue(noises.isEmpty(), "silent in the air")
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0f)
+        go.requireComponent<InputStateComponent>().moveDirection.set(0f, 0f)
         ground.ground = GroundInfo(found = true, distance = 0f, grounded = true, walkable = true)
         repeat(3) { frame() }
         assertEquals(listOf(8f), noises.map { it.loudness }, "one landing")
@@ -264,7 +267,7 @@ class LocomotionSystemTest {
         noises.clear()
         locomotion.landNoise = 0f
         locomotion.runNoise = 0f
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        go.requireComponent<InputStateComponent>().moveDirection.set(0f, 1f)
         repeat(60) { frame() }
         assertTrue(noises.isEmpty(), "silenced")
     }

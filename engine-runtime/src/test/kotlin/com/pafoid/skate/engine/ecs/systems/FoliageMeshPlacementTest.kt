@@ -11,13 +11,14 @@ import com.pafoid.skate.engine.ecs.components.FoliagePlacement
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.render.vegetation.FoliageCacheStore
 import com.pafoid.skate.engine.render.vegetation.FoliageCell
 import com.pafoid.skate.engine.render.vegetation.SurfaceHitMode
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -95,7 +96,7 @@ class FoliageMeshPlacementTest {
         assertTrue(!scene.isRunning)
         val hit = physics.queries.raycast(Vector3f(3f, 10f, 0f), Vector3f(3f, -10f, 0f))
         assertNotNull(hit, "static colliders are in the physics world in edit mode")
-        assertSame(platform, hit!!.gameObject)
+        assertSame(platform, hit.orFail().gameObject)
         assertEquals(4f, hit.point.y, 0.01f)
     }
 
@@ -128,7 +129,7 @@ class FoliageMeshPlacementTest {
         assertTrue(points().any { onPlatform(it) && abs(it.y - 4f) < 0.01f })
 
         // A drag: the platform moves every frame, so nothing bakes
-        val transform = platform.getComponent<Transform>()!!
+        val transform = platform.requireComponent<Transform>()
         repeat(60) { i -> transform.translation.set(3f - (i + 1) * 0.1f, 2f, 0f); frames(1) }
         assertSame(baked, patch.runtime.cells, "never during a drag")
 
@@ -159,7 +160,7 @@ class FoliageMeshPlacementTest {
         assertTrue(warnings.isEmpty())
 
         // Play with a stale cache (saved for other inputs: another key hash): baked again with one warning
-        store.files[guid] = store.files[guid]!!.copyOf().also { it[10] = (it[10] + 1).toByte() }
+        store.files[guid] = store.files[guid].orFail().copyOf().also { it[10] = (it[10] + 1).toByte() }
         patch.runtime.clear()
         scene.start()
         rays = 0

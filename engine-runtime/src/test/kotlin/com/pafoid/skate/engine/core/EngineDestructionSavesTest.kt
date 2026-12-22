@@ -13,9 +13,10 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.DestructionSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -70,17 +71,17 @@ class EngineDestructionSavesTest {
         first.destruction.breakNow(first.crate, Vector3f())
         first.destruction.damage(first.barrel, 30f, Vector3f())
         first.step(2)
-        engine.pauseActions.save!!(first.scene)
+        engine.pauseActions.save.orFail()(first.scene)
 
         val second = Session()
         val next = Engine().apply { addSaveParticipant(second.destruction) }
         next.openGameSaves("Big Island", saveDir)
-        assertTrue(next.pauseActions.load!!(second.scene), "the pause menu's Load finds the save")
+        assertTrue(next.pauseActions.load.orFail()(second.scene), "the pause menu's Load finds the save")
         second.step(2)
 
         assertFalse(second.crate in second.scene.children, "the crate stays broken")
-        assertTrue(second.crate.getComponent<DestructibleComponent>()!!.broken)
-        assertEquals(70f, second.barrel.getComponent<DestructibleComponent>()!!.integrity, 1e-4f)
+        assertTrue(second.crate.requireComponent<DestructibleComponent>().broken)
+        assertEquals(70f, second.barrel.requireComponent<DestructibleComponent>().integrity, 1e-4f)
     }
 
     @Test

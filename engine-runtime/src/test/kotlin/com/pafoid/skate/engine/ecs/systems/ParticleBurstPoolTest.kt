@@ -2,7 +2,8 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -17,7 +18,7 @@ class ParticleBurstPoolTest {
     private val pool = ParticleBurstPool("Puff", maxLive = 2)
 
     private fun startOne(suffix: String = "x", at: Vector3f = Vector3f()): ParticleBurstPool.Burst {
-        val b = pool.acquire()!!
+        val b = pool.acquire().orFail()
         b.emitter.lifetimeMax = 1f
         pool.start(scene, b, suffix, at)
         b.emitter.play() // playing: not finished until it stops
@@ -32,7 +33,7 @@ class ParticleBurstPoolTest {
         assertSame(b.go, scene.children.single())
         assertEquals("Puff:wood", b.go.name)
         assertTrue(b.go.isRuntimeOnly, "never saved")
-        val t = b.go.getComponent<Transform>()!!
+        val t = b.go.requireComponent<Transform>()
         assertEquals(Vector3f(1f, 2f, 3f), t.translation)
         val world = t.worldMatrix.getTranslation(Vector3f())
         assertEquals(Vector3f(1f, 2f, 3f), world, "placed before the transforms update")
@@ -48,7 +49,7 @@ class ParticleBurstPoolTest {
 
         pool.dropAll()
         val held = pool.acquire()
-        val unused = pool.acquire()!!
+        val unused = pool.acquire().orFail()
         assertNotNull(held)
         pool.release(unused)
         assertEquals(0, pool.liveCount)
@@ -74,7 +75,7 @@ class ParticleBurstPoolTest {
     @Test
     fun ABurstWhoseParticlesAllDied_IsRecycledOnceOlderThanTheMinimumAge() {
         pool.update(scene, 0f)
-        val b = pool.acquire()!!
+        val b = pool.acquire().orFail()
         pool.start(scene, b, "x", Vector3f()) // never played: finished, no particle
 
         pool.update(scene, ParticleBurstPool.MIN_AGE / 2)
@@ -103,7 +104,7 @@ class ParticleBurstPoolTest {
         assertEquals(0, pool.liveCount, "the scene changed")
         assertTrue(scene.children.isEmpty())
 
-        val b = pool.acquire()!!
+        val b = pool.acquire().orFail()
         pool.start(other, b, "x", Vector3f())
         other.isRunning = false
         assertFalse(pool.update(other, 0f), "not running: start nothing")

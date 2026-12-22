@@ -11,8 +11,9 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -76,9 +77,12 @@ class SceneManagerPrepareTest {
         }, "scene-builder-test").apply { start(); join() }
         assertEquals(null, failure)
 
-        manager().openScenes(listOf(scene!!))
+        manager().openScenes(listOf(scene.orFail()))
         var openFailure: Throwable? = null
-        Thread({ runCatching { scene!!.addChild(GameObject("Late")) }.onFailure { openFailure = it } }, "late-worker")
+        Thread(
+            { runCatching { scene.orFail().addChild(GameObject("Late")) }.onFailure { openFailure = it } },
+            "late-worker",
+        )
             .apply { start(); join() }
         assertTrue(openFailure is IllegalStateException, "an open scene refuses a worker's mutation")
     }
@@ -111,7 +115,9 @@ class SceneManagerPrepareTest {
 
         loaded.children.single { it.name == "Parent" }.children.single().removeComponent<NativeScriptComponent>()
         assertEquals(serializer.encodeFile(FileKind.SCENE, direct), serializer.encodeFile(FileKind.SCENE, loaded))
-        assertEquals(Vector3f(0.5f), loaded.lid().getComponent<Transform>()!!.scale, "the instance follows its edited prefab")
+        assertEquals(
+            Vector3f(0.5f), loaded.lid().requireComponent<Transform>().scale, "the instance follows its edited prefab",
+        )
         assertEquals(direct.isDirty, loaded.isDirty)
         assertTrue(loaded.isDirty)
         fun inited(node: GameObject) {
@@ -143,7 +149,7 @@ class SceneManagerPrepareTest {
         manager().openScene(scene)
 
         assertTrue(scene.isPrepared)
-        assertEquals(Vector3f(0.5f), scene.lid().getComponent<Transform>()!!.scale)
+        assertEquals(Vector3f(0.5f), scene.lid().requireComponent<Transform>().scale)
     }
 
     @Test

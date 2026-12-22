@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.launcher.GameBin
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -33,9 +34,9 @@ class JPackageLauncherTest {
             this.command = command
             fun arg(name: String) = command.getOrNull(command.indexOf(name) + 1)
             iconExisted = arg("--icon")?.let { File(it).isFile } ?: false
-            inputJar = File(arg("--input")!!, arg("--main-jar")!!).takeIf { it.isFile }?.readText()
+            inputJar = File(arg("--input").orFail(), arg("--main-jar").orFail()).takeIf { it.isFile }?.readText()
             if (exit != 0) return CommandResult(exit, listOf("Error: Invalid Option: [--bad]"))
-            val image = File(arg("--dest")!!, arg("--name")!!)
+            val image = File(arg("--dest").orFail(), arg("--name").orFail())
             File(image, "app").mkdirs()
             File(image, "app/.jpackage.xml").writeText("<state/>")
             File(image, "app/skate-game.jar").writeText(inputJar.orEmpty())

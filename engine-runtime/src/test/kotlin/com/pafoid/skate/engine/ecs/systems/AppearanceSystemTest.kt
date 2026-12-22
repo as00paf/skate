@@ -21,6 +21,8 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -64,10 +66,10 @@ class AppearanceSystemTest {
     fun Appearance_EquippingARigidItemAddsAnAttachedChildOnTheSlotSocket() {
         val hero = character("hat")
         hero.equip(0)
-        val hat = hero.child("HEAD")!!
-        assertEquals("head", hat.getComponent<BoneAttachment>()!!.socket)
-        assertEquals(Vector3f(0.1f, 0.1f, 0.1f), hat.getComponent<BoneAttachment>()!!.scale)
-        assertEquals("hat.obj", hat.getComponent<RenderComponent>()!!.model!!.path)
+        val hat = hero.child("HEAD").orFail()
+        assertEquals("head", hat.requireComponent<BoneAttachment>().socket)
+        assertEquals(Vector3f(0.1f, 0.1f, 0.1f), hat.requireComponent<BoneAttachment>().scale)
+        assertEquals("hat.obj", hat.requireComponent<RenderComponent>().model.orFail().path)
         assertSame(hero, hat.parent)
     }
 
@@ -84,7 +86,7 @@ class AppearanceSystemTest {
         val hero = character("hat", "glasses", "chain")
         (0..2).forEach { hero.equip(it) }
         assertEquals(setOf("Equip:HEAD", "Equip:EYES", "Equip:NECK"), hero.children.map { it.name }.toSet())
-        assertEquals("eyes", hero.child("EYES")!!.getComponent<BoneAttachment>()!!.socket)
+        assertEquals("eyes", hero.child("EYES").orFail().requireComponent<BoneAttachment>().socket)
     }
 
     @Test
@@ -94,7 +96,11 @@ class AppearanceSystemTest {
         hero.equip(1)
         assertNull(hero.child("TORSO"), "hoodie.glb has no skeleton to remap")
         assertNull(hero.child("HEAD"))
-        assertEquals("broken", hero.getComponent<EquipmentComponent>()!!.equipped["HEAD"]!!.itemId, "still worn, just not drawn")
+        assertEquals(
+            "broken",
+            hero.requireComponent<EquipmentComponent>().equipped["HEAD"].orFail().itemId,
+            "still worn, just not drawn",
+        )
     }
 
     @Test
@@ -117,17 +123,17 @@ class AppearanceSystemTest {
     fun BoneAttachment_ChildFollowsTheSocketOnTheAnimatedBone() {
         val hero = character("hat")
         hero.equip(0)
-        val skeleton = hero.getComponent<SkeletonComponent>()!!
+        val skeleton = hero.requireComponent<SkeletonComponent>()
         val attachments = BoneAttachmentSystem().also { it.init(Scene("s").apply { addChild(hero) }) }
         val transforms = TransformSystem()
 
         attachments.update(0f)
-        val hat = hero.child("HEAD")!!.getComponent<Transform>()!!
+        val hat = hero.child("HEAD").orFail().requireComponent<Transform>()
         assertTrue(Vector3f(0f, 1.77f, 0.02f).distance(hat.translation) < 1e-4f, "got ${hat.translation}")
 
         skeleton.pose.globalTransforms[2].translation(0.5f, 1.2f, 0f)
         attachments.update(0f)
-        transforms.updateTransform(hero.getComponent<Transform>()!!)
+        transforms.updateTransform(hero.requireComponent<Transform>())
         transforms.updateTransform(hat)
         assertTrue(Vector3f(0.5f, 1.37f, 0.02f).distance(hat.worldMatrix.getTranslation(Vector3f())) < 1e-4f)
     }
@@ -136,10 +142,14 @@ class AppearanceSystemTest {
     fun Appearance_EquipChildrenAreRuntimeOnlyAndNeverSaved() {
         val hero = character("hat")
         hero.equip(0)
-        assertTrue(hero.child("HEAD")!!.isRuntimeOnly)
+        assertTrue(hero.child("HEAD").orFail().isRuntimeOnly)
         val serializer = com.pafoid.skate.engine.assets.serialization.Serializer()
         val saved = serializer.decode<GameObject>(serializer.encode(hero))
         assertTrue(saved.children.none { it.name.startsWith(APPEARANCE_PREFIX) })
-        assertEquals("hat", saved.getComponent<EquipmentComponent>()!!.equipped["HEAD"]!!.itemId, "what is worn is saved")
+        assertEquals(
+            "hat",
+            saved.requireComponent<EquipmentComponent>().equipped["HEAD"].orFail().itemId,
+            "what is worn is saved",
+        )
     }
 }

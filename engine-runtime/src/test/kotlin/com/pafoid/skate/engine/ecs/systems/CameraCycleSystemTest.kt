@@ -10,7 +10,9 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputReader
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -74,10 +76,10 @@ class CameraCycleSystemTest {
     fun hudButton_IsBoundByNameAndCyclesLikeTheAction() {
         scene.isRunning = true
         system.update(dt)
-        val onClick = button.getComponent<UIButtonComponent>()!!.onClick
+        val onClick = button.requireComponent<UIButtonComponent>().onClick
         assertNotNull(onClick)
 
-        onClick!!()
+        onClick.orFail()()
         system.update(dt)
         onClick()
         onClick()
@@ -89,7 +91,7 @@ class CameraCycleSystemTest {
     @Test
     fun editMode_NeitherActionNorClicksSwitch() {
         system.update(dt)
-        button.getComponent<UIButtonComponent>()!!.onClick!!()
+        button.requireComponent<UIButtonComponent>().onClick.orFail()()
         press()
 
         scene.isRunning = true
@@ -129,8 +131,8 @@ class CameraCycleSystemTest {
         scene.isRunning = true
         press()
 
-        val t = firstPerson.getComponent<Transform>()!!
-        val fp = firstPerson.getComponent<FirstPersonCameraComponent>()!!
+        val t = firstPerson.requireComponent<Transform>()
+        val fp = firstPerson.requireComponent<FirstPersonCameraComponent>()
         assertEquals(Vector3f(2f, fp.eyeHeight, fp.forwardOffset), t.translation)
         assertEquals(180f, t.rotation.y, 1e-3f)
         assertEquals(fp.pitch, t.rotation.x, 0f)
@@ -142,34 +144,34 @@ class CameraCycleSystemTest {
     fun firstPersonCamera_EasesAfterTheTargetOnceSnapped() {
         scene.isRunning = true
         system.update(dt)
-        val skater = scene.findFirstByName("Skater")!!.getComponent<Transform>()!!
+        val skater = scene.findFirstByName("Skater").orFail().requireComponent<Transform>()
         skater.translation.add(0f, 0f, 1f)
 
         system.update(dt)
 
-        val z = firstPerson.getComponent<Transform>()!!.translation.z
+        val z = firstPerson.requireComponent<Transform>().translation.z
         assertTrue(z > 0.25f && z < 1.25f, "z=$z")
     }
 
     @Test
     fun editMode_LeavesThePlacedFirstPersonCameraAlone() {
-        firstPerson.getComponent<Transform>()!!.translation.set(5f, 5f, 5f)
+        firstPerson.requireComponent<Transform>().translation.set(5f, 5f, 5f)
 
         repeat(2) { system.update(dt) }
 
-        assertEquals(Vector3f(5f, 5f, 5f), firstPerson.getComponent<Transform>()!!.translation)
+        assertEquals(Vector3f(5f, 5f, 5f), firstPerson.requireComponent<Transform>().translation)
     }
 
     @Test
     fun editMode_AnEditMovesThePlacedCameraToItsEyePose() {
-        firstPerson.getComponent<Transform>()!!.translation.set(5f, 5f, 5f)
+        firstPerson.requireComponent<Transform>().translation.set(5f, 5f, 5f)
         system.update(dt)
-        val fp = firstPerson.getComponent<FirstPersonCameraComponent>()!!
+        val fp = firstPerson.requireComponent<FirstPersonCameraComponent>()
 
         fp.eyeHeight = 1.2f
         system.update(dt)
 
-        assertEquals(Vector3f(2f, 1.2f, fp.forwardOffset), firstPerson.getComponent<Transform>()!!.translation)
+        assertEquals(Vector3f(2f, 1.2f, fp.forwardOffset), firstPerson.requireComponent<Transform>().translation)
     }
 
     @Test
@@ -177,13 +179,13 @@ class CameraCycleSystemTest {
         assertTrue(system.runsWhilePaused)
         scene.isRunning = true
         system.update(dt)
-        val before = Vector3f(firstPerson.getComponent<Transform>()!!.translation)
+        val before = Vector3f(firstPerson.requireComponent<Transform>().translation)
         scene.isPaused = true
-        scene.findFirstByName("Skater")!!.getComponent<Transform>()!!.translation.add(0f, 0f, 3f)
+        scene.findFirstByName("Skater").orFail().requireComponent<Transform>().translation.add(0f, 0f, 3f)
 
         press()
 
         assertEquals(emptyList<String>(), switches)
-        assertEquals(before, firstPerson.getComponent<Transform>()!!.translation)
+        assertEquals(before, firstPerson.requireComponent<Transform>().translation)
     }
 }

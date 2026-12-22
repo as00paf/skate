@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.ActionValue
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
@@ -18,12 +19,13 @@ import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.Combat
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -37,7 +39,7 @@ class CombatSystemTest {
     /** Objects on the +Z axis, each a 0.5 m sphere at its position; answers rays, sweeps and overlaps from that list. */
     private class FakeQueries(val bodies: MutableList<GameObject>) : ScenePhysicsQueries {
         var lastShape: ColliderShape? = null
-        private fun pos(go: GameObject) = go.getComponent<Transform>()!!.translation
+        private fun pos(go: GameObject) = go.requireComponent<Transform>().translation
 
         private fun along(from: Vector3f, to: Vector3f, pad: Float): List<Pair<GameObject, Float>> {
             val dir = Vector3f(to).sub(from)
@@ -88,7 +90,7 @@ class CombatSystemTest {
     private fun target(name: String, z: Float, hp: Float = 100f, x: Float = 0f) =
         GameObject(name).addComponent(Transform(Vector3f(x, 0f, z))).addComponent(HealthComponent(max = hp)).also {
             scene.addChild(it)
-            it.getComponent<Transform>()!!.worldMatrix.translation(x, 0f, z)
+            it.requireComponent<Transform>().worldMatrix.translation(x, 0f, z)
             queries.bodies += it
         }
 
@@ -104,11 +106,11 @@ class CombatSystemTest {
         combat.update(0.016f)
         assertEquals(listOf(near), hits.map { it.target })
         assertEquals("fire", hits.single().type)
-        assertEquals(90f, near.getComponent<HealthComponent>()!!.current)
-        assertEquals(100f, far.getComponent<HealthComponent>()!!.current)
+        assertEquals(90f, near.requireComponent<HealthComponent>().current)
+        assertEquals(100f, far.requireComponent<HealthComponent>().current)
 
         val wall = GameObject("Wall").addComponent(Transform(Vector3f(0f, 0f, 1f)))
-        wall.getComponent<Transform>()!!.worldMatrix.translation(0f, 0f, 1f)
+        wall.requireComponent<Transform>().worldMatrix.translation(0f, 0f, 1f)
         queries.bodies += wall
         events.publish(request(AttackKind.RANGED))
         combat.update(0.016f)
@@ -141,9 +143,9 @@ class CombatSystemTest {
         assertEquals(setOf("Centre", "Edge"), byTarget.keys)
         assertEquals(35f, byTarget.getValue("Centre"), 1e-4f)
         assertEquals(10f, byTarget.getValue("Edge"), 1e-4f)
-        assertEquals(100f, attacker.getComponent<HealthComponent>()!!.current)
-        assertEquals(65f, centre.getComponent<HealthComponent>()!!.current)
-        assertEquals(90f, edge.getComponent<HealthComponent>()!!.current)
+        assertEquals(100f, attacker.requireComponent<HealthComponent>().current)
+        assertEquals(65f, centre.requireComponent<HealthComponent>().current)
+        assertEquals(90f, edge.requireComponent<HealthComponent>().current)
     }
 
     @Test
@@ -152,7 +154,7 @@ class CombatSystemTest {
         val arm = GameObject("Arm").addComponent(Transform(Vector3f(0f, 0f, 2f)))
         body.addChild(arm)
         scene.addChild(body)
-        arm.getComponent<Transform>()!!.worldMatrix.translation(0f, 0f, 2f)
+        arm.requireComponent<Transform>().worldMatrix.translation(0f, 0f, 2f)
         queries.bodies += arm
         var died: DiedEvent? = null
         events.subscribe<DiedEvent> { died = it }
@@ -161,7 +163,7 @@ class CombatSystemTest {
         combat.update(0.016f)
         assertEquals(listOf(body), hits.map { it.target })
         assertNotNull(died)
-        assertEquals(shooter, died!!.killer)
+        assertEquals(shooter, died.orFail().killer)
         assertEquals(null, Combat.damageable(arm, body), "never the attacker itself")
     }
 
@@ -173,7 +175,7 @@ class CombatSystemTest {
             .addComponent(AttackComponent(AttackKind.RANGED, actionId = Combat.RANGED, damage = 5f, range = 5f, cooldown = 0.5f, height = 0f))
         scene.addChild(fighter)
         combat.init(scene)
-        val input = fighter.getComponent<InputStateComponent>()!!
+        val input = fighter.requireComponent<InputStateComponent>()
         fun press(down: Boolean) {
             input.sampled.getOrPut(Combat.RANGED) { com.pafoid.skate.engine.ecs.components.ActionValue() }.pressed = down
         }
@@ -190,7 +192,7 @@ class CombatSystemTest {
         press(false)
         repeat(10) { combat.update(0.1f) }
         assertEquals(1, hits.size)
-        assertEquals(95f, dummy.getComponent<HealthComponent>()!!.current)
+        assertEquals(95f, dummy.requireComponent<HealthComponent>().current)
 
         val turret = GameObject("Turret").addComponent(Transform())
             .addComponent(AttackComponent(AttackKind.RANGED, interval = 1f, damage = 1f, range = 5f, cooldown = 0f, height = 0f))
@@ -215,11 +217,11 @@ class CombatSystemTest {
         combat.init(scene)
         assertEquals(hero, combat.characterOf(blast))
         assertEquals(foe, combat.characterOf(foe))
-        hero.getComponent<InputStateComponent>()!!.sampled.getOrPut(Combat.AREA) { com.pafoid.skate.engine.ecs.components.ActionValue() }.pressed = true
+        hero.requireComponent<InputStateComponent>().sampled.getOrPut(Combat.AREA) { ActionValue() }.pressed = true
         combat.update(0.016f)
         assertEquals(listOf(foe), hits.map { it.target })
         assertEquals(hero, hits.single().attacker)
-        assertEquals(50f, hero.getComponent<HealthComponent>()!!.current)
+        assertEquals(50f, hero.requireComponent<HealthComponent>().current)
     }
 
     @Test
@@ -242,14 +244,14 @@ class CombatSystemTest {
         shooter.addComponent(gun)
         val low = target("Low", 1.2f)
 
-        val level = combat.requestOf(shooter, gun)!!
+        val level = combat.requestOf(shooter, gun).orFail()
         assertEquals(0f, level.direction.y, 1e-6f, "no aim: level")
         events.publish(level)
         combat.update(0.016f)
         assertTrue(hits.isEmpty(), "a level shot at 1.2 m passes over the low target")
 
-        shooter.getComponent<PlayerController>()!!.aimPitch = 45f
-        val aimed = combat.requestOf(shooter, gun)!!
+        shooter.requireComponent<PlayerController>().aimPitch = 45f
+        val aimed = combat.requestOf(shooter, gun).orFail()
         assertEquals(-0.7071f, aimed.direction.y, 1e-3f)
         assertEquals(0.7071f, aimed.direction.z, 1e-3f)
         assertEquals(1f, aimed.direction.length(), 1e-5f)
@@ -257,10 +259,10 @@ class CombatSystemTest {
         combat.update(0.016f)
         assertEquals(listOf(low), hits.map { it.target }, "aimed 45 degrees down it hits the target at the shooter's feet ahead")
 
-        shooter.getComponent<PlayerController>()!!.aimPitch = -30f
-        assertEquals(0.5f, combat.requestOf(shooter, gun)!!.direction.y, 1e-4f, "a negative pitch aims up")
+        shooter.requireComponent<PlayerController>().aimPitch = -30f
+        assertEquals(0.5f, combat.requestOf(shooter, gun).orFail().direction.y, 1e-4f, "a negative pitch aims up")
         val sword = AttackComponent(kind = AttackKind.MELEE)
-        assertEquals(0f, combat.requestOf(shooter, sword)!!.direction.y, 1e-6f)
+        assertEquals(0f, combat.requestOf(shooter, sword).orFail().direction.y, 1e-6f)
     }
 
     @Test
@@ -303,13 +305,18 @@ class CombatSystemTest {
         val gun = AttackComponent(kind = AttackKind.RANGED, range = 10f, height = 0f)
         shooter.addComponent(gun)
         val side = target("Side", 0f, x = 4f)
-        shooter.getComponent<PlayerController>()!!.aimYaw = (Math.PI / 2).toFloat()
-        val aimed = combat.requestOf(shooter, gun)!!
+        shooter.requireComponent<PlayerController>().aimYaw = (Math.PI / 2).toFloat()
+        val aimed = combat.requestOf(shooter, gun).orFail()
         assertEquals(1f, aimed.direction.x, 1e-5f, "heading 90 degrees: +X, whatever the body faces")
         events.publish(aimed)
         combat.update(0.016f)
         assertEquals(listOf(side), hits.map { it.target })
-        assertEquals(0f, combat.requestOf(shooter, AttackComponent(kind = AttackKind.MELEE))!!.direction.x, 1e-6f, "a swing follows the body")
+        assertEquals(
+            0f,
+            combat.requestOf(shooter, AttackComponent(kind = AttackKind.MELEE)).orFail().direction.x,
+            1e-6f,
+            "a swing follows the body",
+        )
     }
 
     @Test
@@ -320,16 +327,16 @@ class CombatSystemTest {
         guard.addComponent(gun)
         val ally = target("Ally", 3f).addComponent(AiComponent(faction = "bandits"))
         target("Behind", 6f)
-        events.publish(combat.requestOf(guard, gun)!!)
+        events.publish(combat.requestOf(guard, gun).orFail())
         combat.update(0.016f)
         assertTrue(hits.isEmpty(), "the shot stops on the ally without harming it")
-        assertEquals(100f, ally.getComponent<HealthComponent>()!!.current)
+        assertEquals(100f, ally.requireComponent<HealthComponent>().current)
 
         val player = GameObject("Player").addComponent(Transform()).addComponent(PlayerController())
         scene.addChild(player)
         val pistol = AttackComponent(kind = AttackKind.RANGED, range = 10f, height = 0f)
         player.addComponent(pistol)
-        events.publish(combat.requestOf(player, pistol)!!)
+        events.publish(combat.requestOf(player, pistol).orFail())
         combat.update(0.016f)
         assertEquals(listOf(ally), hits.map { it.target }, "the player hurts it")
 
@@ -338,7 +345,7 @@ class CombatSystemTest {
         scene.addChild(rival)
         val laser = AttackComponent(kind = AttackKind.RANGED, range = 10f, height = 0f)
         rival.addComponent(laser)
-        events.publish(combat.requestOf(rival, laser)!!)
+        events.publish(combat.requestOf(rival, laser).orFail())
         combat.update(0.016f)
         assertEquals(listOf(ally), hits.map { it.target }, "another faction hurts it")
     }

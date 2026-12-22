@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.assets.ai.AiProfiles
 import com.pafoid.skate.engine.assets.ai.PatrolMode
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.EventSystem
@@ -35,6 +36,8 @@ import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.navigation.FakeNavWorld
 import com.pafoid.skate.engine.gameplay.navigation.NavAgentStatus
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -105,8 +108,8 @@ class AiSystemTest {
     private fun player(at: Vector3f) = GameObject("Player").addComponent(Transform(Vector3f(at)))
         .addComponent(HealthComponent(max = 100f)).addComponent(PlayerController()).also { scene.addChild(it) }
 
-    private fun brain(go: GameObject) = go.getComponent<AiComponent>()!!
-    private fun agent(go: GameObject) = go.getComponent<NavAgentComponent>()!!
+    private fun brain(go: GameObject) = go.requireComponent<AiComponent>()
+    private fun agent(go: GameObject) = go.requireComponent<NavAgentComponent>()
 
     @Test
     fun Sight_IsStaggeredOverTheFrames() {
@@ -132,7 +135,7 @@ class AiSystemTest {
         assertTrue(brain(guard).seesTarget)
         assertEquals("Player", brain(guard).targetName)
         assertEquals(listOf(target), spotted.map { it.target })
-        assertEquals(0f, guard.getComponent<PlayerController>()!!.aimYaw, 1e-4f, "turns to it")
+        assertEquals(0f, guard.requireComponent<PlayerController>().aimYaw, 1e-4f, "turns to it")
         assertTrue(requests.isEmpty(), "no shot during the reaction time")
 
         frames(30)
@@ -170,7 +173,7 @@ class AiSystemTest {
         frames(1)
         assertEquals(AiState.ALERT, brain(guard).state)
         assertSame(attacker, brain(guard).target)
-        assertEquals(PI.toFloat(), abs(guard.getComponent<PlayerController>()!!.aimYaw), 1e-3f, "turns round")
+        assertEquals(PI.toFloat(), abs(guard.requireComponent<PlayerController>().aimYaw), 1e-3f, "turns round")
 
         val friend = ai("Friend", Vector3f(5f, 0f, 0f))
         events.publish(HitEvent(friend, guard, 5f, "physical", Vector3f(), Vector3f()))
@@ -219,7 +222,7 @@ class AiSystemTest {
         frames(3)
         assertEquals(AiState.CHASE, brain(guard).state, "no attack reaches: chases")
         assertTrue(agent(guard).run)
-        target.getComponent<Transform>()!!.translation.set(0f, 0f, -10f)
+        target.requireComponent<Transform>().translation.set(0f, 0f, -10f)
         frames(30)
         assertFalse(brain(guard).seesTarget)
         assertEquals(Vector3f(0f, 0f, 10f), agent(guard).state.destination, "runs to where it was last seen")
@@ -233,7 +236,9 @@ class AiSystemTest {
     fun Patrol_WalksTheRouteInOrder_WaitingAtEachPoint() {
         val route = GameObject("Route").addComponent(Transform())
         listOf(Vector3f(5f, 0f, 0f), Vector3f(5f, 0f, 5f), Vector3f(0f, 0f, 5f)).forEachIndexed { i, p ->
-            route.addChild(GameObject("P$i").addComponent(Transform(Vector3f(p))).also { it.getComponent<Transform>()!!.worldMatrix.translation(p) })
+            val point = GameObject("P$i").addComponent(Transform(Vector3f(p)))
+            point.requireComponent<Transform>().worldMatrix.translation(p)
+            route.addChild(point)
         }
         scene.addChild(route)
         val guard = ai("Guard", Vector3f(4f, 0f, -1f), yawDeg = 180f, tuning = AiProfile(patrolRoute = "Route", patrolMode = PatrolMode.LOOP, idleTime = 0.5f))
@@ -278,7 +283,7 @@ class AiSystemTest {
         val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0f, fleeHealth = 0.3f, fleeTime = 1f))
         frames(5)
         assertEquals(AiState.ATTACK, brain(guard).state)
-        guard.getComponent<HealthComponent>()!!.current = 20f
+        guard.requireComponent<HealthComponent>().current = 20f
         frames(1)
         assertEquals(AiState.FLEE, brain(guard).state)
         assertTrue(agent(guard).run)
@@ -296,13 +301,13 @@ class AiSystemTest {
         player(Vector3f(0f, 0f, 10f))
         val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0f)).addComponent(RagdollComponent())
         frames(10)
-        val health = guard.getComponent<HealthComponent>()!!
+        val health = guard.requireComponent<HealthComponent>()
         health.current = 0f
         health.dead = true
         frames(1)
         assertEquals(AiState.DEAD, brain(guard).state)
-        assertEquals(RagdollState.RAGDOLL, guard.getComponent<RagdollComponent>()!!.state)
-        assertFalse(guard.getComponent<PlayerController>()!!.enabled, "no more walking")
+        assertEquals(RagdollState.RAGDOLL, guard.requireComponent<RagdollComponent>().state)
+        assertFalse(guard.requireComponent<PlayerController>().enabled, "no more walking")
         assertFalse(agent(guard).state.hasDestination)
         assertNull(brain(guard).target)
         assertEquals(AiState.DEAD, changes.last().to)
@@ -319,7 +324,7 @@ class AiSystemTest {
     fun AKeptBody_StaysWhenRemoveAfterDeathIsNegative() {
         val guard = ai("Guard", Vector3f())
         brain(guard).removeAfterDeath = -1f
-        guard.getComponent<HealthComponent>()!!.dead = true
+        guard.requireComponent<HealthComponent>().dead = true
         frames(400)
         assertSame(scene, guard.parent)
     }
@@ -386,7 +391,7 @@ class AiSystemTest {
         frames(2)
         assertEquals(AiState.IDLE, brain(guard).state)
         brain(guard).forceState(AiState.CHASE)
-        guard.getComponent<HealthComponent>()!!.dead = true
+        guard.requireComponent<HealthComponent>().dead = true
         frames(1)
         assertEquals(AiState.DEAD, brain(guard).state)
         frames(5)
@@ -407,7 +412,7 @@ class AiSystemTest {
         assertFalse(brain(guard).brain.fled)
         frames(70)
         assertEquals(AiState.ATTACK, brain(guard).state)
-        guard.getComponent<HealthComponent>()!!.current = 20f
+        guard.requireComponent<HealthComponent>().current = 20f
         frames(1)
         assertEquals(AiState.FLEE, brain(guard).state, "its own flee still comes when hurt")
         assertTrue(brain(guard).brain.fled)
@@ -450,7 +455,7 @@ class AiSystemTest {
         animatedFrames(animation, 120)
         assertEquals(AiState.ATTACK, brain(guard).state)
         assertEquals(true, animation.bools[CombatAnimation.AIM])
-        val controller = guard.getComponent<PlayerController>()!!
+        val controller = guard.requireComponent<PlayerController>()
         val chest = Vector3f(0f, 1.8f * 0.7f, 10f)
         val expected = Math.toDegrees(-atan2((chest.y - 1.4f).toDouble(), 10.0)).toFloat()
         assertEquals(expected, controller.aimPitch, 1e-3f, "aimPitch: + down, at the chest from the gun's height")
@@ -458,7 +463,7 @@ class AiSystemTest {
         assertTrue(requests.size >= 3)
         assertEquals(0, sentCount(CombatAnimation.MELEE))
 
-        target.getComponent<HealthComponent>()!!.dead = true
+        target.requireComponent<HealthComponent>().dead = true
         animatedFrames(animation, 2)
         assertNotEquals(AiState.ATTACK, brain(guard).state)
         assertEquals(false, animation.bools[CombatAnimation.AIM], "the aim drops with the attack")
@@ -491,7 +496,7 @@ class AiSystemTest {
         events.publish(HitEvent(attacker, guard, 0f, "physical", Vector3f(), Vector3f()))
         assertFalse(CombatAnimation.HIT in animation.triggers, "no flinch for no damage")
 
-        guard.getComponent<HealthComponent>()!!.dead = true
+        guard.requireComponent<HealthComponent>().dead = true
         frames(1)
         animation.triggers.clear()
         events.publish(HitEvent(attacker, guard, 5f, "physical", Vector3f(), Vector3f()))
@@ -505,7 +510,7 @@ class AiSystemTest {
         val animation = animated(guard)
         frames(30)
         assertEquals(true, animation.bools[CombatAnimation.AIM])
-        guard.getComponent<HealthComponent>()!!.dead = true
+        guard.requireComponent<HealthComponent>().dead = true
         frames(1)
         assertEquals(AiState.DEAD, brain(guard).state)
         assertEquals("DEATH", animation.requestedState)
@@ -520,9 +525,9 @@ class AiSystemTest {
         val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0f)).addComponent(RagdollComponent())
         val animation = animated(guard)
         frames(10)
-        guard.getComponent<HealthComponent>()!!.dead = true
+        guard.requireComponent<HealthComponent>().dead = true
         frames(1)
-        assertEquals(RagdollState.RAGDOLL, guard.getComponent<RagdollComponent>()!!.state)
+        assertEquals(RagdollState.RAGDOLL, guard.requireComponent<RagdollComponent>().state)
         assertNotEquals("DEATH", animation.requestedState)
     }
 
@@ -531,7 +536,7 @@ class AiSystemTest {
         player(Vector3f(0f, 0f, 10f))
         val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0f))
         frames(30)
-        guard.getComponent<HealthComponent>()!!.dead = true
+        guard.requireComponent<HealthComponent>().dead = true
         frames(1)
         assertNull(guard.getComponent<CharacterAnimationComponent>())
     }
@@ -540,9 +545,9 @@ class AiSystemTest {
     @Test
     fun HumanoidController_AnAttackingAi_AimsAndRecoilsInTheCombatLayers() {
         val james = com.pafoid.skate.engine.assets.loaders.AssimpLoader(io.mockk.mockk(relaxed = true), io.mockk.mockk(relaxed = true))
-            .loadModel("assets/Models/james.glb").skeleton!!
+            .loadModel("assets/Models/james.glb").skeleton.orFail()
         fun load(path: String): com.pafoid.skate.engine.assets.data.models.animations.Animation {
-            val file = File(com.pafoid.skate.engine.assets.defaults.EngineDefaults.REPO_ASSETS_DIR, com.pafoid.skate.engine.assets.defaults.EngineDefaults.logicalPath(path)!!)
+            val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path).orFail())
             return if (file.extension == "skanim") com.pafoid.skate.engine.animation.edit.SkAnimFormat.toAnimation(com.pafoid.skate.engine.animation.edit.SkAnimFormat.decode(file.readText()), file.path)
             else com.pafoid.skate.engine.assets.loaders.AnimationLoader().loadAnimations(file.path).first()
         }
@@ -553,7 +558,7 @@ class AiSystemTest {
             controllerPath = com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
             assertTrue(resolveController(com.pafoid.skate.engine.core.LoggerService(), james, loadClip = ::load))
         }
-        val machine = animator.stateMachine!!
+        val machine = animator.stateMachine.orFail()
         fun layer(name: String) = machine.layers[machine.controller.layers.indexOfFirst { it.name == name }]
 
         player(Vector3f(0f, 0f, 10f))
@@ -562,7 +567,10 @@ class AiSystemTest {
         var recoiled = false
         repeat(90) {
             frames(1)
-            animation.setFloat(CombatAnimation.AIM_PITCH, guard.getComponent<PlayerController>()!!.aimPitch.takeUnless { it.isNaN() } ?: 0f)
+            animation.setFloat(
+                CombatAnimation.AIM_PITCH,
+                guard.requireComponent<PlayerController>().aimPitch.takeUnless { it.isNaN() } ?: 0f,
+            )
             animation.pending = true
             CharacterAnimationDriver.apply(animation, animator)
             machine.update(dt)

@@ -18,11 +18,12 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.navigation.NavAgentStatus
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -89,10 +90,10 @@ class NavAgentRampBulletTest {
         }
         manager.loadScene(scene)
         scene.isRunning = true
-        val agent = walker.getComponent<NavAgentComponent>()!!
-        val body = walker.getComponent<CharacterBody3D>()!!
+        val agent = walker.requireComponent<NavAgentComponent>()
+        val body = walker.requireComponent<CharacterBody3D>()
         repeat(30) { manager.update(dt) }
-        val grid = scene.findFirstByName("Navigation")!!.getComponent<NavigationComponent>()!!.grid!!
+        val grid = scene.findFirstByName("Navigation").orFail().requireComponent<NavigationComponent>().grid.orFail()
         assertTrue(grid.isWalkable(Vector3f(0f, 0.75f, 3.1f)), "the ramp is baked walkable")
         assertTrue(grid.isWalkable(Vector3f(0f, 1.5f, 8f)), "and the platform")
 
@@ -108,7 +109,9 @@ class NavAgentRampBulletTest {
             if (steps % 15 == 0) trace.append("%.2f,%.2f ".format(p.y, p.z))
         }
         repeat(60) { manager.update(dt) }
-        trace.append("| settled ${body.getWorldPosition()} ground ${walker.getComponent<GroundStateComponent>()!!.ground}")
+        trace.append(
+            "| settled ${body.getWorldPosition()} ground ${walker.requireComponent<GroundStateComponent>().ground}",
+        )
         val feet = body.getWorldPosition()
         assertEquals(NavAgentStatus.ARRIVED, agent.status, "arrived: feet $feet, path ${agent.state.path?.points}")
         assertEquals(1.5f, body.getWorldPosition().y, 0.2f, "standing on the platform: $trace")

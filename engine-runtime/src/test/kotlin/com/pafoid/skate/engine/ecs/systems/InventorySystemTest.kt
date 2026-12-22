@@ -18,7 +18,8 @@ import com.pafoid.skate.engine.gameplay.items.EquipDef
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -48,8 +49,8 @@ class InventorySystemTest {
     private fun character(capacity: Int = 4) =
         GameObject("Skater").addComponent(InventoryComponent(capacity)).addComponent(EquipmentComponent())
 
-    private val GameObject.slots get() = getComponent<InventoryComponent>()!!.inventory.slots
-    private val GameObject.worn get() = getComponent<EquipmentComponent>()!!.equipped
+    private val GameObject.slots get() = requireComponent<InventoryComponent>().inventory.slots
+    private val GameObject.worn get() = requireComponent<EquipmentComponent>().equipped
 
     @Test
     fun InventorySystem_AddPublishesAddedAndOverflowPublishesFull() {
@@ -79,7 +80,7 @@ class InventorySystemTest {
 
         events.publish(InventoryRequest.Unequip(go, "HEAD"))
         assertTrue(go.worn.isEmpty())
-        assertEquals("cap.red", go.slots[0]!!.itemId)
+        assertEquals("cap.red", go.slots[0].orFail().itemId)
         assertEquals(ItemUnequipped(go, "HEAD", ItemStack("cap.red", 1)), log.last())
     }
 
@@ -90,8 +91,8 @@ class InventorySystemTest {
         events.publish(InventoryRequest.Add(go, "cap.blue"))
         events.publish(InventoryRequest.Equip(go, 0))
         events.publish(InventoryRequest.Equip(go, 1))
-        assertEquals("cap.blue", go.worn["HEAD"]!!.itemId)
-        assertEquals("cap.red", go.slots[1]!!.itemId)
+        assertEquals("cap.blue", go.worn["HEAD"].orFail().itemId)
+        assertEquals("cap.red", go.slots[1].orFail().itemId)
         assertEquals(listOf("HEAD"), go.worn.keys.toList())
     }
 
@@ -127,7 +128,7 @@ class InventorySystemTest {
         events.publish(InventoryRequest.Add(go, "wax"))
         log.clear()
         events.publish(InventoryRequest.Unequip(go, "HEAD"))
-        assertEquals("cap.red", go.worn["HEAD"]!!.itemId)
+        assertEquals("cap.red", go.worn["HEAD"].orFail().itemId)
         assertEquals(listOf(InventoryFull(go, "cap.red", 1)), log)
     }
 
@@ -136,10 +137,10 @@ class InventorySystemTest {
         val go = character()
         events.publish(InventoryRequest.Add(go, "wax", 3))
         events.publish(InventoryRequest.Move(go, 0, 2))
-        assertEquals(3, go.slots[2]!!.count)
+        assertEquals(3, go.slots[2].orFail().count)
         events.publish(InventoryRequest.Remove(go, 2, 2))
         assertEquals(ItemRemoved(go, ItemStack("wax", 2)), log.last())
-        assertEquals(1, go.slots[2]!!.count)
+        assertEquals(1, go.slots[2].orFail().count)
     }
 
     @Test
@@ -148,6 +149,6 @@ class InventorySystemTest {
         val reloading = InventorySystem(EventSystem(), items, reload = { it.register(ItemDef("fresh")) })
         reloading.init(Scene("s"))
         assertNull(items["stale"])
-        assertEquals("fresh", items["fresh"]!!.id)
+        assertEquals("fresh", items["fresh"].orFail().id)
     }
 }

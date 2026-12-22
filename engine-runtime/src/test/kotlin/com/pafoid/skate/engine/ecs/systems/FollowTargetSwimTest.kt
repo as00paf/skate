@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.swim.SwimState
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test
 class FollowTargetSwimTest {
 
     private val go = GameObject("Skater").addComponent(Transform()).addComponent(SwimComponent())
-    private fun state(s: SwimState) = go.getComponent<SwimComponent>()!!.also { it.state = s }
+    private fun state(s: SwimState) = go.requireComponent<SwimComponent>().also { it.state = s }
 
     @Test
     fun NotSwimming_IsAWalker() {

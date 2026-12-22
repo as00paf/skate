@@ -12,7 +12,8 @@ import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.camera.FirstPersonCameraRig
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraRig
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -45,7 +46,7 @@ class CameraEditsReachTransformTest {
             if (mode != Mode.EDIT) {
                 scene.isRunning = true
                 update()
-                skater.getComponent<Transform>()!!.translation.add(0f, 0f, 2f)
+                skater.requireComponent<Transform>().translation.add(0f, 0f, 2f)
                 update()
             }
             if (mode == Mode.PAUSED) scene.isPaused = true
@@ -53,7 +54,7 @@ class CameraEditsReachTransformTest {
 
         fun update(dt: Float = 1f / 60f) { cycle.update(dt); follow.update(dt) }
 
-        val transform get() = cam.getComponent<Transform>()!!
+        val transform get() = cam.requireComponent<Transform>()
     }
 
     private fun assertPose(expected: Transform, actual: Transform, what: String) {
@@ -80,7 +81,7 @@ class CameraEditsReachTransformTest {
             rig.update()
 
             val expectedCamera = FirstPersonCameraComponent().also(edit)
-            val target = rig.scene.findFirstByName(expectedCamera.targetName)!!
+            val target = rig.scene.findFirstByName(expectedCamera.targetName).orFail()
             val expected = Transform().also { FirstPersonCameraRig.snap(expectedCamera, followTarget(target), it) }
             assertPose(expected, rig.transform, "$mode $field")
         }
@@ -108,7 +109,7 @@ class CameraEditsReachTransformTest {
             rig.update()
 
             val expectedCamera = FollowCameraComponent(collision = false).also(edit)
-            val target = rig.scene.findFirstByName(expectedCamera.targetName)!!
+            val target = rig.scene.findFirstByName(expectedCamera.targetName).orFail()
             val expected = Transform().also { FollowCameraRig.snap(expectedCamera, followTarget(target), null, it) }
             assertPose(expected, rig.transform, "$mode $field")
         }
@@ -119,7 +120,7 @@ class CameraEditsReachTransformTest {
         val fp = FirstPersonCameraComponent(followSharpness = 0f)
         val rig = Rig(Mode.PLAY, fp)
 
-        rig.skater.getComponent<Transform>()!!.translation.add(3f, 0f, 0f)
+        rig.skater.requireComponent<Transform>().translation.add(3f, 0f, 0f)
         rig.update()
 
         val target = followTarget(rig.skater)
@@ -129,7 +130,8 @@ class CameraEditsReachTransformTest {
     @Test
     fun Play_WithoutEditsStillEases() {
         val rig = Rig(Mode.PLAY, FirstPersonCameraComponent())
-        val eye = FirstPersonCameraRig.eye(rig.cam.getComponent<FirstPersonCameraComponent>()!!, followTarget(rig.skater))
+        val eye =
+            FirstPersonCameraRig.eye(rig.cam.requireComponent<FirstPersonCameraComponent>(), followTarget(rig.skater))
 
         assertNotEquals(eye, rig.transform.translation, "an unedited camera keeps easing after a moving target")
     }
@@ -149,7 +151,7 @@ class CameraEditsReachTransformTest {
         val rig = Rig(Mode.PAUSED, FollowCameraComponent(collision = false))
         val before = Vector3f(rig.transform.translation)
 
-        rig.skater.getComponent<Transform>()!!.translation.add(5f, 0f, 0f)
+        rig.skater.requireComponent<Transform>().translation.add(5f, 0f, 0f)
         rig.update()
 
         assertEquals(before, rig.transform.translation)

@@ -5,7 +5,8 @@ import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.DEFAULT_AMBIENT_INTENSITY
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,7 +18,7 @@ class DayNightCycleSystemTest {
     private val eps = 1e-4f
 
     private fun scene(time: Float): Scene = SceneSun.addDefaults(Scene("S")).also {
-        it.getComponent<DayNightCycleComponent>()!!.timeOfDay = time
+        it.requireComponent<DayNightCycleComponent>().timeOfDay = time
     }
 
     private fun run(scene: Scene, dt: Float) = DayNightCycleSystem().also { it.init(scene) }.update(dt)
@@ -26,9 +27,9 @@ class DayNightCycleSystemTest {
     fun editMode_TimeStaysButTheSunFollowsIt() {
         val scene = scene(9f)
         run(scene, 10f)
-        val cycle = scene.getComponent<DayNightCycleComponent>()!!
+        val cycle = scene.requireComponent<DayNightCycleComponent>()
         assertEquals(9f, cycle.timeOfDay, eps, "time only advances in Play")
-        val sun = SceneSun.of(scene)!!
+        val sun = SceneSun.of(scene).orFail()
         assertEquals(sunDirection(9f, Vector3f()), sun.direction)
         assertEquals(1f, sun.intensity, eps)
     }
@@ -37,10 +38,10 @@ class DayNightCycleSystemTest {
     fun play_AdvancesTimeAndMovesTheSun() {
         val scene = scene(12f)
         scene.isRunning = true
-        val cycle = scene.getComponent<DayNightCycleComponent>()!!
+        val cycle = scene.requireComponent<DayNightCycleComponent>()
         run(scene, cycle.dayDuration / 4f) // a quarter day = 6 hours
         assertEquals(18f, cycle.timeOfDay, 1e-3f)
-        assertEquals(sunDirection(cycle.timeOfDay, Vector3f()), SceneSun.of(scene)!!.direction)
+        assertEquals(sunDirection(cycle.timeOfDay, Vector3f()), SceneSun.of(scene).orFail().direction)
     }
 
     @Test
@@ -72,9 +73,9 @@ class DayNightCycleSystemTest {
         run(night, 0f)
         val day = scene(12f)
         run(day, 0f)
-        assertEquals(0f, SceneSun.of(night)!!.intensity, eps)
-        val nightAmbient = night.getComponent<EnvironmentComponent>()!!.ambient(Vector3f())
-        val dayAmbient = day.getComponent<EnvironmentComponent>()!!.ambient(Vector3f())
+        assertEquals(0f, SceneSun.of(night).orFail().intensity, eps)
+        val nightAmbient = night.requireComponent<EnvironmentComponent>().ambient(Vector3f())
+        val dayAmbient = day.requireComponent<EnvironmentComponent>().ambient(Vector3f())
         val cycle = DayNightCycleComponent()
         assertEquals(cycle.nightAmbient, nightAmbient)
         assertEquals(cycle.dayAmbient, dayAmbient)
@@ -83,9 +84,9 @@ class DayNightCycleSystemTest {
     @Test
     fun autoAmbientOff_LeavesTheEnvironmentAlone() {
         val scene = scene(23f)
-        scene.getComponent<DayNightCycleComponent>()!!.autoAmbient = false
+        scene.requireComponent<DayNightCycleComponent>().autoAmbient = false
         run(scene, 0f)
-        val env = scene.getComponent<EnvironmentComponent>()!!
+        val env = scene.requireComponent<EnvironmentComponent>()
         assertEquals(Vector3f(1f, 1f, 1f), env.ambientColor)
         assertEquals(DEFAULT_AMBIENT_INTENSITY, env.ambientIntensity, eps)
     }

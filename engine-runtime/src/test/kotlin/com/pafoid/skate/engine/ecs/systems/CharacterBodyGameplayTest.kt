@@ -16,11 +16,11 @@ import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.LocomotionState
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Quaternionf
@@ -41,10 +41,10 @@ class CharacterBodyGameplayTest {
     fun tearDown() = worlds.forEach { it.destroy() }
 
     private class Rig(val manager: SystemManager, val scene: Scene, val walker: GameObject) {
-        val body get() = walker.getComponent<CharacterBody3D>()!!
-        val input get() = walker.getComponent<InputStateComponent>()!!
-        val ground get() = walker.getComponent<GroundStateComponent>()!!
-        val locomotion get() = walker.getComponent<LocomotionComponent>()!!
+        val body get() = walker.requireComponent<CharacterBody3D>()
+        val input get() = walker.requireComponent<InputStateComponent>()
+        val ground get() = walker.requireComponent<GroundStateComponent>()
+        val locomotion get() = walker.requireComponent<LocomotionComponent>()
         val feet get() = body.getWorldPosition()
         val speed get() = Vector3f(body.linearVelocity.x, 0f, body.linearVelocity.z).length()
 
@@ -155,7 +155,7 @@ class CharacterBodyGameplayTest {
         CharacterBodies.place(r.body, Vector3f(5f, 0f, 5f), Quaternionf(), Vector3f(1f, 0f, 0f))
         r.run(0.2f)
         assertTrue(r.feet.x > 4.5f, "$backend: placed: ${r.feet}")
-        r.walker.getComponent<PlayerController>()!!.let { controller ->
+        r.walker.requireComponent<PlayerController>().let { controller ->
             controller.waterResponse = com.pafoid.skate.engine.gameplay.WaterResponse.BAIL
             controller.respawnDelay = 0.1f
             assertTrue(com.pafoid.skate.engine.gameplay.WaterRespawns.enter(controller) { 0f })
