@@ -11,8 +11,8 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 
 /**
- * The capsules a ragdoll of [wearer] has on [colliderBones], carried by the wearer's final pose. Bones without a ragdoll
- * body get none. Radii are in world space at the scale of [world].
+ * The capsules a ragdoll of [wearer] has on [colliderBones], carried by the wearer's final pose. Bones without a
+ * ragdoll body get none. Radii are in world space at the scale of [world].
  */
 internal class BodyCapsules(private val wearer: SkeletonComponent, colliderBones: List<String>, world: Matrix4f) {
     private class Capsule(val joint: Int, val near: Vector3f, val far: Vector3f, val radius: Float)
