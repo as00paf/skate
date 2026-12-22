@@ -47,10 +47,8 @@ class CharacterDescription(
                 stepHeight = max(0f, c.stepHeight),
                 maxStrength = max(0f, c.maxStrength),
                 collisionLayer = c.collisionLayer,
-                // Loose debris never trips a character; remains and opted-in debris use the default layer
                 collisionMask = c.effectiveCollisionMask() and DEBRIS_LAYER.inv(),
                 position = Vector3f(pose.position),
-                // Characters stand upright: only the yaw of the object is kept
                 rotation = yawOnly(pose.rotation),
             )
         }

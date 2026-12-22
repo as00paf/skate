@@ -17,7 +17,7 @@ real game's APK. Here only the test APK carries them.
 
 ## A. JVM tests (no emulator)
 
-1. `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.export.android.*" --tests "com.pafoid.skate.engine.scripting.ScriptHostRegistrationTest"`
+1. `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.export.android.*" --tests "com.pafoid.skate.engine.scripting.host.ScriptHostRegistrationTest"`
    Expected: exit 0, `tests: 13 run, 0 failures`, none skipped. `ScriptDexerTest.D8_DexesAJarOfClasses` runs the
    real `d8` from `%LOCALAPPDATA%\Android\Sdk` (it skips only on a machine without the SDK).
 

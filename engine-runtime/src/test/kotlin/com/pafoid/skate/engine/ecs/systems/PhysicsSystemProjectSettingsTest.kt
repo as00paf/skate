@@ -178,7 +178,6 @@ class PhysicsSystemProjectSettingsTest {
         physics.onFrame(0f, 0f)
         assertEquals(25, physics.solverIterations)
 
-        // Also while playing: the solver count is safe to change between steps
         scene().also { manager.loadScene(it); it.isRunning = true }
         Physics3DFactory.solverIterations = 4
         physics.onFrame(0f, 0f)
@@ -198,7 +197,6 @@ class PhysicsSystemProjectSettingsTest {
 
     @Test
     fun collisionLayers_ANewTableReachesEveryBodyOnTheNextFrame() {
-        // Project Settings replaces the table while the scene is loaded
         val scene = scene()
         scene.children.first { it.name == "Crate" }.getComponent<RigidBody3D>()!!.collisionLayer = 0b10
         manager.loadScene(scene)

@@ -129,7 +129,6 @@ class DestructionSaveTest {
         saves.save("slot", before.scene)
         saves.unregister(before.destruction)
 
-        // A new session: the same scene file, unbroken, then the save
         fractured.clear()
         val after = World()
         saves.register(after.destruction)
@@ -167,7 +166,6 @@ class DestructionSaveTest {
 
     @Test
     fun LoadedScene_ShowsPropsSavedBrokenWithoutEffects() {
-        // A scene file whose props were saved broken
         val world = World {
             prop("Shatter", DestructionMode.SHATTER, broken = true)
             prop("Swap", DestructionMode.SWAP, broken = true)
@@ -245,7 +243,6 @@ class DestructionSaveTest {
         assertTrue(broken.isRuntimeOnly)
         assertNull(store.record(key), "not DESTROYED: its chunk captures it CHANGED (broken) when it streams out")
 
-        // Streamed out: the swapped-in prefab goes with it
         swap.getComponent<ScatterItem>()!!.released = true
         terrain.removeChild(swap)
         world.step()
@@ -270,7 +267,6 @@ class DestructionSaveTest {
 
     @Test
     fun ScatterItemRespawnedBroken_IsShownBroken() {
-        // Its chunk streamed back in with the recorded override `broken = true`
         val terrain = GameObject("Terrain").apply { addComponent(Transform()) }
         val world = World { scene.addChild(terrain) }
         world.prop("Shatter", DestructionMode.SHATTER, parent = terrain, broken = true)

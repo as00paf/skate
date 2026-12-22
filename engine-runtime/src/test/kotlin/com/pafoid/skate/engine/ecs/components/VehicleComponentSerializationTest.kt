@@ -32,7 +32,6 @@ class VehicleComponentSerializationTest {
     @Test
     fun oldScene_WithRemovedVehicleFields_LoadsWithTheNewDefaults() {
         val current = serializer.json.parseToJsonElement(serializer.encode<Component>(VehicleComponent())).jsonObject
-        // An old-format vehicle: the flat spring / engine / tyre fields, and wheels with only offset, radius and flags
         val oldWheel = JsonObject(
             mapOf(
                 "offset" to current.getValue("wheels").jsonArray[0].jsonObject.getValue("offset"),

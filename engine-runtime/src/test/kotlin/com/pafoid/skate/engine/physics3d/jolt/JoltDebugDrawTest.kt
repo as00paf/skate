@@ -86,7 +86,6 @@ class JoltDebugDrawTest {
         w.body(Vector3f(), CapsuleCollider3D(radius = 0.25f, height = 1f, axis = 0))
         w.body(Vector3f(5f, 0f, 0f), CylinderCollider3D(radius = 0.5f, height = 2f, axis = 2))
         w.debugDraw(0f)
-        // A capsule is drawn as a cylinder spanning its caps, like the Bullet backend
         assertEquals(
             listOf(listOf(Vector3f(), 0.25f, 1.5f, 0), listOf(Vector3f(5f, 0f, 0f), 0.5f, 2f, 2)),
             cylinders,
@@ -116,7 +115,6 @@ class JoltDebugDrawTest {
 
     @Test
     fun JoltDebugDraw_LargeHull_UsesJoltsMeshAlignedToThePoints() {
-        // 100 points on a sphere of radius 1 around (3, 0, 0): too many for the brute-force hull outline
         val points = (0 until 100).map { i ->
             val t = i * 2.399963f
             val y = 1f - 2f * (i + 0.5f) / 100f

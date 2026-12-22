@@ -59,7 +59,6 @@ class NativeLibraryLoaderTest {
         loader().loadNativeLibrary()
         loader(NativeLibrarySpec.JOLT).loadNativeLibrary()
 
-        // One load per library: Bullet's flag does not stop Jolt from loading
         verify(exactly = 2) { service.load(any()) }
         verify { service.openResource("windows/x86-64/com/github/stephengold/${System.mapLibraryName("joltjni")}") }
     }
@@ -81,7 +80,6 @@ class NativeLibraryLoaderTest {
         val stamp = first.lastModified() - 10_000
         first.setLastModified(stamp)
 
-        // A new process: the in-memory flag is gone, the folder is not
         NativeLibraryLoader.resetForTests()
         loader().loadNativeLibrary()
 
@@ -116,7 +114,6 @@ class NativeLibraryLoaderTest {
 
     @Test
     fun NativeLoader_LoadBlockedThenAllowed_RetriesAndLoads() {
-        // Smart App Control refuses a new unsigned DLL until its reputation check answers, then allows it
         var refusals = 2
         every { service.load(capture(loadedFiles)) } answers {
             if (refusals-- > 0) throw UnsatisfiedLinkError("joltjni.dll: An Application Control policy has blocked this file")
@@ -184,7 +181,6 @@ class NativeLibraryLoaderTest {
 
     @Test
     fun NativeLoader_OnAndroid_LoadsEachLibraryByNameWithoutExtracting() {
-        // The APK carries lib<name>.so; nothing is extracted and the desktop loader is never used
         val names = mutableListOf<String>()
         val android = { spec: NativeLibrarySpec ->
             NativeLibraryLoader(service, spec, { false }, { root }, emptyList(), systemLibraryLoader = { names += it })
@@ -221,8 +217,6 @@ class NativeLibraryLoaderTest {
 
     @Test
     fun NativeLoader_DirIsUserHomeBasedNotCwd() {
-        // Natives must extract to a per-user data folder, not the app's working directory (which can be read-only, e.g.
-        // Program Files for an exported game).
         val dir = NativeLibraryLoader.nativesDirFor(
             System.getProperty("os.name").orEmpty(),
             System.getProperty("user.home").orEmpty(),

@@ -14,7 +14,6 @@ internal object RuntimeFractureReference {
             for (axis in 0 until 3) for (sign in intArrayOf(-1, 1)) {
                 val neighbour = cell.copyOf().also { it[axis] += sign }
                 if (Triple(neighbour[0], neighbour[1], neighbour[2]) in cells) continue
-                // Tangent axes with b × c = +axis
                 val b = (axis + 1) % 3
                 val c = (axis + 2) % 3
                 val corners = listOf(0 to 0, 1 to 0, 1 to 1, 0 to 1).let { if (sign > 0) it else it.reversed() }

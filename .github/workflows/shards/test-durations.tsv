@@ -17,9 +17,9 @@ com.pafoid.skate.engine.gameplay.skate.input.MainSceneControlSchemesTest	15.0
 com.pafoid.skate.engine.utils.ProjectExporterSingleJarTest	14.2
 com.pafoid.skate.editor.imgui.components.PrefabOverridesShowcaseTest	13.0
 com.pafoid.skate.editor.systems.EngineDefaultsChoiceTest	12.3
-com.pafoid.skate.engine.scripting.PrecompiledScriptsTest	12.3
+com.pafoid.skate.engine.scripting.host.PrecompiledScriptsTest	12.3
 com.pafoid.skate.engine.utils.ExportLauncherTest	12.3
-com.pafoid.skate.engine.scripting.TypeScriptHostTest	10.9
+com.pafoid.skate.engine.scripting.host.TypeScriptHostTest	10.9
 com.pafoid.skate.editor.systems.ProjectFractureAssetsTest	10.7
 com.pafoid.skate.editor.systems.ProjectModelCpuMeshesTest	10.5
 com.pafoid.skate.editor.systems.ProjectGameSavesTest	10.4
@@ -33,7 +33,7 @@ com.pafoid.skate.engine.physics3d.jolt.JoltLifecycleTest	8.9
 com.pafoid.skate.engine.scripting.ScriptNavigationAiTest	8.8
 com.pafoid.skate.engine.scripting.ScriptRaycastDestroyTest	8.5
 com.pafoid.skate.architecture.ProjectRelativePathsGuardTest	8.4
-com.pafoid.skate.engine.scripting.KotlinScriptHostTest	8.4
+com.pafoid.skate.engine.scripting.host.KotlinScriptHostTest	8.4
 com.pafoid.skate.editor.ui.windows.project.ExportDialogSettingsTest	8.3
 com.pafoid.skate.templates.ProjectCreatorTest	8.2
 com.pafoid.skate.templates.MarbleRunPlayTest	7.9
@@ -305,7 +305,7 @@ com.pafoid.skate.editor.commands.SceneTargetingCommandsTest	0.3
 com.pafoid.skate.engine.gameplay.skate.net.SkaterPredictionStepTest	0.3
 com.pafoid.skate.editor.commands.objects.ApplyPrefabOverridesCommandTest	0.3
 com.pafoid.skate.editor.imgui.ColorPickerGuardTest	0.3
-com.pafoid.skate.engine.scripting.LuaScriptHostTest	0.3
+com.pafoid.skate.engine.scripting.host.LuaScriptHostTest	0.3
 com.pafoid.skate.editor.imgui.components.TerrainInspectorUndoTest	0.3
 com.pafoid.skate.editor.gizmos.UiViewportPickTest	0.3
 com.pafoid.skate.game.samples.FeatureShowcaseCratePickerTest	0.3
