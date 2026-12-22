@@ -16,8 +16,6 @@ object TetrisTemplate : ProjectTemplate {
     const val SCENE_NAME = "Game"
     const val GAME_OVER_SCENE = "GameOver"
 
-    // Not under /samples/tetris/: stale tools/cli/build/resources still hold old copies there and shadow these on the
-    // CLI test classpath
     const val SCRIPT_RESOURCE = "/templates/tetris/tetris.kts"
     const val SCRIPT_FILE = "tetris.kts"
     const val MENU_RESOURCE = "/templates/tetris/menu.kts"
@@ -29,12 +27,10 @@ object TetrisTemplate : ProjectTemplate {
     const val ROWS = 20
     const val POOL_SIZE = COLS * ROWS + 4
 
-    /** The save slot that keeps the best score and the touch controls choice between runs. */
     const val SAVE_SLOT = "tetris"
     const val BEST_KEY = "tetris.best"
     const val TOUCH_KEY = "tetris.touch"
 
-    /** Final score, lines, level and 1 for a new best: what the game hands the game-over scene. */
     const val LAST_KEY = "tetris.last"
 
     const val LEFT_ACTION = "tetris.left"
@@ -57,7 +53,6 @@ object TetrisTemplate : ProjectTemplate {
     )
     val SOUND_NAMES: List<String> get() = SFX.keys.toList()
 
-    /** Played by the menu and game-over buttons. */
     internal const val SELECT_SOUND = "SfxSelect"
     internal val SELECT_TONE = Tone(660.0, 1320.0, 0.12, 0.45f)
 
@@ -65,12 +60,14 @@ object TetrisTemplate : ProjectTemplate {
     val OVERLAY_TEXTS = listOf("PausedText", "GameOverText", "FinalScoreText", "RestartText")
     val TOUCH_BUTTONS = listOf("TouchLeft", "TouchRight", "TouchDown", "TouchRotate", "TouchDrop", "TouchPause")
 
+    const val TOUCH_HELP = "TouchHelp"
+    val TOUCH_HELP_LINES = listOf("move", "rotate", "down", "drop", "pause").map { "tetris.help.$it" }
+
     override val id = ID
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.CUBE
     override val sceneNames = listOf(MENU_SCENE, SCENE_NAME, GAME_OVER_SCENE)
 
-    // Fixed-step block game: a frame-rate cap changes nothing a player would notice.
     override val pauseMenu = TemplatePauseMenu(TemplatePauseMenu.ARCADE.entries, emptySet())
 
     override val instructions = TemplateInstructions(
@@ -85,7 +82,6 @@ object TetrisTemplate : ProjectTemplate {
             InstructionLine("pause", listOf(PAUSE_ACTION), "pause", "pause"),
             InstructionLine("restart", listOf(RESTART_ACTION), "restart", "recommencer"),
         ),
-        // The menu's own column is on the left; the panel keeps to the bottom-right corner at every ratio
         scale = 0.7f,
     )
     override val ownFiles = listOf(
@@ -93,7 +89,6 @@ object TetrisTemplate : ProjectTemplate {
         "Assets/$BLOCK_TEXTURE", ProjectActionSet.DEFAULT_PATH,
     ) + (SFX.keys + SELECT_SOUND).map { "Assets/Sounds/$it.wav" }
 
-    // Start opens the pause menu, so the game's own pause is on Back
     override val inputActions = ProjectActionSet(
         actions = listOf(
             action(LEFT_ACTION, "Move left", listOf(Keys.LEFT), GamepadConstants.BUTTON_DPAD_LEFT),
@@ -113,7 +108,6 @@ object TetrisTemplate : ProjectTemplate {
     private const val PLAY_AGAIN_EN = "Press {action:$RESTART_ACTION} to play again"
     private const val PLAY_AGAIN_FR = "{action:$RESTART_ACTION} pour rejouer"
 
-    /** Key to its English and French text. */
     val STRINGS: Map<String, Pair<String, String>> = linkedMapOf(
         "tetris.title" to ("TETRIS" to "TETRIS"),
         "tetris.subtitle" to ("A Skate engine sample" to "Un exemple du moteur Skate"),
@@ -131,6 +125,7 @@ object TetrisTemplate : ProjectTemplate {
         "tetris.next" to ("NEXT" to "SUIVANT"),
         "tetris.paused" to
             ("PAUSED  ({action:$PAUSE_ACTION} to resume)" to "PAUSE  ({action:$PAUSE_ACTION} pour reprendre)"),
+        "tetris.paused.touch" to ("PAUSED  (tap PAUSE)" to "PAUSE  (touchez PAUSE)"),
         "tetris.over" to ("GAME OVER" to "PARTIE TERMINÉE"),
         "tetris.over.score" to ("Score %s   Lines %s" to "Score %s   Lignes %s"),
         "tetris.over.hint" to (PLAY_AGAIN_EN to PLAY_AGAIN_FR),
@@ -146,6 +141,12 @@ object TetrisTemplate : ProjectTemplate {
         "tetris.gameover.again" to ("PLAY AGAIN" to "REJOUER"),
         "tetris.gameover.menu" to ("MAIN MENU" to "MENU PRINCIPAL"),
         "tetris.gameover.hint" to (PLAY_AGAIN_EN to PLAY_AGAIN_FR),
+        "tetris.gameover.hint.touch" to ("Tap PLAY AGAIN for a new game" to "Touchez REJOUER pour une nouvelle partie"),
+        "tetris.help.move" to ("LEFT / RIGHT   move" to "GAUCHE / DROITE   déplacer"),
+        "tetris.help.rotate" to ("ROTATE   turn the piece" to "TOURNER   tourner la pièce"),
+        "tetris.help.down" to ("DOWN   one row down" to "BAS   descendre d'une ligne"),
+        "tetris.help.drop" to ("DROP   hard drop" to "CHUTE   faire tomber"),
+        "tetris.help.pause" to ("PAUSE   pause or resume" to "PAUSE   mettre en pause ou reprendre"),
         "tetris.touch.left" to ("LEFT" to "GAUCHE"),
         "tetris.touch.right" to ("RIGHT" to "DROITE"),
         "tetris.touch.down" to ("DOWN" to "BAS"),

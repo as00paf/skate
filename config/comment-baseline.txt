@@ -1061,7 +1061,6 @@ src/main/kotlin/com/pafoid/skate/templates/TemplateRegistry.kt 2
 src/main/kotlin/com/pafoid/skate/templates/TemplateScenarios.kt 7
 src/main/kotlin/com/pafoid/skate/templates/TemplateScreens.kt 2
 src/main/kotlin/com/pafoid/skate/templates/TemplateTones.kt 1
-src/main/kotlin/com/pafoid/skate/templates/TetrisTemplate.kt 10
 src/main/kotlin/com/pafoid/skate/templates/WeaponSamples.kt 8
 src/main/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcase.kt 337
 src/test/kotlin/com/pafoid/skate/editor/EditorLaunchStartupTest.kt 4
