@@ -24,6 +24,7 @@ class NavigationSystem(
     private val assetPaths: () -> AssetPaths? = { null },
     private val queries: () -> ScenePhysicsQueries?,
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val runsAfter: List<KClass<out System>> = listOf(PhysicsSystem::class)
 

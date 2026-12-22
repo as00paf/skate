@@ -44,7 +44,6 @@ import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.BreathChanged
 import com.pafoid.skate.engine.events.DestructibleDamaged
@@ -80,7 +79,11 @@ class AudioSystem(
     private val soundSettings: (String) -> SoundImportSettings = SoundImportSettingsCache()::get,
     /** Refreshed every fixed step; null hears every surface as concrete. */
     var surfaceQueries: SurfaceQueries? = null,
-) : System(priority = ExecutionPriority.LATE) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter = listOf(CameraManager::class)
 
     private var isInitialized = false

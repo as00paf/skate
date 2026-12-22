@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.CameraFov
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.utils.UNIT_Z
 import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toRadiansF
@@ -14,7 +13,8 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
-class DirectionalLightSystem(private val cameraManager: CameraManager) : System(priority = ExecutionPriority.EARLY) {
+class DirectionalLightSystem(private val cameraManager: CameraManager) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsAfter = listOf(CameraManager::class)

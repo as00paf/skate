@@ -33,7 +33,7 @@ class ProjectileSystem(
     private val projectiles = query(ProjectileComponent::class, Transform::class)
 
     override fun update(dt: Float) {
-        if (!scene.isRunning || scene.isPaused) return
+        if (scene.isPaused) return
         val q = queries()
         val flying = ArrayList<GameObject>()
         projectiles.forEach { flying += it }

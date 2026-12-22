@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.MountRecalled
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
@@ -26,7 +25,7 @@ import kotlin.reflect.KClass
 class MountSystem(
     private val events: EventSystem? = null,
     private val puff: ((Vector3f) -> Unit)? = null,
-) : System(priority = ExecutionPriority.DEFAULT) {
+) : System() {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(CharacterMotionSystem::class)
 
@@ -36,7 +35,6 @@ class MountSystem(
     private val riders = query(MountRiderComponent::class, RigidBody3D::class, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         riders.forEach { go ->
             val rider = go.getComponent<MountRiderComponent>()?.takeIf { it.enabled } ?: return@forEach
             val character = go.getComponent<RigidBody3D>() ?: return@forEach

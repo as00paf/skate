@@ -5,9 +5,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
-import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
@@ -61,7 +59,8 @@ class ScriptingSystem(
     private val gameModuleSlot: AtomicReference<ScriptModule?> = AtomicReference(null),
     /** The hosts to run scripts with; null builds the platform's own, which [destroy] closes. The caller closes its own. */
     hosts: ScriptHostRegistry? = null,
-) : System(priority = ExecutionPriority.DEFAULT) {
+) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     private val ownsHosts = hosts == null
     private val hosts: ScriptHostRegistry = hosts ?: ScriptHostRegistry().apply {
@@ -71,7 +70,6 @@ class ScriptingSystem(
         registerDiscovered(onError = { logger?.logError("Script host unavailable", it) })
     }
 
-    private val nativeScripts = query(NativeScriptComponent::class)
     private val sourceScripts = query(ScriptComponent::class)
     private var wasRunning = false
     private var pendingScene: Scene? = null
@@ -267,10 +265,6 @@ class ScriptingSystem(
             }
             return
         }
-        nativeScripts.forEach { go ->
-            go.getComponent<NativeScriptComponent>()?.update(dt)
-        }
-
         if (scene.isRunning) {
             onlinePump.run(waitForOnline, onlineWaitMillis)
             netEvents.listen()

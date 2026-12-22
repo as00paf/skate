@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
@@ -35,7 +34,11 @@ class TerrainStreamingSystem(
     /** 256 MB High, 128 MB Low. */
     var cpuBudgetBytes: Long = 256L * 1024 * 1024,
     private val report: (String) -> Unit = {},
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter get() = listOf(TerrainSystem::class)
     override val runsWhilePaused: Boolean get() = true
 

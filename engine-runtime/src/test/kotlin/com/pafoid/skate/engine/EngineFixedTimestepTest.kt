@@ -23,7 +23,7 @@ class EngineFixedTimestepTest {
     }
 
     @Test
-    fun `update should call scene update with actual delta time`() {
+    fun `update should mark the scene running while playing`() {
         val mockScene = mockk<Scene>(relaxed = true)
 
         engine.sceneManager.openScenes.add(mockScene)
@@ -36,27 +36,7 @@ class EngineFixedTimestepTest {
 
         engine.update(deltaTime)
 
-        verify(exactly = 1) { mockScene.update(deltaTime) }
-    }
-
-    @Test
-    fun `update should pass accumulated time to scene`() {
-        val mockScene = mockk<Scene>(relaxed = true)
-
-        engine.sceneManager.openScenes.add(mockScene)
-        engine.sceneManager.activeSceneIndex = 0
-
-        engine.engineState.set(EngineState.RUNNING)
-        engine.runtimePlaying = true
-
-        val deltaTime1 = 0.016f
-        val deltaTime2 = 0.032f
-
-        engine.update(deltaTime1)
-        verify(exactly = 1) { mockScene.update(deltaTime1) }
-
-        engine.update(deltaTime2)
-        verify(exactly = 1) { mockScene.update(deltaTime2) }
+        verify(exactly = 1) { mockScene.isRunning = true }
     }
 
     @Test

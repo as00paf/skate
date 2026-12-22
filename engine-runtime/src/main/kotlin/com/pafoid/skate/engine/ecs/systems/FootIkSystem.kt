@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.gameplay.ik.DeckFeet
 import com.pafoid.skate.engine.gameplay.ik.FootIkBinder
@@ -35,7 +34,7 @@ import kotlin.reflect.KClass
  * Reads the animated (pre-IK) feet after the frame's animation and sets the leg goals, which [AnimationSystem] solves
  * on the next frame. The targets are offsets added to the animated feet, so a walk cycle keeps its stride.
  */
-class FootIkSystem(private val queries: GroundQueries) : System(priority = ExecutionPriority.DEFAULT) {
+class FootIkSystem(private val queries: GroundQueries) : System() {
     override val phase = SystemPhase.LATE_UPDATE
     override val runsAfter: List<KClass<out System>> get() = listOf(TransformSystem::class)
 
@@ -59,7 +58,6 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
     private val lastPosition = IdentityHashMap<FootIkComponent, Vector3f>()
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         val seen = Collections.newSetFromMap(IdentityHashMap<FootIkComponent, Boolean>())
         characters.forEach { go ->
             val ik = go.getComponent<FootIkComponent>() ?: return@forEach
