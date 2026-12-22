@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
 import com.pafoid.skate.editor.settings.SelectionOutlineSettings
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -30,8 +31,8 @@ class SelectionOutlineTest {
     }
 
     private fun mesh(name: String) = GameObject(name).apply {
-        components.add(Transform())
-        components.add(RenderComponent(model = mockk(relaxed = true)))
+        attachComponent(Transform())
+        attachComponent(RenderComponent(model = mockk(relaxed = true)))
     }
 
     private fun collect() = SelectionOutline.collect(scene, selected, hovered)

@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
 import com.pafoid.skate.engine.assets.data.Shader
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.VAOLoader
@@ -125,7 +126,7 @@ class PostProcessPassTest {
         val config = PostProcessConfig()
         val pass = createPostProcessPass(config = config)
         val overrides = PostProcessComponent(setOf(PostProcessParam.BLOOM_ENABLED), PostProcessProfile(bloomEnabled = false))
-        val scene = Scene("post").apply { components.add(overrides) }
+        val scene = Scene("post").apply { attachComponent(overrides) }
         pass.isEnabled = false // records the scene without touching the GPU
         pass.execute(scene)
         val bloom = PostEffect.DEFAULT_PIPELINE.indexOf(PostEffect.BLOOM)
@@ -142,7 +143,9 @@ class PostProcessPassTest {
         val config = PostProcessConfig(PostProcessProfile(ssaoEnabled = true), PostProcessQuality.MEDIUM)
         val pass = createPostProcessPass(config = config)
         val scene = Scene("post").apply {
-            components.add(PostProcessComponent(setOf(PostProcessParam.FXAA_ENABLED), PostProcessProfile(fxaaEnabled = false)))
+            attachComponent(
+                PostProcessComponent(setOf(PostProcessParam.FXAA_ENABLED), PostProcessProfile(fxaaEnabled = false)),
+            )
         }
         pass.resolve(scene)
         assertEquals(listOf(PostEffect.BLOOM), pass.resolvedEffects())
