@@ -10,13 +10,15 @@ import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.replay.EnvironmentTrack
+import com.pafoid.skate.engine.render.replay.ParticleTrack
 import kotlin.reflect.KClass
 
 /**
  * Records a scene that has an enabled [ReplayComponent]: transforms, spawns and character poses
- * ([replayTracksWithPose]), the [extraTracks] (the audio system's, so sounds replay) and a [CameraTrack] of the
- * [activeCamera]. The buffer is sized from the component when a scene loads, and kept across loads while the size
- * does not change. A scene without the component records nothing and holds no buffer.
+ * ([replayTracksWithPose]), particles and the environment, the [extraTracks] (the audio system's, so sounds replay)
+ * and a [CameraTrack] of the [activeCamera]. The buffer is sized from the component when a scene loads, and kept across
+ * loads while the size does not change. A scene without the component records nothing and holds no buffer.
  */
 class SceneReplaySystem(
     private val activeCamera: () -> GameObject?,
@@ -39,7 +41,10 @@ class SceneReplaySystem(
             return
         }
         val settings = config.settings()
-        val tracks = { replayTracksWithPose(settings) + extraTracks() + CameraTrack(activeCamera) }
+        val tracks = {
+            replayTracksWithPose(settings) + ParticleTrack() + EnvironmentTrack() + extraTracks() +
+                CameraTrack(activeCamera)
+        }
         val current = recorder?.takeIf { it.settings == settings }
             ?: ReplayRecorder(settings, tracks()).also {
                 recorder?.destroy()
