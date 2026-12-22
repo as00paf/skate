@@ -6,8 +6,8 @@ import com.pafoid.skate.editor.commands.project.CreateProjectCommand
 import com.pafoid.skate.editor.commands.project.DeleteFileCommand
 import com.pafoid.skate.editor.commands.project.MoveFileCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
-import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.commands.project.RenameFileCommand
+import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.project.AdbInstaller
 import com.pafoid.skate.editor.project.AndroidExport
 import com.pafoid.skate.editor.project.AndroidFormat
@@ -272,9 +272,7 @@ object ExportOps {
             val options = if (args.excludedScenesGiven) {
                 resolved
             } else {
-                val dir = project.getProjectDirectory()
-                val tests = project.testScenes.map { ProjectSceneList.resolve(it, dir).absolutePath }.toSet()
-                resolved.copy(excludedScenes = tests)
+                resolved.copy(excludedScenes = TestScenes.files(project).map { it.path }.toSet())
             }
             val android = options.target == ExportTarget.ANDROID
             // The pack's DONE is not the end of an Android export: the APK or bundle comes next.
