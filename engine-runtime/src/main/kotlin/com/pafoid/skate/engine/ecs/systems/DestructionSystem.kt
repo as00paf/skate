@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.save.SaveGame
 import com.pafoid.skate.engine.assets.save.SaveParticipant
+import com.pafoid.skate.engine.assets.serialization.lenientJson
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
@@ -20,7 +21,6 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.random.RandomService
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.DamagedEvent
 import com.pafoid.skate.engine.events.DestructibleDamaged
@@ -42,9 +42,7 @@ import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.physics3d.destruction.RuntimeFractureService
 import com.pafoid.skate.engine.physics3d.destruction.ShatterRequest
 import com.pafoid.skate.engine.physics3d.destruction.explosionFalloff
-import com.pafoid.skate.engine.utils.toDegreesF
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.IdentityHashMap
@@ -69,7 +67,8 @@ class DestructionSystem(
     private val settings: () -> DestructionSettings = { DestructionSettings() },
     fractureService: RuntimeFractureService = RuntimeFractureService(settings),
     cpuMeshes: (String) -> CpuMesh? = { ModelCpuMeshes.get(it) },
-) : System(priority = ExecutionPriority.EARLY), DestructionService, SaveParticipant {
+) : System(), DestructionService, SaveParticipant {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.FIXED_UPDATE
     override val runsAfter = listOf(PhysicsSystem::class)
@@ -121,7 +120,6 @@ class DestructionSystem(
     private var publishingHitOn: GameObject? = null
     private val warnedPrefabs = HashSet<String>()
     private val rotation = Quaternionf()
-    private val euler = Vector3f()
 
     val queuedBreaks: Int get() = queue.size
 
@@ -220,7 +218,6 @@ class DestructionSystem(
     /** A marker that left the scene (streamed out, destroyed) takes its remains and swapped-in prefab with it. */
     private fun dropLeftMarkers() {
         if (shown.isEmpty()) return
-        // Copied out: an IdentityHashMap entry forgets its key once removed
         val gone = shown.entries.filter { (_, go) -> go.isDead || !isInScene(go) }.map { it.key to it.value }
         for ((d, go) in gone) {
             shown.remove(d)
@@ -283,17 +280,12 @@ class DestructionSystem(
         val from = target.getComponent<Transform>()
         val to = replacement.getComponent<Transform>()
         if (from != null && to != null) {
-            to.translation.set(from.translation)
-            to.rotation.set(from.rotation)
-            to.scale.set(from.scale)
-            // A simulated prop's Transform is last frame's interpolated pose; its body has the current one
+            to.copyFrom(from)
             body?.rawBody?.takeIf { parent === scene }?.let { handle ->
                 handle.getLocation(to.translation)
-                handle.getRotation(rotation).getEulerAnglesXYZ(euler)
-                to.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())
+                to.setOrientation(handle.getRotation(rotation))
             }
         }
-        // A broken prefab that is itself broken is shown as it is, never swapped again
         fun visit(go: GameObject) {
             go.getComponent<DestructibleComponent>()?.takeIf { it.broken }?.let { shown[it] = go }
             go.children.forEach(::visit)
@@ -323,7 +315,6 @@ class DestructionSystem(
         maxIntegrityOf(destructible)
         destructible.integrity = 0f
         enqueue(target, point, impulse.takeIf { it.isFinite() && it > 0f } ?: 0f, seed = seed)
-        // A health prop dies with it, once, so gameplay (score, loot) hears of it like any death
         healthOf(target)?.takeIf { !it.dead }?.let { health ->
             health.current = 0f
             health.dead = true
@@ -339,7 +330,6 @@ class DestructionSystem(
         val destructible = destructibleOf(target) ?: return
         if (healthOf(target) != null) {
             if (target === publishingHitOn) return
-            // A weapon's or script's hit: the point of its crack and break (if seen before HealthSystem's death)
             val last = lastHits.getOrPut(target) { LastHit(Vector3f(hit.point), hit.type, 0f) }
             last.point.set(hit.point)
             last.type = hit.type
@@ -434,7 +424,6 @@ class DestructionSystem(
     ) {
         val events = eventSystem
         if (events != null && healthOf(target) != null) {
-            // Health is the only source of truth: HealthSystem applies the hit and the break follows its DiedEvent
             val last = lastHits.getOrPut(target) { LastHit(Vector3f(point), type, impulse) }
             last.point.set(point)
             last.type = type
@@ -482,7 +471,6 @@ class DestructionSystem(
         destructible.broken = true
         shown[destructible] = target
         remember(target, destructible)
-        // An explosive prop goes off from where it was, whatever is left of it
         val center = if (destructible.explodes) originOf(target, target.getComponent<RigidBody3D>(), Vector3f()) else null
         breakApart(pending, target, destructible, parent)
         center?.let { explodeOnBreak(it, destructible) }
@@ -513,7 +501,6 @@ class DestructionSystem(
             else -> 0
         }
         eventSystem?.publish(Fractured(target, pending.point, pending.impulse, destructible.surface, mode, pieces = pieces))
-        // A listener may already have removed or replaced it
         if (target.isDead || target.parent !== parent) {
             replacement?.destroy()
             return
@@ -521,7 +508,6 @@ class DestructionSystem(
 
         val index = parent.children.indexOf(target)
         val body = target.getComponent<RigidBody3D>()
-        // Only a simulated body has velocities (Bullet asserts on a static one's)
         val simulated = body?.takeIf { it.bodyType == BodyType.Dynamic && it.rawBody != null }
         val linear = simulated?.linearVelocity ?: Vector3f()
         val angular = simulated?.angularVelocity ?: Vector3f()
@@ -532,7 +518,6 @@ class DestructionSystem(
             }
             return
         }
-        // A shatter with remains keeps the prop as a marker of its saved break state; the rest go
         if (shatter != null && shatter.fracture.pieces.any { it.anchored }) RuntimeBreaker.makeMarker(target) else removeTarget(target)
         if (shatter != null) debris?.shatter(shatter)
     }
@@ -569,7 +554,6 @@ class DestructionSystem(
         }
         val pose = WorldPose.of(target)
         val body = target.getComponent<RigidBody3D>()
-        // A simulated prop's Transform is last frame's interpolated pose; its body has the current one
         body?.rawBody?.takeIf { parent === scene }?.let { handle ->
             handle.getLocation(pose.position)
             handle.getRotation(pose.rotation)
@@ -628,7 +612,9 @@ class DestructionSystem(
             if (debris?.pieceOf(go) != null || go.getComponent<ScatterItem>() != null) continue
             props[go.guid] = SavedDestructible.of(go.guid, d)
         }
-        save.put(destructionSaveSection(scene.guid), SAVE_JSON.encodeToString(DestructionSave.serializer(), DestructionSave(props = props.values.toList())).toByteArray())
+        val state = DestructionSave(props = props.values.toList())
+        val text = lenientJson.encodeToString(DestructionSave.serializer(), state)
+        save.put(destructionSaveSection(scene.guid), text.toByteArray())
     }
 
     /** Reads this scene's broken and damaged props from [save]; they are applied at the next running step. */
@@ -639,7 +625,9 @@ class DestructionSystem(
     /** A prop broken since the save can't be mended (load the scene again first); that is warned once. */
     private fun applySave(save: SaveGame) {
         val bytes = save[destructionSaveSection(scene.guid)]
-        val saved = bytes?.let { runCatching { SAVE_JSON.decodeFromString(DestructionSave.serializer(), it.decodeToString()) }.getOrNull() }
+        val saved = bytes?.let {
+            runCatching { lenientJson.decodeFromString(DestructionSave.serializer(), it.decodeToString()) }.getOrNull()
+        }
         if (bytes != null && saved == null) warnOnce("save", "The saved destruction state of this scene can't be read; props keep their current state")
         val byGuid = saved?.props?.associateBy { it.guid }.orEmpty()
         val live = ArrayList<GameObject>()
@@ -680,8 +668,6 @@ internal data class SavedDestructible(
 
 @Serializable
 internal data class DestructionSave(val version: Int = 1, val props: List<SavedDestructible> = emptyList())
-
-private val SAVE_JSON = Json { ignoreUnknownKeys = true }
 
 fun destructionSaveSection(sceneGuid: String): String = "destruction/$sceneGuid"
 

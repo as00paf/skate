@@ -41,7 +41,6 @@ class HeightGridTest {
         assertEquals(0.1f, grid.sphereContact(Vector3f(12f, 1.4f, 12f), 0.5f)!!.depth, 1e-5f)
         assertNull(grid.sphereContact(Vector3f(12f, 1.6f, 12f), 0.5f))
 
-        // Beside the west edge, level with the top: pushed away from the edge along -X
         val edge = grid.sphereContact(Vector3f(9.8f, 1f, 12f), 0.5f)
         assertNotNull(edge)
         assertEquals(0f, edge!!.normal.distance(-1f, 0f, 0f), 1e-5f)

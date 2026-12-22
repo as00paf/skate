@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.commands.objects.AddComponentCommand
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
@@ -21,7 +20,7 @@ class AddTerrainComponentCommandTest {
     fun AddComponent_TerrainIsAddedToGameObject_UndoRemovesIt() {
         val go = GameObject("Ground").apply { addComponent(Transform()) }
 
-        val cmd = AddComponentCommand(go, { ComponentType.TERRAIN.instantiate()!! }, logger).also { it.execute() }
+        val cmd = AddComponentCommand(go, { TerrainComponent() }, logger).also { it.execute() }
 
         val terrain = go.getComponent<TerrainComponent>()
         assertNotNull(terrain)

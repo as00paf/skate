@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.events.DamagedEvent
@@ -73,8 +73,8 @@ class HealthSystemTest {
 
     @Test
     fun ComponentRegistry_HealthInstantiatesMapsBackAndRoundTrips() {
-        assertTrue(ComponentType.HEALTH.instantiate() is HealthComponent)
-        assertEquals(ComponentType.HEALTH, HealthComponent().type)
+        assertTrue(ComponentRegistry.entry(HealthComponent::class)?.create?.invoke() is HealthComponent)
+        assertTrue(ComponentRegistry.isRegistered(HealthComponent::class))
         val health = HealthComponent(80f, 35f).apply { resistances["fire"] = 0.25f }
         val serializer = Serializer()
         val copy = serializer.decode<Component>(serializer.encode<Component>(health)) as HealthComponent

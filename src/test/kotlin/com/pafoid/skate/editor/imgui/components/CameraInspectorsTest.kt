@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
@@ -46,12 +46,12 @@ class CameraInspectorsTest {
     }
 
     @Test
-    fun `the new component types round trip through ComponentType`() {
-        listOf(ComponentType.CAMERA_FOCUS, ComponentType.FREE_FLY_CAMERA).forEach { type ->
-            val component = type.instantiate()!!
-            assertEquals(type, component.type)
+    fun `the new component types are registered and addable`() {
+        listOf(CameraFocusComponent::class, FreeFlyCameraComponent::class).forEach { type ->
+            val component = requireNotNull(ComponentRegistry.entry(type)?.create?.invoke())
+            assertEquals(type, component::class)
             val go = GameObject("Cam").addComponent(component)
-            assertSame(component, go.components.single { it.type == type })
+            assertSame(component, go.components.single { type.isInstance(it) })
         }
     }
 

@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.gameplay.achievements.AchievementDefinition
 import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
@@ -114,45 +114,37 @@ object AchievementToast {
 }
 
 /**
- * Shows an [AchievementToast] for every [AchievementUnlocked] on [events], queued one at a time. Runs while paused so a
- * toast raised by a menu action still plays out. Any [AchievementListWidget] in the scene is refreshed on an unlock.
+ * An [AchievementToast] overlay driven by an [AchievementToastQueue]: added to the scene while a toast shows, hidden
+ * when the queue is empty. [fill] writes a new toast into the panel; [place] moves the panel for the current slide.
  */
-class AchievementToastSystem(
-    private val events: EventSystem,
-    private val service: AchievementService,
-    settings: AchievementToastSettings = AchievementToastSettings(),
-) : System(priority = ExecutionPriority.EARLY) {
-    override val runsWhilePaused get() = true
-
+class ToastOverlay(
+    settings: AchievementToastSettings,
+    name: String = AchievementToast.NAME,
+    private val fill: ToastOverlay.(AchievementDefinition) -> Unit,
+    private val place: ToastOverlay.(UIElementComponent, Float) -> Unit,
+) {
     val queue = AchievementToastQueue(settings)
-    val overlay: GameObject = AchievementToast.create()
+    val overlay: GameObject = AchievementToast.create().also { it.name = name }
+    val anchorX = settings.anchorX
+    val anchorY = settings.anchorY
 
-    private val anchorX = settings.anchorX
-    private val anchorY = settings.anchorY
     private val canvas = overlay.getComponent<UICanvasComponent>()!!
     private val panel = overlay.children.first { it.name == "Panel" }
     private val panelElement = panel.getComponent<UIElementComponent>()!!
     private var shown: AchievementDefinition? = null
-    private var listScene: Scene? = null
-
-    private val onUnlocked: (AchievementUnlocked) -> Unit = {
-        queue.enqueue(it.definition)
-        listScene?.let { scene -> AchievementListWidget.refreshAll(scene, service) }
-    }
 
     init {
-        events.subscribe(AchievementUnlocked::class, onUnlocked)
         panelElement.placed(anchorX, anchorY, 0f, 0f, AchievementToast.WIDTH, AchievementToast.HEIGHT)
     }
 
-    override fun init(scene: Scene) {
-        super.init(scene)
-        listScene = scene
+    fun part(name: String) = panel.children.first { it.name == name }
+
+    /** Drops the overlay from a previous scene so [update] re-adds it to [scene]. */
+    fun attach(scene: Scene) {
         if (overlay.parent != null && overlay.parent !== scene) overlay.parent?.removeChild(overlay)
-        AchievementListWidget.refreshAll(scene, service)
     }
 
-    override fun update(dt: Float) {
+    fun update(scene: Scene, dt: Float) {
         queue.update(dt)
         val current = queue.current
         if (current == null) {
@@ -166,29 +158,74 @@ class AchievementToastSystem(
             shown = current
         }
         canvas.visible = true
-        val travel = (1f - queue.slide) * (AchievementToast.WIDTH + AchievementToast.MARGIN)
-        val side = if (anchorX >= 0.5f) 1f else -1f
-        val margin = AchievementToast.MARGIN
-        panelElement.x = -side * margin + side * travel
-        panelElement.y = if (anchorY >= 0.5f) -margin else margin
+        place(panelElement, queue.slide)
     }
 
-    private fun fill(definition: AchievementDefinition) {
-        part("Title").getComponent<UITextComponent>()!!.key = definition.titleKey
-        part("Description").getComponent<UITextComponent>()!!.key = definition.descriptionKey
-        val icon = part("Icon")
-        val image = icon.getComponent<UIImageComponent>()!!
-        image.texturePath = definition.icon
-        image.texture = null
-        image.tint = Vector4f(1f, 1f, 1f, if (definition.icon == null) 0f else 1f)
+    fun detach() {
+        queue.clear()
+        overlay.parent?.removeChild(overlay)
+    }
+}
+
+/**
+ * Shows an [AchievementToast] for every [AchievementUnlocked] on [events], queued one at a time. Runs while paused so a
+ * toast raised by a menu action still plays out. Any [AchievementListWidget] in the scene is refreshed on an unlock.
+ */
+class AchievementToastSystem(
+    private val events: EventSystem,
+    private val service: AchievementService,
+    settings: AchievementToastSettings = AchievementToastSettings(),
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
+
+    override val runsWhilePaused get() = true
+
+    private val toaster = ToastOverlay(
+        settings,
+        fill = { definition ->
+            part("Title").getComponent<UITextComponent>()!!.key = definition.titleKey
+            part("Description").getComponent<UITextComponent>()!!.key = definition.descriptionKey
+            val image = part("Icon").getComponent<UIImageComponent>()!!
+            image.texturePath = definition.icon
+            image.texture = null
+            image.tint = Vector4f(1f, 1f, 1f, if (definition.icon == null) 0f else 1f)
+        },
+        place = { element, slide ->
+            val travel = (1f - slide) * (AchievementToast.WIDTH + AchievementToast.MARGIN)
+            val side = if (anchorX >= 0.5f) 1f else -1f
+            val margin = AchievementToast.MARGIN
+            element.x = -side * margin + side * travel
+            element.y = if (anchorY >= 0.5f) -margin else margin
+        },
+    )
+    val queue get() = toaster.queue
+    val overlay get() = toaster.overlay
+
+    private var listScene: Scene? = null
+
+    private val onUnlocked: (AchievementUnlocked) -> Unit = {
+        queue.enqueue(it.definition)
+        listScene?.let { scene -> AchievementListWidget.refreshAll(scene, service) }
     }
 
-    private fun part(name: String) = panel.children.first { it.name == name }
+    init {
+        events.subscribe(AchievementUnlocked::class, onUnlocked)
+    }
+
+    override fun init(scene: Scene) {
+        super.init(scene)
+        listScene = scene
+        toaster.attach(scene)
+        AchievementListWidget.refreshAll(scene, service)
+    }
+
+    override fun update(dt: Float) = toaster.update(scene, dt)
 
     override fun destroy() {
         events.unsubscribe(AchievementUnlocked::class, onUnlocked)
-        queue.clear()
-        overlay.parent?.removeChild(overlay)
+        toaster.detach()
         super.destroy()
     }
 }

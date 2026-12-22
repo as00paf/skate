@@ -22,7 +22,6 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
     private val probed = query(GroundStateComponent::class, IPhysicsBody3D::class)
 
     override fun fixedUpdate(fixedDt: Float) {
-        if (!scene.isRunning) return
         probed.forEach { go ->
             val state = go.getComponent<GroundStateComponent>() ?: return@forEach
             val body = CharacterBodies.of(go) ?: return@forEach
@@ -43,7 +42,6 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
         } else {
             probedGround
         }
-        // A sphere as wide as the ground samples, so a thin rail between the rays still counts as underfoot.
         val underfoot = queries.sphereCast(
             maxOf(config.sampleRadius, TAG_MIN_RADIUS),
             Vector3f(feet).add(0f, config.probeStartHeight + TAG_MIN_RADIUS, 0f),

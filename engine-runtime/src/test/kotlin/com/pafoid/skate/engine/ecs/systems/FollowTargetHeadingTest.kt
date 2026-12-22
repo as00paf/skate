@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import org.joml.Quaternionf
@@ -11,7 +12,7 @@ import org.junit.jupiter.api.Test
 class FollowTargetHeadingTest {
 
     private val go = GameObject("Walker").addComponent(Transform())
-    private val transform get() = go.getComponent<Transform>()!!
+    private val transform get() = go.requireComponent<Transform>()
 
     @Test
     fun WithoutABody_TheHeadingComesFromTheOrientation() {
@@ -32,3 +33,6 @@ class FollowTargetHeadingTest {
         assertEquals((Math.PI / 2).toFloat(), followTarget(go).yaw, 1e-5f)
     }
 }
+
+private inline fun <reified T : Component> GameObject.requireComponent(): T =
+    requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }

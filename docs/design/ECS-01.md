@@ -53,7 +53,7 @@ Scope: `GameObject`, `Scene`, `SceneManager`, `System`, `SystemManager`, `GameOb
 - Rule: at most one component per concrete class (keep today's replace behaviour, but replace by exact class, not `isInstance`).
 - `ComponentRegistry`: single place mapping class ↔ `ComponentType` (replaces both `when` blocks; a unit test asserts every `Component` subclass is registered).
 - Ids: `IdGenerator` (atomic) for GameObject and Component ids; one `ensureId()`; `init(go)` contract: idempotent, sets `gameObject`, called exactly once by `GameObject.addComponent` or by the loader (`onLoaded`).
-- Remove `Component.update` (S6) after systems own all per-frame logic (follow-up, coordinated with owning domains).
+- Remove `Component.update` (S6) after systems own all per-frame logic (follow-up, coordinated with owning domains). Done in ECS-72: `Component.update`, `GameObject.update` and `NativeScriptComponent.onUpdate` are gone.
 - Hierarchy: `addChild/removeChild/destroy` are the only mutation points; `GameObjectManager.add/remove` use them and set `parent`.
 
 ### 3.2 Change notification (basis of cache invalidation)

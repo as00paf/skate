@@ -17,11 +17,6 @@ import java.nio.file.Paths
 import java.util.Properties
 import kotlin.reflect.KClass
 
-/**
- * Every serialized component field has an inspector entry, a label and a tooltip. The rules mirror what each inspector
- * kind (dedicated, runtime-UI reflective, generic reflective) can draw; for dedicated inspectors the check is textual.
- * There is no allowlist: any gap fails the build. Fix the gap; never exempt it here.
- */
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) // SerializersModuleCollector, descriptor element access
 class ComponentInspectorCoverageGuardTest {
 
@@ -35,7 +30,6 @@ class ComponentInspectorCoverageGuardTest {
     }
 
     private fun registeredComponents(): List<KClass<out Component>> {
-        // The game's components join the module only when the game registers them.
         val found = ArrayList<KClass<out Component>>()
         Serializer().engineModule.dumpTo(object : SerializersModuleCollector {
             override fun <T : Any> contextual(kClass: KClass<T>, serializer: KSerializer<T>) {}
@@ -87,7 +81,6 @@ class ComponentInspectorCoverageGuardTest {
         else -> f.type.isEnum && !isFinal(f) || structuredDraws(f)
     }
 
-    // Lists, string-keyed maps and nested objects edit in place, so a `val` counts too.
     private fun structuredDraws(f: Field): Boolean = when (val kind = FieldKind.of(f.genericType)) {
         is FieldKind.ListOf -> kind.element == String::class.java
         is FieldKind.Nested -> true

@@ -5,8 +5,6 @@ import com.pafoid.skate.engine.ecs.components.CameraFov
 import com.pafoid.skate.engine.ecs.components.FovAxis
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.utils.WORLD_UP
-import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Vector3f
 
 /**
@@ -18,8 +16,6 @@ internal class CaptureCameraRig {
     val transform = Transform()
 
     private val position = Vector3f()
-    private val xAxis = Vector3f(1f, 0f, 0f)
-    private val zAxis = Vector3f(0f, 0f, 1f)
 
     /**
      * Fills [camera] and [transform] for [view] at [width] x [height]. False for [CaptureCamera.Game]: the active
@@ -39,7 +35,7 @@ internal class CaptureCameraRig {
                 camera.fovAxis = lens.fovAxis
                 camera.referenceAspect = lens.referenceAspect
                 camera.orthoSize = lens.orthoSize
-                transform.rotation.set(source.rotation)
+                transform.setOrientation(source.orientation)
                 transform.translation.set(source.worldMatrix.getTranslation(position))
                 transform.worldMatrix.set(source.worldMatrix)
             }
@@ -50,7 +46,7 @@ internal class CaptureCameraRig {
                 camera.farPlane = view.farPlane
                 camera.zoom = 1f
                 camera.fovAxis = FovAxis.VERTICAL
-                transform.rotation.set(view.pitch, view.yaw, 0f)
+                transform.setEulerDegrees(view.pitch, view.yaw, 0f)
                 transform.translation.set(view.position)
                 transform.worldMatrix.translation(view.position)
             }
@@ -73,10 +69,7 @@ internal class CaptureCameraRig {
         updateProjection(camera)
         transform.worldMatrix.getTranslation(position)
         with(camera) {
-            view.identity()
-                .rotate(transform.rotation.x.toRadiansF(), xAxis)
-                .rotate(transform.rotation.y.toRadiansF(), WORLD_UP)
-                .rotate(transform.rotation.z.toRadiansF(), zAxis)
+            view.rotation(transform.orientation)
                 .translate(-position.x, -position.y, -position.z)
             view.invert(inverseView)
             // Flattened onto the ground, as CameraManager does

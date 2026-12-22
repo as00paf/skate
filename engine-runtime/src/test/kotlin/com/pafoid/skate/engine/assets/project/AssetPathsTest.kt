@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -15,6 +16,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AudioComponent
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -149,15 +151,15 @@ class AssetPathsTest {
             assertTrue(file.isAbsolute && file.isFile && file.startsWith(after.absoluteFile), "$path is not a file in the moved project")
         }
         val board = loaded.children.single()
-        val render = board.getComponent<RenderComponent>()!!
+        val render = board.requireComponent<RenderComponent>()
         inAfter(render.model?.path); inAfter(render.material?.baseColorTexture?.filePath); inAfter(render.materialPath)
-        val animator = board.getComponent<Animator>()!!
+        val animator = board.requireComponent<Animator>()
         inAfter(animator.controllerPath); inAfter(animator.animations.single().path)
-        val audio = board.getComponent<AudioComponent>()!!
+        val audio = board.requireComponent<AudioComponent>()
         inAfter(audio.soundFilePath); audio.clips.forEach(inAfter)
-        inAfter(board.getComponent<ScriptComponent>()!!.path)
-        inAfter(board.getComponent<ParticleEmitter>()!!.texturePath)
-        inAfter(loaded.getComponent<EnvironmentComponent>()!!.skyTexture?.filePath)
+        inAfter(board.requireComponent<ScriptComponent>().path)
+        inAfter(board.requireComponent<ParticleEmitter>().texturePath)
+        inAfter(loaded.requireComponent<EnvironmentComponent>().skyTexture?.filePath)
 
         // The linked .skmat and the controller load from the moved folder, textures included.
         assertNull(render.resolveMaterialAsset(paths::readText) { Texture(filePath = paths.absolute(it)) })
@@ -173,9 +175,14 @@ class AssetPathsTest {
         val saved = Serializer(AssetPaths().apply { projectRoot = root }).encodeFile(FileKind.SCENE, scene(f))
         val loaded = Serializer().decodeFile<Scene>(FileKind.SCENE, saved)
         val board = loaded.children.single()
-        val guid = AssetMeta.read(f.getValue("model"))!!.guid.value
-        assertEquals(guid, board.getComponent<RenderComponent>()!!.model?.path, "saved by GUID, unresolved")
-        assertEquals("Scripts/spin.kts", board.getComponent<ScriptComponent>()!!.path, "other references stay relative")
+        val guid = requireNotNull(AssetMeta.read(f.getValue("model"))) { "no model .meta" }.guid.value
+        assertEquals(guid, board.getComponent<RenderComponent>()?.model?.path, "saved by GUID, unresolved")
+        val scriptGuid = requireNotNull(AssetMeta.read(f.getValue("script"))) { "no script .meta" }.guid.value
+        assertEquals(scriptGuid, board.getComponent<ScriptComponent>()?.path, "scripts too")
+        val sparkGuid = requireNotNull(AssetMeta.read(f.getValue("spark"))) { "no texture .meta" }.guid.value
+        assertEquals(sparkGuid, board.getComponent<ParticleEmitter>()?.texturePath, "textures too (GUI-58)")
+        val songGuid = requireNotNull(AssetMeta.read(f.getValue("song"))) { "no sound .meta" }.guid.value
+        assertEquals(songGuid, board.getComponent<AudioComponent>()?.soundFilePath, "sounds too (AUD-37)")
         val element = Json.parseToJsonElement(saved)
         assertTrue(element is JsonObject)
     }
@@ -184,7 +191,7 @@ class AssetPathsTest {
         addChild(GameObject("Board").addComponent(RenderComponent(`3dModel`(model.absolutePath))))
     }
 
-    private fun Scene.modelPath(): String? = children.single().getComponent<RenderComponent>()!!.model?.path
+    private fun Scene.modelPath(): String? = children.single().getComponent<RenderComponent>()?.model?.path
 
     @Test
     fun SavedScene_ModelGuid_CreatesAMissingSidecar_EngineModelsStayReferences() {
@@ -210,7 +217,7 @@ class AssetPathsTest {
         val file = File(root, "Scenes/Main.scene").apply { parentFile.mkdirs() }
         file.writeText(Serializer(paths).encodeFile(FileKind.SCENE, boardScene(board)))
         val open = Serializer(paths).decodeFile<Scene>(FileKind.SCENE, file.readText())
-        val guid = AssetMeta.read(board)!!.guid
+        val guid = requireNotNull(AssetMeta.read(board)) { "no .meta for $board" }.guid
 
         val renamed = File(board.parentFile, "deck.obj")
         assertTrue(board.renameTo(renamed) && AssetMeta.sidecarOf(board).renameTo(AssetMeta.sidecarOf(renamed)))
@@ -249,5 +256,22 @@ class AssetPathsTest {
         val text = game.readText("Scenes/Main.scene") ?: error("scene not packed: ${atlas.values.flatten()}")
         assertEquals("Assets/Models/board.obj", Serializer(game).decodeFile<Scene>(FileKind.SCENE, text).modelPath())
         assertNotNull(game.readBytes("Assets/Models/board.obj"), "the model named only by GUID is packed")
+        val guid = requireNotNull(AssetMeta.read(File(dir, "Hidden/Assets/Models/board.obj"))) { "no .meta" }.guid.value
+        assertEquals("v 0 0 0\n", game.readText(guid), "a GUID reads the packed file it names")
+        assertNull(game.readBytes(AssetId.generate().value), "an unknown GUID reads nothing")
+    }
+
+    @Test
+    fun ReadBytes_ModelGuid_ReadsTheFileItsSidecarNames() {
+        val root = File(dir, "Game")
+        val board = files(root).getValue("model")
+        val paths = AssetPaths().apply { projectRoot = root }
+        Serializer(paths).encodeFile(FileKind.SCENE, boardScene(board))
+        val guid = requireNotNull(AssetMeta.read(board)) { "no .meta for $board" }.guid.value
+        assertArrayEquals(board.readBytes(), paths.readBytes(guid))
+        assertNull(paths.readBytes(AssetId.generate().value))
     }
 }
+
+private inline fun <reified T : Component> GameObject.requireComponent(): T =
+    requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }

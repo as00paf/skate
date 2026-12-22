@@ -91,7 +91,8 @@ data class BufferDesc(val usage: BufferUsage, val size: Long, val update: Buffer
     }
 }
 
-enum class TextureType { TEXTURE_2D, TEXTURE_2D_ARRAY, CUBE }
+/** [TEXTURE_3D] needs [RhiCaps.texture3D]. */
+enum class TextureType { TEXTURE_2D, TEXTURE_2D_ARRAY, CUBE, TEXTURE_3D }
 
 /**
  * [bytesPerPixel] is the size of the uncompressed texels uploaded. SRGBA8 formats are decoded to linear by the
@@ -140,6 +141,8 @@ data class TextureDesc(
     val sampler: SamplerDesc = SamplerDesc(),
     /** Filled by [RhiTexture.uploadBlocks] instead of [RhiTexture.upload]; [format] then only says whether it is sRGB. */
     val blocks: BlockFormat? = null,
+    /** Slices of a [TextureType.TEXTURE_3D] texture, uploaded whole as layer 0; 1 for every other type. */
+    val depth: Int = 1,
 ) {
     init {
         require(blocks == null || type == TextureType.TEXTURE_2D) { "Block textures are 2D, got $type" }
@@ -151,11 +154,18 @@ data class TextureDesc(
         require(type == TextureType.TEXTURE_2D_ARRAY || layers == 1 || (type == TextureType.CUBE && layers == 6)) {
             "Only 2D arrays (or cubes with 6 faces) have several layers"
         }
-        require(mipLevels <= fullMipChain(width, height)) { "$mipLevels mip levels exceed the ${width}x$height chain" }
+        require(depth >= 1 && (depth == 1 || type == TextureType.TEXTURE_3D)) {
+            "Only 3D textures have a depth, got $depth"
+        }
+        require(type != TextureType.TEXTURE_3D || layers == 1) { "A 3D texture has one layer, got $layers" }
+        require(mipLevels <= fullMipChain(width, height, depth)) {
+            "$mipLevels mip levels exceed the ${width}x${height}x$depth chain"
+        }
     }
 
     companion object {
-        fun fullMipChain(width: Int, height: Int): Int = 32 - Integer.numberOfLeadingZeros(maxOf(width, height, 1))
+        fun fullMipChain(width: Int, height: Int, depth: Int = 1): Int =
+            32 - Integer.numberOfLeadingZeros(maxOf(width, height, depth, 1))
     }
 }
 

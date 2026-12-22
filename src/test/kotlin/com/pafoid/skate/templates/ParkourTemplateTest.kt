@@ -2,13 +2,16 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.ik.IkPreset
+import com.pafoid.skate.engine.assets.defaults.clips.CrouchClips
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClips
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.IkSetup
@@ -23,6 +26,8 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.gameplay.LandingMath
 import com.pafoid.skate.engine.gameplay.LandingTuning
+import com.pafoid.skate.engine.gameplay.Posture
+import com.pafoid.skate.engine.gameplay.PostureMath
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.traversal.BoxWorld
 import com.pafoid.skate.engine.gameplay.traversal.LedgeRefusal
@@ -100,28 +105,30 @@ class ParkourTemplateTest {
     fun Scene_HasALocalSwimmingRunnerWithTraversal_AFollowCamera_AndASolidCourse() {
         val scene = scene()
         val runner = scene.children.single { it.name == ParkourTemplate.RUNNER }
-        assertEquals(InputSource.LOCAL, runner.getComponent<InputStateComponent>()!!.source, "the player drives the runner")
+        val source = runner.requireComponent<InputStateComponent>().source
+        assertEquals(InputSource.LOCAL, source, "the player drives the runner")
         listOf(PlayerController::class, LocomotionComponent::class, TraversalComponent::class, FootIkComponent::class, CharacterBody3D::class, SwimComponent::class)
             .forEach { type -> assertTrue(runner.components.any { type.isInstance(it) }, "the runner has ${type.simpleName}") }
-        assertEquals(WaterResponse.SWIM, runner.getComponent<PlayerController>()!!.waterResponse, "the runner swims the pool")
+        val water = runner.requireComponent<PlayerController>().waterResponse
+        assertEquals(WaterResponse.SWIM, water, "the runner swims the pool")
         // An upright capsule, not a box rigid body (it tipped, caught on edges and stuck to walls).
         assertNull(runner.getComponent<RigidBody3D>())
         assertNull(runner.getComponent<BoxCollider3D>())
-        val body = runner.getComponent<CharacterBody3D>()!!
+        val body = runner.requireComponent<CharacterBody3D>()
         assertEquals(ParkourTemplate.RUNNER_HEIGHT, body.height + 2f * body.radius, 1e-4f)
         assertTrue(ParkourTemplate.STAIRS_RISER <= body.stepHeight, "walks up the stairs")
-        val locomotion = requireNotNull(runner.getComponent<LocomotionComponent>()) { "the runner has locomotion" }
+        val locomotion = runner.requireComponent<LocomotionComponent>()
         assertEquals(0f, locomotion.takeOffTime, "the jump leaves at once")
         assertTrue(locomotion.coyoteTime > 0f && locomotion.jumpBufferTime > 0f)
-        assertTrue(runner.getComponent<TraversalComponent>()!!.airGrab)
-        val traversal = runner.getComponent<TraversalComponent>()!!
+        assertTrue(runner.requireComponent<TraversalComponent>().airGrab)
+        val traversal = runner.requireComponent<TraversalComponent>()
         assertTrue(traversal.vault && traversal.autoVault && traversal.ledge && traversal.stepUp && traversal.wallRun && traversal.climb && traversal.climbOut)
         val camera = scene.children.single { it.name == ParkourTemplate.CAMERA }
-        assertEquals(ParkourTemplate.RUNNER, camera.getComponent<FollowCameraComponent>()!!.targetName)
+        assertEquals(ParkourTemplate.RUNNER, camera.requireComponent<FollowCameraComponent>().targetName)
         ParkourTemplate.COURSE.forEach { box ->
             val go = scene.children.single { it.name == box.name }
-            assertEquals(BodyType.Static, go.getComponent<RigidBody3D>()!!.bodyType, "${box.name} is solid")
-            assertEquals(box.center, go.getComponent<Transform>()!!.translation)
+            assertEquals(BodyType.Static, go.requireComponent<RigidBody3D>().bodyType, "${box.name} is solid")
+            assertEquals(box.center, go.requireComponent<Transform>().translation)
             assertEquals(box.climb, go.getComponent<ClimbableComponent>()?.kind, "${box.name} climbable")
         }
         assertNotNull(scene.children.singleOrNull { it.name == ParkourTemplate.GOAL })
@@ -151,9 +158,9 @@ class ParkourTemplateTest {
     @Test
     fun Pool_IsDeepEnoughToDiveIn_WithItsSurfaceUnderTheFloor() {
         val water = scene().children.single { it.name == ParkourTemplate.POOL }
-        val w = water.getComponent<WaterComponent>()!!
+        val w = water.requireComponent<WaterComponent>()
         assertTrue(w.depth >= SwimComponent().diveInMinDepth, "a running jump dives in")
-        assertEquals(ParkourTemplate.POOL_SURFACE, water.getComponent<Transform>()!!.translation.y)
+        assertEquals(ParkourTemplate.POOL_SURFACE, water.requireComponent<Transform>().translation.y)
         assertEquals(2f * ParkourTemplate.HALF_WIDTH, w.sizeX, "the pool spans the course")
         assertEquals(ParkourTemplate.POOL_NEAR_Z - ParkourTemplate.POOL_FAR_Z, w.sizeZ)
     }
@@ -298,29 +305,49 @@ class ParkourTemplateTest {
     @Test
     fun Runner_HasTheParkourIk_TheParkourClips_AndRollAndHardLandingClips() {
         val runner = scene().children.single { it.name == ParkourTemplate.RUNNER }
-        val ik = requireNotNull(runner.getComponent<IkSetup>()) { "the runner has an IK setup" }
+        val ik = runner.requireComponent<IkSetup>()
         assertEquals(IkPreset.PARKOUR.chains, ik.chains, "hands, feet and the look chain on gameplay goals")
         assertTrue(ik.chains.any { it.goal == TraversalGoals.LOOK })
-        val animator = requireNotNull(runner.getComponent<Animator>()) { "the runner has an animator" }
-        val clips = animator.animations.map { it.path }
-        assertEquals(MixamoParkourClips.STATE_CLIPS.size + 2, ParkourTemplate.RUNNER_PARKOUR_CLIPS.size,
-            "the state clips, the roll and the swing")
+        val clips = runner.requireComponent<Animator>().animations.map { it.path }
+        assertEquals(MixamoParkourClips.STATE_CLIPS.size + 5, ParkourTemplate.RUNNER_PARKOUR_CLIPS.size,
+            "the state clips, the roll, the swing, the slide, the crawl and the balance")
         ParkourTemplate.RUNNER_PARKOUR_CLIPS.forEach { spec ->
             assertTrue(clips.any { it.contains(MixamoParkourClips.clipName(spec)) },
                 "${spec.file} is on the runner: $clips")
         }
-        val locomotion = requireNotNull(runner.getComponent<LocomotionComponent>()) { "the runner has locomotion" }
+        val locomotion = runner.requireComponent<LocomotionComponent>()
         assertTrue(clips.any { it.contains(locomotion.animations.getValue(LandingMath.ROLL)) },
             "the roll plays a clip the runner has")
-        val traversal = requireNotNull(runner.getComponent<TraversalComponent>()) { "the runner has traversal" }
-        val swing = requireNotNull(traversal.animationOf(TraversalState.SWING.name)) { "the swing has a clip" }
+        val traversal = runner.requireComponent<TraversalComponent>()
+        val swing = requireNotNull(traversal.animationOf(TraversalState.SWING.name)) { "no swing clip" }
         assertTrue(clips.any { it.contains(swing) }, "the swing too")
     }
 
     @Test
-    fun SlideBar_TheCrouchedRunnerFitsUnder_TheStandingOneDoesNot() {
+    fun Runner_PostureAndSideRunRequests_PlayTheirClips_IdleStillPlaysTheStandingIdle() {
         val runner = scene().children.single { it.name == ParkourTemplate.RUNNER }
-        val body = requireNotNull(runner.getComponent<CharacterBody3D>()) { "the runner has a body" }
+        val names = requireNotNull(runner.getComponent<Animator>()).animations
+            .map { it.path.substringAfterLast('/').substringBeforeLast('.') }
+        val locomotion = requireNotNull(runner.getComponent<LocomotionComponent>())
+        fun played(key: String) =
+            names.firstOrNull { it.contains(locomotion.animations.getValue(key), ignoreCase = true) }
+        assertEquals(CrouchClips.IDLE, played(PostureMath.CROUCH_IDLE), "$names")
+        assertEquals(CrouchClips.WALK, played(PostureMath.CROUCH_WALK))
+        assertEquals("idle_0", played("IDLE"), "$names")
+        assertEquals("parkour_run_slide", played(Posture.SLIDE.name))
+        assertEquals("parkour_crawl", played(Posture.CRAWL.name))
+        assertEquals("parkour_balance", played(PostureMath.BALANCE))
+        val traversal = requireNotNull(runner.getComponent<TraversalComponent>())
+        fun moved(key: String) =
+            names.firstOrNull { it.contains(requireNotNull(traversal.animationOf(key)), ignoreCase = true) }
+        assertEquals("parkour_wall_run_right", moved(TraversalState.WALL_RUN_SIDE.name))
+        assertEquals("parkour_wall_run_left", moved(TraversalComponent.WALL_RUN_SIDE_LEFT))
+        assertEquals("parkour_monkey_bars", moved(TraversalState.BARS.name))
+    }
+
+    @Test
+    fun SlideBar_TheCrouchedRunnerFitsUnder_TheStandingOneDoesNot() {
+        val body = scene().children.single { it.name == ParkourTemplate.RUNNER }.requireComponent<CharacterBody3D>()
         val feet = Vector3f(0f, 0f, ParkourTemplate.SLIDE_Z - ParkourTemplate.SLIDE_DEPTH / 2f)
         val overhead = Surroundings.overhead(feet, 2.5f, Probe(world))
         assertEquals(ParkourTemplate.SLIDE_BOTTOM, overhead, 1e-3f)
@@ -331,8 +358,7 @@ class ParkourTemplateTest {
 
     @Test
     fun CrawlTunnel_IsLowerThanTheCrawlClearance_AndFitsTheCrouchedRunner() {
-        val runner = scene().children.single { it.name == ParkourTemplate.RUNNER }
-        val body = requireNotNull(runner.getComponent<CharacterBody3D>()) { "the runner has a body" }
+        val body = scene().children.single { it.name == ParkourTemplate.RUNNER }.requireComponent<CharacterBody3D>()
         val overhead = Surroundings.overhead(Vector3f(0f, 0f, ParkourTemplate.CRAWL_Z - 1f), 2.5f, Probe(world))
         assertTrue(overhead < LocomotionComponent().postureTuning.crawlClearance, "crawls: $overhead")
         assertTrue(body.crouchHeight + 2f * body.radius < overhead, "the crouched capsule fits")
@@ -385,7 +411,7 @@ class ParkourTemplateTest {
         assertEquals(TraversalEvent.STARTED, step.update(c, b, TraversalInput(forward, runSpeed, grounded = false,
             jumpPressed = false), dt), "${b.position}")
         assertEquals(TraversalState.SWING, c.state)
-        val hold = requireNotNull(c.barHold) { "the runner holds the bars" }
+        val hold = requireNotNull(c.barHold) { "no bar hold" }
         var frames = 0
         while (!(hold.rate > 0f && hold.angle > 0.6f) && frames++ < 600) step.update(c, b, TraversalInput(forward, 0f,
             grounded = false, jumpPressed = false, move = forward), dt)
@@ -430,3 +456,6 @@ class ParkourTemplateTest {
         assertTrue(ParkourTemplate.LADDER_HEIGHT >= LandingTuning().rollMinHeight, "running off the platform rolls")
     }
 }
+
+private inline fun <reified T : Component> GameObject.requireComponent(): T =
+    requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }

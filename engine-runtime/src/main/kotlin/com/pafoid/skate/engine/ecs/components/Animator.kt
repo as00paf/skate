@@ -497,10 +497,6 @@ data class Animator(
         play(anim, blend)
     }
 
-    override fun update(dt: Float) {
-
-    }
-
     fun validateSkeletonCompatibility(skeleton: Skeleton?, animation: Animation): Boolean {
         skeleton ?: return false
         val missingBones = mutableListOf<String>()

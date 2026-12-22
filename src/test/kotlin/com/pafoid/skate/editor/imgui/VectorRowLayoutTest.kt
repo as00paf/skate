@@ -8,7 +8,8 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
 import io.mockk.every
@@ -95,7 +96,7 @@ class VectorRowLayoutTest {
         // A few pixels either side: the docked window is not exactly the layout's ratio (borders, splitter).
         val widths = listOf(defaultDock() - 6f, defaultDock(), defaultDock() + 6f)
         for (width in widths) for (locale in listOf("en", "fr")) {
-            draw(ComponentType.TRANSFORM.instantiate()!!, strings(locale), width)
+            draw(Transform(), strings(locale), width)
             val vectors = vectors()
             assertEquals(3, vectors.size, "$locale @$width: translation, rotation, scale")
             for (v in vectors) {
@@ -116,14 +117,14 @@ class VectorRowLayoutTest {
 
     @Test
     fun DirectionalLightDirection_OnOneRow_AtTheDefaultWidth() {
-        draw(ComponentType.DIRECTIONAL_LIGHT.instantiate()!!, strings("en"), defaultDock())
+        draw(DirectionalLightComponent(), strings("en"), defaultDock())
         val v = vectors().single()
         assertTrue(v.all { abs(it.minY - v[0].minY) < 0.5f }, "direction on one row: ${v.map { it.minY }}")
     }
 
     @Test
     fun Narrow_StacksTheLabel_ThenWrapsTheAxes() {
-        draw(ComponentType.TRANSFORM.instantiate()!!, strings("en"), 120f)
+        draw(Transform(), strings("en"), 120f)
         val v = vectors()[0]
         assertEquals(3, v.map { it.minY }.distinct().size, "one axis per line in a very narrow dock")
         assertTrue(v.all { it.maxX <= it.areaMaxX + 0.5f })

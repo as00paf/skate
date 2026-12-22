@@ -28,6 +28,16 @@
       "loop": true
     },
     {
+      "name": "crouch_idle",
+      "motion": "parkour_crouch_idle",
+      "loop": true
+    },
+    {
+      "name": "crouch_walk",
+      "motion": "parkour_crouch_walk",
+      "loop": true
+    },
+    {
       "name": "ride_idle",
       "motion": "skate riding",
       "loop": true
@@ -264,6 +274,28 @@
       "conditions": [
         {
           "parameter": "falling idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "crouch_idle",
+      "conditions": [
+        {
+          "parameter": "crouch_idle",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.2
+    },
+    {
+      "from": null,
+      "to": "crouch_walk",
+      "conditions": [
+        {
+          "parameter": "crouch_walk",
           "op": "TRUE"
         }
       ],
@@ -715,7 +747,9 @@
     "engine:Animations/Swim/Mixamo/swim_under_idle.skanim",
     "engine:Animations/Swim/Mixamo/swim_under.skanim",
     "engine:Animations/Swim/Mixamo/swim_dive_in.skanim",
-    "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim"
+    "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim",
+    "engine:Animations/Parkour/parkour_crouch_idle.skanim",
+    "engine:Animations/Parkour/parkour_crouch_walk.skanim"
   ],
   "motions": {
     "swim_at_surface": {

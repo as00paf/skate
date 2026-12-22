@@ -30,7 +30,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** Generated and saved like a new project, decoded from disk, opened through SceneManager, then played. */
 class PhysicsCollidersFromDiskTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("phy13").toFile()
@@ -83,7 +82,6 @@ class PhysicsCollidersFromDiskTest {
 
         play(scene, 1f)
 
-        // A ray straight down on each deck stops on the bank, not on the floor (top at y=0) below it
         val deckTop = PrefabCatalog.shape(PrefabType.BANK)!!.hulls.flatten().maxOf { it.y }
         listOf(meshBank, hullBank).forEach { bank ->
             val p = bank.getComponent<Transform>()!!.translation

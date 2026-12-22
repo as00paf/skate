@@ -3,8 +3,8 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.operations.PlayOps
-import com.pafoid.skate.editor.ui.windows.scene.ComponentCategory
 import com.pafoid.skate.engine.BuildConfig
+import com.pafoid.skate.engine.ecs.components.ComponentCategory
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject

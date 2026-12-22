@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.assets.loaders.CachedModelReader
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
 import com.pafoid.skate.engine.assets.loaders.TextureData
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
@@ -30,17 +31,18 @@ internal class LoaderAssetCodec(
     private val models: AssimpLoader,
     private val animations: AnimationLoader,
     private val builder: ModelBuilder,
+    private val cooked: CachedModelReader = CachedModelReader.SIBLING_ONLY,
 ) : AssetCodec {
     override fun decodeTexture(path: String): TextureData = textures.decodeFromFile(path, forUpload = true)
     override fun uploadTexture(data: TextureData): Texture = textures.upload(data)
     override fun discardTexture(data: TextureData) = textures.discard(data)
 
-    /** A cooked `.skmodel` beside the file is read without Assimp. */
+    /** A cooked `.skmodel` (beside the file or in the project's import cache) is read without Assimp. */
     override fun decodeModel(path: String): DecodedModel =
-        CookedModels.readFile(path)?.let { builder.decode(CookedModels.model(it, path), path) } ?: models.decodeModel(path)
+        cooked.read(path)?.let { builder.decode(CookedModels.model(it, path), path) } ?: models.decodeModel(path)
     override fun buildModel(decoded: DecodedModel, path: String): `3dModel` = builder.build(decoded as DecodedModelData, path)
     override fun discardModel(decoded: DecodedModel) = builder.discard(decoded as DecodedModelData)
 
     override fun decodeAnimation(path: String): Animation =
-        (CookedModels.readFile(path)?.clips?.takeIf { it.isNotEmpty() } ?: animations.loadAnimations(path))[0]
+        (cooked.read(path)?.clips?.takeIf { it.isNotEmpty() } ?: animations.loadAnimations(path))[0]
 }

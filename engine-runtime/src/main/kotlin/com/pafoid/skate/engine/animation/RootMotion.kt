@@ -103,7 +103,8 @@ class RootBone(val index: Int, val name: String, bindLocal: Matrix4f, parentMode
 
 /**
  * Built like `Animation.update` builds the local matrix; a missing channel means no change. [offsets] (the authored
- * movement of a clip loaded in place) moves the bone in model space, metres.
+ * movement of a clip loaded in place) moves the bone in model space, metres. They hold the whole movement, so the
+ * translation channel (the height the pose keeps) is left out with them: the climb is not counted twice.
  */
 class RootTrack(
     private val translation: AnimationSampler?,
@@ -123,7 +124,7 @@ class RootTrack(
     fun local(root: RootBone, time: Float, out: Matrix4f): Matrix4f {
         val t = time.coerceIn(0f, duration.coerceAtLeast(0f))
         pos.zero(); rot.identity(); scl.set(1f)
-        translation?.sampleVector3f(t, pos)
+        if (offsets == null) translation?.sampleVector3f(t, pos)
         rotation?.sampleQuaternionf(t, rot)
         scale?.sampleVector3f(t, scl)
         anim.translationRotateScale(pos, rot.normalize(), scl)

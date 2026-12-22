@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneChecks
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -21,7 +21,7 @@ class SceneCheckSystemTest {
     private val manager = SystemManager().apply { addSystem(SceneCheckSystem { warnings += it }) }
 
     private fun sea(name: String, parent: GameObject = scene) = GameObject(name).also { go ->
-        go.addComponent(ComponentType.OCEAN.instantiate()!!)
+        go.addComponent(OceanComponent())
         parent.addChild(go)
     }
 
@@ -29,13 +29,13 @@ class SceneCheckSystemTest {
 
     @Test
     fun ComponentRegistry_OceanIsAddable_InstantiatesMapsBackAndRoundTrips() {
-        assertTrue(ComponentType.OCEAN.addable)
-        val ocean = ComponentType.OCEAN.instantiate()
+        assertTrue(ComponentRegistry.entry(OceanComponent::class)?.addable == true)
+        val ocean = requireNotNull(ComponentRegistry.entry(OceanComponent::class)?.create?.invoke())
         assertTrue(ocean is OceanComponent)
-        assertEquals(ComponentType.OCEAN, ocean!!.type)
+        assertTrue(ComponentRegistry.isRegistered(OceanComponent::class))
 
         val go = GameObject("Sea").addComponent(ocean)
-        assertSame(ocean, go.components.single { it.type == ComponentType.OCEAN })
+        assertSame(ocean, go.components.single { it is OceanComponent })
         val serializer = Serializer()
         assertEquals(ocean, serializer.decode<Component>(serializer.encode<Component>(ocean)))
     }

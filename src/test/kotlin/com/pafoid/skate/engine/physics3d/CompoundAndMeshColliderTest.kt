@@ -178,7 +178,6 @@ class CompoundAndMeshColliderTest {
         go.getComponent<Transform>()!!.scale.set(2f)
         world.add(go)
 
-        // Second hull centre moves to x=4, its top to y=1
         val hit = world.raycast(Vector3f(4.8f, 5f, 0f), Vector3f(4.8f, -5f, 0f))
         assertEquals(1f, hit!!.point.y, 0.05f)
     }
@@ -231,14 +230,12 @@ class CompoundAndMeshColliderTest {
     }
 
     companion object {
-        /** Casts a grid of vertical rays over [points]' footprint in both worlds and compares hit heights. */
         fun assertSameHeights(expected: IPhysics3D, actual: IPhysics3D, points: List<Vector3f>, what: Any) {
             val minX = points.minOf { it.x }; val maxX = points.maxOf { it.x }
             val minZ = points.minOf { it.z }; val maxZ = points.maxOf { it.z }
             val top = points.maxOf { it.y } + 5f
             var hits = 0
             for (i in 0..12) for (j in 0..12) {
-                // Inset from the footprint edges, where a ray grazing a hull face can go either way
                 val x = minX + (maxX - minX) * (0.01f + 0.98f * i / 12f)
                 val z = minZ + (maxZ - minZ) * (0.01f + 0.98f * j / 12f)
                 val from = Vector3f(x, top, z)

@@ -100,7 +100,7 @@ class TraversalOverheadTest {
         assertEquals(TraversalEvent.STARTED, step.update(c, b, input(grounded = false, speed = 5f), dt))
         assertEquals(TraversalState.SWING, c.state)
         assertEquals("SWING", c.poseName)
-        val hold = c.barHold!!
+        val hold = requireNotNull(c.barHold) { "no bar hold" }
         assertTrue(hold.rate > 0f, "the run-up starts it swinging forward")
         var peak = 0f
         repeat(40) {

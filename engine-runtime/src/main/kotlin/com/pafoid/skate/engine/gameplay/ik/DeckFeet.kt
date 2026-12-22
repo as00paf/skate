@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import kotlin.math.abs
 
 /**
  * Feet stand on spots of the deck whatever the clip does (an ollie, a push, a landing). The board's long axis is Z with
@@ -39,6 +40,22 @@ object DeckFeet {
         return frame.transform(local, out).add(origin)
     }
 
+    /** Raises [goal] off the deck along its up axis by [lift] and moves it [side] meters along its right axis. */
+    fun lift(frame: Quaternionf, lift: Float, side: Float, goal: Vector3f): Vector3f {
+        if (lift == 0f && side == 0f) return goal
+        return goal.add(frame.transform(Vector3f(side, lift, 0f)))
+    }
+
+    /**
+     * +1 when the rider's toes point to the board's right (+X), -1 to its left. A rider facing along the board stands
+     * as its stance would: with the left foot forward, facing the board's left.
+     */
+    fun toeSide(riderForward: Vector3f, boardRight: Vector3f, leftFootForward: Boolean): Float {
+        val facing = riderForward.dot(boardRight)
+        if (abs(facing) >= SIDEWAYS) return if (facing > 0f) 1f else -1f
+        return if (leftFootForward) -1f else 1f
+    }
+
     /** Bind pose; 0 when the rig has no such bone. */
     fun ankleHeight(skeleton: Skeleton, bone: String): Float {
         val index = skeleton.getBoneByName(bone)?.index ?: return 0f
@@ -48,3 +65,6 @@ object DeckFeet {
         return IkSolvers.globalOf(parents, locals, index).getTranslation(Vector3f()).y
     }
 }
+
+/** cos 72°: a rider turned this far from the board's long axis faces one of its sides. */
+private const val SIDEWAYS = 0.3f

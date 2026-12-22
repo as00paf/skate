@@ -156,6 +156,9 @@ enum class ExportWarning(val key: String) {
 
     /** Args: the template APK, which has no named launcher icons; the APK keeps the template's icon. */
     ANDROID_ICON_NOT_APPLIED("lbl.export.warning.android_icon_not_applied"),
+
+    /** Video export is on but no FFmpeg build was found, so the game ships none. Args: the folders searched. */
+    VIDEO_EXPORT_FFMPEG_MISSING("lbl.export.warning.video_export_ffmpeg_missing"),
 }
 
 data class ExportNotice(val warning: ExportWarning, val args: List<String> = emptyList())
@@ -185,6 +188,7 @@ class ProjectExporter(
     private val logger: LoggerService,
     gameStringsDir: File = File(EngineRoot.dir, Assets.Strings.GAME_STRINGS),
     private val launcherBuilder: LauncherBuilder = JPackageLauncher(logger),
+    private val ffmpegSearch: (platform: String) -> FfmpegSearch = { FfmpegBundle.locate(it) },
     private val gameJarSearch: (jarName: String) -> GameJarSearch = { GameJarLocator().locate(it) },
 ) {
     private val assetsPacker = AssetsPacker(logger, gameStringsDir)
@@ -247,6 +251,7 @@ class ProjectExporter(
                     is LauncherResult.Failed -> return fail(ExportFailure.LAUNCHER_FAILED, ExportDetail.LAUNCHER_FAILED, listOf(built.log))
                 }
             }
+            if (gameJar != null) shipFfmpeg(project, options.target, outputDir)?.let { notices += it }
             val serverFiles = when {
                 options.server && gameJar != null ->
                     ServerExport.write(outputDir, gameJar, project.network, project.defaultScene)
@@ -355,6 +360,19 @@ class ProjectExporter(
         listOf(AssetsPacker.BIN_FILE, AssetsPacker.MANIFEST_FILE, GAME_SETTINGS_FILE_NAME, CREDITS_FILE, AssetsPacker.REPORT_FILE)
             .forEach { JPackageLauncher.forceDelete(File(outputDir, it)) }
         if (debug) File(packDir, AssetsPacker.REPORT_FILE).takeIf { it.isFile }?.copyTo(File(outputDir, AssetsPacker.REPORT_FILE), overwrite = true)
+    }
+
+    private fun shipFfmpeg(project: Project, target: ExportTarget, outputDir: File): ExportNotice? {
+        FfmpegBundle.removeShipped(outputDir)
+        val platform = FfmpegBundle.platform(target)?.takeIf { project.includeVideoExport } ?: return null
+        val search = ffmpegSearch(platform)
+        val folder = search.folder
+        return if (folder == null) {
+            notice(ExportWarning.VIDEO_EXPORT_FFMPEG_MISSING, search.searched.joinToString("; ") { it.path })
+        } else {
+            FfmpegBundle.copy(folder, outputDir, platform)
+            null
+        }
     }
 
     private fun notice(warning: ExportWarning, vararg args: String) = ExportNotice(warning, args.toList()).also {

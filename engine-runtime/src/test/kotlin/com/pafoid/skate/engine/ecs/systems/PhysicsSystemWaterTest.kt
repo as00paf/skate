@@ -54,7 +54,6 @@ class PhysicsSystemWaterTest {
         repeat(600) { manager.update(1f / 60f) }
 
         val y = crate.getComponent<RigidBody3D>()!!.getWorldPosition().y
-        // 400 kg/m³: 40 % under, centre 0.1 m above the surface at y = 1
         assertEquals(1.1f, y, 0.06f)
         assertEquals(listOf(WaterEntered(pool, crate)), entered)
         val sample = WaterSample()
@@ -77,7 +76,6 @@ class PhysicsSystemWaterTest {
         val manager = SystemManager().apply { addSystem(physics); start() }
 
         val oceanComponent = OceanComponent(seaLevel = 0f, waves = mutableListOf())
-        // Sea west of x = 4 (10 m deep), land east of it
         oceanComponent.runtime.useMask(OceanMask.build(-40f, -40f, 8f, 11, 0f) { i, _ -> if (i >= 6) 5f else -10f })
         val ocean = GameObject("Ocean").apply { addComponent(oceanComponent) }
         val pool = GameObject("Pool").apply {
@@ -102,7 +100,6 @@ class PhysicsSystemWaterTest {
         repeat(600) { manager.update(1f / 60f) }
 
         fun y(go: GameObject) = go.getComponent<RigidBody3D>()!!.getWorldPosition().y
-        // 400 kg/m³ in 1025 kg/m³ sea: 39 % under, centre 0.11 m above the surface at y = 0
         assertEquals(0.11f, y(atSea), 0.06f)
         assertTrue(y(onLand) < -20f, "no sea on land: ${y(onLand)}")
         assertTrue(y(inCut) < -20f, "no sea in the cut-out: ${y(inCut)}")

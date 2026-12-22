@@ -29,6 +29,31 @@ FAKE
 chmod +x "$work/herdr"
 export HERDR="$work/herdr" FAKE_DIR="$work" DISPATCH_PAUSE=0
 
+# Master check (TLG-155): a fake issues prints $FAKE_DIR/show (empty: no such task); a small repo stands in for
+# the checkout. The TLG-64 replay: dep GUI-35 done, but its commit only on agents/gameui, and with it the file
+# the task's Do names; TLG-75 merged into master.
+cat >"$work/issues" <<'FAKE'
+#!/usr/bin/env bash
+echo "issues $*" >>"$FAKE_DIR/calls.log"
+[[ -s $FAKE_DIR/show ]] || { echo "issues: $2: no such task" >&2; exit 1; }
+cat "$FAKE_DIR/show"
+FAKE
+chmod +x "$work/issues"
+export ISSUES="$work/issues" DISPATCH_REPO="$work/repo"
+: >"$work/show"
+(
+  set -e
+  g() { git -C "$work/repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false "$@" >/dev/null 2>&1; }
+  git init -q -b master "$work/repo"
+  mkdir -p "$work/repo/engine-runtime/ui" "$work/repo/docs"
+  echo a >"$work/repo/docs/samples.md"; echo r >"$work/repo/engine-runtime/README.md"; g add -A; g commit -m "SMP-1: samples doc"
+  g checkout -b agents/gameui
+  echo b >"$work/repo/engine-runtime/ui/HintPanel.kt"; g add -A; g commit -m "GUI-35: hint panel widget"
+  g checkout master; g checkout -b agents/tooling
+  echo c >"$work/repo/docs/controls.md"; g add -A; g commit -m "TLG-75: control lines from bindings"
+  g checkout master; g merge --no-ff agents/tooling -m "Merge agents/tooling"
+)
+
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
@@ -111,5 +136,45 @@ check "prompt left unsubmitted: Enter pressed once" '[[ $code == 0 && $(grep -c 
 reset idle done 'DONE TLG-80: fine\n'
 run skate-x "Work on **TLG-80** now"
 check "prompt submitted normally: no Enter" '! grep -q send-keys "$work/calls.log"'
+
+tlg64_show='- [ ] **TLG-64** `P2` Brief instructions in every template'"'"'s game UI
+  - Do: every template shows engine-runtime/ui/HintPanel.kt hints; see docs/samples.md and tools/herdr/** (agents/gameui).
+  - Done when: every template shows instructions on Play.
+  - Deps: GUI-35 (done), TLG-75 (done)'
+
+reset idle done 'DONE TLG-64: x\n'; printf '%s\n' "$tlg64_show" >"$work/show"
+run skate-samples "Work on **TLG-64** (instructions), see GUI-35."
+check "TLG-64 replay: warns that dep GUI-35 is only on agents/gameui" \
+  '[[ $code == 0 && $out == *"warning: TLG-64 dep GUI-35: its commit "*" (GUI-35: hint panel widget) is on agents/gameui, not on master"* ]]'
+check "TLG-64 replay: warns that the Do names a file master lacks, and where it is" \
+  '[[ $out == *"warning: TLG-64 names engine-runtime/ui/HintPanel.kt, which master lacks (on agents/gameui)"* ]]'
+check "TLG-64 replay: no warning for the merged dep, master paths, globs or branch names" \
+  '[[ $out != *TLG-75* && $out != *docs/samples.md* && $out != *tools/herdr* && $out != *"names agents/"* ]]'
+check "TLG-64 replay: warnings come before the prompt is sent, and it is still sent" \
+  '[[ $out == *"warning"*"dispatched to skate-samples"* ]] && grep -q "agent prompt skate-samples Work on" "$work/calls.log"'
+check "TLG-64 replay: reads the task named in bold, not a later ID" 'grep -q "issues show TLG-64$" "$work/calls.log"'
+
+reset idle done 'DONE TLG-64: x\n'; printf '%s\n' "$tlg64_show" >"$work/show"
+run --no-check skate-samples "Work on **TLG-64** now"
+check "--no-check: no warning, tracker not read" '[[ $code == 0 && $out != *warning* ]] && ! grep -q "issues show" "$work/calls.log"'
+
+reset idle done 'DONE TLG-9: x\n'
+printf '%s\n' '- [ ] **TLG-9** `P2` Fine task' '  - Do: edit docs/samples.md and docs/new-guide.md.' '  - Deps: TLG-75 (done), GUI-36 (doing)' >"$work/show"
+run skate-x "Work on **TLG-9b** (slice b)"
+check "slice ID: reads the task; a not-done dep warns; a new file is flagged as such" \
+  '[[ $out == *"TLG-9 dep GUI-36 is doing"* && $out == *"names docs/new-guide.md, which master lacks (a new file?)"* ]] && grep -q "issues show TLG-9$" "$work/calls.log"'
+check "slice ID: no warning for the merged dep or a master path" '[[ $out != *TLG-75* && $out != *"names docs/samples.md"* ]]'
+
+reset idle done 'DONE 60b-40-qa: x\n'; printf '%s\n' "$tlg64_show" >"$work/show"
+run skate-integrator "Integrate round 60b-40"
+check "no task ID in the prompt: no check" '[[ $code == 0 && $out != *warning* ]] && ! grep -q "issues show" "$work/calls.log"'
+
+reset idle done 'DONE TLG-80: x\n'; : >"$work/show"
+run skate-x "Work on **TLG-80** now"
+check "unknown task: no warning, still sent" '[[ $code == 0 && $out != *warning* && $out == *"dispatched to skate-x"* ]]'
+
+reset idle done 'DONE TLG-64: x\n'; printf '%s\n' "$tlg64_show" >"$work/show"
+start=$(date +%s%N); run --keep skate-samples "Work on **TLG-64** now"; ms=$(( ($(date +%s%N) - start) / 1000000 ))
+check "master check stays fast (${ms} ms, under 2 s with --keep)" '(( ms < 2000 ))'
 
 exit $fail

@@ -7,7 +7,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 
 | Member | Meaning |
 |---|---|
-| `ctx.entity` (`id`, `name`, `transform.position/rotation/scale`, `getComponent`, `hasComponent`) | The entity the script is attached to |
+| `ctx.entity` (`id`, `name`, `transform.position/rotation/scale/orientation`, `transform.setOrientation(q)`, `getComponent`, `hasComponent`) | The entity the script is attached to. `rotation` is live Euler degrees (`rotation.y += 90 * dt` turns it); `orientation` is the same rotation as a quaternion (`{x, y, z, w}` in Lua and TypeScript), a copy: read it again after a change, and set it with `setOrientation(q)` (or `transform.orientation = q` in Lua) |
 | `getComponent("RigidBody")` (`mass`, `linearVelocity`, `angularVelocity`, `gravityScale`, `useCCD`, `teleport(position, rotation?)`) | Rigid body. In Play the physics step owns the transform, so move a body with `teleport`: it moves it (rotation in Euler degrees, optional), stops it and restarts its interpolation; false and no move for NaN or infinite input (SCR-16). `gravityScale` multiplies the world gravity on the body (0 floats, negative rises; NaN is ignored) and `useCCD = true` makes a fast, small body (a snowball) sweep its path instead of passing through thin walls; both apply at once, on a body spawned this frame too (SCR-51). A character body reads `useCCD` false and ignores writes. TypeScript takes `{ x, y, z }` objects for vectors |
 | `ctx.scene.find(name)` / `findAll(name)` / `destroy(entity)` | Look up other entities; `destroy` removes an entity and its children once every script has run this frame (their scripts get `onDestroy` next frame) and returns false for the scene root or an entity no longer in the scene (SCR-14). In a project-script system the entities go once the system's step has run (SCR-38) |
 | `ctx.scene.restart()` | Restarts the running scene exactly as the pause menu's Restart does, once this frame is done: an exported game restores the current scene as it was when it became current (and replays the same random values), editor Play restarts from the pre-play state. Several calls in one frame restart once. False when the game cannot restart (SCR-24) |
@@ -50,7 +50,7 @@ Components: Kotlin `ctx.entity.getComponent<ScriptRigidBody>()`; TypeScript/Lua 
 
 Scatter items (SCR-18): `getComponent<ScriptScatterItem>()` / `getComponent("ScatterItem")` on an entity a prefab scatter rule spawned (REN-68). Read `ruleId` and `isRecording`; call `detach()` before you move or keep the item (picked up, carried, thrown). It is recorded as taken, exactly like a gameplay `ScatterItem.detach()`: it keeps its world position, becomes an ordinary scene object and does not come back when its chunk reloads. Returns false (and changes nothing) when the entity is not a managed scatter item. Destroying the entity (`scene.destroy`) records it as destroyed instead.
 
-Vehicle (SCR-12): `getComponent<ScriptVehicle>()` / `getComponent("Vehicle")` on an entity with a `VehicleComponent`. Set `throttle` (-1..1), `steering` (-1 left..1 right), `brake` (0..1) and `handBrake` (0..1) every frame or fixed step; read `speed` (m/s, negative in reverse), `forward` and `groundedWheels`. `wheels` lists each wheel's state after the last physics step, in wheel order (PHY-61): `grounded`, `compression` (m), `steerAngle` (radians, positive right), `angularVelocity` (rad/s, positive rolling forward), `rotationAngle`, `load` (N), `longitudinalSlip` and `lateralSlip` (radians). It is a copy (read it again for new values); Lua tables start at 1 (`car.wheels[1]` is wheel 0). For wheel meshes, put a `VehicleWheelComponent` on each wheel's child object instead: physics places it every frame. Example: the Feature Showcase's `ShowcaseVehicle.kts`.
+Vehicle (SCR-12): `getComponent<ScriptVehicle>()` / `getComponent("Vehicle")` on an entity with a `VehicleComponent`. Set `throttle` (-1..1), `steering` (-1 left..1 right), `brake` (0..1) and `handBrake` (0..1) every frame or fixed step; read `speed` (m/s, negative in reverse), `forward` and `groundedWheels`. `wheels` lists each wheel's state after the last physics step, in wheel order (PHY-61): `grounded`, `compression` (m), `steerAngle` (radians, positive right), `angularVelocity` (rad/s, positive rolling forward), `rotationAngle`, `load` (N), `longitudinalSlip`, `lateralSlip` (radians), `contactPoint` (world space) and `contactSurface` (the surface id under the wheel, e.g. `"grass"`, from the mesh material or the terrain splat; PHY-80); both are null (nil in Lua) while the wheel is airborne. It is a copy (read it again for new values); Lua tables start at 1 (`car.wheels[1]` is wheel 0). For wheel meshes, put a `VehicleWheelComponent` on each wheel's child object instead: physics places it every frame. Example: the Feature Showcase's `ShowcaseVehicle.kts`.
 
 Losing (SCR-24): a game script reads the player's health and restarts the scene when it is dead.
 
@@ -1058,9 +1058,11 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `orientation` | `val orientation: Quaternionfc` | The rotation as a quaternion (x, y, z, w): a copy, read it again after a change. |
 | `position` | `val position: Vector3f` | World position, mutable and backed by the entity's transform. |
-| `rotation` | `val rotation: Vector3f` | Euler angles in degrees. |
+| `rotation` | `val rotation: Vector3f` | Euler XYZ angles in degrees, live: rotation.y += 90 * dt turns the entity. |
 | `scale` | `val scale: Vector3f` | Scale per axis. |
+| `setOrientation` | `fun setOrientation(orientation: Quaternionfc): Unit` | Sets the rotation from a quaternion (normalized); rotation then shows its Euler angles. |
 
 ## `ScriptUiButton`
 
@@ -1157,6 +1159,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `angularVelocity` | `val angularVelocity: Float` | Spin speed in rad/s, positive when rolling forward. |
 | `compression` | `val compression: Float` | Suspension compression from full extension, in metres. |
+| `contactPoint` | `val contactPoint: Vector3f?` | World point where the wheel touches the ground (a copy); null when airborne. |
+| `contactSurface` | `val contactSurface: String?` | Surface id under the wheel (asphalt, grass...); null if airborne or unknown. |
 | `grounded` | `val grounded: Boolean` | True when the wheel touches the ground. |
 | `lateralSlip` | `val lateralSlip: Float` | Slip angle in radians: high while drifting. |
 | `load` | `val load: Float` | Force pressing the wheel on the ground, in newtons. |

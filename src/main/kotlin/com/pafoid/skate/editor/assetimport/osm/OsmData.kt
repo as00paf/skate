@@ -90,7 +90,8 @@ enum class RoadClass(val halfWidth: Double, val material: CityMaterial, val mino
 }
 
 enum class CityMaterial(val id: String) {
-    WALL("wall"), ROOF("roof"), ROAD("road"), PATH("path"), GRASS("grass"), WATER("water"), PLAZA("plaza"), GROUND("ground");
+    WALL("wall"), ROOF("roof"), ROAD("road"), PATH("path"), GRASS("grass"), WATER("water"), PLAZA("plaza"),
+    GROUND("ground"), GLASS("glass"), INTERIOR("interior")
 }
 
 object OsmParser {

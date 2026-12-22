@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.ai.AiProfiles
 import com.pafoid.skate.engine.assets.cooked.CookedModel
 import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
 import com.pafoid.skate.engine.assets.cooked.CookedModels
+import com.pafoid.skate.engine.assets.cooked.ImportCache
 import com.pafoid.skate.engine.assets.cooked.ModelBuilder
 import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import com.pafoid.skate.engine.assets.data.Shader
@@ -16,6 +17,7 @@ import com.pafoid.skate.engine.assets.foliage.FoliageAssets
 import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.assets.loaders.CachedModelReader
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
 import com.pafoid.skate.engine.assets.loaders.ShaderLoader
 import com.pafoid.skate.engine.assets.loaders.SoundLoader
@@ -114,7 +116,11 @@ class AssetsManager(
     private val animationLoader = AnimationLoader()
     private val modelBuilder = ModelBuilder(textureLoader, vaoLoader)
     private val soundLoader = SoundLoader(logger)
-    private val codec: AssetCodec = codec ?: LoaderAssetCodec(textureLoader, assimpLoader, animationLoader, modelBuilder)
+
+    /** Models and clips of the open project come from its import cache; textures stay decoded from source. */
+    private val cookedModels = CachedModelReader(cacheFor = { paths.projectRoot?.let(ImportCache::shared) })
+    private val codec: AssetCodec =
+        codec ?: LoaderAssetCodec(textureLoader, assimpLoader, animationLoader, modelBuilder, cookedModels)
 
     // Decoded on a worker by prefetch, waiting for the main thread to upload. Keyed like the caches.
     private val prefetchedTextures = ConcurrentHashMap<String, Result<TextureData>>()
@@ -504,7 +510,7 @@ class AssetsManager(
     private fun referenceModel(requested: String, key: String): `3dModel`? {
         models[key]?.let { return it }
         if (!File(key).isFile) { reportMissing(requested); return null }
-        val data = CookedModels.readFile(key)?.let { CookedModels.model(it, key) } ?: AssimpLoader.readFile(key)
+        val data = cookedModels.read(key)?.let { CookedModels.model(it, key) } ?: AssimpLoader.readFile(key)
         return modelBuilder.reference(data, key).also { models[key] = it }
     }
 

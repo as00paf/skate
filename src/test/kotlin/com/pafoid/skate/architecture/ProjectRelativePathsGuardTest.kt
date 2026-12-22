@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Saved scenes reference assets relative to the project, so projects can move and be exported. */
 class ProjectRelativePathsGuardTest {
     @TempDir
     lateinit var dir: File
@@ -51,7 +50,6 @@ class ProjectRelativePathsGuardTest {
             every { it.sceneManager } returns sceneManager
             every { it.logger } returns LoggerService()
         }
-        // Loaders keep the requested path, like the real ones, so every reference reaches the saved JSON.
         every { assetsManager.loadModel(any<String>()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
         every { assetsManager.getTexture(any()) } answers { Texture(filePath = firstArg()) }
         every { assetsManager.getBundledTexture(any()) } answers { Texture(filePath = firstArg()) }
@@ -120,7 +118,6 @@ class ProjectRelativePathsGuardTest {
 
         private fun words(name: String) = name.split(Regex("""(?<=[a-z0-9])(?=[A-Z])|_""")).map { it.lowercase() }
 
-        /** `@AssetRef` fields hold an asset GUID or a path the inspector resolves, so they are not flagged. */
         fun pathFields(source: String): List<String> {
             val lines = source.lines()
             return lines.indices.mapNotNull { i ->

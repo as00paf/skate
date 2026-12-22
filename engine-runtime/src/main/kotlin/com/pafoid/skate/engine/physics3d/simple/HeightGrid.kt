@@ -52,7 +52,6 @@ internal class HeightGrid(private val field: ColliderShape.Heightfield) : Static
         val h10 = field.height(ix + 1, iz)
         val h01 = field.height(ix, iz + 1)
         val h11 = field.height(ix + 1, iz + 1)
-        // Slopes along X and Z of the triangle containing the point
         val (dx, dz) = if (fz >= fx) (h11 - h01) to (h01 - h00) else (h10 - h00) to (h11 - h10)
         normal?.set(-dx / spacing, 1f, -dz / spacing)?.normalize()
         return origin.y + h00 + fx * dx + fz * dz
@@ -62,7 +61,6 @@ internal class HeightGrid(private val field: ColliderShape.Heightfield) : Static
         val normal = Vector3f()
         heightAt(sphereCenter.x, sphereCenter.z, normal)?.let { h ->
             if (sphereCenter.y <= h) {
-                // Centre at or under the surface: push out along the face normal
                 val depth = (h - sphereCenter.y) * normal.y + radius
                 return BoxContact(normal, depth, Vector3f(sphereCenter.x, h, sphereCenter.z))
             }
@@ -101,7 +99,6 @@ internal class HeightGrid(private val field: ColliderShape.Heightfield) : Static
         forEachTriangle(minOf(from.x, to.x), minOf(from.z, to.z), maxOf(from.x, to.x), maxOf(from.z, to.z)) { a, b, c ->
             e1.set(b).sub(a)
             e2.set(c).sub(a)
-            // Upper faces only: the face normal e1 × e2 points up for both triangles of a quad
             val faceNormal = Vector3f(e1).cross(e2)
             if (faceNormal.dot(direction) >= 0f) return@forEachTriangle
             direction.cross(e2, p)

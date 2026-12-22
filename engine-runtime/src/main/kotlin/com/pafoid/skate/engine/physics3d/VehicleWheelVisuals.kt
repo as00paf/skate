@@ -7,8 +7,7 @@ import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.ecs.components.WheelState
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.utils.toDegreesF
-import com.pafoid.skate.engine.utils.toRadiansF
+import com.pafoid.skate.engine.utils.EulerMath
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -17,7 +16,6 @@ import kotlin.math.abs
 object VehicleWheelVisuals {
     private val rest = Quaternionf()
     private val rotation = Quaternionf()
-    private val euler = Vector3f()
 
     /** Places the wheel children of [chassis]; a wheel with no state yet (before the first step) is left as is. */
     fun place(chassis: GameObject, vehicle: VehicleComponent) {
@@ -46,12 +44,11 @@ object VehicleWheelVisuals {
             config.offset.z / nonZero(parentScale?.z),
         )
         val r = visual.restRotation
-        rest.rotationXYZ(r.x.toRadiansF(), r.y.toRadiansF(), r.z.toRadiansF())
+        EulerMath.quatFromEulerDegrees(r, rest)
         rotation.identity()
         if (visual.followSteering) rotation.rotateY(-state.steerAngle)
         if (visual.spin) rotation.rotateX(state.rotationAngle)
-        rotation.mul(rest).normalize().getEulerAnglesXYZ(euler)
-        out.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())
+        out.setOrientation(rotation.mul(rest))
     }
 
     private fun nonZero(s: Float?): Float = if (s == null || abs(s) < 1e-6f) 1f else s

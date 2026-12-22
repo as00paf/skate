@@ -33,6 +33,18 @@ class TransformOrientationTest {
     }
 
     @Test
+    fun SetOrientationWithHint_RestoresBothExactlyWithNoRebuild() {
+        val saved = Transform(rotation = Vector3f(10f, 370f, -20f))
+        val q = Quaternionf(saved.orientation)
+        val hint = Vector3f(saved.rotation)
+        val t = Transform().setOrientation(Quaternionf().rotationX(1f))
+
+        t.setOrientation(q, hint)
+        assertEquals(hint, t.rotation, "the Euler view is the saved one, not a decomposition")
+        assertEquals(q, Quaternionf(t.orientation), "the quaternion is not rebuilt from the Euler view")
+    }
+
+    @Test
     fun SetOrientation_DerivesRotationThatRoundTrips() {
         val q = Quaternionf().rotationAxis(1.2f, Vector3f(1f, 2f, -0.5f).normalize())
         val t = Transform().setOrientation(q)
@@ -214,6 +226,9 @@ class TransformOrientationTest {
         child.setWorldPose(Vector3f(1f, 2f, 3f), world)
         assertSameRotation(world, child.worldRotation)
         assertTrue(Vector3f(1f, 2f, 3f).distance(child.worldPosition) < 1e-5f)
-        assertSameRotation(Quaternionf(quat(0f, -90f, 0f)).mul(world), child.getComponent<Transform>()!!.orientation)
+        assertSameRotation(Quaternionf(quat(0f, -90f, 0f)).mul(world), child.requireComponent<Transform>().orientation)
     }
 }
+
+private inline fun <reified T : Component> GameObject.requireComponent(): T =
+    requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }

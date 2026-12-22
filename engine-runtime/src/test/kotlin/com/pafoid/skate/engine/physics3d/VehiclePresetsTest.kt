@@ -86,7 +86,6 @@ class VehiclePresetsTest {
 
         rig.step(1f)
 
-        // Coulomb friction 0.05 takes about 0.5 m/s off per second
         assertTrue(rig.velocity.z > 3.5f, "$backend: glide speed ${rig.velocity.z}")
         assertTrue(rig.vehicle.wheelStates.all { it.grounded && it.angularVelocity == 0f }, "$backend: runners slide")
     }
@@ -135,7 +134,6 @@ class VehiclePresetsTest {
     fun create_OnOffsetBounds_FitsTheWheelsToThem() {
         val car = VehiclePresets.create(VehiclePreset.CAR, Vector3f(-0.5f, 0.2f, -2f), Vector3f(1.5f, 1f, 4f))
 
-        // Centre x 0.5, half width 1, wheelbase 0.65 x 6 m around z 1
         assertOffset(Vector3f(-0.3f, 0.2f, 2.95f), car.wheels[0])
         assertOffset(Vector3f(1.3f, 0.2f, -0.95f), car.wheels[3])
     }

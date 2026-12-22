@@ -19,7 +19,7 @@ object PrecompiledScripts {
     const val DIR = "skate/scripts"
     const val INDEX_PATH = "$DIR/index.json"
 
-    private val json = Json { prettyPrint = false }
+    private val json = Json
     private val serializer = MapSerializer(String.serializer(), String.serializer())
 
     fun keyOf(source: String): String = Hashing.sha256(source)

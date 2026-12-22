@@ -94,6 +94,13 @@ completes later.
 | `audio_editComponent` | edit | An Audio Source's settings (clips, bus, volume, looping, 3D attenuation...) | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`fields`* (object): Field values to change, as entity.get shows them; other fields keep their value |
 | `audio_editReverbZone` | edit | A Reverb Zone's preset, radius, priority and levels | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`fields`* (object): Field values to change, as entity.get shows them; other fields keep their value |
 
+### cache
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `cache_clear` | file | Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone, not even with --dry-run |  |
+| `cache_stats` | query | Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget |  |
+
 ### code
 
 | Tool | Kind | Description | Arguments |
@@ -196,7 +203,7 @@ completes later.
 |------|------|-------------|-----------|
 | `material_applyTexture` | edit | Gives an entity a new model part textured with an image (as dropping a texture on it) | `scene`* (string): Scene name<br>`entity`* (string): Entity path in the scene, Parent/Child<br>`texture`* (string): Texture file path |
 | `material_assign` | edit | Creates, removes, loads, links or unlinks an entity's material override | `scene`* (string): Scene name<br>`entity`* (string): Entity path in the scene, Parent/Child<br>`kind`* (string): override\|removeOverride\|unlink\|load\|link<br>`path` (string): load and link: the .skmat file, absolute or relative to the project |
-| `material_edit` | edit | Sets values of an entity's material override (colour, PBR factors, alpha, textures by path) | `scene`* (string): Scene name<br>`entity`* (string): Entity path in the scene, Parent/Child<br>`values`* (object): Any of baseColor [r,g,b,a], baseColorFactor, metallic, roughness, emissive [r,g,b], doubleSided, alphaMode (OPAQUE\|MASK\|BLEND), alphaCutoff, shader, surface, and the texture paths baseColorTexture, normalMap, metallicRoughnessTexture, aoTexture, emissiveTexture (null clears) |
+| `material_edit` | edit | Sets values of an entity's material override (colour, PBR factors, alpha, textures by path) | `scene`* (string): Scene name<br>`entity`* (string): Entity path in the scene, Parent/Child<br>`values`* (object): Any of baseColor [r,g,b,a], baseColorFactor, metallic, roughness, emissive [r,g,b], doubleSided, alphaMode (OPAQUE\|MASK\|BLEND), alphaCutoff, transmission (glass, 0..1, alphaMode BLEND only), shader, surface, and the texture paths baseColorTexture, normalMap, metallicRoughnessTexture, aoTexture, emissiveTexture (null clears) |
 | `material_save` | file | Writes an entity's material override to a .skmat file; with 'path', links the override to it | `scene`* (string): Scene name<br>`entity`* (string): Entity path in the scene, Parent/Child<br>`path` (string): Target .skmat (Save As); omitted: the file it is linked to |
 | `material_saveFile` | edit | Writes a .skmat file and reloads every open object linked to it | `file`* (string): .skmat file, absolute or relative to the project<br>`material`* (object): The whole .skmat content |
 | `material_setModel` | edit | Changes the model an entity's RenderComponent draws | `scene`* (string): Scene name<br>`entity`* (string): Entity path in the scene, Parent/Child<br>`model`* (string): Model file path |

@@ -31,6 +31,7 @@ class NavAgentSystem(
     private val debugLines: DebugLines? = null,
     private val cameraPosition: ((Vector3f) -> Vector3f?)? = null,
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val runsAfter: List<KClass<out System>> = listOf(NavigationSystem::class)
     override val runsBefore: List<KClass<out System>> = listOf(LocomotionSystem::class, CharacterMotionSystem::class)
@@ -146,7 +147,7 @@ class NavAgentSystem(
         } else {
             val transform = me.go.getComponent<Transform>() ?: return
             transform.translation.set(to)
-            if (rotation != null) transform.rotation.y = Math.toDegrees(atan2(velocity.x, velocity.z).toDouble()).toFloat()
+            if (rotation != null) transform.setOrientation(rotation)
         }
     }
 

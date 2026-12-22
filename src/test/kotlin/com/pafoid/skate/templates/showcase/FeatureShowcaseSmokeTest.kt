@@ -291,7 +291,6 @@ open class FeatureShowcaseSmokeTest {
         pointer = input
         systems.update(DT)
         scene.isRunning = true
-        if (!systems.paused) scene.update(DT)
     }
 
     private fun sample(frame: Int) {

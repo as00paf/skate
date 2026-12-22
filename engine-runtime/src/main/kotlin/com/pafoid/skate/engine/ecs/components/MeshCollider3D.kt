@@ -39,7 +39,6 @@ data class MeshCollider3D(
     }
 }
 
-// Fresh mutable lists per use: undo and redo refill a collider's lists in place (ComponentValues.write)
 private val DEFAULT_MESH_VERTICES: List<Vector3f> get() = arrayListOf(
     Vector3f(-1f, 0f, -1f), Vector3f(1f, 0f, -1f), Vector3f(1f, 0f, 1f), Vector3f(-1f, 0f, 1f),
 )

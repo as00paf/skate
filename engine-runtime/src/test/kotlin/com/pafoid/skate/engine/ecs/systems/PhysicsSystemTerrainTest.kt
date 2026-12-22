@@ -54,7 +54,6 @@ class PhysicsSystemTerrainTest {
         }
         manager.loadScene(scene)
 
-        // Edit mode: built on the first frame
         manager.update(1f / 60f)
         physics.onFrame(1f / 60f, 0f)
         assertEquals(4, physics.terrainColliderBodyCount)
@@ -113,7 +112,6 @@ class PhysicsSystemTerrainTest {
                 biomes += Biome(scatter = listOf(ScatterRule(id = "rocks", model = "rock.glb", collider = true, densityPer100m2 = 0f)))
                 runtime.ensureBuilt(key(projectSeed = 5L), parallel = false)
             }
-            // The terrain is lowered so its flat surface is at y = 0 (items sit at the surface, terrain-local)
             val surface = terrain.runtime.heightField!!.heightAt(-8f, -8f)
             terrain.runtime.chunk(0, 0)!!.scatter = listOf(
                 com.pafoid.skate.engine.terrain.ScatterInstance(0, 1, -8f, surface, -8f, 0f, 1f, 0f, 1f, 0f, 0.5f),
@@ -152,7 +150,6 @@ class PhysicsSystemTerrainTest {
             val onGround = down(-12f, -4f)
             assertNotNull(onGround, "terrain")
             assertEquals(0f, onGround!!.point.y, 0.05f, "terrain")
-            // Nothing steps in edit mode: the crate hangs where it was placed
             assertEquals(10f, crate.getComponent<RigidBody3D>()!!.getWorldPosition().y, 1e-4f)
             assertEquals(10.5f, down(5f, -5f)!!.point.y, 0.05f, "a dynamic body answers too, at its placed pose")
         } finally {

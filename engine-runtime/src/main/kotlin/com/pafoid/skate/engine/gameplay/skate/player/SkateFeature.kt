@@ -13,7 +13,10 @@ import com.pafoid.skate.engine.ecs.systems.SpotCameraSystem
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.BuiltInFeature
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.engine.gameplay.camera.FollowCameraSettings
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomization
+import com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomizationSystem
 import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
@@ -30,6 +33,8 @@ class SkateFeature : BuiltInFeature {
     override fun install(engine: Engine) {
         engine.gameOptions.register(SkateControls.option())
         engine.gameOptions.register(SkateControls.deviceOption(engine.inputSchemes))
+        FollowCameraSettings.options().forEach(engine.gameOptions::register)
+        SkateCustomization.options().forEach(engine.gameOptions::register)
         val systems = engine.systemManager
         if (systems.getSystem<SkateStateSystem>() == null) {
             val inputSample = systems.getSystem<InputSampleSystem>()
@@ -51,6 +56,9 @@ class SkateFeature : BuiltInFeature {
             systems.addSystem(SkateSurfaceParticlesSystem(physics.groundQueries, { hit -> synchronized(surfaces) { surfaces.surfaceOf(hit) } }))
         }
         if (systems.getSystem<SkateBailCraterSystem>() == null) systems.addSystem(SkateBailCraterSystem())
+        if (systems.getSystem<SkateCustomizationSystem>() == null) {
+            systems.addSystem(SkateCustomizationSystem(engine.eventSystem))
+        }
         if (systems.getSystem<SpotCameraSystem>() == null) systems.addSystem(
             SpotCameraSystem(SkateStateComponent::class) { it.getComponent<SkateStateComponent>()?.spotCamera },
         )

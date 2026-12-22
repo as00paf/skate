@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.render.ColorTarget
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
+import com.pafoid.skate.engine.render.renderer.FullscreenQuad
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.renderer.SkinSource
 import com.pafoid.skate.engine.render.rhi.ClearValues
@@ -124,12 +125,7 @@ class SelectionOutlinePass(
 
     private fun quad(): MeshPart? {
         if (quad == null) {
-            quad = vaoLoader.loadToVAO(
-                positions = floatArrayOf(-1f, -1f, 0f, 1f, -1f, 0f, 1f, 1f, 0f, -1f, 1f, 0f),
-                textureCoords = floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f),
-                normals = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f),
-                indices = intArrayOf(0, 1, 2, 2, 3, 0),
-            )
+            quad = FullscreenQuad.load(vaoLoader)
         }
         return quad
     }

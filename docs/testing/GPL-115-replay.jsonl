@@ -1,0 +1,14 @@
+{"t": 0.3, "action": "toggle_mount", "press": true}
+{"t": 0.4, "action": "toggle_mount", "press": false}
+{"t": 1.0, "action": "skate.push", "press": true}
+{"t": 3.0, "action": "skate.ollie", "press": true}
+{"t": 3.2, "action": "skate.ollie", "press": false}
+{"t": 5.0, "action": "skate.push", "press": false}
+{"t": 7.0, "action": "replay.toggle", "press": true}
+{"t": 7.1, "action": "replay.toggle", "press": false}
+{"t": 10.0, "action": "replay.camera", "press": true}
+{"t": 10.1, "action": "replay.camera", "press": false}
+{"t": 13.0, "action": "replay.toggle", "press": true}
+{"t": 13.1, "action": "replay.toggle", "press": false}
+{"t": 14.0, "action": "skate.push", "press": true}
+{"t": 17.0, "action": "skate.push", "press": false}

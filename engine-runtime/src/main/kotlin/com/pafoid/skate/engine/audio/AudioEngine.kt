@@ -26,6 +26,14 @@ class AudioEngine(
     private val api: AlcApi get() = audioDevice
     val effects: EffectsManager = EffectsManager(audioDevice)
 
+    /** Every source this engine creates goes through it, so a replay can read what each voice was given. */
+    val sources = SourceMirror(audioDevice)
+
+    private var muteHolds = 0
+
+    /** True while a [muteOutput] hold is open: the listener gain is 0, nothing this engine plays is heard. */
+    val isOutputMuted: Boolean get() = muteHolds > 0
+
     private var device: Long = 0L
     private var context: Long = 0L
     var isInitialized = false
@@ -56,6 +64,7 @@ class AudioEngine(
 
             api.makeCurrent(context)
             api.createCapabilities(device)
+            if (isOutputMuted) audioDevice.setGain(0f)
 
             isInitialized = true
             logger.log("AudioEngine: Initialized successfully")
@@ -101,7 +110,29 @@ class AudioEngine(
         if (context != 0L && api.currentContext() != context) api.makeCurrent(context)
     }
 
-    fun createSource(looping: Boolean, relative: Boolean): SoundSource = SoundSource(looping, relative, audioDevice)
+    fun createSource(looping: Boolean, relative: Boolean): SoundSource = SoundSource(looping, relative, sources)
+
+    /**
+     * Silences this engine's output (the listener gain) until the returned hold is closed, e.g. the live device while
+     * a replay export renders. Holds nest; closing one twice does nothing.
+     */
+    fun muteOutput(): AutoCloseable {
+        muteHolds++
+        applyOutputGain()
+        var open = true
+        return AutoCloseable {
+            if (!open) return@AutoCloseable
+            open = false
+            muteHolds--
+            applyOutputGain()
+        }
+    }
+
+    private fun applyOutputGain() {
+        if (!isInitialized) return
+        ensureContextCurrent()
+        audioDevice.setGain(if (isOutputMuted) 0f else 1f)
+    }
 
     fun setListenerPosition(x: Float, y: Float, z: Float) {
         if (!isInitialized) return

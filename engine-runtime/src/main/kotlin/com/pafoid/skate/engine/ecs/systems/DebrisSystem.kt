@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
@@ -35,7 +34,7 @@ import com.pafoid.skate.engine.physics3d.fracture.FractureMesh
 import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.render.RuntimeMeshPool
 import com.pafoid.skate.engine.render.rhi.RhiContext
-import com.pafoid.skate.engine.utils.toDegreesF
+import org.joml.Quaternionfc
 import org.joml.Vector3f
 import java.util.IdentityHashMap
 import kotlin.math.abs
@@ -56,7 +55,7 @@ class DebrisSystem(
     private val cameraPosition: () -> Vector3f? = { null },
     var maxActiveDebris: Int = DEBRIS_BUDGET_HIGH,
     private val uploads: PieceMeshUploads = PieceMeshUploads.POOL,
-) : System(priority = ExecutionPriority.EARLY), DebrisSpawner {
+) : System(), DebrisSpawner {
 
     override val phase = SystemPhase.FIXED_UPDATE
     override val runsAfter = listOf(PhysicsSystem::class, DestructionSystem::class)
@@ -107,7 +106,6 @@ class DebrisSystem(
     /** Pieces spawned since the last fixed step ended: breaks this step (before this system runs) count too. */
     private var spawnedThisStep = 0
     private val scratch = Vector3f()
-    private val euler = Vector3f()
     private val world = Vector3f()
 
     val activeCount: Int get() = live.size
@@ -142,7 +140,6 @@ class DebrisSystem(
     }
 
     override fun fixedUpdate(fixedDt: Float) {
-        if (!scene.isRunning) return
         spawnQueued()
         uploadLooks()
         persistentPending.removeAll { piece ->
@@ -213,7 +210,6 @@ class DebrisSystem(
         val fp = request.fracture.pieces[index]
         val center = Vector3f(fp.center).mul(request.scale)
         request.rotation.transform(center).add(request.position)
-        request.rotation.getEulerAnglesXYZ(euler)
 
         if (request.anchoredOnly && !fp.anchored) return
         if (fp.anchored) {
@@ -221,7 +217,7 @@ class DebrisSystem(
             val root = build(request, index, "${request.prop.name} (remains)", type, 0f)
             val piece = Piece(root, root.children.first(), "", Vector3f(fp.center), fp.volume)
             piece.remainsOf = request.prop
-            place(root, null, center)
+            place(root, null, center, request.rotation)
             if (request.parent !is Scene) {
                 val parentPose = WorldPose.of(request.parent)
                 val transform = root.getComponent<Transform>()!!
@@ -239,7 +235,7 @@ class DebrisSystem(
             prepare(request, index, piece)
             piece.body.mass = DebrisMath.pieceMass(request.fracture, fp, request.mass, request.scale)
             piece.body.collisionLayer = REMAINS_LAYER
-            place(root, piece, center)
+            place(root, piece, center, request.rotation)
             launch(request, piece, center)
             scene.addChild(root)
             persistentPending += piece
@@ -262,7 +258,7 @@ class DebrisSystem(
         piece.body.mass = DebrisMath.pieceMass(request.fracture, fp, request.mass, request.scale)
         piece.body.collisionLayer = if (request.collidesWithCharacters) REMAINS_LAYER else DEBRIS_LAYER
         piece.body.collisionMask = ALL_LAYERS and DEBRIS_LAYER.inv()
-        place(piece.root, piece, center)
+        place(piece.root, piece, center, request.rotation)
         launch(request, piece, center)
         piece.age = 0f
         piece.rest = 0f
@@ -344,10 +340,10 @@ class DebrisSystem(
         piece.velocityPending = true
     }
 
-    private fun place(root: GameObject, piece: Piece?, center: Vector3f) {
+    private fun place(root: GameObject, piece: Piece?, center: Vector3f, rotation: Quaternionfc) {
         val transform = root.getComponent<Transform>()!!
         transform.translation.set(center)
-        transform.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())
+        transform.setOrientation(rotation)
         piece?.let { shrink(it, 1f) }
     }
 

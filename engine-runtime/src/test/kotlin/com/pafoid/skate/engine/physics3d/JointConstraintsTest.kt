@@ -115,16 +115,13 @@ class JointConstraintsTest {
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
     fun joints_SliderLimits_AreBodyADisplacementAlongItsAxis(backend: PhysicsBackend) {
         use(backend)
-        // [-2, 0] on +Y used to pin the falling block at its start
         assertEquals(3f, sliderBlock(-2f, 0f).also { simulate(2f) }.position().y, 0.15f)
         fresh()
 
-        // Upper limit: with gravity pulling up, it stops 1 m above the start
         physics.setGravity(Vector3f(0f, 9.81f, 0f))
         assertEquals(6f, sliderBlock(-2f, 1f).also { simulate(2f) }.position().y, 0.15f)
         fresh()
 
-        // A -Y axis flips the meaning: [0, 2] along -Y also lets it drop 2 m
         assertEquals(3f, sliderBlock(0f, 2f, Vector3f(0f, -1f, 0f)).also { simulate(2f) }.position().y, 0.15f)
     }
 
@@ -150,7 +147,6 @@ class JointConstraintsTest {
         use(backend)
         val anchor = physics.createStaticAnchor(Vector3f(0f, 5f, 0f))
         val bob = physics.createRigidBody(box, 1f).also { it.setLocation(Vector3f(0f, 4f, 0f)) }
-        // Twist axis (frame X) points down the rope; both swings limited to 0.3 rad
         val down = Matrix3f().rotationZ(-Math.PI.toFloat() / 2f)
         physics.addConstraint(
             ConeTwistConstraint3D(anchor, bob, Vector3f(), Vector3f(0f, 1f, 0f), Matrix3f(down), Matrix3f(down), 0.3f, 0.3f, 0.3f)
@@ -174,7 +170,6 @@ class JointConstraintsTest {
         use(backend)
         val anchor = physics.createStaticAnchor(Vector3f(0f, 5f, 0f))
         val body = physics.createRigidBody(box, 1f).also { it.setLocation(Vector3f(0f, 5f, 0f)) }
-        // B (the body) may move 1 m down relative to A; everything else locked
         physics.addConstraint(SixDofConstraint3D(anchor, body, Vector3f(), Vector3f(), Vector3f(0f, -1f, 0f), Vector3f()))
 
         simulate(2f)

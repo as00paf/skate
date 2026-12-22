@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.net
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.platform.LobbyVisibility
 import kotlin.test.Test
@@ -86,12 +86,13 @@ class NetConfigEditsTest {
     @Test
     fun NetComponents_AreRegisteredComponentTypes() {
         val go = GameObject("Replicated")
-        listOf(ComponentType.NETWORK_IDENTITY, ComponentType.NET_STATE, ComponentType.LOOPBACK_PREDICTION).forEach { type ->
-            val component = type.instantiate()!!
-            assertEquals(type, component.type)
-            assertTrue(type.addable)
+        listOf(NetworkIdentity::class, NetState::class, LoopbackPredictionComponent::class).forEach { type ->
+            val entry = requireNotNull(ComponentRegistry.entry(type))
+            val component = requireNotNull(entry.create?.invoke())
+            assertEquals(type, component::class)
+            assertTrue(entry.addable)
             go.attachComponent(component)
-            assertSame(component, go.components.single { it.type == type })
+            assertSame(component, go.components.single { type.isInstance(it) })
         }
         assertTrue(go.getComponent<NetworkIdentity>() != null && go.getComponent<NetState>() != null)
     }

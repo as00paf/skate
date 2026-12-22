@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.render.renderer.ShadowRenderer
 import com.pafoid.skate.engine.render.renderer.SkyDomeRenderer
 import com.pafoid.skate.engine.render.renderer.SplashRenderer
 import com.pafoid.skate.engine.render.renderer.ThumbnailRenderer
+import com.pafoid.skate.engine.render.renderer.passes.CloudCompositePass
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
 import com.pafoid.skate.engine.render.renderer.passes.GeometryPass
 import com.pafoid.skate.engine.render.renderer.passes.NoShadowPass
@@ -372,6 +373,15 @@ class RenderResourcesFactory(
             geometry = geometryPass,
             terrain = terrainPass,
             vegetation = vegetationPass,
+            clouds = CloudCompositePass(
+                shader = { assetsManager.getShader(EngineDefaults.Shaders.CLOUDS) },
+                frameBuffer = frameBuffer,
+                cameraManager = cameraManager,
+                useFbo = useFbo,
+            ).apply {
+                graphics = { postProcessConfig.quality }
+                weatherTexture = { path -> assetsManager.getTexture(path).rhi }
+            },
             water = waterPass,
             transparent = TransparentPass(renderers.model, frameBuffer, sceneFrame, useFbo),
             sceneFrame = sceneFrame,

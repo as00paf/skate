@@ -49,10 +49,10 @@ class AchievementToastTest {
         service.unlock("a")
         service.unlock("b")
         system.update(0.1f)
-        val canvas = system.overlay.getComponent<UICanvasComponent>()!!
+        val canvas = requireNotNull(system.overlay.getComponent<UICanvasComponent>())
         assertTrue(canvas.visible)
         val panel = system.overlay.children.first()
-        val title = panel.children.first { it.name == "Title" }.getComponent<UITextComponent>()!!
+        val title = requireNotNull(panel.children.first { it.name == "Title" }.getComponent<UITextComponent>())
         assertEquals("a.title", title.key)
         system.update(4f)
         assertEquals("b.title", title.key)
@@ -77,5 +77,26 @@ class AchievementToastTest {
             rows.map { it.key },
         )
         assertEquals(listOf("@b.title", "@b.desc", "1", "3"), rows[1].args)
+    }
+
+    @Test
+    fun ToastOverlay_FillsOncePerToastPlacesEachFrameAndLeavesTheSceneOnDetach() {
+        val filled = mutableListOf<String>()
+        var placed = 0
+        val toast = ToastOverlay(settings, name = "Toast", fill = { filled += it.id }, place = { _, _ -> placed++ })
+        val scene = Scene("Level")
+        toast.update(scene, 0.1f)
+        assertNull(toast.overlay.parent)
+        toast.queue.enqueue(def("a"))
+        toast.update(scene, 0.1f)
+        toast.update(scene, 0.1f)
+        assertEquals("Toast", toast.overlay.name)
+        assertTrue(toast.overlay.parent === scene)
+        assertTrue(toast.overlay.getComponent<UICanvasComponent>()?.visible == true)
+        assertEquals(listOf("a"), filled)
+        assertEquals(2, placed)
+        toast.detach()
+        assertNull(toast.overlay.parent)
+        assertNull(toast.queue.current)
     }
 }

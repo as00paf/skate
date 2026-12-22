@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.render
 
+import com.pafoid.skate.engine.render.clouds.CloudSettings
+import com.pafoid.skate.engine.render.clouds.CloudTier
 import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessQualityCap
@@ -18,7 +20,8 @@ import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
  * error, the Low terrain streaming rings and [MOBILE_SHADOWS] (sun shadows only, over a shorter distance). Bloom is
  * one full-resolution tap with no blur chain, so a half-resolution pass would cost more (extract plus composite) than
  * it saves; the tier keeps it as it is. Water SSR steps follow the post quality unless [maxSsrSteps] caps them (0: IBL
- * reflections only).
+ * reflections only). Clouds stay the flat layer ([maxClouds]): a volumetric march costs 3D-texture bandwidth a
+ * CPU-bound phone cannot spare.
  *
  * The fields are tunables: the Android player may pass its own instance after measuring on device.
  */
@@ -33,6 +36,7 @@ data class MobileQualityTier(
     val maxSsrSteps: Int = Int.MAX_VALUE,
     /** Caps below the lowest shadow level; desktop players keep [ShadowBudget.UNLIMITED]. */
     val shadowBudget: ShadowBudget = MOBILE_SHADOWS,
+    val maxClouds: CloudTier = CloudTier.FLAT,
 ) {
     /** What the engine ends up with. [lodErrorScale] is never null so the tier does not follow the post quality. */
     data class Resolved(
@@ -44,6 +48,7 @@ data class MobileQualityTier(
         val terrainQuality: PostProcessQuality,
         val ssrSteps: Int,
         val shadowBudget: ShadowBudget = ShadowBudget.UNLIMITED,
+        val clouds: CloudTier = CloudTier.VOLUMETRIC,
     )
 
     /**
@@ -69,6 +74,7 @@ data class MobileQualityTier(
             ssrSteps = PostProcessQualityCap.ssrSteps(minOf(projectQuality, maxPostProcess))
                 .coerceIn(0, maxSsrSteps.coerceAtLeast(0)),
             shadowBudget = shadowBudget,
+            clouds = maxClouds,
         )
     }
 
@@ -97,6 +103,7 @@ data class MobileQualityTier(
             LodSettings.pixelErrorScale = resolved.lodErrorScale
             LodSettings.bias = resolved.lodBias
             TerrainStreamingSettings.applyQuality(resolved.terrainQuality.name)
+            CloudSettings.maxTier = resolved.clouds
         }
     }
 }

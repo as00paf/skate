@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.render.graph.RenderResourceIds.SHADOW_MAP
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.renderer.passes.BaseRenderPass
+import com.pafoid.skate.engine.render.renderer.passes.CloudCompositePass
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
 import com.pafoid.skate.engine.render.renderer.passes.GeometryPass
 import com.pafoid.skate.engine.render.renderer.passes.NoShadowPass
@@ -52,6 +53,7 @@ class RenderGraphInfoTest {
         ),
         GeometryPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)),
         TerrainPass({ null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
+        CloudCompositePass({ null }, mockk(relaxed = true), mockk(relaxed = true), textures = mockk(relaxed = true)),
         WaterPass({ null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
         TransparentPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true),
         ParticlePass(mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)) { null },
@@ -73,7 +75,10 @@ class RenderGraphInfoTest {
         val info = graphOf(realPasses()).info()
 
         assertEquals(
-            listOf("ShadowPass", "PickingPass", "GeometryPass", "TerrainPass", "WaterPass", "TransparentPass", "ParticlePass", "PostProcessPass", "SelectionOutlinePass", "DebugPass", "UiPass"),
+            listOf(
+                "ShadowPass", "PickingPass", "GeometryPass", "TerrainPass", "CloudCompositePass", "WaterPass",
+                "TransparentPass", "ParticlePass", "PostProcessPass", "SelectionOutlinePass", "DebugPass", "UiPass",
+            ),
             info.passes.map { it.id },
         )
         val io = info.passes.associate { it.id to (it.reads to it.writes) }
@@ -82,6 +87,10 @@ class RenderGraphInfoTest {
         assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP) to listOf(SCENE_COLOR, SCENE_DEPTH), io["GeometryPass"])
         assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR, SCENE_DEPTH), io["TerrainPass"])
         assertEquals(
+            listOf(SCENE_COLOR, SCENE_DEPTH, RenderResourceIds.CLOUD_LAYER) to listOf(SCENE_COLOR),
+            io["CloudCompositePass"],
+        )
+        assertEquals(
             listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(RenderResourceIds.SCENE_COLOR_COPY, RenderResourceIds.SCENE_DEPTH_COPY, SCENE_COLOR, SCENE_DEPTH),
             io["WaterPass"],
         )
@@ -89,8 +98,8 @@ class RenderGraphInfoTest {
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["ParticlePass"])
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["PostProcessPass"])
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["SelectionOutlinePass"])
-        assertEquals(listOf(SCENE_DEPTH) to listOf(SCENE_COLOR), io["DebugPass"])
-        assertEquals(emptyList<String>() to listOf(SCENE_COLOR), io["UiPass"])
+        assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["DebugPass"])
+        assertEquals(listOf(SCENE_COLOR) to listOf(SCENE_COLOR), io["UiPass"])
         info.passes.flatMap { it.reads + it.writes }.forEach { assertTrue(it in RenderResourceIds.ALL, it) }
     }
 
@@ -102,6 +111,31 @@ class RenderGraphInfoTest {
         assertTrue(shadow.writes.isEmpty())
         // Geometry still declares its shadow inputs: the window shows them as "no writer".
         assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP), info.passes.first { it.id == "GeometryPass" }.reads)
+    }
+
+    @Test
+    fun RealPasses_AreValid_KeepTheirOrder_AndNoneIsSkipped() {
+        val passes = realPasses()
+        val graph = graphOf(passes)
+        assertEquals(emptyList<String>(), graph.validate())
+        val info = graph.info()
+        assertEquals(passes.map { it.name }, info.passes.map { it.id })
+        assertTrue(info.passes.none { it.skipped })
+        assertTrue(info.problems.isEmpty())
+    }
+
+    @Test
+    fun ShadowPassDeclaredLast_StillRunsBeforeItsReaders() {
+        val passes = realPasses()
+        val moved = passes.drop(1) + passes.first()
+        val info = graphOf(moved).info()
+        assertEquals(listOf("PickingPass", "ShadowPass") + passes.drop(2).map { it.name }, info.passes.map { it.id })
+        assertTrue(info.problems.isEmpty())
+    }
+
+    @Test
+    fun RealPasses_WithoutShadowMaps_AreValid() {
+        assertEquals(emptyList<String>(), graphOf(realPasses(shadow = NoShadowPass())).validate())
     }
 
     @Test
@@ -174,7 +208,7 @@ class RenderGraphInfoTest {
 
         graph.addPass(Pass("Extra"))
         assertNewVersion("pass added")
-        assertEquals(12, last.passes.size)
+        assertEquals(13, last.passes.size)
 
         passes.first { it.name == "ShadowPass" }.isEnabled = true
         assertSame(last, graph.info())

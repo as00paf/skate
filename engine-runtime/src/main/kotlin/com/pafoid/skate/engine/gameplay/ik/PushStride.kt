@@ -70,6 +70,9 @@ object PushStride {
         return if (riderRight.dot(boardRight) * legSide >= 0f) 1f else -1f
     }
 
+    /** [cycle] restarted at [start] (0..1), so 0 is when the foot leaves the deck; -1 stays -1. */
+    fun shift(cycle: Float, start: Float): Float = if (cycle < 0f) cycle else wrap(cycle - start)
+
     /** [held] follows [fresh] only when they are more than [maxStride] apart, so the leg never reaches farther. */
     fun hold(held: Vector3f, fresh: Vector3f, maxStride: Float): Vector3f {
         val d = held.distance(fresh)

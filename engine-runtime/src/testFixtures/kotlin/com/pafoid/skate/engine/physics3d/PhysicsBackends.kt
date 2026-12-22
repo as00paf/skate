@@ -21,7 +21,6 @@ object PhysicsBackends {
 
     fun create(backend: PhysicsBackend, debugRenderer: DebugRenderer = mockk(relaxed = true)): IPhysics3D {
         if (backend == PhysicsBackend.BULLET) NativeLibraryLoader().loadNativeLibrary()
-        // A silent fallback to Bullet would make a Jolt run pass for the wrong reason
         val world = Physics3DFactory.create(debugRenderer, backend) { error("$backend unavailable: ${it.reason}") }
         if (backend == PhysicsBackend.JOLT) check(world is JoltPhysics3D) { "expected a Jolt world, got ${world::class.simpleName}" }
         return world
