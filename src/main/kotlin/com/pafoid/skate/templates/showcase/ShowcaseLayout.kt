@@ -43,7 +43,6 @@ object ShowcaseLayout {
     const val FOOTPRINT_CLEARANCE = 6f
     const val WEAPONS_HALF_LENGTH = 14f
 
-    /** The grey floor: no floor of its own, its areas stand on `Floor`. */
     val WORLD = Zone("world", Vector3f())
 
     const val LEGACY_FLOOR_RIGHT_EDGE = 30f
@@ -90,7 +89,6 @@ object ShowcaseLayout {
     private const val CITY_X = 24f
     private const val ITEMS_Z = -9f
 
-    /** The basin past the grey floor's left edge and the deck round it (`[Swim] Deck ...`), up to the near edge. */
     private val SWIM_FOOTPRINT = Footprint(-16.5f, 3.6f, -9f, 7.5f)
 
     private val STANDARD = Vector3f(6f, 0f, 5f)

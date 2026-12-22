@@ -363,7 +363,6 @@ object FeatureShowcase {
     const val SWIM_SLOPE_Z_MIN = 30f
     private const val SWIM_WALL = 0.5f
 
-    /** The deck's width north and west of the basin's walls; south it runs to the grey floor's near edge. */
     const val SWIM_DECK = 3f
     const val SWIM_DECK_NORTH = "[Swim] Deck north"
     const val SWIM_DECK_WEST = "[Swim] Deck west"
@@ -2859,7 +2858,6 @@ object FeatureShowcase {
             swimDeck()
         }
 
-        /** Floor round the basin's three walls, flush with the grey floor, so the basin lies inside the World floor. */
         private fun swimDeck() {
             val grey = Vector4f(0.5f, 0.5f, 0.5f, 1f)
             val west = SWIM_MIN_X - SWIM_WALL - SWIM_DECK
