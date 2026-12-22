@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.render.ui
 
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.utils.allocatedBytes
+import com.pafoid.skate.engine.utils.assertAllocatesLessThanInFreshJvm
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.lang.management.ManagementFactory
 
 class UiDrawListAllocationTest {
     private val atlas = Texture(64, 64, 1, 4)
@@ -27,20 +27,9 @@ class UiDrawListAllocationTest {
         }
     }
 
-    /**
-     * Measured in a fresh JVM: other tests mock classes this path touches (e.g. Texture) with mockk, whose inline
-     * instrumentation rewrites them for the whole test JVM and allocates on every call.
-     */
     @Test
     fun SteadyFrames_AllocateNothing() {
-        val javaBin = java.io.File(System.getProperty("java.home"), "bin/java").path
-        val process = ProcessBuilder(javaBin, "-cp", System.getProperty("java.class.path"), UiDrawListAllocationProbe::class.java.name)
-            .redirectErrorStream(true).start()
-        val output = process.inputStream.bufferedReader().readText().trim()
-        assertTrue(process.waitFor(60, java.util.concurrent.TimeUnit.SECONDS))
-        val allocated = output.lines().last().toLongOrNull()
-        if (allocated == -1L) return // no per-thread allocation counter on this JVM
-        assertTrue(allocated != null && allocated < 16 * 1024, "1000 UI frames allocated: $output")
+        assertAllocatesLessThanInFreshJvm(16 * 1024, UiDrawListAllocationProbe::class.java)
     }
 
     @Test
@@ -59,7 +48,6 @@ class UiDrawListAllocationTest {
     }
 }
 
-/** -1 when the JVM cannot count them. */
 object UiDrawListAllocationProbe {
     /** A frame shaped like the showcase: panels, nested clipped list rows, glyphs from an atlas. */
     fun record(list: UiDrawList, atlas: Texture, panel: Texture, insets: NineSliceInsets) {
@@ -78,16 +66,11 @@ object UiDrawListAllocationProbe {
 
     @JvmStatic
     fun main(args: Array<String>) {
-        val bean = ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean
-        if (bean == null || !bean.isThreadAllocatedMemorySupported) { println(-1); return }
         val atlas = Texture(64, 64, 1, 4)
         val panel = Texture(32, 32, 1, 4)
         val insets = NineSliceInsets(8, 8, 8, 8)
         val list = UiDrawList()
         repeat(2_000) { record(list, atlas, panel, insets) } // warm up (JIT, pools)
-        val id = Thread.currentThread().id
-        val before = bean.getThreadAllocatedBytes(id)
-        repeat(1_000) { record(list, atlas, panel, insets) }
-        println(bean.getThreadAllocatedBytes(id) - before)
+        println(allocatedBytes { repeat(1_000) { record(list, atlas, panel, insets) } })
     }
 }
