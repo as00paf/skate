@@ -155,6 +155,8 @@ class MixamoParkourClipsTest {
 
     @Test
     fun SkaterController_PlaysTheShippedPushAndOllieClips_InsteadOfThePoses() {
+        val postureClips = listOf("parkour_run_slide.skanim", "parkour_crawl.skanim", "parkour_balance.skanim")
+            .map { file -> MixamoParkourClips.reference(MixamoParkourClips.SPECS.single { it.file == file }) }
         val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
         val animator = Animator(animations = onFoot.map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList()).apply {
             controllerPath = Skater.CONTROLLER_PATH
@@ -168,7 +170,7 @@ class MixamoParkourClipsTest {
         assertTrue(ok)
         assertEquals(MixamoParkourClips.SKATE_SPECS.filter { it.name != "skate ride" }.map(MixamoParkourClips::reference).toSet() +
             MixamoSwimClips.SPECS.map(MixamoParkourClips::reference) + MixamoParkourClips.reference(MixamoParkourClips.SPECS.single { it.state == "CLIMB_UP" }) +
-            CrouchClips.SPECS.map { it.reference }, loaded.toSet())
+            CrouchClips.SPECS.map { it.reference } + postureClips, loaded.toSet())
         val machine = animator.stateMachine!!
         for (state in listOf("push", "ollie")) {
             val motion = machine.motionOf(state)
