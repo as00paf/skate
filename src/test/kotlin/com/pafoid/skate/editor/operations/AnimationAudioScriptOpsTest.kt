@@ -4,10 +4,15 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
+import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
 import com.pafoid.skate.engine.animation.graph.MaskPreset
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
+import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.Bone
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.BusId
@@ -20,6 +25,7 @@ import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
@@ -27,6 +33,7 @@ import com.pafoid.skate.templates.ProjectCreator
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import org.joml.Matrix4f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -125,6 +132,32 @@ class AnimationAudioScriptOpsTest {
         failed(AnimationOps.setController, """{${target("CtrlHero")},"controller":"missing.controller.json"}""")
         assertNull(animator.controllerPath, "a failed load leaves the Animator as it was")
         assertFalse(changed(AnimationOps.setController, """{${target("CtrlHero")}}"""), "clearing an empty controller is a no-op")
+    }
+
+    @Test
+    fun SetController_TakesAProjectRelativePathAndAGuid_KeepsEngineReferences() {
+        val animator = Animator()
+        val skeleton = Skeleton(Bone(0, "root", Matrix4f()), 1)
+        entity("PathHero") { addComponent(SkeletonComponent(SkeletonPose(skeleton))); addComponent(animator) }
+        val path = "Assets/Animations/assigned.controller.json"
+        val file = File(projectDir, path)
+        file.parentFile.mkdirs()
+        file.writeText(AnimationControllerAsset("hero", "Idle", listOf(StateDef("Idle", ""))).toJson())
+        fun assigned() = animator.controllerPath?.let { File(it).canonicalFile }
+
+        assertTrue(changed(AnimationOps.setController, """{${target("PathHero")},"controller":"$path"}"""))
+        assertEquals(file.canonicalFile, assigned(), "the project-relative path entity.get shows")
+        assertTrue(changed(AnimationOps.setController, """{${target("PathHero")}}"""))
+
+        val guid = AssetRegistry(projectDir).register(file).value
+        assertTrue(changed(AnimationOps.setController, """{${target("PathHero")},"controller":"$guid"}"""))
+        assertEquals(file.canonicalFile, assigned(), "the GUID the scene file holds")
+
+        animator.controllerPath = HUMANOID_CONTROLLER
+        assertFalse(
+            changed(AnimationOps.setController, """{${target("PathHero")},"controller":"$HUMANOID_CONTROLLER"}"""),
+            "an engine controller stays a reference",
+        )
     }
 
     @Test

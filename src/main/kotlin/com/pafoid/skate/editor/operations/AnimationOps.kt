@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
@@ -49,15 +50,19 @@ object AnimationOps {
 
     // Animator inspector.
 
-    data class SetController(val animator: Ref<Animator>, val path: String?)
+    data class SetController(val animator: Ref<Animator>, val path: Ref<String?>)
 
     val setController = object : Operation<SetController>(
         "animation.setController", "Assigns an animator controller to an entity's Animator, or clears it", OpKind.EDIT,
         listOf(SCENE, ENTITY, OpParam("controller", OpParamType.PATH, required = false, doc = "Controller asset path; omit to clear")),
     ) {
-        override fun parse(args: OpArgs) = SetController(componentRef(args), args.optString("controller"))
+        override fun parse(args: OpArgs) = SetController(
+            componentRef(args),
+            args.optString("controller").let { path -> Ref { session -> path?.let { controllerPath(session, it) } } },
+        )
         override fun run(session: EditorSession, args: SetController): OpResult {
-            val command = SetAnimatorControllerCommand(args.animator.resolve(session), args.path, session.engine.logger)
+            val path = args.path.resolve(session)
+            val command = SetAnimatorControllerCommand(args.animator.resolve(session), path, session.engine.logger)
             if (command.isNoOp) return edited(false)
             session.execute(command)
             return edited(true)
@@ -276,6 +281,12 @@ object AnimationOps {
         setController, setMask, setRootMotion, setLod, createIkTarget, apply,
         createClipOp, editClipOp, saveClipOp, createControllerOp, editControllerOp, saveControllerOp,
     )
+
+    private fun controllerPath(session: EditorSession, path: String): String {
+        val paths = session.engine.serializer.assetPaths
+        val found = paths.resolveReference(path)
+        return if (EngineDefaults.isReference(found)) found else paths.absolute(found)
+    }
 
     private fun clipFrom(text: String, name: String): SkClip = try {
         SkAnimFormat.decode(text)

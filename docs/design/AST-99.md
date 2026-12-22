@@ -47,7 +47,7 @@ files. Each later slice widens `AssetPaths.GUID_REFERENCED` once its owner has c
 | Texture paths inside `.skmat` files (own format) | `textures` | REN | **2 (done)** |
 | `ScriptComponent.path` (`.kts`, `.kt`, `.lua`, `.ts`, `.js`) | `path` | SCR | **3 (done, SCR-66)** |
 | `AudioComponent.soundFilePath`, `clips`; `WaterComponent.ambienceClip`, `splashClips` | several | AUD | **4 (done, AUD-37)** |
-| `Animator.controllerPath`; `Animation.path` for `.skanim` clips | `controllerPath`, `path` | ANI | 5 |
+| `Animator.controllerPath`; `Animation.path` for `.skanim` clips | `controllerPath`, `path` | ANI | **5 (done, ANI-76)** |
 | `UIImageComponent.texturePath`, `UITextComponent.fontPath` (`@AssetRef`) | `texturePath`, `fontPath` | GUI | **6 (done)** |
 | `MeshCollider3D.meshRef` (`AssetPaths.GUID_KEYS`: saved as a GUID, loaded as the GUID `CollisionMeshes` takes) | `meshRef` | PHY | **7 (done)** |
 | `DestructibleComponent.brokenPrefab` (now a path key; `.prefab` is in `GUID_REFERENCED`) | `brokenPrefab` | PHY | **7 (done)** |
@@ -90,3 +90,19 @@ inspector shows the path" without touching the inspector.
   it) is saved as its GUID; a GUID, an `engine:` reference or an unknown value is saved unchanged, and the load keeps
   the GUID. `CollisionMeshes` resolves it through the registry (editor) or `skate/guids.json` (game).
 - Test: `PhysicsAssetRenameTest` (engine-runtime, `engine.physics3d`).
+
+## Slice 5 (ANI-76)
+
+- `.skanim` and the suffix `.controller.json` joined `GUID_REFERENCED`. Other `.json` files keep their paths. A `path`
+  or `controllerPath` with an `engine:` reference is saved unchanged.
+- Readers checked. All get a path, resolved by `absoluteJson` or `packedJson`: the scene load
+  (`Animator.resolveAnimationsFromPaths`, `resolveController`), prefetch, prefabs, the Animator inspector and its
+  picker, the Animator window, `ReferenceCollector` (GUIDs through the registry, then the controller's own clips), the
+  exported game (`ProjectRuntime.loadPackedScene`).
+- `animation.setController` loaded its argument as it was, so it refused the project-relative path that `entity.get`
+  shows. It now takes that path, or the GUID a scene file holds.
+- Not covered: the `clips` list inside a `.controller.json` file (clips added from the project in the Animator window)
+  still holds project-relative paths, so renaming a clip that only a controller lists breaks that controller. The
+  file has its own format and readers (the Animator window compares these paths, and `resolveController` takes clip
+  names from them when no loader is given), so it needs its own task.
+- Tests: `AnimatorAssetRenameTest` (engine-runtime, `engine.animation`), `AnimatorRenameShowcaseTest` (root).
