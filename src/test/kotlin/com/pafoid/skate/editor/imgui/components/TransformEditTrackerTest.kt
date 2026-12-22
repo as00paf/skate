@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import org.joml.Vector3f
@@ -11,7 +12,7 @@ class TransformEditTrackerTest {
 
     private val tracker = TransformEditTracker()
 
-    private fun obj(name: String) = GameObject(name).also { go -> Transform().also { go.components.add(it); it.init(go) } }
+    private fun obj(name: String) = GameObject(name).also { go -> Transform().also { go.attachComponent(it); it.init(go) } }
     private fun GameObject.t() = components.filterIsInstance<Transform>().first()
 
     private fun frame(go: GameObject, interacting: Boolean, edit: (Transform) -> Unit = {}) =

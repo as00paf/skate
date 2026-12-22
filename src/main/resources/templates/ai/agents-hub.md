@@ -14,7 +14,7 @@ command line (or its MCP server), and the game logic is scripts.
 | `Assets/Data/input.actions.json` | The game's input actions (jump, move, pause), read by scripts by id. |
 | `Assets/strings.properties` | The game's text (`key=value`); `strings_<lang>.properties` per extra language. |
 | `Builds/`, `Captures/` | Export output and screenshots. Never edit or commit them. |
-| `.skate/` | Engine caches and play builds. `.skate/cache/import` holds cooked models, textures and fonts, reused by the editor and export. Never edit or commit it; deleting it (with the editor closed) is safe. |
+| `.skate/` | Engine caches and play builds. `.skate/cache/import` holds cooked models, textures and fonts, reused by the editor and export. Never edit or commit it; deleting it (with the editor closed) is safe. `skate cache stats .` shows the import cache's size, `skate cache clear .` empties it. |
 | `GAME.md` | Your notes on this game (design, decisions, open problems). Yours: the engine never writes it. |
 
 Asset references are project-relative (`Assets/Textures/wall.png`) or engine references (`engine:Models/cube.obj`,

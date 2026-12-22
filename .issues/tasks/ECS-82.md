@@ -1,8 +1,8 @@
 id: ECS-82
 title: Camera keeps a 16:9 picture after a scene switch or SetCamera on screens of another ratio
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-ecs
 deps: 
 note: 
 created: 2026-12-22

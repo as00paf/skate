@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.NonPickable
@@ -35,7 +36,7 @@ class PickingPassTraversalTest {
     @Test
     fun nonPickableObjectIsSkippedButItsChildrenStayPickable() {
         val scene = Scene()
-        val root = GameObject("Root").also { it.components.add(NonPickable()); scene.addChild(it) }
+        val root = GameObject("Root").also { it.attachComponent(NonPickable()); scene.addChild(it) }
         root.addChild(GameObject("Child"))
 
         assertEquals(listOf("Child"), visited(scene))
