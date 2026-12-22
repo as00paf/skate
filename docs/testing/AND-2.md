@@ -23,14 +23,12 @@ the OpenGL 3.3 backend.
 4. Open `build/and2/report.txt` in the worktree.
    Expected: the title reads `OpenGL ES vs OpenGL`, followed by one line per showcase view (the same views as
    QA-16), none marked `FAIL`.
-   - Views without the "Compressed" colour chart end with `max 0`.
-   - Views that show that chart can differ on its cube only, on less than 0.5% of the pixels. Desktop GL compresses
-     that texture to S3TC, and GL ES has no S3TC, so it keeps the uncompressed texels.
+   - Every line reads `max 0`. The OpenGL reference keeps "Compressed" textures uncompressed, as GL ES does.
 5. Compare `build/and2/<view>-gl.png` with `build/and2/<view>-opengl-es.png` for `main-scene`, `main-post-all` and
    `showcase-materials`.
    Expected:
    - the two images look the same;
-   - `<view>-diff.png` is black, except in `showcase-materials`, where only the third chart cube shows grey dots.
+   - `<view>-diff.png` is black.
 6. Open `build/and2-loss/report.txt`.
    This test renders `main-scene`, `main-post-all` and `showcase-ui-overview` twice on GL ES:
    - in the first run, the context is never lost;

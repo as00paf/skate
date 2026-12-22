@@ -134,7 +134,8 @@ class PrefabsTab(
             }
             ImGui.separator()
             if (stringManager.tipped(ImGui.menuItem("${Icons.FOLDER} ${stringManager.getString("context.asset_browser.show_in_folder")}"), "context.asset_browser.show_in_folder")) {
-                File(entry.modelPath).absoluteFile.parentFile?.let { Desktop.getDesktop().open(it) }
+                assetsManager.paths.engineDefaults.resolve(entry.modelPath)?.parentFile
+                    ?.let { Desktop.getDesktop().open(it) }
             }
             ImGui.separator()
             if (stringManager.tipped(ImGui.menuItem("${Icons.INFO} ${stringManager.getString("context.asset_browser.properties")}"), "context.asset_browser.properties")) {
