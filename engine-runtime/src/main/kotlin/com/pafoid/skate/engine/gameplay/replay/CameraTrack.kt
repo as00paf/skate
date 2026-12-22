@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.replay.ReplayEntities
 import com.pafoid.skate.engine.ecs.replay.ReplayTrack
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.capture.ReplayCameraSource
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -49,7 +50,7 @@ class ReplayCameraPose {
  * camera system decides what the live camera shows. Entering replay saves the camera the game was showing
  * ([liveCamera]), its local pose and its lens, and leaving restores them.
  */
-class CameraTrack(private val activeCamera: () -> GameObject?) : ReplayTrack {
+class CameraTrack(private val activeCamera: () -> GameObject?) : ReplayTrack, ReplayCameraSource {
     override val name: String get() = "camera"
 
     private var data = FloatArray(0)
@@ -129,6 +130,19 @@ class CameraTrack(private val activeCamera: () -> GameObject?) : ReplayTrack {
         recorded.zoom = lerp(from, to, 10, t)
         recorded.orthoSize = lerp(from, to, 11, t)
         recorded.orthographic = data[(if (t < 0.5f) from else to) + 12] > 0.5f
+    }
+
+    /** The recorded camera, with the field-of-view fitting of the live one (which is not recorded). */
+    override fun aim(lens: CameraComponent, position: Vector3f, rotation: Quaternionf): Boolean {
+        if (!recorded.valid) return false
+        recorded.applyLens(lens)
+        liveCamera?.getComponent<CameraComponent>()?.let {
+            lens.fovAxis = it.fovAxis
+            lens.referenceAspect = it.referenceAspect
+        }
+        position.set(recorded.position)
+        rotation.set(recorded.rotation)
+        return true
     }
 
     override fun enterReplay(scene: Scene) {

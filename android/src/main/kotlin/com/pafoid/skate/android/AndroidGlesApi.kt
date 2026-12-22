@@ -44,6 +44,9 @@ object AndroidGlesApi : GlesApi {
     override fun bufferData(target: Int, data: ByteBuffer, usage: Int) = GLES20.glBufferData(target, data.remaining(), data, usage)
     override fun bufferSubData(target: Int, offset: Long, data: ByteBuffer) =
         GLES20.glBufferSubData(target, offset.toInt(), data.remaining(), data)
+    override fun mapBufferRead(target: Int, offset: Long, size: Long): ByteBuffer? =
+        GLES30.glMapBufferRange(target, offset.toInt(), size.toInt(), GLES30.GL_MAP_READ_BIT) as ByteBuffer?
+    override fun unmapBuffer(target: Int) = GLES30.glUnmapBuffer(target)
     override fun bindBufferBase(target: Int, index: Int, buffer: Int) = GLES30.glBindBufferBase(target, index, buffer)
     override fun bindBufferRange(target: Int, index: Int, buffer: Int, offset: Long, size: Long) =
         GLES30.glBindBufferRange(target, index, buffer, offset.toInt(), size.toInt())
@@ -93,6 +96,14 @@ object AndroidGlesApi : GlesApi {
     ) = GLES30.glBlitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter)
     override fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer) =
         GLES20.glReadPixels(x, y, width, height, format, type, data)
+
+    override fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, offset: Long) =
+        GLES30.glReadPixels(x, y, width, height, format, type, offset.toInt())
+
+    override fun fenceSync() = GLES30.glFenceSync(GLES30.GL_SYNC_GPU_COMMANDS_COMPLETE, 0)
+    override fun clientWaitSync(sync: Long, flags: Int, timeoutNanos: Long) =
+        GLES30.glClientWaitSync(sync, flags, timeoutNanos)
+    override fun deleteSync(sync: Long) = GLES30.glDeleteSync(sync)
 
     override fun createShader(type: Int) = GLES20.glCreateShader(type)
     override fun shaderSource(shader: Int, source: String) = GLES20.glShaderSource(shader, source)

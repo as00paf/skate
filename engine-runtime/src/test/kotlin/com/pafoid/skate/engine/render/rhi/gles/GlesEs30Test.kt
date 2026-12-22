@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -103,6 +104,51 @@ class GlesEs30Test {
         val floats = FloatArray(8) { out.getFloat(it * 4) }
         val expected = floatArrayOf(0f, 0.2f, 1f, 128 / 255f, 1f, 0f, 0.4f, 0f)
         for (i in expected.indices) assertEquals(expected[i], floats[i], 1e-6f, "channel $i")
+    }
+
+    @Test
+    fun AsyncReadback_ConvertsLikeReadPixels_AndReusesItsBuffer() {
+        val api = es30()
+        val device = GlesDevice.create(api)
+        val target = device.createRenderTarget(RenderTargetDesc(2, 1, colors = listOf(PixelFormat.RGBA16F), depth = null))
+        api.framebufferBytes = byteArrayOf(0, 51, -1, -128, 255.toByte(), 0, 102, 0)
+        val area = IntRect(0, 0, 2, 1)
+        val direct = ByteBuffer.allocateDirect(2 * 16).order(ByteOrder.nativeOrder())
+        device.readPixels(target, 0, area, PixelFormat.RGBA16F, direct)
+        val before = api.live("buffer")
+
+        api.gpuBusy = true
+        val readback = device.readPixelsAsync(target, 0, area, PixelFormat.RGBA16F)
+        assertEquals(false, readback.isReady, "the GPU is still busy")
+        api.gpuBusy = false
+        assertEquals(true, readback.isReady)
+        val out = ByteBuffer.allocateDirect(readback.size).order(ByteOrder.nativeOrder())
+        readback.read(out)
+        assertEquals(direct, out)
+        assertEquals(0, out.position())
+
+        readback.close()
+        assertThrows<IllegalStateException> { readback.read(out) }
+        device.readPixelsAsync(target, 0, area, PixelFormat.RGBA16F).close()
+        assertEquals(before + 1, api.live("buffer"), "one buffer, reused")
+        assertEquals(emptySet<Long>(), api.fences, "every fence is deleted")
+        assertEquals(emptyList<String>(), api.stale)
+    }
+
+    @Test
+    fun AsyncReadback_LostWithTheContext_SaysSo() {
+        val api = es30()
+        val device = GlesDevice.create(api)
+        val target = device.createRenderTarget(RenderTargetDesc(1, 1))
+        val readback = device.readPixelsAsync(target, 0, IntRect(0, 0, 1, 1), PixelFormat.RGBA8)
+        device.onContextLost()
+        api.loseContext()
+        device.restore()
+        assertEquals(true, readback.isReady)
+        assertThrows<IllegalStateException> { readback.read(ByteBuffer.allocateDirect(4)) }
+        readback.close()
+        device.readPixelsAsync(target, 0, IntRect(0, 0, 1, 1), PixelFormat.RGBA8).close()
+        assertEquals(emptyList<String>(), api.stale)
     }
 
     @Test
