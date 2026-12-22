@@ -17,7 +17,6 @@ data class AnimationSampler(
     private fun findKeyframeIndex(time: Float): Int {
         var index = times.binarySearch(time)
         if (index < 0) {
-            // binarySearch returns -(insertion point) - 1; we want the element before the insertion point.
             index = -(index + 2)
         }
         return index.coerceIn(0, times.size - 2)
@@ -33,7 +32,6 @@ data class AnimationSampler(
         val clampedTime = time.coerceIn(times.first(), times.last())
 
         if (clampedTime <= times.first()) {
-            // A cubic spline key stores in-tangent, value, out-tangent: the value is the middle one.
             val offset = if (interpolation == InterpolationType.CUBIC_SPLINE) components else 0
             boundaryBlock(offset)
             return
@@ -73,8 +71,6 @@ data class AnimationSampler(
                 InterpolationType.CUBIC_SPLINE -> {
                     val stride = 3 * componentsPerValue
                     for (i in 0 until componentsPerValue) {
-                        // Per key: [in-tangent, value, out-tangent]. P0/M0 are key index's value and out-tangent, P1/M1 the next key's value and in-tangent.
-                        
                         val p0 = values[index * stride + componentsPerValue + i]
                         val m0 = values[index * stride + componentsPerValue * 2 + i]
                         val p1 = values[(index + 1) * stride + componentsPerValue + i]

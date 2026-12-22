@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.getComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
@@ -53,14 +54,14 @@ class ScriptBodyTuningTest {
         val ball = spawnedBall()
         val raw = mockk<IRigidBodyHandle>(relaxed = true)
         every { raw.gravityScale } returns 1f
-        ball.getComponent<RigidBody3D>()!!.rawBody = raw
+        ball.requireComponent<RigidBody3D>().rawBody = raw
         val body = assertNotNull(ScriptEntityImpl(ball).getComponent<ScriptRigidBody>())
 
         body.gravityScale = 0.25f
         body.gravityScale = Float.NaN
 
         assertEquals(0.25f, body.gravityScale)
-        assertEquals(0.25f, ball.getComponent<RigidBody3D>()!!.gravityScale)
+        assertEquals(0.25f, ball.requireComponent<RigidBody3D>().gravityScale)
         verify(exactly = 1) { raw.gravityScale = 0.25f }
     }
 
@@ -72,14 +73,14 @@ class ScriptBodyTuningTest {
         body.useCCD = true
 
         assertTrue(body.useCCD)
-        assertTrue(ball.getComponent<RigidBody3D>()!!.useCCD)
+        assertTrue(ball.requireComponent<RigidBody3D>().useCCD)
     }
 
     @Test
     fun UseCCD_OnALiveBody_SweepsAtOnce_AndTurnsOff() {
         val ball = spawnedBall()
         val raw = mockk<IRigidBodyHandle>(relaxed = true)
-        ball.getComponent<RigidBody3D>()!!.rawBody = raw
+        ball.requireComponent<RigidBody3D>().rawBody = raw
         val body = assertNotNull(ScriptEntityImpl(ball).getComponent<ScriptRigidBody>())
 
         body.useCCD = true
@@ -99,7 +100,7 @@ class ScriptBodyTuningTest {
         body.gravityScale = 0f
         body.useCCD = true
 
-        assertEquals(0f, walker.getComponent<CharacterBody3D>()!!.gravityScale)
+        assertEquals(0f, walker.requireComponent<CharacterBody3D>().gravityScale)
         assertFalse(body.useCCD)
     }
 

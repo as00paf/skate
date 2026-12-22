@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.rhi.gles
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.glcommon.Gl
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -36,10 +37,10 @@ class GlesFormatsTest {
         assertNull(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gl.RGBA32F))
         assertNull(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gl.RGBA16F))
         assertNull(GlesFormats.fallbackLoss(PixelFormat.RGBA8, Gl.RGBA8))
-        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gl.RGBA16F)!!.contains("2048"))
-        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gl.RGBA8)!!.contains("RGBA8"))
-        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gl.RGBA8)!!.contains("RGBA8"))
-        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gl.R11F_G11F_B10F)!!.contains("alpha"))
+        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gl.RGBA16F).orFail().contains("2048"))
+        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gl.RGBA8).orFail().contains("RGBA8"))
+        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gl.RGBA8).orFail().contains("RGBA8"))
+        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gl.R11F_G11F_B10F).orFail().contains("alpha"))
     }
 
     @Test

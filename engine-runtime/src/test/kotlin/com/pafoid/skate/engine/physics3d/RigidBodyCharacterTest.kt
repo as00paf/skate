@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.physics3d.CharacterScenes.characterObject
 import com.pafoid.skate.engine.physics3d.CharacterScenes.feet
 import com.pafoid.skate.engine.physics3d.CharacterScenes.ground
 import com.pafoid.skate.engine.physics3d.CharacterScenes.walk
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -27,7 +28,7 @@ class RigidBodyCharacterTest {
     @Test
     fun Bullet_HasNoNativeCharacter_UsesTheCapsule() {
         val go = characterObject(Vector3f(0f, 0f, 0f))
-        assertNull(world.createCharacter(CharacterDescription.of(go)!!, go))
+        assertNull(world.createCharacter(CharacterDescription.of(go).orFail(), go))
         assertTrue(world.character(go) is RigidBodyCharacter)
     }
 

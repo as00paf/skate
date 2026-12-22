@@ -21,7 +21,7 @@ import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -60,7 +60,7 @@ class IkClipCurveWeightTest {
         val scene = Scene("s").also { it.addChild(character); it.isRunning = true }
         val system = IkSetupSystem().also { it.init(scene) }
         system.update(1f / 60f)
-        val limb = character.getComponent<Animator>()!!.ik.twoBone.single()
+        val limb = character.requireComponent<Animator>().ik.twoBone.single()
         assertEquals(0.25f, limb.weight, 1e-5f)
         animator.currentTime = 1f
         system.update(1f / 60f)

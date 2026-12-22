@@ -13,7 +13,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.navigation.FakeNavWorld
 import com.pafoid.skate.engine.gameplay.navigation.NavAgentStatus
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -36,8 +37,8 @@ class NavAgentSystemTest {
             .addComponent(NavAgentComponent(mode = mode, speed = 2f, radius = 0.3f, stoppingDistance = 0.2f, avoidancePriority = priority))
             .also { scene.addChild(it) }
 
-    private val GameObject.nav get() = getComponent<NavAgentComponent>()!!
-    private val GameObject.at get() = getComponent<Transform>()!!.translation
+    private val GameObject.nav get() = requireComponent<NavAgentComponent>()
+    private val GameObject.at get() = requireComponent<Transform>().translation
 
     private fun start() {
         scene.addChild(navObject)
@@ -56,7 +57,7 @@ class NavAgentSystemTest {
         repeat((seconds / dt).toInt()) {
             if (movers.all { it.nav.arrived }) return closest
             frame()
-            val grid = navObject.getComponent<NavigationComponent>()!!.grid!!
+            val grid = navObject.requireComponent<NavigationComponent>().grid.orFail()
             movers.forEach { assertTrue(grid.isWalkable(it.at), "${it.name} stays on the walkable floor: ${it.at}") }
             for (i in movers.indices) for (j in i + 1 until movers.size) closest = minOf(closest, movers[i].at.distance(movers[j].at))
         }
@@ -137,7 +138,7 @@ class NavAgentSystemTest {
         guard.nav.targetName = "Player"
         start()
         repeat(3) { frame() }
-        val input = guard.getComponent<InputStateComponent>()!!
+        val input = guard.requireComponent<InputStateComponent>()
         assertEquals(NavAgentStatus.MOVING, guard.nav.status)
         assertTrue(input.worldMove)
         assertTrue(input.moveDirection.x > 0.9f, "toward +X in world axes: ${input.moveDirection}")
@@ -157,7 +158,7 @@ class NavAgentSystemTest {
     fun DebugDraw_OutlinesTheFloorAndTheAgentsPath() {
         val walker = agent("Walker", Vector3f(-3f, 0f, 0f))
         walker.nav.debugDraw = true
-        navObject.getComponent<NavigationComponent>()!!.debugDraw = true
+        navObject.requireComponent<NavigationComponent>().debugDraw = true
         start()
         walker.nav.setDestination(Vector3f(3f, 0f, 3f))
         repeat(3) { frame() }

@@ -27,7 +27,6 @@ class VideoToAnimationWindowScrollTest {
     private val winX = 100f
     private val winY = 80f
     private val winW = 320f
-    // Short enough that every case overflows: the floating window has no header row (its ? is in the title bar).
     private val winH = 120f
 
     private var setupY = Float.NaN

@@ -54,7 +54,8 @@ class PlayerModuleTest {
 
     private fun jar(): ByteArray {
         val name = RecordingModule::class.java.name.replace('.', '/') + ".class"
-        val bytes = checkNotNull(javaClass.classLoader!!.getResourceAsStream(name)).use { it.readBytes() }
+        val classFile = checkNotNull(javaClass.classLoader?.getResourceAsStream(name)) { "$name is missing" }
+        val bytes = classFile.use { it.readBytes() }
         return ByteArrayOutputStream().also { out ->
             JarOutputStream(out).use { jar ->
                 jar.putNextEntry(JarEntry(name))

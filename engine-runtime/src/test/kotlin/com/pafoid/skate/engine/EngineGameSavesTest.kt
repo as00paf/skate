@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptInput
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptPhysics
+import com.pafoid.skate.testing.orFail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
@@ -20,7 +21,7 @@ class EngineGameSavesTest {
 
         engine.openGameSaves("Big Island")
 
-        val saves = engine.gameSaves!!
+        val saves = engine.gameSaves.orFail()
         assertSame(saves, services.saves())
         assertEquals(defaultSaveDirectory("Big Island"), saves.store.directory)
     }
@@ -28,13 +29,13 @@ class EngineGameSavesTest {
     @Test
     fun AnotherProject_GetsItsOwnFolder_AndClosingDropsTheSaves() {
         engine.openGameSaves("Marble Run")
-        val first = engine.gameSaves!!
+        val first = engine.gameSaves.orFail()
         engine.openGameSaves("Marble Run")
         assertSame(first, engine.gameSaves, "reopening the same game keeps its instance and registered participants")
 
         engine.openGameSaves("Tetris")
         assertNotSame(first, engine.gameSaves)
-        assertEquals(defaultSaveDirectory("Tetris"), engine.gameSaves!!.store.directory)
+        assertEquals(defaultSaveDirectory("Tetris"), engine.gameSaves.orFail().store.directory)
 
         engine.closeGameSaves()
         assertNull(engine.scriptServices(NoOpScriptInput, NoOpScriptPhysics).saves())

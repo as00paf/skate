@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d
 
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -75,7 +76,7 @@ class HeightfieldColliderTest {
 
         val hit = physics.raycast(Vector3f(15.3f, 50f, 2.1f), Vector3f(15.3f, -50f, 2.1f))
         assertNotNull(hit, "$backend: ray should hit the terrain")
-        assertEquals(2f + 0.25f * 5.3f + 0.1f * 7.1f, hit!!.point.y, 0.02f, "$backend: height")
+        assertEquals(2f + 0.25f * 5.3f + 0.1f * 7.1f, hit.orFail().point.y, 0.02f, "$backend: height")
         val expected = Vector3f(-0.25f, 1f, -0.1f).normalize()
         assertTrue(hit.normal.angle(expected) < 0.02f, "$backend: normal ${hit.normal} vs $expected")
 
@@ -90,8 +91,8 @@ class HeightfieldColliderTest {
         terrain(ColliderShape.Heightfield(3, 1f, FloatArray(9).also { it[1] = 1f }), Vector3f())
         physics.step(dt)
 
-        assertEquals(0f, hitY(0.2f, 0.6f)!!, 0.01f, "$backend: flat triangle")
-        assertEquals(0.6f, hitY(0.8f, 0.2f)!!, 0.01f, "$backend: raised triangle (x - z)")
+        assertEquals(0f, hitY(0.2f, 0.6f).orFail(), 0.01f, "$backend: flat triangle")
+        assertEquals(0.6f, hitY(0.8f, 0.2f).orFail(), 0.01f, "$backend: raised triangle (x - z)")
     }
 
     @ParameterizedTest
@@ -101,8 +102,8 @@ class HeightfieldColliderTest {
         terrain(field(65, 1f) { _, _ -> 3f }, Vector3f(-32f, 0f, -32f))
         physics.step(dt)
 
-        assertEquals(3f, hitY(-31.5f, -31.5f)!!, 0.01f, "$backend: near corner")
-        assertEquals(3f, hitY(31.5f, 31.5f)!!, 0.01f, "$backend: far corner (Jolt pads 65 to its block size)")
+        assertEquals(3f, hitY(-31.5f, -31.5f).orFail(), 0.01f, "$backend: near corner")
+        assertEquals(3f, hitY(31.5f, 31.5f).orFail(), 0.01f, "$backend: far corner (Jolt pads 65 to its block size)")
         assertNull(hitY(32.5f, 0f), "$backend: no collision in the padding")
     }
 
@@ -129,7 +130,7 @@ class HeightfieldColliderTest {
         val capsule = ColliderShape.Capsule(0.3f, 1f, 1)
         val hit = physics.shapeCast(capsule, Vector3f(4f, 10f, 4f), Vector3f(4f, -10f, 4f))
         assertNotNull(hit, "$backend: cast should hit the terrain")
-        assertEquals(2f + 0.8f, hit!!.point.y, 0.06f, "$backend: capsule centre at impact")
+        assertEquals(2f + 0.8f, hit.orFail().point.y, 0.06f, "$backend: capsule centre at impact")
     }
 
     @ParameterizedTest

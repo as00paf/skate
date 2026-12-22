@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.InputContextRequest
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.engine.gameplay.LookTuning
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
@@ -24,6 +23,8 @@ import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.ProjectContext
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -79,7 +80,7 @@ class InputSampleSystemTest {
         val player = GameObject("Player").addComponent(s)
         scene.addChild(group)
         group.addChild(player)
-        group.getComponent<Transform>()!!.translation.set(50f, 0f, 20f)
+        group.requireComponent<Transform>().translation.set(50f, 0f, 20f)
         start()
         frame(Keys.W)
         assertEquals(1f, s.moveDirection.y)
@@ -197,12 +198,12 @@ class InputSampleSystemTest {
         frame()
         assertEquals(7, held("vehicle")?.priority)
 
-        s.gameObject!!.isEnabled = false
+        s.gameObject.orFail().isEnabled = false
         frame()
         assertNull(held("vehicle"), "a disabled object holds nothing")
-        s.gameObject!!.isEnabled = true
+        s.gameObject.orFail().isEnabled = true
         frame()
-        scene.removeChild(s.gameObject!!)
+        scene.removeChild(s.gameObject.orFail())
         frame()
         assertNull(held("vehicle"), "an object that left the scene holds nothing")
     }

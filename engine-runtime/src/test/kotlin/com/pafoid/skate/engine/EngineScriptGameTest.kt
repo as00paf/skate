@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptInput
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptPhysics
 import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -28,7 +29,7 @@ class EngineScriptGameTest {
         val audio = engine.createAudioSystem(mockk<PhysicsSystem>(relaxed = true))
         engine.systemManager.addSystem(audio)
 
-        services.game.setMasterVolume!!(0.3f)
+        services.game.setMasterVolume.orFail()(0.3f)
 
         assertEquals(0.3f, audio.masterVolume)
         assertEquals(0.3f, services.game.masterVolume())
@@ -39,7 +40,7 @@ class EngineScriptGameTest {
         val file = File(dir, "game.settings.json")
         engine.gameLocale.attach(GameSettingsStore(file, engine.logger))
 
-        services.game.setLanguage!!("fr")
+        services.game.setLanguage.orFail()("fr")
 
         assertEquals("fr", services.game.language())
         assertEquals("fr", engine.gameStrings.locale)
@@ -53,7 +54,7 @@ class EngineScriptGameTest {
         var quits = 0
         engine.pauseActions.quit = { quits++ }
 
-        services.game.quit!!()
+        services.game.quit.orFail()()
 
         assertEquals(0, quits, "never in the middle of the frame's systems")
     }
@@ -61,7 +62,7 @@ class EngineScriptGameTest {
     /** `ctx.game.paused` is the pause menu's freeze: only in Play, and stopping Play clears it. */
     @Test
     fun Paused_IsThePauseMenusFreeze_OnlyInPlay() {
-        val pause = services.game.pause!!
+        val pause = services.game.pause.orFail()
 
         pause.setPaused(true)
         assertFalse(pause.paused(), "outside Play a pause is ignored")

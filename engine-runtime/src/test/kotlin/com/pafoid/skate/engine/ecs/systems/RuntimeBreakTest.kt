@@ -28,6 +28,8 @@ import com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMathTest
 import com.pafoid.skate.engine.physics3d.destruction.RuntimeFractureService
 import com.pafoid.skate.engine.physics3d.fracture.FractureMesh
 import com.pafoid.skate.engine.physics3d.fracture.RuntimeFractureReference
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -140,12 +142,15 @@ class RuntimeBreakTest {
         val pieces = pieces()
         assertTrue(pieces.size in 2..4)
         pieces.forEach { piece ->
-            assertNotNull(piece.getComponent<RigidBody3D>()!!.rawBody)
-            val d = piece.getComponent<DestructibleComponent>()!!
+            assertNotNull(piece.requireComponent<RigidBody3D>().rawBody)
+            val d = piece.requireComponent<DestructibleComponent>()
             assertEquals(1, d.fractureDepth)
             assertEquals(FractureSource.RUNTIME, d.fractureSource)
             assertTrue(d.integrity < 100f)
-            assertTrue(piece.children.single().getComponent<RenderComponent>()!!.model!!.mesh.isNotEmpty(), "its look was uploaded")
+            assertTrue(
+                piece.children.single().requireComponent<RenderComponent>().model.orFail().mesh.isNotEmpty(),
+                "its look was uploaded",
+            )
         }
         assertTrue(uploads.uploaded >= pieces.size)
         assertEquals(4, com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMath.piecesOf(event.seed), "the seed carries the count")
@@ -162,7 +167,7 @@ class RuntimeBreakTest {
         repeat(3) { manager.update(dt) }
 
         assertSame(scene, crate.parent)
-        assertNotNull(crate.getComponent<RigidBody3D>()!!.rawBody)
+        assertNotNull(crate.requireComponent<RigidBody3D>().rawBody)
         assertTrue(fractured.isEmpty())
         assertEquals(1, destruction.runtimeBreaksWaiting)
         jobs.runAll()
@@ -230,11 +235,11 @@ class RuntimeBreakTest {
         assertSame(scene, crate.parent)
         assertFalse(crate.isVisible)
         assertNull(crate.getComponent<RigidBody3D>())
-        assertTrue(crate.getComponent<DestructibleComponent>()!!.broken)
+        assertTrue(crate.requireComponent<DestructibleComponent>().broken)
         val remains = scene.children.single { it.name == "Crate (remains)" }
-        assertEquals(BodyType.Static, remains.getComponent<RigidBody3D>()!!.bodyType)
-        val at = remains.getComponent<Transform>()!!.translation
-        val hull = remains.getComponent<CompoundHullCollider3D>()!!.hulls.single().map { Vector3f(it).add(at) }
+        assertEquals(BodyType.Static, remains.requireComponent<RigidBody3D>().bodyType)
+        val at = remains.requireComponent<Transform>().translation
+        val hull = remains.requireComponent<CompoundHullCollider3D>().hulls.single().map { Vector3f(it).add(at) }
         assertEquals(0f, hull.minOf { it.y }, 1e-3f, "stands on the floor")
         assertEquals(-0.5f, hull.minOf { it.x }, 1e-3f, "reaches the side away from the hit")
         assertEquals(-0.5f, hull.minOf { it.z }, 1e-3f)
@@ -247,8 +252,9 @@ class RuntimeBreakTest {
         start()
         destruction.breakNow(crate, Vector3f(0.5f, 0.6f, 0f))
         repeat(2) { manager.update(dt) }
-        val first = scene.children.single { it.name == "Crate (remains)" }.getComponent<CompoundHullCollider3D>()!!.hulls
-        val saved = crate.getComponent<DestructibleComponent>()!!
+        val first =
+            scene.children.single { it.name == "Crate (remains)" }.requireComponent<CompoundHullCollider3D>().hulls
+        val saved = crate.requireComponent<DestructibleComponent>()
 
         val loaded = Scene().apply { addComponent(ScenePhysicsComponent().apply { gravity.set(0f, 0f, 0f) }) }
         val again = GameObject("Crate").apply {
@@ -269,7 +275,8 @@ class RuntimeBreakTest {
 
         assertFalse(again.isVisible)
         assertNull(again.getComponent<RigidBody3D>())
-        val rebuilt = loaded.children.single { it.name == "Crate (remains)" }.getComponent<CompoundHullCollider3D>()!!.hulls
+        val rebuilt =
+            loaded.children.single { it.name == "Crate (remains)" }.requireComponent<CompoundHullCollider3D>().hulls
         assertEquals(first, rebuilt, "byte-identical base")
         assertTrue(loaded.children.none { it.name.startsWith("Crate piece") }, "only the remains come back")
     }
@@ -298,20 +305,20 @@ class RuntimeBreakTest {
         start()
         destruction.breakNow(crate, Vector3f(0.5f, 5f, 0f))
         repeat(2) { manager.update(dt) }
-        val piece = pieces().maxBy { it.getComponent<DestructibleComponent>()!!.integrity }
+        val piece = pieces().maxBy { it.requireComponent<DestructibleComponent>().integrity }
         fractured.clear()
 
-        destruction.breakNow(piece, Vector3f(piece.getComponent<Transform>()!!.translation))
+        destruction.breakNow(piece, Vector3f(piece.requireComponent<Transform>().translation))
         repeat(2) { manager.update(dt) }
 
         assertEquals(DestructionMode.SHATTER, fractured.single().mode)
         assertFalse(piece in scene.children)
-        val grandchildren = pieces().filter { it.getComponent<DestructibleComponent>()!!.fractureDepth == 2 }
+        val grandchildren = pieces().filter { it.requireComponent<DestructibleComponent>().fractureDepth == 2 }
         assertTrue(grandchildren.isNotEmpty())
 
         fractured.clear()
         val small = grandchildren.first()
-        destruction.breakNow(small, Vector3f(small.getComponent<Transform>()!!.translation))
+        destruction.breakNow(small, Vector3f(small.requireComponent<Transform>().translation))
         repeat(2) { manager.update(dt) }
         assertEquals(DestructionMode.REMOVE, fractured.single().mode)
         assertFalse(small in scene.children)
@@ -328,7 +335,7 @@ class RuntimeBreakTest {
         settings = DestructionSettings(familyPieceBudget = count + 1)
 
         val piece = pieces().first()
-        destruction.breakNow(piece, Vector3f(piece.getComponent<Transform>()!!.translation))
+        destruction.breakNow(piece, Vector3f(piece.requireComponent<Transform>().translation))
         repeat(2) { manager.update(dt) }
 
         assertEquals(DestructionMode.REMOVE, fractured.single().mode)
@@ -348,8 +355,10 @@ class RuntimeBreakTest {
 
         assertEquals(listOf(seed, seed), fractured.map { it.seed })
         assertEquals(listOf(9f, 9f), fractured.map { it.impulse })
-        assertEquals(seed, a.getComponent<DestructibleComponent>()!!.fractureSeed)
-        val hulls = listOf("A", "B").map { n -> scene.children.single { it.name == "$n (remains)" }.getComponent<CompoundHullCollider3D>()!!.hulls }
+        assertEquals(seed, a.requireComponent<DestructibleComponent>().fractureSeed)
+        val hulls = listOf("A", "B").map { n ->
+            scene.children.single { it.name == "$n (remains)" }.requireComponent<CompoundHullCollider3D>().hulls
+        }
         assertEquals(hulls[0], hulls[1], "the same seed and local point give the same cut")
     }
 
@@ -379,7 +388,7 @@ class RuntimeBreakTest {
         repeat(3) { manager.update(dt) }
 
         assertTrue(fractured.single().seed != 0L, "reported for clients")
-        assertEquals(0L, crate.getComponent<DestructibleComponent>()!!.fractureSeed, "nothing to show again on load")
+        assertEquals(0L, crate.requireComponent<DestructibleComponent>().fractureSeed, "nothing to show again on load")
     }
 
     companion object {

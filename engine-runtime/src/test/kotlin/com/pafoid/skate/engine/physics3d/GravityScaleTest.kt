@@ -8,12 +8,13 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.CharacterScenes.DT
 import com.pafoid.skate.engine.physics3d.CharacterScenes.box
 import com.pafoid.skate.engine.physics3d.CharacterScenes.character
 import com.pafoid.skate.engine.physics3d.CharacterScenes.characterObject
 import com.pafoid.skate.engine.physics3d.CharacterScenes.walk
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -37,11 +38,11 @@ class GravityScaleTest {
             addComponent(com.pafoid.skate.engine.ecs.components.BoxCollider3D(Vector3f(0.5f)))
         }
         add(go)
-        return go.getComponent<RigidBody3D>()!!
+        return go.requireComponent<RigidBody3D>()
     }
 
-    private fun RigidBody3D.y() = rawBody!!.getLocation(Vector3f()).y
-    private fun RigidBody3D.vy() = rawBody!!.linearVelocity.y
+    private fun RigidBody3D.y() = rawBody.orFail().getLocation(Vector3f()).y
+    private fun RigidBody3D.vy() = rawBody.orFail().linearVelocity.y
 
     @ParameterizedTest
     @EnumSource(PhysicsBackend::class)
@@ -53,7 +54,7 @@ class GravityScaleTest {
         repeat(60) { world.step(DT) }
         assertEquals(10f, held.y(), 1e-3f, "scale 0: no gravity")
         assertEquals(10f - 0.5f * 9.81f, falling.y(), 0.3f, "scale 1: falls as before")
-        assertEquals(0f, held.rawBody!!.gravityScale, "a new body takes the component's scale")
+        assertEquals(0f, held.rawBody.orFail().gravityScale, "a new body takes the component's scale")
 
         held.gravityScale = 1f
         falling.gravityScale = 0f
@@ -80,7 +81,7 @@ class GravityScaleTest {
         world.box(Vector3f(0f, -0.5f, 0f), Vector3f(20f, 0.5f, 20f), name = "Ground")
         val go = characterObject(Vector3f(0f, 5f, 0f), CharacterBody3D().apply { gravityScale = 0f })
         val character = world.character(go)
-        val body = go.getComponent<CharacterBody3D>()!!
+        val body = go.requireComponent<CharacterBody3D>()
         assertEquals(0f, character.gravityScale, "a new backend character takes the component's scale")
 
         world.walk(character, 0f, 0f, 60)
@@ -99,7 +100,9 @@ class GravityScaleTest {
             addChild(GameObject("Walker").apply { addComponent(Transform()); addComponent(CharacterBody3D().also { it.gravityScale = 0f }) })
         }
         val loaded = serializer.decodeFile<Scene>(FileKind.SCENE, serializer.encodeFile(FileKind.SCENE, scene))
-        assertEquals(0.25f, loaded.children.single { it.name == "Crate" }.getComponent<RigidBody3D>()!!.gravityScale)
-        assertEquals(0f, loaded.children.single { it.name == "Walker" }.getComponent<CharacterBody3D>()!!.gravityScale)
+        assertEquals(0.25f, loaded.children.single { it.name == "Crate" }.requireComponent<RigidBody3D>().gravityScale)
+        assertEquals(
+            0f, loaded.children.single { it.name == "Walker" }.requireComponent<CharacterBody3D>().gravityScale,
+        )
     }
 }

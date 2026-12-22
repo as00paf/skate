@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectContext
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -31,7 +32,7 @@ class InputSystemProjectActionsTest {
     @Test
     fun InputSystem_MappingsLoadProjectActionsReadByScripts() {
         system.mappings = InputMappings(actionsPath = path)
-        assertEquals(ActionOrigin.PROJECT, system.actionMap.definition("fire")!!.origin)
+        assertEquals(ActionOrigin.PROJECT, system.actionMap.definition("fire").orFail().origin)
 
         every { provider.isKeyPressed(70) } returns true
         system.update(0.016f)

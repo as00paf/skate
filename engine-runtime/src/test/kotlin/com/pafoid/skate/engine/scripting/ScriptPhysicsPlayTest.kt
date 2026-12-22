@@ -13,8 +13,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import io.mockk.mockk
@@ -61,7 +61,7 @@ class ScriptPhysicsPlayTest {
         val dt = 1f / 60f
 
         repeat(45) { manager.update(dt) }
-        crate.getComponent<RigidBody3D>()!!.linearVelocity = Vector3f(0f, 8f, 0f)
+        crate.requireComponent<RigidBody3D>().linearVelocity = Vector3f(0f, 8f, 0f)
         repeat(20) { manager.update(dt) }
 
         val said = logger.logs.map { it.message.substringAfter("] ") }

@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ui.UIButtonComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -88,7 +89,7 @@ class CameraFocusComponentTest {
 
         system.update(0.016f)
         assertNull(focus.active)
-        button.onClick!!.invoke()
+        button.onClick.orFail().invoke()
         assertSame(target, focus.active)
         repeat(300) { system.update(1f / 60f) }
 

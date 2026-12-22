@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
@@ -22,6 +23,7 @@ import com.pafoid.skate.engine.terrain.scatter.ChunkStateDelta
 import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
 import com.pafoid.skate.engine.terrain.scatter.ScatterRecordKind
 import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -65,14 +67,14 @@ class ScatterItemStateTest {
 
         val spawned get() = system.spawned(terrain)
 
-        fun keyOf(go: GameObject) = go.getComponent<ScatterItem>()!!.key!!
+        fun keyOf(go: GameObject) = go.requireComponent<ScatterItem>().key.orFail()
 
         fun inChunk(cx: Int, cz: Int) = spawned.filter { go ->
-            go.getComponent<ScatterItem>()!!.foreignChunk == null && keyOf(go).let { k -> k.cx == cx && k.cz == cz }
+            go.requireComponent<ScatterItem>().foreignChunk == null && keyOf(go).let { k -> k.cx == cx && k.cz == cz }
         }
 
         fun reload(cx: Int, cz: Int) {
-            val chunk = terrain.runtime.removeChunk(cx, cz)!!
+            val chunk = terrain.runtime.removeChunk(cx, cz).orFail()
             settle()
             assertTrue(inChunk(cx, cz).isEmpty(), "unloaded: its entities are gone")
             terrain.runtime.putChunk(chunk)
@@ -99,16 +101,16 @@ class ScatterItemStateTest {
     @Test
     fun Detach_RecordsTaken_AndMakesTheEntityASavedSceneObjectAtTheSameWorldPosition() {
         val rig = Rig()
-        rig.ground.getComponent<Transform>()!!.worldMatrix.translation(100f, 0f, 0f)
+        rig.ground.requireComponent<Transform>().worldMatrix.translation(100f, 0f, 0f)
         val crate = rig.inChunk(1, 1).first()
         val key = rig.keyOf(crate)
-        val local = Vector3f(crate.getComponent<Transform>()!!.translation)
+        val local = Vector3f(crate.requireComponent<Transform>().translation)
 
-        assertTrue(crate.getComponent<ScatterItem>()!!.detach())
+        assertTrue(crate.requireComponent<ScatterItem>().detach())
         assertEquals(ScatterRecordKind.TAKEN, rig.store.record(key)?.kind)
         assertTrue(crate.parent === rig.scene && !crate.isRuntimeOnly && crate in rig.scene.persistentChildren)
         assertNull(crate.getComponent<ScatterItem>())
-        assertEquals(local.x + 100f, crate.getComponent<Transform>()!!.translation.x, 1e-4f)
+        assertEquals(local.x + 100f, crate.requireComponent<Transform>().translation.x, 1e-4f)
 
         rig.reload(1, 1)
         assertTrue(rig.inChunk(1, 1).none { rig.keyOf(it) == key })
@@ -121,13 +123,13 @@ class ScatterItemStateTest {
         val rig = Rig()
         val crate = rig.inChunk(1, 1).first()
         val key = rig.keyOf(crate)
-        val t = crate.getComponent<Transform>()!!
+        val t = crate.requireComponent<Transform>()
         t.translation.set(-8f, 0.5f, -8f)
         t.rotation.set(0f, 45f, 0f)
 
         rig.reload(1, 1)
         assertEquals(ScatterRecordKind.CHANGED, rig.store.record(key)?.kind)
-        val back = rig.inChunk(1, 1).single { rig.keyOf(it) == key }.getComponent<Transform>()!!
+        val back = rig.inChunk(1, 1).single { rig.keyOf(it) == key }.requireComponent<Transform>()
         assertEquals(Vector3f(-8f, 0.5f, -8f), back.translation)
         assertEquals(45f, back.rotation.y, 1e-3f)
     }
@@ -137,13 +139,15 @@ class ScatterItemStateTest {
         val rig = Rig()
         val crate = rig.inChunk(1, 1).first()
         val key = rig.keyOf(crate)
-        crate.getComponent<Transform>()!!.translation.set(20f, 0f, 20f)
+        crate.requireComponent<Transform>().translation.set(20f, 0f, 20f)
 
         rig.reload(1, 1)
         assertEquals(ScatterRecordKind.MOVED_OUT, rig.store.record(key)?.kind)
         assertTrue(rig.inChunk(1, 1).none { rig.keyOf(it) == key }, "not back home")
         val foreign = rig.spawned.single { rig.keyOf(it) == key }
-        assertEquals(Vector3f(20f, 0f, 20f), foreign.getComponent<Transform>()!!.translation, "it rests where it landed")
+        assertEquals(
+            Vector3f(20f, 0f, 20f), foreign.requireComponent<Transform>().translation, "it rests where it landed",
+        )
 
         foreign.destroy()
         rig.system.update(0f)
@@ -213,18 +217,22 @@ class ScatterItemStateTest {
 
         val rig = Rig()
         val moved = rig.spawned.first { rig.keyOf(it) == key }
-        moved.getComponent<Transform>()!!.translation.set(-8f, 0.5f, -8f)
+        moved.requireComponent<Transform>().translation.set(-8f, 0.5f, -8f)
         val other = rig.inChunk(1, 1).first { rig.keyOf(it) != key }
         val otherKey = rig.keyOf(other)
-        val otherPlaced = Vector3f(other.getComponent<Transform>()!!.translation)
-        other.getComponent<Transform>()!!.translation.set(-4f, 0.5f, -4f)
+        val otherPlaced = Vector3f(other.requireComponent<Transform>().translation)
+        other.requireComponent<Transform>().translation.set(-4f, 0.5f, -4f)
 
         saves.apply(save, rig.scene)
         rig.settle()
         assertEquals(ScatterRecordKind.DESTROYED, rig.store.record(key)?.kind, "the loaded record is not overwritten by the live push")
         assertTrue(rig.spawned.none { rig.keyOf(it) == key }, "and the crate stays destroyed")
         assertNull(rig.store.record(otherKey), "the save knows nothing of the other push")
-        assertEquals(otherPlaced, rig.spawned.single { rig.keyOf(it) == otherKey }.getComponent<Transform>()!!.translation, "it is back where the save had it")
+        assertEquals(
+            otherPlaced,
+            rig.spawned.single { rig.keyOf(it) == otherKey }.requireComponent<Transform>().translation,
+            "it is back where the save had it",
+        )
 
         rig.reload(1, 1)
         assertTrue(rig.spawned.none { rig.keyOf(it) == key })
@@ -235,14 +243,14 @@ class ScatterItemStateTest {
     fun Detach_KeepsTheWorldTransform_UnderARotatedAndScaledTerrain() {
         val rig = Rig()
         val parentWorld = Matrix4f().translation(100f, 2f, -50f).rotateY(Math.toRadians(90.0).toFloat()).scale(2f)
-        rig.ground.getComponent<Transform>()!!.worldMatrix.set(parentWorld)
+        rig.ground.requireComponent<Transform>().worldMatrix.set(parentWorld)
         val crate = rig.inChunk(1, 1).first()
-        val t = crate.getComponent<Transform>()!!
+        val t = crate.requireComponent<Transform>()
         t.rotation.set(0f, 30f, 0f)
         val expectedPosition = parentWorld.transformPosition(Vector3f(t.translation))
         val ownScale = t.scale.x
 
-        assertTrue(crate.getComponent<ScatterItem>()!!.detach())
+        assertTrue(crate.requireComponent<ScatterItem>().detach())
         assertTrue(t.translation.distance(expectedPosition) < 1e-3f, "${t.translation} vs $expectedPosition")
         val r = t.rotation
         val rotation = Matrix4f().rotateXYZ(Math.toRadians(r.x.toDouble()).toFloat(), Math.toRadians(r.y.toDouble()).toFloat(), Math.toRadians(r.z.toDouble()).toFloat())
@@ -253,7 +261,7 @@ class ScatterItemStateTest {
     @Test
     fun TheScatterItem_IsAddedThroughAddComponent() {
         val rig = Rig()
-        val item = rig.spawned.first().getComponent<ScatterItem>()!!
+        val item = rig.spawned.first().requireComponent<ScatterItem>()
         assertTrue(item.uId >= 0, "an id, as every added component gets")
         assertTrue(item.gameObject === rig.spawned.first())
     }
@@ -270,18 +278,18 @@ class ScatterItemStateTest {
         val rig = Rig(resolver = crateResolver())
         val crate = rig.inChunk(1, 1).first()
         val key = rig.keyOf(crate)
-        crate.getComponent<Transform>()!!.translation.set(-8f, 0.5f, -8f)
-        crate.getComponent<PickupComponent>()!!.count = 5
+        crate.requireComponent<Transform>().translation.set(-8f, 0.5f, -8f)
+        crate.requireComponent<PickupComponent>().count = 5
 
         rig.reload(1, 1)
 
-        val record = rig.store.record(key)!!
+        val record = rig.store.record(key).orFail()
         assertEquals(ScatterRecordKind.CHANGED, record.kind)
         assertNotNull(record.transform)
         assertTrue(record.overrides.keys.none { it.startsWith("|Transform") }, "the root transform is the record's own")
         val back = rig.inChunk(1, 1).single { rig.keyOf(it) == key }
-        assertEquals(5, back.getComponent<PickupComponent>()!!.count)
-        assertEquals(Vector3f(-8f, 0.5f, -8f), back.getComponent<Transform>()!!.translation)
+        assertEquals(5, back.requireComponent<PickupComponent>().count)
+        assertEquals(Vector3f(-8f, 0.5f, -8f), back.requireComponent<Transform>().translation)
     }
 
     @Test
@@ -289,19 +297,19 @@ class ScatterItemStateTest {
         val rig = Rig(resolver = crateResolver())
         val crate = rig.inChunk(1, 1).first()
         val key = rig.keyOf(crate)
-        val placedAt = Vector3f(crate.getComponent<Transform>()!!.translation)
-        crate.getComponent<PickupComponent>()!!.count = 3
+        val placedAt = Vector3f(crate.requireComponent<Transform>().translation)
+        crate.requireComponent<PickupComponent>().count = 3
 
         rig.reload(1, 1)
-        val record = rig.store.record(key)!!
+        val record = rig.store.record(key).orFail()
         assertEquals(ScatterRecordKind.CHANGED, record.kind)
         assertNull(record.transform, "never moved: placement still puts it there")
 
         rig.reload(1, 1)
         assertEquals(record, rig.store.record(key))
         val back = rig.inChunk(1, 1).single { rig.keyOf(it) == key }
-        assertEquals(3, back.getComponent<PickupComponent>()!!.count)
-        assertEquals(placedAt, back.getComponent<Transform>()!!.translation)
+        assertEquals(3, back.requireComponent<PickupComponent>().count)
+        assertEquals(placedAt, back.requireComponent<Transform>().translation)
     }
 
     @Test
@@ -327,10 +335,10 @@ class ScatterItemStateTest {
         val before = Rig(resolver = resolver)
         val crate = before.inChunk(1, 1).first()
         val key = before.keyOf(crate)
-        crate.getComponent<DestructibleComponent>()!!.broken = true
+        crate.requireComponent<DestructibleComponent>().broken = true
 
         saves.save("slot", before.scene)
-        val record = before.store.record(key)!!
+        val record = before.store.record(key).orFail()
         assertEquals(ScatterRecordKind.CHANGED, record.kind)
         assertNull(record.transform, "broken in place: only its component state")
         assertTrue(crate.parent === before.ground, "saving leaves the item spawned")
@@ -339,8 +347,9 @@ class ScatterItemStateTest {
         assertTrue(saves.load("slot", after.scene))
         after.settle()
         val loaded = after.inChunk(1, 1).single { after.keyOf(it) == key }
-        assertTrue(loaded.getComponent<DestructibleComponent>()!!.broken, "loaded broken")
-        assertTrue(after.inChunk(1, 1).filter { after.keyOf(it) != key }.none { it.getComponent<DestructibleComponent>()!!.broken })
+        assertTrue(loaded.requireComponent<DestructibleComponent>().broken, "loaded broken")
+        val others = after.inChunk(1, 1).filter { after.keyOf(it) != key }
+        assertTrue(others.none { it.requireComponent<DestructibleComponent>().broken })
     }
 
     @Test
@@ -349,7 +358,7 @@ class ScatterItemStateTest {
         val before = Rig()
         val crate = before.inChunk(1, 1).first()
         val key = before.keyOf(crate)
-        crate.getComponent<Transform>()!!.translation.set(-8f, 0.5f, -8f)
+        crate.requireComponent<Transform>().translation.set(-8f, 0.5f, -8f)
 
         saves.save("slot", before.scene)
         assertEquals(ScatterRecordKind.CHANGED, before.store.record(key)?.kind)
@@ -357,7 +366,10 @@ class ScatterItemStateTest {
         val after = Rig()
         assertTrue(saves.load("slot", after.scene))
         after.settle()
-        assertEquals(Vector3f(-8f, 0.5f, -8f), after.inChunk(1, 1).single { after.keyOf(it) == key }.getComponent<Transform>()!!.translation)
+        assertEquals(
+            Vector3f(-8f, 0.5f, -8f),
+            after.inChunk(1, 1).single { after.keyOf(it) == key }.requireComponent<Transform>().translation,
+        )
     }
 
     @Test
@@ -365,7 +377,7 @@ class ScatterItemStateTest {
         val rig = Rig(resolver = crateResolver())
         val crate = rig.inChunk(1, 1).first()
         val key = rig.keyOf(crate)
-        crate.getComponent<Transform>()!!.translation.set(20f, 0f, 20f)
+        crate.requireComponent<Transform>().translation.set(20f, 0f, 20f)
         val untouched = rig.keyOf(rig.inChunk(2, 2).first())
 
         rig.terrain.runtime.captureScatter()
@@ -378,9 +390,9 @@ class ScatterItemStateTest {
         rig.settle()
         assertTrue(rig.spawned.single { rig.keyOf(it) == key } === crate, "the crate stays spawned where it rests")
 
-        crate.getComponent<PickupComponent>()!!.count = 4
+        crate.requireComponent<PickupComponent>().count = 4
         rig.terrain.runtime.captureScatter()
-        val overrides = rig.store.delta(3, 3)!!.foreign.single().overrides
+        val overrides = rig.store.delta(3, 3).orFail().foreign.single().overrides
         assertTrue(overrides.values.any { it.contains("4") }, "its component state is recorded: $overrides")
 
         crate.destroy()
@@ -393,7 +405,7 @@ class ScatterItemStateTest {
     fun AStoppedSystem_NoLongerCapturesForItsTerrain() {
         val rig = Rig()
         val crate = rig.inChunk(1, 1).first()
-        crate.getComponent<Transform>()!!.translation.set(-8f, 0.5f, -8f)
+        crate.requireComponent<Transform>().translation.set(-8f, 0.5f, -8f)
         rig.system.destroy()
         rig.terrain.runtime.captureScatter()
         assertEquals(0, rig.store.chunkCount)

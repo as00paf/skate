@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class IkTest {
-    // Bones: 0 hip at (0,1,0), 1 knee 0.5 below, 2 ankle 0.5 below; the knee sits slightly forward (+Z).
     private fun leg(): Pair<Skeleton, Array<Matrix4f>> {
         val hip = Bone(0, "hip", Matrix4f().translation(0f, 1f, 0f))
         val knee = Bone(1, "knee", Matrix4f().translation(0f, -0.5f, 0.05f))
@@ -60,7 +59,6 @@ class IkTest {
         }
         assertTrue(IkSolvers.softReach(1f, 1f, 0.05f) < IkSolvers.softReach(1.5f, 1f, 0.05f), "monotonic")
         assertEquals(1.5f, IkSolvers.softReach(1.5f, 1f, 0f), "softness 0: untouched")
-        // The input pose already holds the chain at 0.99: nothing up to there changes, a straight one stays straight.
         assertEquals(0.985f, IkSolvers.softReach(0.985f, 1f, 0.05f, keep = 0.99f), 1e-6f)
         assertTrue(IkSolvers.softReach(2f, 1f, 0.05f, keep = 0.99f) in 0.99f..0.998f)
         assertEquals(1f, IkSolvers.softReach(1f, 1f, 0.05f, keep = 1f), 1e-6f)
@@ -68,7 +66,6 @@ class IkTest {
 
     @Test
     fun `TwoBone_SoftReach_UnreachableTargetKeepsTheKneeBent_AndTheBoneLengths`() {
-        // A leg reaching past its length must not lock straight.
         val (_, locals) = leg()
         val l1 = pos(locals, 0).distance(pos(locals, 1))
         val l2 = pos(locals, 1).distance(pos(locals, 2))
@@ -170,7 +167,6 @@ class IkTest {
         assertEquals(0, IkPass.apply(rig, skeleton, locals))
     }
 
-    // Four bones, each 0.5 above the last, rooted at the origin.
     private fun spine(): Pair<IntArray, Array<Matrix4f>> {
         val locals = Array(4) { Matrix4f().translation(0f, if (it == 0) 0f else 0.5f, 0f) }
         return intArrayOf(-1, 0, 1, 2) to locals

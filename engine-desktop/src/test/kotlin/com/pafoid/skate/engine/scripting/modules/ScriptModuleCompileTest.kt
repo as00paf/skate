@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptModule
 import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -80,7 +81,7 @@ class ScriptModuleCompileTest {
         val bound = modules.scriptModule
         assertNotNull(bound)
         module = bound
-        return bound!!
+        return bound.orFail()
     }
 
     private fun instantiate(source: String): Script {

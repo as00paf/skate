@@ -17,7 +17,9 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.DiskSceneRig
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -47,7 +49,7 @@ class FollowCameraSystemTest {
 
         repeat(2) { system.update(dt) }
 
-        assertEquals(Vector3f(0f, 9f, 9f), camera.getComponent<Transform>()!!.translation)
+        assertEquals(Vector3f(0f, 9f, 9f), camera.requireComponent<Transform>().translation)
     }
 
     @Test
@@ -60,7 +62,7 @@ class FollowCameraSystemTest {
 
         system.update(dt)
 
-        val eye = camera.getComponent<Transform>()!!.translation
+        val eye = camera.requireComponent<Transform>().translation
         assertEquals(2f, eye.x, 1e-3f)
         assertTrue(eye.z < -3f, "camera not behind the skater: $eye")
         assertSame(body, excluded)
@@ -82,7 +84,7 @@ class FollowCameraSystemTest {
     @Test
     fun FollowCameraSystem_StoppingPlaySnapsBehindTheTargetOnTheNextPlay() {
         val (scene, system, camera) = sceneWithCamera()
-        val follow = camera.getComponent<FollowCameraComponent>()!!
+        val follow = camera.requireComponent<FollowCameraComponent>()
         scene.isRunning = true
         system.update(dt)
         assertTrue(follow.state.initialized)
@@ -97,7 +99,7 @@ class FollowCameraSystemTest {
     fun FollowCameraSystem_HardImpactsOnTheTargetShakeTheCamera() {
         val events = EventSystem()
         val (scene, system, camera) = sceneWithCamera(events)
-        val follow = camera.getComponent<FollowCameraComponent>()!!
+        val follow = camera.requireComponent<FollowCameraComponent>()
         val skater = scene.children.first { it.name == "Skater" }
         scene.isRunning = true
         system.update(dt)
@@ -147,7 +149,7 @@ class FollowCameraFromDiskTest {
             val camera = scene.children.single { it.name == "Camera" }
             val cam = camera.getComponent<FollowCameraComponent>()
             assertNotNull(cam)
-            cam!!
+            cam.orFail()
             assertEquals("Skater", cam.targetName)
             val skater = scene.children.single { it.name == "Skater" }
             val pipe = scene.children.single { it.name == "QuarterPipe" }
@@ -159,13 +161,13 @@ class FollowCameraFromDiskTest {
 
             cam.pitch = 0f
             cam.state.initialized = false
-            skater.getComponent<Transform>()!!.translation.set(0f, 0.15f, -3.5f)
+            skater.requireComponent<Transform>().translation.set(0f, 0.15f, -3.5f)
             physics.teleport(skater)
             physics.fixedUpdate(dt())
             follow.update(dt())
 
             assertTrue(cam.state.armLength < cam.state.distance - 0.5f, "arm ${cam.state.armLength} of ${cam.state.distance}")
-            val eye = camera.getComponent<Transform>()!!.translation
+            val eye = camera.requireComponent<Transform>().translation
             val pivot = cam.state.pivot
             assertNull(world.raycast(pivot, eye, excludeBody = skater.getComponent<RigidBody3D>()), "camera behind the ramp surface at $eye")
             val low = Vector3f(pivot).sub(0f, cam.probeRadius * 0.9f, 0f)

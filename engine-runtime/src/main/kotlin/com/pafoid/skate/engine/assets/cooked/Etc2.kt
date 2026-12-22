@@ -196,7 +196,6 @@ object Etc2 {
         w = setBits(w, 13, 6, v[0].toLong())
         w = setBits(w, 6, 7, v[1].toLong())
         w = setBits(w, 0, 6, v[2].toLong())
-        // The free bits make the differential red and green fit and blue overflow, which is what selects planar mode.
         if (bits(w, 59, 4) + signed3(bits(w, 56, 3)) < 0) w = setBits(w, 63, 1, 1)
         if (bits(w, 51, 4) + signed3(bits(w, 48, 3)) < 0) w = setBits(w, 55, 1, 1)
         w = if (bits(w, 43, 2) + bits(w, 40, 2) < 4) setBits(w, 42, 1, 1) else setBits(w, 45, 3, 7)
@@ -256,7 +255,6 @@ object Etc2 {
     private fun encodeAlpha(texels: Array<IntArray>): Long {
         var lo = 255; var hi = 0
         for (t in texels) { lo = minOf(lo, t[3]); hi = maxOf(hi, t[3]) }
-        // A constant block: table 13 holds a zero modifier (index 4), so the base is exact.
         if (lo == hi) return eacWord(lo, 1, 13, IntArray(16) { 4 })
         var best = 0L
         var bestError = Long.MAX_VALUE

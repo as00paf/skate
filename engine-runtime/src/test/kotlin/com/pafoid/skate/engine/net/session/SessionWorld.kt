@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.net.session
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.net.InMemoryNetwork
 import com.pafoid.skate.engine.net.NetAuthority
@@ -13,6 +12,7 @@ import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
 import com.pafoid.skate.engine.platform.PlatformServices
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 
 /** Sessions over one [InMemoryNetwork] stepped together on a fake 60 Hz clock; no sockets. */
@@ -123,7 +123,7 @@ internal class FakeWorld {
 
     /** Moves [go] by [dx] along x and records a velocity of [speed] m/s, as its owner's physics would. */
     fun drive(go: GameObject, dx: Float, speed: Float = dx * 60f) {
-        go.getComponent<Transform>()!!.translation.x += dx
+        go.requireComponent<Transform>().translation.x += dx
         linear[go] = Vector3f(speed, 0f, 0f)
     }
 
@@ -146,4 +146,4 @@ internal class FakeWorld {
     }
 }
 
-internal fun GameObject.x(): Float = getComponent<Transform>()!!.translation.x
+internal fun GameObject.x(): Float = requireComponent<Transform>().translation.x

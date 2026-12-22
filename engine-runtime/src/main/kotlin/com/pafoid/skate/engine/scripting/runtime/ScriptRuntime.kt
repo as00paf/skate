@@ -453,9 +453,10 @@ class ScriptRuntime(
     }
 
     private fun buildContext(component: ScriptComponent): ScriptContext {
-        val entity = ScriptEntityImpl(component.gameObject!!, services.facadeEnv)
         val path = component.path
-        val owner = instances[component]!!
+        val gameObject = checkNotNull(component.gameObject) { "script '$path' is not on an object" }
+        val entity = ScriptEntityImpl(gameObject, services.facadeEnv)
+        val owner = checkNotNull(instances[component]) { "script '$path' has no instance" }
         val log = object : ScriptLog {
             override fun info(message: String) = logSink(LogLevel.INFO, "[$path] $message")
             override fun warn(message: String) = logSink(LogLevel.WARN, "[$path] $message")
@@ -502,12 +503,12 @@ class ScriptRuntime(
             quests = services.quests?.let { GameScriptQuests(it, events::on) } ?: NoScriptQuests,
             currency = services.currency?.let { GameScriptCurrency(it, events::on) } ?: NoScriptCurrency,
             shop = services.shops?.let { shops ->
-                services.items?.let { GameScriptShop(shops, it, component.gameObject!!, events::on, log::warn) }
+                services.items?.let { GameScriptShop(shops, it, gameObject, events::on, log::warn) }
             } ?: NoScriptShop,
             weapons = services.weapons?.let {
-                GameScriptWeapons(component.gameObject!!, it, services.items, services.publish, events::on, log::warn)
+                GameScriptWeapons(gameObject, it, services.items, services.publish, events::on, log::warn)
             } ?: NoScriptWeapons,
-            stats = GameScriptStats(component.gameObject!!, events::on, log::warn),
+            stats = GameScriptStats(gameObject, events::on, log::warn),
             net = GameScriptNet(
                 services.net, input, services.facadeEnv, { block -> callback(owner, built, block) }, log::warn,
             ),

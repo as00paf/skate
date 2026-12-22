@@ -19,7 +19,8 @@ import com.pafoid.skate.engine.gameplay.items.Inventory
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -48,8 +49,8 @@ class ContainerTransferTest {
         it.addChild(chest)
     }
     private val inventorySystem = InventorySystem(events, items).also { it.init(scene) }
-    private val bag get() = player.getComponent<InventoryComponent>()!!.inventory
-    private val box get() = chest.getComponent<InventoryComponent>()!!.inventory
+    private val bag get() = player.requireComponent<InventoryComponent>().inventory
+    private val box get() = chest.requireComponent<InventoryComponent>().inventory
 
     @Test
     fun OpeningAChest_ThenMovingAnItemEachWay_UpdatesBothInventories() {
@@ -93,7 +94,7 @@ class ContainerTransferTest {
         assertEquals(listOf(ItemAdded(player, "coin", 3)), added)
 
         events.publish(InventoryRequest.Transfer(chest, 1, player))
-        bag.slots.first { it?.itemId == "coin" }!!.count = 9
+        bag.slots.first { it?.itemId == "coin" }.orFail().count = 9
         events.publish(InventoryRequest.Transfer(chest, 0, player))
         assertEquals(10, bag.count("coin"))
         assertEquals(3, box.count("coin"), "what does not fit stays in the chest")
@@ -115,7 +116,7 @@ class ContainerTransferTest {
         val from = Inventory(2).apply { put(ItemStack("coin", 6)); put(ItemStack("board", 1, 5)) }
         val to = Inventory(1).apply { put(ItemStack("coin", 8)) }
         assertEquals(2, from.transferTo(0, 6, to, items), "up to the stack limit")
-        assertEquals(4, from.slots[0]!!.count)
+        assertEquals(4, from.slots[0].orFail().count)
         assertEquals(0, from.transferTo(1, 1, to, items), "no empty slot for the board")
         assertEquals(0, from.transferTo(0, 1, from, items), "not into itself")
         assertEquals(1, from.transferTo(1, 1, Inventory(1), items))

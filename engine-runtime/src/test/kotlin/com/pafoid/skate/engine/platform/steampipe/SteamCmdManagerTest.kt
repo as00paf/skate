@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.platform.steampipe
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -33,7 +34,7 @@ class SteamCmdManagerTest {
     @Test
     fun SteamCmdManager_PreviewStagesADryRunScript() {
         val staged = SteamCmdManager(RecordingRunner()).stage(target, content, staging, values, preview = true)
-        val script = staged.script!!
+        val script = staged.script.orFail()
         assertEquals(File(staging, "scripts/app_build_1234560.vdf").absolutePath, script.absolutePath)
         val text = script.readText()
         assertTrue(text.contains("\"Preview\" \"1\""), text)
@@ -47,7 +48,8 @@ class SteamCmdManagerTest {
 
     @Test
     fun SteamCmdManager_RealUploadScriptIsNotPreview() {
-        val text = SteamCmdManager(RecordingRunner()).stage(target, content, staging, values, preview = false).script!!.readText()
+        val text = SteamCmdManager(RecordingRunner())
+            .stage(target, content, staging, values, preview = false).script.orFail().readText()
         assertTrue(text.contains("\"Preview\" \"0\""))
     }
 
@@ -70,7 +72,7 @@ class SteamCmdManagerTest {
         val runner = RecordingRunner()
         val exe = install
         val run = SteamCmdManager(runner).upload(exe, "builder_bot", target, content, staging, values, preview = true)
-        val script = run.staged.script!!
+        val script = run.staged.script.orFail()
         assertEquals(listOf(listOf(exe.executable.absolutePath, "+login", "builder_bot", "+run_app_build", script.absolutePath, "+quit")), runner.commands)
         assertEquals(exe.executable.absoluteFile.parentFile, runner.dirs.single())
         assertEquals(SteamCmdRun(0), run.run)

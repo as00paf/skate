@@ -32,8 +32,6 @@ object ParkourClips {
     private val HANDS_ON_LEDGE = listOf(SkWeightKey(0f, 0f), SkWeightKey(0.15f, 1f), SkWeightKey(0.7f, 1f), SkWeightKey(0.9f, 0f))
 
     val SPECS = listOf(
-        // A 1 m mantle: the hips rise 1 m and move 1.7 m forward, the top reached at 80 %. "ledge" puts the hands on
-        // the edge, "top" lands the hips on the top (both may bend the height); the hands hold the edge (IK) meanwhile.
         Spec(
             "ClimbUp_1m", 0.667f, "ParkourClimbUp1m.skanim",
             windows = listOf(SkWarpWindow(LEDGE, 0f, 0.3f, vertical = true), SkWarpWindow(TOP, 0.3f, 0.8f, vertical = true)),
@@ -42,7 +40,6 @@ object ParkourClips {
         Spec("Jump_Start", 1.333f, "ParkourJumpStart.skanim"),
         Spec("Jump_Loop", 2.5f, "ParkourJumpLoop.skanim"),
         Spec("Jump_Land", 1.267f, "ParkourJumpLand.skanim"),
-        // Forward 5 m, done at 70 %: "land" ends the roll on a chosen spot.
         Spec("Roll", 1.467f, "ParkourRoll.skanim", windows = listOf(SkWarpWindow(LAND, 0f, 0.7f))),
         Spec("Idle_Loop", 2.5f, "ParkourIdle.skanim"),
     )

@@ -159,7 +159,7 @@ class CookedTextureUploadTest {
         val configs = arrayOfNulls<EGLConfig>(1)
         val count = IntArray(1)
         check(EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, count, 0) && count[0] > 0) { "no ES 3 pbuffer config" }
-        return configs[0]!!
+        return checkNotNull(configs[0]) { "EGL returned no config" }
     }
 
     private companion object {

@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.physics3d
 
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -43,7 +44,7 @@ class HeightfieldCollider3DTest {
         val terrain = terrain()
         val position = Vector3f(0f, 0f, 0f)
         HeightfieldCollider3D(physics).sync(terrain, position)
-        val ground = terrain.runtime.heightField!!.heightAt(0f, 0f)
+        val ground = terrain.runtime.heightField.orFail().heightAt(0f, 0f)
         val box = physics.createRigidBody(ColliderShape.Box(Vector3f(0.5f)), 1f).apply {
             collisionLayer = 0b100
             setLocation(Vector3f(0f, ground + 3f, 0f))
@@ -52,7 +53,7 @@ class HeightfieldCollider3DTest {
         repeat(180) { physics.step(dt) }
 
         val at = box.getLocation(Vector3f())
-        val below = terrain.runtime.heightField!!.heightAt(at.x.coerceIn(-16f, 16f), at.z.coerceIn(-16f, 16f))
+        val below = terrain.runtime.heightField.orFail().heightAt(at.x.coerceIn(-16f, 16f), at.z.coerceIn(-16f, 16f))
         assertTrue(at.y > below - 0.6f, "$backend: box on layer 2 fell through the terrain (at=$at, terrain=$below)")
     }
 
@@ -69,11 +70,11 @@ class HeightfieldCollider3DTest {
         physics.step(dt)
 
         assertEquals(4, collider.bodyCount)
-        val field = terrain.runtime.heightField!!
+        val field = terrain.runtime.heightField.orFail()
         for ((x, z) in listOf(-15f to -15f, 3f to -9f, -7f to 12f, 9f to 9f, 0f to 4f, 15f to 15f)) {
             val y = hitY(position.x + x, position.z + z)
             assertNotNull(y, "$backend: no terrain at ($x, $z)")
-            assertEquals(position.y + field.heightAt(x, z), y!!, 0.02f, "$backend: height at ($x, $z)")
+            assertEquals(position.y + field.heightAt(x, z), y.orFail(), 0.02f, "$backend: height at ($x, $z)")
         }
         assertNull(hitY(position.x + 16.5f, position.z), "$backend: beyond the terrain edge")
     }
@@ -84,7 +85,7 @@ class HeightfieldCollider3DTest {
         use(backend)
         val terrain = terrain()
         HeightfieldCollider3D(physics).sync(terrain, Vector3f())
-        val field = terrain.runtime.heightField!!
+        val field = terrain.runtime.heightField.orFail()
         val crate = physics.createRigidBody(ColliderShape.Box(Vector3f(0.4f)), 20f).apply {
             setLocation(Vector3f(-6.3f, field.heightAt(-6.3f, 5.2f) + 3f, 5.2f))
         }
@@ -113,14 +114,14 @@ class HeightfieldCollider3DTest {
         collider.sync(terrain, Vector3f())
         assertEquals(0, collider.lastRebuilt)
 
-        val chunk = terrain.runtime.chunk(1, 0)!!
+        val chunk = terrain.runtime.chunk(1, 0).orFail()
         chunk.setHeight(5, 5, chunk.height(5, 5) + 3f)
         chunk.dirty = false
         terrain.runtime.markEdited()
         collider.sync(terrain, Vector3f())
         assertEquals(1, collider.lastRebuilt)
         physics.step(dt)
-        assertEquals(chunk.height(5, 5), hitY(chunk.cornerX + 5f, chunk.cornerZ + 5f)!!, 1e-3f)
+        assertEquals(chunk.height(5, 5), hitY(chunk.cornerX + 5f, chunk.cornerZ + 5f).orFail(), 1e-3f)
     }
 
     @Test
@@ -131,7 +132,7 @@ class HeightfieldCollider3DTest {
         collider.sync(terrain, Vector3f(), waitForStableEdits = true)
         assertEquals(4, collider.bodyCount, "first build does not wait")
 
-        val chunk = terrain.runtime.chunk(0, 0)!!
+        val chunk = terrain.runtime.chunk(0, 0).orFail()
         chunk.setHeight(3, 3, 30f)
         terrain.runtime.markEdited()
         collider.sync(terrain, Vector3f(), waitForStableEdits = true)
@@ -146,11 +147,11 @@ class HeightfieldCollider3DTest {
         val terrain = terrain()
         val collider = HeightfieldCollider3D(physics)
         collider.sync(terrain, Vector3f())
-        val field = terrain.runtime.heightField!!
+        val field = terrain.runtime.heightField.orFail()
 
         collider.sync(terrain, Vector3f(50f, 2f, 0f))
         assertEquals(0, collider.lastRebuilt, "moved, not rebuilt")
-        assertEquals(2f + field.heightAt(3f, 3f), hitY(53f, 3f)!!, 0.02f)
+        assertEquals(2f + field.heightAt(3f, 3f), hitY(53f, 3f).orFail(), 0.02f)
         assertNull(hitY(3f, 3f), "old place is empty")
 
         terrain.collider = false
@@ -219,8 +220,8 @@ class HeightfieldCollider3DTest {
         assertEquals(0, collider.pendingCount)
         assertEquals(0, tasks.size, "nothing rebuilt once current")
         physics.step(dt)
-        val field = terrain.runtime.heightField!!
-        assertEquals(field.heightAt(-7f, 12f), hitY(-7f, 12f)!!, 0.02f)
+        val field = terrain.runtime.heightField.orFail()
+        assertEquals(field.heightAt(-7f, 12f), hitY(-7f, 12f).orFail(), 0.02f)
     }
 
     @Test

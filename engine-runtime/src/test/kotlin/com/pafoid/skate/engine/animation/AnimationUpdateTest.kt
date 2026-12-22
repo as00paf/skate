@@ -94,7 +94,6 @@ class AnimationUpdateTest {
 
         clip.update(0f, skeletonA)
         clip.update(0f, skeletonB)
-        // Again, now from the per-skeleton binding
         clip.update(0f, skeletonA)
         clip.update(0f, skeletonB)
 

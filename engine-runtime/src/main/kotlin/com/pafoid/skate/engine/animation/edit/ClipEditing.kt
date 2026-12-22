@@ -57,7 +57,6 @@ object ClipEditing {
             duration = newDuration,
             tracks = clip.tracks.map { t ->
                 t.copy(keys = t.keys.map { k ->
-                    // Time stretch divides slopes: tangents are value per second.
                     k.copy(time = k.time * f, inTangent = k.inTangent?.map { it / f }, outTangent = k.outTangent?.map { it / f })
                 })
             },
@@ -157,7 +156,6 @@ object ClipEditing {
             val track = out.track(ref.bone, ref.path) ?: SkTrack(ref.bone, ref.path)
             val inserted = KeyEditing.insertKey(track, t.coerceIn(0f, clip.duration), key.value.toFloatArray(), key.tangentMode)
             val at = t.coerceIn(0f, clip.duration)
-            // insertKey resets tangents; keep the copied handles.
             out = out.withTrack(inserted.copy(keys = inserted.keys.map { k ->
                 if (abs(k.time - at) <= EPS) k.copy(inTangent = key.inTangent, outTangent = key.outTangent) else k
             }))
@@ -180,7 +178,6 @@ object ClipEditing {
         val tracks = clip.tracks.mapIndexed { ti, track ->
             val keys = hit[ti] ?: return@mapIndexed track
             val movedKeys = track.keys.filterIndexed { i, _ -> i in keys }.map { it.copy(time = newTime(it.time)) }
-            // Two keys can land on the same time (scale towards a pivot): keep the later one.
             val unique = movedKeys.associateBy { round(it.time / EPS) }.values
             unique.forEach { moved += KeyRef(track.bone, track.path, it.time) }
             val kept = track.keys.filterIndexed { i, _ -> i !in keys }.filter { k -> unique.none { abs(it.time - k.time) <= EPS } }

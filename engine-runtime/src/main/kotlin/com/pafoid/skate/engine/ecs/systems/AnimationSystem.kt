@@ -181,7 +181,6 @@ class AnimationSystem(
         val pose = ago.skeleton.pose
         val skeleton = pose.skeleton
 
-        // The inspector clip wins until Stop/Reset; gameplay's writes wait.
         animator.inspectorClip?.let { clip ->
             if ((editMode || !animator.controllerPaused) && clip.duration > 0f) {
                 animator.inspectorTime = (animator.inspectorTime + dt) % clip.duration
@@ -210,7 +209,6 @@ class AnimationSystem(
                     applyRootMotion(ago)
                 }
             }
-            // Before IK.
             machine.controller.tilts.takeIf { it.isNotEmpty() }?.let { tilts ->
                 BoneTilts.apply(tilts, machine.parameters, skeleton, pose.localTransforms) { machine.stateWeight(it.states) }
             }
@@ -281,7 +279,6 @@ class AnimationSystem(
         if (sourceFresh && !editMode) applyCarry(ago, dt)
         applyIk(ago, sourceFresh)
 
-        // Even when not playing. Computes the global transforms too.
         SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
         ago.skeleton.markPaletteDirty()
     }

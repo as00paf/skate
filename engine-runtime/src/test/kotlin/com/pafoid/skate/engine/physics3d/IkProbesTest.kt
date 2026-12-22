@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.physics3d
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -113,7 +114,9 @@ class IkProbesTest {
         assertEquals(0.2f, hit.depth, 1e-4f)
         assertSame(floor, hit.gameObject)
 
-        assertEquals(-0.3f, probes.groundNormal(Vector3f(1f, -0.3f, 1f))!!.depth, 1e-4f, "a foot sunk in the ground")
+        assertEquals(
+            -0.3f, probes.groundNormal(Vector3f(1f, -0.3f, 1f)).orFail().depth, 1e-4f, "a foot sunk in the ground",
+        )
     }
 
     @Test
@@ -122,7 +125,7 @@ class IkProbesTest {
         val n = Vector3f(-sin(a).toFloat(), cos(a).toFloat(), 0f)
         world.plane("Ramp", Vector3f(), n)
 
-        assertVec(n, probes.groundNormal(Vector3f(0f, 0.1f, 0f))!!.normal)
+        assertVec(n, probes.groundNormal(Vector3f(0f, 0.1f, 0f)).orFail().normal)
         assertNull(probes.groundNormal(Vector3f(0f, 0.1f, 0f), maxSlopeDegrees = 20f), "30 degrees is steeper than 20")
         assertNull(probes.groundNormal(Vector3f(0f, 5f, 0f)), "ground out of the ray's reach")
     }

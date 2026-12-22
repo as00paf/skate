@@ -8,12 +8,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tan
 
-/**
- * The preview's bone overlay: world joint positions from the clip's locals, an orbit camera, and the projection to the
- * preview area.
- */
 class SkeletonPreview {
-    /** Orbit camera: [yaw]/[pitch] in degrees around [target], [distance] in metres. */
     var yaw = 30f
     var pitch = 15f
     var distance = 3f
@@ -58,7 +53,6 @@ class SkeletonPreview {
     fun projection(width: Float, height: Float): Matrix4f =
         Matrix4f().perspective(Math.toRadians(FOV_DEG).toFloat(), width / height.coerceAtLeast(1f), 0.01f, 1000f)
 
-    /** Screen positions (pixels from the area's top-left) of [points]; null for points behind the camera. */
     fun project(points: Array<Vector3f>, width: Float, height: Float): Array<FloatArray?> {
         val vp = viewProjection(width, height)
         val clip = org.joml.Vector4f()

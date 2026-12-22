@@ -40,7 +40,6 @@ class IkDebugDrawTest {
         val lines = collect(rig, Matrix4f().translation(5f, 0f, 0f))
         assertEquals(2, lines.count { it.color == IkDebugDraw.CHAIN })
         assertEquals(3, lines.count { it.color == IkDebugDraw.TARGET })
-        // Chain is drawn in world space (model offset by +5 on x); a WORLD target is not offset again.
         assertEquals(5f, lines.first { it.color == IkDebugDraw.CHAIN }.from.x, 1e-5f)
         val miss = lines.single { it.color == IkDebugDraw.MISS }
         assertEquals(1f, miss.to.x, 1e-5f)

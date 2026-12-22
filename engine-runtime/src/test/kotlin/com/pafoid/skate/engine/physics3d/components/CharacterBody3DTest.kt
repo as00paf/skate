@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.physics3d.CharacterDescription
 import com.pafoid.skate.engine.physics3d.CharacterScenes.characterObject
 import com.pafoid.skate.engine.utils.toRadiansF
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -39,7 +40,7 @@ class CharacterBody3DTest {
     fun CharacterDescription_OfObject_UsesFeetYawAndRadians() {
         val go = characterObject(Vector3f(1f, 2f, 3f), CharacterBody3D(height = 1f, crouchHeight = 3f, maxSlopeAngle = 45f))
         go.components.filterIsInstance<Transform>().first().rotation.set(20f, 90f, 0f)
-        val desc = CharacterDescription.of(go)!!
+        val desc = CharacterDescription.of(go).orFail()
 
         assertEquals(Vector3f(1f, 2f, 3f), desc.position)
         assertEquals(45f.toRadiansF(), desc.maxSlopeAngle, 1e-5f)

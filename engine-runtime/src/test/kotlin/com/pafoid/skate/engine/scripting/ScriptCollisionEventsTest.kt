@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.runtime.NoFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.PhysicsEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import java.util.concurrent.Executor
 import kotlin.test.Test
@@ -47,7 +48,7 @@ class ScriptCollisionEventsTest {
         val w = World()
         val point = Vector3f(1f, 2f, 3f)
         val collision = Collision(w.snowball, w.wall, point, Vector3f(0f, 1f, 0f), 42.5f)
-        val (name, payload) = PhysicsEventBindings.scriptEventOf(collision, NoFacadeEnv)!!
+        val (name, payload) = PhysicsEventBindings.scriptEventOf(collision, NoFacadeEnv).orFail()
         val hit = payload as ScriptCollision
         assertEquals("physics.collision", name)
         assertEquals(listOf("Snowball", "Wall"), listOf(hit.self.name, hit.other.name))
@@ -55,7 +56,7 @@ class ScriptCollisionEventsTest {
         assertNotSame(point, hit.point, "the backend reuses its vectors")
         assertEquals(42.5f, hit.impulse)
 
-        val gate = PhysicsEventBindings.scriptEventOf(TriggerEntered(w.gate, w.snowball), NoFacadeEnv)!!
+        val gate = PhysicsEventBindings.scriptEventOf(TriggerEntered(w.gate, w.snowball), NoFacadeEnv).orFail()
         assertEquals("physics.trigger_entered", gate.first)
         val contact = gate.second as ScriptContact
         assertEquals(listOf("Gate", "Snowball"), listOf(contact.self.name, contact.other.name))

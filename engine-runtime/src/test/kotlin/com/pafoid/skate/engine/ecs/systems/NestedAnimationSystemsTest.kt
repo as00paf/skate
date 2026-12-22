@@ -20,9 +20,9 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -34,7 +34,7 @@ class NestedAnimationSystemsTest {
 
     @Test
     fun AnimationSystem_RootMotionMovesAnObjectNestedInAMovedAndTurnedGroup() {
-        group.getComponent<Transform>()!!.rotation.y = 90f
+        group.requireComponent<Transform>().rotation.y = 90f
         val clip = RootMotionTest.walk()
         val hero = GameObject("Hero").addComponent(Transform())
             .addComponent(SkeletonComponent(SkeletonPose(RootMotionTest.skeleton())))
@@ -74,14 +74,14 @@ class NestedAnimationSystemsTest {
             .addComponent(Animator())
             .addComponent(IkSetup(mutableListOf(chain)))
         val grip = GameObject("Grip").addComponent(Transform()).addComponent(IkTarget())
-        grip.getComponent<Transform>()!!.worldMatrix.translation(Vector3f(1f, 1f, 0f))
+        grip.requireComponent<Transform>().worldMatrix.translation(Vector3f(1f, 1f, 0f))
         group.addChild(character)
         scene.addChild(grip)
         val system = IkSetupSystem().also { it.init(scene) }
 
         system.update(1f / 60f)
 
-        assertEquals(Vector3f(1f, 1f, 0f), character.getComponent<Animator>()!!.ik.twoBone.single().target)
+        assertEquals(Vector3f(1f, 1f, 0f), character.requireComponent<Animator>().ik.twoBone.single().target)
     }
 
     @Test
@@ -112,7 +112,7 @@ class NestedAnimationSystemsTest {
 
         repeat(3) { system.update(1f / 60f) }
 
-        val ik = character.getComponent<FootIkComponent>()!!
+        val ik = character.requireComponent<FootIkComponent>()
         assertEquals(1f, ik.appliedWeight)
         assertTrue(ik.legStates.isNotEmpty() && ik.legStates.all { it.valid }, "legs bound and grounded")
     }

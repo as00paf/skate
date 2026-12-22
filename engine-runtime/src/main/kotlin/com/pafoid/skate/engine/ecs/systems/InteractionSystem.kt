@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.gameplay.interaction.FocusCandidate
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.interaction.InteractionFocus
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import java.util.IdentityHashMap
 
@@ -70,7 +71,9 @@ class InteractionSystem(
 
         val choices = if (!controlled(interactor)) emptyList()
         else live.filter { it !in removed && it.getComponent<PickupComponent>()?.autoPickup != true }
-        val candidates = choices.map { FocusCandidate(positionOf(it), it.getComponent<InteractableComponent>()!!.radius) }
+        val candidates = choices.map {
+            FocusCandidate(positionOf(it), it.requireComponent<InteractableComponent>().radius)
+        }
         val target = InteractionFocus.choose(from, forwardOf(interactor), candidates).let { choices.getOrNull(it) }
         if (!focus.containsKey(interactor) || focus[interactor] !== target) {
             focus[interactor] = target
@@ -78,7 +81,7 @@ class InteractionSystem(
         }
 
         if (target != null && pressed(interactor)) {
-            val actionId = target.getComponent<InteractableComponent>()!!.actionId
+            val actionId = target.requireComponent<InteractableComponent>().actionId
             events.publish(InteractEvent(interactor, target, actionId))
             if (actionId == Interaction.PICKUP && target.getComponent<PickupComponent>() != null) pickUp(interactor, target)
             if (actionId == Interaction.OPEN && target.getComponent<InventoryComponent>() != null &&

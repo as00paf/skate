@@ -4,7 +4,8 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -40,37 +41,37 @@ class PrefabServiceTest {
     fun Prefab_EditUpdatesInstanceButKeepsOverrides() {
         val asset = service.createAsset("rail", source(scaleX = 1f))
         val inst = service.instantiate(asset)
-        inst.getComponent<Transform>()!!.translation.set(5f, 0f, 0f)
+        inst.requireComponent<Transform>().translation.set(5f, 0f, 0f)
         val captured = service.captureOverrides(inst, asset)
         assertTrue(PrefabOverrideKey.of("", "Transform#0", "translation") in captured)
         assertEquals(1, captured.size)
 
         val edited = source(scaleX = 3f)
-        edited.children.single().getComponent<Transform>()!!.translation.set(0f, 2f, 0f)
+        edited.children.single().requireComponent<Transform>().translation.set(0f, 2f, 0f)
         val newAsset = service.createAsset("rail", edited)
         val result = service.update(inst, newAsset)
 
         assertTrue(result.droppedOverrides.isEmpty())
-        val t = inst.getComponent<Transform>()!!
+        val t = inst.requireComponent<Transform>()
         assertEquals(3f, t.scale.x)
         assertEquals(5f, t.translation.x)
-        assertEquals(2f, inst.children.single().getComponent<Transform>()!!.translation.y)
+        assertEquals(2f, inst.children.single().requireComponent<Transform>().translation.y)
     }
 
     @Test
     fun Prefab_OverrideOfScaleWinsOverPrefabEditAndRevertRestoresPrefabValue() {
         val asset = service.createAsset("rail", source(1f))
         val inst = service.instantiate(asset)
-        inst.getComponent<Transform>()!!.scale.set(9f, 1f, 1f)
+        inst.requireComponent<Transform>().scale.set(9f, 1f, 1f)
         service.captureOverrides(inst, asset)
 
         val newAsset = service.createAsset("rail", source(2f))
         service.update(inst, newAsset)
-        assertEquals(9f, inst.getComponent<Transform>()!!.scale.x)
+        assertEquals(9f, inst.requireComponent<Transform>().scale.x)
 
         service.revertOverride(inst, scaleKey)
         service.update(inst, newAsset)
-        assertEquals(2f, inst.getComponent<Transform>()!!.scale.x)
+        assertEquals(2f, inst.requireComponent<Transform>().scale.x)
     }
 
     @Test
@@ -116,8 +117,8 @@ class PrefabServiceTest {
     fun Prefab_LiveOverridesListTheChangesWithoutStoringThem() {
         val asset = service.createAsset("rail", source())
         val inst = service.instantiate(asset)
-        inst.getComponent<Transform>()!!.scale.set(2f, 1f, 1f)
-        inst.children.single().getComponent<Transform>()!!.translation.set(0f, 3f, 0f)
+        inst.requireComponent<Transform>().scale.set(2f, 1f, 1f)
+        inst.children.single().requireComponent<Transform>().translation.set(0f, 3f, 0f)
 
         val live = service.liveOverrides(inst, asset)
 
@@ -157,7 +158,7 @@ class PrefabServiceTest {
             .addComponent(com.pafoid.skate.engine.ecs.components.RenderComponent(com.pafoid.skate.engine.assets.data.models.`3dModel`("Assets/Models/crate.obj")))
         val asset = projectService.createAsset("crate", source)
         val inst = projectService.instantiate(asset)
-        inst.getComponent<com.pafoid.skate.engine.ecs.components.RenderComponent>()!!.model!!.path = model
+        inst.requireComponent<com.pafoid.skate.engine.ecs.components.RenderComponent>().model.orFail().path = model
 
         assertTrue(projectService.liveOverrides(inst, asset).isEmpty(), projectService.liveOverrides(inst, asset).toString())
     }
@@ -168,7 +169,7 @@ class PrefabServiceTest {
         val asset = service.createAsset("rail", source())
         val template = asset.template
         val inst = service.instantiate(asset, mapOf(scaleKey to ser.json.parseToJsonElement("{\"x\":7.0,\"y\":1.0,\"z\":1.0}")))
-        inst.children.single().getComponent<Transform>()!!.translation.set(0f, 3f, 0f)
+        inst.children.single().requireComponent<Transform>().translation.set(0f, 3f, 0f)
         val marker = inst.components.filterIsInstance<PrefabInstance>().single()
         val storedBefore = marker.overrides.toMap()
         val hashBefore = marker.templateHash

@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.KeyAction
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -50,7 +51,7 @@ class InputSystemPlayersTest {
     }
 
     private fun key(key: Int, down: Boolean) =
-        backend.keys!!.keyCallback(0L, key, 0, if (down) KeyAction.PRESS else KeyAction.RELEASE, 0)
+        backend.keys.orFail().keyCallback(0L, key, 0, if (down) KeyAction.PRESS else KeyAction.RELEASE, 0)
 
     @Test
     fun Players_TwoPadsDriveTwoEntities_TheKeyboardDrivesTheSinglePlayerEntityOnly() {

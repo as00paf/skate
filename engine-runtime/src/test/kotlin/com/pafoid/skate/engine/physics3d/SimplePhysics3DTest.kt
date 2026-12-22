@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.physics3d
 
 import com.pafoid.skate.engine.physics3d.simple.SimplePhysics3D
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -65,9 +66,9 @@ class SimplePhysics3DTest {
         val hit = world.raycast(Vector3f(), Vector3f(0f, 0f, 20f))
         val onlyFar = world.raycast(Vector3f(), Vector3f(0f, 0f, 20f), layerMask = 4)
 
-        assertEquals(0.2f, hit!!.fraction, 0.05f)
+        assertEquals(0.2f, hit.orFail().fraction, 0.05f)
         assertNotNull(onlyFar)
-        assertTrue(onlyFar!!.fraction > 0.4f)
+        assertTrue(onlyFar.orFail().fraction > 0.4f)
         assertNull(world.raycast(Vector3f(0f, 5f, 0f), Vector3f(0f, 5f, 20f)))
     }
 

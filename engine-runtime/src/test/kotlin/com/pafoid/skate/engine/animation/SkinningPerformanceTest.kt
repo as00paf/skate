@@ -47,7 +47,6 @@ class SkinningPerformanceTest {
 
         val buf = c.packedPalette()
         assertEquals(32, buf.limit())
-        // Column-major translation lives at floats 12..14 of the second matrix.
         assertEquals(1f, buf.get(16 + 12))
         assertEquals(2f, buf.get(16 + 13))
         assertEquals(3f, buf.get(16 + 14))

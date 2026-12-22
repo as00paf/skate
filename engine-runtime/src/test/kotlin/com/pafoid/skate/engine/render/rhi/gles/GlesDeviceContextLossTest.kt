@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.render.rhi.VertexAttribute
 import com.pafoid.skate.engine.render.rhi.VertexBinding
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
 import com.pafoid.skate.engine.render.rhi.glcommon.Gl
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -55,7 +56,7 @@ class GlesDeviceContextLossTest {
         assertSame(device, RhiContext.device)
         assertEquals(GlesDevice.BACKEND, device.caps.backend)
         val error = assertThrows<IllegalStateException> { GlesDevice.create(FakeGlesApi(version = "OpenGL ES 2.0 Fake")) }
-        assertTrue(error.message!!.contains("3.0"), error.message)
+        assertTrue(error.message.orFail().contains("3.0"), error.message)
         assertThrows<IllegalStateException> { GlesDevice.create(FakeGlesApi(version = "4.6.0 NVIDIA")) }
     }
 

@@ -17,7 +17,8 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,7 +28,9 @@ import java.io.File
 
 class CarryArmSystemTest {
     private val dt = 1f / 60f
-    private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+    private val james =
+        AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+            .loadModel("assets/Models/james.glb").skeleton.orFail()
     private val scene = Scene("Carry").apply { isRunning = true }
     private val rider = MountRiderComponent()
     private val animator = Animator()
@@ -40,9 +43,11 @@ class CarryArmSystemTest {
     private val animation = AnimationSystem().also { it.init(scene) }
 
     private fun frames(n: Int) = repeat(n) { animation.update(dt) }
-    private val pose get() = character.getComponent<SkeletonComponent>()!!.pose
-    private fun hand(name: String) = pose.globalTransforms[james.getBoneByName(name)!!.index].getTranslation(Vector3f())
-    private fun gripGap() = hand("RightHand").distance(CarryArm.grip(james, pose.localTransforms, CarrySide.RIGHT)!!)
+    private val pose get() = character.requireComponent<SkeletonComponent>().pose
+    private fun hand(name: String) =
+        pose.globalTransforms[james.getBoneByName(name).orFail().index].getTranslation(Vector3f())
+    private fun gripGap() =
+        hand("RightHand").distance(CarryArm.grip(james, pose.localTransforms, CarrySide.RIGHT).orFail())
 
     @Test
     fun Walking_CarriedMount_RightHandOnTheGrip_FadesInAndOut() {
@@ -70,10 +75,10 @@ class CarryArmSystemTest {
         animator.animations += listOf("idle_0", "walking", "running", "jump", "falling idle").map { Animation(it, emptyList(), 1f, "$it.fbx") }
         animator.controllerPath = HUMANOID_CONTROLLER
         assertTrue(animator.resolveController(LoggerService(), james, loadClip = { path ->
-            val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path)!!)
+            val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path).orFail())
             SkAnimFormat.toAnimation(SkAnimFormat.decode(file.readText()), file.path)
         }))
-        val machine = animator.stateMachine!!
+        val machine = animator.stateMachine.orFail()
         machine.parameters.setFloat("swimSpeed", 1f)
         machine.parameters.setFloat("swimPitch", -40f)
         animator.play("swim_under")

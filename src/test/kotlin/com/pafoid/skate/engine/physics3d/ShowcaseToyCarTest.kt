@@ -11,9 +11,10 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -30,14 +31,14 @@ class ShowcaseToyCarTest {
         val assets = blankAssets()
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }
         val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" })
-        return scene.findFirstByName(FeatureShowcase.VEHICLE_CAR)!!
+        return scene.findFirstByName(FeatureShowcase.VEHICLE_CAR).orFail()
     }
 
     private fun drive(backend: PhysicsBackend): Drive {
         val template = templateCar()
-        val vehicle = template.getComponent<VehicleComponent>()!!.settingsSnapshot()
-        val shape = template.getComponent<Transform>()!!
-        val body = RigidBody3D(template.getComponent<RigidBody3D>()!!.mass)
+        val vehicle = template.requireComponent<VehicleComponent>().settingsSnapshot()
+        val shape = template.requireComponent<Transform>()
+        val body = RigidBody3D(template.requireComponent<RigidBody3D>().mass)
         val scene = Scene()
         scene.addChild(GameObject("Ground").apply {
             addComponent(Transform().apply { translation.set(0f, -0.5f, 0f) })
@@ -75,7 +76,7 @@ class ShowcaseToyCarTest {
         vehicle.throttle = 0.8f
         vehicle.steering = 1f
         seconds(1f)
-        val f = Vector3f(0f, 0f, 1f).rotate(body.rawBody!!.getRotation(org.joml.Quaternionf()))
+        val f = Vector3f(0f, 0f, 1f).rotate(body.rawBody.orFail().getRotation(org.joml.Quaternionf()))
         val yaw = Math.toDegrees(atan2(f.x, f.z).toDouble()).toFloat()
         world.destroy()
         return Drive(metres, speed, braked, yaw)

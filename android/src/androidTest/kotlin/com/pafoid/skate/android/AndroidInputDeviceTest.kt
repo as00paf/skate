@@ -68,7 +68,8 @@ class AndroidInputDeviceTest {
 
     @Test
     fun theConnectedDevices_onlyPadsTakeASlot() {
-        val manager = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(InputManager::class.java)!!
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val manager = checkNotNull(context.getSystemService(InputManager::class.java)) { "no input service" }
         val devices = manager.inputDeviceIds.toList().mapNotNull { InputDevice.getDevice(it) }
         Log.i(PlayerActivity.TAG, "Input devices: " + devices.joinToString { "${it.name} (${it.id}, 0x${it.sources.toString(16)})" })
         val pads = devices.filter { AndroidGamepadMap.isGamepad(it.sources) }

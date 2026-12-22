@@ -14,9 +14,9 @@ import com.pafoid.skate.engine.environment.OceanMask
 import com.pafoid.skate.engine.environment.WaterSample
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.events.WaterExited
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -53,7 +53,7 @@ class PhysicsSystemWaterTest {
 
         repeat(600) { manager.update(1f / 60f) }
 
-        val y = crate.getComponent<RigidBody3D>()!!.getWorldPosition().y
+        val y = crate.requireComponent<RigidBody3D>().getWorldPosition().y
         assertEquals(1.1f, y, 0.06f)
         assertEquals(listOf(WaterEntered(pool, crate)), entered)
         val sample = WaterSample()
@@ -99,7 +99,7 @@ class PhysicsSystemWaterTest {
 
         repeat(600) { manager.update(1f / 60f) }
 
-        fun y(go: GameObject) = go.getComponent<RigidBody3D>()!!.getWorldPosition().y
+        fun y(go: GameObject) = go.requireComponent<RigidBody3D>().getWorldPosition().y
         assertEquals(0.11f, y(atSea), 0.06f)
         assertTrue(y(onLand) < -20f, "no sea on land: ${y(onLand)}")
         assertTrue(y(inCut) < -20f, "no sea in the cut-out: ${y(inCut)}")

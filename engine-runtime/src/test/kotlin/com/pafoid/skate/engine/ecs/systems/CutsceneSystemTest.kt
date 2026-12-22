@@ -11,7 +11,7 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CutsceneComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.CutsceneEvents
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -54,7 +54,7 @@ class CutsceneSystemTest {
         system.update(0f)
         assertTrue(component.playing)
         system.update(1f)
-        assertEquals(4f, cameraObject.getComponent<Transform>()!!.translation.x, 1e-4f)
+        assertEquals(4f, cameraObject.requireComponent<Transform>().translation.x, 1e-4f)
         system.update(5f)
         assertFalse(component.playing)
         assertEquals(listOf("switch", "fired:boom:p", "finished:false"), log)

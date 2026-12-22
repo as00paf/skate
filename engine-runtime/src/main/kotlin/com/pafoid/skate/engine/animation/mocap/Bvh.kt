@@ -47,7 +47,6 @@ object Bvh {
             val row = ArrayList<String>()
             for ((i, b) in order.withIndex()) {
                 if (i == 0) {
-                    // BVH root positions are absolute: OFFSET plus the channel translation.
                     val p = tracks[b.name to AnimationPath.TRANSLATION]?.let { KeyEditing.sample(it, t) } ?: FloatArray(3)
                     val o = b.bindLocalTransform.getTranslation(Vector3f())
                     row += num(o.x + p[0]); row += num(o.y + p[1]); row += num(o.z + p[2])
@@ -134,7 +133,6 @@ object Bvh {
                 }
                 q.normalize()
                 rot.getValue(j) += SkKey(t, listOf(q.x, q.y, q.z, q.w))
-                // Position channels are absolute in BVH; the bind already holds OFFSET.
                 pos[j]?.add(SkKey(t, listOf(p.x - j.offset.x * scale, p.y - j.offset.y * scale, p.z - j.offset.z * scale)))
             }
         }

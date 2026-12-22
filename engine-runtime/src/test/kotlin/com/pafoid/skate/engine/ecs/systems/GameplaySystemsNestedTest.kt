@@ -27,8 +27,8 @@ import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceAudioSystem
 import com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceParticlesSystem
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.FakeBodyHandle
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -157,7 +157,7 @@ class GameplaySystemsNestedTest {
         val feet = MountMath.riderFeet(Vector3f(0.5f, 0.06f, 0.8f), 0.7f, offset)
         assertEquals(feet.x, handle.location.x, 1e-5f)
         assertEquals(feet.z, handle.location.z, 1e-5f)
-        assertEquals(MountRequest.NONE, rider.getComponent<MotionIntent>()!!.mount)
+        assertEquals(MountRequest.NONE, rider.requireComponent<MotionIntent>().mount)
     }
 
     @Test

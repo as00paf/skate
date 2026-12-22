@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -43,16 +44,16 @@ class ClosestQueriesTest {
         physics.step(1f / 60f)
 
         val body = excluded.getComponent<RigidBody3D>()
-        val hit = physics.raycast(from, to, layerMask = 1, excludeBody = body)!!
+        val hit = physics.raycast(from, to, layerMask = 1, excludeBody = body).orFail()
         assertSame(target, hit.gameObject)
         assertEquals(7.5f, hit.point.x, 1e-3f)
         assertEquals(-1f, hit.normal.x, 1e-3f, "the face towards the ray")
         assertEquals(7.5f / 20f, hit.fraction, 1e-4f)
         assertEquals(physics.raycastAll(from, to, 1, body).first(), hit)
-        assertSame(excluded, physics.raycast(from, to)!!.gameObject)
+        assertSame(excluded, physics.raycast(from, to).orFail().gameObject)
         val all = physics.raycastAll(from, to).map { it.gameObject?.name }
         assertEquals(listOf("Excluded", "Layer 2", "Target", "Behind"), all)
-        assertSame(otherLayer, physics.raycast(from, to, layerMask = 2)!!.gameObject)
+        assertSame(otherLayer, physics.raycast(from, to, layerMask = 2).orFail().gameObject)
         assertNull(physics.raycast(from, Vector3f(1f, 0f, 0f)), "a ray that ends before the first box")
     }
 
@@ -61,13 +62,13 @@ class ClosestQueriesTest {
         val wall = box("Wall", 5f)
         physics.step(1f / 60f)
 
-        val hits = List(3) { physics.shapeCast(ColliderShape.Capsule(0.5f, 1e-3f, 1), from, to)!! }
+        val hits = List(3) { physics.shapeCast(ColliderShape.Capsule(0.5f, 1e-3f, 1), from, to).orFail() }
         hits.forEach {
             assertSame(wall, it.gameObject)
             assertEquals(4f, it.point.x, 0.1f, "sphere centre at impact")
         }
         assertEquals(hits[0], hits[2])
-        assertEquals(4.25f, physics.shapeCast(ColliderShape.Capsule(0.25f, 1e-3f, 1), from, to)!!.point.x, 0.1f)
+        assertEquals(4.25f, physics.shapeCast(ColliderShape.Capsule(0.25f, 1e-3f, 1), from, to).orFail().point.x, 0.1f)
     }
 
     @Test
@@ -77,11 +78,11 @@ class ClosestQueriesTest {
         val half = Vector3f(0.5f)
         val shape = ColliderShape.Box(half)
 
-        assertEquals(4f, physics.shapeCast(shape, from, to)!!.point.x, 0.1f)
+        assertEquals(4f, physics.shapeCast(shape, from, to).orFail().point.x, 0.1f)
         half.set(1f)
-        assertEquals(3.5f, physics.shapeCast(shape, from, to)!!.point.x, 0.1f)
+        assertEquals(3.5f, physics.shapeCast(shape, from, to).orFail().point.x, 0.1f)
         half.set(0.5f)
-        assertEquals(4f, physics.shapeCast(shape, from, to)!!.point.x, 0.1f)
+        assertEquals(4f, physics.shapeCast(shape, from, to).orFail().point.x, 0.1f)
     }
 
     @Test
@@ -90,7 +91,7 @@ class ClosestQueriesTest {
         physics.step(1f / 60f)
         for (i in 1..100) {
             val radius = 0.1f + i * 0.004f
-            val hit = physics.shapeCast(ColliderShape.Capsule(radius, 1e-3f, 1), from, to)!!
+            val hit = physics.shapeCast(ColliderShape.Capsule(radius, 1e-3f, 1), from, to).orFail()
             assertSame(wall, hit.gameObject)
             assertEquals(4.5f - radius, hit.point.x, 0.1f, "radius $radius")
         }

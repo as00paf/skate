@@ -30,7 +30,6 @@ class MissingComponent(val typeName: String, val rawJson: JsonObject) : Componen
 }
 
 internal class MissingComponentSerializer(private val typeName: String) : KSerializer<MissingComponent> {
-    // The JSON encoder writes the descriptor's serial name as the class discriminator, so it must be the original type.
     override val descriptor: SerialDescriptor = buildClassSerialDescriptor(typeName)
 
     override fun serialize(encoder: Encoder, value: MissingComponent) {
@@ -47,7 +46,6 @@ internal class MissingComponentSerializer(private val typeName: String) : KSeria
 
 private const val CLASS_DISCRIMINATOR = "type"
 
-// The encoder rewrites number literals through Double (1.50 becomes 1.5); unquoted literals keep the saved text.
 @OptIn(ExperimentalSerializationApi::class)
 private fun verbatim(element: JsonElement): JsonElement = when (element) {
     is JsonObject -> JsonObject(element.mapValues { verbatim(it.value) })

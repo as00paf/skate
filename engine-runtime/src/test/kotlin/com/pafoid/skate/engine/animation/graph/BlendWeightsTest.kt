@@ -15,7 +15,6 @@ class BlendWeightsTest {
 
     @Test
     fun Blend1D_SharesBetweenTheNeighboursInChildOrder() {
-        // Children listed out of order: weights still come back per child.
         val w = BlendWeights.blend1D(floatArrayOf(2f, 0f, 1f), 1.5f)
         assertArrayEquals(floatArrayOf(0.5f, 0f, 0.5f), w, 1e-6f)
         assertArrayEquals(floatArrayOf(0f, 1f, 0f), BlendWeights.blend1D(floatArrayOf(2f, 0f, 1f), -3f), 1e-6f)

@@ -16,17 +16,20 @@ class LocalPlayers(
     /** Player [index]'s input; throws for an index outside 0 until [MAX_LOCAL_PLAYERS]. */
     fun reader(index: Int): InputReader {
         require(index in readers.indices) { "Player $index is out of range (0 to ${MAX_LOCAL_PLAYERS - 1})" }
-        return readerOrNull(index)!!
+        return readerAt(index)
     }
 
     /** Player [index]'s input, or null for an index out of range. */
     fun readerOrNull(index: Int): ActionInputReader? {
         if (index !in readers.indices) return null
-        return readers[index] ?: ActionInputReader(
+        return readerAt(index)
+    }
+
+    private fun readerAt(index: Int): ActionInputReader =
+        readers[index] ?: ActionInputReader(
             ProviderRawInput(provider, index), actions,
             deadZones = deadZones, contexts = contexts, scripted = ScriptedActions(),
         ).also { readers[index] = it }
-    }
 
     /** Players whose pad is connected. */
     val connected: Int get() = provider.players.connectedCount

@@ -28,6 +28,10 @@ inline fun <reified T : Component> GameObject.getComponent(): T? {
     return null
 }
 
+/** The first [T] of an object that must have one: throws [IllegalStateException] naming the object when it has none. */
+inline fun <reified T : Component> GameObject.requireComponent(): T =
+    checkNotNull(getComponent<T>()) { "'$name' has no ${T::class.simpleName}" }
+
 /** Each descendant's [T]s, in [getAllChildren] order. */
 inline fun <reified T : Component> GameObject.getAllComponents(): List<T> {
     val out = ArrayList<T>()

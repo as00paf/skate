@@ -39,6 +39,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.requireComponent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.joml.Vector3f
@@ -170,7 +171,7 @@ class WeaponSystem(
     }
 
     private fun aimOf(character: GameObject, go: GameObject): Vector3f {
-        val world = go.getComponent<Transform>()!!.worldMatrix
+        val world = go.requireComponent<Transform>().worldMatrix
         val forward = world.transformDirection(Vector3f(0f, 0f, 1f))
         forward.y = 0f
         if (forward.lengthSquared() < EPSILON) forward.set(0f, 0f, 1f)
@@ -225,7 +226,7 @@ class WeaponSystem(
         projectile.age = 0f
         projectile.position.set(direction).mul(def.muzzleOffset).add(origin)
         projectile.velocity.set(direction).mul(spec.speed)
-        go.getComponent<Transform>()!!.translation.set(projectile.position)
+        go.requireComponent<Transform>().translation.set(projectile.position)
         scene.addChild(go)
     }
 
@@ -265,7 +266,8 @@ class WeaponSystem(
             h.active = inHand?.let { owned.indexOf(it) } ?: 0
             h.magazines.clear()
             entry.magazines.filterKeys { it in owned }.forEach { (id, rounds) ->
-                h.magazines[id] = rounds.coerceIn(0, weapons[id]!!.magazineSize)
+                val weapon = checkNotNull(weapons[id]) { "weapon '$id' is not defined" }
+                h.magazines[id] = rounds.coerceIn(0, weapon.magazineSize)
             }
             h.states.clear()
         }

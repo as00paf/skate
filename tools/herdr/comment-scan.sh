@@ -28,6 +28,18 @@ KEYWORDS = [
     ("REN", r"Render|Light|Material|Particle|Fog|Sky|Shadow|PostFx|Water|Terrain|Ocean|Vegetation|Mesh"),
 ]
 
+# Files (and their tests) that an agent's "Owned paths" name inside another domain's package: engine/assets is otherwise
+# AST; engine/utils, core and events are otherwise ECS.
+NAMED = [
+    ("GPL", r"^PrefabsGenerator"),
+    ("ANI", r"^(AnimationLoader|BoneNameMapper|SkeletonMath)"),
+    ("AUD", r"^(SoundLoader|AudioEvents)"),
+    ("INP", r"^InputEvents"),
+    ("GUI", r"^StringManager"),
+    ("REN", r"^(ShaderConst|TextureSlots|RenderConsts2D)"),
+]
+ASSET_UTILS = r"^(AssetsPacker|AssetsResolver|ProjectExporter|NonAssetFiles|Export)|Pack(ed|ing)|CacheExportTest"
+
 def owner(rel):
     p = rel
     name = os.path.basename(p)
@@ -47,7 +59,11 @@ def owner(rel):
     if under("engine/render/rhi/vulkan"): return "VK"
     if under("engine/render/rhi/gles", "engine/export/android"): return "AND"
     if under("engine/render", "engine/terrain", "engine/environment", "engine/procedural"): return "REN"
-    if under("engine/assets", "engine/utils", "engine/project", "engine/settings", "engine/export"): return "AST"
+    if under("engine/assets", "engine/utils", "engine/core", "engine/events"):
+        for prefix, rx in NAMED:
+            if re.search(rx, name):
+                return prefix
+    if under("engine/assets") or under("engine/utils") and re.search(ASSET_UTILS, name): return "AST"
     if under("engine/physics3d"): return "PHY"
     if under("engine/animation", "engine/gameplay/ik"): return "ANI"
     if under("engine/audio"): return "AUD"
@@ -63,7 +79,7 @@ def owner(rel):
             if re.search(rx, name):
                 return prefix
         return "ECS"
-    if under("engine/core", "engine/events") or p.startswith("engine/") and "/" not in p[len("engine/"):]:
+    if under("engine/core", "engine/events", "engine/utils", "engine/project", "engine/settings") or p.startswith("engine/") and "/" not in p[len("engine/"):]:
         return "ECS"
     return "QA"
 

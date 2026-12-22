@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.scripting
 
 import com.pafoid.skate.engine.scripting.completion.apiIndexFromReflection
 import com.pafoid.skate.templates.AiKitReferences
+import com.pafoid.skate.testing.orFail
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,7 +18,7 @@ class ScriptingApiDocTest {
 
     @Test
     fun HandWrittenPart_NamesOnlyRealContextMembers() {
-        val context = apiIndexFromReflection().type("ScriptContext")!!.members.map { it.name }.toSet()
+        val context = apiIndexFromReflection().type("ScriptContext").orFail().members.map { it.name }.toSet()
         val named = Regex("""\bctx\.([a-zA-Z]+)""").findAll(handWritten(read() ?: "")).map { it.groupValues[1] }.toSet()
         assertEquals(emptySet(), named - context, "docs/scripting-api.md names ctx members that do not exist")
     }

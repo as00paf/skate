@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.export.android
 
+import com.pafoid.skate.testing.orFail
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -117,7 +118,7 @@ class BinaryManifestTest {
             "application" to listOf(TestManifest.Attr("label", BinaryManifest.ATTR_LABEL, "x")),
         )
         val error = assertFailsWith<IOException> { BinaryManifest.patch(manifest, patch) }
-        assertTrue(error.message!!.contains("versionName"), error.message)
+        assertTrue(error.message.orFail().contains("versionName"), error.message)
     }
 
     @Test

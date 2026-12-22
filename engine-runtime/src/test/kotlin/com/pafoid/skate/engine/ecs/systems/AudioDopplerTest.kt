@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -71,7 +72,8 @@ class AudioDopplerTest {
         system.update(1f / 60f)
     }
 
-    private fun pitchOf(go: GameObject) = al.sources.values.single { it.position == go.getComponent<Transform>()!!.translation }.pitch
+    private fun pitchOf(go: GameObject) =
+        al.sources.values.single { it.position == go.requireComponent<Transform>().translation }.pitch
 
     @Test
     fun SfxOnAMovingPhysicsBodyStillDopplerShifts() {

@@ -76,7 +76,6 @@ class ExportedCookedModelTest {
     @Test
     fun ExportedGame_LoadsModelsAndClipsThroughTheCodec_WithoutAssimp() {
         val paths = gamePaths(export())
-        // Strict mocks: any call into Assimp fails the test.
         val codec = LoaderAssetCodec(TextureLoader(), mockk<AssimpLoader>(), mockk<AnimationLoader>(), ModelBuilder(TextureLoader(), VAOLoader()))
 
         val tree = codec.buildModel(codec.decodeModel(paths.localPath("Assets/Models/tree.glb")), "Assets/Models/tree.glb")

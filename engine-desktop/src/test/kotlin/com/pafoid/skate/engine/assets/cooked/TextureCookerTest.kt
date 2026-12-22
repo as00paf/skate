@@ -130,7 +130,6 @@ class TextureCookerTest {
         assertEquals(32, data.width)
         assertTrue(data.settings.srgb)
         assertFalse(data.settings.mipmaps)
-        // Flipped: the source's top row (green 0) is now the bottom one.
         assertTrue(texel(data.pixels, 32, 0, 15)[1] < 16)
     }
 }

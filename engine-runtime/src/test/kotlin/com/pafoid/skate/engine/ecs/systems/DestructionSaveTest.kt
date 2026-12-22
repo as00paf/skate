@@ -25,9 +25,11 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.physics3d.destruction.FracturePiece
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
 import com.pafoid.skate.engine.terrain.scatter.ScatterRecordKind
 import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -116,7 +118,7 @@ class DestructionSaveTest {
         fun named(name: String) = scene.children.filter { it.name == name }
     }
 
-    private fun GameObject.destructible() = getComponent<DestructibleComponent>()!!
+    private fun GameObject.destructible() = requireComponent<DestructibleComponent>()
 
     @Test
     fun SaveAndLoad_KeepsBrokenPropsBroken() {
@@ -159,7 +161,7 @@ class DestructionSaveTest {
         world.step(2)
 
         val save = SaveGame().also(world.destruction::write)
-        val text = save[destructionSaveSection("scene-guid")]!!.decodeToString()
+        val text = save[destructionSaveSection("scene-guid")].orFail().decodeToString()
         assertTrue("guid-Remove" in text && "guid-Damaged" in text, text)
         assertFalse("guid-Intact" in text || "guid-Shatter" in text, text)
     }
@@ -243,7 +245,7 @@ class DestructionSaveTest {
         assertTrue(broken.isRuntimeOnly)
         assertNull(store.record(key), "not DESTROYED: its chunk captures it CHANGED (broken) when it streams out")
 
-        swap.getComponent<ScatterItem>()!!.released = true
+        swap.requireComponent<ScatterItem>().released = true
         terrain.removeChild(swap)
         world.step()
         assertTrue(broken.isDead && broken.parent == null)

@@ -2,9 +2,8 @@ package com.pafoid.skate.engine.net
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Quaternionf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -93,6 +92,3 @@ class LagCompensationTest {
         assertEquals(50.0, server.viewTickOf(99))
     }
 }
-
-private inline fun <reified T : Component> GameObject.requireComponent(): T =
-    requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }

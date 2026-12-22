@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -57,17 +58,18 @@ class AnimationEditorControllerTest {
 
     private fun opened(clip: SkClip = walk) = controller().also { assertTrue(it.open(file(clip)), it.error) }
 
-    private fun hipsTimes(c: AnimationEditorController) = c.clip!!.track("Hips", TRANSLATION)!!.keys.map { it.time }
+    private fun hipsTimes(c: AnimationEditorController) =
+        c.clip.orFail().track("Hips", TRANSLATION).orFail().keys.map { it.time }
 
     @Test
     fun Open_ReadsTheClipAndReportsBadFiles() {
         val c = opened()
-        assertEquals("walk", c.clip!!.name)
-        assertFalse(c.document!!.dirty)
+        assertEquals("walk", c.clip.orFail().name)
+        assertFalse(c.document.orFail().dirty)
         val bad = File(dir, "bad.skanim").apply { writeText("{ nope") }
         assertFalse(c.open(bad))
-        assertTrue(c.error!!.contains("Invalid .skanim"), c.error)
-        assertEquals("walk", c.clip!!.name, "a failed open keeps the current clip")
+        assertTrue(c.error.orFail().contains("Invalid .skanim"), c.error)
+        assertEquals("walk", c.clip.orFail().name, "a failed open keeps the current clip")
     }
 
     @Test
@@ -116,7 +118,7 @@ class AnimationEditorControllerTest {
         assertEquals(1, executed.size, "the gesture is one command")
         assertEquals("move_keys", (executed.single() as ClipEditCommand).action)
         assertEquals(setOf(KeyRef("Hips", TRANSLATION, c.selection.single().time)), c.selection)
-        assertTrue(c.document!!.dirty)
+        assertTrue(c.document.orFail().dirty)
 
         undo.undo()
         assertEquals(listOf(0f, 1f, 2f), hipsTimes(c))
@@ -137,10 +139,10 @@ class AnimationEditorControllerTest {
         assertEquals(3, c.selection.size, "selecting a bone selects its keys")
         c.selectBone("Spine", additive = true)
         c.keySelectedBones()
-        val hips = c.clip!!.track("Hips", TRANSLATION)!!
+        val hips = c.clip.orFail().track("Hips", TRANSLATION).orFail()
         assertEquals(4, hips.keys.size)
         assertEquals(1f, hips.keys[1].value[0], 1e-5f, "the key holds the played value")
-        assertNotNull(c.clip!!.track("Spine", ROTATION), "a bone without tracks gets a rest-pose key")
+        assertNotNull(c.clip.orFail().track("Spine", ROTATION), "a bone without tracks gets a rest-pose key")
         assertEquals(setOf(KeyRef("Hips", TRANSLATION, 0.5f), KeyRef("Spine", ROTATION, 0.5f)), c.selection)
         undo.undo()
         assertEquals(walk, c.clip)
@@ -153,7 +155,7 @@ class AnimationEditorControllerTest {
         val c = opened()
         val mid = KeyRef("Hips", TRANSLATION, 1f)
         c.setKeyValue(mid, floatArrayOf(3f, 0f, 0f))
-        assertEquals(3f, c.clip!!.track("Hips", TRANSLATION)!!.keys[1].value[0])
+        assertEquals(3f, c.clip.orFail().track("Hips", TRANSLATION).orFail().keys[1].value[0])
         c.setKeyTime(mid, 1.24f)
         assertEquals(1.2f, hipsTimes(c)[1], 1e-5f)
         c.selectKey(KeyRef("Hips", TRANSLATION, hipsTimes(c)[1]))
@@ -172,14 +174,14 @@ class AnimationEditorControllerTest {
         val c = opened()
         c.seek(1f)
         c.retimeClip(4f)
-        assertEquals(4f, c.clip!!.duration)
+        assertEquals(4f, c.clip.orFail().duration)
         assertEquals(listOf(0f, 2f, 4f), hipsTimes(c))
-        assertEquals(1f, c.clip!!.events.single().time)
+        assertEquals(1f, c.clip.orFail().events.single().time)
         assertEquals(2f, c.time, "the playhead stays on the same pose")
         c.setDuration(3f)
         assertEquals(listOf(0f, 2f), hipsTimes(c))
         c.setFps(24f)
-        assertEquals(24f, c.clip!!.fps)
+        assertEquals(24f, c.clip.orFail().fps)
         repeat(3) { undo.undo() }
         assertEquals(walk, c.clip)
         c.selectKey(KeyRef("Hips", TRANSLATION, 0f)); c.selectKey(KeyRef("Hips", TRANSLATION, 1f), additive = true)
@@ -192,35 +194,38 @@ class AnimationEditorControllerTest {
         val c = opened()
         c.seek(1.5f)
         c.addEvent("  land ")
-        assertEquals(listOf("step", "land"), c.clip!!.events.map { it.name })
+        assertEquals(listOf("step", "land"), c.clip.orFail().events.map { it.name })
         assertEquals(1, c.selectedEvent)
         c.beginEventDrag(0); c.dragEventTo(0.83f); c.dragEventTo(1.87f); c.endDrag()
-        assertEquals(listOf(SkEvent(1.5f, "land"), SkEvent(1.9f, "step")), c.clip!!.events.map { it.copy(time = Math.round(it.time * 10) / 10f) })
+        assertEquals(
+            listOf(SkEvent(1.5f, "land"), SkEvent(1.9f, "step")),
+            c.clip.orFail().events.map { it.copy(time = Math.round(it.time * 10) / 10f) },
+        )
         c.renameEvent(1, "kick")
         c.deleteEvent(0)
-        assertEquals(listOf("kick"), c.clip!!.events.map { it.name })
+        assertEquals(listOf("kick"), c.clip.orFail().events.map { it.name })
         assertEquals(listOf("add_event", "move_event", "rename_event", "delete_event"), executed.map { (it as ClipEditCommand).action })
         repeat(4) { undo.undo() }
-        assertEquals(walk.events, c.clip!!.events)
+        assertEquals(walk.events, c.clip.orFail().events)
     }
 
     @Test
     fun Save_WritesTheFile_AndUndoMakesItDirtyAgain() {
         val c = opened()
-        val f = c.document!!.file
+        val f = c.document.orFail().file
         c.selectAllKeys(); c.deleteSelectedKeys()
         c.save()
         assertNull(c.error)
-        assertFalse(c.document!!.dirty)
+        assertFalse(c.document.orFail().dirty)
         assertEquals(c.clip, SkAnimFormat.decode(f.readText()))
         assertFalse(File(f.path + ".tmp").exists())
         undo.undo()
-        assertTrue(c.document!!.dirty, "undo after a save: unsaved changes again")
+        assertTrue(c.document.orFail().dirty, "undo after a save: unsaved changes again")
 
         f.setReadOnly()
         c.save()
         assertNotNull(c.error, "a failed save is reported")
-        assertTrue(c.document!!.dirty)
+        assertTrue(c.document.orFail().dirty)
         f.setWritable(true)
     }
 
@@ -231,10 +236,10 @@ class AnimationEditorControllerTest {
         c.setLoop(false)
         c.close()
         assertNull(c.clip)
-        c.open(doc!!.file)
+        c.open(doc.orFail().file)
         assertTrue(c.document === doc)
         undo.undo()
-        assertTrue(c.clip!!.loop)
+        assertTrue(c.clip.orFail().loop)
     }
 
     @Test
@@ -243,24 +248,24 @@ class AnimationEditorControllerTest {
         val sampler = AnimationSampler(floatArrayOf(0f, 1f), floatArrayOf(0f, 0f, 0f, 1f, 2f, 3f), InterpolationType.LINEAR, 3)
         val c = controller(load = { Animation("kickflip", listOf(AnimationChannel(sampler, "Hips", TRANSLATION)), 1f, it.path) })
         assertTrue(c.open(source), c.error)
-        assertEquals(File(dir, "kickflip.skanim").absolutePath, c.document!!.file.path)
-        assertEquals(2, c.clip!!.track("Hips", TRANSLATION)!!.keys.size)
+        assertEquals(File(dir, "kickflip.skanim").absolutePath, c.document.orFail().file.path)
+        assertEquals(2, c.clip.orFail().track("Hips", TRANSLATION).orFail().keys.size)
         assertEquals(4, source.length(), "the imported file is untouched")
         assertTrue(c.open(source))
-        assertEquals("kickflip 2.skanim", c.document!!.file.name, "another copy never overwrites")
+        assertEquals("kickflip 2.skanim", c.document.orFail().file.name, "another copy never overwrites")
     }
 
     @Test
     fun Preview_EvaluatesTheEditedClipOnTheRig() {
         val c = opened()
         c.seek(1f)
-        val (rig, locals) = c.pose()!!
+        val (rig, locals) = c.pose().orFail()
         assertEquals(2, rig.boneCount)
         val joints = SkeletonPreview().joints(rig, locals)
         assertEquals(2f, joints[0].x, 1e-5f, "Hips translated by the clip")
         assertEquals(1.3f, joints[1].y, 1e-5f, "Spine follows its parent")
         c.setKeyValue(KeyRef("Hips", TRANSLATION, 1f), floatArrayOf(5f, 0f, 0f))
-        assertEquals(5f, SkeletonPreview().joints(rig, c.pose()!!.second)[0].x, 1e-5f, "the preview sees edits")
+        assertEquals(5f, SkeletonPreview().joints(rig, c.pose().orFail().second)[0].x, 1e-5f, "the preview sees edits")
         assertNull(controller(rig = null).also { it.open(file()) }.pose(), "no rig, no preview")
     }
 

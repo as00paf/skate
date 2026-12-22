@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import org.joml.Matrix4f
 import org.junit.jupiter.api.AfterEach
@@ -123,7 +124,8 @@ class AnimatorInspectorTest {
             .map { "lbl.animator.rootMotion$it" } + "command.SetAnimatorRootMotionCommand"
         for (file in listOf("animation.properties", "animation_fr.properties")) {
             val props = java.util.Properties().apply {
-                AnimatorInspectorTest::class.java.getResourceAsStream("/editor/strings/$file")!!.reader(Charsets.UTF_8).use { load(it) }
+                AnimatorInspectorTest::class.java.getResourceAsStream("/editor/strings/$file").orFail()
+                    .reader(Charsets.UTF_8).use { load(it) }
             }
             for (key in keys) assertTrue(!props.getProperty(key).isNullOrBlank(), "$file: $key")
         }
@@ -208,7 +210,7 @@ class AnimatorInspectorTest {
 
         val animator = animator()
         animator.loadController(controllerFile(dir).path, logger)
-        val machine = animator.stateMachine!!
+        val machine = animator.stateMachine.orFail()
         assertEquals("idle", AnimatorControllerCatalog.stateReadout(machine))
         animator.play("run")
         machine.update(0.1f)

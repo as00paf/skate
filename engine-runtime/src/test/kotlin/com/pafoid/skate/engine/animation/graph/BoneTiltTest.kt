@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.animation.graph
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.utils.SkeletonMath
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -13,7 +14,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class BoneTiltTest {
-    private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+    private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+        .loadModel("assets/Models/james.glb").skeleton.orFail()
     private val tilt = BoneTiltDef("Hips", "swimPitch")
 
     /** James lying in the stroke clip's first frame (head toward +Z). */
@@ -26,7 +28,7 @@ class BoneTiltTest {
     private fun global(locals: Array<Matrix4f>, bone: String): Vector3f {
         val globals = Array(james.boneCount) { Matrix4f() }
         SkeletonMath.computeGlobalTransforms(james.rootBone, locals, globals)
-        return globals[james.getBoneByName(bone)!!.index].getTranslation(Vector3f())
+        return globals[james.getBoneByName(bone).orFail().index].getTranslation(Vector3f())
     }
 
     private fun pitch(degrees: Float, weight: Float = 1f): Array<Matrix4f> = swimming().also {

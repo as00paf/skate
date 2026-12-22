@@ -102,7 +102,6 @@ class ShaderLoaderResolutionTest {
         override("post_bloom.glsl", post.replace("color = vec4(fogTint(), 1.0);", "color = oops;"))
         device.shaderError = ShaderCompileError(ShaderStage.FRAGMENT, "ERROR: 0:7: 'oops' : undeclared identifier")
         val e = assertThrows<ShaderLoadException> { loader.load(EngineDefaults.Shaders.POST_BLOOM) }
-        // Fragment output line 7 = #version(2) + fog include (3 lines) ... -> post_bloom.glsl line 10
         assertTrue(e.message!!.contains("post_bloom.glsl:10: 'oops'"), e.message)
         assertTrue(e.message!!.contains(File(projectShaders, "post_bloom.glsl").path), e.message)
         assertTrue(EngineDefaults.Shaders.FOG in e.dependencies)

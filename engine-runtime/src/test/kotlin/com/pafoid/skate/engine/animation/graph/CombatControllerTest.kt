@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
 import com.pafoid.skate.engine.gameplay.CharacterMotion
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,11 +26,12 @@ import kotlin.math.sqrt
 
 /** The humanoid controller's combat layers on James, with the shipped clips. */
 class CombatControllerTest {
-    private val james: Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+    private val james: Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+        .loadModel("assets/Models/james.glb").skeleton.orFail()
     private val clips = HashMap<String, Animation>()
 
     private fun load(path: String): Animation = clips.getOrPut(path) {
-        val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path)!!)
+        val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path).orFail())
         if (file.extension == "skanim") SkAnimFormat.toAnimation(SkAnimFormat.decode(file.readText()), file.path)
         else com.pafoid.skate.engine.assets.loaders.AnimationLoader().loadAnimations(file.path).first()
     }
@@ -45,7 +47,7 @@ class CombatControllerTest {
         assertTrue(resolveController(LoggerService(), james, loadClip = ::load))
     }
 
-    private val machine: AnimationStateMachine get() = animator.stateMachine!!
+    private val machine: AnimationStateMachine get() = animator.stateMachine.orFail()
 
     private fun layer(name: String) = machine.layers[machine.controller.layers.indexOfFirst { it.name == name }]
 

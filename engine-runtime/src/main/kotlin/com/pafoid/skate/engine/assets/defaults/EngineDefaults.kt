@@ -224,7 +224,6 @@ object EngineDefaults {
      * an include-only file (`fog`, `lighting`) changes every shader that includes it.
      */
     object Shaders {
-        // Basic: copied into every project, overridable
         const val DEFAULT_3D = "engine:Shaders/shader_3d_default.glsl"
         const val TEXTURE_3D = "engine:Shaders/shader_3d_texture.glsl"
         const val BATCH_2D = "engine:Shaders/shader_2d_batch.glsl"
@@ -247,7 +246,6 @@ object EngineDefaults {
         const val POST_FXAA = "engine:Shaders/post_fxaa.glsl"
         const val POST_SSAO = "engine:Shaders/post_ssao.glsl"
 
-        // Internal: only in the jar, never copied or overridden
         const val EDITOR_GRID = "engine:Shaders/editor_grid.glsl"
         const val PICKING = "engine:Shaders/picking.glsl"
         const val PICKING_3D = "engine:Shaders/shader_3d_picking.glsl"
@@ -305,7 +303,6 @@ object EngineDefaults {
 
     fun classpathResource(logicalPath: String): String? = when {
         logicalPath.startsWith("Shaders/") -> "/shaders/" + logicalPath.removePrefix("Shaders/")
-        // build.gradle.kts copies these into the jar under /configs/.
         logicalPath.startsWith("Data/") && logicalPath.endsWith(".character.json") -> "/configs/" + logicalPath.substringAfterLast('/')
         logicalPath.startsWith("Animations/") && logicalPath.endsWith(".controller.json") -> "/configs/" + logicalPath.substringAfterLast('/')
         logicalPath == Textures.APP_ICON.removePrefix(PREFIX) -> "/app_icon.png"

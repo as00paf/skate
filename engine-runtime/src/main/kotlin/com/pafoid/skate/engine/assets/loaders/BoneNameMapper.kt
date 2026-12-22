@@ -18,7 +18,6 @@ object BoneNameMapper {
             name = name.substringBefore("_\$AssimpFbx\$")
         }
 
-        // Drop underscore suffixes only when they look like extra identifiers.
         if (name.contains("_")) {
             val parts = name.split("_")
             if (parts.size > 1) {
@@ -26,7 +25,6 @@ object BoneNameMapper {
                 if (suffix.matches(Regex("[0-9]+.*"))) { // numeric suffix
                     name = parts[0]
                 } else {
-                    // "Left_Arm_Part" -> "Left_Arm", not just "Left"
                     name = parts.take(2).joinToString("_")
                 }
             }

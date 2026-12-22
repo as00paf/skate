@@ -124,7 +124,6 @@ object ModelReducer {
         val vectors = listOfNotNull(mesh.mVertices(), mesh.mNormals(), mesh.mTangents(), mesh.mBitangents()) +
             (0 until AI_MAX_NUMBER_OF_TEXTURECOORDS).mapNotNull { mesh.mTextureCoords(it) }
         val colors = (0 until AI_MAX_NUMBER_OF_COLOR_SETS).mapNotNull { mesh.mColors(it) }
-        // Ascending order keeps each destination at or before its source, so the copy works in place.
         for (v in 0 until vertexCount) {
             val n = newIndex[v]
             if (n < 0 || n == v) continue

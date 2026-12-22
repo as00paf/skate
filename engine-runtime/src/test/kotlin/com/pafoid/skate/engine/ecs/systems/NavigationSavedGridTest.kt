@@ -13,7 +13,8 @@ import com.pafoid.skate.engine.ecs.components.NavigationComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.navigation.FakeNavWorld
 import com.pafoid.skate.engine.gameplay.navigation.NavGrid
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -37,7 +38,7 @@ class NavigationSavedGridTest {
     private val scene = Scene("nav")
     private val navObject = GameObject("Navigation").addComponent(Transform())
         .addComponent(NavigationComponent(size = Vector3f(12f, 6f, 12f)))
-    private val nav get() = navObject.getComponent<NavigationComponent>()!!
+    private val nav get() = navObject.requireComponent<NavigationComponent>()
     private val projectDir by lazy { File(dir, "Game").also { ProjectLayout.create(it) } }
     private var paths: AssetPaths? = null
     private val system = NavigationSystem(assetPaths = { paths }) { world }
@@ -65,7 +66,7 @@ class NavigationSavedGridTest {
 
     private fun savedBake(): NavGrid {
         play()
-        val grid = nav.grid!!
+        val grid = nav.grid.orFail()
         val file = File(ProjectLayout.scenesDir(projectDir), "Main.${NavFormat.EXTENSION}")
         NavFormat.write(file, grid)
         nav.navData = AssetRegistry(projectDir).register(file).value
@@ -81,7 +82,7 @@ class NavigationSavedGridTest {
         val saved = savedBake()
         play()
         assertEquals(0, world.raysCast, "no bake")
-        assertEquals(saved.sourceHash, nav.grid!!.sourceHash)
+        assertEquals(saved.sourceHash, nav.grid.orFail().sourceHash)
         assertEquals(saved.walkableCount, nav.bakedCells)
         assertTrue(nav.bakedCells > 0)
     }
@@ -92,8 +93,8 @@ class NavigationSavedGridTest {
         nav.cellSize = 0.5f
         play()
         assertTrue(world.raysCast > 0, "baked")
-        assertNotEquals(saved.sourceHash, nav.grid!!.sourceHash)
-        assertEquals(nav.grid!!.walkableCount, nav.bakedCells)
+        assertNotEquals(saved.sourceHash, nav.grid.orFail().sourceHash)
+        assertEquals(nav.grid.orFail().walkableCount, nav.bakedCells)
     }
 
     @Test
@@ -117,7 +118,7 @@ class NavigationSavedGridTest {
     fun AFreshGridInMemory_IsKept_OverTheSavedOne() {
         savedBake()
         play()
-        val loaded = nav.grid!!
+        val loaded = nav.grid.orFail()
         stop()
         world.raysCast = 0
         play()

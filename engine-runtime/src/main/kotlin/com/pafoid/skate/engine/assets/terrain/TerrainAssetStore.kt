@@ -65,7 +65,6 @@ class TerrainAssetStore(val folder: File) {
         for (region in byRegion.keys + removeByRegion.keys) {
             val file = regionFile(region.first, region.second)
             val existing = if (file.isFile) runCatching { TerrainRegionFile.readAll(file.readBytes()) }.getOrNull() else null
-            // Records saved with another grid can't be merged: the region is rewritten from scratch.
             val records = existing?.takeIf { it.first.chunkQuads == chunkQuads && it.first.sampleSpacing == sampleSpacing }
                 ?.second?.toMutableMap() ?: mutableMapOf()
             val before = records.toMap()

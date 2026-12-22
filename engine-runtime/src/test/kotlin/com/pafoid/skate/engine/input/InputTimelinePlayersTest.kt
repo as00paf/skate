@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.input
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -26,7 +27,7 @@ class InputTimelinePlayersTest {
         listOf("-1", "4", "\"1\"", "0.5").forEach { p ->
             val line = """{"frame":0,"player":$p,"action":"a","tap":true}"""
             val e = assertThrows<InputTimelineException> { InputTimeline.parse(line) }
-            assertTrue(e.message!!.contains("'player'"), e.message)
+            assertTrue(e.message.orFail().contains("'player'"), e.message)
         }
     }
 

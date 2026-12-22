@@ -9,14 +9,12 @@ import kotlin.math.PI
 
 class ControllerLayerTest {
 
-    // Bone 0 stands for the legs (outside the mask), 1 for the arms (inside it).
     private val upper = BoneMask(floatArrayOf(0f, 1f))
 
     private fun clip(name: String, dur: Float = 1f, fill: (Float, Pose) -> Unit) = ClipMotion(name, dur) { t, out -> fill(t, out) }
 
     private val walk = clip("walk") { _, out -> out.translations[0] = 1f; out.translations[3] = 1f }
     private val aim = clip("aim") { _, out -> out.translations[0] = 9f; out.translations[3] = 5f }
-    // 0.5 s: from 2 to 5 on bone 1, and a turn about X growing to 30 degrees.
     private val hit = clip("hit", 0.5f) { seconds, out ->
         val t = seconds / 0.5f
         out.translations[3] = 2f + 3f * t

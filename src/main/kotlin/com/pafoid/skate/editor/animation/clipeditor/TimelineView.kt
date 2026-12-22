@@ -24,10 +24,6 @@ class TimelineView(var pxPerSecond: Float = 200f, var scroll: Float = 0f) {
         scroll = scroll.coerceIn(-visible * 0.05f, max(-visible * 0.05f, duration - visible * 0.5f))
     }
 
-    /**
-     * Frame numbers for ruler labels between [width] pixels: a step of 1, 2, 5, 10, 20,... frames so labels are at
-     * least [minLabelPx] apart.
-     */
     fun rulerFrames(fps: Float, width: Float, minLabelPx: Float = 60f): List<Int> {
         val framePx = pxPerSecond / fps
         var step = 1

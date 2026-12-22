@@ -3,7 +3,8 @@ package com.pafoid.skate.engine.net
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -39,7 +40,7 @@ class ReplicationTest {
 
     private fun run(steps: Int, vararg clients: TestClient) = repeat(steps) { step(*clients) }
 
-    private fun x(go: GameObject) = go.getComponent<Transform>()!!.translation.x
+    private fun x(go: GameObject) = go.requireComponent<Transform>().translation.x
 
     @Test
     fun Replication_TwoClientsSeeTheMovingObjectInterpolated() {
@@ -53,15 +54,15 @@ class ReplicationTest {
         assertEquals(2, server.clientCount)
 
         repeat(120) {
-            skater.getComponent<Transform>()!!.translation.x += 0.1f
-            skater.getComponent<NetState>()!!.values[0] = it
+            skater.requireComponent<Transform>().translation.x += 0.1f
+            skater.requireComponent<NetState>().values[0] = it
             step(a, b)
         }
         val serverX = x(skater)
         for (c in listOf(a, b)) {
             val cx = x(c.spawned.getValue(id))
             assertTrue(cx < serverX && cx > serverX - 2.0f, "client x=$cx server x=$serverX")
-            assertTrue(c.spawned.getValue(id).getComponent<NetState>()!!.values[0] > 100)
+            assertTrue(c.spawned.getValue(id).requireComponent<NetState>().values[0] > 100)
         }
         val before = x(a.spawned.getValue(id)); step(a, b); val after = x(a.spawned.getValue(id))
         assertEquals(0.1f, after - before, 0.04f)
@@ -71,7 +72,7 @@ class ReplicationTest {
     fun Replication_LateJoinerReceivesExistingObjectsAndDespawnIsReplicated() {
         server.start(40000)
         val o1 = newObject("one"); val o2 = newObject("two")
-        o1.getComponent<Transform>()!!.translation.set(4f, 5f, 6f)
+        o1.requireComponent<Transform>().translation.set(4f, 5f, 6f)
         val id1 = server.spawn(o1, "one"); val id2 = server.spawn(o2, "two")
         val late = newClient()
         run(30, late)
@@ -93,7 +94,7 @@ class ReplicationTest {
         var n = 0
         net.dropFilter = { _, _, _ -> (n++ % 3) == 1 }
         repeat(300) {
-            o.getComponent<Transform>()!!.translation.x += 0.05f
+            o.requireComponent<Transform>().translation.x += 0.05f
             step(c)
         }
         assertEquals(ReplicationClient.State.CONNECTED, c.client.state)
@@ -118,7 +119,7 @@ class ReplicationTest {
         old.connect("l", 40000)
         repeat(30) { net.nowMs += 16; server.poll(net.nowMs); old.poll(net.nowMs) }
         assertEquals(ReplicationClient.State.REJECTED, old.state)
-        assertTrue(old.failureReason!!.contains("protocol"))
+        assertTrue(old.failureReason.orFail().contains("protocol"))
     }
 
     @Test
@@ -152,7 +153,7 @@ class ReplicationTest {
     fun Replication_SplitsLargeSnapshotsIntoParts() {
         server.start(40000)
         val ids = (0 until 120).map { i ->
-            newObject("o$i").also { it.getComponent<Transform>()!!.translation.set(i * 1.5f, i * 2.5f, -i * 3.5f) }
+            newObject("o$i").also { it.requireComponent<Transform>().translation.set(i * 1.5f, i * 2.5f, -i * 3.5f) }
                 .let { go -> server.spawn(go, "o$i") }
         }
         val c = newClient()

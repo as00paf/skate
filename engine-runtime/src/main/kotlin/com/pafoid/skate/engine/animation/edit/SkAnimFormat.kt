@@ -111,7 +111,6 @@ object SkAnimFormat {
                     s.values.slice(base until base + c), s.values.slice(base + 2 * c until base + 3 * c),
                 ) else SkKey(s.times[i], s.values.slice(base until base + c))
             }
-            // Importers can emit repeated times; keep the first key of each time so the track stays valid.
             var last = Float.NEGATIVE_INFINITY
             SkTrack(ch.targetNodeName, ch.path, s.interpolation, keys.filter { k -> (k.time > last).also { ok -> if (ok) last = k.time } })
         }

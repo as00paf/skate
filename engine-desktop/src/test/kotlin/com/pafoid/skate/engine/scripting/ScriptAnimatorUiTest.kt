@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiScaleMode
 import com.pafoid.skate.engine.ui.UiScreenSize
+import com.pafoid.skate.testing.orFail
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,7 +90,7 @@ class ScriptAnimatorUiTest {
             listOf("animator true Idle true true true true true", "anim Hero footstep Run", "click PlayButton", "focus none PlayButton"),
             game.said(),
         )
-        val params = animator.parameters!!
+        val params = animator.parameters.orFail()
         assertEquals(0.3f, params.getFloat("speed"))
         assertTrue(params.getBool("crouch"))
         assertTrue(params.hasTrigger("jump"))
@@ -156,7 +157,8 @@ class ScriptAnimatorUiTest {
     @Test
     fun AnimatorFacade_WithoutAController_RefusesParameters_AndPlaysClipsInstead() {
         val animator = Animator()
-        val facade = ScriptEntityImpl(GameObject("Prop").addComponent(Transform()).addComponent(animator)).getComponent<ScriptAnimator>()!!
+        val prop = GameObject("Prop").addComponent(Transform()).addComponent(animator)
+        val facade = ScriptEntityImpl(prop).getComponent<ScriptAnimator>().orFail()
 
         assertFalse(facade.hasController)
         assertEquals("", facade.state)

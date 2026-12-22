@@ -115,7 +115,6 @@ class TerrainBiomeAssetTest {
         assertArrayEquals(painted, withPaint.paintedBiomeIds)
         assertTrue(heights.indices.all { abs(heights[it] - withPaint.heights[it]) < 1e-3f })
         assertNull(TerrainRegionFile.decodeChunk(records.getValue(1), 16).paintedBiomeIds)
-        // A section this reader does not know (e.g. future splat bytes) is skipped.
         val future = TerrainRegionFile.Record(TerrainRegionFile.encodeRecord(heights) + ByteArray(40), TerrainRegionFile.FLAG_HEIGHTS or 64)
         assertNull(TerrainRegionFile.decodeChunk(future, 16).paintedBiomeIds)
     }
@@ -204,7 +203,6 @@ class TerrainBiomeAssetTest {
         assertEquals(emptyList<String>(), expected.filterNot { it in paths }, "references missing from the pack: $paths")
         assertTrue("Assets/Models/unused.glb" !in paths)
 
-        // The exported game reloads the painted chunk from the pack.
         val bin = File(out, AssetsPacker.BIN_FILE).readBytes()
         val headerSize = ByteBuffer.wrap(bin, 0, 4).int + 4
         val atlas = Serializer().decode<Atlas>(bin.copyOfRange(4, headerSize).toString(Charsets.UTF_8))

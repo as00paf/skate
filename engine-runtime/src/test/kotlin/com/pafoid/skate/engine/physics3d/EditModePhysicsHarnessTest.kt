@@ -5,7 +5,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -32,13 +33,13 @@ class EditModePhysicsHarnessTest {
             assertNotNull(h.world.downAt(0f))
             assertNull(h.world.downAt(5f))
 
-            slab.getComponent<Transform>()!!.translation.set(5f, 2.5f, 0f)
+            slab.requireComponent<Transform>().translation.set(5f, 2.5f, 0f)
             h.frame()
 
             assertNull(h.world.downAt(0f), "the slab left its old place")
             val hit = h.world.downAt(5f)
             assertNotNull(hit, "the slab is at its new place")
-            assertEquals(3f, hit!!.point.y, 0.05f)
+            assertEquals(3f, hit.orFail().point.y, 0.05f)
             assertEquals(1, h.physics.worldBodyCount)
         }
     }

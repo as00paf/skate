@@ -27,6 +27,8 @@ import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -38,7 +40,7 @@ class WeaponSystemTest {
 
     /** Each body is a 0.5 m sphere on the world; rays and overlaps answer from that list. */
     private class FakeQueries(val bodies: MutableList<GameObject>) : ScenePhysicsQueries {
-        private fun pos(go: GameObject) = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+        private fun pos(go: GameObject) = go.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
 
         private fun along(from: Vector3f, to: Vector3f): List<Pair<GameObject, Float>> {
             val dir = Vector3f(to).sub(from)
@@ -137,8 +139,8 @@ class WeaponSystemTest {
             .addComponent(WeaponHolderComponent(weapons.toMutableList(), eyeHeight = eyeHeight))
             .addComponent(InventoryComponent(4))
         if (reserve > 0) {
-            val inv = go.getComponent<InventoryComponent>()!!.inventory
-            inv.add(items["ammo.9mm"]!!, reserve)
+            val inv = go.requireComponent<InventoryComponent>().inventory
+            inv.add(items["ammo.9mm"].orFail(), reserve)
         }
         scene.addChild(go)
         return go
@@ -148,7 +150,7 @@ class WeaponSystemTest {
         GameObject("Target$z").addComponent(Transform(Vector3f(x, 0f, z)))
             .addComponent(HealthComponent(max = hp)).also {
                 scene.addChild(it)
-                it.getComponent<Transform>()!!.worldMatrix.translation(x, 0f, z)
+                it.requireComponent<Transform>().worldMatrix.translation(x, 0f, z)
                 queries.bodies += it
             }
 
@@ -158,9 +160,9 @@ class WeaponSystemTest {
         pickups.update(dt)
     }
 
-    private fun GameObject.holder() = getComponent<WeaponHolderComponent>()!!
+    private fun GameObject.holder() = requireComponent<WeaponHolderComponent>()
 
-    private fun GameObject.reserve(item: String) = getComponent<InventoryComponent>()!!.inventory.count(item)
+    private fun GameObject.reserve(item: String) = requireComponent<InventoryComponent>().inventory.count(item)
 
     @Test
     fun Weapon_HitscanShotDamagesTheFirstTargetAndSpendsARound() {
@@ -171,22 +173,22 @@ class WeaponSystemTest {
         step()
         assertEquals(listOf(near), hits.map { it.target })
         assertEquals(10f, hits.single().amount)
-        assertEquals(90f, near.getComponent<HealthComponent>()!!.current)
-        assertEquals(100f, far.getComponent<HealthComponent>()!!.current)
-        assertEquals(2, system.stateOf(go.holder())!!.magazine)
+        assertEquals(90f, near.requireComponent<HealthComponent>().current)
+        assertEquals(100f, far.requireComponent<HealthComponent>().current)
+        assertEquals(2, system.stateOf(go.holder()).orFail().magazine)
         assertEquals(2, go.holder().magazines["pistol"])
     }
 
     @Test
     fun Weapon_ShotgunFiresAllPelletsAtOneRound() {
         val go = shooter("shotgun")
-        go.getComponent<InventoryComponent>()!!.inventory.add(items["ammo.shell"]!!, 8)
+        go.requireComponent<InventoryComponent>().inventory.add(items["ammo.shell"].orFail(), 8)
         val dummy = target(4f)
         go.holder().requestFire()
         step()
         assertEquals(4, hits.size)
-        assertEquals(80f, dummy.getComponent<HealthComponent>()!!.current)
-        assertEquals(3, system.stateOf(go.holder())!!.magazine)
+        assertEquals(80f, dummy.requireComponent<HealthComponent>().current)
+        assertEquals(3, system.stateOf(go.holder()).orFail().magazine)
     }
 
     @Test
@@ -196,11 +198,11 @@ class WeaponSystemTest {
         step()
         go.holder().requestFire()
         step(0.2f)
-        assertEquals(1, system.stateOf(go.holder())!!.magazine)
+        assertEquals(1, system.stateOf(go.holder()).orFail().magazine)
         go.holder().requestReload()
         step()
         repeat(70) { step() }
-        assertEquals(3, system.stateOf(go.holder())!!.magazine)
+        assertEquals(3, system.stateOf(go.holder()).orFail().magazine)
         assertEquals(3, go.reserve("ammo.9mm"))
         assertEquals(AmmoChanged(go, "pistol", 3, 3), ammo.last())
     }
@@ -213,7 +215,7 @@ class WeaponSystemTest {
             step(0.5f)
         }
         repeat(150) { step() }
-        assertTrue(system.stateOf(go.holder())!!.magazine > 0)
+        assertTrue(system.stateOf(go.holder()).orFail().magazine > 0)
     }
 
     @Test
@@ -233,13 +235,13 @@ class WeaponSystemTest {
     @Test
     fun Weapon_ProjectileFliesStopsAtAWallAndSplashesNearbyTargets() {
         val go = shooter("launcher")
-        go.getComponent<InventoryComponent>()!!.inventory.add(items["ammo.shell"]!!, 4)
+        go.requireComponent<InventoryComponent>().inventory.add(items["ammo.shell"].orFail(), 4)
         val direct = target(5f)
         val nearby = target(5f, x = 2f)
         go.holder().requestFire()
         step(0.016f)
         val shot = scene.children.first { it.getComponent<ProjectileComponent>() != null }
-        assertTrue(shot.getComponent<ProjectileComponent>()!!.velocity.z > 19f)
+        assertTrue(shot.requireComponent<ProjectileComponent>().velocity.z > 19f)
         repeat(20) { step(0.016f) }
         val byTarget = hits.associate { it.target to it.amount }
         assertEquals(30f, byTarget.getValue(direct), 1e-3f)
@@ -250,7 +252,7 @@ class WeaponSystemTest {
     @Test
     fun Weapon_ProjectileThatHitsNothingExpiresAfterItsLifetime() {
         val go = shooter("launcher")
-        go.getComponent<InventoryComponent>()!!.inventory.add(items["ammo.shell"]!!, 4)
+        go.requireComponent<InventoryComponent>().inventory.add(items["ammo.shell"].orFail(), 4)
         go.holder().requestFire()
         step(0.1f)
         val shot = scene.children.first { it.getComponent<ProjectileComponent>() != null }
@@ -277,7 +279,7 @@ class WeaponSystemTest {
     @Test
     fun Weapon_PickupOfAnOwnedWeaponWithNoRoomIsLeftAlone() {
         val go = shooter("pistol", reserve = 0)
-        val inv = go.getComponent<InventoryComponent>()!!.inventory
+        val inv = go.requireComponent<InventoryComponent>().inventory
         repeat(4) { inv.put(ItemStack("junk$it", 1)) }
         val pickup = GameObject("Pickup").addComponent(Transform())
             .addComponent(WeaponPickupComponent("pistol", "ammo.9mm", 5, radius = 1f))
@@ -292,7 +294,7 @@ class WeaponSystemTest {
         val go = shooter("pistol", "shotgun")
         go.holder().requestSwitch(1)
         step()
-        go.getComponent<InventoryComponent>()!!.inventory.add(items["ammo.shell"]!!, 2)
+        go.requireComponent<InventoryComponent>().inventory.add(items["ammo.shell"].orFail(), 2)
         go.holder().requestFire()
         step()
         val save = SaveGame()

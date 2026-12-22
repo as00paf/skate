@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
@@ -31,6 +32,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import kotlin.test.Test
@@ -97,32 +99,32 @@ class ScriptTeleportTest {
         }
 
         repeat(29) { step() }
-        val body = marble.getComponent<RigidBody3D>()!!
+        val body = marble.requireComponent<RigidBody3D>()
         assertTrue(body.linearVelocity.x > 9f, "the marble flies before the teleport: ${body.linearVelocity}")
 
         repeat(31) { step() }
 
         assertEquals(emptyList(), errors)
         assertEquals(30, teleportAt)
-        val position = marble.getComponent<Transform>()!!.translation
+        val position = marble.requireComponent<Transform>().translation
         assertEquals(0f, position.x, 1e-3f, "x: $position")
         assertEquals(5f, position.y, 1e-3f, "y: $position")
         assertEquals(-20f, position.z, 1e-3f, "z: $position")
-        assertEquals(90f, marble.getComponent<Transform>()!!.rotation.y, 1e-2f)
+        assertEquals(90f, marble.requireComponent<Transform>().rotation.y, 1e-2f)
         assertEquals(0f, body.linearVelocity.length(), 1e-4f)
         assertEquals(0f, body.angularVelocity.length(), 1e-4f)
     }
 
     @Test
     fun Teleport_WritesTheTransformAndCallsTheEngine_RotationIsOptional() {
-        val marble = ball(Vector3f(1f, 2f, 3f)).apply { getComponent<Transform>()!!.rotation.set(0f, 45f, 0f) }
+        val marble = ball(Vector3f(1f, 2f, 3f)).apply { requireComponent<Transform>().rotation.set(0f, 45f, 0f) }
         val teleported = mutableListOf<GameObject>()
         val body = assertNotNull(ScriptEntityImpl(marble, ScriptFacadeEnv { teleported += it }).getComponent<ScriptRigidBody>())
 
         assertTrue(body.teleport(Vector3f(7f, 8f, 9f)))
 
-        assertEquals(Vector3f(7f, 8f, 9f), marble.getComponent<Transform>()!!.translation)
-        assertEquals(Vector3f(0f, 45f, 0f), marble.getComponent<Transform>()!!.rotation, "no rotation given: kept")
+        assertEquals(Vector3f(7f, 8f, 9f), marble.requireComponent<Transform>().translation)
+        assertEquals(Vector3f(0f, 45f, 0f), marble.requireComponent<Transform>().rotation, "no rotation given: kept")
         assertEquals(listOf(marble), teleported)
     }
 
@@ -130,12 +132,12 @@ class ScriptTeleportTest {
     fun Teleport_NonFiniteInput_MovesNothing() {
         val marble = ball(Vector3f(1f, 2f, 3f))
         var calls = 0
-        val body = ScriptEntityImpl(marble, ScriptFacadeEnv { calls++ }).getComponent<ScriptRigidBody>()!!
+        val body = ScriptEntityImpl(marble, ScriptFacadeEnv { calls++ }).getComponent<ScriptRigidBody>().orFail()
 
         assertFalse(body.teleport(Vector3f(Float.NaN, 0f, 0f)))
         assertFalse(body.teleport(Vector3f(), Vector3f(0f, Float.POSITIVE_INFINITY, 0f)))
 
-        assertEquals(Vector3f(1f, 2f, 3f), marble.getComponent<Transform>()!!.translation)
+        assertEquals(Vector3f(1f, 2f, 3f), marble.requireComponent<Transform>().translation)
         assertEquals(0, calls)
     }
 
@@ -174,8 +176,8 @@ class ScriptTeleportTest {
 
         assertEquals(emptyList(), run.errors)
         assertTrue(run.logs.any { it.endsWith("true false") }, run.logs.toString())
-        assertEquals(Vector3f(1f, 2f, 3f), run.marble.getComponent<Transform>()!!.translation)
-        assertEquals(180f, run.marble.getComponent<Transform>()!!.rotation.y)
+        assertEquals(Vector3f(1f, 2f, 3f), run.marble.requireComponent<Transform>().translation)
+        assertEquals(180f, run.marble.requireComponent<Transform>().rotation.y)
         assertEquals(listOf(run.marble), run.teleported)
     }
 
@@ -195,7 +197,7 @@ class ScriptTeleportTest {
 
             assertEquals(emptyList(), run.errors)
             assertTrue(run.logs.any { it.endsWith("moved true") }, run.logs.toString())
-            assertEquals(Vector3f(4f, 5.5f, -6f), run.marble.getComponent<Transform>()!!.translation)
+            assertEquals(Vector3f(4f, 5.5f, -6f), run.marble.requireComponent<Transform>().translation)
             assertEquals(listOf(run.marble), run.teleported)
         } finally {
             host.close()

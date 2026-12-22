@@ -259,7 +259,6 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
             leg.prevFoot.set(foot)
             leg.hasPrevFoot = true
             val ahead = Vector3f()
-            // A planted foot of a moving body moves slower than the body.
             val swinging = FootPlacement.landingPoint(foot, velocity, ik.swingLookahead, ik.maxLookahead, FootPlacement.swingThreshold(ik.swingSpeed, ik.speed), ahead)
             FootPlacement.probeSwing(foot, ahead.takeIf { swinging }, floorY, ik.probeUp, ik.probeDown, ik.maxReach, leg) { from, to ->
                 queries.raycast(from, to, body?.collisionMask ?: -1, body)

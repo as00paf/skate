@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -38,7 +39,8 @@ class AnimatorCharacterParametersTest {
         val resolve = { p: String ->
             when {
                 File(p).isFile -> ResolvedController(p, File(p), File(p).readText())
-                p == Assets.Configs.SKATER_CONTROLLER -> ResolvedController(p, null, CharacterConfigs.readText(p)!!)
+                p == Assets.Configs.SKATER_CONTROLLER ->
+                    ResolvedController(p, null, CharacterConfigs.readText(p).orFail())
                 else -> null
             }
         }
@@ -69,7 +71,7 @@ class AnimatorCharacterParametersTest {
 
         val first = w.parameterEdits.characterParameters().first()
         assertTrue(w.parameterEdits.declareCharacterParameter(first.name))
-        assertEquals(first, w.asset!!.parameters.last(), "declared with the character's type and default")
+        assertEquals(first, w.asset.orFail().parameters.last(), "declared with the character's type and default")
         assertFalse(first in w.parameterEdits.characterParameters())
         undo.undo()
         assertTrue(first in w.parameterEdits.characterParameters(), "undo brings the suggestion back")
@@ -78,7 +80,7 @@ class AnimatorCharacterParametersTest {
         assertTrue(w.parameterEdits.declareAllCharacterParameters())
         assertEquals(before + 1, undo.getUndoCount(), "declare all is one step")
         assertTrue(w.parameterEdits.characterParameters().isEmpty())
-        assertEquals(written.map { it.name }.toSet(), w.asset!!.parameters.map { it.name }.toSet())
+        assertEquals(written.map { it.name }.toSet(), w.asset.orFail().parameters.map { it.name }.toSet())
         assertTrue(w.isDeclared("turn"), "the condition's parameter is now declared")
         assertFalse(w.parameterEdits.declareAllCharacterParameters(), "nothing left")
     }

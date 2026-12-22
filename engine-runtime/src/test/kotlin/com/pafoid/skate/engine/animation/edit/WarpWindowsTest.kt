@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.animation.edit
 
 import com.pafoid.skate.engine.animation.WarpWindow
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -41,7 +42,7 @@ class WarpWindowsTest {
         assertSame(clip, WarpEditing.add(clip, " ", 0f, 1f))
         assertEquals("land 2", WarpEditing.freeName(clip, "land"))
         assertEquals("warp", WarpEditing.freeName(clip))
-        val tiny = WarpEditing.add(clip, "t", 2f, 2f).warpWindow("t")!!
+        val tiny = WarpEditing.add(clip, "t", 2f, 2f).warpWindow("t").orFail()
         assertEquals(2f, tiny.end, 1e-6f, "a click makes the shortest window, inside the clip")
     }
 

@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.utils.SkeletonMath
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -21,13 +22,14 @@ import java.io.File
 import kotlin.math.asin
 
 class CombatClipsTest {
-    private val sourceFile = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(CombatClips.SOURCE)!!).path
+    private val sourceFile =
+        File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(CombatClips.SOURCE).orFail()).path
 
-    private fun skeleton(path: String): Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(path).skeleton!!
+    private fun skeleton(path: String): Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(path).skeleton.orFail()
 
     private val james = skeleton("assets/Models/james.glb")
 
-    private fun file(spec: CombatClips.Spec) = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(spec.reference)!!)
+    private fun file(spec: CombatClips.Spec) = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(spec.reference).orFail())
 
     private fun shipped(spec: CombatClips.Spec): SkClip = SkAnimFormat.decode(file(spec).readText())
 

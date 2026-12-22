@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -20,7 +21,8 @@ import kotlin.math.abs
 
 /** The real riding clip, saved as `.skanim` and loaded back, plays the same on the skater rig. */
 class SkAnimSkaterTest {
-    private fun skeleton() = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton!!
+    private fun skeleton() = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+        .loadModel(JAMES).skeleton.orFail()
 
     private fun poses(clip: Animation): List<Pose> {
         val skeleton = skeleton()
@@ -49,7 +51,7 @@ class SkAnimSkaterTest {
         val stubs = listOf("idle_0", "walking", "running", "jump", "falling idle").map { Animation(it, emptyList(), 1f, "$it.fbx") }
         val animator = Animator(animations = (stubs + loaded).toMutableList()).apply { controllerPath = Skater.CONTROLLER_PATH }
         assertTrue(animator.resolveController(LoggerService(), skeleton()))
-        val ride = animator.stateMachine!!.motionOf("ride")
+        val ride = animator.stateMachine.orFail().motionOf("ride")
         assertTrue(ride is FittedMotion && ride.inner is ClipMotion, "ride plays $ride")
         assertEquals("skate riding", ((ride as FittedMotion).inner as ClipMotion).name)
     }

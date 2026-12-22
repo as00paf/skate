@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.WorldPose
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -71,7 +72,7 @@ class PhysicsSystemChildBodiesTest {
     private fun restingY(backend: PhysicsBackend, top: Float, half: Float) =
         top + if (backend == PhysicsBackend.SIMPLE) half * kotlin.math.sqrt(3f) else half
 
-    private fun ballY(go: GameObject) = go.getComponent<RigidBody3D>()!!.getWorldPosition().y
+    private fun ballY(go: GameObject) = go.requireComponent<RigidBody3D>().getWorldPosition().y
 
     private fun parentedSlab(): GameObject {
         val root = GameObject("Root").addComponent(Transform(Vector3f(10f, 0f, 0f), rotation = Vector3f(0f, 90f, 0f), scale = Vector3f(2f)))
@@ -104,15 +105,15 @@ class PhysicsSystemChildBodiesTest {
         val p = play(backend, parent, GameObject("Floor").addComponent(Transform())
             .addComponent(RigidBody3D(0f, bodyType = BodyType.Static)).addComponent(BoxCollider3D(Vector3f(20f, 0.5f, 20f))))
         p.run(1)
-        val start = child.getComponent<RigidBody3D>()!!.getWorldPosition()
+        val start = child.requireComponent<RigidBody3D>().getWorldPosition()
         assertEquals(7f, start.x, 1e-3f, "$backend: the child starts at its world pose")
         p.run(120)
-        val world = child.getComponent<RigidBody3D>()!!.getWorldPosition()
+        val world = child.requireComponent<RigidBody3D>().getWorldPosition()
         assertEquals(restingY(backend, 0.5f, 0.2f), world.y, 0.06f, "$backend: on the floor (box half size 0.1 x scale 2)")
-        val local = child.getComponent<Transform>()!!.translation
+        val local = child.requireComponent<Transform>().translation
         assertEquals((world.y - 10f) / 2f, local.y, 1e-3f)
         assertEquals((world.x - 5f) / 2f, local.x, 1e-3f)
-        assertEquals(10f, parent.getComponent<Transform>()!!.translation.y, "the parent does not move")
+        assertEquals(10f, parent.requireComponent<Transform>().translation.y, "the parent does not move")
     }
 
     @Test
@@ -121,11 +122,16 @@ class PhysicsSystemChildBodiesTest {
         val p = play(PhysicsBackend.BULLET, root)
         p.scene.isRunning = false
         p.run(1)
-        root.getComponent<Transform>()!!.translation.set(-10f, 0f, 0f)
+        root.requireComponent<Transform>().translation.set(-10f, 0f, 0f)
         p.run(1)
         val slab = root.getAllChildren().single { it.name == "Slab" }
         assertEquals(-10f, WorldPose.of(slab).position.x, 1e-4f)
-        assertEquals(-10f, slab.getComponent<RigidBody3D>()!!.getWorldPosition().x, 1e-4f, "the body followed its parent's edit")
+        assertEquals(
+            -10f,
+            slab.requireComponent<RigidBody3D>().getWorldPosition().x,
+            1e-4f,
+            "the body followed its parent's edit",
+        )
     }
 
     @ParameterizedTest
@@ -136,7 +142,7 @@ class PhysicsSystemChildBodiesTest {
         val registry = AssetRegistry(projectDir).apply { scan() }
         CollisionMeshes.source = ModelCollisionMeshSource(resolve = registry::resolve, localPath = { File(projectDir, it).path })
         val city = result.root
-        city.getComponent<Transform>()!!.apply {
+        city.requireComponent<Transform>().apply {
             translation.set(0f, CITY_BASE, 0f)
             scale.set(CITY_SCALE)
         }
@@ -166,7 +172,9 @@ class PhysicsSystemChildBodiesTest {
         p.scene.isRunning = true
         p.run(90)
         drops.forEach { drop ->
-            assertTrue(ballY(drop) > CITY_BASE, "$backend: a box dropped at ${drop.getComponent<Transform>()!!.translation} fell through the city to ${ballY(drop)}")
+            val from = drop.requireComponent<Transform>().translation
+            val y = ballY(drop)
+            assertTrue(y > CITY_BASE, "$backend: a box dropped at $from fell through the city to $y")
         }
         assertTrue(ballY(drops[0]) > top.point.y - 0.05f, "$backend: the box rests on the roof at ${ballY(drops[0])}, the roof is at ${top.point.y}")
     }

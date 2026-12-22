@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -118,6 +119,6 @@ class SceneManagerBackgroundSaveTest {
         SceneWriter.writeAtomically(file, "two")
 
         assertEquals("two", file.readText())
-        assertEquals(listOf("Level.scene"), file.parentFile.list()!!.toList())
+        assertEquals(listOf("Level.scene"), file.parentFile.list().orFail().toList())
     }
 }

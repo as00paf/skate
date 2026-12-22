@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.launcher.GameBin
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -33,9 +34,9 @@ class JPackageLauncherTest {
             this.command = command
             fun arg(name: String) = command.getOrNull(command.indexOf(name) + 1)
             iconExisted = arg("--icon")?.let { File(it).isFile } ?: false
-            inputJar = File(arg("--input")!!, arg("--main-jar")!!).takeIf { it.isFile }?.readText()
+            inputJar = File(arg("--input").orFail(), arg("--main-jar").orFail()).takeIf { it.isFile }?.readText()
             if (exit != 0) return CommandResult(exit, listOf("Error: Invalid Option: [--bad]"))
-            val image = File(arg("--dest")!!, arg("--name")!!)
+            val image = File(arg("--dest").orFail(), arg("--name").orFail())
             File(image, "app").mkdirs()
             File(image, "app/.jpackage.xml").writeText("<state/>")
             File(image, "app/skate-game.jar").writeText(inputJar.orEmpty())
@@ -148,7 +149,6 @@ class JPackageLauncherTest {
         val appDir = File(out, JPackageLauncher.APP_DIR).apply { mkdirs() }
         val option = JPackageLauncher.command(jpackage, "Game", "1.0.0", File("in"), File("out"), null, BuildMode.RELEASE)
             .first { it.startsWith("-D${GameBin.PATH_PROPERTY}=") }
-        // The launcher expands $APPDIR to the app/ folder.
         val value = option.substringAfter("=").replace("\$APPDIR", appDir.path).replace('\\', File.separatorChar)
         assertEquals(pack.canonicalFile, GameBin.resolve(GameBin.candidates(override = value, codeSource = null))?.canonicalFile)
     }
@@ -196,7 +196,6 @@ class JPackageLauncherTest {
 
         File(out, "app/.jpackage.xml").writeText("<state/>")
         File(out, "runtime/legal").mkdirs()
-        // jlink and jpackage write read-only files; Windows refuses to delete them as they are.
         File(out, "runtime/legal/LICENSE").apply { writeText("l") }.setReadOnly()
         File(out, "Game.exe").apply { writeText("exe") }.setReadOnly()
         JPackageLauncher.removeLauncher(out)

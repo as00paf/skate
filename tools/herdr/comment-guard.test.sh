@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline test of comment_rules.py and comment-guard.py, the PreToolUse hook that refuses Edit and Write calls adding
+# Offline test of comment_rules.py, of the domains comment-scan.sh gives files, and of comment-guard.py, the PreToolUse hook that refuses Edit and Write calls adding
 # rule 13 comments (TLG-158), and of its registration in .claude/settings.json. Needs bash, git, python3 and jq.
 # Run: tools/herdr/comment-guard.test.sh
 set -euo pipefail
@@ -132,6 +132,30 @@ for input in 'not json' '[]' '{}' '{"tool_name": "Edit", "tool_input": null}' \
     fail "allows: input $input (got: $out)"
   fi
 done
+
+scan=$work/scan
+git init -q "$scan"
+mkdir -p "$scan/tools/herdr"
+cp "$here/comment_rules.py" "$here/comment-scan.sh" "$scan/tools/herdr/"
+echo "include(':engine-runtime')" >"$scan/settings.gradle"
+owned() { # prefix file...: the scan lists exactly these files (relative to the engine package) for the domain
+  local prefix=$1 want got; shift
+  want=$(printf '%s\n' "$@" | sort)
+  got=$(cd "$scan" && bash tools/herdr/comment-scan.sh "$prefix" | sed -n 's|.*/skate/engine/||p' | sort)
+  if [[ "$got" == "$want" ]]; then pass "comment-scan.sh: $prefix owns its files"; else fail "comment-scan.sh $prefix: want $want, got $got"; fi
+}
+ecs=(project/ProjectRuntime.kt settings/GraphicsSettings.kt utils/NativeLauncher.kt utils/GameJarLocatorTest.kt utils/JPackageLauncherTest.kt)
+ast=(assets/AssetsManager.kt utils/AssetsPacker.kt utils/ExportedItemsTest.kt utils/PackedGuidsTest.kt)
+ani=(assets/loaders/AnimationLoaderInPlaceTest.kt utils/SkeletonMath.kt)
+for f in "${ecs[@]}" "${ast[@]}" "${ani[@]}" assets/prefab/PrefabsGenerator.kt utils/ShaderConst.kt; do
+  mkdir -p "$scan/engine-runtime/src/main/kotlin/com/pafoid/skate/engine/${f%/*}"
+  echo "// why" >"$scan/engine-runtime/src/main/kotlin/com/pafoid/skate/engine/$f"
+done
+owned ECS "${ecs[@]}"
+owned AST "${ast[@]}"
+owned ANI "${ani[@]}"
+owned GPL assets/prefab/PrefabsGenerator.kt
+owned REN utils/ShaderConst.kt
 
 for tool in Edit Write; do
   if jq -e --arg t "$tool" '.hooks.PreToolUse[] | select(.matcher | split("|") | index($t)) | .hooks[]

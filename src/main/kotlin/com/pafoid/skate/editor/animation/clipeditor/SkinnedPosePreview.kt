@@ -6,16 +6,10 @@ import com.pafoid.skate.engine.render.preview.PosedModelRenderer
 import com.pafoid.skate.engine.render.preview.PreviewCamera
 import org.joml.Matrix4f
 
-/**
- * The Animation Editor's character preview: the clip's pose at the playhead drawn on the rig's skinned mesh by an
- * offscreen [PosedModelRenderer], with the same orbit camera as the bone overlay ([SkeletonPreview]), so joints drawn
- * on top line up with the mesh.
- */
 class SkinnedPosePreview(
     private val renderer: () -> PosedModelRenderer?,
     private val modelFor: () -> `3dModel`?,
 ) {
-    /** Draws the pose; returns the texture id to show (rows bottom-up), or 0 when there is no mesh to draw. */
     fun draw(rig: ClipRig, locals: Array<Matrix4f>, camera: SkeletonPreview, widthPx: Int, heightPx: Int): Int {
         if (widthPx <= 0 || heightPx <= 0) return 0
         val model = modelFor() ?: return 0

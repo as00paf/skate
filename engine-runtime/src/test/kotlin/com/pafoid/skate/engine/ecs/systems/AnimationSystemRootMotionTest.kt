@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -76,7 +77,7 @@ class AnimationSystemRootMotionTest {
     @Test
     fun MoveTheObject_TheTransformWalksTheWayItFaces() {
         animator.rootMotion = RootMotionSettings(enabled = true, applyToObject = true)
-        val transform = scene.children.single().getComponent<Transform>()!!.apply { rotation.y = 90f }
+        val transform = scene.children.single().requireComponent<Transform>().apply { rotation.y = 90f }
         playHalfASecond()
         assertEquals(1f, transform.translation.x, 1e-3f, "facing +X, a step forward is +X")
         assertEquals(0f, transform.translation.z, 1e-3f)

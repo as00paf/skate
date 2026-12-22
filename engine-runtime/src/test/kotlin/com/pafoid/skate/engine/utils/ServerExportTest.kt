@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -51,7 +52,7 @@ class ServerExportTest {
         val server = File(dir, "Builds/linux/server")
         assertEquals(
             setOf(ServerExport.JAR, ServerExport.WINDOWS_SCRIPT, ServerExport.UNIX_SCRIPT, ServerExport.PROPERTIES),
-            server.list()!!.toSet(),
+            server.list().orFail().toSet(),
         )
         assertEquals(4, result.serverFiles.size)
         val properties = File(server, ServerExport.PROPERTIES).readText()

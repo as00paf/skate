@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -80,7 +81,8 @@ class ScriptRandomHostsTest {
 
     @Test
     fun ShowcaseSeedScript_FillsTheSeedLabel() {
-        val text = FeatureShowcase::class.java.getResourceAsStream("/templates/showcase/${FeatureShowcase.SEED_SCRIPT}")!!
+        val seedScript = "/templates/showcase/${FeatureShowcase.SEED_SCRIPT}"
+        val text = FeatureShowcase::class.java.getResourceAsStream(seedScript).orFail()
             .bufferedReader().use { it.readText() }
         val label = UITextComponent("showcase.seed", listOf("?", "?"))
         val root = Scene().apply { addChild(GameObject(FeatureShowcase.SEED_LABEL).addComponent(label)) }

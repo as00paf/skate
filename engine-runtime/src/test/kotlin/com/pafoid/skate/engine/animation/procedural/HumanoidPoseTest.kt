@@ -24,7 +24,6 @@ class HumanoidPoseTest {
         val p = posed(HumanoidPoseDef(hipDrop = 0.1f, frontFoot = FootTarget(along = 0.3f), backFoot = FootTarget(along = -0.3f)))
 
         assertEquals(1f - 0.1f * legLength, p.getValue("Hips").y, 1e-3f)
-        // Regular stance: left foot toward the nose (+Z), both on the deck line (x = 0).
         assertEquals(0.3f * legLength, p.getValue("LeftFoot").z, 1e-3f)
         assertEquals(-0.3f * legLength, p.getValue("RightFoot").z, 1e-3f)
         assertEquals(0f, p.getValue("LeftFoot").x, 1e-3f)
@@ -37,7 +36,6 @@ class HumanoidPoseTest {
 
         val hipLine = Vector3f(p.getValue("RightUpLeg")).sub(p.getValue("LeftUpLeg")).normalize()
         assertTrue(hipLine.z < -0.99f, "left hip should lead along +Z, hip line $hipLine")
-        // Regular riders face their right (-X): knees bend that way.
         assertTrue(p.getValue("LeftLeg").x < -0.05f, "knee ${p.getValue("LeftLeg")}")
         val toes = Vector3f(p.getValue("LeftToeBase")).sub(p.getValue("LeftFoot"))
         assertTrue(toes.x < -0.1f && kotlin.math.abs(toes.z) < 0.02f, "toes $toes")

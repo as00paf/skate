@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.TypeScriptHost
@@ -72,8 +72,8 @@ class TypeScriptUiElementTest {
 
         assertEquals(emptyList(), errors, logs.joinToString("\n"))
         assertEquals(listOf("before false false"), logs.map { it.substringAfter("] ") })
-        assertTrue(menu.getComponent<UIElementComponent>()!!.visible)
-        assertFalse(quit.getComponent<UIElementComponent>()!!.visible)
-        assertTrue(resume.getComponent<UIElementComponent>()!!.focusRequested)
+        assertTrue(menu.requireComponent<UIElementComponent>().visible)
+        assertFalse(quit.requireComponent<UIElementComponent>().visible)
+        assertTrue(resume.requireComponent<UIElementComponent>().focusRequested)
     }
 }

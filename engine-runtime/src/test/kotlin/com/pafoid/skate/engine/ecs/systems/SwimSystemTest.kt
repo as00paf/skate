@@ -22,8 +22,9 @@ import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.skate.player.withSkateComponents
 import com.pafoid.skate.engine.gameplay.swim.SwimState
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.FakeBodyHandle
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -69,16 +70,16 @@ class SwimSystemTest {
     fun ChestDeep_Treads_WithGravityOff_FootIkSuspended_AndTheTreadClip() {
         val (go, handle) = swimmer()
         frames(1)
-        val c = go.getComponent<SwimComponent>()!!
+        val c = go.requireComponent<SwimComponent>()
         assertEquals(SwimState.TREAD, c.state)
         assertEquals(0f, handle.gravityScale, "no gravity while swimming")
         assertEquals(1.3f, c.savedGravityScale, "the body's own scale is kept")
-        assertTrue(go.getComponent<FootIkComponent>()!!.suspended)
-        val animation = go.getComponent<CharacterAnimationComponent>()!!
+        assertTrue(go.requireComponent<FootIkComponent>().suspended)
+        val animation = go.requireComponent<CharacterAnimationComponent>()
         assertEquals("TREAD", animation.requestedState)
         assertEquals("swim_tread", animation.clip)
         assertTrue(SwimSystem.SWIM_SPEED in animation.floats && SwimSystem.SWIM_PITCH in animation.floats)
-        assertFalse(go.getComponent<MotionIntent>()!!.pending, "the motion system applied the swim")
+        assertFalse(go.requireComponent<MotionIntent>().pending, "the motion system applied the swim")
     }
 
     @Test
@@ -86,15 +87,15 @@ class SwimSystemTest {
         val (go, handle) = swimmer(feetY = -3f)
         val camera = CameraComponent().apply { camForward.set(0f, -0.6f, -0.8f) }
         every { cameras.camera } returns camera
-        go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
+        go.requireComponent<InputStateComponent>().moveDirection.set(0f, 1f)
         frames(120)
-        val c = go.getComponent<SwimComponent>()!!
+        val c = go.requireComponent<SwimComponent>()
         assertEquals(SwimState.UNDER_SWIM, c.state)
         val v = handle.linearVelocity
         assertEquals(-0.6f * c.underSpeed, v.y, 1e-3f, "down along the view: the vertical velocity reaches the body")
         assertEquals(-0.8f * c.underSpeed, v.z, 1e-3f)
         assertEquals(0.5f, v.x, 1e-3f, "carried by the current")
-        assertTrue(go.getComponent<CharacterAnimationComponent>()!!.floats[SwimSystem.SWIM_PITCH]!! < -20f)
+        assertTrue(go.requireComponent<CharacterAnimationComponent>().floats[SwimSystem.SWIM_PITCH].orFail() < -20f)
     }
 
     @Test
@@ -103,11 +104,11 @@ class SwimSystemTest {
         frames(2)
         handle.location.y = 0f
         frames(1)
-        val c = go.getComponent<SwimComponent>()!!
+        val c = go.requireComponent<SwimComponent>()
         assertEquals(SwimState.NONE, c.state)
         assertEquals(1.3f, handle.gravityScale)
         assertTrue(c.savedGravityScale.isNaN())
-        assertFalse(go.getComponent<FootIkComponent>()!!.suspended)
+        assertFalse(go.requireComponent<FootIkComponent>().suspended)
     }
 
     @Test
@@ -115,7 +116,7 @@ class SwimSystemTest {
         for (response in listOf(WaterResponse.NONE, WaterResponse.BAIL)) {
             val (go, handle) = swimmer(response)
             frames(2)
-            assertEquals(SwimState.NONE, go.getComponent<SwimComponent>()!!.state, "$response")
+            assertEquals(SwimState.NONE, go.requireComponent<SwimComponent>().state, "$response")
             assertEquals(1.3f, handle.gravityScale)
             scene.removeChild(go)
         }
@@ -140,8 +141,8 @@ class SwimSystemTest {
         val all = listOf(swim, skate, LocomotionSystem(cameras, null), CharacterMotionSystem())
         all.forEach { it.init(scene) }
         repeat(3) { all.forEach { it.update(dt) } }
-        assertEquals("TREAD", go.getComponent<CharacterAnimationComponent>()!!.requestedState)
-        assertEquals("TREAD", go.getComponent<MotionIntent>()!!.state)
+        assertEquals("TREAD", go.requireComponent<CharacterAnimationComponent>().requestedState)
+        assertEquals("TREAD", go.requireComponent<MotionIntent>().state)
         assertEquals(0f, handle.gravityScale)
     }
 
@@ -161,8 +162,8 @@ class SwimSystemTest {
         spawn.tag = com.pafoid.skate.engine.assets.prefab.PrefabsGenerator.SPAWN_POINT_TAG
         scene.addChild(spawn)
         val (go, handle) = swimmer(feetY = -3f)
-        go.getComponent<PlayerController>()!!.respawnDelay = 0.5f
-        val c = go.getComponent<SwimComponent>()!!.apply { breathSeconds = 1f; breathWarning = 0.3f }
+        go.requireComponent<PlayerController>().respawnDelay = 0.5f
+        val c = go.requireComponent<SwimComponent>().apply { breathSeconds = 1f; breathWarning = 0.3f }
         val chain = listOf(respawns, breathing, LocomotionSystem(cameras, null), CharacterMotionSystem())
         chain.forEach { it.init(scene) }
 
@@ -224,9 +225,9 @@ class SwimSystemTest {
         handle.linearVelocity.set(0f, -3f, 5f)
         val run = chain(r, handle, move = true)
         run(1)
-        val c = go.getComponent<SwimComponent>()!!
+        val c = go.requireComponent<SwimComponent>()
         assertEquals(SwimState.DIVE_IN, c.state)
-        assertEquals("swim_dive_in", go.getComponent<CharacterAnimationComponent>()!!.clip)
+        assertEquals("swim_dive_in", go.requireComponent<CharacterAnimationComponent>().clip)
         assertEquals(0f, handle.gravityScale)
         run(90)
         assertTrue(c.state.underwater, "ends under water: ${c.state}, feet ${handle.location}")
@@ -246,10 +247,10 @@ class SwimSystemTest {
         run(5)
         handle.location.y = -1.5f
         run(60)
-        val c = go.getComponent<SwimComponent>()!!
+        val c = go.requireComponent<SwimComponent>()
         assertEquals(SwimState.TREAD, c.state)
         assertEquals(1, r.surfaced.size)
-        go.getComponent<InputStateComponent>()!!.crouchPressed = true
+        go.requireComponent<InputStateComponent>().crouchPressed = true
         run(5)
         assertEquals(1, r.dived.size)
         assertFalse(r.dived.single().diveIn)
@@ -264,7 +265,7 @@ class SwimSystemTest {
         run(2)
         handle.location.y = -0.2f
         run(1)
-        assertEquals(SwimState.NONE, go.getComponent<SwimComponent>()!!.state, "walked out")
+        assertEquals(SwimState.NONE, go.requireComponent<SwimComponent>().state, "walked out")
         assertTrue(r.splashes.isEmpty())
         handle.location.y = -1.5f
         run(1)

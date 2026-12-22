@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.physics3d.native.NativeLibrarySpec
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,12 +13,11 @@ class DeviceToolchainTest {
     @Test
     fun glesContext_reportsVersion3_0OrNewer() {
         val info = EglProbe.probe()
-        val version = info.parsed
-        val tier = if (version != null && version >= GlesVersion.FULL) "full renderer" else "3.0 fallbacks (AND-10)"
+        val version = checkNotNull(info.parsed) { "not a GL ES version string: $info" }
+        val tier = if (version >= GlesVersion.FULL) "full renderer" else "3.0 fallbacks (AND-10)"
         Log.i(PlayerActivity.TAG, "GL ES probe: GL ES $version, $tier: $info")
-        assertNotNull("not a GL ES version string: $info", version)
         assertTrue("the device reports GL ES $version, the engine needs ${GlesVersion.MINIMUM}: $info",
-            version!! >= GlesVersion.MINIMUM)
+            version >= GlesVersion.MINIMUM)
     }
 
     @Test

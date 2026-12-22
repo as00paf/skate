@@ -20,7 +20,6 @@ data class SkIkCurve(
         if (keys.isEmpty()) return null
         val times = FloatArray(keys.size) { keys[it].time }
         return if (smooth) {
-            // Cubic Hermite with zero tangents: [in, value, out] per key.
             AnimationSampler(times, FloatArray(keys.size * 3) { if (it % 3 == 1) keys[it / 3].weight else 0f }, InterpolationType.CUBIC_SPLINE, 1)
         } else {
             AnimationSampler(times, FloatArray(keys.size) { keys[it].weight }, InterpolationType.LINEAR, 1)

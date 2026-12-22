@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.input.KeyAction
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -39,7 +40,7 @@ class InputSystemCursorCaptureTest {
     @BeforeEach
     fun setup() {
         provider.attach()
-        backend.mouse!!.mousePosCallback(0L, 100.0, 100.0)
+        backend.mouse.orFail().mousePosCallback(0L, 100.0, 100.0)
         scene.children.add(GameObject("Runner").addComponent(player))
         scene.children.add(cameraObject.addComponent(FollowCameraComponent(targetName = "Runner")))
         scene.isRunning = true
@@ -47,12 +48,12 @@ class InputSystemCursorCaptureTest {
     }
 
     private fun frame(esc: Boolean = false, click: Boolean = false) {
-        if (esc) backend.keys!!.keyCallback(0L, Keys.ESCAPE, 0, KeyAction.PRESS, 0)
-        if (click) backend.mouse!!.mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.PRESS, 0)
+        if (esc) backend.keys.orFail().keyCallback(0L, Keys.ESCAPE, 0, KeyAction.PRESS, 0)
+        if (click) backend.mouse.orFail().mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.PRESS, 0)
         system.update(1f / 60f)
         provider.endFrame()
-        if (esc) backend.keys!!.keyCallback(0L, Keys.ESCAPE, 0, KeyAction.RELEASE, 0)
-        if (click) backend.mouse!!.mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.RELEASE, 0)
+        if (esc) backend.keys.orFail().keyCallback(0L, Keys.ESCAPE, 0, KeyAction.RELEASE, 0)
+        if (click) backend.mouse.orFail().mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.RELEASE, 0)
     }
 
     @Test
@@ -77,7 +78,7 @@ class InputSystemCursorCaptureTest {
     fun ClickOutsideTheGameView_DoesNotRecapture() {
         frame()
         frame(esc = true)
-        backend.mouse!!.mousePosCallback(0L, 5000.0, 5000.0)
+        backend.mouse.orFail().mousePosCallback(0L, 5000.0, 5000.0)
         frame(click = true)
         assertEquals(CursorMode.NORMAL, backend.cursor)
     }
@@ -153,8 +154,8 @@ class InputSystemCursorCaptureTest {
     @Test
     fun WhileCaptured_ClicksReachTheGame_WhereverTheHiddenPointerIs() {
         frame()
-        backend.mouse!!.mousePosCallback(0L, 5000.0, 5000.0)
-        backend.mouse!!.mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.PRESS, 0)
+        backend.mouse.orFail().mousePosCallback(0L, 5000.0, 5000.0)
+        backend.mouse.orFail().mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.PRESS, 0)
         assertTrue(system.reader.wasMouseButtonPressed(MouseButtons.LEFT))
         assertTrue(system.reader.isMouseButtonDown(MouseButtons.LEFT))
     }

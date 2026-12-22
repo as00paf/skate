@@ -30,7 +30,6 @@ class ShaderLoaderRhiTest {
     @Test
     fun CompileError_IsLoggedWithTheDriverLogAndRethrown() {
         device.shaderError = ShaderCompileError(ShaderStage.FRAGMENT, "0:12 syntax error")
-        // Wrapped with the files the load read, so hot reload can retry once one of them changes.
         val e = assertThrows<ShaderLoadException> { loader.loadShader("/shaders/post_gamma.glsl") }
         assertTrue(e.cause is ShaderCompileException)
         assertEquals("engine:Shaders/post_gamma.glsl" in e.dependencies, true)

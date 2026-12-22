@@ -48,7 +48,6 @@ class ModelBuilder(private val textureLoader: TextureLoader, private val vaoLoad
     ): `3dModel` = try {
         val loaded = HashMap<String, Texture>()
         fun texture(ref: String?): Texture? = ref?.let { r ->
-            // Keyed as [decode] keyed them: by the file decoded, which [path] (the name the model is cached under) may not be.
             val key = textureKey(r, decoded.path)
             loaded.getOrPut(key) {
                 val pixels = decoded.textures.remove(key) ?: decodeTexture(decoded.data, r, key, null)

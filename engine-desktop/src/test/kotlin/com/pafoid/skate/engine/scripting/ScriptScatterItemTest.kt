@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
@@ -25,6 +26,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
 import com.pafoid.skate.engine.terrain.scatter.ScatterRecordKind
 import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,7 +51,7 @@ class ScriptScatterItemTest {
         val store = ScatterStateStore()
         val ground = GameObject("Terrain").addComponent(Transform()).also {
             scene.addChild(it)
-            it.getComponent<Transform>()!!.worldMatrix.translation(100f, 0f, 0f)
+            it.requireComponent<Transform>().worldMatrix.translation(100f, 0f, 0f)
         }
 
         fun crate(ordinal: Int): GameObject = GameObject("Crate $ordinal").apply {
@@ -81,7 +83,7 @@ class ScriptScatterItemTest {
         assertSame(island.scene, crate.parent)
         assertFalse(crate.isRuntimeOnly, "a saved scene object now")
         assertNull(crate.getComponent<ScatterItem>())
-        assertEquals(92f, crate.getComponent<Transform>()!!.translation.x, 1e-4f, "same world position")
+        assertEquals(92f, crate.requireComponent<Transform>().translation.x, 1e-4f, "same world position")
     }
 
     @Test
@@ -92,7 +94,7 @@ class ScriptScatterItemTest {
         val results = mutableListOf<Any>()
         val script = object : Script {
             override fun onCreate(ctx: ScriptContext) {
-                val item = ctx.entity.getComponent<ScriptScatterItem>()!!
+                val item = ctx.entity.getComponent<ScriptScatterItem>().orFail()
                 results += item.ruleId
                 results += item.isRecording
                 results += item.detach()
@@ -101,7 +103,7 @@ class ScriptScatterItemTest {
             }
         }
 
-        assertTrue(byGameplay.getComponent<ScatterItem>()!!.detach())
+        assertTrue(byGameplay.requireComponent<ScatterItem>().detach())
         island.run(FakeHost(script), "src", "pick.fake", byScript)
 
         assertEquals(emptyList(), island.errors)
@@ -130,11 +132,13 @@ class ScriptScatterItemTest {
     @Test
     fun InEditMode_DetachStillMovesTheItem_ButRecordsNothing() {
         val island = Island()
-        val preview = island.crate(2).apply { getComponent<ScatterItem>()!!.bind(island.key(2), "BreakableCrate.prefab", -8f, -4f, null, null) { 0f } }
+        val preview = island.crate(2).apply {
+            requireComponent<ScatterItem>().bind(island.key(2), "BreakableCrate.prefab", -8f, -4f, null, null) { 0f }
+        }
         val results = mutableListOf<Boolean>()
         val script = object : Script {
             override fun onCreate(ctx: ScriptContext) {
-                val item = ctx.entity.getComponent<ScriptScatterItem>()!!
+                val item = ctx.entity.getComponent<ScriptScatterItem>().orFail()
                 results += item.isRecording
                 results += item.detach()
             }

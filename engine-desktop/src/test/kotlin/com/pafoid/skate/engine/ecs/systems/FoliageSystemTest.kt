@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.FoliageLayer
 import com.pafoid.skate.engine.ecs.components.FoliagePlacement
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
@@ -51,7 +51,7 @@ class FoliageSystemTest {
         assertSame(placed, patch.runtime.cells, "unchanged inputs: nothing placed again")
         assertEquals(0, foliage.placedLastUpdate)
 
-        go.getComponent<Transform>()!!.translation.set(10f, 1f, 0f)
+        go.requireComponent<Transform>().translation.set(10f, 1f, 0f)
         frame()
         assertSame(placed, patch.runtime.cells)
         repeat(3) { frame() }

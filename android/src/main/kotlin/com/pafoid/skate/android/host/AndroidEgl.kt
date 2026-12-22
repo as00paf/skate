@@ -83,7 +83,7 @@ class AndroidEgl : EglBackend {
         check(EGL14.eglChooseConfig(display, CONFIG_ATTRIBUTES, 0, configs, 0, 1, count, 0) && count[0] > 0) {
             "No GL ES 3 window config with depth and stencil: ${error()}"
         }
-        return configs[0]!!
+        return checkNotNull(configs[0]) { "EGL returned no config" }
     }
 
     private companion object {

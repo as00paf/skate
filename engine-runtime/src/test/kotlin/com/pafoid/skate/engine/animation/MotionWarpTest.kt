@@ -59,7 +59,6 @@ class MotionWarpTest {
 
     @Test
     fun Limits_KeepTheBendWithinRange_AndSaySo() {
-        // The window moves 1.2 m: at most 30 % of it (0.36 m) and 45 degrees of correction.
         val far = MotionWarp.error(land, WarpPoint(0.2f, Vector3f(0f, 0f, 0.4f)), WarpPoint(0.8f, Vector3f(0f, 0f, 1.6f)), WarpPoint(0f, Vector3f(0f, 0f, 3f), 2f))
         assertTrue(far.clamped)
         assertEquals(0.36f, far.translation.length(), 1e-4f)

@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.getComponent
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
@@ -23,6 +24,7 @@ import com.pafoid.skate.engine.ui.UiInputFrame
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
+import com.pafoid.skate.testing.orFail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -48,7 +50,7 @@ class ScriptUiElementTest {
         menu.addChild(resume)
     }
 
-    private fun element(go: GameObject) = go.getComponent<UIElementComponent>()!!
+    private fun element(go: GameObject) = go.requireComponent<UIElementComponent>()
 
     @Test
     fun LuaScript_ShowsAPanelAndFocusesItsButton_ConfirmAloneClicksIt() {
@@ -99,23 +101,25 @@ class ScriptUiElementTest {
 
     @Test
     fun KotlinFacade_HidesAButton_AndSwitchesACanvasOff() {
-        val button = ScriptEntityImpl(resume).getComponent<ScriptUiElement>()!!
+        val button = ScriptEntityImpl(resume).getComponent<ScriptUiElement>().orFail()
         button.visible = false
         button.interactable = false
         assertFalse(element(resume).visible)
         assertFalse(element(resume).interactable)
         assertFalse(button.focused)
 
-        val canvasFacade = ScriptEntityImpl(canvas).getComponent<ScriptUiElement>()!!
+        val canvasFacade = ScriptEntityImpl(canvas).getComponent<ScriptUiElement>().orFail()
         canvasFacade.visible = false
-        assertFalse(canvas.getComponent<UICanvasComponent>()!!.visible, "a canvas without an element hides as a whole")
+        assertFalse(
+            canvas.requireComponent<UICanvasComponent>().visible, "a canvas without an element hides as a whole",
+        )
         assertTrue(canvasFacade.interactable)
         canvasFacade.focus()
     }
 
     @Test
     fun KotlinFacade_FocusRequestsTheWidget() {
-        ScriptEntityImpl(resume).getComponent<ScriptUiElement>()!!.focus()
+        ScriptEntityImpl(resume).getComponent<ScriptUiElement>().orFail().focus()
         assertTrue(element(resume).focusRequested)
     }
 

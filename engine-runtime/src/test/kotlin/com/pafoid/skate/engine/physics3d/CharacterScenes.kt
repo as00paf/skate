@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 
 object CharacterScenes {
@@ -36,8 +37,8 @@ object CharacterScenes {
 
     /** The backend's character for [go], or the rigid-body fallback. */
     fun IPhysics3D.character(go: GameObject): ICharacterHandle {
-        val desc = CharacterDescription.of(go)!!
-        val handle = createCharacter(desc, go) ?: RigidBodyCharacter.create(this, desc, go)!!
+        val desc = CharacterDescription.of(go).orFail()
+        val handle = createCharacter(desc, go) ?: RigidBodyCharacter.create(this, desc, go).orFail()
         go.getComponentOrNull()?.rawCharacter = handle
         return handle
     }

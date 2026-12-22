@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -20,11 +21,12 @@ import java.io.File
 
 /** The climb and the dive-in hold the hips in place: gameplay moves the body along their baked movement. */
 class ClimbOutControllerTest {
-    private val james: Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
-    private val root = RootBone.resolve(james)!!
+    private val james: Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+        .loadModel("assets/Models/james.glb").skeleton.orFail()
+    private val root = RootBone.resolve(james).orFail()
 
     private fun load(path: String): Animation {
-        val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path)!!)
+        val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path).orFail())
         return SkAnimFormat.toAnimation(SkAnimFormat.decode(file.readText()), file.path)
     }
 
@@ -32,7 +34,7 @@ class ClimbOutControllerTest {
         val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding").map { Animation(it, emptyList(), 1f, "$it.fbx") }
         val animator = Animator(animations = (onFoot + load("engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim")).toMutableList()).apply { controllerPath = controller }
         assertTrue(animator.resolveController(LoggerService(), james, loadClip = ::load), controller)
-        return animator to animator.stateMachine!!.also { it.pinRoot = root }
+        return animator to animator.stateMachine.orFail().also { it.pinRoot = root }
     }
 
     private fun hips(pose: Pose): Vector3f = Matrix4f(root.parentModel).mul(pose.toMatrix(root.index, Matrix4f())).getTranslation(Vector3f())
@@ -55,7 +57,7 @@ class ClimbOutControllerTest {
         val rest = root.restModel.getTranslation(Vector3f())
         assertTrue(hips(clip).y - rest.y > 1f, "the clip climbs: ${hips(clip)}")
         assertEquals(0f, hips(machine.pose).distance(rest), 1e-3f, "held in place: gameplay lifts the body")
-        val i = james.getBoneByName("LeftArm")!!.index
+        val i = james.getBoneByName("LeftArm").orFail().index
         fun q(p: Pose) = Quaternionf(p.rotations[i * 4], p.rotations[i * 4 + 1], p.rotations[i * 4 + 2], p.rotations[i * 4 + 3])
         assertEquals(1f, kotlin.math.abs(q(clip).dot(q(machine.pose))), 1e-4f)
     }

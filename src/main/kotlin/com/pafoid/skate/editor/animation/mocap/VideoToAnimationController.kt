@@ -23,10 +23,6 @@ data class VideoMocapOptions(
     val target: TargetRig = TargetRig.SKATER,
 )
 
-/**
- * State and actions of the Video to Animation window: pick a video -> probe (thumbnail, length) -> Create: extract
- * landmarks, solve, retarget, save a `.skanim` under `Assets/Animations` and reveal it.
- */
 class VideoToAnimationController(
     private val backend: MediaPipeBackend,
     private val workDir: () -> File,
@@ -43,10 +39,7 @@ class VideoToAnimationController(
     @Volatile var video: File? = null; private set
     @Volatile var info: VideoInfo? = null; private set
     @Volatile var landmarks: LandmarkSequence? = null; private set
-    /**
-     * Last failure, for the UI: the tool's own message when it gave one, or an editor string key (such as [NO_RIG])
-     * that the window translates.
-     */
+
     @Volatile var error: String? = null; private set
     @Volatile var result: File? = null; private set
     @Volatile var coverage = 0f; private set
@@ -59,7 +52,7 @@ class VideoToAnimationController(
     @Volatile var player: VideoPlayer? = null; private set
     @Volatile var preview: PreviewFrames? = null; private set
     @Volatile var previewProgress: Float? = null; private set
-    /** First source frame of the range [landmarks] were extracted from (their frame 0). */
+
     @Volatile var landmarksStart = 0; private set
     private var previewCancel = AtomicBoolean(false)
 
@@ -104,7 +97,6 @@ class VideoToAnimationController(
                 if (token.get() || video != file) return@main
                 previewProgress = null
                 frames.onSuccess { p -> preview = p; player?.updateFrameCount(p.totalFrames) }
-                // No preview is not an error worth blocking on: the thumbnail stays, Create still works.
             }
         }
     }
@@ -129,10 +121,8 @@ class VideoToAnimationController(
         if (busy) return
         val opts = options
         error = null; result = null; progress = 0f
-        // Rig lookups may load a model (GL), so they run here on the main thread.
         val target = targetSkeleton(opts.target) ?: return fail(MocapException(NO_RIG), null)
         val token = AtomicBoolean(false).also { cancel = it }
-        // Only the marked range becomes the clip; the whole video when nothing is marked.
         val range = player?.takeIf { it.trimmed }?.let { it.inFrame..it.outFrame }
         player?.pause()
         phase = MocapPhase.EXTRACTING
@@ -163,7 +153,6 @@ class VideoToAnimationController(
         val dir = animationsDir() ?: return
         if (busy) return
         error = null; result = null; progress = 0f
-        // Model loads may touch GL: rig and source file are read here on the main thread, the solve runs in background.
         val rig = targetSkeleton(options.target) ?: return fail(MocapException(NO_RIG), null)
         val isBvh = file.extension.equals("bvh", ignoreCase = true)
         val loaded = if (isBvh) null else runCatching { loadAnimationFile(file) }.getOrElse { return fail(it, null) }

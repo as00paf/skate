@@ -267,7 +267,6 @@ object IkSolvers {
         val hint = if (pole != null) Vector3f(pole).sub(a) else Vector3f(b).sub(a)
         hint.sub(Vector3f(dirT).mul(hint.dot(dirT)))
         if (hint.lengthSquared() < EPS) {
-            // Straight chain with no usable hint: pick any perpendicular.
             val ref = if (abs(dirT.y) < 0.9f) WORLD_UP else UNIT_X
             val side = dirT.cross(ref, Vector3f())
             side.cross(dirT, hint)

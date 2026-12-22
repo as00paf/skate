@@ -25,7 +25,6 @@ class PackedGameModuleTest {
         val e = assertThrows<OutdatedSchemaException> { PackedGameModule.decode(old) }
         assertEquals(FileKind.GAME_MODULE, e.kind)
         assertEquals(0, e.found)
-        // No schema field at all is version 0, too.
         assertThrows<OutdatedSchemaException> { PackedGameModule.decode("""{"entry":"game.MyGame","key":"abc123"}""".toByteArray()) }
     }
 

@@ -130,7 +130,6 @@ class RootTrack(
         anim.translationRotateScale(pos, rot.normalize(), scl)
         out.set(root.bindLocal).mul(anim)
         val o = offsets ?: return out
-        // Model space: parent⁻¹ · T(offset) · parent · local, so a scaled parent does not scale the metres.
         o.sampleVector3f(t, offset)
         return out.set(Matrix4f(root.parentModel).mul(out).translateLocal(offset).let { root.parentInverse.mul(it, it) })
     }
@@ -189,7 +188,6 @@ object RootMotion {
         val yb = heading(root, track.local(root, b, local), pb)
         val d = pb.sub(pa)
         if (settings.yaw) {
-            // Into the frame the character faces at the span's start (the pose's own turn is pinned out).
             val c = cos(ya)
             val s = sin(ya)
             d.set(d.x * c - d.z * s, d.y, d.x * s + d.z * c)

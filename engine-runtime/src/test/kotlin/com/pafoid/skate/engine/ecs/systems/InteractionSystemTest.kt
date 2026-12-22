@@ -15,7 +15,7 @@ import com.pafoid.skate.engine.events.InventoryFull
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -61,7 +61,7 @@ class InteractionSystemTest {
     private fun wax(at: Vector3f = Vector3f(0f, 0f, 1f), count: Int = 2, auto: Boolean = false) =
         thing("Wax", at, InteractableComponent("pickup", "prompt.pickup", 1.5f), PickupComponent("wax", count, auto))
 
-    private fun moveTo(x: Float, z: Float) = player.getComponent<Transform>()!!.worldMatrix.translation(x, 0f, z)
+    private fun moveTo(x: Float, z: Float) = player.requireComponent<Transform>().worldMatrix.translation(x, 0f, z)
 
     private fun frame(pressing: Boolean = false) {
         press = pressing
@@ -89,7 +89,7 @@ class InteractionSystemTest {
         val wax = wax()
         frame(pressing = true)
         assertEquals(listOf(InteractEvent(player, wax, "pickup")), used)
-        assertEquals(ItemStack("wax", 2), player.getComponent<InventoryComponent>()!!.inventory.slots[0])
+        assertEquals(ItemStack("wax", 2), player.requireComponent<InventoryComponent>().inventory.slots[0])
         assertFalse(wax in scene.children)
         frame()
         assertNull(focus.last().target, "focus moves off the removed pickup")
@@ -99,9 +99,9 @@ class InteractionSystemTest {
     fun Interaction_AFullInventoryKeepsThePickupWithWhatDidNotFit() {
         val wax = wax(count = 7)
         frame(pressing = true)
-        assertEquals(5, player.getComponent<InventoryComponent>()!!.inventory.count("wax"))
+        assertEquals(5, player.requireComponent<InventoryComponent>().inventory.count("wax"))
         assertTrue(wax in scene.children)
-        assertEquals(2, wax.getComponent<PickupComponent>()!!.count)
+        assertEquals(2, wax.requireComponent<PickupComponent>().count)
         assertEquals(listOf(InventoryFull(player, "wax", 2)), full)
     }
 
@@ -110,7 +110,7 @@ class InteractionSystemTest {
         val wax = wax(auto = true)
         frame()
         assertFalse(wax in scene.children)
-        assertEquals(2, player.getComponent<InventoryComponent>()!!.inventory.count("wax"))
+        assertEquals(2, player.requireComponent<InventoryComponent>().inventory.count("wax"))
         assertTrue(focus.none { it.target === wax })
     }
 
@@ -121,7 +121,7 @@ class InteractionSystemTest {
         assertNull(focus.last().target)
         assertTrue(used.isEmpty())
 
-        player.getComponent<InventoryComponent>()!!.inventory.slots[0] = ItemStack("key", 1)
+        player.requireComponent<InventoryComponent>().inventory.slots[0] = ItemStack("key", 1)
         frame(pressing = true)
         assertSame(door, focus.last().target)
         assertEquals(listOf(InteractEvent(player, door, "open")), used, "other actions are left to game code")
