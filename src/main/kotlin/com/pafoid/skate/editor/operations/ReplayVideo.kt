@@ -57,12 +57,14 @@ fun interface ReplayProgress {
 class SteppedReplayProgress(private val steps: Int = STEPS, private val log: (String) -> Unit) : ReplayProgress {
     private var phase: ReplayPhase? = null
     private var step = 0
+    private var lastDone = 0
 
     override fun report(phase: ReplayPhase, done: Int, total: Int) {
-        if (phase != this.phase) {
+        if (phase != this.phase || done < lastDone) {
             this.phase = phase
             step = 0
         }
+        lastDone = done
         val reached = done * steps / total
         if (reached <= step) return
         step = reached

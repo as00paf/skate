@@ -81,10 +81,13 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
                 request.language?.let(engine.gameLocale.strings::setLocale)
                 engine.uiDisplay.safeArea = UiInsets.NONE
                 val job = ReplayVideoJob(engine, request, progress)
-                val streaming = StreamingWait(engine, job.scene)
-                val video = job.run { frame -> streaming.settle(frame) }
+                var streaming: StreamingWait? = null
+                val video = job.run { scene ->
+                    val wait = StreamingWait(engine, scene).also { streaming = it }
+                    wait::settle
+                }
                 done = true
-                video.copy(errors = log.errors(streaming.timeout), warnings = video.warnings + log.warnings())
+                video.copy(errors = log.errors(streaming?.timeout), warnings = video.warnings + log.warnings())
             } finally {
                 log.close()
                 engine.renderer.capture = null
