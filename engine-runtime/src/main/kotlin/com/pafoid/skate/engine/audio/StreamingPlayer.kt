@@ -42,26 +42,46 @@ class StreamingPlayer(
     /** Frames read from the decoder since its last rewind. */
     private var position = 0L
 
+    /** The file frame each queued buffer starts at, oldest first, in the source's queue order. */
+    private val queuedStarts = ArrayDeque<Long>(bufferCount)
+
     var paused = false
 
     val isFinished: Boolean get() = endOfStream && sink.queuedCount() == 0
 
-    fun start() {
-        bufferIds.forEach { fill(it) }
+    val sampleRate: Int get() = decoder.sampleRate
+
+    /**
+     * The file frame being heard, given the source's `AL_SAMPLE_OFFSET` ([queueOffset], counted from the first buffer
+     * still queued): the music's stream position a replay records.
+     */
+    fun playedFrame(queueOffset: Int): Long = (queuedStarts.firstOrNull() ?: position) + queueOffset.coerceAtLeast(0)
+
+    /** Starts playing [fromFrame] frames into the file (a replay resuming a voice mid-way); a looping stream wraps. */
+    fun start(fromFrame: Long = 0L) {
+        if (fromFrame > 0) skip(fromFrame)
+        val first = if (pendingFirst) 1 else 0
+        pendingFirst = false
+        for (i in first until bufferIds.size) fill(bufferIds[i])
         sink.play()
     }
 
     /** Refills processed buffers, and restarts the source after an underrun. */
     fun update() {
         if (closed) return
-        sink.unqueueProcessed().forEach { fill(it) }
+        sink.unqueueProcessed().forEach {
+            queuedStarts.removeFirstOrNull()
+            fill(it)
+        }
         if (!paused && sink.queuedCount() > 0 && sink.isStopped()) sink.play()
     }
 
     private fun fill(bufferId: Int) {
+        var start = position
         var n = if (endOfStream) 0 else readChunk()
         if (n == 0 && !endOfStream && looping) {
             seekLoopStart()
+            start = position
             n = readChunk()
         }
         if (n == 0) {
@@ -70,7 +90,49 @@ class StreamingPlayer(
         }
         sink.upload(bufferId, chunk, n, decoder.channels, decoder.sampleRate)
         sink.queue(bufferId)
+        queuedStarts.addLast(start)
     }
+
+    /** Reads and drops [frames] frames; past the end a looping stream goes on from its loop start, else it ends. */
+    private fun skip(frames: Long) {
+        val channels = decoder.channels
+        var left = frames
+        var wrapsWithoutProgress = 0
+        while (left > 0 && wrapsWithoutProgress < 2) {
+            val n = readChunk()
+            if (n == 0) {
+                if (!looping) {
+                    endOfStream = true
+                    return
+                }
+                seekLoopStart()
+                wrapsWithoutProgress++
+                continue
+            }
+            wrapsWithoutProgress = 0
+            val read = (n / channels).toLong()
+            if (read > left) {
+                keepTail(n, ((read - left) * channels).toInt())
+                return
+            }
+            left -= read
+        }
+    }
+
+    /**
+     * The skip read past its target: the last [keep] of the [n] samples just read are queued first, so playback
+     * starts exactly at the wanted frame.
+     */
+    private fun keepTail(n: Int, keep: Int) {
+        val tail = chunk.copyOfRange(n - keep, n)
+        val bufferId = bufferIds[0]
+        sink.upload(bufferId, tail, keep, decoder.channels, decoder.sampleRate)
+        sink.queue(bufferId)
+        queuedStarts.addLast(position - keep / decoder.channels)
+        pendingFirst = true
+    }
+
+    private var pendingFirst = false
 
     /** Reads the next chunk; while looping, never past the end of the loop region. */
     private fun readChunk(): Int {
@@ -105,6 +167,7 @@ class StreamingPlayer(
         if (closed) return
         closed = true
         sink.unqueueProcessed()
+        queuedStarts.clear()
         sink.deleteBuffers(bufferIds)
         decoder.close()
     }

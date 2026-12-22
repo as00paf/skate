@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.SoundSource
 import com.pafoid.skate.engine.assets.decode.PlatformDecoders
+import com.pafoid.skate.engine.audio.Al
 import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.BusId
@@ -40,6 +41,10 @@ import com.pafoid.skate.engine.audio.VoiceManager
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.audio.ZoneShape
+import com.pafoid.skate.engine.audio.replay.AudioReplayFrame
+import com.pafoid.skate.engine.audio.replay.AudioReplaySource
+import com.pafoid.skate.engine.audio.replay.AudioReplayTrack
+import com.pafoid.skate.engine.audio.replay.ReplayVoicePlayer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -57,6 +62,7 @@ import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.ecs.replay.ReplayPlayback
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.BreathChanged
 import com.pafoid.skate.engine.events.DestructibleDamaged
@@ -78,12 +84,16 @@ import org.joml.Vector3f
 import org.joml.Vector3fc
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.sqrt
 
 /**
  * Sources with `playOnAwake` start when the scene starts running and every voice is released when it stops, which
  * re-arms `playOnAwake` for the next Play. Explicit `play()` also works while editing, for inspector previews.
+ *
+ * Replays: [replayTrack] records every voice heard (add it to the replay recorder's tracks). In replay mode the live
+ * voices are held and the track's voices play instead; leaving replay mode resumes the live ones where they were.
  */
 class AudioSystem(
     val audioEngine: AudioEngine,
@@ -119,6 +129,8 @@ class AudioSystem(
     private var spatialConfigured = false
     private val listenerPos = Vector3f()
     private val listenerVel = Vector3f()
+    private val listenerForward = Vector3f(0f, 0f, -1f)
+    private val listenerUp = Vector3f(0f, 1f, 0f)
     private val previousPositions = mutableMapOf<Int, Vector3f>()
 
     private val playbacks = mutableMapOf<Int, Playback>()
@@ -272,6 +284,7 @@ class AudioSystem(
             wasRunning = false
             playbacks.keys.toList().forEach { releasePlayback(it) }
             releaseEngineSounds()
+            closeReplayPlayer()
         }
         super.init(scene)
     }
@@ -292,6 +305,12 @@ class AudioSystem(
             audioEngine.configureSpatial()
             spatialConfigured = true
         }
+        val replay = scene.replay
+        if (replay != null) updateReplay(replay, dt) else updateLive(dt)
+    }
+
+    private fun updateLive(dt: Float) {
+        if (replayPlayer != null) leaveReplay()
         val running = scene.isRunning
         if (wasRunning && !running) stopAll()
         wasRunning = running
@@ -387,6 +406,8 @@ class AudioSystem(
 
         listenerPos.set(pos)
         listenerVel.set(velocity)
+        listenerForward.set(forward)
+        listenerUp.set(up)
         audioEngine.setListenerPosition(pos.x, pos.y, pos.z)
         audioEngine.setListenerOrientation(
             floatArrayOf(forward.x, forward.y, forward.z),
@@ -431,6 +452,13 @@ class AudioSystem(
     }
 
     private class Playback(val clip: String, val source: SoundSource, val stream: StreamingPlayer?) : AutoCloseable {
+        /** This play's id in replays; 0 until it is started. */
+        var voiceId = 0
+        var entity: GameObject? = null
+
+        /** The static buffer's rate, to turn `AL_SAMPLE_OFFSET` into seconds; 0 when unknown or streamed. */
+        var sampleRate = 0
+
         override fun close() {
             source.stop()
             stream?.close()
@@ -501,6 +529,7 @@ class AudioSystem(
             if (ac.playRequested) {
                 ac.playRequested = false
                 startPlayback(id, ac, spatial)
+                playbacks[id]?.entity = gameObject
             }
 
             val pb = playbacks[id]
@@ -563,6 +592,7 @@ class AudioSystem(
 
         try {
             val playback = createPlayback(clip, ac)
+            playback.voiceId = ++nextVoiceId
             playbacks[id] = playback
             applyParams(playback, ac, spatial)
             ac.isPaused = false
@@ -604,7 +634,7 @@ class AudioSystem(
             if (buffer.bufferId == -1) throw IllegalStateException("sound buffer not loaded")
             applyLoopPoints(clip, buffer.bufferId, settings)
             source.setBuffer(buffer.bufferId)
-            return Playback(clip, source, null)
+            return Playback(clip, source, null).also { it.sampleRate = bufferRate(buffer.bufferId) }
         } catch (e: Exception) {
             source.close()
             throw e
@@ -793,7 +823,10 @@ class AudioSystem(
             source.setBuffer(buffer.bufferId)
             source.setLooping(looping)
             source.setRelative(false)
-            Playback(clip, source, null)
+            Playback(clip, source, null).also {
+                it.voiceId = ++nextVoiceId
+                it.sampleRate = bufferRate(buffer.bufferId)
+            }
         } catch (e: Exception) {
             source.close()
             audioEngine.voices.release(key)
@@ -801,6 +834,112 @@ class AudioSystem(
             logger.log("AudioSystem: Cannot play '$clip' - ${e.message}", LogLevel.ERROR)
             null
         }
+    }
+
+    private fun bufferRate(bufferId: Int): Int = audioEngine.audioDevice.info(bufferId)?.sampleRate ?: 0
+
+    private var nextVoiceId = 0
+
+    /** Records what this system plays; add it to the replay recorder's tracks (`addReplay(tracks = ...)`). */
+    val replayTrack: AudioReplayTrack by lazy {
+        AudioReplayTrack(AudioReplaySource(::captureAudio), audioEngine.voices.maxVoices)
+    }
+
+    /** Silences the live output until the hold is closed (a replay export, whose audio is rendered offline). */
+    fun muteOutput(): AutoCloseable = audioEngine.muteOutput()
+
+    /** The live listener, reverb and every voice heard, for [replayTrack]. */
+    fun captureAudio(frame: AudioReplayFrame, entityIndex: (GameObject) -> Int) {
+        frame.listenerPosition.set(listenerPos)
+        frame.listenerForward.set(listenerForward)
+        frame.listenerUp.set(listenerUp)
+        frame.reverb = audioEngine.effects.reverb
+        playbacks.values.forEach { captureVoice(frame, it, entityIndex) }
+        engineSounds.values.forEach { captureVoice(frame, it.playback, entityIndex) }
+    }
+
+    private fun captureVoice(frame: AudioReplayFrame, pb: Playback, entityIndex: (GameObject) -> Int) {
+        val stream = pb.stream
+        val heard = if (stream != null) !stream.paused && !stream.isFinished else pb.source.isPlaying()
+        val id = pb.source.sourceId
+        val params = audioEngine.sources.paramsOf(id)
+        val v = if (heard && pb.voiceId != 0 && params != null) frame.add() else null
+        if (v == null || params == null) return
+        v.id = pb.voiceId
+        v.clip = pb.clip
+        v.entity = pb.entity?.let(entityIndex) ?: -1
+        v.looping = stream?.looping ?: params.looping
+        v.relative = params.relative
+        v.position.set(params.position)
+        v.gain = params.gain
+        v.pitch = params.pitch
+        v.lowPass = audioEngine.effects.lowPassOf(id)
+        v.send = audioEngine.effects.sendOf(id)
+        val sampleOffset = audioEngine.audioDevice.getSourceInt(id, Al.SAMPLE_OFFSET)
+        v.offset = when {
+            stream != null -> stream.playedFrame(sampleOffset).toDouble() / stream.sampleRate
+            pb.sampleRate > 0 -> sampleOffset.toDouble() / pb.sampleRate
+            else -> 0.0
+        }
+    }
+
+    private var replayPlayer: ReplayVoicePlayer? = null
+    private val heldByReplay = mutableSetOf<Int>()
+    private val heldEngineByReplay = mutableSetOf<Int>()
+    private var lastReplayTime = Double.NaN
+
+    /** Replay mode: the live voices are held and [replayTrack]'s voices play at the replayed time and speed. */
+    private fun updateReplay(replay: ReplayPlayback, dt: Float) {
+        val player = replayPlayer ?: enterReplay()
+        audioEngine.ensureContextCurrent()
+        if (!replay.playing || replay.reverse) {
+            if (replay.reverse) player.stopAll() else player.pause()
+            lastReplayTime = replay.time
+            return
+        }
+        val expected = lastReplayTime + dt.toDouble() * replay.speed
+        val jumped = lastReplayTime.isNaN() || abs(replay.time - expected) > REPLAY_JUMP_SECONDS
+        lastReplayTime = replay.time
+        player.sync(replayTrack.current, replay.speed, restart = jumped)
+    }
+
+    private fun enterReplay(): ReplayVoicePlayer {
+        heldByReplay.clear()
+        playbacks.forEach { (id, pb) ->
+            if (!pb.source.isPlaying()) return@forEach
+            pb.source.pause()
+            pb.stream?.paused = true
+            heldByReplay += id
+        }
+        heldEngineByReplay.clear()
+        engineSounds.forEach { (key, ws) ->
+            if (!ws.playback.source.isPlaying()) return@forEach
+            ws.playback.source.pause()
+            heldEngineByReplay += key
+        }
+        lastReplayTime = Double.NaN
+        return ReplayVoicePlayer(audioEngine, logger, soundSettings = soundSettings).also { replayPlayer = it }
+    }
+
+    private fun leaveReplay() {
+        closeReplayPlayer()
+        audioEngine.ensureContextCurrent()
+        heldByReplay.forEach { id ->
+            playbacks[id]?.let {
+                it.stream?.paused = false
+                it.source.play()
+            }
+        }
+        heldByReplay.clear()
+        heldEngineByReplay.forEach { engineSounds[it]?.playback?.source?.play() }
+        heldEngineByReplay.clear()
+    }
+
+    private fun closeReplayPlayer() {
+        val player = replayPlayer ?: return
+        replayPlayer = null
+        if (audioEngine.isInitialized) audioEngine.ensureContextCurrent()
+        player.close()
     }
 
     private fun surfaceFor(id: String?, x: Float, z: Float): SurfaceType =
@@ -1285,6 +1424,9 @@ class AudioSystem(
 }
 
 private const val SPLASH_PICKER_OWNER = -1
+
+/** A replay time this far from where playback should be is a seek: the replay voices restart at their offsets. */
+private const val REPLAY_JUMP_SECONDS = 0.1
 
 /**
  * Negative voice keys of engine sounds, never colliding: ambiences are multiples of -4, splashes odd, surface and
