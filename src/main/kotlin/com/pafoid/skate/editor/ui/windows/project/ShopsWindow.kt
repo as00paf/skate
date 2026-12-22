@@ -1,11 +1,12 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.CurrencyAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.ShopOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.gameplay.currency.ShopDefinition
 import com.pafoid.skate.engine.gameplay.currency.ShopEntry
@@ -14,12 +15,8 @@ import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import imgui.ImGui
 import imgui.flag.ImGuiCond
 import imgui.type.ImString
+import kotlinx.serialization.json.Json
 
-/**
- * The game's shops (`Assets/Data/game.shops`): add, reorder and edit shops and what they sell. A price is written
- * `currency=amount` pairs separated by commas (`coin=5, gem=1`). Every edit is one undo step; CurrencyActionHandler
- * does the work.
- */
 class ShopsWindow(
     private val engine: Engine,
     private val hasProject: () -> Boolean = { true },
@@ -35,7 +32,7 @@ class ShopsWindow(
         ImGui.setNextWindowSize(FIRST_WIDTH, FIRST_HEIGHT, ImGuiCond.FirstUseEver)
         if (beginWindow(strings)) {
             header(strings)
-            if (!hasProject()) EmptyState.noProject(strings, engine.eventSystem) else content(shops())
+            if (!hasProject()) EmptyState.noProject(strings) else content(shops())
         }
         ImGui.end()
     }
@@ -43,7 +40,7 @@ class ShopsWindow(
     private fun content(service: ShopService) {
         val definitions = service.all
         if (strings.tipped(ImGui.button(strings.label("shops.add")), "shops.add")) {
-            publish(ShopSet(definitions + CurrencyDefaults.shop(definitions)))
+            define(ShopSet(definitions + CurrencyDefaults.shop(definitions)))
         }
         if (definitions.isEmpty()) {
             ImGui.textDisabled(strings.getString("shops.empty"))
@@ -59,7 +56,7 @@ class ShopsWindow(
     }
 
     private fun body(service: ShopService, all: List<ShopDefinition>, index: Int, shop: ShopDefinition) {
-        fun update(change: ShopDefinition) = publish(ShopSet(all.toMutableList().also { it[index] = change }))
+        fun update(change: ShopDefinition) = define(ShopSet(all.toMutableList().also { it[index] = change }))
         field("shops.field.name_key", "name", shop.nameKey) { update(shop.copy(nameKey = it)) }
         shop.entries.forEachIndexed { i, entry ->
             ImGui.pushID(entry.itemId)
@@ -76,16 +73,16 @@ class ShopsWindow(
         }
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("shops.move_up")), "shops.move_up") && index > 0) {
-            publish(ShopSet(all.toMutableList().also { it.add(index - 1, it.removeAt(index)) }))
+            define(ShopSet(all.toMutableList().also { it.add(index - 1, it.removeAt(index)) }))
         }
         ImGui.sameLine()
         val down = strings.tipped(ImGui.button(strings.label("shops.move_down")), "shops.move_down")
         if (down && index < all.lastIndex) {
-            publish(ShopSet(all.toMutableList().also { it.add(index + 1, it.removeAt(index)) }))
+            define(ShopSet(all.toMutableList().also { it.add(index + 1, it.removeAt(index)) }))
         }
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("shops.remove")), "shops.remove")) {
-            publish(ShopSet(all.filterIndexed { i, _ -> i != index }))
+            define(ShopSet(all.filterIndexed { i, _ -> i != index }))
         }
     }
 
@@ -113,7 +110,8 @@ class ShopsWindow(
         if (ImGui.isItemDeactivatedAfterEdit()) commit(buffer.get()) else if (!ImGui.isItemActive()) buffer.set(value)
     }
 
-    private fun publish(set: ShopSet) = engine.eventSystem.publish(CurrencyAction.DefineShops(set))
+    internal fun define(set: ShopSet) =
+        EditorViews.run(ShopOps.define, Json.encodeToJsonElement(ShopSet.serializer(), set))
 
     companion object {
         const val NAME = "window.shops"

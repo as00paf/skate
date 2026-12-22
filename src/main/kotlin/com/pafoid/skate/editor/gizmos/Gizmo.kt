@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.editor.commands.objects.TransformCommand
-import com.pafoid.skate.editor.events.TransformAction
+import com.pafoid.skate.editor.imgui.components.TransformEdits
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
@@ -16,7 +16,6 @@ open class Gizmo(
 ) {
     protected val inputProvider: InputProvider = engine.inputProvider
     protected val sceneManager: SceneManager = engine.sceneManager
-    private val eventSystem = engine.eventSystem
 
     protected var xAxisActive = false
     protected var yAxisActive = false
@@ -33,7 +32,7 @@ open class Gizmo(
     protected val snapshotTargets: List<Pair<GameObject, Transform>> get() = snapshots
 
     protected fun commitSnapshot() {
-        changedEntries(snapshots).takeIf { it.isNotEmpty() }?.let { eventSystem.publish(TransformAction.Dragged(it)) }
+        changedEntries(snapshots).takeIf { it.isNotEmpty() }?.let(TransformEdits::record)
         snapshots = emptyList()
     }
 

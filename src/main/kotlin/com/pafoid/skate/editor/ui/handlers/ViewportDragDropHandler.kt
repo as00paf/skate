@@ -2,11 +2,10 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.assetimport.blender.ModelDrop
 import com.pafoid.skate.editor.data.PrefabData
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.gizmos.EditorCamera
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.input.InputProvider
 import imgui.ImGui
@@ -16,7 +15,6 @@ import kotlin.math.abs
 class ViewportDragDropHandler(
     private val viewportRenderer: ViewportRenderer,
     private val editorCamera: EditorCamera,
-    private val eventSystem: EventSystem,
     private val inputProvider: InputProvider
 ) {
     fun renderDragDropTarget(scene: Scene?) {
@@ -33,32 +31,32 @@ class ViewportDragDropHandler(
 
             // A model (or a.blend, through its imported GLB) from the Project window
             payloadFile?.let(ModelDrop::modelFor)?.let { model ->
-                eventSystem.publish(ViewportAction.DropModel(model, computeDropPosition()))
+                EditorViews.objects.dropModel(model, computeDropPosition())
             }
 
             if (prefabPayload != null) {
                 computeDropPosition()?.let { hitPoint ->
-                    eventSystem.publish(ViewportAction.SpawnPrefab(prefabPayload.type, hitPoint, prefabPayload.material))
+                    EditorViews.objects.spawnPrefab(prefabPayload.type, hitPoint, prefabPayload.material)
                 }
             }
 
             if (payloadTexture != null) {
                 val hoveredObject = scene.hoveredGameObject
                 val dropPosition = computeDropPosition()
-                eventSystem.publish(ViewportAction.DropTexture(payloadTexture, hoveredObject, dropPosition))
+                EditorViews.objects.dropTexture(payloadTexture, hoveredObject, dropPosition)
             }
 
             if (payloadSound != null) {
                 val hoveredObject = scene.hoveredGameObject
                 if (hoveredObject != null) {
-                    eventSystem.publish(ViewportAction.DropSound(payloadSound, hoveredObject))
+                    EditorViews.objects.dropSound(payloadSound, hoveredObject)
                 }
             }
 
             if (payloadAnimation != null) {
                 val hoveredObject = scene.hoveredGameObject
                 if (hoveredObject != null) {
-                    eventSystem.publish(ViewportAction.ApplyAnimation(payloadAnimation, hoveredObject))
+                    EditorViews.objects.applyAnimation(payloadAnimation, hoveredObject)
                 }
             }
 

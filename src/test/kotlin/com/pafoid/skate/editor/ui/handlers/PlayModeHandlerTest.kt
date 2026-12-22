@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -71,7 +71,7 @@ class PlayModeHandlerTest {
     }
 
     private fun playAndChangeBoth(main: Scene, showcase: Scene) {
-        events.publish(PlayModeAction.Play)
+        handler.request(PlayRequest.Play)
         handler.update()
         main.children[0].getComponent<Transform>()!!.translation.y = -10f
         sceneManager.switchScene(showcase)
@@ -83,7 +83,7 @@ class PlayModeHandlerTest {
     @Test
     fun PlayModeHandler_ActionsWaitForTheNextFrame() {
         open(sceneManager)
-        events.publish(PlayModeAction.Play)
+        handler.request(PlayRequest.Play)
         assertEquals(PlayMode.EDIT, handler.controller.mode)
         handler.update()
         assertEquals(PlayMode.PLAYING, handler.controller.mode)
@@ -94,7 +94,7 @@ class PlayModeHandlerTest {
         val (main, showcase) = open(sceneManager)
         playAndChangeBoth(main, showcase)
 
-        events.publish(PlayModeAction.Stop)
+        handler.request(PlayRequest.Stop)
         handler.update()
 
         assertEquals(PlayMode.EDIT, handler.controller.mode)
@@ -115,7 +115,7 @@ class PlayModeHandlerTest {
         val (main, showcase) = open(sceneManager)
         playAndChangeBoth(main, showcase)
 
-        events.publish(PlayModeAction.Reset)
+        handler.request(PlayRequest.Reset)
         handler.update()
 
         assertEquals(PlayMode.PLAYING, handler.controller.mode)
@@ -130,7 +130,7 @@ class PlayModeHandlerTest {
         playAndChangeBoth(main, showcase)
         sceneManager.closeScene(main)
 
-        events.publish(PlayModeAction.Stop)
+        handler.request(PlayRequest.Stop)
         handler.update()
 
         assertEquals(listOf("Showcase"), sceneManager.openScenes.map { it.name })
@@ -141,7 +141,7 @@ class PlayModeHandlerTest {
     fun PlayModeHandler_ProjectClosingStopsAtOnceAndDropsQueuedActions() {
         val (main, showcase) = open(sceneManager)
         playAndChangeBoth(main, showcase)
-        events.publish(PlayModeAction.Reset)
+        handler.request(PlayRequest.Reset)
 
         events.publish(ProjectEvent.Closing(mockk(relaxed = true)))
 
@@ -168,7 +168,7 @@ class PlayModeHandlerTest {
         }
 
         fun toggle() {
-            events.publish(PlayModeAction.ToggleInputRecording)
+            handler.request(PlayRequest.ToggleInputRecording)
             handler.update()
         }
 
@@ -196,7 +196,7 @@ class PlayModeHandlerTest {
         val r = Recording(dir)
         r.toggle()
         r.frames(2)
-        events.publish(PlayModeAction.Stop)
+        r.handler.request(PlayRequest.Stop)
         r.handler.update()
         assertEquals(PlayMode.EDIT, r.handler.controller.mode)
         assertFalse(r.handler.inputRecorder.isRecording)
@@ -233,7 +233,7 @@ class PlayModeHandlerTest {
         assertTrue(started.isEmpty(), "the timeline waits for Play")
         assertFalse(input.reader.isActionDown(action))
 
-        events.publish(PlayModeAction.Play)
+        r.handler.request(PlayRequest.Play)
         r.handler.update()
         assertEquals(listOf(listOf("jump")), started, "started once, with the actions the game does not define")
         r.frames(1)
@@ -241,13 +241,13 @@ class PlayModeHandlerTest {
         r.frames(5)
         assertTrue(input.reader.isActionDown(action), "the timeline pressed the action in Play")
 
-        events.publish(PlayModeAction.Stop)
+        r.handler.request(PlayRequest.Stop)
         r.handler.update()
         r.frames(1)
         assertEquals(null, input.timeline, "stopping Play stops the timeline")
         assertFalse(input.reader.isActionDown(action), "and lets go of its actions")
 
-        events.publish(PlayModeAction.Play)
+        r.handler.request(PlayRequest.Play)
         r.handler.update()
         r.frames(6)
         assertEquals(1, started.size, "the launch timeline plays once")

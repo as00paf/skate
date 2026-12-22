@@ -15,11 +15,14 @@ object Tooltips {
     fun shows(kind: Kind): Boolean = kind == Kind.ALWAYS || enabled()
 
     enum class Kind {
-        /** What a button or menu item does: hidden when tooltips are off. */
+        /** What a button, menu item or field does: hidden when tooltips are off. */
         HELP,
-        /** A field explanation or data (a full path, an error message): shown whatever the setting. */
+
+        /** Data (a cut-off path or name), an error, why a control is disabled, a `(?)` marker: always shown. */
         ALWAYS,
     }
+
+    val PROPERTY_KIND = Kind.HELP
 
     const val WRAP_EM = 45f
 
@@ -38,7 +41,7 @@ object Tooltips {
      * and UI elements; `StringTablesTest` requires one for every `component.<Type>.<field>` and `ui.inspector.*`).
      */
     fun showIfPresent(strings: StringManager, tooltipKey: String) {
-        if (shows(Kind.ALWAYS) && ImGui.isItemHovered() && strings.hasString(tooltipKey)) {
+        if (shows(PROPERTY_KIND) && ImGui.isItemHovered() && strings.hasString(tooltipKey)) {
             wrapped(strings.getString(tooltipKey))
         }
     }

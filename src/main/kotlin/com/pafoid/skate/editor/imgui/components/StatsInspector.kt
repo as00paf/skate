@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.gameplay.stats.StatEntry
@@ -45,7 +45,7 @@ fun StatsComponent.imgui(engine: Engine) {
     modifierRows(engine)
     edited?.let { lines ->
         val field = StatsComponent::class.java.getDeclaredField("stats")
-        engine.eventSystem.publish(ComponentFieldAction.Set(this, field, lines.toMutableList()))
+        ComponentEdits.set(this, field, lines.toMutableList())
     }
     reflectedImgui(engine)
 }

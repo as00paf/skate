@@ -208,7 +208,7 @@ object MaterialOps {
             val scene = args.scene ?: args.ref?.let { session.scene(it.scene) }
             val gameObject = args.gameObject ?: args.ref?.let { session.entity(scene!!, it.path) } ?: throw OpFailure("No entity given")
             if (gameObject.getComponent<RenderComponent>() == null) throw OpFailure("'${gameObject.name}' has no RenderComponent")
-            session.execute(ApplyTextureCommand(gameObject, args.texture, session.engine.assetsManager, session.engine.eventSystem))
+            session.execute(ApplyTextureCommand(gameObject, args.texture, session.engine.assetsManager))
             scene?.isDirty = true
             return edited(true)
         }

@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.audio
 
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.components.imgui
@@ -8,6 +7,7 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.getComponent
@@ -20,7 +20,7 @@ class AudioInspectorWindow(private val engine: Engine, private val projectManage
 
     private val stringManager = engine.stringManager
     private val sceneManager = engine.sceneManager
-    private val mixerPanel = AudioMixerPanel(stringManager, engine.eventSystem, projectManager) { settings ->
+    private val mixerPanel = AudioMixerPanel(stringManager, projectManager) { settings ->
         engine.audioEngine.applyConfig(settings.toConfig())
     }
 
@@ -30,7 +30,7 @@ class AudioInspectorWindow(private val engine: Engine, private val projectManage
         if (beginWindow(stringManager)) {
             header(stringManager)
             if (projectManager.currentProject == null) {
-                EmptyState.noProject(stringManager, engine.eventSystem)
+                EmptyState.noProject(stringManager)
             } else {
                 if (ImGui.collapsingHeader(stringManager.label("lbl.audio.selected_object"))) renderSelectedSource()
                 if (ImGui.collapsingHeader(stringManager.label("lbl.audio.mixer"))) mixerPanel.render()
@@ -52,7 +52,7 @@ class AudioInspectorWindow(private val engine: Engine, private val projectManage
                 EmptyState.render(
                     stringManager, Icons.MUSIC, "lbl.audio.no_audio_component_selected",
                     actions = listOf(EmptyState.Action("btn.audio.add_component", Icons.PLUS) {
-                        selected?.let { engine.eventSystem.publish(ViewportAction.AddComponent(it) { AudioComponent() }) }
+                        selected?.let { EditorViews.objects.addComponentTo(it) { AudioComponent() } }
                     }),
                 )
             }
@@ -60,7 +60,7 @@ class AudioInspectorWindow(private val engine: Engine, private val projectManage
                 audio.imgui(engine)
                 ImGui.sameLine()
                 if (stringManager.tipped(ImGui.button("${stringManager.getString("btn.audio.remove_component")}##remove_audio"), "btn.audio.remove_component")) {
-                    engine.eventSystem.publish(ViewportAction.RemoveComponent(audio))
+                    EditorViews.objects.deleteComponent(audio)
                 }
             }
         }

@@ -1,11 +1,13 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.ProjectControls
+import com.pafoid.skate.editor.ui.actions.RecordingProject
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -37,6 +39,7 @@ class DamageTypeFileInspectorTest {
     @AfterEach
     fun cleanup() {
         MImGui.strings = null
+        EditorViews.reset()
         project.deleteRecursively()
     }
 
@@ -89,7 +92,9 @@ class DamageTypeFileInspectorTest {
     fun `New Item and New Damage Types create a free file, reveal it and select it`() {
         val events = EventSystem()
         val shown = mutableListOf<String>()
-        events.subscribe<ProjectEvent.CreateFileRequested> { File(it.path).apply { parentFile.mkdirs() }.writeText(it.content!!) }
+        RecordingProject { path, _, content ->
+            File(path).apply { parentFile.mkdirs() }.writeText(content.orEmpty())
+        }.install()
         events.subscribe<FileSystemEvent.RevealInProject> { shown += "reveal ${File(it.path).name}" }
         events.subscribe<FileSystemEvent.FileSelected> { shown += "select ${File(it.path).name}" }
 
@@ -107,6 +112,7 @@ class DamageTypeFileInspectorTest {
         assertEquals(listOf("reveal NewItem.item.json", "select NewItem.item.json", "reveal NewItem1.item.json",
             "select NewItem1.item.json", "reveal DamageTypes.damage.json", "select DamageTypes.damage.json"), shown)
 
+        EditorViews.project = ProjectControls.None
         assertNull(NewGameplayAsset.DAMAGE_TYPES.request(project, EventSystem()), "nothing created (no handler): nothing shown")
         assertEquals(NewGameplayAsset.ITEM, NewGameplayAsset.forFolder(AssetFolder.ITEMS))
         assertEquals(NewGameplayAsset.DAMAGE_TYPES, NewGameplayAsset.forFolder(AssetFolder.DATA))

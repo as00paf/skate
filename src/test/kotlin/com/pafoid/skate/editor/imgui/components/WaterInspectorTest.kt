@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.WaterWaveSettings
-import com.pafoid.skate.editor.events.WaterAction
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.keyStrings
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.WaterActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class WaterInspectorTest {
-
 
     @Test
     fun waveGesture_KeepsTheStateFromBeforeItsFirstChange() {
@@ -72,19 +71,18 @@ class WaterInspectorTest {
         assertEquals(listOf(0.5f, 3f, 8f, 16f), WindPreset.entries.map { it.speed })
     }
 
-
     @Test
     fun presetFromTheInspector_IsOneUndoStep_NotRecordedTwiceByTheEditTracker() {
         val events = EventSystem()
         val undo = UndoRedoManager(events, LoggerService().apply { consoleSink = { _, _ -> } })
-        WaterActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo))
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
         val tracker = InspectorEditTracker()
         val water = WaterComponent()
         val lake = WaterWaveSettings.of(water)
 
         tracker.track(water) {
             val river = WaterWaveSettings.of(WaterComponent().apply { applyPreset(WaterPreset.RIVER) })
-            events.publish(WaterAction.EditWaves(water, WaterWaveSettings.of(water), river))
+            WaterWaveEdit(water, WaterWaveSettings.of(water), river).run()
         }
 
         assertTrue(tracker.settle(anyItemActive = false).isEmpty(), "the command already covers flow and material")
@@ -98,12 +96,11 @@ class WaterInspectorTest {
     fun noOpEdit_AddsNoUndoStep() {
         val events = EventSystem()
         val undo = UndoRedoManager(events, LoggerService().apply { consoleSink = { _, _ -> } })
-        WaterActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo))
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
         val water = WaterComponent()
-        events.publish(WaterAction.EditWaves(water, WaterWaveSettings.of(water), WaterWaveSettings.of(water)))
+        WaterWaveEdit(water, WaterWaveSettings.of(water), WaterWaveSettings.of(water)).run()
         assertEquals(0, undo.getUndoCount())
     }
-
 
     private val asked = mutableListOf<String>()
     private val asserts = mutableListOf<String>()
@@ -112,6 +109,7 @@ class WaterInspectorTest {
     @AfterEach
     fun teardown() {
         MImGui.strings = null
+        EditorViews.reset()
     }
 
     private fun render(scene: Scene, draw: (Engine) -> Unit) {

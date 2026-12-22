@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.CurvePoint
@@ -77,7 +77,7 @@ internal val vehicleFieldNames: Set<String> by lazy {
 fun VehicleComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(System.identityHashCode(this))
-    VehicleSetup.imgui(this, strings, engine.eventSystem)
+    VehicleSetup.imgui(this, strings)
     reflectedOnly(engine, "maxSteerAngle", "maxPitchRollAngle")
     // Raw fields: all there and undoable, folded so a first vehicle starts from the presets above
     SetupCard.advanced(strings, "vehicle", "vehicle.setup.advanced") {
@@ -85,7 +85,7 @@ fun VehicleComponent.imgui(engine: Engine) {
         reflectedOnly(engine, "transmission")
         differentialsSection(engine, strings)
         antiRollBarsSection(strings)
-        wheelsSection(engine, strings)
+        wheelsSection(strings)
     }
     ImGui.popID()
 }
@@ -237,7 +237,8 @@ private fun VehicleComponent.antiRollBarsSection(strings: StringManager) {
     ImGui.treePop()
 }
 
-private fun VehicleComponent.wheelsSection(engine: Engine, strings: StringManager) {
+@Suppress("LongMethod", "CyclomaticComplexMethod")
+private fun VehicleComponent.wheelsSection(strings: StringManager) {
     sectionHeader(strings.getString(key("wheels.count"), wheels.size))
     if (wheels.isEmpty()) wrappedHint(strings.getString(key("wheels.empty")))
     val shown = working[this] ?: VehicleWheels.copyOf(wheels)
@@ -310,7 +311,7 @@ private fun VehicleComponent.wheelsSection(engine: Engine, strings: StringManage
     val done = commit
     if (done != null) {
         working.remove(this)
-        engine.eventSystem.publish(ComponentFieldAction.Edited(this, done))
+        ComponentEdits.edit(this, done)
     } else if (dragged == null && !ImGui.isAnyItemActive()) {
         working.remove(this)
     }

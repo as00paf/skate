@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.WeaponAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
@@ -8,6 +7,8 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.WeaponOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.weapons.FireMode
@@ -20,11 +21,8 @@ import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import imgui.ImGui
 import imgui.flag.ImGuiCond
 import imgui.type.ImString
+import kotlinx.serialization.json.Json
 
-/**
- * The game's weapons (`Assets/Data/game.weapons`): add, reorder and edit them. Every edit is one undo step;
- * WeaponActionHandler does the work.
- */
 class WeaponsWindow(
     private val engine: Engine,
     private val hasProject: () -> Boolean = { true },
@@ -40,14 +38,14 @@ class WeaponsWindow(
         ImGui.setNextWindowSize(FIRST_WIDTH, FIRST_HEIGHT, ImGuiCond.FirstUseEver)
         if (beginWindow(strings)) {
             header(strings)
-            if (!hasProject()) EmptyState.noProject(strings, engine.eventSystem) else content(library().all)
+            if (!hasProject()) EmptyState.noProject(strings) else content(library().all)
         }
         ImGui.end()
     }
 
     private fun content(definitions: List<WeaponDefinition>) {
         if (strings.tipped(ImGui.button(strings.label("weapons.add")), "weapons.add")) {
-            publish(definitions + WeaponDefaults.weapon(definitions))
+            define(definitions + WeaponDefaults.weapon(definitions))
         }
         if (definitions.isEmpty()) {
             ImGui.textDisabled(strings.getString("weapons.empty"))
@@ -63,7 +61,7 @@ class WeaponsWindow(
     }
 
     private fun body(all: List<WeaponDefinition>, index: Int, w: WeaponDefinition) {
-        fun update(change: WeaponDefinition) = publish(all.toMutableList().also { it[index] = change })
+        fun update(change: WeaponDefinition) = define(all.toMutableList().also { it[index] = change })
         fields.text("id", w.id) { update(w.copy(id = it.trim())) }
         fields.text("nameKey", w.nameKey) { update(w.copy(nameKey = it)) }
         fields.choice("kind", w.kind, WeaponKind.entries) { update(w.copy(kind = it)) }
@@ -107,19 +105,19 @@ class WeaponsWindow(
 
     private fun actions(all: List<WeaponDefinition>, index: Int) {
         if (strings.tipped(ImGui.button(strings.label("weapons.move_up")), "weapons.move_up") && index > 0) {
-            publish(all.toMutableList().also { it.add(index - 1, it.removeAt(index)) })
+            define(all.toMutableList().also { it.add(index - 1, it.removeAt(index)) })
         }
         ImGui.sameLine()
         val down = strings.tipped(ImGui.button(strings.label("weapons.move_down")), "weapons.move_down")
-        if (down && index < all.lastIndex) publish(all.toMutableList().also { it.add(index + 1, it.removeAt(index)) })
+        if (down && index < all.lastIndex) define(all.toMutableList().also { it.add(index + 1, it.removeAt(index)) })
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("weapons.remove")), "weapons.remove")) {
-            publish(all.filterIndexed { i, _ -> i != index })
+            define(all.filterIndexed { i, _ -> i != index })
         }
     }
 
-    private fun publish(weapons: List<WeaponDefinition>) {
-        engine.eventSystem.publish(WeaponAction.Define(WeaponSet(weapons)))
+    internal fun define(weapons: List<WeaponDefinition>) {
+        EditorViews.run(WeaponOps.define, Json.encodeToJsonElement(WeaponSet.serializer(), WeaponSet(weapons)))
     }
 
     companion object {

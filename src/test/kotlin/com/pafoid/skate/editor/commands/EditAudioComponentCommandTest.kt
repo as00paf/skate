@@ -1,14 +1,16 @@
 package com.pafoid.skate.editor.commands
 
+import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.commands.objects.EditAudioComponentCommand
-import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.UndoRedoAction
+import com.pafoid.skate.editor.imgui.components.edit
+import com.pafoid.skate.editor.operations.AudioOps
 import com.pafoid.skate.editor.operations.mockEditorSession
+import com.pafoid.skate.editor.systems.OpenProjectWiring
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.AudioActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.BusId
@@ -22,12 +24,15 @@ import com.pafoid.skate.engine.settings.AudioSettings
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class EditAudioComponentCommandTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
 
     @Test
     fun EditAudioComponent_AppliesEveryFieldAndUndoes() {
@@ -82,41 +87,42 @@ class EditAudioComponentCommandTest {
         val audio = AudioEngine(mockk(relaxed = true), FakeAudioBackend().backend)
 
         init {
-            AudioActionHandler(events, mockEditorSession(undo, projects = projects, audio = audio))
+            EditorViews.session = mockEditorSession(undo, projects = projects, audio = audio)
+            OpenProjectWiring.subscribe(events, audio, AnimatorControllerCatalog())
         }
     }
 
     @Test
-    fun AudioActionHandler_InspectorEditIsOneUndoableStep() {
+    fun AudioInspector_EditIsOneUndoableStep() {
         val h = Harness()
         val component = AudioComponent()
-        h.events.publish(AudioAction.EditComponent(component, AudioComponentSettings.of(component).copy(bus = BusId.MUSIC, dopplerFactor = 0f)))
+        component.edit(AudioComponentSettings.of(component).copy(bus = BusId.MUSIC, dopplerFactor = 0f))
         assertEquals(BusId.MUSIC, component.bus)
         assertEquals(0f, component.dopplerFactor)
-        h.events.publish(UndoRedoAction.Undo)
+        h.undo.undo()
         assertEquals(BusId.SFX, component.bus)
         assertEquals(1f, component.dopplerFactor)
-        h.events.publish(UndoRedoAction.Redo)
+        h.undo.redo()
         assertEquals(BusId.MUSIC, component.bus)
     }
 
     @Test
-    fun AudioActionHandler_BusEditAppliesToTheLiveMixerSavesAndUndoes() {
+    fun AudioMixer_BusEditAppliesToTheLiveMixerSavesAndUndoes() {
         val h = Harness()
-        h.events.publish(AudioAction.EditBuses(AudioSettings(musicVolume = 0.3f, sfxMuted = true)))
+        EditorViews.run(AudioOps.editBuses, AudioSettings(musicVolume = 0.3f, sfxMuted = true))
         assertEquals(0.3f, h.audio.mixer.bus(BusId.MUSIC).volume)
         assertTrue(h.audio.mixer.bus(BusId.SFX).muted)
         assertEquals(0.3f, h.project.gameplaySettings.audio.musicVolume)
         verify(exactly = 1) { h.projects.saveProject() }
 
-        h.events.publish(UndoRedoAction.Undo)
+        h.undo.undo()
         assertEquals(AudioSettings().musicVolume, h.audio.mixer.bus(BusId.MUSIC).volume)
         assertFalse(h.audio.mixer.bus(BusId.SFX).muted)
         verify(exactly = 2) { h.projects.saveProject() }
     }
 
     @Test
-    fun AudioActionHandler_OpeningAProjectAppliesItsSavedMix() {
+    fun OpenProjectWiring_OpeningAProjectAppliesItsSavedMix() {
         val h = Harness()
         h.project.gameplaySettings = GameplaySettings(audio = AudioSettings(masterVolume = 0.4f, musicMuted = true))
         h.events.publish(ProjectEvent.Opened(h.project))

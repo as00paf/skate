@@ -4,13 +4,6 @@ import com.pafoid.skate.editor.animation.clipeditor.OpenAnimationClip
 import com.pafoid.skate.editor.data.FileSystemItem
 import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.events.PrefabAction
-import com.pafoid.skate.editor.events.ProjectEvent.CreateFileRequested
-import com.pafoid.skate.editor.events.ProjectEvent.DeleteFileRequested
-import com.pafoid.skate.editor.events.ProjectEvent.MoveFileRequested
-import com.pafoid.skate.editor.events.ProjectEvent.RenameFileRequested
-import com.pafoid.skate.editor.events.ScriptEditorAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
@@ -25,13 +18,12 @@ import com.pafoid.skate.editor.scripting.code.CodeTemplates
 import com.pafoid.skate.editor.systems.FileSystemScanner
 import com.pafoid.skate.editor.systems.FileTypeResolver
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.assetBrowser.BrowserEmptyState
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceItem
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceMenu
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import imgui.flag.ImGuiSelectableFlags
 import imgui.flag.ImGuiWindowFlags
@@ -71,6 +63,7 @@ class ProjectWindow(
     private val projectManager: ProjectManager,
 ) : EditorWindow("window.project", true) {
     private val eventSystem = engine.eventSystem
+    private val sceneManager = engine.sceneManager
     private val stringManager = engine.stringManager
     private val logger = engine.logger
 
@@ -158,7 +151,7 @@ class ProjectWindow(
             if (reveal.filterHidesTarget(searchText.get())) searchText.set("")
 
             if (!projectManager.hasProject()) {
-                EmptyState.noProject(stringManager, eventSystem)
+                EmptyState.noProject(stringManager)
             } else {
                 // The tree fills the window above the status bar; its empty space has the create menu. It
                 // scrolls sideways too, so names deep in the folder tree are never cut off at a narrow dock.
@@ -251,7 +244,7 @@ class ProjectWindow(
 
         if (ImGui.beginDragDropTarget()) {
             ImGui.acceptDragDropPayload<String>("FILE_PATH")?.let { dragged ->
-                if (dragged != item.path) eventSystem.publish(MoveFileRequested(dragged, item.path))
+                if (dragged != item.path) EditorViews.project.moveFile(dragged, item.path)
             }
             ImGui.endDragDropTarget()
         }
@@ -333,26 +326,24 @@ class ProjectWindow(
             }
             FileType.SCENE -> {
                 logger.logEditor("Opening scene: ${item.file.name}")
-                eventSystem.publish(SceneAction.OpenSceneFile(item.file))
+                EditorViews.scenes.openFile(item.file)
             }
             // A prefab opens in its own prefab stage, not in the system's text editor.
             FileType.PREFAB -> {
                 logger.logEditor("Opening prefab: ${item.file.name}")
-                eventSystem.publish(PrefabAction.OpenEditScene(item.file))
+                sceneManager.openPrefab(item.file)
             }
             FileType.SCRIPT_KOTLIN -> {
                 if (item.file.extension.equals(ScriptTemplates.EXTENSION, ignoreCase = true) ||
                     CodeTemplates.isCodeFile(item.file, projectManager.getProjectDirectory())
                 ) {
-                    eventSystem.publish(ScriptEditorAction.Open(item.file))
-                    eventSystem.publish(WindowAction.Show(ScriptEditorActionHandler.WINDOW))
+                    EditorViews.scripts.open(item.file)
                 } else {
                     openInExternalEditor(item.file)
                 }
             }
             FileType.SHADER -> {
-                eventSystem.publish(ScriptEditorAction.Open(item.file))
-                eventSystem.publish(WindowAction.Show(ScriptEditorActionHandler.WINDOW))
+                EditorViews.scripts.open(item.file)
             }
             FileType.SCRIPT_JAVA, FileType.JSON,
             FileType.CONFIG, FileType.TEXT, FileType.UNKNOWN -> {
@@ -520,7 +511,7 @@ class ProjectWindow(
     }
 
     private fun deleteItem(item: FileSystemItem) {
-        eventSystem.publish(DeleteFileRequested(item.path))
+        EditorViews.project.deleteFile(item.path)
         needsRefresh = true
     }
 
@@ -576,7 +567,7 @@ class ProjectWindow(
                     needsRefresh = true
                 } else if (name.isNotEmpty()) {
                     val newFile = File(path, name)
-                    eventSystem.publish(CreateFileRequested(newFile.absolutePath, creatingIsDir))
+                    EditorViews.project.createFile(newFile.absolutePath, creatingIsDir)
                     needsRefresh = true
                 }
                 creatingInPath = null
@@ -598,7 +589,7 @@ class ProjectWindow(
                 if (isKeyPressed(GLFW.GLFW_KEY_ENTER) || enterPressed) {
                     val newName = renameInput.get().trim()
                     if (newName.isNotEmpty()) {
-                        eventSystem.publish(RenameFileRequested(path, newName))
+                        EditorViews.project.renameFile(path, newName)
                         needsRefresh = true
                     }
                     renamingItemPath = null

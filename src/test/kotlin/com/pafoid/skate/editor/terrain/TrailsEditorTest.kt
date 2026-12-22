@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.terrain
 
 import com.pafoid.skate.editor.commands.terrain.ClearTrailsCommand
-import com.pafoid.skate.editor.events.TerrainAction
+import com.pafoid.skate.editor.imgui.components.TerrainEdits
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.TerrainActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -61,21 +61,25 @@ class TrailsEditorTest {
         val events = EventSystem()
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         val undo = UndoRedoManager(events, logger)
-        TerrainActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), mockk(relaxed = true), mockk(relaxed = true), logger)
-        val terrain = TerrainComponent()
-        val store = terrain.runtime.trails
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
+        try {
+            val terrain = TerrainComponent()
+            val store = terrain.runtime.trails
 
-        events.publish(TerrainAction.ClearTrails(terrain))
-        assertFalse(undo.undo(), "no trails: nothing on the undo stack")
+            TerrainEdits.clearTrails(terrain)
+            assertFalse(undo.undo(), "no trails: nothing on the undo stack")
 
-        store.rut(2f)
-        val depth = store.depthAt(1.5f, 2f)
-        events.publish(TerrainAction.ClearTrails(terrain))
-        assertEquals(0, store.tileCount)
-        assertTrue(undo.undo())
-        assertEquals(depth, store.depthAt(1.5f, 2f))
-        undo.redo()
-        assertEquals(0, store.tileCount)
+            store.rut(2f)
+            val depth = store.depthAt(1.5f, 2f)
+            TerrainEdits.clearTrails(terrain)
+            assertEquals(0, store.tileCount)
+            assertTrue(undo.undo())
+            assertEquals(depth, store.depthAt(1.5f, 2f))
+            undo.redo()
+            assertEquals(0, store.tileCount)
+        } finally {
+            EditorViews.reset()
+        }
     }
 
     private class Line(val from: Vector3f, val to: Vector3f, val color: Vector3f)

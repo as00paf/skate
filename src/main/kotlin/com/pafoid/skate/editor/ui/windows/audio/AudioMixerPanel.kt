@@ -1,17 +1,16 @@
 package com.pafoid.skate.editor.ui.windows.audio
 
-import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.operations.AudioOps
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.settings.AudioSettings
 import imgui.ImGui
 
 class AudioMixerPanel(
     private val strings: StringManager,
-    private val events: EventSystem,
     private val projectManager: ProjectManager,
     private val preview: (AudioSettings) -> Unit = {},
 ) {
@@ -20,7 +19,7 @@ class AudioMixerPanel(
     fun render() {
         val project = projectManager.currentProject
         if (project == null) {
-            emptySection("##mixer_no_project", withAction = true) { EmptyState.noProject(strings, events) }
+            emptySection("##mixer_no_project", withAction = true) { EmptyState.noProject(strings) }
             return
         }
         var settings = draft ?: project.gameplaySettings.audio
@@ -31,7 +30,7 @@ class AudioMixerPanel(
             val a = floatArrayOf(value)
             if (ImGui.sliderFloat(label, a, 0f, max, format)) { settings = apply(a[0].coerceIn(0f, max)); changed = true }
             if (ImGui.isItemDeactivatedAfterEdit()) commit = true
-            Tooltips.always(strings.getString(tooltip))
+            Tooltips.text(strings.getString(tooltip))
         }
 
         fun toggle(label: String, tooltip: String, value: Boolean, apply: (Boolean) -> AudioSettings) {
@@ -80,7 +79,7 @@ class AudioMixerPanel(
 
         if (commit) {
             draft = null
-            events.publish(AudioAction.EditBuses(settings))
+            EditorViews.run(AudioOps.editBuses, settings)
         } else if (changed) {
             draft = settings
             preview(settings)

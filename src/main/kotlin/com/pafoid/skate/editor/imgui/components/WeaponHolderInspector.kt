@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.ComponentFieldAction
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import imgui.ImGui
@@ -28,7 +28,7 @@ fun WeaponHolderComponent.imgui(engine: Engine) {
     StringListEditor.draw(engine, "weaponHolder.weapons", label, "$HOLDER.weapons.tooltip", weapons.toList(), picker)
         ?.let { edited ->
             val field = WeaponHolderComponent::class.java.getDeclaredField("weapons")
-            engine.eventSystem.publish(ComponentFieldAction.Set(this, field, edited.toMutableList()))
+            ComponentEdits.set(this, field, edited.toMutableList())
         }
     reflectedImgui(engine, skip = setOf("weapons"))
 }

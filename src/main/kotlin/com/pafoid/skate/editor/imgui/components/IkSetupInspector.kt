@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.AnimatorAction
 import com.pafoid.skate.editor.help.HelpTopics
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
@@ -222,7 +221,7 @@ private fun IkSetup.chainNode(engine: Engine, i: Int, boneNames: List<String>): 
         val createTarget = strings.getString("$IK_SETUP.createTarget")
         MImGui.sameLineIfFits(MImGui.buttonWidth(createTarget))
         if (strings.tippedWith(ImGui.button("$createTarget##createTarget"), "$IK_SETUP.createTarget${Tooltips.SUFFIX}")) {
-            engine.eventSystem.publish(AnimatorAction.CreateIkTarget(this, chains[i].name))
+            AnimatorEdits.createIkTarget(this, chains[i].name)
         }
         chains[i] = chainFields(engine, chains, i, boneNames)
         ImGui.treePop()

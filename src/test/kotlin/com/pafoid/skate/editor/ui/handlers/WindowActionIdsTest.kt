@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test
 
 class WindowActionIdsTest {
     @Test
-    fun WindowActions_NamesCarryTheWindowPrefix() {
-        val literal = Regex("""WindowAction\.(?:Show|Hide)\("([^"]+)"\)""")
+    fun WindowShowAndHide_NamesCarryTheWindowPrefix() {
+        val literal = Regex("""windows\.(?:show|hide)\("([^"]+)"\)""")
         val bad = MainSources.files()
             .flatMap { f -> literal.findAll(f.readText()).map { f.name to it.groupValues[1] } }
             .filter { !it.second.startsWith("window.") }.toList()

@@ -1,0 +1,23 @@
+// EDT-263 evidence: (d) drag-select console lines, right-click menu; (c) Show tooltips off hides the search tooltip; (b) New Project wizard.
+{"op":"wait","seconds":2}
+{"op":"tab","window":"window.console"}
+{"op":"click","path":"window.console/tab.console.engine"}
+{"op":"wait","seconds":1}
+{"op":"log","text":"phase drag"}
+{"op":"drag","path":"window.console/row.8","dx":0,"dy":50,"frames":20}
+{"op":"wait","seconds":3}
+{"op":"log","text":"phase context"}
+{"op":"click","path":"window.console/row.9","button":"right"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"window.console/lbl.search"}
+{"op":"log","text":"phase tooltip on"}
+{"op":"hover","path":"window.console/lbl.clear"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"menu/menu.settings/show_tooltips"}
+{"op":"log","text":"phase tooltip off"}
+{"op":"hover","path":"window.console/lbl.clear"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"menu/menu.settings/show_tooltips"}
+{"op":"log","text":"phase wizard"}
+{"op":"click","path":"menu/menu.file/menu.file.new_project"}
+{"op":"wait","seconds":4}

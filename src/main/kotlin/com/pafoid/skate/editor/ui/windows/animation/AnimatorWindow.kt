@@ -53,7 +53,7 @@ class AnimatorWindow(
             // The toolbar is the header's tools row, with Maximize and `?` at its right end.
             controller.follow(engine.sceneManager.currentScene?.selectedGameObject)
             header(strings) { toolbar() }
-            controller.message?.let { ui.wrapped { MImGui.errorText(it) } }
+            controller.message?.let { ui.wrapped { MImGui.errorText(messageText(it)) } }
             val doc = controller.document
             if (doc == null) {
                 emptyPage()
@@ -97,7 +97,7 @@ class AnimatorWindow(
                 Tooltips.always(path)
             }
         }
-        Tooltips.always(strings.getString("lbl.animator_window.controller.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.controller.tooltip"))
         row.next()
         if (strings.tipped(ImGui.button(newLabel), "btn.animator_window.new")) controller.newController()
         if (doc == null) return
@@ -124,9 +124,13 @@ class AnimatorWindow(
             val live = strings.getString("lbl.animator_window.live")
             ui.flow(ImGui.calcTextSize(live).x)
             MImGui.successText(live)
-            Tooltips.always(strings.getString("lbl.animator_window.live.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.live.tooltip"))
         }
     }
+
+    @Suppress("SpreadOperator")
+    private fun messageText(message: String): String =
+        if (strings.hasString(message)) strings.getString(message, *controller.messageArgs.toTypedArray()) else message
 
     private fun emptyPage() {
         ImGui.spacing()
@@ -177,7 +181,7 @@ class AnimatorWindow(
             ImGui.beginDisabled(doc.readOnly)
             val row = ui.trailing(listOf(ui.iconButtonWidth()))
             ui.textCommit("param_name:${p.name}", "##name", p.name)?.let { controller.parameterEdits.rename(p.name, it) }
-            Tooltips.always(strings.getString("lbl.animator_window.parameter_name.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.parameter_name.tooltip"))
             row.next()
             if (strings.tippedWith(ui.iconButton(Icons.TRASH), "btn.animator_window.remove_parameter.tooltip")) controller.parameterEdits.remove(p.name)
             ImGui.endDisabled()
@@ -193,7 +197,7 @@ class AnimatorWindow(
                 for (t in ParameterType.entries) if (ImGui.selectable(ui.typeName(t), t == p.type)) controller.parameterEdits.set(p.name, t, p.default)
                 ImGui.endCombo()
             }
-            Tooltips.always(strings.getString("lbl.animator_window.parameter_type.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.parameter_type.tooltip"))
             ImGui.endDisabled()
             ui.flow(ui.em(AnimatorLayout.MIN_VALUE_EMS))
             if (live) liveValue(p) else defaultValue(p, doc.readOnly)
@@ -223,7 +227,7 @@ class AnimatorWindow(
             val label = ui.fit(strings.getString("btn.animator_window.declare"))
             ImGui.alignTextToFramePadding()
             ui.textWrapped("${p.name} (${ui.typeName(p.type)})")
-            Tooltips.always(strings.getString("lbl.animator_window.written_parameter.tooltip", p.name))
+            Tooltips.text(strings.getString("lbl.animator_window.written_parameter.tooltip", p.name))
             ui.flow(ui.buttonWidth(label))
             if (strings.tipped(ImGui.button(label), "btn.animator_window.declare")) controller.parameterEdits.declareCharacterParameter(p.name)
             ImGui.popID()
@@ -245,7 +249,7 @@ class AnimatorWindow(
             ParameterType.BOOL -> if (ImGui.checkbox("##default", p.default != 0f)) controller.parameterEdits.set(p.name, p.type, if (p.default != 0f) 0f else 1f)
             ParameterType.TRIGGER -> MImGui.textDisabled(strings.getString("lbl.animator_window.trigger_default"))
         }
-        Tooltips.always(strings.getString("lbl.animator_window.parameter_default.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.parameter_default.tooltip"))
         ImGui.endDisabled()
     }
 
@@ -260,7 +264,7 @@ class AnimatorWindow(
             ParameterType.BOOL -> if (ImGui.checkbox("##live", value != 0f)) controller.setLive(p, if (value != 0f) 0f else 1f)
             ParameterType.TRIGGER -> if (strings.tipped(ui.iconLabelButton(strings.getString("btn.animator_window.fire")), "btn.animator_window.fire")) controller.setLive(p, 1f)
         }
-        Tooltips.always(strings.getString("lbl.animator_window.live_value.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.live_value.tooltip"))
     }
 
     private fun statesList() {
@@ -310,7 +314,7 @@ class AnimatorWindow(
             ImGui.beginDisabled(doc.readOnly)
             val row = ui.trailing(List(4) { ui.iconButtonWidth() })
             ui.textCommit("layer_name:${layer.name}", "##name", layer.name)?.let { edits.rename(layer.name, it) }
-            Tooltips.always(strings.getString("lbl.animator_window.layer_name.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.layer_name.tooltip"))
             ImGui.endDisabled()
             row.next()
             // Open the layer's own states and transitions in the graph (again: back to the base states)
@@ -335,11 +339,11 @@ class AnimatorWindow(
                 for (b in LayerBlend.entries) if (ImGui.selectable("${blendName(b)}###blend:${b.name}", b == layer.blend)) edits.setBlend(layer.name, b)
                 ImGui.endCombo()
             }
-            Tooltips.always(strings.getString("lbl.animator_window.layer_blend.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.layer_blend.tooltip"))
 
             ui.floatCommit("layer_weight:${layer.name}", ui.labeled("lbl.animator_window.layer_weight"), layer.weight, 0.01f, 0f, 1f, "%.2f")
                 ?.let { edits.setWeight(layer.name, it) }
-            Tooltips.always(strings.getString("lbl.animator_window.layer_weight.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.layer_weight.tooltip"))
             layerMask(layer)
             ImGui.endDisabled()
 
@@ -353,7 +357,7 @@ class AnimatorWindow(
                 }
                 ui.textWrapped(text)
             }
-            Tooltips.always(strings.getString("lbl.animator_window.layer_states.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.layer_states.tooltip"))
             ImGui.popID()
         }
     }
@@ -369,7 +373,7 @@ class AnimatorWindow(
             for (l in layers) if (ImGui.selectable("${l.name}###graph:layer:${l.name}", l.name == controller.graph)) controller.showGraph(l.name)
             ImGui.endCombo()
         }
-        Tooltips.always(strings.getString("lbl.animator_window.graph.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.graph.tooltip"))
     }
 
     private fun blendName(b: LayerBlend) = strings.getString("lbl.animator_window.layer_blend.${b.name.lowercase()}")
@@ -384,7 +388,7 @@ class AnimatorWindow(
             for (p in MaskPreset.entries) if (ImGui.selectable("${maskName(p)}###mask:${p.name}", p == mask.preset)) edits.setMask(layer.name, mask.copy(preset = p))
             ImGui.endCombo()
         }
-        Tooltips.always(strings.getString("lbl.animator_window.layer_mask.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.layer_mask.tooltip"))
         if (mask.preset != MaskPreset.SUBTREE) return
         val bones = controller.preview?.gameObject?.getComponent<SkeletonComponent>()?.pose?.skeleton?.getAllBones()?.map { it.name }
         ImGui.setNextItemWidth(ImGui.getContentRegionAvailX())
@@ -394,7 +398,7 @@ class AnimatorWindow(
             for (bone in bones) if (ImGui.selectable("$bone###bone:$bone", bone == mask.rootBone)) edits.setMask(layer.name, mask.copy(rootBone = bone))
             ImGui.endCombo()
         }
-        Tooltips.always(strings.getString("lbl.animator.mask_bone.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator.mask_bone.tooltip"))
     }
 
     /**

@@ -54,7 +54,7 @@ class AnimationIkCurveEditor(
             }
             ImGui.endCombo()
         }
-        Tooltips.always(strings.getString("lbl.animation_editor.ik.chain.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.ik.chain.tooltip"))
         ImGui.sameLine()
         if (strings.tippedWith(ImGui.button("${Icons.PLUS}##ik_add"), "btn.animation_editor.ik.add.tooltip")) ImGui.openPopup("##ik_add_popup")
         if (ImGui.beginPopup("##ik_add_popup")) {
@@ -77,7 +77,7 @@ class AnimationIkCurveEditor(
         if (curve == null) return
         ImGui.sameLine()
         if (ImGui.checkbox(strings.label("lbl.animation_editor.ik.smooth"), curve.smooth)) controller.setIkCurveSmooth(curve.chain, !curve.smooth)
-        Tooltips.always(strings.getString("lbl.animation_editor.ik.smooth.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.ik.smooth.tooltip"))
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("btn.animation_editor.ik.key")), "btn.animation_editor.ik.key")) controller.keyIkWeight(curve.chain)
         ImGui.sameLine()
@@ -121,12 +121,12 @@ class AnimationIkCurveEditor(
         }
         ImGui.setNextItemWidth(110f)
         ImGui.inputInt(strings.label("lbl.animation_editor.ik.key_frame"), keyFrame)
-        Tooltips.always(strings.getString("lbl.animation_editor.ik.key_frame.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.ik.key_frame.tooltip"))
         if (ImGui.isItemDeactivatedAfterEdit()) controller.setIkKey(curve.chain, key.time, keyFrame.get() / clip.fps, key.weight)
         ImGui.sameLine()
         ImGui.setNextItemWidth(160f)
         ImGui.sliderFloat(strings.label("lbl.animation_editor.ik.key_weight"), keyWeight, 0f, 1f, "%.2f")
-        Tooltips.always(strings.getString("lbl.animation_editor.ik.key_weight.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.ik.key_weight.tooltip"))
         if (ImGui.isItemDeactivatedAfterEdit()) controller.setIkKey(curve.chain, key.time, key.time, keyWeight[0])
         ImGui.sameLine()
         if (strings.tippedWith(ImGui.button("${Icons.TRASH}##ik_delete_key"), "btn.animation_editor.ik.delete_key.tooltip")) controller.deleteIkKey(curve.chain, key.time)

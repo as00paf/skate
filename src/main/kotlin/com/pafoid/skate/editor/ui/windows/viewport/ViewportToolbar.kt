@@ -3,11 +3,6 @@ package com.pafoid.skate.editor.ui.windows.viewport
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.editor.data.EditorShortcuts
-import com.pafoid.skate.editor.events.AnimatorAction
-import com.pafoid.skate.editor.events.PlayModeAction
-import com.pafoid.skate.editor.events.ViewportAction.ScreenshotRequested
-import com.pafoid.skate.editor.events.ViewportAction.ToggleGizmo
-import com.pafoid.skate.editor.events.ViewportAction.TogglePhysicsDebug
 import com.pafoid.skate.editor.gizmos.GizmoTool
 import com.pafoid.skate.editor.imgui.FullScreenButton
 import com.pafoid.skate.editor.imgui.HelpButtonLayout
@@ -25,6 +20,8 @@ import com.pafoid.skate.editor.settings.ViewportAspectStore
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.PlayModeController
+import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
@@ -46,7 +43,6 @@ class ViewportToolbar(
     private val helpButton: (Float) -> Unit = {},
     private val state: ViewportToolbarState = ViewportToolbarState(),
 ) {
-    private val eventSystem = engine.eventSystem
     private val aspectCombo = AspectPreviewCombo(stringManager)
     private val logger = engine.logger
     private var mode = PlayMode.EDIT
@@ -186,19 +182,19 @@ class ViewportToolbar(
                     ImGui.pushStyleColor(ImGuiCol.ButtonHovered, 0.8f, 0.2f, 0.2f, 1f)
                 }
                 if (stringManager.tippedWith(iconButton(ToolbarButton.STOP), "tooltip.viewport_toolbar.stop_simulation", EditorShortcuts.PLAY_TOGGLE)) {
-                    eventSystem.publish(PlayModeAction.Stop)
+                    EditorActions.runIfEnabled("play.stop")
                     logger.logEditor("Simulation stopped")
                 }
                 if (active) ImGui.popStyleColor(2)
             }
             // A prefab stage cannot play, so it cannot record either.
             ToolbarButton.RECORD_INPUT -> RecordInputButton.render(
-                stringManager, eventSystem, state.isRecordingInput(),
+                stringManager, state.isRecordingInput(),
                 canStart = scene?.prefabSource == null, size = TOOLBAR_BUTTON_HEIGHT,
             )
             ToolbarButton.RESET -> {
                 if (stringManager.tippedWith(iconButton(ToolbarButton.RESET), "tooltip.viewport_toolbar.reset_scene")) {
-                    eventSystem.publish(PlayModeAction.Reset)
+                    EditorActions.runIfEnabled("play.reset")
                     logger.logEditor("Scene reset")
                 }
             }
@@ -206,7 +202,7 @@ class ViewportToolbar(
                 val on = scene?.getComponent<ScenePhysicsComponent>()?.debugEnabled ?: false
                 if (on) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
                 if (stringManager.tippedWith(iconButton(ToolbarButton.PHYSICS_DEBUG), "tooltip.viewport_toolbar.physics_debug")) {
-                    eventSystem.publish(TogglePhysicsDebug)
+                    EditorActions.runIfEnabled("debug.physics")
                     logger.logEditor("Physics debug toggled")
                 }
                 if (on) ImGui.popStyleColor()
@@ -215,7 +211,7 @@ class ViewportToolbar(
                 val on = engine.systemManager.getSystem<AnimationSystem>()?.drawIkDebug ?: false
                 if (on) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
                 if (stringManager.tippedWith(iconButton(ToolbarButton.IK_DEBUG), "tooltip.viewport_toolbar.ik_debug")) {
-                    eventSystem.publish(AnimatorAction.ToggleIkDebug)
+                    EditorActions.runIfEnabled("debug.ik")
                 }
                 if (on) ImGui.popStyleColor()
             }
@@ -242,12 +238,12 @@ class ViewportToolbar(
             ToolbarButton.HELP -> helpButton(TOOLBAR_BUTTON_HEIGHT)
             ToolbarButton.SCREENSHOT -> {
                 if (stringManager.tippedWith(iconButton(ToolbarButton.SCREENSHOT), "tooltip.viewport_toolbar.screenshot")) {
-                    eventSystem.publish(ScreenshotRequested)
+                    EditorActions.runIfEnabled("viewport.screenshot")
                     logger.logEditor("Screenshot requested")
                 }
             }
             ToolbarButton.FULL_SCREEN ->
-                FullScreenButton.render(stringManager, eventSystem, state.isFullScreen(), TOOLBAR_BUTTON_HEIGHT)
+                FullScreenButton.render(stringManager, state.isFullScreen(), TOOLBAR_BUTTON_HEIGHT)
         }
     }
 
@@ -257,7 +253,7 @@ class ViewportToolbar(
         val isActive = gizmoSystem.usingGizmo == gizmoId
         if (isActive) pushLit()
         if (stringManager.tippedWith(iconButton(button), tooltipKey, shortcut)) {
-            eventSystem.publish(ToggleGizmo(gizmoId))
+            EditorViews.viewport.toggleGizmo(gizmoId)
         }
         if (isActive) ImGui.popStyleColor(LIT_COLORS)
     }
@@ -276,7 +272,7 @@ class ViewportToolbar(
         if (ViewportToolbarLayout.showsPause(mode)) {
             ImGui.pushStyleColor(ImGuiCol.Button, 0.6f, 0.4f, 0.1f, 1f)
             if (stringManager.tippedWith(iconButton(ToolbarButton.PLAY_PAUSE), "tooltip.viewport_toolbar.pause_simulation", EditorShortcuts.PLAY_TOGGLE)) {
-                eventSystem.publish(PlayModeAction.Pause)
+                EditorActions.runIfEnabled("play.pause")
                 logger.logEditor("Simulation paused")
             }
             ImGui.popStyleColor()
@@ -292,7 +288,7 @@ class ViewportToolbar(
         }
         val tooltipKey = if (mode == PlayMode.PAUSED) "tooltip.viewport_toolbar.resume_simulation" else "tooltip.viewport_toolbar.play_simulation"
         if (stringManager.tippedWith(iconButton(ToolbarButton.PLAY_PAUSE), tooltipKey, EditorShortcuts.PLAY_TOGGLE)) {
-            eventSystem.publish(PlayModeAction.Play)
+            EditorActions.runIfEnabled("play.play")
             logger.logEditor("Simulation started")
         }
     }

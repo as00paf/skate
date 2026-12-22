@@ -479,6 +479,19 @@ Takes from the player's balance; refused when it would go under the currency's m
 
 ### editor
 
+#### `editor.action` (edit)
+
+Runs an editor action by id, as a person does from a menu, the search palette, a shortcut or a toolbar button: create.3d.cube, edit.undo, edit.delete (the selection), scene.save, play.toggle, window.show {name}, viewport.frame_all, vcs.fetch... editor.actions lists them all with their arguments. View actions (windows, Play, camera, debug overlays) add no Undo entry. Needs the editor window: a CLI or MCP session has none and fails
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--id` | string | yes | action id, e.g. create.3d.cube |
+| `--args` | json | no | the action's arguments, e.g. {"name":"window.console"} |
+
+#### `editor.actions` (query)
+
+Lists the editor's actions (what editor.action runs): id, label and label key, icon, search keywords, default shortcut, arguments and, for a Create action, the operation it runs. Works headless (English labels); with the editor window it also reports 'enabled', whether the action can run now
+
 #### `editor.inspector.set` (edit)
 
 Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step. Values as entity.get shows them; Transform takes translation, rotation (Euler degrees) and scale as x,y,z
@@ -488,14 +501,6 @@ Sets fields of a component of the selected objects, as the inspector does: the p
 | `--scene` | string | no | Scene name; default the open (current) scene |
 | `--component` | component | yes | Component type (Transform, BoxCollider3D) or the component's name |
 | `--fields` | json | yes | {"field": value, ...} |
-
-#### `editor.menu` (edit)
-
-Clicks a menu item of the editor window, as a user does: the same event the menu sends. 'item' is menu/item: play/play_pause, play/stop, play/reset, edit/undo, edit/redo, edit/copy, edit/paste, edit/duplicate, edit/delete (the selection), file/save_scene, file/save_project, file/new_scene, create/empty, create/cube, create/sphere, create/cylinder, create/plane, create/camera, create/directional_light, create/point_light, create/spot_light. Needs the editor window: a CLI or MCP session has none and fails
-
-| Option | Type | Required | Description |
-|--------|------|----------|-------------|
-| `--item` | string | yes | menu/item, e.g. create/cube |
 
 #### `editor.play` (query)
 
