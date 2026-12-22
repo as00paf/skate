@@ -1,7 +1,5 @@
 package com.pafoid.skate.engine.physics3d.fracture
 
-import com.pafoid.skate.engine.physics3d.LongSet
-
 /** Growable double array (no boxing). */
 internal class DoubleList(capacity: Int = 64) {
     var data = DoubleArray(capacity)
@@ -112,29 +110,23 @@ internal class WorkMesh(
     }
 }
 
-/** The smallest power of two at least twice [count] (an open-addressing table for that many keys). */
-internal fun tableSize(count: Int): Int {
-    var c = 16
-    while (c < count * 2) c *= 2
-    return c
-}
-
 internal fun edgeKey(a: Int, b: Int): Long = (a.toLong() shl 32) or b.toLong()
 
-/** True when every directed edge appears once and its reverse once: a closed, consistently wound surface. */
+/** True when every directed edge appears as often as its reverse: closed, though welded sheets may share an edge. */
 internal fun WorkMesh.isClosed(): Boolean {
     if (triCount == 0) return false
-    val edges = LongSet(tableSize(triCount * 3))
+    val corners = triCount * 3
+    val edges = LongIntMap(corners)
+    val balance = IntArray(corners)
     val t3 = tris.data
-    for (i in 0 until triCount * 3) {
+    for (i in 0 until corners) {
         val a = t3[i]
         val b = t3[if (i % 3 == 2) i - 2 else i + 1]
-        if (a == b || !edges.add(edgeKey(a, b))) return false
+        if (a == b) return false
+        val first = edges.putIfAbsent(edgeKey(minOf(a, b), maxOf(a, b)), i)
+        balance[if (first >= 0) first else i] += if (a < b) 1 else -1
     }
-    for (i in 0 until triCount * 3) {
-        if (!edges.contains(edgeKey(t3[if (i % 3 == 2) i - 2 else i + 1], t3[i]))) return false
-    }
-    return true
+    return balance.all { it == 0 }
 }
 
 /** Signed volume and centroid (x, y, z) of a closed surface, from tetrahedra to its first position. */

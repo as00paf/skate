@@ -79,7 +79,7 @@ object RuntimeFracture {
         if (input.triangleCount > MAX_INPUT_TRIANGLES) return Result.Rejected(Rejection.TOO_MANY_TRIANGLES)
         val scratch = scratch.get()
         scratch.pool.clear()
-        val mesh = weld(input, scratch.pool) ?: return Result.Rejected(Rejection.NOT_WATERTIGHT)
+        val mesh = weld(input, scratch.pool)
         if (!mesh.isClosed()) return Result.Rejected(Rejection.NOT_WATERTIGHT)
         val total = mesh.volumeAndCentroid()[0]
         if (total <= 0.0) return Result.Rejected(Rejection.NOT_WATERTIGHT)
@@ -166,22 +166,23 @@ object RuntimeFracture {
     }
 
     /** True when [mesh], welded by position, is a closed and consistently wound surface (what runtime fracture accepts). */
-    fun isWatertight(mesh: FractureMesh): Boolean = mesh.triangleCount > 0 && weld(mesh, DoubleList())?.isClosed() == true
+    fun isWatertight(mesh: FractureMesh): Boolean = mesh.triangleCount > 0 && weld(mesh, DoubleList()).isClosed()
 
     internal fun watertightProblem(mesh: FractureMesh): String? {
-        val welded = weld(mesh, DoubleList()) ?: return "a triangle repeats a welded point"
+        val welded = weld(mesh, DoubleList())
         val edges = HashMap<Long, Int>()
         for (t in 0 until welded.triCount) for (k in 0 until 3) {
             val key = edgeKey(welded.tris[t * 3 + k], welded.tris[t * 3 + (k + 1) % 3])
             edges[key] = (edges[key] ?: 0) + 1
         }
-        val doubled = edges.count { it.value > 1 }
-        val open = edges.keys.count { key -> !edges.containsKey(edgeKey((key and 0xffffffffL).toInt(), (key ushr 32).toInt())) }
-        return if (doubled == 0 && open == 0) null else "$doubled repeated directed edges, $open open edges, ${welded.triCount} triangles"
+        val open = edges.count { (key, count) ->
+            edges[edgeKey((key and 0xffffffffL).toInt(), (key ushr 32).toInt())] != count
+        }
+        return if (open == 0 && welded.triCount > 0) null else "$open open edges, ${welded.triCount} triangles"
     }
 
-    /** The input with positions welded (seams keep their normals and UVs per corner); null when a triangle repeats a point. */
-    private fun weld(input: FractureMesh, pool: DoubleList): WorkMesh? {
+    /** The input with positions welded (seams stay split per corner); triangles that collapse are dropped. */
+    private fun weld(input: FractureMesh, pool: DoubleList): WorkMesh {
         val mesh = WorkMesh(pool, input.triangleCount)
         val ids = PosMap(input.vertexCount)
         val vertexToPos = IntArray(input.vertexCount)
@@ -194,7 +195,7 @@ object RuntimeFracture {
             val a = vertexToPos[input.indices[t * 3]]
             val b = vertexToPos[input.indices[t * 3 + 1]]
             val c = vertexToPos[input.indices[t * 3 + 2]]
-            if (a == b || b == c || a == c) return null
+            if (a == b || b == c || a == c) continue
             mesh.tris.add(a); mesh.tris.add(b); mesh.tris.add(c)
             for (k in 0 until 3) {
                 val v = input.indices[t * 3 + k]
