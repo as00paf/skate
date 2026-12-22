@@ -1,6 +1,6 @@
 id: SMP-52
 title: AUD-32c: Parkour blocks get surfaces, testing steps
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: AUD-33
