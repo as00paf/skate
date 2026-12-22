@@ -1,6 +1,6 @@
 id: ECS-83
 title: Publish SceneAction.Saved when a scene save succeeds
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 
