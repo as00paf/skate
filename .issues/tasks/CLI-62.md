@@ -1,8 +1,8 @@
 id: CLI-62
 title: Online tests through skate test; text input; batch export misses edits
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-22

@@ -1,6 +1,6 @@
 id: CLI-61
 title: Operation gaps found by CrashBang: material fields, test scenes, scene paths, engine: materials, save slots
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: 
