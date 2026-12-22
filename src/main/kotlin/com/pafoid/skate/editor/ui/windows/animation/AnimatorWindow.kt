@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowControll
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowWiring
 import com.pafoid.skate.editor.animation.controllereditor.ControllerGraphView.Companion.NODE_H
 import com.pafoid.skate.editor.animation.controllereditor.ControllerGraphView.Companion.NODE_W
+import com.pafoid.skate.editor.animation.controllereditor.messageText
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -53,7 +54,7 @@ class AnimatorWindow(
             // The toolbar is the header's tools row, with Maximize and `?` at its right end.
             controller.follow(engine.sceneManager.currentScene?.selectedGameObject)
             header(strings) { toolbar() }
-            controller.message?.let { ui.wrapped { MImGui.errorText(messageText(it)) } }
+            controller.messageText(strings)?.let { ui.wrapped { MImGui.errorText(it) } }
             val doc = controller.document
             if (doc == null) {
                 emptyPage()
@@ -127,10 +128,6 @@ class AnimatorWindow(
             Tooltips.text(strings.getString("lbl.animator_window.live.tooltip"))
         }
     }
-
-    @Suppress("SpreadOperator")
-    private fun messageText(message: String): String =
-        if (strings.hasString(message)) strings.getString(message, *controller.messageArgs.toTypedArray()) else message
 
     private fun emptyPage() {
         ImGui.spacing()

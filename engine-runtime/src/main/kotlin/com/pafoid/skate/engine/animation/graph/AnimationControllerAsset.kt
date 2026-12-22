@@ -108,17 +108,13 @@ data class AnimationControllerAsset(
     val layers: List<LayerDef> = emptyList(),
 ) {
     init {
-        require(states.any { it.name == defaultState }) { "Unknown default state '$defaultState'" }
-        val names = states.map { it.name }.toSet()
-        require(names.size == states.size) { "Duplicate state names" }
-        require(states.none { it.name.isBlank() }) { "A state needs a name" }
-        require(parameters.map { it.name }.toSet().size == parameters.size) { "Duplicate parameter names" }
-        require(layers.map { it.name }.toSet().size == layers.size) { "Duplicate layer names" }
-        transitions.forEach {
-            require(it.to in names && (it.from == null || it.from in names) && it.exceptFrom.all { e -> e in names }) {
-                "Transition references unknown state: $it"
-            }
-        }
+        requireController(states.any { it.name == defaultState }, ControllerProblem.UNKNOWN_DEFAULT_STATE, defaultState)
+        val names = states.map { it.name }
+        names.firstRepeated()?.let { ControllerProblem.STATE_NAME_TAKEN.refuse(it) }
+        requireController(names.none { it.isBlank() }, ControllerProblem.STATE_NAME_BLANK)
+        parameters.map { it.name }.firstRepeated()?.let { ControllerProblem.PARAMETER_NAME_TAKEN.refuse(it) }
+        layers.map { it.name }.firstRepeated()?.let { ControllerProblem.LAYER_NAME_TAKEN.refuse(it) }
+        transitions.firstUnknownState(names.toSet())?.let { ControllerProblem.TRANSITION_STATE_UNKNOWN.refuse(it) }
     }
 
     /** As saved: each listed project clip by its GUID, so renaming or moving it keeps the controller working. */

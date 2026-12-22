@@ -185,7 +185,8 @@ class ControllerLayerTest {
         val params = ControllerParameters.effective(asset).associate { it.name to it.type }
         assertEquals(ParameterType.BOOL, params["aiming"])
         assertEquals(ParameterType.TRIGGER, params["hit"])
-        assertEquals(listOf("Upper body: off -> aim", "Upper body: aim -> off"), ControllerParameters.usages(asset, "aiming"))
+        val usages = ControllerParameters.usages(asset, "aiming").map { it.toString() }
+        assertEquals(listOf("Upper body: off -> aim", "Upper body: aim -> off"), usages)
         assertEquals(listOf("Layer 'Upper body' state 'aim' uses unknown motion 'aim'", "Layer 'Hit' state 'hit' uses unknown motion 'hit'"), asset.issues(setOf("walk")))
         assertTrue(asset.issues(setOf("walk", "aim", "hit")).isEmpty())
         assertEquals(asset, animationControllerFromJson(asset.toJson()))

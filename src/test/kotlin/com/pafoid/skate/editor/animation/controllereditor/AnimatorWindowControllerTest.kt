@@ -11,8 +11,10 @@ import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.AnimEventDef
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.ConditionOp
+import com.pafoid.skate.engine.animation.graph.ControllerProblem
 import com.pafoid.skate.engine.animation.graph.NodePos
 import com.pafoid.skate.engine.animation.graph.ParameterType
+import com.pafoid.skate.engine.animation.graph.ParameterUsage
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
@@ -197,7 +199,8 @@ class AnimatorWindowControllerTest {
     fun Edits_UndoAndRedo_AndRefusedEditsAddNoHistory() {
         val w = opened(twoStates)
         assertFalse(w.renameState("a", "b"))
-        assertTrue(w.message!!.contains("already exists"))
+        assertEquals(ControllerProblem.STATE_NAME_TAKEN.messageKey, w.message)
+        assertEquals(listOf<Any>("b"), w.messageArgs)
         assertEquals(0, undo.getUndoCount())
 
         assertTrue(w.renameState("a", "start"))
@@ -225,7 +228,7 @@ class AnimatorWindowControllerTest {
         assertTrue(w.asset!!.transitions.isEmpty())
         w.select("a")
         assertFalse(w.deleteSelection())
-        assertTrue(w.message!!.contains("at least one state"))
+        assertEquals(ControllerProblem.NO_STATES.messageKey, w.message)
     }
 
     @Test
@@ -267,7 +270,8 @@ class AnimatorWindowControllerTest {
         assertTrue(w.parameterEdits.rename("go", "ready"))
         assertEquals("ready", w.asset!!.transitions[0].conditions[0].parameter)
         assertFalse(w.parameterEdits.remove("ready"))
-        assertTrue(w.message!!.contains("a -> b"))
+        assertEquals(ControllerProblem.PARAMETER_USED.messageKey, w.message)
+        assertEquals(listOf("ready", listOf(ParameterUsage.Transition(null, "a", "b"))), w.messageArgs)
         assertTrue(w.transitions.removeCondition(0, 0))
         assertTrue(w.parameterEdits.remove("ready"))
     }

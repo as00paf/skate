@@ -205,6 +205,9 @@ class AnimationAudioScriptOpsTest {
         assertEquals(edited, animationControllerFromJson(file.readText()))
         assertFalse(changed(AnimationOps.editControllerOp, """{"path":"$path","controller":${edited.toJson()}}"""))
         assertTrue(changed(AnimationOps.saveControllerOp, """{"path":"$path"}"""))
+        val invalid = edited.toJson().replace(Regex(""""defaultState"\s*:\s*"idle""""), """"defaultState":"ghost"""")
+        val reason = failed(AnimationOps.editControllerOp, """{"path":"$path","controller":$invalid}""")
+        assertTrue(reason.contains("'controller' is not valid: Unknown default state 'ghost'"), reason)
     }
 
     @Test
