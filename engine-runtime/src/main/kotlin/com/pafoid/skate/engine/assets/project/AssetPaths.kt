@@ -247,14 +247,14 @@ class AssetPaths {
 
         /**
          * Saved as a GUID: models, prefabs (only `brokenPrefab` names them under [PATH_KEYS]), textures, fonts,
-         * materials and script sources (`ScriptComponent.path`): Kotlin
+         * materials, sounds and script sources (`ScriptComponent.path`): Kotlin
          * (`.kts`, `.kt`), Lua, TypeScript and JavaScript; listed here, not taken from `ScriptLanguage`, as assets do
          * not depend on scripting.
          */
         private val GUID_REFERENCED =
             FileType.MODEL_3D.extensions.toSet() + FileType.TEXTURE.extensions + FileType.FONT.extensions +
                 FileType.SCRIPT_KOTLIN.extensions + setOf("lua", "ts", "js") + FileType.MATERIAL.extensions +
-                FileType.PREFAB.extensions
+                FileType.PREFAB.extensions + FileType.SOUND.extensions
 
         fun isGuidReferenced(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
 

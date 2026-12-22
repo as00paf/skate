@@ -19,12 +19,16 @@ class SurfaceAudioTest {
     }
 
     @Test
-    fun EveryBuiltIn_HasPlaceholderClipsOnDisk_ForEverySet_ThatTheSoundLoaderDecodesAsMono() {
+    fun EveryBuiltInAndOverlay_HasPlaceholderClipsOnDisk_ForEverySet_ThatTheSoundLoaderDecodesAsMono() {
         val loader = SoundLoader(mockk<LoggerService>(relaxed = true))
-        for (surface in SurfaceTypes.ALL.filter { it !== SurfaceTypes.WATER }) {
+        for (surface in SurfaceTypes.ALL + OverlaySurfaces.ALL) {
             for (kind in SurfaceSoundKind.entries) {
+                if (surface === SurfaceTypes.WATER && !TyreSounds.isTyreKind(kind)) continue
                 val clips = SurfaceSounds.placeholderClips(surface, kind)
-                assertEquals(SurfaceSounds.placeholderCount(kind), clips.size, "${surface.id} $kind")
+                val noGrind = kind == SurfaceSoundKind.GRIND && !SurfaceSounds.hasGrindPlaceholder(surface)
+                val noTyre = TyreSounds.isTyreKind(kind) && surface.id !in TyreSounds.PLACEHOLDERS
+                val expected = if (noGrind || noTyre) 0 else SurfaceSounds.placeholderCount(kind)
+                assertEquals(expected, clips.size, "${surface.id} $kind")
                 for (clip in clips) {
                     assertTrue(clip.startsWith("engine:Sounds/Surfaces/${surface.id}/"), clip)
                     val file = File("assets", clip.removePrefix("engine:"))
@@ -35,7 +39,8 @@ class SurfaceAudioTest {
                 }
             }
         }
-        assertEquals(18 * 7, SurfaceSounds.ALL_PLACEHOLDERS.size)
+        val sets = "7 sets for 18 surfaces and 2 overlays, 2 grinds, 8 tyre and skid pairs"
+        assertEquals(20 * 7 + 2 + 8 * 2, SurfaceSounds.ALL_PLACEHOLDERS.size, sets)
         assertEquals(SurfaceSounds.ALL_PLACEHOLDERS.size, SurfaceSounds.ALL_PLACEHOLDERS.toSet().size)
     }
 
@@ -45,6 +50,45 @@ class SurfaceAudioTest {
         assertEquals(WaterAudio.DEFAULT_SPLASHES, SurfaceSounds.placeholderClips(SurfaceTypes.WATER, SurfaceSoundKind.LAND))
         assertTrue(SurfaceSounds.placeholderClips(SurfaceTypes.WATER, SurfaceSoundKind.ROLL).isEmpty())
         assertTrue(SurfaceSounds.placeholderClips(SurfaceTypes.WATER, SurfaceSoundKind.SLIDE).isEmpty())
+        assertTrue(SurfaceAudioConfig().clips(SurfaceTypes.WATER, SurfaceSoundKind.GRIND).isEmpty())
+    }
+
+    @Test
+    fun TyreAndSkid_HavePlaceholdersOnTheEightRoadSurfaces_AndAreSilentElsewhere() {
+        val config = SurfaceAudioConfig()
+        val waterTyre = listOf("engine:Sounds/Surfaces/water/tyre_01.wav")
+        assertEquals(waterTyre, config.clips(SurfaceTypes.WATER, SurfaceSoundKind.TYRE))
+        val asphaltSkid = listOf("engine:Sounds/Surfaces/asphalt/skid_01.wav")
+        assertEquals(asphaltSkid, config.clips(SurfaceTypes.ASPHALT, SurfaceSoundKind.SKID))
+        assertEquals("surface.gravel.tyre", SurfaceSounds.setName(SurfaceTypes.GRAVEL, SurfaceSoundKind.TYRE))
+        assertTrue(config.clips(SurfaceTypes.METAL, SurfaceSoundKind.TYRE).isEmpty())
+        assertTrue(config.clips(SurfaceTypes.ICE, SurfaceSoundKind.SKID).isEmpty())
+        val splashes = SurfaceSounds.ALL_PLACEHOLDERS.filter { it.startsWith("engine:Sounds/Water/") }
+        assertTrue(splashes.isEmpty(), "the splashes are packed by water")
+        val game = SurfaceAudioConfig(clips = mapOf("surface.metal.tyre" to listOf("Sounds/clank.wav")))
+        assertEquals(listOf("Sounds/clank.wav"), game.clips(SurfaceTypes.METAL, SurfaceSoundKind.TYRE))
+    }
+
+    @Test
+    fun Grind_PlaysCopingAndMetalGrindSets_OtherSurfacesFallBackToTheirSlide() {
+        val config = SurfaceAudioConfig()
+        val grind = SurfaceSoundKind.GRIND
+        val metalGrind = listOf("engine:Sounds/Surfaces/metal/grind_01.wav")
+        assertEquals(listOf("engine:Sounds/Surfaces/coping/grind_01.wav"), config.clips(SurfaceTypes.COPING, grind))
+        assertEquals(metalGrind, config.clips(SurfaceTypes.METAL, grind))
+        val concreteSlide = SurfaceSounds.placeholderClips(SurfaceTypes.CONCRETE, SurfaceSoundKind.SLIDE)
+        assertEquals(concreteSlide, config.clips(SurfaceTypes.CONCRETE, grind))
+
+        val game = SurfaceAudioConfig(clips = mapOf(
+            "surface.concrete.slide" to listOf("ledge_slide.wav"),
+            "surface.metal.slide" to listOf("metal_slide.wav"),
+            "surface.coping.grind" to listOf("my_coping.wav"),
+        ))
+        assertEquals(listOf("ledge_slide.wav"), game.clips(SurfaceTypes.CONCRETE, grind), "the game's slide, too")
+        assertEquals(metalGrind, game.clips(SurfaceTypes.METAL, grind), "a grind set beats a slide")
+        assertEquals(listOf("my_coping.wav"), game.clips(SurfaceTypes.COPING, grind))
+        assertEquals("surface.metal.grind", SurfaceSounds.setName(SurfaceTypes.METAL, SurfaceSoundKind.GRIND))
+        assertTrue(SurfaceSounds.grindPitch(6f, config) > SurfaceSounds.grindPitch(1f, config))
     }
 
     @Test

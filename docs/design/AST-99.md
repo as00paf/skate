@@ -46,7 +46,7 @@ files. Each later slice widens `AssetPaths.GUID_REFERENCED` once its owner has c
 | `ParticleEmitter.texturePath` | `texturePath` | REN | **2 (done)** |
 | Texture paths inside `.skmat` files (own format) | `textures` | REN | **2 (done)** |
 | `ScriptComponent.path` (`.kts`, `.kt`, `.lua`, `.ts`, `.js`) | `path` | SCR | **3 (done, SCR-66)** |
-| `AudioComponent.soundFilePath`, `clips`; `WaterComponent.ambienceClip`, `splashClips` | several | AUD | 4 |
+| `AudioComponent.soundFilePath`, `clips`; `WaterComponent.ambienceClip`, `splashClips` | several | AUD | **4 (done, AUD-37)** |
 | `Animator.controllerPath`; `Animation.path` for `.skanim` clips | `controllerPath`, `path` | ANI | 5 |
 | `UIImageComponent.texturePath`, `UITextComponent.fontPath` (`@AssetRef`) | `texturePath`, `fontPath` | GUI | **6 (done)** |
 | `MeshCollider3D.meshRef` (`AssetPaths.GUID_KEYS`: saved as a GUID, loaded as the GUID `CollisionMeshes` takes) | `meshRef` | PHY | **7 (done)** |

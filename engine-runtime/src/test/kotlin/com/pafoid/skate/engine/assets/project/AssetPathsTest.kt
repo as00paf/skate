@@ -180,8 +180,8 @@ class AssetPathsTest {
         assertEquals(scriptGuid, board.getComponent<ScriptComponent>()?.path, "scripts too")
         val sparkGuid = requireNotNull(AssetMeta.read(f.getValue("spark"))) { "no texture .meta" }.guid.value
         assertEquals(sparkGuid, board.getComponent<ParticleEmitter>()?.texturePath, "textures too (GUI-58)")
-        val song = board.getComponent<AudioComponent>()?.soundFilePath
-        assertEquals("Assets/Music/song.ogg", song, "other references stay relative")
+        val songGuid = requireNotNull(AssetMeta.read(f.getValue("song"))) { "no sound .meta" }.guid.value
+        assertEquals(songGuid, board.getComponent<AudioComponent>()?.soundFilePath, "sounds too (AUD-37)")
         val element = Json.parseToJsonElement(saved)
         assertTrue(element is JsonObject)
     }
