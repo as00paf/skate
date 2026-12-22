@@ -94,7 +94,9 @@ class ComponentRegistrationGuardTest {
         private val SUPERTYPE = Regex("""^\s*:\s*(?:Scene)?Component\(\)""")
 
         fun registeredNames(registry: String): Set<String> =
-            REGISTERED.findAll(registry).map { m -> m.groupValues.drop(1).first { it.isNotEmpty() }.substringAfterLast('.') }.toSet()
+            REGISTERED.findAll(registry)
+                .map { m -> m.groupValues.drop(1).first { it.isNotEmpty() }.substringAfterLast('.') }
+                .toSet()
 
         fun factoryRegistrations(source: String): Int = FACTORY_REGISTRATION.findAll(source).count()
 
