@@ -35,7 +35,6 @@ class JamesBodyPartsTest {
     @Test
     fun James_ImportsAsNamedBodyParts_WithTheBodyDrawnOnce() {
         assertEquals(parts.sorted(), james.mesh.map { it.name }.sorted())
-        // The converted model drew the same 53 878 triangles three times; each now belongs to exactly one part.
         assertEquals(53_878 * 3, james.mesh.sumOf { it.indices.size })
         assertTrue(james.mesh.all { it.material.name == "Ch06_body" }, "${james.mesh.map { it.material.name }.toSet()}")
     }

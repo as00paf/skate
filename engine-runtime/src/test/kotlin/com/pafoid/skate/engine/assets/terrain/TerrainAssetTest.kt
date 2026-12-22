@@ -71,7 +71,6 @@ class TerrainAssetTest {
     private fun system(vararg terrains: TerrainComponent): TerrainSystem {
         val scene = Scene("S")
         terrains.forEachIndexed { i, t -> scene.addChild(GameObject("T$i").addComponent(t)) }
-        // No rebuild debounce: these tests step with dt = 0.
         return TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
     }
 
@@ -155,7 +154,6 @@ class TerrainAssetTest {
         val untouched = t.runtime.chunk(0, 0)!!.heights.copyOf()
 
         TerrainAssets.source = registrySource()
-        // A scene saved with only the GUID (other settings at their defaults) reloads the whole terrain.
         val loaded = TerrainComponent(asset = t.asset)
         system(loaded).update(0f)
         assertEquals(64f, loaded.sizeMetres); assertEquals(16, loaded.chunkQuads)
@@ -200,7 +198,6 @@ class TerrainAssetTest {
         sys.update(0f)
         val before = live.runtime.chunk(1, 1)!!.heights.copyOf()
 
-        // Another process (or a text editor) changes terrain.json: the terrain rebuilds with it.
         val store = TerrainAssetStore(folder)
         store.saveDocument(store.loadDocument().copy(heightScaleMetres = 10f))
         now += 1000; sys.update(0f) // change seen, waiting to be stable
@@ -209,7 +206,6 @@ class TerrainAssetTest {
         assertEquals(10f, live.heightScaleMetres)
         assertEquals(1, sys.rebuilt)
 
-        // A region file appears (sculpted elsewhere): the resident chunk reloads without a rebuild.
         author.heightScaleMetres = 10f
         system(author).update(0f)
         sculpt(author, 1, 1, 5f)
@@ -219,7 +215,6 @@ class TerrainAssetTest {
         assertEquals(0, sys.rebuilt)
         assertClose(author.runtime.chunk(1, 1)!!.heights, live.runtime.chunk(1, 1)!!.heights)
 
-        // The record is removed again: the chunk goes back to generated heights.
         sculpt(author, 1, 1, -5f)
         store.save(author)
         now += 1000; sys.update(0f)
@@ -286,7 +281,6 @@ class TerrainAssetTest {
         assertNotNull(paths["Assets/Materials/rock.skmat"], "layer materials follow the terrain")
         assertTrue(paths.keys.none { it.contains("Unused.skterrain") }, "unreferenced terrains stay out")
 
-        // The exported game: the GUID resolves through the pack table, the data comes from the pack.
         val bin = File(out, AssetsPacker.BIN_FILE).readBytes()
         val headerSize = ByteBuffer.wrap(bin, 0, 4).int + 4
         val atlas = Serializer().decode<Atlas>(bin.copyOfRange(4, headerSize).toString(Charsets.UTF_8))

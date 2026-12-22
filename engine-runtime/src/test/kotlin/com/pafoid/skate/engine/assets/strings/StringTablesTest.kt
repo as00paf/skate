@@ -114,7 +114,6 @@ class StringTablesTest {
 class StringTablesEditorLoadTest {
     @Test
     fun editorStartupLoadResolvesEditorAndGameKeysInBothLocales() {
-        // Same calls as Editor.init: editor tables in the editor's manager, game tables in the runtime one.
         val editor = StringManager(mockk(relaxed = true), "en")
         val game = StringManager(mockk(relaxed = true), "en", logSource = "game")
         assertTrue(editor.loadStrings(Assets.Strings.EDITOR_STRINGS))

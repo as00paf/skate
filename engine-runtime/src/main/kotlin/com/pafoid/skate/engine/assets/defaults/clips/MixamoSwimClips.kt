@@ -22,7 +22,6 @@ object MixamoSwimClips {
         loop("Swimming.fbx", "swim_surface"),
         loop("Swimming.fbx", "swim_under"),
         loop("Treading Water.fbx", "swim_under_idle"),
-        // The dive only, from the apex of the jump: gameplay takes over in the air, so the run-up is cut.
         Spec("Run To Dive.fbx", "swim_dive_in.skanim", name = "swim_dive_in", dir = DIR, fromApex = true),
     )
 }

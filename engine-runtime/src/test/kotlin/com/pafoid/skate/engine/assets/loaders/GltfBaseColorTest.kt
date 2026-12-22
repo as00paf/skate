@@ -87,7 +87,6 @@ class GltfBaseColorTest {
 
     @Test
     fun Quaternius_MMain_LinearFactor_ReadsAsSrgb() {
-        // The file holds linear 0.799/0.402/0.042 (an orange); Material holds it as sRGB.
         val main = load(EngineDefaultResolver().resolve(QUATERNIUS)!!.path).mesh.map { it.material }.first { it.name == "M_Main" }
         assertColour(Vector4f(0.9059f, 0.6667f, 0.2275f, 1f), main.baseColor, 1e-3f)
     }

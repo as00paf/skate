@@ -100,8 +100,6 @@ class MeshBuilder {
         val corners = listOf(a, b, c, d)
         val cornerNormals = vertexNormals ?: List(4) { n }
         val cornerUvs = quadUvs ?: corners.map { planarUv(it, n) }
-        // Flipping keeps a as the first corner (a-d-c-b), so both windings split along the same a-c diagonal and
-        // the degenerate checks below still match their triangles.
         val flipped = n.dot(outward) < 0f
         val order = if (flipped) listOf(0, 3, 2, 1) else listOf(0, 1, 2, 3)
         val base = order.map { vertex(corners[it], cornerNormals[it], cornerUvs[it]) }

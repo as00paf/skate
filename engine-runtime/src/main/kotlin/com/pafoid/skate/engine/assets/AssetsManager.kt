@@ -80,8 +80,6 @@ class AssetsManager(
 
     fun readText(path: String): String? = paths.readText(path)
 
-    // Engine shaders with project overrides, includes resolved against their includer, one reference-keyed cache, and
-    // hot reload of the files each program was built from.
     private val shaderSources = ShaderSourceResolver(
         engineDefaults = { paths.engineDefaults },
         readPacked = { path -> paths.pack?.takeIf { it.initialized && it.find(path) != null }?.resolveBytes(path) },
@@ -103,7 +101,6 @@ class AssetsManager(
     ) { changed ->
         logger.log("Shader sources changed: ${changed.joinToString()}", LogLevel.INFO)
         shaders.reload(changed)
-        // A material shader that failed is tried again once one of its files changed
         if (failedMaterialShaders.values.removeIf { deps -> deps.any { it in changed } }) failedVersion++
     }
     private var watchedShaderVersion = -1
@@ -122,7 +119,6 @@ class AssetsManager(
     private val codec: AssetCodec =
         codec ?: LoaderAssetCodec(textureLoader, assimpLoader, animationLoader, modelBuilder, cookedModels)
 
-    // Decoded on a worker by prefetch, waiting for the main thread to upload. Keyed like the caches.
     private val prefetchedTextures = ConcurrentHashMap<String, Result<TextureData>>()
     private val prefetchedModels = ConcurrentHashMap<String, Result<DecodedModel>>()
     private val failedAnimations = ConcurrentHashMap<String, Throwable>()
@@ -444,8 +440,6 @@ class AssetsManager(
             if (!packed) { reportMissing(path); return null }
             return Texture(filePath = path).also { textures[path] = it }
         }
-        // A pack may carry only an image's cooked `.ktx2`; a packed image wins, except on a device that takes the
-        // cooked blocks as they are (Android), where the cooked file in its preferred format comes first.
         val cooked = packedBlocks(path)
             ?: if (assetsResolver.takeIf { it.initialized }?.find(path) == null) TextureCooker.cookedPaths(path).firstNotNullOfOrNull(::packedBytes) else null
         val data = cooked?.let { NativeMemory.alloc(it.size).put(it).flip() } ?: assetsResolver.resolveData(path) ?: return null
@@ -627,7 +621,6 @@ class AssetsManager(
             model
         } catch (e: Exception) {
             logger.log("Failed to load model: $path. Error: ${e.message}", LogLevel.ERROR)
-            // Compare resolved files: `requested` may be the engine: reference or a project copy.
             val cubeFile = File(paths.localPath(EngineDefaults.Models.CUBE)).absolutePath
             if (absolutePath == cubeFile || requested == EngineDefaults.Models.CUBE) {
                 throw RuntimeException("Critical Error: Default CUBE model not found!", e)

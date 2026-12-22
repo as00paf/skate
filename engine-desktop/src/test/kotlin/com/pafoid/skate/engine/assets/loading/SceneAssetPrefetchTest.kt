@@ -97,7 +97,6 @@ class SceneAssetPrefetchTest {
 
     @Test
     fun OpeningSceneWithoutPrefetch_DecodesOnTheCallingThread() {
-        // The fake really sees main-thread decodes: without prefetch they all happen there.
         val codec = FakeAssetCodec()
         sceneManager(manager(codec)).resolveSceneReferences(newProjectScene())
         assertEquals(setOf(Thread.currentThread().name), codec.decodeThreads())

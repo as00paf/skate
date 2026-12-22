@@ -22,7 +22,6 @@ object MeshNormals {
         val groupOf = IntArray(vertexCount)
         val groups = HashMap<Triple<Float, Float, Float>, Int>()
         for (v in 0 until vertexCount) {
-            // + 0f turns -0.0 into 0.0: Float keys compare them as different values.
             val key = Triple(positions[v * 3] + 0f, positions[v * 3 + 1] + 0f, positions[v * 3 + 2] + 0f)
             groupOf[v] = groups.getOrPut(key) { groups.size }
         }
@@ -38,7 +37,6 @@ object MeshNormals {
             val e2x = positions[c * 3] - positions[a * 3]
             val e2y = positions[c * 3 + 1] - positions[a * 3 + 1]
             val e2z = positions[c * 3 + 2] - positions[a * 3 + 2]
-            // Cross product length is twice the triangle area: larger faces weigh more.
             val nx = e1y * e2z - e1z * e2y
             val ny = e1z * e2x - e1x * e2z
             val nz = e1x * e2y - e1y * e2x

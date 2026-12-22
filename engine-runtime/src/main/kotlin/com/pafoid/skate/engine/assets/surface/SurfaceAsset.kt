@@ -46,7 +46,6 @@ data class SurfaceAsset(
             pushable = pushable ?: from.pushable,
             deform = deform ?: from.deform,
             trailRecoverySeconds = trailRecoverySeconds?.let { if (it < 0f) SurfaceType.NEVER else it } ?: from.trailRecoverySeconds,
-            // A new id has no sound set of its own: it sounds like its base until it names one.
             audio = audio ?: from.audio,
             particles = particles ?: from.particles,
             wetness = wetness.checked("wetness", 1f) ?: from.wetness,

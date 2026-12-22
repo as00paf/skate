@@ -11,7 +11,6 @@ object FileTypes {
     fun resolve(file: File): FileType {
         if (file.isDirectory) return FileType.FOLDER
         val ext = file.extension.lowercase()
-        // FBX files can hold models, animations, or both.
         if (ext == "fbx") return FbxClassifier.classify(file)
         return when {
             ext in FileType.PROJECT_FILE.extensions -> FileType.PROJECT_FILE
@@ -55,7 +54,6 @@ object FbxClassifier {
             val hasMeshes = tryImport(file) ?: scanBinary(file)
             if (hasMeshes) Classification.MODEL else Classification.ANIMATION
         } catch (_: Exception) {
-            // The engine's bundled FBX files are all animation-only.
             Classification.ANIMATION
         }
 

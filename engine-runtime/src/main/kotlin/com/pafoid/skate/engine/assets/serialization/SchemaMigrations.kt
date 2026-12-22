@@ -67,8 +67,7 @@ class SchemaMigrations(
     companion object {
         const val SCHEMA_KEY = "schema"
 
-        // v0 -> v1 only adds the schema field. Later layout changes bump the schema without a migration (rule 8), so older
-        // files fail with OutdatedSchemaException.
+        /** Only adds the schema field: files from before a later layout change fail with [OutdatedSchemaException]. */
         val DEFAULT: Map<FileKind, Map<Int, Migration>> = FileKind.values().associateWith {
             mapOf(0 to Migration { root -> root })
         }

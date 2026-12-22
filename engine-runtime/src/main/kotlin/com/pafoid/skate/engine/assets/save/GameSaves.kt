@@ -41,7 +41,6 @@ class GameSaves(val store: SaveGameStore) {
             val runtime = terrain.runtime
             val key = runtime.key ?: continue
             val id = terrainId(terrain)
-            // Items changed but still on screen are recorded now, not only when their chunk unloads.
             runtime.captureScatter()
             val section = TerrainStateService.snapshot(listOf(TerrainStateService.Terrain(id, key.projectSeed, ScatterFingerprint.ofWorld(key), runtime.scatterState)))
             into.put(SaveSections.terrain(id), section.getValue(id))
@@ -62,11 +61,9 @@ class GameSaves(val store: SaveGameStore) {
             val key = runtime.key
             val terrains = listOf(TerrainStateService.Terrain(id, key?.projectSeed ?: 0L, key?.let(ScatterFingerprint::ofWorld) ?: 0L, runtime.scatterState))
             restored += TerrainStateService.restore(save[SaveSections.terrain(id)]?.let { mapOf(id to it) }.orEmpty(), terrains)
-            // Cleared when the save has none, or the ground changed since.
             val trails = save[SaveSections.terrainTrails(id)]
             if (trails == null) runtime.trails.clear()
             else TrailStateService.restore(trails, runtime.trails, key?.let(ScatterFingerprint::ofWorld))
-            // Drop records a patch invalidated and let expired items respawn, as when streamed in.
             runtime.chunks.forEach(runtime::applyScatterState)
         }
         participants.forEach { it.read(save) }

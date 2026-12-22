@@ -23,20 +23,21 @@ data class AiProfile(
     var reactionTime: Float = 0.4f,
     /** Seconds a lost target is remembered. */
     var memoryTime: Float = 5f,
-    // Hearing: [hearingRange] multiplies each noise's loudness.
     var hearing: Boolean = true,
+    /** Multiplies each noise's loudness. */
     var hearingRange: Float = 1f,
-    // Combat: [preferredRange] 0 is melee; [aimError] is the random spread in degrees.
+    /** 0 is melee. */
     var preferredRange: Float = 0f,
+    /** Random spread. */
     var aimError: Float = 3f,
     var burstShots: Int = 3,
     var burstPause: Float = 0.8f,
     var strafe: Boolean = false,
-    // [fleeHealth] is a share of health (0: never flees).
+    /** Share of health; 0 never flees. */
     var fleeHealth: Float = 0f,
     var fleeTime: Float = 4f,
     var alertAllies: Float = 15f,
-    // Patrol: [patrolRoute] names an object whose children, in order, are the points.
+    /** Names an object whose children, in order, are the points. */
     var patrolRoute: String = "",
     var patrolMode: PatrolMode = PatrolMode.LOOP,
     var wanderRadius: Float = 6f,
