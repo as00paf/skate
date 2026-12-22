@@ -227,7 +227,6 @@ import java.util.Locale
 import java.util.UUID
 import javax.imageio.ImageIO
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -331,14 +330,18 @@ object FeatureShowcase {
     val FLOOR_FAR_EDGE: Float get() = FLOOR_CENTER.z - FLOOR_HALF.z
     val FLOOR_RIGHT_EDGE: Float get() = FLOOR_CENTER.x + FLOOR_HALF.x
     val ZONE_FLOORS: List<Pair<ShowcaseLayout.Zone, ShowcaseLayout.Footprint>>
-        get() = ShowcaseLayout.ZONES.mapNotNull { zone -> ShowcaseLayout.floor(zone)?.let { zone to it } }
-    private val ZONE_FLOOR_COLOR = Vector4f(0.47f, 0.49f, 0.53f, 1f)
+        get() = ShowcaseLayout.ZONES.map { zone -> zone to ShowcaseLayout.floor(zone) }
 
     fun zoneFloorName(zone: ShowcaseLayout.Zone) = "Floor ${zone.key}"
 
+    const val FULL_MAP_OUTLINE = 0.6f
+    const val MINIMAP_OUTLINE = 1.8f
+    val ZONE_OUTLINE_SIDES = listOf("far", "near", "left", "right")
+
+    fun zoneOutlineName(zone: ShowcaseLayout.Zone, side: String) = "Outline ${zone.key} $side"
+
     fun isOnFloor(x: Float, z: Float): Boolean =
-        (abs(x - FLOOR_CENTER.x) <= FLOOR_HALF.x && abs(z - FLOOR_CENTER.z) <= FLOOR_HALF.z) ||
-            ZONE_FLOORS.any { (_, f) -> x in f.minX..f.maxX && z in f.minZ..f.maxZ }
+        ZONE_FLOORS.any { (_, f) -> x in f.minX..f.maxX && z in f.minZ..f.maxZ }
     /** The causeway north runs along the island's east side, in line with the city's way in. */
     val CITY_CAUSEWAY_X: Float get() = ISLAND_CENTER.x + ISLAND_HALF_SIZE + CITY_ISLAND_CLEARANCE + CITY_CAUSEWAY_HALF_WIDTH
     /** The outskirts' near edge, past the island's far edge. */
@@ -1404,7 +1407,7 @@ object FeatureShowcase {
      * The project's `Code/` files: game code ([CODE_MODULE_FILES]) and the Lua project scripts [COINS_SCRIPT] and
      * [ONLINE_RACER_SCRIPT].
      */
-    val CODE_MODULE_FILES = listOf("Spinner.kt", "ShowcaseGame.kt")
+    val CODE_MODULE_FILES = listOf("Spinner.kt", "ZoneLegend.kt", "ShowcaseGame.kt")
     const val COINS_SCRIPT = "Coins.lua"
     val CODE_FILES = CODE_MODULE_FILES + COINS_SCRIPT + ONLINE_RACER_SCRIPT
 
@@ -1449,12 +1452,12 @@ object FeatureShowcase {
 
     /** The floors with a 2 m margin. */
     val MAP_WORLD = MapBounds(
-        minOf(-32f, ZONE_FLOORS.minOf { it.second.minX } - 2f),
-        minOf(-36f, ZONE_FLOORS.minOf { it.second.minZ } - 2f),
-        maxOf(32f, ZONE_FLOORS.maxOf { it.second.maxX } + 2f),
-        maxOf(38f, ZONE_FLOORS.maxOf { it.second.maxZ } + 2f),
+        ZONE_FLOORS.minOf { it.second.minX } - 2f,
+        ZONE_FLOORS.minOf { it.second.minZ } - 2f,
+        ZONE_FLOORS.maxOf { it.second.maxX } + 2f,
+        ZONE_FLOORS.maxOf { it.second.maxZ } + 2f,
     )
-    const val MINIMAP_VIEW = 36f
+    const val MINIMAP_VIEW = 200f
     const val MINIMAP_SIZE = 240f
 
     const val FOG_TOGGLE_BUTTON = "FogToggle"
@@ -1463,7 +1466,7 @@ object FeatureShowcase {
 
     /** [LEGEND_PANEL] and [WIDGET_PANEL] items are their children, offset relative to the panel. */
     const val HEADER = "Header"
-    const val LEGEND_PANEL = "LegendPanel"
+    const val LEGEND_PANEL = ShowcaseLegend.PANEL
     const val TOOLBAR = "Toolbar"
     const val WIDGET_PANEL = "WidgetPanel"
     const val MAP_CORNER = "MapCorner"
@@ -1487,6 +1490,7 @@ object FeatureShowcase {
         QUESTS_STRING_SUFFIXES.map { "showcase.quests.$it" } +
         CURRENCY_STRING_SUFFIXES.map { "showcase.currency.$it" } +
         AREAS.map { "showcase.area.${it.key}" } +
+        ShowcaseLegend.STRING_KEYS +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" }
 
@@ -1503,14 +1507,11 @@ object FeatureShowcase {
     val WEAPONS_DUMMY_NAMES = listOf("[Weapons] Dummy 1", "[Weapons] Dummy 2", "[Weapons] Dummy 3", "[Weapons] Dummy 4")
     const val WEAPONS_DUMMY_HEALTH = 500f
 
-    /** 30 rows (overview + 29 areas) stay above the minimap at 1080p: 210 + 30 x 20 = 810 <= 1080 - 20 - 240. */
-    const val LEGEND_ROW = 20f
-    /** Fits a [LEGEND_ROW] - 6 high button. */
-    const val LEGEND_FONT = 14f
     const val OVERVIEW_PITCH = 29f
 
     /** Degrees, from the +Z side like the overview. */
     const val FOCUS_PITCH = 35f
+    const val ZONE_PITCH = 45f
 
     fun overviewTarget(): CameraFocusTarget {
         val pads = ShowcaseLayout.PLACEMENTS.map { it.padFootprint }
@@ -1531,6 +1532,17 @@ object FeatureShowcase {
         val eye = ShowcaseFraming.backDirection(FOCUS_PITCH).mul(distance).add(lookAt)
         return focusTargetLookingAt(area.key, eye, lookAt, focusButtonName(area.key))
     }
+
+    fun zoneTarget(zone: ShowcaseLayout.Zone): CameraFocusTarget {
+        val extent = ShowcaseLayout.extent(zone)
+        val lookAt = ShowcaseFraming.lookAt(extent)
+        val distance = ShowcaseFraming.distanceToFit(extent, ZONE_PITCH)
+        val eye = ShowcaseFraming.backDirection(ZONE_PITCH).mul(distance).add(lookAt)
+        val key = zoneFocusKey(zone)
+        return focusTargetLookingAt(key, eye, lookAt, focusButtonName(key))
+    }
+
+    fun zoneFocusKey(zone: ShowcaseLayout.Zone) = "zone_${zone.key}"
 
     private fun cityFocusTarget(area: Area): CameraFocusTarget {
         val lookAt = Vector3f(CITY_CENTER).add(0f, 5f, 0f)
@@ -1572,7 +1584,6 @@ object FeatureShowcase {
 
     private class Builder(private val prefabs: PrefabsGenerator, private val city: City?) {
         private val assets get() = prefabs.projectAssetsDir
-        private val legendRow = LEGEND_ROW
         private lateinit var scene: Scene
 
         fun populate(target: Scene): Scene {
@@ -1586,13 +1597,12 @@ object FeatureShowcase {
             add(GameObject("Camera")
                 .addComponent(CameraComponent(isDefault = true))
                 .addComponent(Transform(Vector3f(overview.position), rotation = Vector3f(overview.rotation)))
-                .addComponent(CameraFocusComponent(mutableListOf(overview).apply { AREAS.forEach { add(focusTarget(it)) } }))
+                .addComponent(CameraFocusComponent((listOf(overview) + ShowcaseLayout.ZONES.map(::zoneTarget) + AREAS.map(::focusTarget)).toMutableList()))
                 .addComponent(FreeFlyCameraComponent())
                 .addComponent(AudioListener())) // explicit listener: the audio follows this camera
-            add(staticBox("Floor", Vector3f(FLOOR_CENTER), Vector3f(FLOOR_HALF), Vector4f(0.5f, 0.5f, 0.5f, 1f)))
             ZONE_FLOORS.forEach { (zone, f) ->
                 add(staticBox(zoneFloorName(zone), Vector3f(f.centerX, FLOOR_CENTER.y, f.centerZ),
-                    Vector3f((f.maxX - f.minX) / 2f, FLOOR_HALF.y, (f.maxZ - f.minZ) / 2f), ZONE_FLOOR_COLOR))
+                    Vector3f((f.maxX - f.minX) / 2f, FLOOR_HALF.y, (f.maxZ - f.minZ) / 2f), Vector4f(zone.color)))
             }
             AREAS.forEach { area ->
                 val pad = mesh(padName(area), EngineDefaults.Models.CUBE, Vector3f(area.center).add(0f, 0.01f, 0f),
@@ -2860,13 +2870,13 @@ object FeatureShowcase {
         }
 
         private fun swimDeck() {
-            val grey = Vector4f(0.5f, 0.5f, 0.5f, 1f)
+            val color = Vector4f(ShowcaseLayout.WORLD.color)
             val west = SWIM_MIN_X - SWIM_WALL - SWIM_DECK
             val north = SWIM_MIN_Z - SWIM_WALL
             val south = SWIM_MAX_Z + SWIM_WALL
             fun deck(name: String, minX: Float, maxX: Float, minZ: Float, maxZ: Float) =
                 add(staticBox(name, Vector3f((minX + maxX) / 2f, FLOOR_CENTER.y, (minZ + maxZ) / 2f),
-                    Vector3f((maxX - minX) / 2f, FLOOR_HALF.y, (maxZ - minZ) / 2f), grey))
+                    Vector3f((maxX - minX) / 2f, FLOOR_HALF.y, (maxZ - minZ) / 2f), color))
             deck(SWIM_DECK_NORTH, west, SWIM_MAX_X, north - SWIM_DECK, north)
             deck(SWIM_DECK_WEST, west, SWIM_MIN_X - SWIM_WALL, north, south)
             deck(SWIM_DECK_SOUTH, west, SWIM_MAX_X, south, ShowcaseLayout.LEGACY_FLOOR_NEAR_EDGE)
@@ -3078,17 +3088,7 @@ object FeatureShowcase {
                 addChild(uiNode("Hint", 0.5f, 0f, 0f, 84f, 1500f, 36f)
                     .addComponent(UITextComponent("showcase.hint", fontSize = 28f, alignX = 0.5f)))
             })
-            // The title and buttons are children of the panel, placed from its top-left corner.
-            val legend = listOf(OVERVIEW to "showcase.overview") + AREAS.map { it.key to "showcase.area.${it.key}" }
-            canvas.addChild(uiNode(LEGEND_PANEL, 0f, 0f, 20f, 140f, 560f, 70f + legend.size * legendRow)
-                .addComponent(UIImageComponent(tint = Vector4f(0.05f, 0.08f, 0.15f, 0.75f))).apply {
-                    addChild(uiNode("LegendTitle", 0f, 0f, 20f, 10f, 520f, 44f)
-                        .addComponent(UITextComponent("showcase.areas", fontSize = 36f)))
-                    legend.forEachIndexed { i, (key, labelKey) ->
-                        addChild(uiNode(focusButtonName(key), 0f, 0f, 10f, 60f + i * legendRow, 540f, legendRow - 6f)
-                            .addComponent(UIButtonComponent(labelKey, fontSize = LEGEND_FONT)))
-                    }
-                })
+            canvas.addChild(ShowcaseLegend.build())
 
             canvas.addChild(uiGroup(TOOLBAR).apply {
                 addChild(uiNode(FOG_TOGGLE_BUTTON, 1f, 0f, -20f, 20f, 320f, 64f)
@@ -3185,11 +3185,12 @@ object FeatureShowcase {
                     follow = follow, viewSize = MINIMAP_VIEW, target = MAP_TARGET,
                     openButton = if (follow) "" else MAP_BUTTON, closeButton = if (follow) "" else MAP_CLOSE,
                 ))
-            map.addChild(marker("Floor", FLOOR_CENTER.x, FLOOR_CENTER.z, FLOOR_HALF.x * 2f, FLOOR_HALF.z * 2f, Vector4f(0.3f, 0.3f, 0.32f, 1f)))
             ZONE_FLOORS.forEach { (zone, f) ->
-                val color = Vector4f(0.3f, 0.3f, 0.32f, 1f)
+                val color = Vector4f(zone.color).mul(0.55f, 0.55f, 0.55f, 1f)
                 map.addChild(marker(zoneFloorName(zone), f.centerX, f.centerZ, f.maxX - f.minX, f.maxZ - f.minZ, color))
             }
+            val line = if (follow) MINIMAP_OUTLINE else FULL_MAP_OUTLINE
+            ZONE_FLOORS.forEach { (zone, f) -> zoneOutline(zone, f, line).forEach(map::addChild) }
             AREAS.forEach { area ->
                 val pad = marker("Area_${area.key}", area.center.x, area.center.z, area.size.x * 2f, area.size.z * 2f,
                     Vector4f(area.color).also { it.w = 1f }.mul(1.4f, 1.4f, 1.4f, 1f))
@@ -3203,6 +3204,22 @@ object FeatureShowcase {
                 .addComponent(UIImageComponent(tint = Vector4f(1f, 0.85f, 0.1f, 1f)))
                 .addComponent(UIMapMarkerComponent(tracksTarget = true)))
             return map
+        }
+
+        private fun zoneOutline(
+            zone: ShowcaseLayout.Zone, f: ShowcaseLayout.Footprint, line: Float,
+        ): List<GameObject> {
+            val color = Vector4f(zone.color).mul(1.6f, 1.6f, 1.6f, 1f)
+            val width = f.maxX - f.minX
+            val depth = f.maxZ - f.minZ
+            fun edge(side: String, x: Float, z: Float, w: Float, d: Float) =
+                marker(zoneOutlineName(zone, side), x, z, w, d, color)
+            return listOf(
+                edge("far", f.centerX, f.minZ + line / 2f, width, line),
+                edge("near", f.centerX, f.maxZ - line / 2f, width, line),
+                edge("left", f.minX + line / 2f, f.centerZ, line, depth),
+                edge("right", f.maxX - line / 2f, f.centerZ, line, depth),
+            )
         }
 
         private fun marker(name: String, x: Float, z: Float, width: Float, depth: Float, color: Vector4f) = GameObject(name)

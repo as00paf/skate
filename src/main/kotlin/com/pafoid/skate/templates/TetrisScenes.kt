@@ -41,7 +41,8 @@ private const val HIDDEN_Y = -1000f
 private const val MENU_PIECES = 7
 
 private const val LEFT_PANEL_X = -520f
-private const val RIGHT_PANEL_X = 408f
+private const val RIGHT_PANEL_X = 465f
+private const val NEXT_BOX_X = 11f
 
 internal class TetrisScenes(private val assetsPrefix: String) {
 
@@ -60,6 +61,7 @@ internal class TetrisScenes(private val assetsPrefix: String) {
             it.addChild(button("QuitButton", "tetris.quit", 740f))
             it.addChild(left("BestText", Label("tetris.menu.best", 40f, CYAN, listOf("0")), 146f, 880f))
         })
+        scene.children.add(touchHelp())
         scene.children.add(sound(TetrisTemplate.SELECT_SOUND, TetrisTemplate.SELECT_TONE.volume))
         scene.children.add(GameObject("MenuController").addComponent(ScriptComponent(scriptPath)))
         return scene
@@ -127,9 +129,9 @@ internal class TetrisScenes(private val assetsPrefix: String) {
         scene.children.add(cube("WallRight", Vector3f(COLS / 2f + 0.22f, centre - 0.22f, 0f), side, CYAN, 0.9f))
         val floor = Vector3f(COLS / 2f + 0.44f, 0.22f, 0.4f)
         scene.children.add(cube("Floor", Vector3f(0f, -0.72f, 0f), floor, MAGENTA, 0.9f))
-        scene.children.add(cube("NextPanel", Vector3f(9.5f, 13.5f, -0.8f), Vector3f(3f, 2.5f, 0.1f), WELL))
+        scene.children.add(cube("NextPanel", Vector3f(NEXT_BOX_X, 13.5f, -0.8f), Vector3f(3f, 2.5f, 0.1f), WELL))
         val frame = Vector3f(3.15f, 2.65f, 0.05f)
-        scene.children.add(cube("NextFrame", Vector3f(9.5f, 13.5f, -0.9f), frame, MAGENTA, 0.7f))
+        scene.children.add(cube("NextFrame", Vector3f(NEXT_BOX_X, 13.5f, -0.9f), frame, MAGENTA, 0.7f))
     }
 
     private fun hud() = canvas("Hud").also {
@@ -142,7 +144,7 @@ internal class TetrisScenes(private val assetsPrefix: String) {
         stats.addChild(centred("LinesText", Label("tetris.value", 54f, WHITE, listOf("0")), 316f))
         it.addChild(stats)
         it.addChild(text("NextLabel", Label("tetris.next", 40f, MAGENTA), RIGHT_PANEL_X, 196f))
-        val best = panel("BestPanel", UIElementComponent().placed(0.5f, 0f, RIGHT_PANEL_X, 500f, 300f, 140f), YELLOW)
+        val best = panel("BestPanel", UIElementComponent().placed(0.5f, 0f, RIGHT_PANEL_X, 500f, 260f, 140f), YELLOW)
         best.addChild(centred("BestLabel", Label("tetris.best", 30f, MUTED), 22f))
         best.addChild(centred("BestText", Label("tetris.value", 54f, CYAN, listOf("0")), 58f))
         it.addChild(best)
@@ -153,6 +155,19 @@ internal class TetrisScenes(private val assetsPrefix: String) {
         val final = Label("tetris.over.score", 46f, YELLOW, listOf("0", "0"), visible = false)
         it.addChild(text("FinalScoreText", final, 0f, 500f, 900f))
         it.addChild(text("RestartText", Label("tetris.over.hint", 38f, WHITE, visible = false), 0f, 590f, 900f))
+    }
+
+    private fun touchHelp() = canvas(TetrisTemplate.TOUCH_HELP, safeArea = true, visible = false).also {
+        val lines = TetrisTemplate.TOUCH_HELP_LINES
+        val place = UIElementComponent().placed(1f, 1f, -30f, -30f, 640f, 140f + lines.size * 42f)
+        val panel = panel("TouchHelpPanel", place, CYAN)
+        fun row(name: String, label: Label, y: Float) = panel.addChild(text(name, label, 24f, y, 592f))
+        row("TouchHelpTitle", Label(Instructions.TITLE_KEY, 34f, YELLOW, anchorX = 0f), 20f)
+        row("TouchHelpGoal", Label(Instructions.GOAL_KEY, 22f, WHITE, anchorX = 0f), 76f)
+        lines.forEachIndexed { i, key ->
+            row("TouchHelpLine_$i", Label(key, 26f, MUTED, anchorX = 0f), 118f + i * 42f)
+        }
+        it.addChild(panel)
     }
 
     private fun touchPad() = GameObject("TouchPad")

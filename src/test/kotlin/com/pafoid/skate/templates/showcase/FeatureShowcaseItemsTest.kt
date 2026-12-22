@@ -229,7 +229,8 @@ class FeatureShowcaseItemsTest {
 
     /** Every collider or character body standing on the Floor, except [player]. */
     private fun solidsBesides(player: GameObject) = scene.demoObjects().filter { go ->
-        go !== player && go.name != "Floor" && go.components.any { it is Collider3D || it is CharacterBody3D }
+        go !== player && !go.name.startsWith("Floor ") &&
+            go.components.any { it is Collider3D || it is CharacterBody3D }
     }
 
     private fun segmentDistance(p: Vector2f, a: Vector2f, b: Vector2f): Float {

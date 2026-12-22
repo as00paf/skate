@@ -43,6 +43,7 @@ import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
 import com.pafoid.skate.engine.terrain.BiomePresets
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
+import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.ui.UiCanvasScaler
@@ -62,6 +63,8 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+
+private const val MINIMAP_REACH = 15f
 
 class FeatureShowcaseTest {
 
@@ -109,7 +112,7 @@ class FeatureShowcaseTest {
             assertEquals(FeatureShowcase.padName(area), group.children.first().name, "pad for ${area.key}")
             assertTrue(group.children.size > 1, "objects in ${area.key}")
         }
-        val roots = setOf("Camera", "Floor", SceneSun.NAME) +
+        val roots = setOf("Camera", SceneSun.NAME) +
             FeatureShowcase.ZONE_FLOORS.map { FeatureShowcase.zoneFloorName(it.first) }
         val unlabelled = scene.children.map { it.name }.filterNot { it.startsWith("[") || it in roots }
         assertEquals(emptyList<String>(), unlabelled)
@@ -519,8 +522,9 @@ class FeatureShowcaseTest {
             canvas.children.map { it.name },
         )
         fun group(name: String) = canvas.children.single { it.name == name }.children.map { it.name }
-        val legendButtons = (listOf(FeatureShowcase.OVERVIEW) + FeatureShowcase.AREAS.map { it.key }).map { FeatureShowcase.focusButtonName(it) }
-        assertEquals(listOf("LegendTitle") + legendButtons, group(FeatureShowcase.LEGEND_PANEL))
+        val sections = ShowcaseLayout.ZONES.map(ShowcaseLegend::sectionName)
+        val legend = listOf(ShowcaseLegend.TITLE, FeatureShowcase.focusButtonName(FeatureShowcase.OVERVIEW)) + sections
+        assertEquals(legend, group(FeatureShowcase.LEGEND_PANEL))
         assertEquals(listOf("Title", "Hint"), group(FeatureShowcase.HEADER))
         val toolbar = listOf(
             FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL,
@@ -550,12 +554,6 @@ class FeatureShowcaseTest {
         val rects = UiLayout.resolve(UiTree.spec(canvas), w, h)
         fun rect(name: String) = rects.getValue(canvas.getAllChildren().single { it.name == name }.uId)
         fun flat(ax: Float, ay: Float, x: Float, y: Float, rw: Float, rh: Float) = UiRectF(ax * w + x - ax * rw, ay * h + y - ay * rh, rw, rh)
-        assertEquals(flat(0f, 0f, 40f, 150f, 520f, 44f), rect("LegendTitle"))
-        val keys = listOf(FeatureShowcase.OVERVIEW) + FeatureShowcase.AREAS.map { it.key }
-        keys.forEachIndexed { i, key ->
-            val row = FeatureShowcase.LEGEND_ROW
-            assertEquals(flat(0f, 0f, 30f, 200f + i * row, 540f, row - 6f), rect(FeatureShowcase.focusButtonName(key)), key)
-        }
         assertEquals(flat(0.5f, 0f, 0f, 20f, 1000f, 60f), rect("Title"))
         assertEquals(flat(1f, 0f, -20f, 20f, 320f, 64f), rect(FeatureShowcase.FOG_TOGGLE_BUTTON))
         assertEquals(flat(1f, 0f, -20f, 96f, 320f, 64f), rect(FeatureShowcase.WIND_TOGGLE_BUTTON))
@@ -581,7 +579,7 @@ class FeatureShowcaseTest {
         assertEquals(overview.rotation, transform.rotation)
         assertTrue(transform.rotation.x > 0f, "camera must pitch down (+X), was ${transform.rotation}")
         val canvasButtons = withComponent<UIButtonComponent>().map { it.name }.toSet()
-        assertEquals(FeatureShowcase.AREAS.size + 1, focus.targets.size)
+        assertEquals(FeatureShowcase.AREAS.size + ShowcaseLayout.ZONES.size + 1, focus.targets.size)
         focus.targets.forEach { assertTrue(it.buttonName in canvasButtons, "no button ${it.buttonName}") }
     }
 
@@ -615,6 +613,30 @@ class FeatureShowcaseTest {
                 val p = ndc(pose, c)
                 assertTrue(kotlin.math.abs(p.x) < 1f && kotlin.math.abs(p.y) < 1f, "${area.key} corner $c off screen: $p")
             }
+        }
+    }
+
+    @Test
+    fun `each zone view frames the whole zone`() {
+        ShowcaseLayout.ZONES.forEach { zone ->
+            val pose = FeatureShowcase.zoneTarget(zone)
+            ShowcaseFraming.corners(ShowcaseLayout.extent(zone)).forEach { c ->
+                val p = ndc(pose, c)
+                val onScreen = maxOf(kotlin.math.abs(p.x), kotlin.math.abs(p.y)) < 1f
+                assertTrue(onScreen, "${zone.key} corner $c off screen: $p")
+            }
+        }
+    }
+
+    @Test
+    fun `the minimap reaches a zone floor from the overview and from every zone view`() {
+        val views = listOf(FeatureShowcase.overviewTarget()) + ShowcaseLayout.ZONES.map(FeatureShowcase::zoneTarget)
+        views.forEach { view ->
+            val half = FeatureShowcase.MINIMAP_VIEW / 2f
+            val at = view.position
+            val shown = ShowcaseLayout.Footprint(at.x - half, at.x + half, at.z - half, at.z + half)
+            val reach = FeatureShowcase.ZONE_FLOORS.minOf { it.second.gapTo(shown) }
+            assertTrue(reach <= -MINIMAP_REACH, "${view.name}: the nearest floor is $reach m into the minimap")
         }
     }
 
@@ -716,7 +738,7 @@ class FeatureShowcaseTest {
         assertTrue(minX >= pad.center.x - pad.size.x && maxX <= pad.center.x + pad.size.x &&
             minZ >= pad.center.z - pad.size.z && maxZ <= pad.center.z + pad.size.z, "inside the Nature pad")
         val statics = demo().filter {
-            it.name != "Floor" && it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static
+            !it.name.startsWith("Floor ") && it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static
         }
         statics.forEach { box ->
             val t = box.getComponent<Transform>()!!
@@ -816,7 +838,7 @@ class FeatureShowcaseTest {
     }
 
     @Test
-    fun `floor and map cover every pad, and the legend stays above the minimap at 1080p`() {
+    fun `floor and map cover every pad`() {
         FeatureShowcase.AREAS.forEach { area ->
             corners(area).forEach { c ->
                 assertTrue(FeatureShowcase.isOnFloor(c.x, c.z), "${area.key} corner $c is off the floor")
@@ -824,11 +846,33 @@ class FeatureShowcaseTest {
                 assertTrue(c.x in map.minX..map.maxX && c.z in map.minZ..map.maxZ, "${area.key} corner $c is off the map")
             }
         }
-        val canvas = overlay()
-        val rects = UiLayout.resolve(UiTree.spec(canvas), 1920f, 1080f)
-        fun rect(name: String) = rects.getValue(canvas.getAllChildren().single { it.name == name }.uId)
-        val legend = rect(FeatureShowcase.LEGEND_PANEL)
-        val minimap = rect(FeatureShowcase.MINIMAP)
-        assertTrue(legend.y + legend.h <= minimap.y, "legend $legend overlaps the minimap $minimap")
+    }
+
+    @Test
+    fun `both maps outline each zone inside its floor, over the floors and under the pads`() {
+        listOf(FeatureShowcase.MINIMAP, "FullMap").forEach { name ->
+            val map = all().single { it.name == name }
+            val order = map.children.map { it.name }
+            val pads = FeatureShowcase.AREAS.minOf { order.indexOf("Area_${it.key}") }
+            FeatureShowcase.ZONE_FLOORS.forEach { (zone, floor) ->
+                val lines = FeatureShowcase.ZONE_OUTLINE_SIDES.map { side ->
+                    map.children.single { it.name == FeatureShowcase.zoneOutlineName(zone, side) }
+                }
+                val ground = order.indexOf(FeatureShowcase.zoneFloorName(zone))
+                val boxes = lines.map { line ->
+                    assertTrue(order.indexOf(line.name) in ground + 1 until pads, line.name)
+                    val m = requireNotNull(line.getComponent<UIMapMarkerComponent>()) { "${line.name} is no marker" }
+                    ShowcaseLayout.Footprint(
+                        m.worldX - m.worldWidth / 2f, m.worldX + m.worldWidth / 2f,
+                        m.worldZ - m.worldDepth / 2f, m.worldZ + m.worldDepth / 2f,
+                    )
+                }
+                val outer = boxes.reduce(ShowcaseLayout.Footprint::union)
+                assertEquals(floor.minX, outer.minX, 1e-3f, zone.key)
+                assertEquals(floor.maxX, outer.maxX, 1e-3f, zone.key)
+                assertEquals(floor.minZ, outer.minZ, 1e-3f, zone.key)
+                assertEquals(floor.maxZ, outer.maxZ, 1e-3f, zone.key)
+            }
+        }
     }
 }
