@@ -34,9 +34,9 @@ class LandingTest {
         assertEquals("ROLL", m.state)
         assertEquals("roll", m.animation)
         assertTrue(m.crouch, "rolls low")
-        assertTrue(m.horizontalVelocity!!.length() >= 0.8f * 8f * c.landingTuning.rollSpeedKeep,
+        assertTrue(m.velocity.length() >= 0.8f * 8f * c.landingTuning.rollSpeedKeep,
             "keeps going: ${m.horizontalVelocity}")
-        assertTrue(m.horizontalVelocity!!.z < 0f, "along the fall's heading")
+        assertTrue(m.velocity.z < 0f, "along the fall's heading")
         var frames = 1
         while (c.landing != Landing.NONE && frames < 300) { step.update(c, CharacterInput(move = Vector2f(0f, 1f),
             sprint = true, digitalMove = true), dt); frames++ }
@@ -49,9 +49,9 @@ class LandingTest {
         val m = fallThenLand(speedFrom(3f), 0f)
         assertEquals(Landing.HARD, c.landing)
         assertEquals("HARD_LAND", m.state)
-        assertEquals(0f, m.horizontalVelocity!!.length(), 1e-5f)
+        assertEquals(0f, m.velocity.length(), 1e-5f)
         val pushed = step.update(c, CharacterInput(move = Vector2f(0f, 1f), digitalMove = true), dt)
-        assertEquals(0f, pushed.horizontalVelocity!!.length(), 1e-5f, "the stick does nothing yet")
+        assertEquals(0f, pushed.velocity.length(), 1e-5f, "the stick does nothing yet")
     }
 
     @Test
@@ -78,9 +78,11 @@ class LandingTest {
             groundWidth = 0.3f), dt) }
         assertTrue(c.balancing)
         assertEquals("BALANCE", m.state)
-        assertEquals(c.postureTuning.balanceSpeed, m.horizontalVelocity!!.length(), 1e-3f)
+        assertEquals(c.postureTuning.balanceSpeed, m.velocity.length(), 1e-3f)
         m = step.update(c, CharacterInput(move = Vector2f(0f, 1f), sprint = true, digitalMove = true,
             groundWidth = 0.8f), dt)
         assertEquals("RUN", m.state, "wider than the max: off the beam")
     }
 }
+
+private val CharacterMotion.velocity get() = requireNotNull(horizontalVelocity) { "no horizontal velocity" }
