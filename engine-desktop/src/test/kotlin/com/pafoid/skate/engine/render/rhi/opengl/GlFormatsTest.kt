@@ -24,10 +24,10 @@ class GlFormatsTest {
     }
 
     @Test
-    fun SrgbAndCompressedFormats_UseSrgbAndCompressedInternalFormats() {
+    fun SrgbAndCompressedFormats_WithoutBlockCompression_AreStoredUncompressed() {
         assertEquals(Triple(GL21.GL_SRGB8_ALPHA8, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE), GlFormats.texture(PixelFormat.SRGBA8))
-        assertEquals(GL13.GL_COMPRESSED_RGBA, GlFormats.texture(PixelFormat.COMPRESSED_RGBA).first)
-        assertEquals(GL21.GL_COMPRESSED_SRGB_ALPHA, GlFormats.texture(PixelFormat.COMPRESSED_SRGBA).first)
+        assertEquals(GlFormats.texture(PixelFormat.RGBA8), GlFormats.texture(PixelFormat.COMPRESSED_RGBA))
+        assertEquals(GlFormats.texture(PixelFormat.SRGBA8), GlFormats.texture(PixelFormat.COMPRESSED_SRGBA))
     }
 
     @Test

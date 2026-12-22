@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.JointMotor
-import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Matrix3f
 import org.joml.Matrix4f
@@ -27,8 +26,6 @@ object RagdollBuilder {
 
     /** Layer bit of ragdoll bones; their mask leaves it out, so bones of a ragdoll don't push each other apart. */
     const val BONE_LAYER = 1 shl 31
-
-    private const val MIN_SEGMENT = 1e-4f
 
     /** At `motorStrength` 1, in N·m: enough for the spine to hold a 35 kg upper body about 0.3 m out. */
     const val DEFAULT_MOTOR_TORQUE = 150f
@@ -53,44 +50,29 @@ object RagdollBuilder {
         physics: IPhysics3D, skeleton: Skeleton, ragdoll: RagdollComponent, totalMass: Float = DEFAULT_RAGDOLL_MASS,
         objectWorld: Matrix4f = Matrix4f(), profile: RagdollProfile = ragdoll.profile,
     ): Boolean {
-        val bones = skeleton.getAllBones().filter { it.index >= 0 }
-        if (bones.isEmpty()) return false
-        val (plans, joints) = plan(bones, profile.takeUnless { it.isEmpty } ?: autoProfile(skeleton))
-            .takeIf { it.first.isNotEmpty() }
-            ?: plan(bones, autoProfile(skeleton)) // a profile naming none of this rig's bones
-        val shares = plans.sumOf { it.share.toDouble() }.toFloat()
-        val objectScale = objectWorld.getScale(Vector3f()).let { (it.x + it.y + it.z) / 3f }
-        val parents = parentsOf(skeleton)
+        val layout = RagdollLayout.of(skeleton, profile, objectWorld)
+        if (layout.capsules.isEmpty()) return false
+        val shares = layout.capsules.sumOf { it.massShare.toDouble() }.toFloat()
 
         val bodyWorld = HashMap<Bone, Matrix4f>()
-        val boneWorld = Matrix4f()
-        for (plan in plans) {
-            bindWorld(plan.bone, objectWorld, boneWorld)
-            val start = boneWorld.getTranslation(Vector3f())
-            val end = plan.end?.let { bindWorld(it, objectWorld, Matrix4f()).getTranslation(Vector3f()) }
-                ?: leafEnd(plan.bone, start, parents, objectWorld)
-            val rotation = boneWorld.getUnnormalizedRotation(Quaternionf()).normalize()
-            val segment = Vector3f(end).sub(start)
-            val length = segment.length()
-            val local = Vector3f(segment).rotate(Quaternionf(rotation).conjugate())
-            val offset = Matrix4f().translate(Vector3f(local).mul(0.5f))
-            if (length > MIN_SEGMENT) offset.rotate(Quaternionf().rotationTo(WORLD_UP, local))
-            val radius = plan.radius?.let { it * objectScale } ?: autoRadius(length)
-            val shape = ColliderShape.Capsule(radius, (length - 2f * radius).coerceAtLeast(0.01f), 1)
-            val mass = if (shares > 0f) totalMass * plan.share / shares else totalMass / plans.size
+        for (capsule in layout.capsules) {
+            val shape = ColliderShape.Capsule(capsule.radius, capsule.height, 1)
+            val mass = if (shares > 0f) totalMass * capsule.massShare / shares else totalMass / layout.capsules.size
             val body = physics.createRigidBody(shape, mass)
             body.isKinematic = true
             body.collisionLayer = BONE_LAYER
             body.collisionMask = ALL_LAYERS and BONE_LAYER.inv()
-            val world = Matrix4f().translation(start).rotate(rotation).mul(offset)
-            body.setLocation(world.getTranslation(Vector3f()))
-            body.setRotation(world.getUnnormalizedRotation(Quaternionf()).normalize())
-            ragdoll.boneBodies[plan.bone.name] = body
-            ragdoll.bodyOffsets[plan.bone.name] = offset
-            bodyWorld[plan.bone] = world
+            body.setLocation(capsule.world.getTranslation(Vector3f()))
+            body.setRotation(capsule.world.getUnnormalizedRotation(Quaternionf()).normalize())
+            ragdoll.boneBodies[capsule.bone.name] = body
+            ragdoll.bodyOffsets[capsule.bone.name] = capsule.offset
+            bodyWorld[capsule.bone] = capsule.world
         }
 
-        for ((parent, child, limits) in joints) {
+        for (joint in layout.joints) {
+            val parent = joint.parent
+            val child = joint.child
+            val limits = joint.limits
             val worldA = bodyWorld[parent] ?: continue
             val worldB = bodyWorld[child] ?: continue
             val pivot = bindWorld(child, objectWorld, Matrix4f()).getTranslation(Vector3f())
@@ -111,33 +93,6 @@ object RagdollBuilder {
         return true
     }
 
-    /** A body to build: its bone, mass share, radius (null: from its length) and the bone its capsule reaches. */
-    private class Plan(val bone: Bone, val share: Float, val radius: Float?, val end: Bone?)
-
-    private data class JointPlan(val parent: Bone, val child: Bone, val limits: RagdollJoint)
-
-    /** [profile] resolved against [bones]: entries naming bones the rig lacks are skipped. */
-    private fun plan(bones: List<Bone>, profile: RagdollProfile): Pair<List<Plan>, List<JointPlan>> {
-        val find = boneFinder(bones)
-        val plans = profile.bodies.mapNotNull { body ->
-            find(body.bone)?.let { bone ->
-                Plan(bone, body.mass.coerceAtLeast(0f), body.radius.takeIf { it > 0f }, find(body.end)?.takeIf { it !== bone } ?: mainChild(bone))
-            }
-        }.distinctBy { it.bone }
-        val bodied = plans.map { it.bone }.toSet()
-        val joints = profile.joints.mapNotNull { j ->
-            val a = find(j.parent); val b = find(j.child)
-            if (a != null && b != null && a !== b && a in bodied && b in bodied) JointPlan(a, b, j) else null
-        }
-        return plans to joints
-    }
-
-    private fun boneFinder(bones: List<Bone>): (String) -> Bone? {
-        val byName = bones.associateBy { it.name }
-        val byBase = bones.associateBy { baseName(it.name) }
-        return { name -> if (name.isBlank()) null else byName[name] ?: byBase[baseName(name)] }
-    }
-
     /**
      * [RagdollProfile.MIXAMO] for a rig with `Hips` and `Spine`, else one body per bone with children, jointed to its
      * nearest ancestor with a body.
@@ -145,7 +100,7 @@ object RagdollBuilder {
     fun autoProfile(skeleton: Skeleton): RagdollProfile {
         val bones = skeleton.getAllBones().filter { it.index >= 0 }
         if (bones.isEmpty()) return RagdollProfile()
-        val find = boneFinder(bones)
+        val find = boneFinder(skeleton)
         if (find("Hips") != null && find("Spine") != null) {
             val mixamo = RagdollProfile.MIXAMO
             val scale = mixamoScale(find)
@@ -159,22 +114,6 @@ object RagdollBuilder {
             bodied.mapTo(ArrayList()) { RagdollBody(it.name, mainChild(it)?.name.orEmpty(), 1f, 0f) },
             joints.mapTo(ArrayList()) { (a, b) -> RagdollJoint(a.name, b.name) },
         )
-    }
-
-    /** Radius of a capsule whose profile gives none: a fifth of its length, between 2 and 10 cm. */
-    private fun autoRadius(length: Float) = (length * 0.2f).coerceIn(0.02f, 0.1f)
-
-    /** Half the parent bone's length further along the parent's direction, so a leaf gets a size instead of a stub. */
-    private fun leafEnd(bone: Bone, start: Vector3f, parents: Map<Bone, Bone>, objectWorld: Matrix4f): Vector3f {
-        val parent = parents[bone]?.takeIf { it.index >= 0 } ?: return Vector3f(start)
-        val from = bindWorld(parent, objectWorld, Matrix4f()).getTranslation(Vector3f())
-        return Vector3f(start).sub(from).mul(0.5f).add(start)
-    }
-
-    private fun parentsOf(skeleton: Skeleton): Map<Bone, Bone> = HashMap<Bone, Bone>().also { addChildren(skeleton.rootBone, it) }
-
-    private fun addChildren(bone: Bone, parents: HashMap<Bone, Bone>) {
-        bone.children.forEach { parents[it] = bone; addChildren(it, parents) }
     }
 
     /**
@@ -193,15 +132,6 @@ object RagdollBuilder {
     }
 
     private fun bindPosition(bone: Bone): Vector3f = Matrix4f(bone.inverseBindMatrix).invert().getTranslation(Vector3f())
-
-    /** The bone's bind pose in world space: [objectWorld] times the inverse of its inverse bind matrix. */
-    private fun bindWorld(bone: Bone, objectWorld: Matrix4f, out: Matrix4f): Matrix4f =
-        objectWorld.mul(Matrix4f(bone.inverseBindMatrix).invert(), out)
-
-    /** The child a capsule reaches: the one with the most descendants (the limb, not a twist or end bone). */
-    private fun mainChild(bone: Bone): Bone? = bone.children.filter { it.index >= 0 }.maxByOrNull(::descendants)
-
-    private fun descendants(bone: Bone): Int = bone.children.sumOf { 1 + descendants(it) }
 
     private fun genericJoints(bone: Bone, bodiedAncestor: Bone?, bodied: Set<Bone>, out: MutableList<Pair<Bone, Bone>>) {
         val hasBody = bone in bodied

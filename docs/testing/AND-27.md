@@ -7,7 +7,7 @@ player in front. Any other run logs why it does not count and skips the 30 fps c
 
 - `tools/herdr/build.sh android test --tests "com.pafoid.skate.android.FpsPreconditionsTest"`: the precondition
   logic on the JVM (reasons, cool-down wait, a run's samples, the `dumpsys` parser).
-- `tools/herdr/build.sh android device --serial 37301FDJG004HB --tests com.pafoid.skate.android.ShowcasePlayerTest`:
+- `tools/herdr/build.sh android device --serial <serial> --tests com.pafoid.skate.android.ShowcasePlayerTest`:
   in the job's logcat, look for `Showcase fps run valid ...` or `Showcase fps run invalid: <reasons>`.
 
 ## By hand (phone)

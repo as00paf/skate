@@ -122,7 +122,11 @@ class OpenGlDevice internal constructor(
          * @param shaderLimits [RhiCaps.shaderLimits]: the CPU side fills no more than another device's arrays, while
          * the GL shaders keep their sizes (a parity reference for the GL ES 3.0 path)
          */
-        fun create(debugOutput: PrintStream? = null, shaderLimits: Map<String, Int> = emptyMap()): OpenGlDevice {
+        fun create(
+            debugOutput: PrintStream? = null,
+            shaderLimits: Map<String, Int> = emptyMap(),
+            allowBlockCompression: Boolean = true,
+        ): OpenGlDevice {
             val capabilities = GL.createCapabilities()
             debugOutput?.let { GLUtil.setupDebugMessageCallback(it) }
 
@@ -143,7 +147,8 @@ class OpenGlDevice internal constructor(
                 maxAnisotropy = if (anisotropic) api.getFloat(Gl.MAX_TEXTURE_MAX_ANISOTROPY) else 1f,
                 timerQueries = capabilities.OpenGL33 || capabilities.GL_ARB_timer_query,
                 // BC3 RGBA comes from S3TC, its sRGB variant from EXT_texture_sRGB: both or neither
-                blockCompression = capabilities.GL_EXT_texture_compression_s3tc && capabilities.GL_EXT_texture_sRGB,
+                blockCompression = allowBlockCompression &&
+                    capabilities.GL_EXT_texture_compression_s3tc && capabilities.GL_EXT_texture_sRGB,
                 shaderLimits = shaderLimits,
                 texture3D = true,
             )

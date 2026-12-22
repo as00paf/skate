@@ -202,6 +202,11 @@ FAKE_GRADLE = textwrap.dedent(r'''
               "\tMagicNumber - [bar] at C:\\x\\src\\Bar.kts:7:9 - Signature=Bar$bar\n"
               "> Task :detekt FAILED\n> Analysis failed with 3 weighted issues.")
         record(); sys.exit(1)
+    if kind == "lint-file":
+        for n in (2, 3):
+            print(f"{wt}/src/main/kotlin/a/Old.kt:{n}:9: Function has 4 return statements. [ReturnCount]")
+        print(f"{wt}/src/main/kotlin/a/Old.kt:3:9: Too long. [LongMethod]")
+        record(); sys.exit(1)
     if kind in signatures:
         print(signatures[kind]); record(); sys.exit(1)
     record(); sys.exit(0)
@@ -608,6 +613,33 @@ class BuilderTest(unittest.TestCase):
         text = builder.format_result(res)
         self.assertIn("lint findings (3; full reports in each module's build/reports/detekt):", text)
         self.assertIn("  C:\\x\\src\\Foo.kt:3:1: Imports must be ordered in lexicographic order [ImportOrdering]", text)
+
+    def test_lint_result_marks_the_findings_the_branch_revived(self):
+        # TLG-159: the baseline holds ReturnCount for Old.kt under a signature the branch changed
+        wt = self.worktree("tooling")
+        git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
+        old = wt / "src/main/kotlin/a/Old.kt"
+        old.parent.mkdir(parents=True)
+        old.write_text("package a\nfun run(): Int = 1\n")
+        (wt / "detekt-baseline.xml").write_text("<ID>ReturnCount:Old.kt$fun run(): Int</ID>\n")
+        for args in (["checkout", "-q", "-B", "master"], ["add", "-A"], ["commit", "-qm", "base"],
+                     ["checkout", "-q", "-b", "agents/tooling"]):
+            subprocess.run(git + args, check=True)
+        old.write_text("package a\nfun run(x: Int): Int = x\nfun two() = 2\n")
+        res, = self.run_all(self.submit("tooling", "lint", plan=["lint-file"]))
+        self.assertEqual(("failed", 1, 3), (res["status"], res["exit"], res["lint_count"]))
+        self.assertEqual([True, True, False], [f.endswith("] (revived)") for f in res["lint_findings"]])
+        self.assertIn("It still fails: fix it", builder.format_result(res))
+
+    def test_mark_revived_reads_windows_paths_and_never_fails_the_result(self):
+        finding = "C:\\w\\src\\main\\kotlin\\a\\Old.kt:2:1: x [ReturnCount]"
+        import lint_local
+        with unittest.mock.patch.object(builder, "windows_path", return_value="C:\\w"), \
+                unittest.mock.patch.object(lint_local, "merge_base", return_value="abc"), \
+                unittest.mock.patch.object(lint_local, "revived", return_value=[True]) as revived:
+            self.assertEqual([finding + " (revived)"], builder.mark_revived("/mnt/c/w", [finding]))
+            self.assertEqual([("src/main/kotlin/a/Old.kt", 2, "ReturnCount")], revived.call_args.args[2])
+        self.assertEqual([finding], builder.mark_revived("/no/such/worktree", [finding]))
 
     def test_result_names_the_total_when_it_lists_only_the_first_findings(self):
         res = {"id": "j", "status": "failed", "run_s": 1, "queued_s": 0, "attempts": 1, "infra": [],
@@ -2005,7 +2037,7 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("screenshot: ", text)
 
     def test_device_uses_the_emulator_by_default_even_with_a_phone_connected(self):
-        os.environ["FAKE_PHONES"] = "37301FDJG004HB"
+        os.environ["FAKE_PHONES"] = "FAKEPHONE00001"
         res, = self.run_all(self.android("android", "device", plan=["pass"]))
         self.assertEqual("passed", res["status"], res)
         self.assertEqual(1, len(self.emulator_starts()))
@@ -2013,20 +2045,20 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual("emulator-5554", self.calls("android")[0]["env"]["ANDROID_SERIAL"])
 
     def test_device_serial_picks_a_connected_phone(self):
-        os.environ["FAKE_PHONES"] = "37301FDJG004HB"
-        res, = self.run_all(self.android("android", "device", plan=["android-xml connected"], serial="37301FDJG004HB"))
+        os.environ["FAKE_PHONES"] = "FAKEPHONE00001"
+        res, = self.run_all(self.android("android", "device", plan=["android-xml connected"], serial="FAKEPHONE00001"))
         self.assertEqual("passed", res["status"], res)
         self.assertEqual([], self.emulator_starts(), "no emulator boot for a phone run")
         dev = res["device"]
-        self.assertEqual(("37301FDJG004HB", "phone", "Pixel 8 Pro", False), (dev["serial"], dev["kind"], dev["model"],
+        self.assertEqual(("FAKEPHONE00001", "phone", "Pixel 8 Pro", False), (dev["serial"], dev["kind"], dev["model"],
                                                                          dev["booted"]))
         self.assertNotIn("avd", dev)
-        self.assertEqual("37301FDJG004HB", self.calls("android")[0]["env"]["ANDROID_SERIAL"])
-        self.assertIn("-s 37301FDJG004HB logcat -c", self.adb_calls())
-        self.assertIn("android device: 37301FDJG004HB (Pixel 8 Pro), API 37", builder.format_result(res))
+        self.assertEqual("FAKEPHONE00001", self.calls("android")[0]["env"]["ANDROID_SERIAL"])
+        self.assertIn("-s FAKEPHONE00001 logcat -c", self.adb_calls())
+        self.assertIn("android device: FAKEPHONE00001 (Pixel 8 Pro), API 37", builder.format_result(res))
 
     def test_device_serial_names_the_emulator_to_boot(self):
-        os.environ["FAKE_PHONES"] = "37301FDJG004HB"
+        os.environ["FAKE_PHONES"] = "FAKEPHONE00001"
         res, = self.run_all(self.android("android", "device", plan=["pass"], serial="emulator-5554"))
         self.assertEqual("passed", res["status"], res)
         self.assertEqual(1, len(self.emulator_starts()))
@@ -2035,10 +2067,10 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual("emulator-5554", self.calls("android")[0]["env"]["ANDROID_SERIAL"])
 
     def test_device_serial_that_is_not_connected_fails_without_running_or_retrying(self):
-        os.environ["FAKE_PHONES"] = "37301FDJG004HB"
+        os.environ["FAKE_PHONES"] = "FAKEPHONE00001"
         res, = self.run_all(self.android("android", "device", plan=["pass"], serial="UNAUTH1"))
         self.assertEqual(("failed", 1, []), (res["status"], res["exit"], res["infra"]))
-        self.assertIn("device UNAUTH1 is not connected (online: 37301FDJG004HB)", res["device"]["error"])
+        self.assertIn("device UNAUTH1 is not connected (online: FAKEPHONE00001)", res["device"]["error"])
         self.assertEqual([], self.calls("android"))
 
     def test_serial_applies_to_android_device_only(self):
@@ -2048,8 +2080,8 @@ class BuilderTest(unittest.TestCase):
             verb = bad.pop("verb")
             with self.assertRaises(ValueError, msg=str(bad)):
                 builder.build_request(verb, wt, serial=bad.pop("serial", "S1"), **bad)
-        req = builder.build_request("android", wt, android="device", serial="37301FDJG004HB")
-        self.assertEqual({"ANDROID_SERIAL": "37301FDJG004HB"}, req["env"])
+        req = builder.build_request("android", wt, android="device", serial="FAKEPHONE00001")
+        self.assertEqual({"ANDROID_SERIAL": "FAKEPHONE00001"}, req["env"])
 
     def test_device_reuses_a_running_emulator(self):
         (self.fake_dir / "adb").mkdir(parents=True)

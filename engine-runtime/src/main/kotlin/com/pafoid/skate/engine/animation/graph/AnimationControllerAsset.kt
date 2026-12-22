@@ -1,8 +1,10 @@
 package com.pafoid.skate.engine.animation.graph
 
 import com.pafoid.skate.engine.animation.procedural.ProceduralClipDef
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.io.File
 import kotlin.math.abs
 
 const val CONTROLLER_FORMAT_VERSION = 1
@@ -99,7 +101,10 @@ data class AnimationControllerAsset(
     val parameters: List<ParameterDef> = emptyList(),
     /** Editor only. */
     val layout: Map<String, NodePos> = emptyMap(),
-    /** Project-relative paths. A clip with the same name already on the Animator wins. */
+    /**
+     * Project clips by GUID ([withClipReferences]); a project-relative path or an `engine:` reference also loads. A
+     * clip with the same name already on the Animator wins.
+     */
     val clips: List<String> = emptyList(),
     val tilts: List<BoneTiltDef> = emptyList(),
     val layers: List<LayerDef> = emptyList(),
@@ -117,6 +122,10 @@ data class AnimationControllerAsset(
             }
         }
     }
+
+    /** As saved: each listed project clip by its GUID, so renaming or moving it keeps the controller working. */
+    fun withClipReferences(projectRoot: File?): AnimationControllerAsset =
+        copy(clips = clips.map { AssetPaths.reference(it, projectRoot) }.distinct())
 
     fun issues(availableClips: Set<String>): List<String> {
         val problems = mutableListOf<String>()

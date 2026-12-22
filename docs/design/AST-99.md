@@ -47,7 +47,7 @@ files. Each later slice widens `AssetPaths.GUID_REFERENCED` once its owner has c
 | Texture paths inside `.skmat` files (own format) | `textures` | REN | **2 (done)** |
 | `ScriptComponent.path` (`.kts`, `.kt`, `.lua`, `.ts`, `.js`) | `path` | SCR | **3 (done, SCR-66)** |
 | `AudioComponent.soundFilePath`, `clips`; `WaterComponent.ambienceClip`, `splashClips` | several | AUD | **4 (done, AUD-37)** |
-| `Animator.controllerPath`; `Animation.path` for `.skanim` clips | `controllerPath`, `path` | ANI | 5 |
+| `Animator.controllerPath`; `Animation.path` for `.skanim` clips | `controllerPath`, `path` | ANI | **5 (done, ANI-76)** |
 | `UIImageComponent.texturePath`, `UITextComponent.fontPath` (`@AssetRef`) | `texturePath`, `fontPath` | GUI | **6 (done)** |
 | `MeshCollider3D.meshRef` (`AssetPaths.GUID_KEYS`: saved as a GUID, loaded as the GUID `CollisionMeshes` takes) | `meshRef` | PHY | **7 (done)** |
 | `DestructibleComponent.brokenPrefab` (now a path key; `.prefab` is in `GUID_REFERENCED`) | `brokenPrefab` | PHY | **7 (done)** |
@@ -90,3 +90,35 @@ inspector shows the path" without touching the inspector.
   it) is saved as its GUID; a GUID, an `engine:` reference or an unknown value is saved unchanged, and the load keeps
   the GUID. `CollisionMeshes` resolves it through the registry (editor) or `skate/guids.json` (game).
 - Test: `PhysicsAssetRenameTest` (engine-runtime, `engine.physics3d`).
+
+## Slice 5 (ANI-76)
+
+- `.skanim` and the suffix `.controller.json` joined `GUID_REFERENCED`. Other `.json` files keep their paths. A `path`
+  or `controllerPath` with an `engine:` reference is saved unchanged.
+- Readers checked. All get a path, resolved by `absoluteJson` or `packedJson`: the scene load
+  (`Animator.resolveAnimationsFromPaths`, `resolveController`), prefetch, prefabs, the Animator inspector and its
+  picker, the Animator window, `ReferenceCollector` (GUIDs through the registry, then the controller's own clips), the
+  exported game (`ProjectRuntime.loadPackedScene`).
+- `animation.setController` loaded its argument as it was, so it refused the project-relative path that `entity.get`
+  shows. It now takes that path, or the GUID a scene file holds.
+- The `clips` list inside a `.controller.json` file followed in ANI-80 (below).
+- Tests: `AnimatorAssetRenameTest` (engine-runtime, `engine.animation`), `AnimatorRenameShowcaseTest` (root).
+
+### Clips listed by a controller file (ANI-80)
+
+- As in a `.skmat`, the asset itself holds the GUID, in the file and in memory:
+  `AnimationControllerAsset.withClipReferences(projectRoot)` maps `clips` through `AssetPaths.reference`. `engine:`
+  references, GUIDs and paths to missing files stay as they are. A file that still holds paths loads.
+- Writers: `CreateControllerCommand` and `SaveControllerCommand` (the Animator window, `animation.createController`,
+  `editController` and `saveController` in CLI/MCP). The window lists a new clip by GUID at once, so a rename while the
+  controller is open does not leave a stale path. The Feature Showcase controller lists no clips; the engine's two
+  controllers list `engine:` clips. The Properties window's config inspector writes the values it read.
+- Readers:
+  - `Animator.resolveController` passes each entry to the clip loader (`AssetsManager.loadAnimationSync`), whose
+    `AssetPaths.localPath` resolves GUIDs in the editor and in a pack: unchanged.
+  - `ReferenceCollector` resolves GUIDs through the registry, so the clip and its GUID are packed: unchanged.
+  - The Animator window (clip options, errors, the listed files) resolves GUIDs to paths in `clipFiles()`.
+  - `animation.setController` now loads the listed clips. Before, an Animator with no clip loader took their names from
+    the file names, which a GUID does not give.
+- Without a clip loader (`Animator.loadController` from code on an Animator that no scene resolved), a controller whose
+  states play GUID clips is refused; pass `loadClip`.

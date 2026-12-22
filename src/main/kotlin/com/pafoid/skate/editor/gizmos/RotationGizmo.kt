@@ -26,7 +26,6 @@ class RotationGizmo(
     private var dragStartDir = Vector3f()
 
     var localSpace = false
-    /** Rotation snap step in degrees; 0 disables snapping. */
     var snapDegrees = 0f
 
     private val axisColors = arrayOf(Vector3f(1f, 0f, 0f), Vector3f(0f, 1f, 0f), Vector3f(0f, 0f, 1f))
@@ -37,7 +36,7 @@ class RotationGizmo(
         if (transforms.isEmpty()) return
         val pivot = if (active >= 0) dragPivot else GizmoMath.pivot(transforms.map { it.translation })
         val radius = radiusFactor * GizmoMath.gizmoSize(camera, cameraPosition.distance(pivot))
-        val axes = GizmoMath.axes(transforms.first().rotation, localSpace)
+        val axes = GizmoMath.axes(transforms.first().orientation, localSpace)
         val ray = inputProvider.screenToRay(camera)
 
         if (active < 0) {
@@ -75,11 +74,11 @@ class RotationGizmo(
             val snapped = GizmoMath.snap(Math.toDegrees(angle.toDouble()).toFloat(), snapDegrees)
             angle = Math.toRadians(snapped.toDouble()).toFloat()
         }
-        val q = Quaternionf().rotationAxis(angle, dragAxis)
+        val turn = Quaternionf().rotationAxis(angle, dragAxis)
         snapshotTargets.forEach { (go, start) ->
             val t = go.getComponent<Transform>() ?: return@forEach
-            t.rotation.set(GizmoMath.rotateEuler(start.rotation, dragAxis, angle))
-            t.translation.set(Vector3f(start.translation).sub(dragPivot).rotate(q).add(dragPivot))
+            t.setOrientation(turn.mul(start.orientation, Quaternionf()))
+            t.translation.set(Vector3f(start.translation).sub(dragPivot).rotate(turn).add(dragPivot))
         }
     }
 }

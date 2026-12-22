@@ -34,7 +34,7 @@ leave it running: the device lane reuses an online emulator.
 ## D. On the phone (needs the builder with AND-1's `--serial`)
 
 8. Connect the Pixel 8 Pro over USB (USB debugging on), then
-   `tools/herdr/build.sh android device --serial 37301FDJG004HB`
-   Expected: `android device: 37301FDJG004HB (Pixel 8 Pro), API 37, arm64-v8a, GL ES 3.2`, `tests: 2 run, 0 failures`,
+   `tools/herdr/build.sh android device --serial <serial>`
+   Expected: `android device: <serial> (Pixel 8 Pro), API 37, arm64-v8a, GL ES 3.2`, `tests: 2 run, 0 failures`,
    and the logcat line `GL ES probe: GL ES 3.2, full renderer`.
 9. Optional, on the phone: open *Skate* from the app drawer. Expected: a dark blue-grey screen in landscape.
