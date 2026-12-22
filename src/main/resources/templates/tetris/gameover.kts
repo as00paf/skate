@@ -8,6 +8,7 @@ val RESTART = "tetris.restart"
 val SLOT = "tetris"
 val BEST_KEY = "tetris.best"
 val LAST_KEY = "tetris.last"
+val TOUCH_KEY = "tetris.touch"
 
 var newBest = false
 var time = 0f
@@ -36,6 +37,8 @@ onCreate { ctx ->
     text(ctx, "StatsText")?.args = listOf("${last[1]}", "${last[2]}")
     text(ctx, "BestText")?.args = listOf("$best")
     text(ctx, "NewBestText")?.visible = newBest
+    val touchOn = ctx.saves.data[TOUCH_KEY] == true
+    text(ctx, "Hint")?.key = if (touchOn) "tetris.gameover.hint.touch" else "tetris.gameover.hint"
     ctx.events.on("ui.clicked") { payload ->
         when ((payload as? ScriptUiClick)?.entity?.name) {
             "AgainButton" -> leave(ctx, "Game")

@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.gizmos
 
+import com.pafoid.skate.engine.ecs.components.Transform
+import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -18,9 +20,10 @@ class GizmoMathTest {
 
     @Test
     fun GizmoMath_Axes_WorldIgnoresRotation_LocalFollowsIt() {
-        val world = GizmoMath.axes(Vector3f(0f, 90f, 0f), local = false)
+        val quarterTurn = Transform().setEulerDegrees(0f, 90f, 0f).orientation
+        val world = GizmoMath.axes(quarterTurn, local = false)
         assertEquals(1f, world[0].x, eps)
-        val local = GizmoMath.axes(Vector3f(0f, 90f, 0f), local = true)
+        val local = GizmoMath.axes(quarterTurn, local = true)
         assertEquals(0f, local[0].x, eps)
         assertEquals(-1f, local[0].z, eps)
     }
@@ -28,7 +31,7 @@ class GizmoMathTest {
     @Test
     fun GizmoMath_ClosestAxisParam_FindsDragPoint() {
         val t = GizmoMath.closestAxisParam(Vector3f(3f, 0f, 10f), Vector3f(0f, 0f, -1f), Vector3f(), Vector3f(1f, 0f, 0f))
-        assertEquals(3f, t!!, eps)
+        assertEquals(3f, checkNotNull(t), eps)
     }
 
     @Test
@@ -38,9 +41,8 @@ class GizmoMathTest {
 
     @Test
     fun GizmoMath_PickAxis_PicksNearestWithinThreshold() {
-        val axes = GizmoMath.axes(Vector3f(), false)
+        val axes = GizmoMath.worldAxes()
         val origin = Vector3f()
-        // ray from +z looking at a point on the y axis, offset slightly
         val y = GizmoMath.pickAxis(Vector3f(0.05f, 1f, 10f), Vector3f(0f, 0f, -1f), origin, axes, 2f, 0.2f)
         assertEquals(1, y)
         val miss = GizmoMath.pickAxis(Vector3f(5f, 5f, 10f), Vector3f(0f, 0f, -1f), origin, axes, 2f, 0.2f)
@@ -49,7 +51,7 @@ class GizmoMathTest {
 
     @Test
     fun GizmoMath_PickAxis_WorksFromBehindAndAnyAngle() {
-        val axes = GizmoMath.axes(Vector3f(), false)
+        val axes = GizmoMath.worldAxes()
         val x = GizmoMath.pickAxis(Vector3f(1f, 0f, -10f), Vector3f(0f, 0f, 1f), Vector3f(), axes, 2f, 0.2f)
         assertEquals(0, x)
         val top = GizmoMath.pickAxis(Vector3f(0f, 10f, 1f), Vector3f(0f, -1f, 0f), Vector3f(), axes, 2f, 0.2f)
@@ -64,8 +66,7 @@ class GizmoMathTest {
 
     @Test
     fun GizmoMath_PickRing_HitsCircleInAxisPlane() {
-        val axes = GizmoMath.axes(Vector3f(), false)
-        // looking down -z at the z-ring (radius 1): point (1,0) is on the ring
+        val axes = GizmoMath.worldAxes()
         assertEquals(2, GizmoMath.pickRing(Vector3f(1f, 0f, 10f), Vector3f(0f, 0f, -1f), Vector3f(), axes, 1f, 0.1f).let { if (it == 2) 2 else it })
         assertEquals(-1, GizmoMath.pickRing(Vector3f(0.3f, 0.3f, 10f), Vector3f(0f, 0f, -1f), Vector3f(), axes, 1f, 0.1f))
     }
@@ -78,8 +79,7 @@ class GizmoMathTest {
 
     @Test
     fun GizmoMath_PickPlane_HitsHandleSquare() {
-        val axes = GizmoMath.axes(Vector3f(), false)
-        // looking down -z: z-plane handle (index 2) spans x,y in 0.2..0.5 * size
+        val axes = GizmoMath.worldAxes()
         assertEquals(2, GizmoMath.pickPlane(Vector3f(0.35f, 0.35f, 10f), Vector3f(0f, 0f, -1f), Vector3f(), axes, 1f))
         assertEquals(-1, GizmoMath.pickPlane(Vector3f(0.9f, 0.9f, 10f), Vector3f(0f, 0f, -1f), Vector3f(), axes, 1f))
     }
@@ -88,13 +88,6 @@ class GizmoMathTest {
     fun GizmoMath_Pivot_IsCentroid() {
         val p = GizmoMath.pivot(listOf(Vector3f(0f, 0f, 0f), Vector3f(2f, 4f, 6f)))
         assertEquals(1f, p.x, eps); assertEquals(2f, p.y, eps); assertEquals(3f, p.z, eps)
-    }
-
-    @Test
-    fun GizmoMath_RotateEuler_AroundWorldAxis() {
-        val e = GizmoMath.rotateEuler(Vector3f(), Vector3f(0f, 1f, 0f), Math.toRadians(45.0).toFloat())
-        assertEquals(45f, e.y, 0.01f)
-        assertEquals(0f, e.x, 0.01f)
     }
 
     @Test
@@ -110,7 +103,7 @@ class GizmoMathTest {
 
     @Test
     fun GizmoMath_FacingViewer_FlipsAxesPointingAwayFromCamera() {
-        val axes = GizmoMath.axes(Vector3f(), false)
+        val axes = GizmoMath.worldAxes()
         val flipped = GizmoMath.facingViewer(axes, Vector3f(1f, -1f, -1f).normalize())
         assertEquals(-1f, flipped[0].x, eps)
         assertEquals(1f, flipped[1].y, eps)
@@ -120,7 +113,7 @@ class GizmoMathTest {
 
     @Test
     fun GizmoMath_ToParentSpace_UndoesParentRotationAndScale() {
-        val parent = org.joml.Matrix4f().rotateY(Math.toRadians(90.0).toFloat()).scale(2f)
+        val parent = Matrix4f().rotateY(Math.toRadians(90.0).toFloat()).scale(2f)
         val local = GizmoMath.toParentSpace(Vector3f(0f, 0f, -2f), parent)
         assertEquals(1f, local.x, eps)
         assertEquals(0f, local.z, eps)
@@ -137,7 +130,7 @@ class GizmoMathTest {
 
     @Test
     fun GizmoMath_PickAxis_IgnoresWhatLiesInFront() {
-        val axes = GizmoMath.axes(Vector3f(), false)
+        val axes = GizmoMath.worldAxes()
         val dir = Vector3f(0f, 0f, -1f)
         assertEquals(0, GizmoMath.pickAxis(Vector3f(0.5f, 0.02f, 10f), dir, Vector3f(), axes, 1f, 0.1f))
         assertEquals(-1, GizmoMath.pickAxis(Vector3f(0.5f, 0.5f, 10f), dir, Vector3f(), axes, 1f, 0.1f))

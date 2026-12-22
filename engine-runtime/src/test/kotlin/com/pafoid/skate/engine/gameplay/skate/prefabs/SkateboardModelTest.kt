@@ -1,8 +1,9 @@
 package com.pafoid.skate.engine.gameplay.skate.prefabs
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.MeshPart
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.skate.player.MountTuning
@@ -33,7 +34,7 @@ class SkateboardModelTest {
                 MeshPart(vertices = firstArg(), indices = arg(3), colors = arg(6))
             }
         }
-        val model = AssimpLoader(mockk(), vaoLoader).loadModel(Assets.Models.SKATEBOARD)
+        val model = AssimpLoader(mockk(), vaoLoader).loadModel(AssetPaths().localPath(EngineDefaults.Models.SKATEBOARD))
 
         val triangles = model.mesh.sumOf { it.indices.size / 3 }
         assertTrue(triangles < 20_000, "$triangles triangles")

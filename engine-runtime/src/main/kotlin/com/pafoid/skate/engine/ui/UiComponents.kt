@@ -135,6 +135,9 @@ class UIImageComponent(
     @Transient @JvmTransient var texture: Texture? = null
 }
 
+/** Width of a stepper button's arrow at each end ([UIButtonComponent.onStep]), relative to the button's height. */
+const val UI_STEP_ARROW_ASPECT = 0.8f
+
 /** Clickable element: draws its background per state and a centered label from [labelKey] and [labelArgs]. */
 @Suppress("LongParameterList")
 @Serializable
@@ -160,6 +163,12 @@ class UIButtonComponent(
     }
     @Transient @JvmTransient var pressed = false
     @Transient @JvmTransient var onClick: (() -> Unit)? = null
+
+    /**
+     * Makes the button a stepper: Left calls it with -1 and Right with 1 while the button has the focus, a click on
+     * its left arrow calls it with -1, and any other activation still calls [onClick]. Null: an ordinary button.
+     */
+    @Transient @JvmTransient var onStep: ((Int) -> Unit)? = null
 }
 
 @Serializable

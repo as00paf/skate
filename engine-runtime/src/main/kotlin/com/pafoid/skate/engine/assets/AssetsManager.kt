@@ -294,7 +294,7 @@ class AssetsManager(
     fun requestModel(requested: String): AssetTicket<`3dModel`> {
         val path = paths.localPath(requested)
         val absolutePath = File(path).absolutePath
-        val placeholder = runCatching { loadModel(Assets.Models.CUBE) }.getOrNull()
+        val placeholder = runCatching { loadModel(EngineDefaults.Models.CUBE) }.getOrNull()
         return service().request(
             key = absolutePath,
             placeholder = placeholder,
@@ -627,9 +627,9 @@ class AssetsManager(
             model
         } catch (e: Exception) {
             logger.log("Failed to load model: $path. Error: ${e.message}", LogLevel.ERROR)
-            // Compare resolved files: `requested` may be the engine: reference, the legacy path or a project copy.
+            // Compare resolved files: `requested` may be the engine: reference or a project copy.
             val cubeFile = File(paths.localPath(EngineDefaults.Models.CUBE)).absolutePath
-            if (absolutePath == cubeFile || requested == EngineDefaults.Models.CUBE || requested == Assets.Models.CUBE) {
+            if (absolutePath == cubeFile || requested == EngineDefaults.Models.CUBE) {
                 throw RuntimeException("Critical Error: Default CUBE model not found!", e)
             }
             logger.log("Loading default CUBE model instead of $path", LogLevel.ERROR)
