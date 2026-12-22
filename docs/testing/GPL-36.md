@@ -13,14 +13,14 @@ wears; it overrides the bundled hat.
 
 1. Create a new **Feature Showcase** project. In the Asset Browser, open `Items` and select `hat.item.json`.
    - Expected: the Properties window shows the hat: Id `skate.hat`, Name Key `item.skate.hat`, Tags `headwear`,
-     `cosmetic`, Equippable on, Slot `HEAD`, Model `engine:Models/cylinder.obj`, Offset Y 0.035, Scale 0.105 / 0.035 /
-     0.115. Hover any label: a tooltip.
-2. Set **Scale** Y to **0.2** and **Offset** Y to **0.15**. Click **Apply**.
+     `cosmetic`, Equippable on, Slot `HEAD`, Model `engine:Models/skate_cap.glb`, Offset Y 0, Scale 1 / 1 / 1,
+     Hidden Parts `headwear`. Hover any label: a tooltip.
+2. Set **Scale** Y to **2** and **Offset** Y to **0.15**. Click **Apply**.
    - Expected: Revert and Apply grey out (nothing left to apply).
 3. Press **Play** and look at `[Items] Mannequin` in the Items area.
-   - Expected: the hat is a tall cylinder sitting higher on the head. Press **Stop**.
+   - Expected: the cap is twice as tall and sits higher on the head. Press **Stop**.
 4. Press **Ctrl+Z**.
-   - Expected: the file is back to the shipped values (select another file and the hat again: Scale Y 0.035).
+   - Expected: the file is back to the shipped values (select another file and the hat again: Scale Y 1).
 5. Clear **Id**.
    - Expected: an orange line "The item needs an id." and Apply is greyed out. Click **Revert**: the id is back.
 6. Click **Add Stat**, rename it `grip`, set it to 2; turn **Wears Out** on (Max Durability 100); Apply. Open the file

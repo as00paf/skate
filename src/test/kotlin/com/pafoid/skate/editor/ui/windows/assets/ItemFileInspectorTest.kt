@@ -81,7 +81,7 @@ class ItemFileInspectorTest {
         assertEquals(setOf("headwear"), saved.tags)
         assertEquals(mapOf("resist.sun" to 0.25f), saved.stats)
         assertEquals(0.05f, saved.equip!!.offset.y)
-        assertEquals("engine:Models/cylinder.obj", saved.equip!!.model, "an engine reference stays a reference")
+        assertEquals("engine:Models/skate_cap.glb", saved.equip!!.model, "an engine reference stays a reference")
 
         history.undo()
         assertEquals(1, reload(file).maxStack)

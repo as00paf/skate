@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.systems.CameraProbe
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
@@ -15,6 +16,7 @@ import com.pafoid.skate.engine.gameplay.BuiltInFeature
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraSettings
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.gameplay.skate.customize.LookPreviewSystem
 import com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomization
 import com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomizationSystem
 import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
@@ -24,6 +26,7 @@ import com.pafoid.skate.engine.gameplay.skate.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.engine.gameplay.skate.net.SkaterPredictionModel
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.PredictionModels
+import com.pafoid.skate.engine.ui.PauseMenuSystem
 
 /**
  * Skating, built into the engine like swimming: the engine installs it in every project (see
@@ -59,8 +62,20 @@ class SkateFeature : BuiltInFeature {
         if (systems.getSystem<SkateCustomizationSystem>() == null) {
             systems.addSystem(SkateCustomizationSystem(engine.eventSystem))
         }
+        installLookPreview(engine)
         if (systems.getSystem<SpotCameraSystem>() == null) systems.addSystem(
             SpotCameraSystem(SkateStateComponent::class) { it.getComponent<SkateStateComponent>()?.spotCamera },
+        )
+    }
+
+    private fun installLookPreview(engine: Engine) {
+        val systems = engine.systemManager
+        if (systems.getSystem<LookPreviewSystem>() != null) return
+        val probe = systems.getSystem<PhysicsSystem>()?.let { CameraProbe(it::sphereCast) }
+        systems.addSystem(
+            LookPreviewSystem(engine.cameraManager, probe) {
+                systems.getSystem<PauseMenuSystem>()?.let { it.isOpen && it.page == SkateCustomization.GROUP } == true
+            },
         )
     }
 
