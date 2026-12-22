@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay
 
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionDefinition
+import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.Keys
@@ -29,13 +30,21 @@ object CharacterActions {
     /** Existing definitions and their bindings are kept. */
     fun register(map: ActionMap): ActionMap {
         val g = InputContext.GAMEPLAY
-        fun def(id: String, category: String, vararg defaults: ActionBinding) {
-            if (map.definition(id) == null) map.define(ActionDefinition(id, g, category, defaults = defaults.toList()))
+        fun def(id: String, category: String, vararg defaults: ActionBinding, kind: ActionKind = ActionKind.BUTTON) {
+            if (map.definition(id) != null) return
+            map.define(ActionDefinition(id, g, category, defaults = defaults.toList(), kind = kind))
         }
-        def(MOVE_X, "Movement", ActionBinding.Key(Keys.D), ActionBinding.Key(Keys.A, -1f), ActionBinding.GamepadAxis(0))
-        def(MOVE_Y, "Movement", ActionBinding.Key(Keys.W), ActionBinding.Key(Keys.S, -1f), ActionBinding.GamepadAxis(1, -1f))
-        def(LOOK_X, "Camera", ActionBinding.GamepadAxis(2))
-        def(LOOK_Y, "Camera", ActionBinding.GamepadAxis(3, -1f))
+        val axis = ActionKind.AXIS
+        def(
+            MOVE_X, "Movement",
+            ActionBinding.Key(Keys.D), ActionBinding.Key(Keys.A, -1f), ActionBinding.GamepadAxis(0), kind = axis,
+        )
+        def(
+            MOVE_Y, "Movement",
+            ActionBinding.Key(Keys.W), ActionBinding.Key(Keys.S, -1f), ActionBinding.GamepadAxis(1, -1f), kind = axis,
+        )
+        def(LOOK_X, "Camera", ActionBinding.GamepadAxis(2), kind = axis)
+        def(LOOK_Y, "Camera", ActionBinding.GamepadAxis(3, -1f), kind = axis)
         def(JUMP, "Actions", ActionBinding.Key(Keys.SPACE), ActionBinding.GamepadButton(0))
         def(SPRINT, "Actions", ActionBinding.Key(Keys.LEFT_SHIFT), ActionBinding.GamepadAxis(4))
         def(CROUCH, "Actions", ActionBinding.Key(Keys.LEFT_CONTROL), ActionBinding.GamepadButton(4))

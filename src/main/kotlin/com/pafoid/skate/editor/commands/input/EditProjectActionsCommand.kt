@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionOrigin
+import com.pafoid.skate.engine.input.BindingLayer
 import com.pafoid.skate.engine.input.BindingProfile
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.ProjectActionSet
@@ -68,7 +69,7 @@ class EditProjectActionsCommand(
             val result = operation.apply(scratch)
             val projectIds = map.definitions().filter { it.origin == ActionOrigin.PROJECT }.map { it.id }.toSet()
             if (result !is RebindResult.Success) return if (operation.touches(projectIds)) Baked(result, set, null) else null
-            val changed = projectIds.filter { scratch.bindings(it) != map.bindings(it) }
+            val changed = projectIds.filter { scratch.bindings(it) != map.bindings(it, BindingLayer.PROJECT) }
             if (changed.isEmpty()) return null
             val baked = changed.fold(set) { s, id -> s.action(id)?.let { s.withAction(it.copy(defaults = scratch.bindings(id))) } ?: s }
             val profile = scratch.toProfile(operation.profileName(profileName))

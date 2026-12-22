@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.input.ActionBinding
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -28,6 +29,14 @@ class PackedGameSettingsTest {
         val next = GameSettingsStore(file, logger, packed)
         assertEquals("en", next.settings.locale, "the player's file wins over the packed defaults")
         assertEquals("VULKAN", next.settings.graphicsBackend?.toString())
+    }
+
+    @Test
+    fun GameSettings_AnExportKeepsThePlayersBindings_NotThoseTriedInTheEditor() {
+        val editor = GameSettings(bindings = mapOf("jump" to listOf(ActionBinding.Key(70))))
+        val player = GameSettings(bindings = mapOf("fire" to listOf(ActionBinding.GamepadButton(2))))
+        assertEquals(emptyMap<String, Any>(), GameSettings().withEditorChoices(editor, listOf("en"), "en").bindings)
+        assertEquals(player.bindings, player.withEditorChoices(editor, listOf("en"), "en").bindings)
     }
 
     @Test

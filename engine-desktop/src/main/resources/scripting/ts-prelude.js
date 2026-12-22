@@ -441,9 +441,35 @@ globalThis.__skateHandler = function (name) {
                 quit: () => game.quit(),
             },
             leaderboards: leaderboardsOf(leaderboards),
+            controls: controlsOf(c.getControls()),
             net: netOf(net),
         };
     };
+
+    // ctx.controls: listen([device], [timeout], onDone), rebind(action, binding, onConflict = 'reject', slot = -1).
+    function controlsOf(controls) {
+        const binding = (b) => (b === null || b === undefined ? null
+            : { code: b.getCode(), device: b.getDevice(), name: b.getName(), scale: b.getScale() });
+        const control = (a) => ({
+            id: a.getId(), name: a.getName(), context: a.getContext(), category: a.getCategory(),
+            project: a.getProject(), changed: a.getChanged(), bindings: Array.from(a.getBindings()).map(binding),
+        });
+        return {
+            get actions() { return Array.from(controls.getActions()).map(control); },
+            action: (id) => { const a = controls.action(String(id)); return a ? control(a) : null; },
+            get listening() { return controls.getListening(); },
+            listen: (...args) => {
+                const onDone = args.pop();
+                return controls.listen(String(args[0] ?? 'any'), Number(args[1] ?? 0), (b) => { onDone(binding(b)); });
+            },
+            cancel: () => { controls.cancel(); },
+            conflicts: (action, code) => Array.from(controls.conflicts(String(action), String(code))),
+            rebind: (action, code, onConflict, slot) =>
+                controls.rebind(String(action), String(code), String(onConflict ?? 'reject'), slot ?? -1),
+            reset: (action) => controls.reset(String(action)),
+            resetAll: () => { controls.resetAll(); },
+        };
+    }
 
     // Maps and lists received from the network (payloads, shared values, player data) as plain objects and arrays.
     function fromHost(v) {

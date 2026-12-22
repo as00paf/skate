@@ -76,6 +76,9 @@ interface ScriptContext {
     /** The attributes of this entity: get, setBase, addModifier, removeBySource, onChanged. */
     val stats: ScriptStats get() = NoScriptStats
 
+    /** The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, reset. */
+    val controls: ScriptControls get() = NoScriptControls
+
     /** The game's online session: host, join, players, shared state, messages, per-player input, spawning. */
     val net: ScriptNet get() = NoScriptNet
 }
