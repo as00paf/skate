@@ -7,7 +7,7 @@
 | `empty` | Empty | MainScene | One lit scene and nothing else. |
 | `skate-game` | Skate Game | MainScene | A small skatepark with the skater, the board, cameras, a HUD, a respawn point, props and item pickups. |
 | `feature-showcase` | Feature Showcase | FeatureShowcase | One labelled area per engine feature: a tour and a manual regression suite. |
-| `tetris` | Tetris | Menu, Game, GameOver | A 3D Tetris whose rules live in a Kotlin script, with a game-over scene. |
+| `tetris` | Tetris | Menu, Game, GameOver | A 3D Tetris whose rules live in a Kotlin script: a start menu, a best score saved between sessions, touch controls and a game-over scene. |
 | `marble-run` | Marble Run | MarbleRun | A marble platformer: three levels with gems, hazards, lives and a goal, driven by a Kotlin script. |
 | `big-island` | Big Island | BigIsland | A 4 km island that streams around a free-flying camera, with a skatepark on a plateau. |
 | `parkour` | Parkour | Parkour | A parkour course for an on-foot runner: vault boxes, take stairs, grab, shimmy and climb walls, with a timer. |
