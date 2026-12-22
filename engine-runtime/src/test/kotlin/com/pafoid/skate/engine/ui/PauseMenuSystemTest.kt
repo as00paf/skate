@@ -165,7 +165,6 @@ class PauseMenuSystemTest {
         step()
         assertTrue(sim.time > before, "the new scene does not run")
         assertFalse(pause.isOpen)
-        // Esc works as usual in the new scene.
         esc()
         assertTrue(pause.isOpen && manager.paused)
     }

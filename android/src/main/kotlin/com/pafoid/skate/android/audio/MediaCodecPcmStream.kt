@@ -8,11 +8,6 @@ import com.pafoid.skate.engine.audio.PcmStreamDecoder
 import java.io.IOException
 import java.nio.ByteOrder
 
-/**
- * The first audio track of [path], decoded by the platform's codec (Ogg Vorbis, MP3) to 16-bit interleaved PCM, a
- * codec buffer at a time. The extractor's Ogg reader passes the last page's granule position on to the codec, which
- * trims the stream's end as stb_vorbis does on the desktop. [mono] averages the channels into one.
- */
 internal class MediaCodecPcmStream(private val path: String, mono: Boolean) : PcmStreamDecoder {
     private val extractor = MediaExtractor()
     private val codec: MediaCodec
@@ -86,10 +81,6 @@ internal class MediaCodecPcmStream(private val path: String, mono: Boolean) : Pc
         }
     }
 
-    /**
-     * Fills every free input buffer without waiting, so the codec's pipeline stays full, then waits for one output
-     * buffer; true if anything moved.
-     */
     private fun pump(): Boolean {
         var progressed = false
         while (!inputDone) {
@@ -127,6 +118,6 @@ internal class MediaCodecPcmStream(private val path: String, mono: Boolean) : Pc
 
     private companion object {
         const val TIMEOUT_US = 10_000L
-        const val MAX_IDLE_PUMPS = 500 // 5 s of empty 10 ms waits
+        const val MAX_IDLE_PUMPS = 500
     }
 }

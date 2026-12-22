@@ -37,7 +37,6 @@ class OnlineJoinCodesSessionTest {
         assertTrue(service.isLive(code))
         assertEquals(listOf(mapOf<String, Any?>("code" to code)), host.named(CODE))
 
-        // Looking a code up needs no identity.
         val alice = world.peer("alice", codes("198.51.100.7", token = null))
         assertTrue(alice.session.join(code))
         world.stepUntil { alice.session.status != NetStatus.JOINING }

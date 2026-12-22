@@ -35,7 +35,6 @@ class UiLayoutSystem(
         if (signatures[canvasGo.uId] == signature) return
         signatures[canvasGo.uId] = signature
 
-        // The reference size fits the area the root uses, so EXPAND keeps a reference panel clear of the notch too.
         val area = UiCanvasScaler.rootArea(
             size.width.toFloat(), size.height.toFloat(), safe, canvas.minAspect, canvas.maxAspect,
         )
@@ -123,7 +122,6 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
      */
     override fun update(dt: Float) {
         val all = canvases.entities
-        // A visible modal canvas (e.g. a pause menu) keeps working while the scene itself is paused.
         val modalOpen = !authoring() && all.any { it.getComponent<UICanvasComponent>()?.let { c -> c.visible && c.modal } == true }
         if (!scene.isRunning && !modalOpen) {
             reset(all)
@@ -173,7 +171,6 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
 
         if (moved || f.pointerPressed) pointerActive = true
         if (f.navigate.isNotEmpty() || f.next || f.previous || f.confirm) pointerActive = false
-        // An open on-screen keyboard keeps the focus on its field: hovering other widgets does not take it.
         if (hit != null && moved && keyboardField == null) focusedId = hit.go.uId
         applyFocusRequests(widgets)
         val keyboardNode = keyboardField?.let { open ->
@@ -353,7 +350,6 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
         val state = field.keyboard ?: return
         val pointer = if (f.pointerPressed) keyboardClick(node, field, state, f) else UiKeyResult.NONE
         for (d in UiDirection.values()) if (d in f.navigate) UiOnScreenKeyboard.move(state, d)
-        // Enter on a physical keyboard submits; gamepad confirm presses the key under the cursor.
         val confirmed = f.confirm && (!f.gamepad || pressSelected(field, state) == UiKeyResult.CLOSED)
         type(field, f)
         val done = pointer == UiKeyResult.CLOSED || confirmed || f.pause

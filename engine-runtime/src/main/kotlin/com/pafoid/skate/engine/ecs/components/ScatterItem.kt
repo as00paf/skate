@@ -12,7 +12,6 @@ import kotlinx.serialization.Transient
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
 import org.joml.Quaternionf
-import org.joml.Vector3f
 
 /**
  * Gameplay uses it to tell the terrain what happened to the item, so the item stays that way when its chunk reloads:
@@ -122,16 +121,11 @@ class ScatterItem : Component() {
             ?: ScatterItem().also { go.addComponent(ScatterItem::class, it) }
 
         fun toWorld(t: Transform, parentWorld: Matrix4fc) {
-            val r = t.rotation
-            val world = Matrix4f(parentWorld).mul(
-                Matrix4f().translation(t.translation)
-                    .rotateXYZ(Math.toRadians(r.x.toDouble()).toFloat(), Math.toRadians(r.y.toDouble()).toFloat(), Math.toRadians(r.z.toDouble()).toFloat())
-                    .scale(t.scale),
-            )
+            val local = Matrix4f().translationRotateScale(t.translation, t.orientation, t.scale)
+            val world = Matrix4f(parentWorld).mul(local)
             world.getTranslation(t.translation)
             world.getScale(t.scale)
-            val euler = Quaternionf().setFromUnnormalized(world).normalize().getEulerAnglesXYZ(Vector3f())
-            t.rotation.set(Math.toDegrees(euler.x.toDouble()).toFloat(), Math.toDegrees(euler.y.toDouble()).toFloat(), Math.toDegrees(euler.z.toDouble()).toFloat())
+            t.setOrientation(Quaternionf().setFromUnnormalized(world))
         }
     }
 }

@@ -20,13 +20,12 @@ class NetInputCodecTest {
     @Test
     fun Encode_GoldenBytes_ButtonsAreBitsAndOnlyAxesCarryAValue() {
         val f = frame(
-            Triple(false, false, -0.25f), // axis: analog, -32
-            Triple(true, true, 1f), // button pressed: bits only
-            Triple(true, false, 1f), // button held: bits only
-            Triple(false, false, 0f), // idle: nothing
+            Triple(false, false, -0.25f),
+            Triple(true, true, 1f),
+            Triple(true, false, 1f),
+            Triple(false, false, 0f),
         )
         val bytes = NetInputCodec.encode(f)
-        // count, down 0b0110, pressed 0b0010, analog 0b0001, -32 as a byte
         assertContentEquals(byteArrayOf(4, 0b0110, 0b0010, 0b0001, (-32).toByte()), bytes)
         assertContentEquals(bytes, NetInputCodec.encode(f), "deterministic")
     }

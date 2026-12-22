@@ -39,7 +39,6 @@ import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.navigation.NavAgentStatus
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
-import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -452,9 +451,7 @@ class AiSystem(
     private fun yawOf(go: GameObject): Float {
         val transform = go.getComponent<Transform>() ?: return 0f
         val forward = if (go.parent == null || go.parent is Scene) {
-            val r = transform.rotation
-            Quaternionf().rotationXYZ(Math.toRadians(r.x.toDouble()).toFloat(), Math.toRadians(r.y.toDouble()).toFloat(), Math.toRadians(r.z.toDouble()).toFloat())
-                .transform(Vector3f(0f, 0f, 1f))
+            transform.orientation.transform(Vector3f(0f, 0f, 1f))
         } else {
             transform.worldMatrix.transformDirection(Vector3f(0f, 0f, 1f))
         }

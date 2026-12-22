@@ -3,12 +3,7 @@ package com.pafoid.skate.android.decode
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** RGBA8 rows (top first) to the channel count the engine asks for, as STB converts them. */
 object RgbaPixels {
-    /**
-     * [rgba] (read from 0, left unchanged) to a new buffer: 1 channel is grey, 2 grey and alpha, 3 RGB. Grey is STB's
-     * weighting: (77 R + 150 G + 29 B) / 256. [flip] puts the bottom row first.
-     */
     fun convert(rgba: ByteBuffer, width: Int, height: Int, channels: Int, flip: Boolean): ByteBuffer {
         require(channels in 1..3) { "channels must be 1 to 3: $channels" }
         require(rgba.capacity() >= width * height * 4) { "${rgba.capacity()} bytes for ${width}x$height RGBA" }
@@ -30,7 +25,6 @@ object RgbaPixels {
         return out.flip() as ByteBuffer
     }
 
-    /** Swaps [rows] rows of [rowBytes] each in place, so the bottom row comes first. */
     fun flipRows(pixels: ByteBuffer, rowBytes: Int, rows: Int) {
         val top = ByteArray(rowBytes)
         val bottom = ByteArray(rowBytes)

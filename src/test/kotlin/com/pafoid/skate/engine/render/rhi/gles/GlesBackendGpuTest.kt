@@ -82,7 +82,6 @@ class GlesBackendGpuTest {
         assertTrue(before.toSet().size > 8, "the test frame is not flat")
         assertEquals(Gl.NO_ERROR, LwjglGlesApi.getError())
 
-        // The old context goes away with everything in it; nothing is re-uploaded by the caller
         glfwDestroyWindow(first)
         windows -= first
         device.onContextLost()
@@ -133,7 +132,6 @@ class GlesBackendGpuTest {
         window()
         fun reference(format: PixelFormat) = TestScene(GlesDevice.create(LwjglGlesApi), format).let { scene -> scene.render().also { scene.close() } }
         val floatReference = reference(PixelFormat.RGBA16F)
-        // A fixed-point target clamps the scene's colours above 1 before blending, a float one after: compare like with like
         val fixedReference = reference(PixelFormat.RGBA8)
         val tiers = mapOf(
             "driver extensions" to emptySet(),
@@ -146,7 +144,6 @@ class GlesBackendGpuTest {
             val scene = TestScene(device)
             val frame = scene.render()
             val reference = if (device.features.colorBufferHalfFloat || device.features.packedFloatTarget) floatReference else fixedReference
-            // R11F_G11F_B10F in place of RGBA16F rounds the offscreen colours: a step or two
             val worst = frame.indices.maxOf { kotlin.math.abs((frame[it].toInt() and 0xFF) - (reference[it].toInt() and 0xFF)) }
             assertTrue(worst <= 3, "$tier (${device.features}): a channel differs from the 3.2 frame by $worst")
             val old = windows.last()
@@ -171,7 +168,6 @@ class GlesBackendGpuTest {
             val layout = device.createVertexLayout(VertexLayoutDesc(listOf(VertexBinding(12, listOf(VertexAttribute(0, AttributeType.VEC3, 0))))))
             val vertices = device.createBuffer(BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(-1f, -1f, 0f, 3f, -1f, 0f, -1f, 3f, 0f))
             val input = device.createVertexInput(layout, listOf(vertices))
-            // The picking passes draw with alpha blending (PipelineStates.SPRITES): alpha 1 must keep the bytes as written
             val state = PipelineState(depth = DepthState.DISABLED, blend = BlendState.ALPHA, cull = CullMode.NONE)
             val pipeline = device.createPipeline(state.desc(shader, layout))
             val picking = PickingTexture(N, N) { device }
@@ -210,7 +206,6 @@ class GlesBackendGpuTest {
         assertTrue(failures.isEmpty(), failures.joinToString("\n\n"))
     }
 
-    /** Triangle at NDC depth -2, in front of the near plane; returns how many pixels it covered. */
     private fun clampProbe(device: GlesDevice, clamp: Boolean): Int {
         val shader = device.createShader(ShaderDesc("clamp", CLAMP_VERTEX, SOLID_FRAGMENT))
         val layout = device.createVertexLayout(VertexLayoutDesc(listOf(VertexBinding(12, listOf(VertexAttribute(0, AttributeType.VEC3, 0))))))
@@ -236,7 +231,6 @@ class GlesBackendGpuTest {
         }
     }
 
-    /** Touches every kind of resource the device rebuilds. */
     private class TestScene(private val device: GlesDevice, offscreenFormat: PixelFormat = PixelFormat.RGBA16F) {
         private val texture = device.createTexture(
             TextureDesc(TextureType.TEXTURE_2D, PixelFormat.SRGBA8, 16, 16, mipLevels = TextureDesc.fullMipChain(16, 16),
@@ -254,7 +248,6 @@ class GlesBackendGpuTest {
         private val glyphs = device.createTexture(
             TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 8, 8, sampler = SamplerDesc(Filter.NEAREST, Filter.NEAREST)),
         ).also { t ->
-            // Storage-only texels are undefined, and the frame before the loss would sample them
             t.upload(0, 0, bytes(64) { 0 })
             t.uploadRegion(2, 3, 3, 2, bytes(6) { i -> (60 + 30 * i).toByte() })
         }
@@ -319,7 +312,6 @@ class GlesBackendGpuTest {
     private companion object {
         const val N = 32
 
-        /** A GL ES 3.0 device with none of the extensions the backend can use. */
         val BARE_ES30 = setOf(
             GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.COLOR_BUFFER_HALF_FLOAT, GlesFeatures.PACKED_FLOAT_TARGET,
             GlesFeatures.DEPTH_CLAMP, GlesFeatures.TIMER_QUERY, GlesFeatures.ASTC_LDR, GlesFeatures.FLOAT_LINEAR,

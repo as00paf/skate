@@ -70,9 +70,8 @@ class EngineDestructionSavesTest {
         first.destruction.breakNow(first.crate, Vector3f())
         first.destruction.damage(first.barrel, 30f, Vector3f())
         first.step(2)
-        engine.pauseActions.save!!(first.scene) // the pause menu's Save
+        engine.pauseActions.save!!(first.scene)
 
-        // The next run: the scene file again, unbroken; the participant is registered before the project opens
         val second = Session()
         val next = Engine().apply { addSaveParticipant(second.destruction) }
         next.openGameSaves("Big Island", saveDir)

@@ -73,7 +73,6 @@ class GlslToVulkanTest {
 
     @Test
     fun FragmentOutputs_InExclusiveBranches_EachStartAtLocationZero() {
-        // water.glsl: the PICKING variant's output must not push the colour output to location 1
         val frag = """
             #version 330 core
             in vec2 fUv;
@@ -99,7 +98,6 @@ class GlslToVulkanTest {
         val r = GlslToVulkan.convert(vert, frag)
         assertTrue("layout(location = 0) out vec3 color;" in r.fragment, r.fragment)
         assertTrue("layout(location = 0) out vec4 color;" in r.fragment, r.fragment)
-        // A varying declared in both branches keeps one location; the next one follows it
         assertEquals(2, Regex("""layout\(location = 0\) out vec2 fUv;""").findAll(r.vertex).count(), r.vertex)
         assertTrue("layout(location = 1) out float fDepth;" in r.vertex, r.vertex)
         assertTrue("layout(location = 0) in vec2 fUv;" in r.fragment, r.fragment)
