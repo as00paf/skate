@@ -61,7 +61,6 @@ class FractureBakesTest {
         FractureAssets.source = FractureAssetSource.NONE
     }
 
-    /** The editor's session as the bakes see it: a project whose asset registry is [registry]. */
     private val session by lazy {
         val projects = mockk<ProjectManager> { every { assetRegistry() } returns registry }
         EditorSession(mockk(relaxed = true), projects, undo)
