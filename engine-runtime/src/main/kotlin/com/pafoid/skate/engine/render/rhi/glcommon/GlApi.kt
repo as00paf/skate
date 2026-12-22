@@ -63,6 +63,12 @@ interface GlApi {
         bufferSubData(target, offset, direct(data.size * 4).also { it.asFloatBuffer().put(data) })
     fun bufferSubData(target: Int, offset: Long, data: FloatBuffer) =
         bufferSubData(target, offset, direct(data.remaining() * 4).also { it.asFloatBuffer().put(data.duplicate()) })
+
+    /** `glMapBufferRange` for reading: the driver's memory, valid until [unmapBuffer]; null when it failed. */
+    fun mapBufferRead(target: Int, offset: Long, size: Long): ByteBuffer?
+
+    /** False when the contents were lost while mapped. */
+    fun unmapBuffer(target: Int): Boolean
     fun bindBufferBase(target: Int, index: Int, buffer: Int)
     fun bindBufferRange(target: Int, index: Int, buffer: Int, offset: Long, size: Long)
 
@@ -111,6 +117,14 @@ interface GlApi {
         mask: Int, filter: Int,
     )
     fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer)
+
+    /** Into the bound `PIXEL_PACK_BUFFER`, [offset] bytes in. */
+    fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, offset: Long)
+
+    /** `glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0)`. */
+    fun fenceSync(): Long
+    fun clientWaitSync(sync: Long, flags: Int, timeoutNanos: Long): Int
+    fun deleteSync(sync: Long)
 
     fun createShader(type: Int): Int
     fun shaderSource(shader: Int, source: String)

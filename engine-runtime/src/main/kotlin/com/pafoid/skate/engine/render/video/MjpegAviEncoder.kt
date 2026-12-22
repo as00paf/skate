@@ -1,0 +1,60 @@
+package com.pafoid.skate.engine.render.video
+
+import com.pafoid.skate.engine.audio.replay.AudioTimeGrid
+import java.io.IOException
+import java.nio.ByteBuffer
+
+/**
+ * Motion JPEG video with 16-bit PCM audio in an AVI file: no codec library or licence, but large files (about
+ * 150 MB a minute at 1080p30). Every frame is a key frame. [VideoSpec.audio] is interleaved with the frames and cut at
+ * the video's end. Files stop at 2 GB, where AVI readers become unreliable: [writeFrame] then throws.
+ */
+class MjpegAviEncoder(private val jpeg: JpegEncoder, private val quality: Int = DEFAULT_QUALITY) : VideoEncoder {
+    private class Session(val spec: VideoSpec, val avi: AviWriter, val wav: WavReader?) {
+        val grid = wav?.let { AudioTimeGrid(spec.fps, it.sampleRate) }
+        var frames = 0L
+    }
+
+    private var session: Session? = null
+
+    override val fileExtension: String get() = "avi"
+
+    override fun open(spec: VideoSpec) {
+        check(session == null) { "The encoder is already writing ${session?.spec?.file}" }
+        val wav = spec.audio?.let(::WavReader)
+        val avi = try {
+            AviWriter(spec.file, spec.width, spec.height, spec.fps, wav?.sampleRate ?: 0, wav?.channels ?: 0)
+        } catch (e: IOException) {
+            wav?.close()
+            throw e
+        }
+        session = Session(spec, avi, wav)
+    }
+
+    override fun writeFrame(rgba: ByteBuffer) {
+        val s = checkNotNull(session) { "The encoder is not open" }
+        s.avi.writeVideo(jpeg.encode(rgba, s.spec.width, s.spec.height, quality))
+        val samples = s.grid?.samplesFor(s.frames) ?: 0
+        s.frames++
+        s.wav?.read(samples)?.let { if (it.isNotEmpty()) s.avi.writeAudio(it) }
+    }
+
+    override fun finish() {
+        val s = checkNotNull(session) { "The encoder is not open" }
+        s.wav?.close()
+        s.avi.close()
+        session = null
+    }
+
+    override fun cancel() {
+        val s = session ?: return
+        session = null
+        s.wav?.close()
+        s.avi.abandon()
+        s.spec.file.delete()
+    }
+
+    companion object {
+        const val DEFAULT_QUALITY = 90
+    }
+}
