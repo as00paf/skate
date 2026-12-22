@@ -24,8 +24,8 @@ import java.util.concurrent.ConcurrentHashMap
  * are saved as `engine:<logical path>`, and a load → save round trip keeps them that way. Only values under
  * [PATH_KEYS] are rewritten in saved JSON; a guard test keeps that list in sync.
  *
- * Scenes and prefabs save a project model as its GUID ([referenceJson]), so a rename or move in the Project
- * window keeps them working; [absoluteJson] turns the GUID back into the model's current path.
+ * Scenes and prefabs save a project model or script as its GUID ([referenceJson]), so a rename or move in the Project
+ * window keeps them working; [absoluteJson] turns the GUID back into the file's current path.
  */
 class AssetPaths {
     /** Null with no project, and in an exported game. */
@@ -63,20 +63,20 @@ class AssetPaths {
 
     fun relativizeJson(element: JsonElement): JsonElement = if (projectRoot != null) rewrite(element) { relativize(it) } else element
 
-    /** Also turns the model GUIDs of a saved scene or prefab ([referenceJson]) back into paths. */
+    /** Also turns the model and script GUIDs of a saved scene or prefab ([referenceJson]) back into paths. */
     fun absoluteJson(element: JsonElement): JsonElement {
         if (projectRoot == null && pack?.initialized != true) return element
         return rewrite(element) { absolute(modelPathOf(it)) }
     }
 
-    /** A scene or prefab as saved: [relativizeJson], then each project model file becomes its GUID. */
+    /** A scene or prefab as saved: [relativizeJson], then each project model or script file becomes its GUID. */
     fun referenceJson(element: JsonElement): JsonElement {
         val root = projectRoot ?: return element
         return rewrite(element) { value -> relativize(value).let { modelGuidOf(value, it, root) ?: it } }
     }
 
     private fun modelGuidOf(original: String, relative: String, root: File): String? {
-        if (!isModelReference(relative) || EngineDefaults.isReference(relative)) return null
+        if (!isGuidReferenced(relative) || EngineDefaults.isReference(relative)) return null
         val file = File(root, relative).takeIf { !isAbsolute(relative) && it.isFile }
         return file?.let { guidOf(it).value } ?: loadedGuids[key(absolute(original))]?.value
     }
@@ -90,7 +90,7 @@ class AssetPaths {
 
     private fun modelPathOf(value: String): String {
         val id = AssetId.parseOrNull(value) ?: return value
-        val path = referenceResolver().resolve(id.value)?.takeIf(::isModelReference)
+        val path = referenceResolver().resolve(id.value)?.takeIf(::isGuidReferenced)
         path?.let { loadedGuids[key(absolute(it))] = id }
         return path ?: value
     }
@@ -197,9 +197,14 @@ class AssetPaths {
 
         private val loadedGuids = ConcurrentHashMap<String, AssetId>()
 
-        private val GUID_REFERENCED = FileType.MODEL_3D.extensions.toSet()
+        /**
+         * Saved as a GUID. Script sources (`ScriptComponent.path`): Kotlin (`.kts`, `.kt`), Lua, TypeScript and
+         * JavaScript; listed here, not taken from `ScriptLanguage`, as assets do not depend on scripting.
+         */
+        private val GUID_REFERENCED =
+            FileType.MODEL_3D.extensions.toSet() + FileType.SCRIPT_KOTLIN.extensions + setOf("lua", "ts", "js")
 
-        fun isModelReference(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
+        fun isGuidReferenced(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
 
         private val WINDOWS_ABSOLUTE = Regex("^[A-Za-z]:[\\\\/]")
 
