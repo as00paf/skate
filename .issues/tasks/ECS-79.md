@@ -1,6 +1,6 @@
 id: ECS-79
 title: Replay A: ReplayRecorder, ring buffer, tracks API, replay mode
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: REN-130
