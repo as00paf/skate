@@ -24,7 +24,6 @@ class TranslateGizmo(
     private val arrowLength = 1.0f
     private val hitThreshold = 0.1f
 
-    /** 0..2 axis handles, 3..5 plane handles (plane k-3 is perpendicular to that axis), 6 the centre (view plane). */
     private var hot = -1
     private var active = -1
     private var dragAxisDir = Vector3f()
@@ -70,10 +69,10 @@ class TranslateGizmo(
     }
 
     private var viewDir = Vector3f(0f, 0f, -1f)
-    private var displayAxes = GizmoMath.axes(Vector3f(), false)
+    private var displayAxes = GizmoMath.worldAxes()
 
     private fun baseAxes(t: Transform): Array<Vector3f> =
-        if (!localSpace) GizmoMath.axes(Vector3f(), false)
+        if (!localSpace) GizmoMath.worldAxes()
         else arrayOf(UNIT_X, WORLD_UP, UNIT_Z)
             .map { t.worldMatrix.transformDirection(it, Vector3f()).normalize() }.toTypedArray()
 
