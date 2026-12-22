@@ -4,8 +4,7 @@
   "tags": ["headwear", "cosmetic"],
   "equip": {
     "slot": "HEAD",
-    "model": "engine:Models/cylinder.obj",
-    "offset": { "x": 0.0, "y": 0.035, "z": 0.0 },
-    "scale": { "x": 0.105, "y": 0.035, "z": 0.115 }
+    "model": "engine:Models/skate_cap.glb",
+    "hidesParts": ["headwear"]
   }
 }

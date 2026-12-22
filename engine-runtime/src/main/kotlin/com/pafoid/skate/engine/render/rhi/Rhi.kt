@@ -31,6 +31,8 @@ data class RhiCaps(
     val shaderLimits: Map<String, Int> = emptyMap(),
     /** Whether [TextureType.TEXTURE_3D] textures can be created (and sampled as `sampler3D`). */
     val texture3D: Boolean = false,
+    /** Whether [RhiDevice.readPixelsAsync] works; a device without it throws. */
+    val asyncReadback: Boolean = false,
 ) {
     /** [default] (the size the shaders declare), or less on this device. */
     fun shaderLimit(name: String, default: Int): Int = minOf(default, shaderLimits[name] ?: default)
@@ -97,6 +99,18 @@ interface RhiDevice : AutoCloseable {
      */
     fun readPixels(target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat, out: ByteBuffer)
 
+    /**
+     * [readPixels] without waiting for the GPU: starts copying [rect] and returns at once. Read the result a few frames
+     * later, when [RhiReadback.isReady]; the pixels are the ones drawn before this call, whatever is drawn next. Same
+     * layout as [readPixels]. Close the readback when done: the device reuses its memory. Throws
+     * [UnsupportedOperationException] when [RhiCaps.asyncReadback] is false.
+     */
+    fun readPixelsAsync(target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat): RhiReadback =
+        throw UnsupportedOperationException(
+            "${caps.backend} cannot read pixels back asynchronously (${caps.renderer}): " +
+                "check RhiCaps.asyncReadback first",
+        )
+
     /** GL: one shared immediate list. */
     fun commandList(): RhiCommandList
 }
@@ -129,6 +143,21 @@ object ShaderLimits {
 
 /** [close] releases it once (deferred to [RhiDevice.endFrame]); further calls do nothing. */
 interface RhiResource : AutoCloseable
+
+/** A copy of pixels on its way from the GPU ([RhiDevice.readPixelsAsync]). */
+interface RhiReadback : RhiResource {
+    /** Bytes [read] writes. */
+    val size: Int
+
+    /** Whether [read] returns without waiting for the GPU. */
+    val isReady: Boolean
+
+    /**
+     * Writes the pixels at [out]'s position without moving it, tightly packed, bottom row first; waits for the GPU
+     * when not [isReady]. Throws [IllegalStateException] when closed or when the graphics context was lost since.
+     */
+    fun read(out: ByteBuffer)
+}
 
 interface RhiBuffer : RhiResource {
     val usage: BufferUsage

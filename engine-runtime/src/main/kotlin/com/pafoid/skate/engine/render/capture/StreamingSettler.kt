@@ -1,4 +1,4 @@
-package com.pafoid.skate.editor.capture
+package com.pafoid.skate.engine.render.capture
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -8,10 +8,10 @@ import com.pafoid.skate.engine.getComponent
 
 /**
  * Waits until terrain streaming has nothing left to do, so a capture's shots never depend on how fast the background
- * chunk loads ran (CLI-21). The render host runs it after every simulated frame: it runs the streaming update alone
- * (no simulation) until every streamed terrain has no load in flight or queued, its chunk set stopped changing (also
- * capped evictions) and its overview is built. Then, when a far-field macro is still missing, it renders once to
- * start the bake and waits for it.
+ * chunk loads ran. The render host and the replay export run it after every simulated frame: it runs the streaming
+ * update alone (no simulation) until every streamed terrain has no load in flight or queued, its chunk set stopped
+ * changing (also capped evictions) and its overview is built. Then, when a far-field macro is still missing, it
+ * renders once to start the bake and waits for it.
  *
  * Settling every frame, not only before shots, keeps each frame's streaming state the same from run to run: a frame
  * starts with nothing in flight, so the loads it starts, and what they leave resident, do not depend on timing.
@@ -68,7 +68,6 @@ class StreamingSettler(
             val same = list.map { it.version } == before
             changed = changed || !same
             settled = same && list.all(::idle)
-            // Something moved: look again at once; else give the workers time
             if (!settled && same) sleep(POLL_MILLIS)
         }
         return if (settled) changed else null

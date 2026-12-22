@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.render.data.VertexLayouts
 import com.pafoid.skate.engine.render.fog.FogUniforms
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.particles.ParticleSimulator
+import com.pafoid.skate.engine.render.replay.ParticleTrack
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
@@ -58,7 +59,7 @@ class ParticlePass(
     private val cameraPosition = org.joml.Vector3f()
 
     override fun execute(scene: Scene) {
-        val emitters = scene.getAllComponents<ParticleEmitter>()
+        val emitters = ParticleTrack.replayed(scene) ?: scene.getAllComponents<ParticleEmitter>()
             .filter { it.enabled && it.runtime.pool.count > 0 && it.gameObject?.isVisible == true }
         if (emitters.isEmpty()) return
 

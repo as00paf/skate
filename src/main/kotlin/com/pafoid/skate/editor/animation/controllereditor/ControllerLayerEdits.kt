@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.animation.controllereditor
 import com.pafoid.skate.editor.commands.animation.ControllerAction
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
+import com.pafoid.skate.engine.animation.graph.ControllerProblem
 import com.pafoid.skate.engine.animation.graph.LayerBlend
 import com.pafoid.skate.engine.animation.graph.LayerDef
 import com.pafoid.skate.engine.animation.graph.StateDef
@@ -65,7 +66,7 @@ class ControllerLayerEdits(private val controller: AnimatorWindowController) {
         controller.editFull(ControllerAction.SET_LAYER) { a -> a.withLayer(name, change) }
 
     private fun AnimationControllerAsset.withLayer(name: String, change: (LayerDef) -> LayerDef): AnimationControllerAsset {
-        require(layers.any { it.name == name }) { "Unknown layer '$name'" }
+        if (layers.none { it.name == name }) ControllerProblem.UNKNOWN_LAYER.refuse(name)
         return copy(layers = layers.map { if (it.name == name) change(it) else it })
     }
 

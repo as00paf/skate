@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiPipeline
+import com.pafoid.skate.engine.render.rhi.RhiReadback
 import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.RhiShader
 import com.pafoid.skate.engine.render.rhi.RhiTexture
@@ -25,9 +26,13 @@ import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
 import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import com.pafoid.skate.engine.render.rhi.glcommon.GlApiStateOps
 import com.pafoid.skate.engine.render.rhi.glcommon.GlPassOps
+import com.pafoid.skate.engine.render.rhi.glcommon.GlPixelPacker
+import com.pafoid.skate.engine.render.rhi.glcommon.GlPixelRead
 import com.pafoid.skate.engine.render.rhi.glcommon.GlProgramTracker
+import com.pafoid.skate.engine.render.rhi.glcommon.GlReadbackPool
 import com.pafoid.skate.engine.render.rhi.glcommon.GlStateCache
 import com.pafoid.skate.engine.render.rhi.glcommon.NoTimer
+import com.pafoid.skate.engine.render.rhi.glcommon.readbackBytes
 import java.nio.ByteBuffer
 import java.util.logging.Logger
 
@@ -103,13 +108,15 @@ class GlesDevice private constructor(
 
     override fun readPixels(target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat, out: ByteBuffer) {
         require(!format.isDepth) { "readPixels reads color attachments" }
-        require(out.remaining() >= rect.width * rect.height * format.bytesPerPixel) { "Readback of $rect as $format overflows the buffer" }
+        require(out.remaining() >= rect.width * rect.height * format.readbackBytes) {
+            "Readback of $rect as $format overflows the buffer"
+        }
         val fbo = (target as GlesRenderTarget?)?.fbo ?: 0
         api.bindFramebuffer(Gl.READ_FRAMEBUFFER, fbo)
         if (fbo != 0) api.readBuffer(Gl.COLOR_ATTACHMENT0 + attachment)
         api.pixelStorei(Gl.PACK_ALIGNMENT, 1)
         val stored = (target as GlesRenderTarget?)?.colorFormat(attachment) ?: Gl.RGBA8
-        val read = if (GlesReadback.needsImplementationRead(format, stored, features)) implementationRead(stored) else GlesReadback.of(format, stored)
+        val read = readOf(format, stored)
         if (read.direct) {
             api.readPixels(rect.x, rect.y, rect.width, rect.height, read.format, read.type, out)
         } else {
@@ -119,6 +126,30 @@ class GlesDevice private constructor(
         }
         api.bindFramebuffer(Gl.READ_FRAMEBUFFER, 0)
     }
+
+    private val readbacks = GlReadbackPool(api)
+
+    override fun readPixelsAsync(
+        target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat,
+    ): RhiReadback {
+        require(!format.isDepth) { "readPixelsAsync reads color attachments" }
+        check(!isContextLost) { "No GL ES context: read pixels after restore()" }
+        val stored = (target as GlesRenderTarget?)?.colorFormat(attachment) ?: Gl.RGBA8
+        return readbacks.start(target?.fbo ?: 0, attachment, rect) {
+            val read = readOf(format, stored)
+            val convert = GlPixelPacker { raw, pixels, out -> GlesReadback.pack(format, raw, pixels, out, read) }
+            val pack = convert.takeUnless { read.direct }
+            GlPixelRead(read.format, read.type, read.bytesPerPixel, format.readbackBytes, pack)
+        }
+    }
+
+    /** With the attachment bound for reading. */
+    private fun readOf(format: PixelFormat, stored: Int): GlesReadback.Read =
+        if (GlesReadback.needsImplementationRead(format, stored, features)) {
+            implementationRead(stored)
+        } else {
+            GlesReadback.of(format, stored)
+        }
 
     override fun commandList(): RhiCommandList = commands
 
@@ -151,6 +182,7 @@ class GlesDevice private constructor(
         if (isContextLost) return
         isContextLost = true
         objects.forEach { it.lose() }
+        readbacks.lose()
         halfFloatRead = null
         packedFloatRead = null
         programs.invalidate()
@@ -207,6 +239,7 @@ class GlesDevice private constructor(
      */
     override fun close() {
         isClosed = true
+        readbacks.lose()
         objects.clear()
         lostContentReports.clear()
         if (RhiContext.device === this) RhiContext.device = null
@@ -269,6 +302,7 @@ class GlesDevice private constructor(
             timerQueries = f.timerQueries,
             blockCompression = false,
             blockFormats = GlesFormats.blockFormats(f),
+            asyncReadback = true,
             shaderLimits = if (f.es32) emptyMap() else GlslToGles.ES30_LIMITS,
         )
     }
