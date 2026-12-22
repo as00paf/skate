@@ -46,23 +46,20 @@ class GlesShowcaseParityGpuTest {
         gl = false, views, contextHints = GlesTestContext::hints,
     )
 
-    private fun tolerance(view: ParityView): FrameDiff.Tolerance = when (view.name) {
-        "showcase-materials" -> CHART_CLOSE_UP
-        in COMPRESSED_CHART_VIEWS -> CHART
-        else -> EXACT
-    }
+    private fun uncompressedOpenGl(shaderLimits: Map<String, Int> = emptyMap()): OpenGlDevice =
+        OpenGlDevice.create(shaderLimits = shaderLimits, allowBlockCompression = false)
 
     @Test
     fun FullFrame_EveryShowcaseAreaAndMainScene_GlesMatchesOpenGl() {
         val views = showcase.views
         val harness = BackendParityHarness(File("build/and2"), candidate = "OpenGL ES")
         showcase.settled.clear()
-        val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
+        val gl = harness.renderAll({ uncompressedOpenGl() }, gl = true, views)
         val glTerrain = showcase.settled.toMap()
         showcase.settled.clear()
         val es = gles(harness, views)
         assertEquals(glTerrain, showcase.settled.toMap(), "settled terrain (GPU bytes, far tiles, resident chunks) differs between backends")
-        val (report, failures) = harness.compare("GL ES full-frame parity (every pass)", views, gl, es, ::tolerance)
+        val (report, failures) = harness.compare("GL ES full-frame parity (every pass)", views, gl, es) { EXACT }
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
     }
@@ -71,13 +68,14 @@ class GlesShowcaseParityGpuTest {
     fun FullFrame_Es30PathWithoutExtensions_EveryShowcaseAreaAndMainScene_MatchesOpenGl() {
         val views = showcase.views
         val harness = BackendParityHarness(File("build/and10"), candidate = "OpenGL ES 3.0")
-        val gl = harness.renderAll({ OpenGlDevice.create(shaderLimits = GlslToGles.ES30_LIMITS) }, gl = true, views)
-        val uncapped = harness.renderAll({ OpenGlDevice.create() }, gl = true, views.filter { it.name == LIGHTS_VIEW })
+        val gl = harness.renderAll({ uncompressedOpenGl(GlslToGles.ES30_LIMITS) }, gl = true, views)
+        val uncapped = harness.renderAll({ uncompressedOpenGl() }, gl = true, views.filter { it.name == LIGHTS_VIEW })
         var device: GlesDevice? = null
         val es = gles(harness, views, es30 = true) { device = it }
         val features = checkNotNull(device).features
         assertTrue(!features.es32 && !features.colorBufferHalfFloat && !features.depthClamp && !features.astc, "not the bare 3.0 path: $features")
-        val (report, failures) = harness.compare("GL ES 3.0 path full-frame parity (every pass)", views, gl, es, ::tolerance)
+        val title = "GL ES 3.0 path full-frame parity (every pass)"
+        val (report, failures) = harness.compare(title, views, gl, es) { EXACT }
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         assertTrue(!uncapped.getValue(LIGHTS_VIEW).contentEquals(es.getValue(LIGHTS_VIEW)), "the light limit decides nothing in $LIGHTS_VIEW")
         assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
@@ -122,12 +120,5 @@ class GlesShowcaseParityGpuTest {
         )
 
         val RESTORED = FrameDiff.Tolerance(0.01, 1, 1.0)
-
-        val COMPRESSED_CHART_VIEWS = setOf(
-            "showcase-ui-overview", "showcase-joints", "showcase-vehicle", "showcase-audio",
-            "showcase-prefabs", "showcase-netcode", "showcase-fog", "showcase-surfaces", "showcase-swim", "showcase-animation",
-        )
-        val CHART = FrameDiff.Tolerance(0.01, 0, 0.998)
-        val CHART_CLOSE_UP = FrameDiff.Tolerance(0.01, 0, 0.994)
     }
 }

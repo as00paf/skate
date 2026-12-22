@@ -415,9 +415,14 @@ data class Animator(
             ?.use { it.readBytes().toString(Charsets.UTF_8) }
     }
 
-    fun loadController(path: String, logger: LoggerService): Boolean {
+    /** [loadClip] loads the clips the controller lists. */
+    fun loadController(
+        path: String,
+        logger: LoggerService,
+        loadClip: ((String) -> Animation?)? = clipLoader,
+    ): Boolean {
         controllerPath = path
-        return resolveController(logger)
+        return resolveController(logger, loadClip = loadClip)
     }
 
     fun clearController() {

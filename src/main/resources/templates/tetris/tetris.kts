@@ -72,6 +72,7 @@ val CLEAR_COLORS = listOf(Vector4f(1f), Vector4f(0.10f, 0.90f, 1.00f, 1f), Vecto
     Vector4f(1.00f, 0.55f, 0.10f, 1f), Vector4f(1.00f, 0.88f, 0.10f, 1f))
 val GLOW = 0.35f
 val GHOST = 0.35f
+val NEXT_X = 11f
 
 // 0 = empty, otherwise shape index + 1 (the color of the locked cell)
 var board = Array(ROWS) { IntArray(COLS) }
@@ -143,8 +144,12 @@ fun hud(ctx: ScriptContext) {
     text(ctx, "LinesText")?.args = listOf("$lines")
     text(ctx, "LevelText")?.args = listOf("${level()}")
     text(ctx, "BestText")?.args = listOf("${maxOf(best, score)}")
-    text(ctx, "PausedText")?.visible = paused && !gameOver
-    listOf("GameOverText", "FinalScoreText", "RestartText").forEach { text(ctx, it)?.visible = gameOver }
+    text(ctx, "PausedText")?.let {
+        it.key = if (touchOn) "tetris.paused.touch" else "tetris.paused"
+        it.visible = paused && !gameOver
+    }
+    listOf("GameOverText", "FinalScoreText").forEach { text(ctx, it)?.visible = gameOver }
+    text(ctx, "RestartText")?.visible = gameOver && !touchOn
     text(ctx, "FinalScoreText")?.args = listOf("$score", "$lines")
     ctx.scene.find("Shade")?.transform?.position?.y = if (gameOver || paused) (ROWS - 1) / 2f else HIDDEN_Y
     ctx.scene.find("TouchPad")?.getComponent(ScriptUiElement::class)?.visible = touchOn && !gameOver
@@ -363,7 +368,7 @@ fun render() {
     val midY = (shown.minOf { it.second } + shown.maxOf { it.second }) / 2f
     nexts.forEachIndexed { k, n ->
         val (cx, cy) = shown[k]
-        if (gameOver) hide(n) else place(n, 9.5f + cx - midX, 13.5f - (cy - midY), COLORS[next], GLOW)
+        if (gameOver) hide(n) else place(n, NEXT_X + cx - midX, 13.5f - (cy - midY), COLORS[next], GLOW)
     }
 }
 

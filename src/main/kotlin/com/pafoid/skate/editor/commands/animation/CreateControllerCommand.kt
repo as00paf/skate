@@ -5,14 +5,18 @@ import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import java.io.File
 
-class CreateControllerCommand(private val asset: AnimationControllerAsset, val file: File) : ExecuteOnlyCommand, ReportsFailure {
+class CreateControllerCommand(
+    private val asset: AnimationControllerAsset,
+    val file: File,
+    private val projectRoot: File? = null,
+) : ExecuteOnlyCommand, ReportsFailure {
     private var failure: String? = null
 
     override fun execute() {
         failure = null
         try {
             if (file.exists()) error("${file.name} already exists")
-            SaveControllerCommand.write(file, asset.toJson())
+            SaveControllerCommand.write(file, asset.withClipReferences(projectRoot).toJson())
         } catch (e: Exception) {
             failure = e.message ?: e.javaClass.simpleName
         }

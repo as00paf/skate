@@ -12,10 +12,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.getComponent
 
-/**
- * "Create target here": adds a child [IkTarget] to the character at the chain's end bone (see [placeIkTarget]), points
- * the chain at it and selects it, so the designer can drag it at once.
- */
 class CreateIkTargetCommand(
     private val setup: IkSetup,
     private val chainName: String,
@@ -34,7 +30,7 @@ class CreateIkTargetCommand(
         val taken = character.children.map { it.name }.toSet()
         val name = generateSequence(1) { it + 1 }.map { if (it == 1) "$chainName target" else "$chainName target $it" }.first { it !in taken }
         return GameObject(name)
-            .addComponent(Transform(translation = placement.translation, rotation = placement.rotationDegrees))
+            .addComponent(Transform(translation = placement.translation).setOrientation(placement.rotation))
             .addComponent(IkTarget(label = chainName))
     }
 

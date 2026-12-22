@@ -52,10 +52,9 @@ runner.
 
 5. **Slide (purple bar after the pool).** Hold **Left Shift** and **W** to run at the bar, and press **Left Ctrl** about
    3 m before it. Check: the runner drops into a low knee slide with one hand on the floor, passes under the bar, and
-   gets up running. The camera may dip under the bar for a moment; that is the follow camera, not the clip.
+   gets up running. The camera ducks under the bar with him (GPL-116).
 6. **Crawl (low purple tunnel).** Hold **Left Ctrl** and **W** into the tunnel. Check: at the entrance the runner goes
-   down onto hands and knees and crawls, low to the floor. The camera loses sight of him inside the tunnel and finds
-   him again at the exit.
+   down onto hands and knees and crawls, low to the floor. The camera follows him under the roof (GPL-116).
 7. **Balance (brown beam over the first pit).** Release **Left Ctrl** and walk (**W** without Shift) onto the beam.
    Check: he walks carefully with his arms out, and walks normally again past the beam.
 8. **Side wall run, wall on the right (red wall at the last pit).** From about 8 m before the pit, keep half a metre

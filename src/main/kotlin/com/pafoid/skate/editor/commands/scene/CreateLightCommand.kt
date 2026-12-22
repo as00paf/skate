@@ -22,11 +22,7 @@ class CreateLightCommand(
         when (type) {
             LightType.DIRECTIONAL -> {
                 transform.translation.set(0f, 10f, 0f)
-                transform.rotation.set(
-                    Math.toRadians(-45.0).toFloat(),
-                    Math.toRadians(45.0).toFloat(),
-                    0f
-                )
+                transform.setEulerDegrees(-45f, 45f, 0f)
                 lightObj.addComponent(DirectionalLightComponent())
             }
 
@@ -36,7 +32,7 @@ class CreateLightCommand(
             }
             LightType.SPOT -> {
                 transform.translation.set(0f, 5f, 0f)
-                transform.rotation.set(Math.toRadians(-90.0).toFloat(), 0f, 0f)
+                transform.setEulerDegrees(-90f, 0f, 0f)
                 lightObj.addComponent(SpotLightComponent())
             }
         }

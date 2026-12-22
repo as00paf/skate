@@ -19,7 +19,6 @@ class ScaleGizmo(
     private val boxSize = 0.1f
     private val hitThreshold = 0.1f
 
-    /** 0..2 axis handles, 3 = uniform handle at the pivot. */
     private var hot = -1
     private var active = -1
     private var dragAxisDir = Vector3f()
@@ -40,7 +39,7 @@ class ScaleGizmo(
         val pivot = if (active >= 0) dragPivot else GizmoMath.pivot(transforms.map { it.translation })
         val size = GizmoMath.gizmoSize(camera, cameraPosition.distance(pivot))
         val length = handleLength * size
-        val axes = GizmoMath.axes(transforms.first().rotation, localSpace)
+        val axes = GizmoMath.axes(transforms.first().orientation, localSpace)
         val ray = inputProvider.screenToRay(camera)
 
         if (active < 0) {

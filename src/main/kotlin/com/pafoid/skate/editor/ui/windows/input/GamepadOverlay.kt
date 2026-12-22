@@ -4,9 +4,9 @@ import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.data.UiConstants.CONTROLS_OVERLAY_BUTTON_SIZE
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.systems.EditorSettingsManager
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.InputProvider
@@ -37,7 +37,7 @@ class GamepadOverlay(
     private fun resolveControllerTexture(): Texture? {
         val cached = controllerTexture
         if (cached != null && cached.texId > 0) return cached
-        return assetsManager.getTexture(Assets.Textures.XBOX_CONTROLLER).also { loaded ->
+        return assetsManager.getTexture(EngineDefaults.Textures.XBOX_CONTROLLER).also { loaded ->
             controllerTexture = loaded
         }
     }
