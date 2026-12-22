@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.serialization
 
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
@@ -39,7 +40,7 @@ class MissingComponentTest {
 
     @OptIn(ExperimentalSerializationApi::class)
     private fun sceneTextWithUnknownComponent(): String {
-        val scene = Scene("S").apply { addChild(GameObject("Wheel").apply { components += Transform() }) }
+        val scene = Scene("S").apply { addChild(GameObject("Wheel").apply { attachComponent(Transform()) }) }
         val root = serializer.json.parseToJsonElement(serializer.encodeFile(FileKind.SCENE, scene)).jsonObject
         val child = root.getValue("children").jsonArray[0].jsonObject
         val spinner = serializer.json.parseToJsonElement(unknown).jsonObject

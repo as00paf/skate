@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.builtins.ListSerializer
@@ -54,7 +55,11 @@ open class GameObject(
             field = value
         }
 
-    val components = mutableListOf<Component>()
+    @SerialName("components")
+    private val componentList = mutableListOf<Component>()
+
+    /** In order. Read-only: change it with `addComponent`, `attachComponent` and `removeComponent`. */
+    val components: List<Component> get() = componentList
 
     /**
      * The object this one hangs under. Top-level objects have their [Scene] as parent (set by [addChild],
@@ -147,6 +152,17 @@ open class GameObject(
         children.remove(child)
         child.parent = null
         EcsChanges.touch()
+    }
+
+    internal fun insertComponent(component: Component, index: Int = -1) {
+        if (index in 0..componentList.size) componentList.add(index, component) else componentList.add(component)
+        EcsChanges.touch()
+    }
+
+    internal fun removeComponentsIf(predicate: (Component) -> Boolean): Boolean {
+        val removed = componentList.removeAll(predicate)
+        if (removed) EcsChanges.touch()
+        return removed
     }
 
     open fun start() {}

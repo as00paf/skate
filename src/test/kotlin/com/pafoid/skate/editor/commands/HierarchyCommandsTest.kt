@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
@@ -26,7 +27,7 @@ class HierarchyCommandsTest {
 
     private val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
 
-    private fun obj(name: String) = GameObject(name).also { it.components.add(Transform()) }
+    private fun obj(name: String) = GameObject(name).also { it.attachComponent(Transform()) }
 
     private fun park(): Scene = Scene("Park").also { s ->
         s.addChild(obj("Floor"))
