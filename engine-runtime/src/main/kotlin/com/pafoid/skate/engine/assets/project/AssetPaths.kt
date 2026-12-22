@@ -70,6 +70,10 @@ class AssetPaths {
         return rewrite(element) { absolute(modelPathOf(it)) }
     }
 
+    /** A scene or prefab read from the [pack]: each saved GUID ([referenceJson]) becomes the packed path it names. */
+    fun packedJson(element: JsonElement): JsonElement =
+        if (pack?.initialized == true) rewrite(element, ::modelPathOf) else element
+
     /** A scene or prefab as saved: [relativizeJson], then each project model file becomes its GUID. */
     fun referenceJson(element: JsonElement): JsonElement {
         val root = projectRoot ?: return element
