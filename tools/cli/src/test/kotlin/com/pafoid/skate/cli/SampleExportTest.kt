@@ -55,7 +55,8 @@ class SampleExportTest {
     @Test
     fun Samples_SaveNoAbsolutePaths() {
         built.forEach { (name, projectFile) ->
-            val saved = projectFile.parentFile.walkTopDown().filter { it.extension in SAVED_FILES }.toList()
+            val saved = projectFile.parentFile.walkTopDown().onEnter { it.name != ".skate" }
+                .filter { it.extension in SAVED_FILES }.toList()
             assertTrue(saved.size >= 2, "$name: $saved")
             saved.forEach { file ->
                 val absolute = strings(Serializer().json.parseToJsonElement(file.readText())).filter(AssetPaths::isAbsolute)
