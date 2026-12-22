@@ -1,6 +1,6 @@
 id: ECS-74
 title: ECS cleanup: ComponentRegistry with a completeness test
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: ECS-73
