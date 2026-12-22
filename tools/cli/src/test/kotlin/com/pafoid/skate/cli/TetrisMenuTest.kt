@@ -1,5 +1,6 @@
 package com.pafoid.skate.cli
 
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.assets.save.SAVE_EXTENSION
 import com.pafoid.skate.engine.assets.save.SaveGameStore
@@ -128,7 +129,8 @@ class TetrisMenuTest {
     @Test
     fun TheMenuIsTheFirstScene_AndPlayOpensTheGame() {
         assertEquals(TetrisTemplate.MENU_SCENE, TetrisTemplate.sceneNames.first())
-        val default = Regex(""""defaultScene"\s*:\s*"([^"]*)"""").find(project.readText())?.groupValues?.get(1)
+        val saved = Regex(""""defaultScene"\s*:\s*"([^"]*)"""").find(project.readText())?.groupValues?.get(1)
+        val default = saved?.let { AssetPaths.resolveProjectReference(it, project.parentFile) }
         assertEquals("${TetrisTemplate.MENU_SCENE}.scene", default?.substringAfterLast('/'), "the default scene")
         val menu = play(TetrisTemplate.MENU_SCENE)
         menu.frame()
