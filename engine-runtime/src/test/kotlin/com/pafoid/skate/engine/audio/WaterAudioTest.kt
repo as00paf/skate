@@ -17,13 +17,11 @@ class WaterAudioTest {
     @Test
     fun SplashGain_GrowsWithDownwardSpeed_AndIsBounded() {
         assertEquals(WaterAudio.MIN_SPLASH_GAIN, WaterAudio.splashGain(Vector3f()))
-        // Rising out of the water is not an impact
         assertEquals(WaterAudio.MIN_SPLASH_GAIN, WaterAudio.splashGain(Vector3f(0f, 5f, 0f)))
         val slow = WaterAudio.splashGain(Vector3f(0f, -2f, 0f))
         val fast = WaterAudio.splashGain(Vector3f(0f, -6f, 0f))
         assertTrue(slow > WaterAudio.MIN_SPLASH_GAIN && fast > slow)
         assertEquals(1f, WaterAudio.splashGain(Vector3f(0f, -50f, 0f)))
-        // Sideways counts, but half as much as falling
         assertTrue(WaterAudio.splashGain(Vector3f(4f, 0f, 0f)) < WaterAudio.splashGain(Vector3f(0f, -4f, 0f)))
         assertTrue(WaterAudio.splashGain(Vector3f(4f, 0f, 0f)) > WaterAudio.MIN_SPLASH_GAIN)
     }
@@ -43,7 +41,6 @@ class WaterAudioTest {
 
     @Test
     fun NearestSurfacePoint_FollowsTheWaterYaw() {
-        // Turned a quarter: the long side (sizeX = 10) now runs along world Z, as WaterQueries sees it
         val yaw = (PI / 2).toFloat()
         val p = WaterAudio.nearestSurfacePoint(Vector3f(), yaw, 10f, 2f, Vector3f(0f, 0f, 20f))
         assertVec(Vector3f(0f, 0f, 5f), p)
@@ -87,7 +84,6 @@ class WaterAudioTest {
         assertEquals(defaults.splashVolume, own.splashVolume)
         assertEquals(1f, own.splashMinDistance)
         assertEquals(defaults.splashMaxDistance, own.splashMaxDistance)
-        // Engine-wide limits are never per water
         assertEquals(defaults.maxSplashesPerFrame, own.maxSplashesPerFrame)
         assertEquals(defaults.splashCooldown, own.splashCooldown)
     }
