@@ -97,6 +97,12 @@ up to date.
 
 Testing tiers (human, 2026-12-16): CI is the unit check, the integrator is the GPU check, and you check only what you
 changed.
+- **Fewer builds (human, 2026-12-22):** builds are the herd's bottleneck. Finish a whole step (code, call sites and its
+  tests) before you build; one edit per build only while you chase a bug. Never build a tree you have not changed since
+  the last green run. Run `build.sh lint --fix` (no queue) before the queued lint. Lint, guards and your packages' tests
+  run once, just before the commit, not after every fix: re-run only what failed.
+- **Fewer window and GPU jobs:** these run one at a time for everyone. Plan what you need to see, then take every
+  screenshot in one `build.sh run` (several `--shot`) and every GPU class in one `build.sh gpu`, near the end of the task.
 - **While working:** only the test classes you changed or added, by class (`--tests "<pkg>.<Class>"`). No whole
   packages, no guards, no GPU.
 - **Before `DONE`:** your packages once (`--tests "<pkg>.*"`) and lint (below). Always add `build.sh guards --changed` (human, 2026-12-21): every architecture guard, including the `!!` and comment ratchets, must pass on your branch before `DONE`, so the integrator never has to send guard failures back to you.

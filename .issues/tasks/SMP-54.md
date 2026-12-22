@@ -1,6 +1,6 @@
 id: SMP-54
 title: Dedup (SMP): templates/AiKit.kt, AiKitUpdate.kt, WeaponSamples.kt
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: AST-97
