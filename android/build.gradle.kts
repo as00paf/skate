@@ -158,7 +158,7 @@ val skateCli: Configuration = configurations.create("skateCli") {
 }
 dependencies { skateCli(project(":tools:cli")) }
 
-abstract class ShowcasePack @Inject constructor(
+abstract class SamplePack @Inject constructor(
     private val exec: ExecOperations,
     private val files: FileSystemOperations,
 ) : DefaultTask() {
@@ -181,6 +181,13 @@ abstract class ShowcasePack @Inject constructor(
     @get:Nested
     abstract val launcher: Property<JavaLauncher>
 
+    @get:Input
+    abstract val sample: Property<String>
+
+    @get:Input
+    abstract val packName: Property<String>
+
+    @get:Optional
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val probeModule: RegularFileProperty
@@ -194,20 +201,20 @@ abstract class ShowcasePack @Inject constructor(
     @TaskAction
     fun pack() {
         val work = work.get().asFile.apply { deleteRecursively(); mkdirs() }
-        skate("sample", "feature-showcase", "--dir", work.absolutePath)
+        skate("sample", sample.get(), "--dir", work.absolutePath)
         val project = work.walk().firstOrNull { it.extension == "skateproject" }
             ?: throw GradleException("skate sample wrote no .skateproject under $work")
         val code = File(project.parentFile, "Code")
-        if (!code.exists()) probeModule.get().asFile.copyTo(File(code, "AndroidProbe.kt"))
+        if (!code.exists() && probeModule.isPresent) probeModule.get().asFile.copyTo(File(code, "AndroidProbe.kt"))
         skate("pack", project.absolutePath)
         val bin = File(project.parentFile, "Builds/game.bin")
         if (!bin.isFile) throw GradleException("skate pack wrote no $bin")
         files.sync {
             from(bin)
             into(output)
-            rename { "showcase.bin" }
+            rename { packName.get() }
         }
-        logger.lifecycle("Showcase pack: ${bin.length() / 1024} KiB")
+        logger.lifecycle("${sample.get()} pack: ${bin.length() / 1024} KiB")
         java("com.pafoid.skate.engine.export.android.ScriptDexerKt", bin.absolutePath, output.get().asFile.absolutePath, sdk.get().asFile.absolutePath)
     }
 
@@ -226,7 +233,9 @@ abstract class ShowcasePack @Inject constructor(
     }
 }
 
-val showcasePack = tasks.register<ShowcasePack>("showcasePack") {
+val showcasePack = tasks.register<SamplePack>("showcasePack") {
+    sample.set("feature-showcase")
+    packName.set("showcase.bin")
     cli.from(skateCli)
     engineAssets.set(rootProject.layout.projectDirectory.dir("assets"))
     repository.set(rootProject.layout.projectDirectory)
@@ -239,6 +248,21 @@ val showcasePack = tasks.register<ShowcasePack>("showcasePack") {
 }
 android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/showcasePack"))
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(showcasePack) }
+
+val tetrisPack = tasks.register<SamplePack>("tetrisPack") {
+    sample.set("tetris")
+    packName.set("tetris.bin")
+    cli.from(skateCli)
+    engineAssets.set(rootProject.layout.projectDirectory.dir("assets"))
+    repository.set(rootProject.layout.projectDirectory)
+    work.set(layout.buildDirectory.dir("tetris/project"))
+    scriptCache.set(rootProject.layout.buildDirectory.dir("kts-cache"))
+    launcher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) })
+    sdk.set(androidComponents.sdkComponents.sdkDirectory)
+    output.set(layout.buildDirectory.dir("generated/tetrisPack/tetris"))
+}
+android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/tetrisPack"))
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(tetrisPack) }
 
 abstract class ShowcaseApk @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
     @get:Classpath
