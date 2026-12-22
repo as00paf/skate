@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
 import com.pafoid.skate.engine.animation.edit.ClipRig
-import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.render.preview.PreviewCamera
 import com.pafoid.skate.engine.render.rhi.IntRect
@@ -27,7 +27,7 @@ class SkinnedPreviewGpuTest {
     private val frames = HashMap<String, ByteArray>()
 
     private fun Engine.renderPreview(name: String, pose: (ClipRig, Array<Matrix4f>) -> Unit) {
-        val model = assetsManager.getModel(Assets.Models.JAMES) ?: assetsManager.loadModel(Assets.Models.JAMES)
+        val model = assetsManager.loadModel(EngineDefaults.Models.JAMES)
         val rig = ClipRig(checkNotNull(model.skeleton))
         val locals = Array(rig.boneCount) { Matrix4f(rig.bindLocals[it]) }
         pose(rig, locals)

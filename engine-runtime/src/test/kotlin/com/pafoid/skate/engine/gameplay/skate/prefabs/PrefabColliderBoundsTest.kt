@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
 import com.pafoid.skate.engine.assets.prefab.PrefabCategory
 import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
@@ -61,7 +62,7 @@ class PrefabColliderBoundsTest {
         }
 
     private fun meshBounds(type: PrefabType, go: GameObject): Pair<Vector3f, Vector3f> {
-        val vertices = File(PrefabCatalog.entry(type).modelPath).readLines()
+        val vertices = File(AssetPaths().localPath(PrefabCatalog.entry(type).modelPath)).readLines()
             .filter { it.startsWith("v ") }
             .map { line -> line.trim().split(Regex("\\s+")).let { Vector3f(it[1].toFloat(), it[2].toFloat(), it[3].toFloat()) } }
         val t = go.getComponent<Transform>()!!

@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
 import com.pafoid.skate.engine.assets.prefab.PrefabCategory
+import com.pafoid.skate.engine.assets.prefab.PrefabEntry
 import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.strings.StringTables
 import org.joml.Vector3f
@@ -19,6 +20,11 @@ class SkateparkShapesTest {
     private val generated = PrefabCatalog.entries.filter { it.generatedMesh != null }
     private val obstacles = PrefabType.entries.mapNotNull { type -> PrefabCatalog.shape(type)?.let { type to it } }
 
+    private fun repoModel(entry: PrefabEntry): File {
+        val logicalPath = requireNotNull(EngineDefaults.logicalPath(entry.modelPath)) { entry.modelPath }
+        return File(EngineDefaults.REPO_ASSETS_DIR, logicalPath)
+    }
+
     /**
      * The OBJs in assets/Models are the generator's output. After changing a shape, regenerate them with
      * `cmd.exe /c "set SKATE_REGEN_OBSTACLES=1&& gradlew.bat :test --tests *SkateparkShapesTest*"`.
@@ -27,7 +33,7 @@ class SkateparkShapesTest {
     fun PrefabModels_CommittedObjFilesMatchTheGenerator() {
         val regenerate = System.getenv("SKATE_REGEN_OBSTACLES") == "1"
         val stale = generated.filter { entry ->
-            val file = File(entry.modelPath)
+            val file = repoModel(entry)
             val obj = entry.generatedMesh!!().toObj(entry.type.name.lowercase())
             if (regenerate) file.writeText(obj)
             !file.exists() || file.readText().replace("\r\n", "\n") != obj
@@ -117,9 +123,8 @@ class SkateparkShapesTest {
         val fr = StringTables.merged(File(Assets.Strings.EDITOR_STRINGS), "fr")
         PrefabType.entries.forEach { type ->
             val entry = PrefabCatalog.entry(type)
-            assertTrue(File(entry.modelPath).exists(), "$type model ${entry.modelPath} missing")
-            assertEquals(entry.modelPath, "assets/" + EngineDefaults.logicalPath(entry.bundledModelPath), "$type model is not its engine default")
-            assertTrue(entry.bundledModelPath in EngineDefaults.CATALOG, "$type model not in the engine defaults catalog")
+            assertTrue(repoModel(entry).exists(), "$type model ${entry.modelPath} missing")
+            assertTrue(entry.modelPath in EngineDefaults.CATALOG, "$type model not in the catalog")
             assertTrue(en.containsKey(type.nameKey) && fr.containsKey(type.nameKey), "${type.nameKey} missing")
         }
         PrefabCategory.entries.forEach { category ->

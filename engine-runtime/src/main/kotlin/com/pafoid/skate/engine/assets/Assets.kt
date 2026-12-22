@@ -14,53 +14,6 @@ object Assets {
         const val SKY_DOME = EngineDefaults.Shaders.SKY_DOME
         const val SHADOW = EngineDefaults.Shaders.SHADOW
     }
-    object Textures {
-        const val SPLASH = "assets/Textures/splash_screen.png"
-
-        const val CAMERA = "assets/Textures/camera.png"
-
-        const val XBOX_CONTROLLER = "assets/Textures/xbox_controller.png"
-
-        const val WHITE = "assets/Textures/white.png"
-        const val ASPHALT = "assets/Textures/asphalt.png"
-        const val CONCRETE_SIMPLE = "assets/Textures/concrete_simple.png"
-
-        const val WOOD_BROWN = "assets/Textures/wood_brown.png"
-        const val WOOD_LIGHT = "assets/Textures/wood_light.png"
-        const val WOOD_TAN = "assets/Textures/wood_tan.png"
-        const val WOOD_DARK = "assets/Textures/wood_dark.png"
-        const val METAL = "assets/Textures/metal.png"
-
-        const val SKY_HDRI = "assets/Textures/sky_hdri.png"
-    }
-    object Models {
-        const val CUBE = "assets/Models/cube.obj"
-        const val SPHERE = "assets/Models/sphere.obj"
-        const val CYLINDER = "assets/Models/cylinder.obj"
-        const val RAIL = "assets/Models/rail.obj"
-        const val LEDGE = "assets/Models/ledge.obj"
-        const val KICKER = "assets/Models/kicker.obj"
-        const val MANUAL_PAD = "assets/Models/manual_pad.obj"
-        const val BANK = "assets/Models/bank.obj"
-        const val QUARTER_PIPE = "assets/Models/quarter_pipe.obj"
-        const val HUBBA = "assets/Models/hubba.obj"
-        const val GRIND_BOX = "assets/Models/grind_box.obj"
-        const val FUNBOX = "assets/Models/funbox.obj"
-        const val HANDRAIL = "assets/Models/handrail.obj"
-        const val KINKED_RAIL = "assets/Models/kinked_rail.obj"
-        const val STAIRS_3 = "assets/Models/stairs_3.obj"
-        const val STAIRS_5 = "assets/Models/stairs_5.obj"
-        const val EURO_GAP = "assets/Models/euro_gap.obj"
-        const val HALF_PIPE = "assets/Models/half_pipe.obj"
-        const val BOWL = "assets/Models/bowl.obj"
-        const val BENCH = "assets/Models/bench.obj"
-        const val SPAWN_MARKER = "assets/Models/spawn_marker.obj"
-        const val SKATEBOARD = "assets/Models/skateboard.obj"
-        const val JAMES = "assets/Models/james.glb"
-    }
-    object Sounds {
-        const val MUSIC = "assets/Sounds/Music/aquarela do brasil.mp3"
-    }
     object Items {
         const val HAT = EngineDefaults.Items.HAT
         const val GLASSES = EngineDefaults.Items.GLASSES
@@ -69,30 +22,6 @@ object Assets {
     object Fonts {
         const val FONTS_FILE = "/fonts/Font Awesome 7 Free-Solid-900.otf"
         const val TEXT_GLYPHS_FILE = "/fonts/VictorMono-Regular.ttf"
-    }
-    object Animations {
-        const val IDLE_0 = "assets/Animations/idle_0.fbx"
-        const val IDLE_1 = "assets/Animations/idle_1.fbx"
-        const val IDLE_PHONE = "assets/Animations/idle phone.fbx"
-
-        const val JUMP = "assets/Animations/jump.fbx"
-        const val FALLING = "assets/Animations/falling to roll.fbx"
-        const val FALLING_IDLE = "assets/Animations/falling idle.fbx"
-        const val LANDING = "assets/Animations/hard landing.fbx"
-        const val WALKING = "assets/Animations/walking.fbx"
-        const val RUNNING = "assets/Animations/running.fbx"
-
-        const val LEFT_TURN = "assets/Animations/left turn.fbx"
-        const val LEFT_TURN_90 = "assets/Animations/left turn 90.fbx"
-        const val LEFT_STRAFE = "assets/Animations/left strafe.fbx"
-        const val LEFT_STRAFE_WALKING = "assets/Animations/left strafe walking.fbx"
-
-        const val RIGHT_TURN = "assets/Animations/right turn.fbx"
-        const val RIGHT_TURN_90 = "assets/Animations/right turn 90.fbx"
-        const val RIGHT_STRAFE = "assets/Animations/right strafe.fbx"
-        const val RIGHT_STRAFE_WALKING = "assets/Animations/right strafe walking.fbx"
-
-        const val SKATE_RIDING = "assets/Animations/skate riding.fbx"
     }
     object Themes {
         /** Source folder for dev runs and tests; the jar has them under `/editor/themes`, read through `EditorResources`. */

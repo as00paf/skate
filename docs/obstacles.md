@@ -127,6 +127,6 @@ To add a prefab:
 1. Add a `PrefabType`.
 2. Add its catalog entry.
 3. Add a shape, if it is generated.
-4. Add `Assets.Models`/`Assets.Bundled` paths.
+4. Add its model to `EngineDefaults.Models` (constant and `ALL`).
 5. Add the `prefab.<type>` string to both editor string files.
 6. Regenerate the OBJ files.
