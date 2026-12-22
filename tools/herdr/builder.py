@@ -92,6 +92,14 @@ install's jars carry (templates/ai/). The result prints the bin paths of skate a
   SKATE_BUILDER_DIST_SHELL   command that runs an installed launcher, split on spaces, given bin/<name> (default:
                              cmd.exe /c on bin\\<name>.bat); tests use a fake
 
+GPU gate (TLG-165): a gpu, run or device job compiles on a normal slot and takes the one-at-a-time GPU slot only for the
+test JVM, the window or the device. Gradle runs with gate.init.gradle.kts, which stops testGpu, run and runGame right
+before they start their JVM until the builder grants the slot (files <job>/gate-<attempt>.ready, .grant, .go, .cancelled,
+.released); the device lane builds its APKs first and touches adb only after the grant. A job that waits, compiled, holds
+no slot at all, so the granted one can make one job more than SKATE_BUILDER_SLOTS. Full device runs still run alone.
+  SKATE_BUILDER_GATE          0: the old behaviour, the GPU slot from the start of the job to its end
+  SKATE_BUILDER_GPU_AHEAD     jobs that may compile, or wait compiled, for the GPU at once (default 2)
+
 Scenario lane (TLG-131): `build.sh scenario <project> [<scenario>...] [--windowed] [--update-baselines]` runs
 `skate test` (CLI-18, docs/scenarios.md) from the worktree's dist install through `builder.py scenario-run`: no Gradle,
 no tree snapshot, no host-failure retry. The client refuses it until build.sh dist installed a CLI for the worktree.
@@ -133,7 +141,7 @@ REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "la
                             "run.input", "run.editor_input", "dist", "task_tests", "scenario",
                             "device_scenario"})
 RUN_BASE_KEYS = frozenset({"target", "bin", "seconds", "shots", "video"})
-SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags"})
+SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags", "blocked_native_loads", "gate_wait_s", "gpu_s"})
 LANES = ("unit", "gpu", "full", "android", "apk", "device", "run", "scenario")
 ANDROID_LANES = ("android", "apk", "device")
 # build.sh android <sub>: lane and Gradle tasks. apk runs one at a time, device is serial and never beside the GPU lane.
@@ -158,6 +166,9 @@ DEVICE_SCENARIO_TEST = "com.pafoid.skate.android.DeviceScenarioTest"
 DEVICE_SCENARIO_TAG = "[device-scenario]"
 # Lanes that use the host GPU or the screen: one of them at a time (AND-1, TLG-89).
 GPU_LANES = {"gpu", "device", "run"}
+GPU_AHEAD = 2  # gated jobs that compile, or wait compiled, while another one uses the GPU (TLG-165)
+GATE_SCRIPT = "gate.init.gradle.kts"
+DEVICE_PREPARE_TASKS = (":android:assembleDebug", ":android:assembleDebugAndroidTest")
 # build.sh run <target> (TLG-89): the Gradle task that opens its window.
 RUN_TARGETS = {"editor": ":run", "game": ":runGame"}
 RUN_SECONDS, RUN_MAX_SECONDS, RUN_MAX_SHOTS, RUN_VIDEO_FPS = 15, 120, 10, 8
@@ -1142,6 +1153,45 @@ def runs_alone(job: dict) -> bool:
     return job.get("lane") == "full" or full_device_run(job)
 
 
+# ------------------------------------------------------------------------------------------------- GPU gate (TLG-165)
+
+def gated(job: dict) -> bool:
+    """Whether the job compiles first and asks for the GPU slot afterwards. A full device run runs alone: no gate."""
+    return job.get("lane") in GPU_LANES and not runs_alone(job) and os.environ.get("SKATE_BUILDER_GATE") != "0"
+
+
+def gate_file(prefix: Path | str, what: str) -> Path:
+    return Path(f"{prefix}.{what}")
+
+
+def gate_args(prefix: Path) -> list[str]:
+    """Gradle arguments that stop the task using the GPU at the gate; a fake Gradle (tests) gets WSL paths."""
+    win = str if os.environ.get("SKATE_BUILDER_GRADLE") else windows_path
+    return ["-I", win(str(Path(__file__).resolve().with_name(GATE_SCRIPT))), f"-Pskate.gate={win(str(prefix))}"]
+
+
+def device_prepare_args(job: dict, flags: dict) -> list[str]:
+    """What a gated device job builds before it takes the device: both APKs, with the attempt's clean or rebuild."""
+    return gradle_args({**job, "tasks": list(DEVICE_PREPARE_TASKS), "tests": [], "device_scenario": None}, flags)
+
+
+def await_grant(prefix: str, proc: subprocess.Popen | None = None, ready_by: float = float("inf")) -> bool:
+    """Waits until the builder grants this job the GPU. False when the job was stopped, its builder is gone, [proc]
+    (its Gradle) ended first, or Gradle did not reach the gate by [ready_by]."""
+    parent = os.getppid()
+    while not gate_file(prefix, "grant").exists():
+        if gate_file(prefix, "cancelled").exists() or os.getppid() != parent or (proc and proc.poll() is not None):
+            return False
+        if time.time() > ready_by and not gate_file(prefix, "ready").exists():
+            return False
+        time.sleep(env_float("SKATE_BUILDER_GATE_POLL", 0.25))
+    return True
+
+
+def queue_order(job: dict) -> tuple:
+    return job.get("priority") != "high", job.get("submitted", 0), job["id"]
+
+
 def job_limit(job: dict) -> float:
     """Wall-clock limit of a job: SKATE_BUILDER_TIMEOUT_<LANE>, or SKATE_BUILDER_TIMEOUT_DEVICE_FULL for a full device
     run (TLG-144)."""
@@ -1271,10 +1321,19 @@ class Running:
     flags: dict = field(default_factory=dict)
     tree_start: str = ""
     tree_future: Future | None = None  # the start snapshot, taken off the scheduling loop (TLG-105)
+    gate: str = ""  # a gated job's stage (TLG-165): "" (not launched), "prep", "ready", "hold", "released"
+    gate_since: float = 0.0  # when it became ready, or took the GPU
 
     @property
     def id(self) -> str:
         return self.job["id"]
+
+    def holds_gpu(self) -> bool:
+        return self.gate == "hold" if gated(self.job) else gpu_bound(self.job)
+
+    def gate_wait(self, now: float) -> float:
+        """Seconds spent compiled, waiting for the GPU: neither run time nor time against the lane's limit."""
+        return self.job.get("gate_wait_s", 0) + (now - self.gate_since if self.gate == "ready" else 0)
 
 
 class Server:
@@ -1319,6 +1378,8 @@ class Server:
             if not job:
                 f.unlink(missing_ok=True)
                 continue
+            for ready in self.job_dir(job["id"]).glob("gate-*.ready"):
+                ready.with_suffix(".cancelled").touch()
             kill_windows_gradle(job["worktree"])
             if job.get("lane") == "run":
                 stop_run_app(self.job_dir(job["id"]))
@@ -1395,6 +1456,7 @@ class Server:
         self.handle_cancels()
         for r in list(self.running.values()):
             self.step_running(r, now)
+        self.step_gates(now)
         if self.restart_due:
             pass  # drained, the exec is next: nothing new starts in between (TLG-134)
         elif not self.draining():
@@ -1414,7 +1476,7 @@ class Server:
             if isinstance(job, dict):
                 job["id"] = f.stem
                 jobs.append(job)
-        return sorted(jobs, key=lambda j: (j.get("priority") != "high", j.get("submitted", 0), j["id"]))
+        return sorted(jobs, key=queue_order)
 
     def can_start(self, job: dict) -> bool:
         running = list(self.running.values())
@@ -1425,7 +1487,8 @@ class Server:
         # TLG-131: scenario jobs run no Gradle: they have their own slots and leave the Gradle slots alone
         scenario = job["lane"] == "scenario"
         cap = int(env_float("SKATE_BUILDER_SCENARIO_SLOTS", SCENARIO_SLOTS)) if scenario else self.slots
-        if sum((r.job["lane"] == "scenario") == scenario for r in running) >= max(1, cap):
+        # TLG-165: a gated job waiting compiled for the GPU runs nothing and takes no slot
+        if sum((r.job["lane"] == "scenario") == scenario and r.gate != "ready" for r in running) >= max(1, cap):
             return False
         if any(r.job["requester"] == job["requester"] or r.job["worktree"] == job["worktree"] for r in running):
             return False
@@ -1433,12 +1496,54 @@ class Server:
             return False  # the last job's end snapshot of this worktree is still being taken
         lanes = {r.job["lane"] for r in running}
         # The GPU tests, the emulator, a window session and a rendering scenario job share the host GPU and screen:
-        # one of them at a time (AND-1, TLG-89, TLG-131).
-        if gpu_bound(job) and any(gpu_bound(r.job) for r in running):
+        # one of them at a time (AND-1, TLG-89, TLG-131). A gated job only compiles until step_gates() grants it the GPU.
+        if gated(job):
+            ahead = sum(gated(r.job) and r.gate not in ("hold", "released") for r in running)
+            if ahead >= max(1, int(env_float("SKATE_BUILDER_GPU_AHEAD", GPU_AHEAD))):
+                return False
+        elif gpu_bound(job) and any(r.holds_gpu() for r in running):
             return False
         if job["lane"] == "apk" and "apk" in lanes:
             return False
         return True
+
+    # ---- GPU gate (TLG-165)
+    def gate_prefix(self, r: Running) -> Path:
+        """One set of files per attempt, so a process left from an earlier one never sees this attempt's grant."""
+        return self.job_dir(r.id) / f"gate-{r.job['attempts']}"
+
+    def step_gates(self, now: float) -> None:
+        """Grants the free GPU slot to the first job, in queue order, that is compiled and waits for it."""
+        for r in self.running.values():
+            if r.gate == "prep" and gate_file(self.gate_prefix(r), "ready").exists():
+                r.gate, r.gate_since = "ready", now
+            elif r.gate == "hold" and gate_file(self.gate_prefix(r), "released").exists():
+                self.leave_gate(r, now)
+        ready = sorted((r for r in self.running.values() if r.gate == "ready"), key=lambda r: queue_order(r.job))
+        if not ready or any(r.holds_gpu() for r in self.running.values()):
+            return
+        first = ready[0]
+        if not self.draining():
+            for job in self.queued():
+                if runs_alone(job) or queue_order(job) > queue_order(first.job):
+                    break
+                if gpu_bound(job) and not gated(job) and self.can_start(job):
+                    return  # a rendering scenario job came first: admit() starts it now
+        first.job["gate_wait_s"] = round(first.gate_wait(now), 1)
+        first.gate, first.gate_since = "hold", now
+        gate_file(self.gate_prefix(first), "grant").touch()
+        if first.job["lane"] == "gpu":
+            gate_file(self.gate_prefix(first), "go").touch()  # nothing between the grant and the tests
+        self.log(f"gpu    {first.id}: takes the GPU after {first.job['gate_wait_s']:.0f} s in line")
+
+    def leave_gate(self, r: Running, now: float) -> None:
+        """The job no longer waits for the GPU or holds it: it ended, was stopped, or is about to be retried."""
+        if r.gate == "ready":
+            r.job["gate_wait_s"] = round(r.gate_wait(now), 1)
+        elif r.gate == "hold":
+            r.job["gpu_s"] = round(r.job.get("gpu_s", 0) + now - r.gate_since, 1)
+        if r.gate:
+            r.gate = "released"
 
     def admit(self, now: float) -> None:
         for job in self.queued():
@@ -1470,6 +1575,7 @@ class Server:
         job.setdefault("attempts", 0)
         job.setdefault("infra", [])
         job["queued_s"] = round(now - job.get("submitted", now), 1)
+        job["gate_wait_s"] = job["gpu_s"] = 0
         r = Running(job=job, started=now, flags=dict(job.get("flags", {})))
         self.running[job["id"]] = r
         self.step_running(r, now)
@@ -1500,18 +1606,30 @@ class Server:
         if not Path(job["worktree"]).is_dir():
             self.complete(r, "refused", note=f"worktree {job['worktree']} does not exist")
             return
-        cmd = gradle_cmd() + gradle_args(job, r.flags) if job["lane"] != "scenario" else []
+        gate = gated(job)
+        flags = r.flags
+        if gate and job["lane"] == "device":
+            flags = {k: v for k, v in flags.items() if k not in ("clean_first", "rerun_tasks")}  # its first build does
+        cmd = gradle_cmd() + gradle_args(job, flags) if job["lane"] != "scenario" else []
+        gate_opt: list[str] = []
+        if gate:
+            r.gate = "prep"
+            gate_opt = ["--gate", str(self.gate_prefix(r))]
+            if job["lane"] != "device":
+                cmd = cmd[:len(gradle_cmd())] + gate_args(self.gate_prefix(r)) + cmd[len(gradle_cmd()):]
         if job["lane"] == "scenario":
             # TLG-131: no Gradle at all, the worktree's dist install runs skate test
             cmd = [sys.executable, str(Path(__file__).resolve()), "scenario-run", str(self.job_dir(job["id"])),
                    json.dumps(job["scenario"])]
         elif job["lane"] == "device":
             spec = ["--scenario", json.dumps(job["device_scenario"])] if job.get("device_scenario") else []
+            if gate:
+                spec += [*gate_opt, "--prepare", json.dumps(gradle_cmd() + device_prepare_args(job, r.flags))]
             cmd = [sys.executable, str(Path(__file__).resolve()), "device-run", str(self.job_dir(job["id"])), *spec,
                    "--", *cmd]
         elif job["lane"] == "run":
             cmd = [sys.executable, str(Path(__file__).resolve()), "run-session", str(self.job_dir(job["id"])),
-                   json.dumps(job["run"]), "--", *cmd]
+                   json.dumps(job["run"]), *gate_opt, "--", *cmd]
         elif job.get("dist"):
             cmd = [sys.executable, str(Path(__file__).resolve()), "dist-install", str(self.job_dir(job["id"])), "--",
                    *cmd]
@@ -1539,7 +1657,7 @@ class Server:
         limit = job_limit(r.job)
         code = r.proc.poll()
         if code is None:
-            if now - r.started > limit:
+            if now - r.started - r.gate_wait(now) > limit:
                 # TLG-144: the test the device was running tells a hang from slowness; read before the kill
                 running_test = device_running_test(self.job_dir(r.id), r.job) if r.job["lane"] == "device" else ""
                 self.kill(r)
@@ -1547,6 +1665,7 @@ class Server:
                               + (f"; {running_test}" if running_test else ""))
             return
         r.proc = None
+        self.leave_gate(r, now)
         if code == 0:
             self.complete(r, "passed")
             return
@@ -1615,6 +1734,8 @@ class Server:
         return text
 
     def kill(self, r: Running) -> None:
+        if r.gate:
+            gate_file(self.gate_prefix(r), "cancelled").touch()  # ends a Gradle daemon still waiting at the gate
         if r.proc is not None and r.proc.poll() is None:
             for sig in (signal.SIGTERM, signal.SIGKILL):
                 try:
@@ -1637,6 +1758,7 @@ class Server:
     def complete(self, r: Running, status: str, note: str = "") -> None:
         """Frees the slot now; the result (with the end snapshot) is written by a worker. The running/ file goes only
         after the result exists, so clients see the job running until then, and recover() re-queues it on a crash."""
+        self.leave_gate(r, time.time())
         self.running.pop(r.id, None)
         pending = r.tree_future if not r.tree_start else None  # a guards job's snapshot may still run (TLG-133)
 
@@ -1674,7 +1796,8 @@ class Server:
             "requester": job.get("requester"), "lane": job.get("lane"), "tasks": job.get("tasks"),
             "tests": job.get("tests"), "env": job.get("env", {}), "attempts": job.get("attempts", 0),
             "infra": job.get("infra", []), "blocked_native_loads": job.get("blocked_native_loads", 0),
-            "queued_s": job.get("queued_s", 0), "run_s": round(time.time() - started, 1),
+            "queued_s": job.get("queued_s", 0), "gate_wait_s": job.get("gate_wait_s", 0), "gpu_s": job.get("gpu_s", 0),
+            "run_s": round(max(0.0, time.time() - started - job.get("gate_wait_s", 0)), 1),
             "head": head_of(wt) if exists else "", "tree_changed": bool(tree_start and tree_end != tree_start),
             "totals": totals, "failed": failed[:50],
             "compile_errors": [ln for ln in log_text.splitlines() if ln.startswith("e: ")][:30],
@@ -1722,7 +1845,8 @@ class Server:
             "code_path": str(Path(__file__).resolve()), "draining": self.draining() or self.restart_due,
             "restarted": self.restarted,
             "running": [{"id": r.id, "requester": r.job["requester"], "lane": r.job["lane"],
-                         "attempt": r.job["attempts"], "running_s": round(now - r.started)}
+                         "attempt": r.job["attempts"], "running_s": round(now - r.started),
+                         "gate": r.gate or ("hold" if r.holds_gpu() else "")}
                         for r in self.running.values()],
             "queue": [{"id": j["id"], "requester": j["requester"], "lane": j["lane"]} for j in self.queued()],
         }
@@ -1900,9 +2024,16 @@ def mark_revived(worktree: str, findings: list[str]) -> list[str]:
         return findings
 
 
+def gate_times(res: dict) -> str:
+    """The GPU part of a gated job's times (TLG-165): run_s leaves out the wait in line."""
+    if not res.get("gpu_s") and not res.get("gate_wait_s"):
+        return ""
+    return f"compiled, then waited {res.get('gate_wait_s', 0):.0f} s for the GPU and held it {res.get('gpu_s', 0):.0f} s, "
+
+
 def format_result(res: dict) -> str:
     lines = [f"job {res['id']}: {res['status']} in {res['run_s']:.0f} s (queued {res['queued_s']:.0f} s, "
-             f"attempts {res['attempts']}{', host failures retried: ' + ', '.join(res['infra']) if res['infra'] else ''})"]
+             f"{gate_times(res)}attempts {res['attempts']}{', host failures retried: ' + ', '.join(res['infra']) if res['infra'] else ''})"]
     if res.get("note"):
         lines.append(f"note: {res['note']}")
     t = res.get("totals") or {}
@@ -2063,6 +2194,9 @@ def wait_for(root: Path, job_id: str, wait_max: float, out=print) -> int:
         time.sleep(poll)
 
 
+GATE_STAGE = {"prep": " (compiling, no GPU yet)", "ready": " (compiled, in line for the GPU)", "hold": " (has the GPU)"}
+
+
 def print_status(root: Path, job_id: str | None, out=print, master_sha: str = "") -> int:
     if job_id:
         phase = job_phase(root, job_id)
@@ -2082,7 +2216,8 @@ def print_status(root: Path, job_id: str | None, out=print, master_sha: str = ""
     if state.get("draining"):
         out("  restarting: no new job starts until the running ones end; the queue is kept (TLG-126)")
     for r in state["running"]:
-        out(f"  running {r['id']} {r['requester']} {r['lane']} attempt {r['attempt']} {r['running_s']} s")
+        out(f"  running {r['id']} {r['requester']} {r['lane']} attempt {r['attempt']} {r['running_s']} s"
+            + GATE_STAGE.get(r.get("gate") or "", ""))
     for i, j in enumerate(state["queue"], 1):
         out(f"  queued  #{i} {j['id']} {j['requester']} {j['lane']}")
     drift = server_drift(state, master_sha)
@@ -2310,13 +2445,29 @@ def scenario_lines(logcat: str) -> list[str]:
             if DEVICE_SCENARIO_TAG in ln]
 
 
-def device_run(job_dir: Path, gradle: list[str], say=None, scenario: dict | None = None) -> int:
+def device_run(job_dir: Path, gradle: list[str], say=None, scenario: dict | None = None, gate: str = "",
+               prepare: list[str] | None = None) -> int:
     """Device lane step (AND-1): a target (choose_target), its GL ES report, the --scenario file pushed (TLG-144), the
-    connected tests, then logcat, the scenario report and a screenshot."""
+    connected tests, then logcat, the scenario report and a screenshot. With a [gate] (TLG-165), [prepare] builds the
+    APKs first and the device is untouched until the builder grants it."""
     say = say or (lambda m: print(f"{DEVICE_TAG} {m}", flush=True))
     sdk = os.environ.get("ANDROID_HOME") or android_sdk()
     avd = os.environ.get("SKATE_BUILDER_AVD", DEFAULT_AVD)
     adb = Adb(adb_cmd(sdk))
+    if gate:
+        wanted = os.environ.get("ANDROID_SERIAL", "").strip()
+        try:
+            missing = bool(wanted) and not wanted.startswith("emulator-") and wanted not in adb.online()
+        except (OSError, subprocess.SubprocessError):
+            missing = True  # choose_target reports it below, without a build first
+        if not missing:
+            code = subprocess.run(prepare or gradle, stdin=subprocess.DEVNULL).returncode
+            if code != 0:
+                return code
+            gate_file(gate, "ready").touch()
+            if not await_grant(gate):
+                say("stopped before its turn on the device")
+                return EXIT_FAILED
     try:
         serial, booted, error = choose_target(adb, sdk, avd, os.environ.get("ANDROID_SERIAL", "").strip(), say)
     except (OSError, subprocess.SubprocessError) as e:
@@ -2538,12 +2689,16 @@ def run_outputs(job_dir: Path) -> dict:
     return out
 
 
-def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
+def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None, gate: str = "") -> int:
     """Run lane step (TLG-89): starts the app through Gradle, waits for its new GLFW window, captures it for
-    spec["seconds"], closes it and waits for Gradle. 0 when the window stayed up for the whole session."""
+    spec["seconds"], closes it and waits for Gradle. 0 when the window stayed up for the whole session. With a [gate]
+    (TLG-165) Gradle builds everything, then waits; once the builder grants the screen, the windows already open are
+    noted (another job's is closed by then) and the app starts."""
     say = say or (lambda m: print(f"{RUN_TAG} {m}", flush=True))
+    before: set = set()
     try:
-        before = {w["hwnd"] for w in app_windows()}
+        if not gate:
+            before = {w["hwnd"] for w in app_windows()}
     except (RuntimeError, ValueError, KeyError) as e:
         say(f"window helper failed: {e}")
         return EXIT_FAILED
@@ -2557,6 +2712,20 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
     proc = subprocess.Popen(gradle, stdin=subprocess.DEVNULL, env=run_capture_env(job_dir, spec))
     deadline = time.time() + env_float("SKATE_BUILDER_RUN_STARTUP_S", 900)
     poll = env_float("SKATE_BUILDER_RUN_POLL", 2.0)
+    if gate and await_grant(gate, proc, ready_by=deadline):
+        try:
+            before = {w["hwnd"] for w in app_windows()}
+        except (RuntimeError, ValueError, KeyError) as e:
+            say(f"window helper failed: {e}")
+            gate_file(gate, "cancelled").touch()
+            return finish_gradle(proc, EXIT_FAILED)
+        deadline = time.time() + env_float("SKATE_BUILDER_RUN_STARTUP_S", 900)
+        gate_file(gate, "go").touch()
+    elif gate and proc.poll() is None:
+        gate_file(gate, "cancelled").touch()
+        say("no turn on the screen: Gradle did not finish building within the startup limit, or the job was stopped")
+        write_json(job_dir / "run.json", {"error": "the app never started (see the log)"})
+        return finish_gradle(proc, EXIT_FAILED)
     win = None
     while win is None:
         if proc.poll() is not None:
@@ -2586,6 +2755,8 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
         stop_run_app(job_dir)
         return finish_gradle(proc, EXIT_FAILED)
     finish_gradle(proc, EXIT_OK)  # the app writes its last shot as it closes: wait for it before reading the files
+    if gate:
+        gate_file(gate, "released").touch()  # the window is gone: the next job need not wait for the checks below
     report.update(collect_run_capture(job_dir, spec))
     report["target"] = spec.get("target")
     shots = report["shots"]
@@ -3462,6 +3633,14 @@ def request_restart(root: Path, out=print) -> int:
     return EXIT_OK
 
 
+def internal_options(args: list[str], allowed: tuple[str, ...]) -> tuple[dict, list[str]]:
+    """The `--name value` pairs of a job command up to `--`, and the Gradle command after it ([] when malformed)."""
+    opts: dict = {}
+    while len(args) >= 2 and args[0] in allowed:
+        opts[args[0]], args = args[1], args[2:]
+    return opts, args[1:] if args[:1] == ["--"] else []
+
+
 def main(argv: list[str]) -> int:
     if argv and argv[0] == "serve":
         return Server(spool()).serve()
@@ -3472,13 +3651,14 @@ def main(argv: list[str]) -> int:
             return EXIT_USAGE
         return request_restart(spool())
     if argv and argv[0] == "device-run":
-        # Internal: the device lane's job command, `device-run <job dir> [--scenario <spec json>] -- <gradle command>`.
-        if len(argv) >= 5 and argv[2] == "--scenario" and argv[4] == "--":
-            return device_run(Path(argv[1]), argv[5:], scenario=json.loads(argv[3]))
-        if len(argv) < 4 or argv[2] != "--":
+        # Internal: the device lane's job command, `device-run <job dir> [--scenario <spec json>]
+        # [--gate <prefix> --prepare <gradle json>] -- <gradle command>`.
+        opts, gradle = internal_options(argv[2:], ("--scenario", "--gate", "--prepare"))
+        if len(argv) < 4 or not gradle:
             print("usage: builder.py device-run <job dir> -- <gradle command>", file=sys.stderr)
             return EXIT_USAGE
-        return device_run(Path(argv[1]), argv[3:])
+        return device_run(Path(argv[1]), gradle, scenario=json.loads(opts.get("--scenario", "null")),
+                          gate=opts.get("--gate", ""), prepare=json.loads(opts.get("--prepare", "null")))
     if argv and argv[0] == "dist-install":
         # Internal: the dist job's command, `dist-install <job dir> -- <gradle command...>`, run in the worktree.
         if len(argv) < 4 or argv[2] != "--":
@@ -3492,11 +3672,12 @@ def main(argv: list[str]) -> int:
             return EXIT_USAGE
         return scenario_run(Path(argv[1]), json.loads(argv[2]))
     if argv and argv[0] == "run-session":
-        # Internal: the run lane's job command, `run-session <job dir> <spec json> -- <gradle command...>`.
-        if len(argv) < 5 or argv[3] != "--":
+        # Internal: the run lane's job command, `run-session <job dir> <spec json> [--gate <prefix>] -- <gradle...>`.
+        opts, gradle = internal_options(argv[3:], ("--gate",))
+        if not gradle:
             print("usage: builder.py run-session <job dir> <spec json> -- <gradle command>", file=sys.stderr)
             return EXIT_USAGE
-        return run_session(Path(argv[1]), json.loads(argv[2]), argv[4:])
+        return run_session(Path(argv[1]), json.loads(argv[2]), gradle, gate=opts.get("--gate", ""))
     return client(argv)
 
 
