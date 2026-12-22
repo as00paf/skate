@@ -34,7 +34,9 @@ class SceneManagerPrefabTest {
     private val store by lazy { PrefabStore(serializer) }
     private val logger = mockk<LoggerService>(relaxed = true)
     private val events = EventSystem()
-    private val manager by lazy { SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), logger) }
+    private val manager by lazy {
+        SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), logger)
+    }
     private val file by lazy { File(project, "Assets/Prefabs/Crate.prefab") }
     private val translationKey = PrefabOverrideKey.of("", "Transform#0", "translation")
     private val scaleKey = PrefabOverrideKey.of("", "Transform#0", "scale")

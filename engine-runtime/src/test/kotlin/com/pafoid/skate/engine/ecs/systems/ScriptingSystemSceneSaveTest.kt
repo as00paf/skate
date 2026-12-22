@@ -36,8 +36,9 @@ class ScriptingSystemSceneSaveTest {
     }
     private val posted = mutableListOf<() -> Unit>()
     private val events = EventSystem()
-    private val manager = SceneManager(mockk(relaxed = true), events, Serializer(), mockk(relaxed = true), mockk(relaxed = true))
-        .apply { mainThreadPoster = { posted += it } }
+    private val manager = SceneManager(
+        mockk(relaxed = true), events, Serializer(), mockk(relaxed = true), mockk(relaxed = true),
+    ).apply { mainThreadPoster = { posted += it } }
     private val scripting = ScriptingSystem(
         eventSystem = events,
         sceneManager = manager,
