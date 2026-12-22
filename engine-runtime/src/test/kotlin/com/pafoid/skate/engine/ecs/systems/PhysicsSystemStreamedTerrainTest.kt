@@ -8,12 +8,13 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -41,9 +42,9 @@ class PhysicsSystemStreamedTerrainTest {
             runtime.ensureBuilt(key(projectSeed = 7L).copy(streamed = true), parallel = false)
         }
         val runtime = terrain.runtime
-        val generator = runtime.generator!!
+        val generator = runtime.generator.orFail()
         for ((cx, cz) in listOf(0 to 0, 1 to 0, 0 to 1)) runtime.putChunk(TerrainChunkBuilder.build(generator, cx, cz))
-        val field = runtime.heightField!!
+        val field = runtime.heightField.orFail()
 
         fun crate(name: String, x: Float, y: Float, z: Float) = GameObject(name).apply {
             addComponent(Transform(Vector3f(x, y, z)))
@@ -62,7 +63,7 @@ class PhysicsSystemStreamedTerrainTest {
         manager.loadScene(scene)
         manager.update(dt)
         physics.onFrame(dt, 0f)
-        val body = over.getComponent<RigidBody3D>()!!.rawBody!!
+        val body = over.requireComponent<RigidBody3D>().rawBody.orFail()
         body.linearVelocity = Vector3f(2f, -1f, 0f)
 
         scene.isRunning = true
@@ -70,7 +71,10 @@ class PhysicsSystemStreamedTerrainTest {
         assertEquals(1, physics.frozenBodyCount, "$backend: only the body over the missing chunk freezes")
         val held = body.getLocation(Vector3f())
         assertEquals(0f, held.distance(start), 1e-3f, "$backend: frozen at $held, started at $start")
-        assertTrue(outside.getComponent<RigidBody3D>()!!.rawBody!!.getLocation(Vector3f()).y < 0f, "$backend: outside the bounds it falls")
+        assertTrue(
+            outside.requireComponent<RigidBody3D>().rawBody.orFail().getLocation(Vector3f()).y < 0f,
+            "$backend: outside the bounds it falls",
+        )
 
         runtime.putChunk(TerrainChunkBuilder.build(generator, 1, 1))
         var waited = 0

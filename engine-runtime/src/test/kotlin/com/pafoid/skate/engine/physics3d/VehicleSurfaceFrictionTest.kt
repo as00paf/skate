@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -42,11 +43,11 @@ class VehicleSurfaceFrictionTest {
             physics.step(DT)
         }
 
-        val position: Vector3f get() = body.rawBody!!.getLocation(Vector3f())
-        val velocity: Vector3f get() = Vector3f(body.rawBody!!.linearVelocity)
+        val position: Vector3f get() = body.rawBody.orFail().getLocation(Vector3f())
+        val velocity: Vector3f get() = Vector3f(body.rawBody.orFail().linearVelocity)
 
         fun push(velocity: Vector3f) {
-            body.rawBody!!.linearVelocity = velocity
+            body.rawBody.orFail().linearVelocity = velocity
         }
     }
 

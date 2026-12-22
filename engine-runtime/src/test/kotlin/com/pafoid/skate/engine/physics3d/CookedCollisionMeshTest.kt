@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -52,7 +53,10 @@ class CookedCollisionMeshTest {
             writeText(quadGltf(size = 10f, height = 2f))
         }
         AssetRegistry(project).scan()
-        if (scale != 1f) AssetMeta.write(model, ModelImportSettings(scale = scale).applyTo(AssetMeta.read(model)!!))
+        if (scale != 1f) {
+            val meta = AssetMeta.read(model).orFail()
+            AssetMeta.write(model, ModelImportSettings(scale = scale).applyTo(meta))
+        }
         return model
     }
 
@@ -69,11 +73,11 @@ class CookedCollisionMeshTest {
     @Test
     fun Cooked_MatchesTheAssimpTriangles_ImportTransformIncluded() {
         val model = quadModel(File(dir, "P"), scale = 2f)
-        File(CookedModelFormat.cookedPath(model.path)).writeBytes(ModelCooker.cook(model)!!)
+        File(CookedModelFormat.cookedPath(model.path)).writeBytes(ModelCooker.cook(model).orFail())
 
         val cooked = CookedCollisionMeshReader.read(model.path)
         assertNotNull(cooked)
-        assertEquals(6, cooked!!.indices.size)
+        assertEquals(6, cooked.orFail().indices.size)
         assertEquals(corners(AssimpCollisionMeshReader.read(model.path)), corners(cooked))
     }
 
@@ -81,7 +85,8 @@ class CookedCollisionMeshTest {
     fun Cooked_NoCompanionOrAStaleOne_IsNull() {
         val model = quadModel(File(dir, "P"))
         assertNull(CookedCollisionMeshReader.read(model.path))
-        val cooked = File(CookedModelFormat.cookedPath(model.path)).apply { writeBytes(ModelCooker.cook(model)!!) }
+        val cooked =
+            File(CookedModelFormat.cookedPath(model.path)).apply { writeBytes(ModelCooker.cook(model).orFail()) }
         cooked.setLastModified(model.lastModified() - 10_000)
         assertNull(CookedCollisionMeshReader.read(model.path), "a cooked file older than its source is ignored")
     }
@@ -111,7 +116,7 @@ class CookedCollisionMeshTest {
         ModelCollisionMeshSource.readModel(model.path, assimp)
         assertEquals(listOf(model.path), fallback, "no cooked file: Assimp, as in the editor and older packs")
 
-        File(CookedModelFormat.cookedPath(model.path)).writeBytes(ModelCooker.cook(model)!!)
+        File(CookedModelFormat.cookedPath(model.path)).writeBytes(ModelCooker.cook(model).orFail())
         assertEquals(6, ModelCollisionMeshSource.readModel(model.path, assimp).indices.size)
         assertEquals(1, fallback.size, "cooked: Assimp not called")
     }
@@ -122,14 +127,14 @@ class CookedCollisionMeshTest {
         val e = assertThrows(IllegalStateException::class.java) {
             ModelCollisionMeshSource.readModel(model.path) { throw NoClassDefFoundError("org/lwjgl/assimp/Assimp") }
         }
-        assertTrue(e.message!!.contains("export the game again"), e.message)
+        assertTrue(e.message.orFail().contains("export the game again"), e.message)
     }
 
     @Test
     fun ExportedPack_BuildsMeshCollidersWithoutAssimp() {
         val project = File(dir, "Game")
         quadModel(project, scale = 2f)
-        val guid = AssetRegistry(project).also { it.scan() }.idOf("Assets/Models/ramp.gltf")!!.value
+        val guid = AssetRegistry(project).also { it.scan() }.idOf("Assets/Models/ramp.gltf").orFail().value
         val file = File(project, "Game.skateproject").also { it.writeText("{}") }
         val packer = AssetsPacker(mockk<LoggerService>(relaxed = true), File(dir, "no-strings"))
         assertTrue(packer.pack(Project(name = "Game", projectPath = file.absolutePath, defaultScene = "", scenesPath = emptyList()), onlyReferenced = false))
@@ -146,7 +151,7 @@ class CookedCollisionMeshTest {
 
             val mesh = CollisionMeshes.get(guid)
             assertNotNull(mesh, "${CollisionMeshes.drainFailures()}")
-            assertEquals(6, mesh!!.indices.size)
+            assertEquals(6, mesh.orFail().indices.size)
             assertTrue(mesh.vertices.all { it.y == 4f }, "the .meta import transform is baked in: ${mesh.vertices}")
             verify(exactly = 0) { AssimpCollisionMeshReader.read(any()) }
         } finally {

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d.jolt
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -56,7 +57,9 @@ class JoltBootstrapTest {
         val bootstrap = JoltBootstrap(FakeSteps())
 
         assertFalse(bootstrap.ensureLoaded { "UnsatisfiedLinkError: An Application Control policy has blocked this file" })
-        assertTrue(bootstrap.failure!!.contains("Application Control policy has blocked this file"), bootstrap.failure)
+        assertTrue(
+            bootstrap.failure.orFail().contains("Application Control policy has blocked this file"), bootstrap.failure,
+        )
 
         assertTrue(bootstrap.ensureLoaded { null })
         assertNull(bootstrap.failure)

@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.TransmissionMode
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -66,7 +67,7 @@ class VehicleScenarioTest {
         /** Roll in degrees: how far the chassis's side axis tilts out of the horizontal. */
         val rollDegrees: Float
             get() {
-                val side = Vector3f(1f, 0f, 0f).rotate(body.rawBody!!.getRotation(Quaternionf()))
+                val side = Vector3f(1f, 0f, 0f).rotate(body.rawBody.orFail().getRotation(Quaternionf()))
                 return Math.toDegrees(asin(side.y.coerceIn(-1f, 1f).toDouble())).toFloat()
             }
 
@@ -99,7 +100,7 @@ class VehicleScenarioTest {
                 assertTrue(vehicle.wheelStates.all { it.grounded }, "$backend: all wheels touch the ground")
                 assertEquals(0f, body.linearVelocity.length(), 0.05f, "$backend: the car rests")
                 assertEquals(0f, rollDegrees, 0.5f, "$backend: the car rests level")
-                val pitch = Vector3f(0f, 0f, 1f).rotate(body.rawBody!!.getRotation(Quaternionf())).y
+                val pitch = Vector3f(0f, 0f, 1f).rotate(body.rawBody.orFail().getRotation(Quaternionf())).y
                 assertEquals(0f, Math.toDegrees(asin(pitch.toDouble())).toFloat(), 0.5f, "$backend: the car rests level")
                 height
             }

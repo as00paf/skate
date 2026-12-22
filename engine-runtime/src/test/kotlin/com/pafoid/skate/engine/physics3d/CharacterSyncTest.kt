@@ -3,10 +3,11 @@ package com.pafoid.skate.engine.physics3d
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.CharacterScenes.DT
 import com.pafoid.skate.engine.physics3d.CharacterScenes.characterObject
 import com.pafoid.skate.engine.physics3d.CharacterScenes.ground
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -41,7 +42,7 @@ class CharacterSyncTest {
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
     fun CharacterSync_Standing_FillsReadBackAndWritesTransform(backend: PhysicsBackend) = scene(backend) { world, sync ->
         val go = characterObject(Vector3f(0f, 0.02f, 0f))
-        val body = go.getComponent<CharacterBody3D>()!!
+        val body = go.requireComponent<CharacterBody3D>()
         sync.sync(listOf(go), followEdits = false)
         assertNotNull(body.rawCharacter)
 
@@ -51,7 +52,7 @@ class CharacterSyncTest {
 
         assertEquals(CharacterGround.ON_GROUND, body.groundState)
         assertTrue(body.groundNormal.y > 0.95f)
-        val t = go.getComponent<Transform>()!!.translation
+        val t = go.requireComponent<Transform>().translation
         assertTrue(t.x > 0.2f, "walked: $t")
         assertEquals(0f, t.y, 0.05f)
     }
@@ -60,7 +61,7 @@ class CharacterSyncTest {
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
     fun CharacterSync_CrouchRequest_SwitchesCapsule(backend: PhysicsBackend) = scene(backend) { world, sync ->
         val go = characterObject(Vector3f(0f, 0f, 0f))
-        val body = go.getComponent<CharacterBody3D>()!!
+        val body = go.requireComponent<CharacterBody3D>()
         body.crouching = true
         sync.step(world, listOf(go), 3)
         assertTrue(body.isCrouched)
@@ -74,7 +75,7 @@ class CharacterSyncTest {
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
     fun CharacterSync_Force_BecomesVelocityOnce(backend: PhysicsBackend) = scene(backend) { world, sync ->
         val go = characterObject(Vector3f(0f, 0f, 0f))
-        val body = go.getComponent<CharacterBody3D>()!!
+        val body = go.requireComponent<CharacterBody3D>()
         sync.step(world, listOf(go), 10)
         body.applyCentralForce(Vector3f(4200f, 0f, 0f))
         sync.step(world, listOf(go), 1)
@@ -89,7 +90,7 @@ class CharacterSyncTest {
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
     fun CharacterSync_SettingsEditAndTransformEdit_RebuildAndTeleport(backend: PhysicsBackend) = scene(backend) { world, sync ->
         val go = characterObject(Vector3f(0f, 0f, 0f))
-        val body = go.getComponent<CharacterBody3D>()!!
+        val body = go.requireComponent<CharacterBody3D>()
         sync.sync(listOf(go), followEdits = true)
         val first = body.rawCharacter
         val bodies = world.rigidBodyCount
@@ -99,9 +100,9 @@ class CharacterSyncTest {
         assertNotSame(first, body.rawCharacter)
         assertEquals(bodies, world.rigidBodyCount, "the old character was removed")
 
-        go.getComponent<Transform>()!!.translation.set(3f, 0f, 0f)
+        go.requireComponent<Transform>().translation.set(3f, 0f, 0f)
         sync.sync(listOf(go), followEdits = true)
-        assertEquals(3f, body.rawCharacter!!.getPosition(Vector3f()).x, 1e-4f)
+        assertEquals(3f, body.rawCharacter.orFail().getPosition(Vector3f()).x, 1e-4f)
 
         sync.sync(emptyList(), followEdits = true)
         assertNull(body.rawCharacter)

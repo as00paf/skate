@@ -8,16 +8,17 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
 import com.pafoid.skate.engine.physics3d.ScatterCollider3DTest
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -41,7 +42,7 @@ class PhysicsSystemTerrainTest {
             addComponent(Transform(Vector3f(0f, -4f, 0f)).also { it.worldMatrix.translation(0f, -4f, 0f) })
             addComponent(terrain)
         }
-        val field = terrain.runtime.heightField!!
+        val field = terrain.runtime.heightField.orFail()
         val crate = GameObject("Crate").apply {
             addComponent(Transform(Vector3f(10f, field.heightAt(10f, -10f), -10f)))
             addComponent(RigidBody3D(10f))
@@ -61,7 +62,7 @@ class PhysicsSystemTerrainTest {
         scene.isRunning = true
         repeat(180) { manager.update(1f / 60f) }
 
-        val at = crate.getComponent<RigidBody3D>()!!.getWorldPosition()
+        val at = crate.requireComponent<RigidBody3D>().getWorldPosition()
         val surface = -4f + field.heightAt(at.x, at.z)
         assertTrue(at.y > surface && at.y < surface + 1.2f, "crate at $at, terrain surface $surface")
 
@@ -112,8 +113,8 @@ class PhysicsSystemTerrainTest {
                 biomes += Biome(scatter = listOf(ScatterRule(id = "rocks", model = "rock.glb", collider = true, densityPer100m2 = 0f)))
                 runtime.ensureBuilt(key(projectSeed = 5L), parallel = false)
             }
-            val surface = terrain.runtime.heightField!!.heightAt(-8f, -8f)
-            terrain.runtime.chunk(0, 0)!!.scatter = listOf(
+            val surface = terrain.runtime.heightField.orFail().heightAt(-8f, -8f)
+            terrain.runtime.chunk(0, 0).orFail().scatter = listOf(
                 com.pafoid.skate.engine.terrain.ScatterInstance(0, 1, -8f, surface, -8f, 0f, 1f, 0f, 1f, 0f, 0.5f),
             )
             fun body(name: String, at: Vector3f, type: BodyType) = GameObject(name).apply {
@@ -143,15 +144,15 @@ class PhysicsSystemTerrainTest {
             }
 
             fun down(x: Float, z: Float) = physics.queries.raycast(Vector3f(x, 50f, z), Vector3f(x, -50f, z))
-            assertEquals(3.5f, down(5f, 5f)!!.point.y, 0.05f, "static body")
-            assertEquals(wall, down(5f, 5f)!!.gameObject)
-            assertEquals(lift, down(-5f, 5f)!!.gameObject, "kinematic body")
+            assertEquals(3.5f, down(5f, 5f).orFail().point.y, 0.05f, "static body")
+            assertEquals(wall, down(5f, 5f).orFail().gameObject)
+            assertEquals(lift, down(-5f, 5f).orFail().gameObject, "kinematic body")
             assertEquals(1f, down(-8f, -8f)?.point?.y ?: -999f, 0.05f, "scatter collider (a 1 m rock on the ground)")
             val onGround = down(-12f, -4f)
             assertNotNull(onGround, "terrain")
-            assertEquals(0f, onGround!!.point.y, 0.05f, "terrain")
-            assertEquals(10f, crate.getComponent<RigidBody3D>()!!.getWorldPosition().y, 1e-4f)
-            assertEquals(10.5f, down(5f, -5f)!!.point.y, 0.05f, "a dynamic body answers too, at its placed pose")
+            assertEquals(0f, onGround.orFail().point.y, 0.05f, "terrain")
+            assertEquals(10f, crate.requireComponent<RigidBody3D>().getWorldPosition().y, 1e-4f)
+            assertEquals(10.5f, down(5f, -5f).orFail().point.y, 0.05f, "a dynamic body answers too, at its placed pose")
         } finally {
             CollisionMeshes.source = CollisionMeshSource.NONE
         }

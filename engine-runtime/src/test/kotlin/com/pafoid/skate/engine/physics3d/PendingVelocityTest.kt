@@ -5,8 +5,9 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.CharacterScenes.DT
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -35,14 +36,14 @@ class PendingVelocityTest {
     fun AVelocitySetBeforeTheBodyExists_MovesItAfterTheFirstStep(backend: PhysicsBackend) {
         val world = world(backend)
         val go = ball()
-        val rb = go.getComponent<RigidBody3D>()!!
+        val rb = go.requireComponent<RigidBody3D>()
         rb.linearVelocity = Vector3f(6f, 0f, 0f)
         rb.angularVelocity = Vector3f(0f, 2f, 0f)
 
         world.add(go)
         world.step(DT)
 
-        val body = rb.rawBody!!
+        val body = rb.rawBody.orFail()
         assertEquals(6f, body.linearVelocity.x, 0.05f, "kept the thrown speed")
         assertEquals(2f, body.angularVelocity.y, 0.05f, "kept the spin")
         assertEquals(6f * DT, body.getLocation(Vector3f()).x, 0.02f, "moved one step at that speed")
@@ -53,7 +54,7 @@ class PendingVelocityTest {
     fun TheStoredVelocity_IsAppliedOnce_NotToALaterRebuild(backend: PhysicsBackend) {
         val world = world(backend)
         val go = ball()
-        val rb = go.getComponent<RigidBody3D>()!!
+        val rb = go.requireComponent<RigidBody3D>()
         rb.linearVelocity = Vector3f(6f, 0f, 0f)
         world.add(go)
         rb.linearVelocity = Vector3f()
@@ -61,12 +62,12 @@ class PendingVelocityTest {
         world.remove(go)
         world.add(go)
         world.step(DT)
-        assertEquals(0f, rb.rawBody!!.linearVelocity.x, 1e-3f, "a rebuilt body does not replay the old throw")
+        assertEquals(0f, rb.rawBody.orFail().linearVelocity.x, 1e-3f, "a rebuilt body does not replay the old throw")
     }
 
     @Test
     fun BeforeCreation_TheVelocityReadsBack_AndResetDropsIt() {
-        val rb = ball().getComponent<RigidBody3D>()!!
+        val rb = ball().requireComponent<RigidBody3D>()
         rb.linearVelocity = Vector3f(1f, 2f, 3f)
         assertEquals(Vector3f(1f, 2f, 3f), rb.linearVelocity, "a script reads back what it set")
 

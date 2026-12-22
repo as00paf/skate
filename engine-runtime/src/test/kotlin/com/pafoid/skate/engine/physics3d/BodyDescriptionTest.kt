@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,28 +33,28 @@ class BodyDescriptionTest {
 
     @Test
     fun BodyDescription_MotionType_ResolvesStaticKinematicDynamic() {
-        assertEquals(BodyType.Dynamic, BodyDescription.of(go(RigidBody3D(2f)))!!.motionType)
-        assertEquals(2f, BodyDescription.of(go(RigidBody3D(2f)))!!.mass)
+        assertEquals(BodyType.Dynamic, BodyDescription.of(go(RigidBody3D(2f))).orFail().motionType)
+        assertEquals(2f, BodyDescription.of(go(RigidBody3D(2f))).orFail().mass)
 
-        val static = BodyDescription.of(go(RigidBody3D(2f, BodyType.Static)))!!
+        val static = BodyDescription.of(go(RigidBody3D(2f, BodyType.Static))).orFail()
         assertEquals(BodyType.Static, static.motionType)
         assertEquals(0f, static.mass)
 
-        val kinematic = BodyDescription.of(go(RigidBody3D(3f, BodyType.Kinematic)))!!
+        val kinematic = BodyDescription.of(go(RigidBody3D(3f, BodyType.Kinematic))).orFail()
         assertEquals(BodyType.Kinematic, kinematic.motionType)
         assertEquals(3f, kinematic.mass)
     }
 
     @Test
     fun BodyDescription_DynamicWithoutMass_IsStatic() {
-        val desc = BodyDescription.of(go(RigidBody3D(0f)))!!
+        val desc = BodyDescription.of(go(RigidBody3D(0f))).orFail()
         assertEquals(BodyType.Static, desc.motionType)
         assertEquals(0f, desc.mass)
     }
 
     @Test
     fun BodyDescription_StaticOnlyCollider_ForcesStaticEvenWhenKinematic() {
-        val desc = BodyDescription.of(go(RigidBody3D(5f, BodyType.Kinematic), MeshCollider3D()))!!
+        val desc = BodyDescription.of(go(RigidBody3D(5f, BodyType.Kinematic), MeshCollider3D())).orFail()
         assertEquals(BodyType.Static, desc.motionType)
         assertEquals(0f, desc.mass)
     }
@@ -62,12 +63,12 @@ class BodyDescriptionTest {
     fun BodyDescription_Parts_OnePerColliderWithOffsets() {
         val desc = BodyDescription.of(
             go(RigidBody3D(), BoxCollider3D(Vector3f(1f)), CapsuleCollider3D(offset = Vector3f(0f, 2f, 0f)))
-        )!!
+        ).orFail()
         assertEquals(2, desc.parts.size)
         assertTrue(desc.parts[0].shape is ColliderShape.Box)
         assertEquals(Vector3f(0f, 2f, 0f), desc.parts[1].offset)
         assertFalse(desc.isSingleCentredShape)
-        assertTrue(BodyDescription.of(go(RigidBody3D(), BoxCollider3D()))!!.isSingleCentredShape)
+        assertTrue(BodyDescription.of(go(RigidBody3D(), BoxCollider3D())).orFail().isSingleCentredShape)
     }
 
     @Test
@@ -77,7 +78,7 @@ class BodyDescriptionTest {
             friction = 0.7f; restitution = 0.3f; linearDamping = 0.1f; angularDamping = 0.2f
             collisionLayer = 4; collisionMask = 6; isTrigger = true
         }
-        val desc = BodyDescription.of(go(rb, BoxCollider3D(margin = 0.02f), transform = transform))!!
+        val desc = BodyDescription.of(go(rb, BoxCollider3D(margin = 0.02f), transform = transform)).orFail()
 
         assertEquals(Vector3f(1f, 2f, 3f), desc.position)
         assertEquals(Vector3f(2f), desc.scale)
@@ -96,11 +97,15 @@ class BodyDescriptionTest {
     @Test
     fun BodyDescription_Ccd_HalfTheThinnestScaledDimension() {
         val transform = Transform().apply { scale.set(2f) }
-        val desc = BodyDescription.of(go(RigidBody3D(useCCD = true), BoxCollider3D(Vector3f(1f, 0.1f, 1f)), transform = transform))!!
-        assertEquals(0.1f, desc.ccdRadius!!, 1e-6f)
+        val desc = BodyDescription.of(
+            go(RigidBody3D(useCCD = true), BoxCollider3D(Vector3f(1f, 0.1f, 1f)), transform = transform),
+        ).orFail()
+        assertEquals(0.1f, desc.ccdRadius.orFail(), 1e-6f)
 
-        assertNull(BodyDescription.of(go(RigidBody3D(), BoxCollider3D()))!!.ccdRadius)
-        assertNull(BodyDescription.of(go(RigidBody3D(1f, BodyType.Static, useCCD = true), BoxCollider3D()))!!.ccdRadius)
+        assertNull(BodyDescription.of(go(RigidBody3D(), BoxCollider3D())).orFail().ccdRadius)
+        assertNull(
+            BodyDescription.of(go(RigidBody3D(1f, BodyType.Static, useCCD = true), BoxCollider3D())).orFail().ccdRadius,
+        )
     }
 
     @Test

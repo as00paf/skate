@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -98,7 +99,8 @@ class RagdollProfileTest {
     /** "Start from Skeleton" gives 13 bodies; without the arms, the saved profile builds 9 sharing the 70 kg. */
     @Test
     fun theShowcaseCharacter_StartsFromTheHumanoid_AndBuildsAnEditedProfileReadBackFromItsAsset() {
-        val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+        val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+            .loadModel("assets/Models/james.glb").skeleton.orFail()
         val profile = RagdollBuilder.autoProfile(james)
         assertEquals(13, profile.bodies.size)
         assertEquals(12, profile.joints.size)
@@ -106,7 +108,7 @@ class RagdollProfileTest {
         val arms = setOf("LeftArm", "LeftForeArm", "RightArm", "RightForeArm")
         profile.bodies.removeAll { it.bone in arms }
         profile.joints.removeAll { it.child in arms }
-        val ragdoll = RagdollComponent(profile = RagdollProfiles.read(RagdollProfiles.write(profile))!!)
+        val ragdoll = RagdollComponent(profile = RagdollProfiles.read(RagdollProfiles.write(profile)).orFail())
         assertTrue(RagdollBuilder.buildInto(world(), james, ragdoll, totalMass = 70f))
 
         assertEquals(9, ragdoll.boneBodies.size)

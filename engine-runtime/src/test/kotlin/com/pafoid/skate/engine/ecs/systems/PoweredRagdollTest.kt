@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
@@ -21,7 +20,9 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollMotorTargets
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix3f
 import org.joml.Matrix4f
@@ -46,12 +47,13 @@ class PoweredRagdollTest {
     }
 
     private val james: Skeleton by lazy {
-        AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+        AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+            .loadModel("assets/Models/james.glb").skeleton.orFail()
     }
 
     private class Rig(val physics: PhysicsSystem, val ragdolls: RagdollSystem, val character: GameObject) {
-        val ragdoll get() = character.getComponent<RagdollComponent>()!!
-        val pose get() = character.getComponent<SkeletonComponent>()!!.pose
+        val ragdoll get() = character.requireComponent<RagdollComponent>()
+        val pose get() = character.requireComponent<SkeletonComponent>().pose
 
         /** One frame: "animation" holds the pose's locals, physics steps, the ragdoll system poses the skin. */
         fun frame() {
@@ -134,14 +136,14 @@ class PoweredRagdollTest {
         ragdoll.motorTargets.filterNotNull().forEach { assertTrue(angle(it) < 1e-3f, "bind pose target ${angle(it)} rad") }
 
         val skeleton = rig.pose.skeleton
-        val forearm = skeleton.getBoneByName("LeftForeArm")!!
+        val forearm = skeleton.getBoneByName("LeftForeArm").orFail()
         rig.pose.localTransforms[forearm.index].rotate(0.5f, 1f, 0f, 0f)
         rig.ragdolls.updateMotorTargets(ragdoll, rig.pose)
         val joint = ragdoll.joints.indexOfFirst { it is ConeTwistConstraint3D && it.bodyB === ragdoll.boneBodies["LeftForeArm"] }
-        val target = ragdoll.motorTargets[joint]!!
+        val target = ragdoll.motorTargets[joint].orFail()
         assertEquals(0.5f, angle(target), 1e-3f)
         val others = ragdoll.motorTargets.filterIndexed { i, t -> i != joint && t != null }
-        assertTrue(others.all { angle(it!!) < 1e-3f }, "only the forearm's joint changed")
+        assertTrue(others.all { angle(it.orFail()) < 1e-3f }, "only the forearm's joint changed")
     }
 
     @Test
@@ -171,7 +173,7 @@ class PoweredRagdollTest {
         scene.start()
         repeat(60) { manager.update(1f / 60f) }
 
-        val ragdoll = character.getComponent<RagdollComponent>()!!
+        val ragdoll = character.requireComponent<RagdollComponent>()
         assertTrue(ragdoll.poweredFellBack, "warned")
         val body = ragdoll.boneBodies.values.single()
         assertFalse(body.isKinematic)

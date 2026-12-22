@@ -14,6 +14,8 @@ import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -49,7 +51,7 @@ class DestructionPhysicsTest {
 
     @Test
     fun droppedCrate_BreaksOnTheFloorAndLosesItsBody() {
-        box("Floor", Vector3f(0f, -0.5f, 0f), 0.5f, 0f).getComponent<Transform>()!!.scale.set(20f, 1f, 20f)
+        box("Floor", Vector3f(0f, -0.5f, 0f), 0.5f, 0f).requireComponent<Transform>().scale.set(20f, 1f, 20f)
         val crate = box("Crate", Vector3f(0f, 5.5f, 0f), 0.5f, 10f)
         crate.addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 50f, impactThreshold = 20f, impactDamagePerNs = 1f))
         start(Vector3f(0f, -9.81f, 0f))
@@ -58,14 +60,14 @@ class DestructionPhysicsTest {
 
         val event = fractured.singleOrNull()
         assertNotNull(event, "the crate broke")
-        assertEquals(97f, event!!.impulse, 10f)
+        assertEquals(97f, event.orFail().impulse, 10f)
         assertFalse(crate in scene.children)
-        assertEquals(null, crate.getComponent<RigidBody3D>()!!.rawBody, "the body left the world with the object")
+        assertEquals(null, crate.requireComponent<RigidBody3D>().rawBody, "the body left the world with the object")
     }
 
     @Test
     fun gentleLanding_LeavesTheCrateIntact() {
-        box("Floor", Vector3f(0f, -0.5f, 0f), 0.5f, 0f).getComponent<Transform>()!!.scale.set(20f, 1f, 20f)
+        box("Floor", Vector3f(0f, -0.5f, 0f), 0.5f, 0f).requireComponent<Transform>().scale.set(20f, 1f, 20f)
         val crate = box("Crate", Vector3f(0f, 0.7f, 0f), 0.5f, 10f) // 0.2 m drop: ≈ 20 N·s, under the default 150
         crate.addComponent(DestructibleComponent(mode = DestructionMode.REMOVE))
         start(Vector3f(0f, -9.81f, 0f))
@@ -74,7 +76,7 @@ class DestructionPhysicsTest {
 
         assertTrue(fractured.isEmpty())
         assertTrue(crate in scene.children)
-        assertEquals(100f, crate.getComponent<DestructibleComponent>()!!.integrity)
+        assertEquals(100f, crate.requireComponent<DestructibleComponent>().integrity)
     }
 
     @Test
@@ -91,16 +93,18 @@ class DestructionPhysicsTest {
             }.also { broken = it }
         }
         manager.update(dt) // creates the crate's body
-        crate.getComponent<RigidBody3D>()!!.linearVelocity = Vector3f(4f, 0f, 0f)
+        crate.requireComponent<RigidBody3D>().linearVelocity = Vector3f(4f, 0f, 0f)
         manager.update(dt)
 
-        manager.getSystem<DestructionSystem>()!!.breakNow(crate, Vector3f())
+        manager.getSystem<DestructionSystem>().orFail().breakNow(crate, Vector3f())
         repeat(5) { manager.update(dt) }
 
         val replacement = broken
         assertNotNull(replacement)
         assertTrue(replacement in scene.children)
-        assertEquals(4f, replacement!!.getComponent<RigidBody3D>()!!.linearVelocity.x, 0.05f)
-        assertTrue(replacement.getComponent<Transform>()!!.translation.x > 0f, "starts where the crate was and keeps moving")
+        assertEquals(4f, replacement.orFail().requireComponent<RigidBody3D>().linearVelocity.x, 0.05f)
+        assertTrue(
+            replacement.requireComponent<Transform>().translation.x > 0f, "starts where the crate was and keeps moving",
+        )
     }
 }

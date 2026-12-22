@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -130,13 +131,14 @@ class PhysicsBodyRegistrationTest {
         val first = jointScene()
         load(first)
         physics.fixedUpdate(1f / 60f)
-        val firstJoint = first.children.first { it.name == "Skater" }.getComponent(JointComponent::class.java)!!
+        val firstJoint = first.children.first { it.name == "Skater" }.getComponent(JointComponent::class.java).orFail()
         assertNotNull(firstJoint.constraint)
 
         val second = jointScene() // equal JointComponent value, different instance
         load(second)
         physics.fixedUpdate(1f / 60f)
-        val secondJoint = second.children.first { it.name == "Skater" }.getComponent(JointComponent::class.java)!!
+        val secondJoint =
+            second.children.first { it.name == "Skater" }.getComponent(JointComponent::class.java).orFail()
         assertNull(firstJoint.constraint)
         assertNotNull(secondJoint.constraint)
         assertEquals(3, physics.worldBodyCount) // floor + skater + the joint's world anchor

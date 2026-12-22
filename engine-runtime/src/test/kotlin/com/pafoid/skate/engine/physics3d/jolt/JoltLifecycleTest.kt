@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.physics3d.jolt
 
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -68,7 +69,7 @@ class JoltLifecycleTest {
                 val bodies = JoltLifecycleProbe.populate(w)
                 repeat(300) { w.step(1f / 60f) }
                 return bodies.map { go ->
-                    val handle = go.components.filterIsInstance<RigidBody3D>().first().rawBody!!
+                    val handle = go.components.filterIsInstance<RigidBody3D>().first().rawBody.orFail()
                     handle.getLocation(Vector3f()) to handle.getRotation(Quaternionf())
                 }
             } finally {

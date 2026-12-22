@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.EditModePhysicsHarness
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -40,7 +41,7 @@ class PhysicsTransformSyncTest {
         addComponent(BoxCollider3D(Vector3f(0.5f)))
     }
 
-    private fun bodyPosition() = body.rawBody!!.getLocation(Vector3f())
+    private fun bodyPosition() = body.rawBody.orFail().getLocation(Vector3f())
 
     private fun assertVec(expected: Vector3f, actual: Vector3f, eps: Float = 1e-3f) =
         assertTrue(expected.distance(actual) < eps, "expected $expected but was $actual")
@@ -54,7 +55,7 @@ class PhysicsTransformSyncTest {
 
         assertVec(Vector3f(3f, 4f, -2f), bodyPosition())
         val expected = Quaternionf().rotationY(Math.toRadians(90.0).toFloat())
-        val actual = body.rawBody!!.getRotation(Quaternionf())
+        val actual = body.rawBody.orFail().getRotation(Quaternionf())
         assertTrue(abs(expected.dot(actual)) > 0.999f, "rotation $actual")
     }
 
@@ -85,7 +86,7 @@ class PhysicsTransformSyncTest {
         assertNotSame(oldHandle, body.rawBody)
         val hit = world.raycast(from, to)
         assertNotNull(hit)
-        assertEquals(2f, hit!!.point.y, 0.05f) // top face at 1 + 0.5 * 2
+        assertEquals(2f, hit.orFail().point.y, 0.05f) // top face at 1 + 0.5 * 2
         assertEquals(1, physics.worldBodyCount)
     }
 
@@ -161,7 +162,7 @@ class PhysicsTransformSyncTest {
         assertNotNull(crateBody.rawBody, "a body added while running is registered on the next step")
         assertEquals(2, physics.worldBodyCount)
         repeat(10) { physics.fixedUpdate(dt) }
-        assertTrue(crateBody.rawBody!!.getLocation(Vector3f()).y < 10f, "the spawned body is simulated")
+        assertTrue(crateBody.rawBody.orFail().getLocation(Vector3f()).y < 10f, "the spawned body is simulated")
     }
 
     @Test
@@ -183,7 +184,7 @@ class PhysicsTransformSyncTest {
         repeat(5) { harness.frame(dt) }
 
         val ledgeBody = ledge.components.filterIsInstance<RigidBody3D>().first()
-        assertVec(Vector3f(3f, -3f, 0f), ledgeBody.rawBody!!.getLocation(Vector3f()))
+        assertVec(Vector3f(3f, -3f, 0f), ledgeBody.rawBody.orFail().getLocation(Vector3f()))
         assertVec(Vector3f(3f, -3f, 0f), ledgeTransform.translation)
         assertTrue(transform.translation.y < boxY, "the dynamic box is still read back (${transform.translation.y})")
     }

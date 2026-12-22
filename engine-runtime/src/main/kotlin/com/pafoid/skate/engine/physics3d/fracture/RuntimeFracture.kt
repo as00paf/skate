@@ -136,9 +136,13 @@ object RuntimeFracture {
             val weldedIslands = clipper.weldedResult(WELD).islands()
             val isAnchorCell = request.anchor != null && i == 0
             val islandProps = weldedIslands.map { if (it.isClosed()) it.volumeAndCentroid() else null }
-            val kept = if (!isAnchorCell) -1 else islandProps.indices
-                .filter { islandProps[it].let { p -> p != null && p[0] > 0.0 } }
-                .maxByOrNull { islandProps[it]!![0] } ?: -1
+            val kept = if (isAnchorCell) {
+                islandProps.indices
+                    .filter { islandProps[it].let { p -> p != null && p[0] > 0.0 } }
+                    .maxByOrNull { islandProps[it]?.get(0) ?: 0.0 } ?: -1
+            } else {
+                -1
+            }
             var baseIndex = -1
             var baseVolume = 0.0
             for ((k, island) in weldedIslands.withIndex()) {
