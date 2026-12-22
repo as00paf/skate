@@ -38,10 +38,10 @@ class TerrainComponentRegistrationTest {
 
     @Test
     fun ComponentRegistry_TerrainInstantiatesAndMapsBack() {
-        val terrain = ComponentType.TERRAIN.instantiate()
+        val terrain = requireNotNull(ComponentRegistry.entry(TerrainComponent::class)?.create?.invoke())
 
         assertTrue(terrain is TerrainComponent)
-        assertEquals(ComponentType.TERRAIN, terrain!!.type)
+        assertTrue(ComponentRegistry.isRegistered(TerrainComponent::class))
     }
 
     @Test
@@ -49,7 +49,7 @@ class TerrainComponentRegistrationTest {
         val terrain = TerrainComponent()
         val go = GameObject("Ground").addComponent(terrain)
 
-        assertSame(terrain, go.components.single { it.type == ComponentType.TERRAIN })
+        assertSame(terrain, go.components.single { it is TerrainComponent })
     }
 
     @Test

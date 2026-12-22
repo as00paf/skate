@@ -53,7 +53,6 @@ class InteractionSystem(
     }
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         val targets = interactables.entities.filter { it.getComponent<InteractableComponent>()?.enabled == true }
         interactors.forEach { interactor -> interact(interactor, targets) }
         removed.forEach { taken ->

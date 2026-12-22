@@ -13,15 +13,18 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentCategory
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
+import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -92,7 +95,7 @@ class AddComponentMenuTest {
         assertFalse(InputStateComponent::class in offered)
         assertTrue(AddableComponents.menu(obj, "NativeScript", strings::getString).isEmpty())
         assertTrue(AddableComponents.all().none { it.type == NativeScriptComponent::class || it.type == InputStateComponent::class })
-        assertFalse(ComponentType.NATIVE_SCRIPT.addable)
+        assertFalse(ComponentRegistry.entry(NativeScriptComponent::class)?.addable == true)
     }
 
     @Test
@@ -105,7 +108,7 @@ class AddComponentMenuTest {
         assertTrue(all.single { it.type == UIMapComponent::class }.create() is UIMapComponent)
         assertTrue(all.single { it.type == UIMapMarkerComponent::class }.create() is UIMapMarkerComponent)
         strings.setLocale("fr")
-        assertEquals("Carte d'interface", strings.getString(AddableComponent.nameKey(UIMapComponent::class)))
+        assertEquals("Carte d'interface", strings.getString(ComponentRegistry.nameKey(UIMapComponent::class)))
         strings.setLocale("en")
     }
 
@@ -144,25 +147,24 @@ class AddComponentMenuTest {
         for (type in listOf(SkateStateComponent::class, SkateComboComponent::class, SkateTrickInputComponent::class)) {
             assertEquals(ComponentCategory.GAMEPLAY, byType.getValue(type).category, "$type")
         }
-        assertTrue(AddableComponents.all().filter { it.category == ComponentCategory.GAME }.all { GameComponents.isRegistered(it.type) },
+        assertTrue(AddableComponents.all().filter { it.category == ComponentCategory.GAME }.all { it.type in ComponentRegistry.games.map { g -> g.type } },
             "only registered game components are in Game")
     }
 
     @Test
     fun TraversalWarpTargetAndTrailWriter_AreInTheirGroups_AndOffered() {
         val expected = mapOf(
-            ComponentType.TRAVERSAL to ComponentCategory.GAMEPLAY,
-            ComponentType.TRAIL_WRITER to ComponentCategory.GAMEPLAY,
-            ComponentType.WARP_TARGET to ComponentCategory.ANIMATION,
+            TraversalComponent::class to ComponentCategory.GAMEPLAY,
+            TrailWriterComponent::class to ComponentCategory.GAMEPLAY,
+            WarpTarget::class to ComponentCategory.ANIMATION,
         )
         val byType = AddableComponents.all().associateBy { it.type }
         for ((type, category) in expected) {
-            assertEquals(category, ComponentCategory.of(type), "$type")
-            val sample = type.instantiate()!!
-            assertEquals(category, byType.getValue(sample::class).category, "$type in the menu")
+            assertEquals(category, ComponentRegistry.entry(type)?.category, "$type")
+            assertEquals(category, byType.getValue(type).category, "$type in the menu")
             for (locale in listOf("en", "fr")) {
                 strings.setLocale(locale)
-                assertFalse(strings.getString(byType.getValue(sample::class).nameKey).startsWith("!!"), "$locale name of $type")
+                assertFalse(strings.getString(byType.getValue(type).nameKey).startsWith("!!"), "$locale name of $type")
             }
         }
         strings.setLocale("en")

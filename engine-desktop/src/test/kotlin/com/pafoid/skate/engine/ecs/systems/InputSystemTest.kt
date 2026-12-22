@@ -71,7 +71,7 @@ class InputSystemTest {
 
     @Test
     fun InputSystem_InitializesGamepadOnce() {
-        assertEquals(SystemManager.ExecutionPriority.EARLY, inputSystem.priority)
+        assertEquals(SystemPhase.PRE_UPDATE, inputSystem.phase)
         verify(exactly = 1) { inputProvider.initializeGamepad() }
     }
 

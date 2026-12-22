@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.gameplay.traversal
 
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.physics3d.IkProbes
 import org.joml.Vector3f
@@ -171,8 +171,8 @@ class TraversalVaultTest {
 
     @Test
     fun `the component is in Add Component, with EN and FR labels for every setting`() {
-        assertTrue(ComponentType.TRAVERSAL.instantiate() is TraversalComponent)
-        assertEquals(ComponentType.TRAVERSAL, TraversalComponent().type)
+        assertTrue(ComponentRegistry.entry(TraversalComponent::class)?.create?.invoke() is TraversalComponent)
+        assertTrue(ComponentRegistry.isRegistered(TraversalComponent::class))
         fun table(name: String) = Properties().also { p -> File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use(p::load) }
         val en = table("ecs.properties").apply { putAll(table("components.properties")) }
         val fr = table("ecs_fr.properties").apply { putAll(table("components_fr.properties")) }

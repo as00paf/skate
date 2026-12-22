@@ -142,7 +142,7 @@ class CameraFovTest {
     fun editorCreatedCameras_areFitAt16by9() {
         for (cam in listOfNotNull(
             CameraComponent.editorDefault(),
-            ComponentType.CAMERA.instantiate() as CameraComponent,
+            ComponentRegistry.entry(CameraComponent::class)?.create?.invoke() as? CameraComponent,
             SceneCamera.create().getComponent<CameraComponent>(),
         )) {
             assertEquals(FovAxis.FIT, cam.fovAxis)

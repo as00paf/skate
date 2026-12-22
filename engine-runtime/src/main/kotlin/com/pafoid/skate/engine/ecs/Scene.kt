@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs
 
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
+import com.pafoid.skate.engine.ecs.replay.ReplayPlayback
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -124,6 +125,13 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
 
     @Transient
     var isPaused: Boolean = false
+
+    /**
+     * Set to play a recorded replay: the scene enters replay mode at the next frame, and leaves it (the live state
+     * restored) when set back to null. Runtime state, never saved.
+     */
+    @Transient
+    var replay: ReplayPlayback? = null
 
     /**
      * Set while [SceneManager.prepareScene] sets up this scene before it opens, possibly on a loader thread. Nothing

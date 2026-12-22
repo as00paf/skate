@@ -5,7 +5,8 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentCategory
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -20,9 +21,10 @@ class CloudLayerComponentTest {
 
     @Test
     fun Registry_InstantiatesAndMapsBack() {
-        val clouds = ComponentType.CLOUD_LAYER.instantiate()
-        assertTrue(clouds is CloudLayerComponent)
-        assertEquals(ComponentType.CLOUD_LAYER, clouds?.type)
+        val entry = requireNotNull(ComponentRegistry.entry(CloudLayerComponent::class))
+        assertTrue(entry.addable)
+        assertEquals(ComponentCategory.SCENE, entry.category)
+        assertTrue(entry.create?.invoke() is CloudLayerComponent)
     }
 
     @Test

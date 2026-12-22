@@ -23,7 +23,6 @@ import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WarpTarget
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.getComponent
@@ -38,7 +37,8 @@ class AnimationSystem(
     /** Null: everything updates every frame. */
     var visibility: AnimationVisibility? = null,
     var eventSystem: EventSystem? = null,
-) : System(priority = ExecutionPriority.DEFAULT) {
+) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     /** World space; wired to the renderer's debug drawer by the engine. */
     var ikDebugSink: IkDebugSink? = null
@@ -83,7 +83,6 @@ class AnimationSystem(
                 return@forEach
             }
             updated++
-            ago.animator.update(step)
             updateAnimation(ago, step)
             if (drawIkDebug) drawIkDebug(ago)
         }

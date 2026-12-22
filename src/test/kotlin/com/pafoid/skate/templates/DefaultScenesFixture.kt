@@ -112,11 +112,10 @@ class DiskSceneRig(
         return open(sceneName, running)
     }
 
-    /** One frame of Play, as `Engine.updateRunningState`: the systems, then the scene. */
+    /** One frame of Play, as `Engine.updateRunningState`: the systems, then the scene marked running. */
     fun step(scene: Scene, dt: Float = 1f / 60f) {
         systems.update(dt)
         scene.isRunning = true
-        scene.update(dt)
     }
 }
 

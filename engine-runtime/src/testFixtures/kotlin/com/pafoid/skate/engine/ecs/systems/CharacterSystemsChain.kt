@@ -11,18 +11,19 @@ class CharacterSystemsChain(cameras: CameraManager, inputSample: InputSampleSyst
     val mounts = MountSystem()
     val animations = CharacterAnimationSystem()
 
-    private val all get() = listOf(respawns, intents, skates, locomotion, motion, mounts, animations)
+    /** The chain's systems in update order, to register them in a SystemManager. */
+    val systems: List<System> get() = listOf(respawns, intents, skates, locomotion, motion, mounts, animations)
 
     init {
         respawns.addParticipant(skates)
     }
 
     fun init(scene: Scene): CharacterSystemsChain {
-        all.forEach { it.init(scene) }
+        systems.forEach { it.init(scene) }
         return this
     }
 
     fun update(dt: Float) {
-        all.forEach { it.update(dt) }
+        systems.forEach { it.update(dt) }
     }
 }
