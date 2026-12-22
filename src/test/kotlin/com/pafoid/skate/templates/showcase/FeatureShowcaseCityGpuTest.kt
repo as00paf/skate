@@ -48,7 +48,11 @@ class FeatureShowcaseCityGpuTest {
         val views = listOf(
             ParityView("overview", SHOWCASE, all) { it.focus(FeatureShowcase.overviewTarget()) },
             ParityView("overview-without-city", SHOWCASE, all) { it.city().isEnabled = false; it.focus(FeatureShowcase.overviewTarget()) },
-            ParityView("street", SHOWCASE, geometry) { it.city().isEnabled = true; it.hideWindows(); it.lookUpTheStreet() },
+            ParityView("street", SHOWCASE, geometry) {
+                it.city().isEnabled = true
+                it.hideWindows()
+                it.lookUpTheStreet()
+            },
             ParityView("street-untextured", SHOWCASE, geometry) { e ->
                 e.city().getAllChildren().mapNotNull { it.getComponent<RenderComponent>()?.material }.forEach { it.baseColorTexture = null }
                 e.hideWindows()
