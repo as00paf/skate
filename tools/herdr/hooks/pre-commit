@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# GameEngine.md rule 13: rejects staged added lines in .kt/.kts files that are comments naming a task ID or design
-# section, banners, or commented-out code. Removed lines and unchanged context never fail, nor do lines a merge takes
-# unchanged from its other parents. Patterns:
-# tools/herdr/comment_rules.py (shared with comment-scan.sh). Installed for every worktree by herd.sh (core.hooksPath).
+# GameEngine.md rule 13: rejects a commit that raises a staged .kt/.kts file's count of refused comment lines against
+# HEAD (a renamed file against its old path). In files CommentRulesGuardTest scans that is every comment but KDoc in the
+# engine modules; in other Kotlin files, comments naming a task ID or design section, banners and commented-out code.
+# A merge keeps every comment line one of its parents already has. Rules: tools/herdr/comment_rules.py (shared with
+# comment-guard.py and comment-scan.sh). Installed for every worktree by herd.sh (core.hooksPath).
 set -euo pipefail
 top=$(git rev-parse --show-toplevel)
 [[ -f "$top/tools/herdr/comment_rules.py" ]] || exit 0
@@ -10,67 +11,80 @@ if ! python3 -c "" >/dev/null 2>&1; then
   echo "pre-commit: python3 not found; rule 13 comment check skipped" >&2
   exit 0
 fi
-exec python3 -I -B - "$top" <<'EOF'
-import os, re, subprocess, sys
+exec python3 -I -B - "$top" <<'PY'
+import os, subprocess, sys
 
 top = sys.argv[1]
 sys.path.insert(0, top + "/tools/herdr")
-from comment_rules import FORBIDDEN, classify
+from comment_rules import ALLOWED, LABEL, disallowed, forbidden, gained, is_scanned, scan_roots, split_lines
 
-def git(*args):
-    return subprocess.run(["git", "-C", top, *args], check=True, capture_output=True).stdout
+def git(*args, **kw):
+    return subprocess.run(["git", "-C", top, *args], check=True, capture_output=True, **kw).stdout
 
-LABEL = {"taskid": "task ID or design section", "banner": "banner", "code": "commented-out code"}
-HUNK = re.compile(rb"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
-
-diff = git("diff", "--cached", "-U0", "--find-renames", "--diff-filter=ACMR", "--no-color", "--no-ext-diff",
-           "--src-prefix=a/", "--dst-prefix=b/", "--", "*.kt", "*.kts")
-added = {}
-path, line, in_hunk = None, 0, False
-for raw in diff.splitlines():
-    if raw.startswith(b"diff --git "):
-        path, in_hunk = None, False
-    elif not in_hunk and raw.startswith(b"+++ b/"):
-        path = raw[6:].decode("utf-8")
-        added.setdefault(path, set())
-    elif (m := HUNK.match(raw)) is not None:
-        line, in_hunk = int(m.group(1)), True
-    elif in_hunk and path and raw.startswith(b"+"):
-        added[path].add(line)
-        line += 1
-
-def merge_heads():
-    """The other parents of a merge being committed; HEAD, the first parent, is what the diff is against."""
-    head_file = git("rev-parse", "--git-path", "MERGE_HEAD").decode().strip()
-    if not os.path.isabs(head_file):
-        head_file = os.path.join(top, head_file)
+def parents():
+    """HEAD, then the other parents of a merge being committed; the empty tree for a first commit."""
+    head = subprocess.run(["git", "-C", top, "rev-parse", "-q", "--verify", "HEAD"], capture_output=True).stdout
+    if not head:
+        return [git("hash-object", "-t", "tree", "--stdin", input=b"").decode().strip()]
+    path = os.path.join(top, git("rev-parse", "--git-path", "MERGE_HEAD").decode().strip())
     try:
-        with open(head_file) as f:
-            return [s.strip() for s in f if s.strip()]
+        with open(path) as f:
+            return [head.decode().strip(), *f.read().split()]
     except OSError:
-        return []
+        return [head.decode().strip()]
 
-def lines_at(rev, path):
-    try:
-        return set(git("show", f"{rev}:{path}").decode("utf-8", errors="ignore").splitlines())
-    except subprocess.CalledProcessError:
-        return set()
+def staged_against(rev):
+    """{staged path: its path in rev, None for a new file} for every Kotlin file that differs from rev."""
+    fields = git("diff", "--cached", "--name-status", "-z", "--find-renames", "--diff-filter=ACMRT", "--no-ext-diff", rev,
+                 "--", "*.kt", "*.kts").decode("utf-8", "surrogateescape").split("\0")
+    changed = {}
+    i = 0
+    while i + 1 < len(fields):
+        status = fields[i][0]
+        old, new = fields[i + 1], fields[i + 2] if status in "RC" else fields[i + 1]
+        changed[new] = None if status in "AC" else old
+        i += 3 if status in "RC" else 2
+    return changed
 
-others = merge_heads()
+def read_blobs(names):
+    """{name: lines} for git object names such as "HEAD:a/B.kt" or ":a/B.kt", read in one git process."""
+    out = git("cat-file", "--batch", input="".join(n + "\n" for n in names).encode("utf-8", "surrogateescape"))
+    blobs, at = {}, 0
+    for name in names:
+        end = out.index(b"\n", at)
+        header = out[at:end].split()
+        size = int(header[2]) if len(header) == 3 and header[1] == b"blob" else None
+        at = end + 1
+        blobs[name] = []
+        if size is not None:
+            blobs[name] = split_lines(out[at:at + size].decode("utf-8", "replace"))
+            at += size + 1
+    return blobs
+
+revs = parents()
+changes = [staged_against(rev) for rev in revs]
+paths = sorted(set.intersection(*(set(c) for c in changes)))
+if not paths:
+    sys.exit(0)
+blobs = read_blobs([":" + p for p in paths] + [f"{r}:{c[p]}" for r, c in zip(revs, changes) for p in paths if c[p]])
+roots = scan_roots(top) if os.path.isfile(top + "/settings.gradle") else []
+
 problems = []
-for path, lines in added.items():
-    if not lines:
-        continue
-    staged = git("show", ":" + path).decode("utf-8", errors="ignore").splitlines()
-    # A merge brings in its other parents' lines as they are; only lines the resolution itself writes are checked.
-    inherited = set().union(*(lines_at(rev, path) for rev in others)) if others else set()
-    for i, kind, text in classify(staged):
-        if i in lines and kind in FORBIDDEN and staged[i - 1] not in inherited:
-            problems.append(f"  {path}:{i}: {LABEL[kind]}: {text[:120]}")
+for path in paths:
+    lines = blobs[":" + path]
+    scanned = is_scanned(path, roots)
+    olds = [(c[path] or path, blobs[f"{r}:{c[path]}"] if c[path] else []) for r, c in zip(revs, changes)]
+    if len(olds) == 1:
+        new = gained(path, lines, *olds[0], scanned)
+    else:
+        kept = {c.text for _, old in olds for c in disallowed("", old)}
+        refused = {c.line: c for c in forbidden(lines) + (disallowed(path, lines) if scanned else [])}
+        new = [refused[i] for i in sorted(refused) if refused[i].text not in kept]
+    problems += [f"  {path}:{c.line}: {LABEL[c.kind]}: {c.text[:120]}" for c in new]
 
 if problems:
-    print("pre-commit: comments that GameEngine.md rule 13 forbids (task IDs and design sections belong in the commit "
-          "message; delete banners and commented-out code):", file=sys.stderr)
+    print("pre-commit: this commit adds comments that GameEngine.md rule 13 forbids:", file=sys.stderr)
     print("\n".join(problems), file=sys.stderr)
+    print(ALLOWED, file=sys.stderr)
     sys.exit(1)
-EOF
+PY
