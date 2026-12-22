@@ -94,6 +94,9 @@ import kotlin.math.sqrt
  *
  * Replays: [replayTrack] records every voice heard (add it to the replay recorder's tracks). In replay mode the live
  * voices are held and the track's voices play instead; leaving replay mode resumes the live ones where they were.
+ *
+ * Its event subscriptions are never removed: `EventSystem.unsubscribe` drops every listener of the type,
+ * gameplay's included.
  */
 class AudioSystem(
     val audioEngine: AudioEngine,
@@ -240,7 +243,6 @@ class AudioSystem(
     private val swimPicker = ClipPicker()
 
     init {
-        // Never unsubscribed: EventSystem.unsubscribe drops every listener of the type, gameplay's included.
         eventSystem?.subscribe<WaterEntered> { pendingSplashes.add(it) }
         eventSystem?.subscribe<AnimationEvent> { e ->
             val footstep = SurfaceSounds.isFootstep(e.name)
@@ -263,7 +265,6 @@ class AudioSystem(
             pendingDestruction.add(DestructionHit(Vector3f(e.point), e.surface, DestructionSoundKind.BREAK, e.impulse, e.target.uId))
         }
         eventSystem?.subscribe<DestructibleDamaged> { e ->
-            // The hit that breaks the prop is heard as its break (Fractured follows).
             if (e.remaining <= 0f) return@subscribe
             val surface = e.target.getComponent<DestructibleComponent>()?.surface ?: DestructionSounds.DEFAULT
             pendingDestruction.add(DestructionHit(Vector3f(e.point), surface, DestructionSoundKind.CRACK, e.amount, e.target.uId))
@@ -399,8 +400,6 @@ class AudioSystem(
             forward = Vector3f(camera.camForward)
             up = Vector3f(camera.camRight).cross(forward).normalize()
         }
-        // Only a physics body gives the listener a velocity: camera glides, cuts and free-fly are not physical motion
-        // and must not Doppler-shift what you hear.
         val body = listenerObject?.getComponent<RigidBody3D>()?.takeIf { it.rawBody != null }
         val velocity = body?.let { Vector3f(it.linearVelocity) } ?: Vector3f()
 
@@ -485,7 +484,6 @@ class AudioSystem(
     private fun effectiveDoppler(ac: AudioComponent) = if (ac.bus == BusId.MUSIC) 0f else ac.dopplerFactor
 
     private fun applyParams(pb: Playback, ac: AudioComponent, sp: SpatialState) {
-        // Streamed sources loop by re-queueing, never through AL_LOOPING.
         pb.stream?.looping = ac.loops
         if (pb.stream == null) pb.source.setLooping(ac.loops)
         pb.source.setRelative(!ac.is3D)
@@ -580,7 +578,6 @@ class AudioSystem(
         val clip = localPath(clipPicker.pick(id, ac.soundFilePath, ac.clips))
         if (clip.isBlank() || clip in failedClips) return
         if (!File(clip).isFile) {
-            // Checked on every start so a file added later plays; warned once so a looping source doesn't spam.
             if (missingClips.add(clip)) logger.log("AudioSystem: Sound file not found '$clip' - not played", LogLevel.WARN)
             return
         }
@@ -619,7 +616,6 @@ class AudioSystem(
 
     private fun createPlayback(clip: String, ac: AudioComponent): Playback {
         val settings = soundSettings(clip)
-        // The component's own stream mode wins; on AUTO the sound's import setting decides.
         val mode = if (ac.streamMode == StreamMode.AUTO) settings.streamMode else ac.streamMode
         val stream = StreamPolicy.shouldStream(clip, ac.bus, mode, File(clip).length())
         val source = audioEngine.createSource(!stream && ac.loops, !ac.is3D)
@@ -687,7 +683,6 @@ class AudioSystem(
         updateSurfaces(running)
         updateDestruction(running)
         updateSwim(running)
-        // One-shots stay where they started; the listener moves, so their gain is refreshed every frame.
         engineSounds.entries.filter { it.value.kind.oneShot }.forEach { (key, ws) ->
             if (!ws.playback.source.isPlaying()) {
                 releaseEngineSound(key)
@@ -717,7 +712,6 @@ class AudioSystem(
         var started = 0
         while (true) {
             val event = pendingSplashes.poll() ?: break
-            // The rest of a burst is dropped, not delayed: a late splash sounds wrong.
             if (started >= defaults.maxSplashesPerFrame) continue
             if (!splashCooldown.tryStart(event.body.uId, clock, defaults.splashCooldown)) continue
             val position = event.body.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: continue
@@ -760,7 +754,6 @@ class AudioSystem(
                 waterCenter, atan2(m.m20(), m.m22()), water.sizeX, water.sizeZ, listenerPos, existing?.position ?: Vector3f()
             )
             val distance = point.distance(listenerPos)
-            // A little hysteresis so walking along the limit does not restart the loop every frame.
             val reach = if (existing == null) config.ambienceMaxDistance else config.ambienceMaxDistance * 1.1f
             if (distance > reach) return@forEach
             val gain = audioEngine.mixer.sourceGain(BusId.SFX, config.ambienceVolume) * SpatialAudio.attenuation(
@@ -1210,7 +1203,6 @@ class AudioSystem(
         val maxDistance = if (TyreSounds.isTyreKind(kind)) config.vehicleMaxDistance else config.maxDistance
         mix.removeSilent { layer -> if (layer.voiceKey != 0) releaseEngineSound(layer.voiceKey) }
         for (layer in mix.layers) {
-            // A stolen voice is gone from the map: start again when a voice frees up.
             if (layer.voiceKey != 0 && layer.voiceKey !in engineSounds) layer.voiceKey = 0
             if (layer.gain <= 0f) continue
             val gain = splashGain(position, layer.gain, config.minDistance, maxDistance)

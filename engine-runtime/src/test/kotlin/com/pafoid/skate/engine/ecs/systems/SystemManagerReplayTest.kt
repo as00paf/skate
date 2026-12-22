@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -40,7 +41,7 @@ class SystemManagerReplayTest {
     private class Draw : Counting(SystemPhase.RENDER)
 
     private val mover = GameObject("Skater").also { go ->
-        go.components.add(Transform().also { it.init(go) })
+        go.attachComponent(Transform().also { it.init(go) })
     }
     private val scene = Scene("S").apply {
         isRunning = true

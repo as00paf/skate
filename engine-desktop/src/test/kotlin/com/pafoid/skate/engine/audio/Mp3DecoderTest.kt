@@ -27,7 +27,6 @@ class Mp3DecoderTest {
             val pcm = mp3.readAll()
             val seconds = pcm.size / 2f / 44100
             assertTrue(seconds in 0.24f..0.32f, "duration $seconds")
-            // Written at amplitude 8000 per channel.
             assertTrue(peak(pcm, 0, 2) in 6000..10000, "left peak ${peak(pcm, 0, 2)}")
             assertTrue(peak(pcm, 1, 2) in 6000..10000, "right peak ${peak(pcm, 1, 2)}")
         }
@@ -38,7 +37,6 @@ class Mp3DecoderTest {
         Mp3Decoder(File(AssetPaths().localPath(EngineDefaults.Sounds.MUSIC))).use { mp3 ->
             assertEquals(2, mp3.channels)
             assertEquals(44100, mp3.sampleRate)
-            // The first 5 s are real music, not silence.
             val chunk = ShortArray(44100 * 2 * 5)
             assertEquals(chunk.size, mp3.read(chunk))
             assertTrue(peak(chunk, 0, 2) > 1000 && peak(chunk, 1, 2) > 1000)
@@ -108,7 +106,6 @@ class Mp3DecoderTest {
             al.playQueued(source.sourceId)
             player.update()
         }
-        // 13 chunks of 2048 stereo frames is more than the 0.25 s track: it looped instead of ending.
         val streamed = al.uploads.sumOf { it.samples } / 2f / 44100
         assertTrue(streamed > 0.5f, "streamed $streamed s")
         assertTrue(al.uploads.all { it.stereo && it.sampleRate == 44100 && it.samples % 2 == 0 })

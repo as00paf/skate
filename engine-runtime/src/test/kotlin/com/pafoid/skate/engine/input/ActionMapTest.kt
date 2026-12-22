@@ -1,9 +1,11 @@
 package com.pafoid.skate.engine.input
 
 import com.pafoid.skate.engine.gameplay.CharacterActions
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -101,6 +103,25 @@ class ActionMapTest {
         fresh.loadProfile(loaded)
         assertEquals(m.bindings(CharacterActions.JUMP), fresh.bindings(CharacterActions.JUMP))
         assertEquals(m.bindings(CharacterActions.MOVE_X), fresh.bindings(CharacterActions.MOVE_X))
+    }
+
+    @Test
+    fun ActionMap_BindingJsonReadsCompactAndLegacyFormsAndRejectsBadFields() {
+        fun read(binding: String) =
+            BindingProfile.fromJson("""{"overrides":{"a":[$binding]}}""").overrides.getValue("a")[0]
+        assertEquals(ActionBinding.Key(70), read("""{"type":"key","key":70}"""))
+        assertEquals(ActionBinding.GamepadAxis(1, -1f), read("""{"type":"axis","axis":1,"scale":-1}"""))
+        val legacy = "com.pafoid.skate.engine.input.ActionBinding.MouseButton"
+        assertEquals(ActionBinding.MouseButton(2), read("""{"type":"$legacy","button":2}"""))
+        assertEquals(ActionBinding.GamepadButton(3), read("""{"type":"pad","button":"3"}"""))
+        assertEquals(
+            """{"type":"axis","axis":1,"scale":-1.0}""",
+            Json.encodeToString(ActionBindingSerializer, ActionBinding.GamepadAxis(1, -1f)),
+        )
+        assertThrows(SerializationException::class.java) { read("""{"type":"key"}""") }
+        assertThrows(SerializationException::class.java) { read("""{"type":"key","key":"x"}""") }
+        assertThrows(SerializationException::class.java) { read("""{"type":"key","key":1,"scale":"big"}""") }
+        assertThrows(SerializationException::class.java) { read("""{"type":"stick","axis":1}""") }
     }
 
     @Test

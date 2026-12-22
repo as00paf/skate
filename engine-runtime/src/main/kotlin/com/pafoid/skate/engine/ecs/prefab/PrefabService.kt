@@ -1,8 +1,10 @@
 package com.pafoid.skate.engine.ecs.prefab
 
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.removeComponent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -63,7 +65,7 @@ class PrefabService(private val serializer: Serializer) {
         val go = decode(json)
         initTree(go)
         val marker = PrefabInstance(asset.id, overrides.toMutableMap(), asset.hash)
-        go.components.add(marker)
+        go.attachComponent(marker)
         marker.init(go)
         return go
     }
@@ -147,14 +149,19 @@ class PrefabService(private val serializer: Serializer) {
         val runtimeOnly = instance.children.filter { it.isRuntimeOnly }
         instance.children.filterNot { it.isRuntimeOnly }.forEach { it.destroy(); instance.removeChild(it) }
         runtimeOnly.forEach(instance::removeChild)
-        instance.components.filter { it !== marker }.forEach { it.destroy() }
-        instance.components.removeAll { it !== marker }
+        instance.components.filter { it !== marker }.forEach {
+            it.destroy()
+            instance.removeComponent(it)
+        }
 
         instance.name = fresh.name
         instance.isEnabled = fresh.isEnabled
         instance.isVisible = fresh.isVisible
         instance.isLocked = fresh.isLocked
-        fresh.components.toList().forEach { instance.components.add(it); it.init(instance) }
+        fresh.components.forEach {
+            instance.attachComponent(it)
+            it.init(instance)
+        }
         fresh.children.toList().forEach { instance.addChild(it) }
         runtimeOnly.forEach { instance.addChild(it) }
         EcsChanges.touch()
