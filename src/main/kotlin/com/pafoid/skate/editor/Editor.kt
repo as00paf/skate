@@ -164,7 +164,11 @@ class Editor(
             editorSession,
         )
 
-    val areaServices = EditorServices(EditorAreaServices.create(engine, projectManager, editorSession)).also { it.start() }
+    val areaServices = EditorServices(EditorAreaServices.create(engine, projectManager, editorSession))
+
+    init {
+        areaServices.start()
+    }
 
     val vcsSession = VcsSession(
         projectRoot = { projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile },

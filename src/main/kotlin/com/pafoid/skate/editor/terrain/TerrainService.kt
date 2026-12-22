@@ -10,15 +10,19 @@ import java.io.File
 class TerrainService(private val session: EditorSession) : EditorService {
     private val strings get() = session.engine.stringManager
 
+    private val projectDir get() = session.projects.currentProject?.getProjectDirectory()?.absoluteFile
+
     val editing = TerrainEditing(
-        dataDir = { session.projects.currentProject?.getProjectDirectory()?.absoluteFile?.let { File(it, "Assets/Data") } },
+        dataDir = { projectDir?.let { File(it, "Assets/Data") } },
         register = { folder -> session.projects.assetRegistry()?.register(folder) },
         session = { session },
-        created = { _, folder -> EditorToast.show(strings.getString("component.TerrainComponent.asset.created", folder.name)) },
+        created = { _, folder -> EditorToast.show(strings.getString(CREATED, folder.name)) },
         onError = { session.engine.logger.logEditor(it, LoggerService.LogLevel.ERROR) },
     )
 
-    private val onSaved: (SceneAction.Saved) -> Unit = { e -> TerrainEditing.terrainsIn(e.scene).forEach(editing::save) }
+    private val onSaved: (SceneAction.Saved) -> Unit = { e ->
+        TerrainEditing.terrainsIn(e.scene).forEach(editing::save)
+    }
 
     override fun start() {
         TerrainEditing.active = editing
@@ -28,5 +32,9 @@ class TerrainService(private val session: EditorSession) : EditorService {
     override fun close() {
         session.engine.eventSystem.unsubscribe(SceneAction.Saved::class, onSaved)
         if (TerrainEditing.active === editing) TerrainEditing.active = null
+    }
+
+    private companion object {
+        const val CREATED = "component.TerrainComponent.asset.created"
     }
 }

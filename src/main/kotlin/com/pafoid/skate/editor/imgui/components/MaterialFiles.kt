@@ -8,8 +8,8 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.MaterialOps
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
@@ -29,12 +29,17 @@ interface MaterialFileDialogs {
 class TinyMaterialFileDialogs(private val strings: StringManager) : MaterialFileDialogs {
     private val filter = "*.${MaterialAsset.EXTENSION}"
 
+    private val extension = ".${MaterialAsset.EXTENSION}"
+
     override fun saveAs(suggested: File): String? = withFilter { f ->
-        TinyFileDialogs.tinyfd_saveFileDialog(strings.getString("dialog.material.save_title"), suggested.path, f, strings.getString("dialog.material.filter"))
-    }?.let { if (it.endsWith(".${MaterialAsset.EXTENSION}", ignoreCase = true)) it else "$it.${MaterialAsset.EXTENSION}" }
+        val title = strings.getString("dialog.material.save_title")
+        TinyFileDialogs.tinyfd_saveFileDialog(title, suggested.path, f, strings.getString("dialog.material.filter"))
+    }?.let { if (it.endsWith(extension, ignoreCase = true)) it else "$it$extension" }
 
     override fun open(startDir: File?): String? = withFilter { f ->
-        TinyFileDialogs.tinyfd_openFileDialog(strings.getString("dialog.material.load_title"), startDir?.path?.plus(File.separator), f, strings.getString("dialog.material.filter"), false)
+        val title = strings.getString("dialog.material.load_title")
+        val start = startDir?.path?.plus(File.separator)
+        TinyFileDialogs.tinyfd_openFileDialog(title, start, f, strings.getString("dialog.material.filter"), false)
     }
 
     private fun withFilter(block: (PointerBuffer) -> String?): String? {
@@ -65,14 +70,15 @@ class MaterialFiles(
         if (active === this) active = null
     }
 
-    fun edit(material: Material, before: MaterialState, after: MaterialState, targetName: String?): OpResult =
-        session.run(MaterialOps.edit, MaterialOps.Edit(material = material, before = before, after = after, targetName = targetName))
+    fun edit(material: Material, before: MaterialState, after: MaterialState, targetName: String?): OpResult {
+        val args = MaterialOps.Edit(material = material, before = before, after = after, targetName = targetName)
+        return session.run(MaterialOps.edit, args)
+    }
 
-    fun createOverride(component: RenderComponent) = assign(component, AssignMaterialCommand.Kind.OVERRIDE)
-
-    fun removeOverride(component: RenderComponent) = assign(component, AssignMaterialCommand.Kind.REMOVE_OVERRIDE)
-
-    fun unlink(component: RenderComponent) = assign(component, AssignMaterialCommand.Kind.UNLINK)
+    fun assign(component: RenderComponent, kind: AssignMaterialCommand.Kind, path: String? = null): OpResult {
+        val args = MaterialOps.Assign(kind, path = path, component = component, resolveTexture = resolveTexture)
+        return session.run(MaterialOps.assign, args)
+    }
 
     @Suppress("TooGenericExceptionCaught")
     fun setModel(component: RenderComponent, path: String): OpResult? {
@@ -95,15 +101,17 @@ class MaterialFiles(
         val baseName = component.materialPath?.let { File(it).nameWithoutExtension }
             ?: component.gameObject?.name?.replace(Regex("""[^\w.-]+"""), "_")?.trim('_')?.ifEmpty { null }
             ?: "Material"
-        val suggested = File(materialsDir() ?: File("."), "$baseName.${MaterialAsset.EXTENSION}")
-        val path = dialogs.saveAs(suggested) ?: return false
-        return write(component, File(path), link = true)
+        val suggested = File(materialsDir ?: File("."), "$baseName.${MaterialAsset.EXTENSION}")
+        return dialogs.saveAs(suggested)?.let { write(component, File(it), link = true) } ?: false
     }
 
     fun load(component: RenderComponent, picked: String? = null) {
-        val start = component.materialPath?.let { File(it).parentFile } ?: materialsDir()?.takeIf { it.isDirectory } ?: projectDir()
+        val start = component.materialPath?.let { File(it).parentFile }
+            ?: materialsDir?.takeIf { it.isDirectory }
+            ?: projectDir()
         val path = picked ?: dialogs.open(start) ?: return
-        if (picked != null && component.material != null && component.materialPath?.let { File(it).absolutePath } == File(path).absolutePath) return
+        val linked = component.materialPath?.let { File(it).absolutePath }
+        if (picked != null && component.material != null && linked == File(path).absolutePath) return
         val result = assign(component, AssignMaterialCommand.Kind.LOAD, File(path).absolutePath)
         if (result is OpResult.Failed) {
             logger.logEditor("Failed to load material: ${result.message}", LogLevel.ERROR)
@@ -111,21 +119,21 @@ class MaterialFiles(
         }
     }
 
-    private fun assign(component: RenderComponent, kind: AssignMaterialCommand.Kind, path: String? = null): OpResult =
-        session.run(MaterialOps.assign, MaterialOps.Assign(kind, path = path, component = component, resolveTexture = resolveTexture))
-
-    private fun materialsDir(): File? = projectDir()?.let { File(ProjectLayout.assetsDir(it), "Materials") }
+    private val materialsDir: File? get() = projectDir()?.let { File(ProjectLayout.assetsDir(it), "Materials") }
 
     @Suppress("TooGenericExceptionCaught")
     private fun write(component: RenderComponent, file: File, link: Boolean): Boolean {
         component.material ?: return false
         return try {
-            val result = session.run(MaterialOps.save, MaterialOps.Save(path = file.absolutePath, link = link, component = component, projectRoot = projectDir()))
+            val args = MaterialOps.Save(path = file.absolutePath, link = link,
+                component = component, projectRoot = projectDir())
+            val result = session.run(MaterialOps.save, args)
             if (result is OpResult.Ok) logger.logEditor("Material saved to ${file.path}")
             result is OpResult.Ok
         } catch (e: Exception) {
             logger.logEditor("Failed to save material to ${file.path}: ${e.message}", LogLevel.ERROR)
-            session.engine.eventSystem.publish(EditorError("error.save_material.title", "${file.absolutePath}: ${e.message ?: e.javaClass.simpleName}"))
+            val message = "${file.absolutePath}: ${e.message ?: e.javaClass.simpleName}"
+            session.engine.eventSystem.publish(EditorError("error.save_material.title", message))
             false
         }
     }

@@ -20,37 +20,45 @@ class FractureBakes(
     private val readParts: (File) -> List<MeshPart> = FractureOps::readParts,
     private val readMesh: (File) -> CpuMesh = { CpuMeshReader.read(it.absolutePath) },
 ) {
-    fun generate(model: File, settings: FractureGenerator.Settings): File? =
-        when (val outcome = FractureOps.generate.bake(session, FractureOps.GenerateArgs(model.absolutePath, settings, readMesh))) {
+    fun generate(model: File, settings: FractureGenerator.Settings): File? {
+        val args = FractureOps.GenerateArgs(model.absolutePath, settings, readMesh)
+        return when (val outcome = FractureOps.generate.bake(session, args)) {
             is FractureOps.Outcome.Failed -> fail(outcome)
             is FractureOps.Outcome.Saved -> {
                 val (obj, target) = outcome.files
-                logger.logEditor(strings.getString("msg.fracture.generated", obj.name, target.name, outcome.pieces, outcome.anchored))
+                log("msg.fracture.generated", obj.name, target.name, outcome.pieces, outcome.anchored)
                 target
             }
         }
+    }
 
-    fun create(model: File): File? =
-        when (val outcome = FractureOps.createData.bake(session, FractureOps.CreateArgs(model.absolutePath, readParts))) {
+    fun create(model: File): File? {
+        val args = FractureOps.CreateArgs(model.absolutePath, readParts)
+        return when (val outcome = FractureOps.createData.bake(session, args)) {
             is FractureOps.Outcome.Failed -> fail(outcome)
             is FractureOps.Outcome.Saved -> {
                 if (outcome.skipped.isNotEmpty()) {
-                    logger.logEditor(strings.getString("msg.fracture.skipped", model.name, outcome.skipped.size, outcome.skipped.joinToString()), LogLevel.WARN)
+                    val skipped = outcome.skipped
+                    log("msg.fracture.skipped", model.name, skipped.size, skipped.joinToString(), level = LogLevel.WARN)
                 }
                 if (outcome.approximated.isNotEmpty()) {
-                    logger.logEditor(
-                        strings.getString("msg.fracture.approximated", model.name, outcome.approximated.size, outcome.approximated.joinToString()),
-                        LogLevel.WARN,
-                    )
+                    val approximated = outcome.approximated
+                    val names = approximated.joinToString()
+                    log("msg.fracture.approximated", model.name, approximated.size, names, level = LogLevel.WARN)
                 }
                 val target = outcome.files.single()
-                logger.logEditor(strings.getString("msg.fracture.created", target.name, outcome.pieces, outcome.anchored))
+                log("msg.fracture.created", target.name, outcome.pieces, outcome.anchored)
                 target
             }
         }
+    }
+
+    private fun log(key: String, vararg args: Any, level: LogLevel = LogLevel.INFO) {
+        logger.logEditor(strings.getString(key, *args), level)
+    }
 
     private fun fail(outcome: FractureOps.Outcome.Failed): File? {
-        logger.logEditor(strings.getString(outcome.key, *outcome.args.toTypedArray()), LogLevel.ERROR)
+        log(outcome.key, *outcome.args.toTypedArray(), level = LogLevel.ERROR)
         return null
     }
 

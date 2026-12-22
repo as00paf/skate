@@ -12,13 +12,20 @@ import kotlin.math.abs
 
 object TerrainFootprint {
     fun flattenUnder(scene: Scene, target: GameObject, editing: TerrainEditing): Boolean {
-        val position = target.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: return false
-        val terrain = terrainUnder(TerrainEditing.terrainsIn(scene), position) ?: return false
-        val origin = terrain.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f()
-        val stamp = TerrainStampHandles.flattenUnder(boundsOf(target, position), origin) ?: return false
+        val position = worldPosition(target)
+        val terrain = position?.let { terrainUnder(TerrainEditing.terrainsIn(scene), it) }
+        val origin = terrain?.let(::worldPosition) ?: Vector3f()
+        val stamp = position?.takeIf { terrain != null }
+            ?.let { TerrainStampHandles.flattenUnder(boundsOf(target, it), origin) }
+        if (terrain == null || stamp == null) return false
         editing.setStamps(terrain, terrain.stamps + stamp)
         return true
     }
+
+    private fun worldPosition(go: GameObject): Vector3f? =
+        go.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
+
+    private fun worldPosition(terrain: TerrainComponent): Vector3f? = terrain.gameObject?.let(::worldPosition)
 
     fun terrainUnder(terrains: List<TerrainComponent>, world: Vector3f): TerrainComponent? = terrains.firstOrNull { t ->
         val origin = t.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f()

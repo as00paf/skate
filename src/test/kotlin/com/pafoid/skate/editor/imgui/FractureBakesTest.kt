@@ -12,6 +12,8 @@ import com.pafoid.skate.editor.ui.windows.assetBrowser.EngineBadge
 import com.pafoid.skate.editor.ui.windows.assetBrowser.FileListTab
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.cpumesh.CpuMesh
+import com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.fracture.FractureAssetSource
@@ -49,7 +51,9 @@ class FractureBakesTest {
 
     private val printed get() = logger.logs.map { it.message to it.level }
     private val undo = UndoRedoManager(events, logger)
-    private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
+    private val strings = StringManager(mockk(relaxed = true), "en").apply {
+        loadStrings(Assets.Strings.EDITOR_STRINGS)
+    }
     private val registry by lazy { AssetRegistry(project) }
 
     @AfterEach
@@ -65,18 +69,22 @@ class FractureBakesTest {
 
     private fun handler(
         readParts: (File) -> List<MeshPart> = FractureOps::readParts,
-        readMesh: (File) -> com.pafoid.skate.engine.assets.cpumesh.CpuMesh = { com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader.read(it.path) },
+        readMesh: (File) -> CpuMesh = { CpuMeshReader.read(it.path) },
     ) = FractureBakes(session, logger, strings, readParts, readMesh)
 
     private fun loadObj(file: File): `3dModel` {
         val vao = mockk<VAOLoader>()
-        every { vao.loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
+        every {
+            vao.loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+        } answers {
             MeshPart(vertices = arg<FloatArray>(4), indices = arg<IntArray>(3))
         }
         return AssimpLoader(mockk(relaxed = true), vao).loadModel(file.path)
     }
 
-    private fun cube(name: String, x0: Float, x1: Float, y0: Float, y1: Float, base: Int): String {
+    private fun cube(name: String, y0: Float, y1: Float, base: Int): String {
+        val x0 = 0f
+        val x1 = 1f
         val v = listOf(
             "$x0 $y0 0", "$x1 $y0 0", "$x1 $y1 0", "$x0 $y1 0",
             "$x0 $y0 1", "$x1 $y0 1", "$x1 $y1 1", "$x0 $y1 1",
@@ -90,7 +98,7 @@ class FractureBakesTest {
 
     private fun model(): File = File(project, "Assets/Models/Statue.obj").apply {
         parentFile.mkdirs()
-        writeText(cube("Top", 0f, 1f, 1f, 2f, 0) + cube("Base_anchor", 0f, 1f, 0f, 1f, 8))
+        writeText(cube("Top", 1f, 2f, 0) + cube("Base_anchor", 0f, 1f, 8))
     }
 
     @Test
@@ -138,7 +146,8 @@ class FractureBakesTest {
             indices = intArrayOf(0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3), name = "Shard",
         )
         val open = MeshPart(vertices = closed.vertices, indices = closed.indices.copyOf(9), name = "Chip")
-        val stray = MeshPart(vertices = floatArrayOf(0f, 0f, 0f, 1f, 0f, 0f), indices = intArrayOf(0, 1, 1), name = "Edge")
+        val edge = floatArrayOf(0f, 0f, 0f, 1f, 0f, 0f)
+        val stray = MeshPart(vertices = edge, indices = intArrayOf(0, 1, 1), name = "Edge")
         val model = model()
         handler(readParts = { listOf(closed, open, stray) }).create(model)
 
@@ -152,7 +161,7 @@ class FractureBakesTest {
     fun aModelThatCannotBeRead_OrHasNoPiece_WritesNothing() {
         val model = model()
         assertNull(handler(readParts = { error("broken file") }).create(model))
-        assertTrue(printed.any { it.second == LogLevel.ERROR && it.first == "Cannot read Statue.obj: broken file" }, "$printed")
+        assertTrue(printed.contains("Cannot read Statue.obj: broken file" to LogLevel.ERROR), "$printed")
         assertNull(handler(readParts = { emptyList() }).create(model))
         assertFalse(FractureOps.fileFor(model).exists())
         assertEquals(0, undo.getUndoCount())
@@ -160,7 +169,7 @@ class FractureBakesTest {
 
     private fun crate(): File = File(project, "Assets/Models/Crate.obj").apply {
         parentFile.mkdirs()
-        writeText(cube("Crate", 0f, 1f, 0f, 1f, 0))
+        writeText(cube("Crate", 0f, 1f, 0))
     }
 
     @Test
@@ -174,7 +183,8 @@ class FractureBakesTest {
         val data = FractureFormat.decode(file.readText())
         assertEquals(AssetMeta.read(obj)?.guid?.value, data.model, "the pieces' model by GUID")
         assertEquals(1, data.pieces.count { it.anchored })
-        assertTrue(printed.any { it.first == "Saved Crate_fractured.obj and Crate_fractured.skfracture: ${data.pieces.size} pieces (1 anchored)." }, "$printed")
+        val saved = "Saved Crate_fractured.obj and Crate_fractured.skfracture: ${data.pieces.size} pieces (1 anchored)."
+        assertTrue(printed.any { it.first == saved }, "$printed")
 
         val model = loadObj(obj)
         data.pieces.forEach { piece ->
@@ -196,10 +206,13 @@ class FractureBakesTest {
     fun generate_AnOpenOrUnreadableModel_WritesNothing() {
         val open = File(project, "Assets/Models/Open.obj").apply {
             parentFile.mkdirs()
-            writeText(cube("Open", 0f, 1f, 0f, 1f, 0).lines().dropLast(2).joinToString("\n"))
+            writeText(cube("Open", 0f, 1f, 0).lines().dropLast(2).joinToString("\n"))
         }
         assertNull(handler().generate(open, FractureGenerator.Settings()))
-        assertTrue(printed.any { it.second == LogLevel.ERROR && it.first.startsWith("Open.obj is not closed") }, "$printed")
+        val notClosed = printed.any { (message, level) ->
+            level == LogLevel.ERROR && message.startsWith("Open.obj is not closed")
+        }
+        assertTrue(notClosed, "$printed")
         assertNull(handler(readMesh = { error("broken file") }).generate(crate(), FractureGenerator.Settings()))
         assertTrue(printed.any { it.first == "Cannot read Crate.obj: broken file" }, "$printed")
         assertFalse(File(project, "Assets/Models/Crate_fractured.obj").exists())
@@ -222,14 +235,19 @@ class FractureBakesTest {
 
         val crate = crate()
         val source = FractureOps.sourceOf(crate) { com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader.read(it.path) }
-        val result = checkNotNull(FractureOps.previewOf(crate, FractureGenerator.Settings(pieces = 6, seed = 5L), source))
+        val settings = FractureGenerator.Settings(pieces = 6, seed = 5L)
+        val result = checkNotNull(FractureOps.previewOf(crate, settings, source))
         val (key, args) = FractureGeneratorDraft.summary(result, crate.name)
         val text = strings.getString(key, *args.toTypedArray())
         assertTrue(text.matches(Regex("""\d+ pieces \(0 anchored\)\. Smallest .*""")), text)
         assertEquals(0, undo.getUndoCount(), "a preview saves nothing")
         for (locale in listOf("en", "fr")) {
             strings.setLocale(locale)
-            for (k in listOf("context.asset_browser.generate_fracture.tooltip", "dialog.fracture_generator.preview_result", "command.GenerateFractureCommand")) {
+            val keys = listOf(
+                "context.asset_browser.generate_fracture.tooltip", "dialog.fracture_generator.preview_result",
+                "command.GenerateFractureCommand",
+            )
+            for (k in keys) {
                 assertFalse(strings.getString(k).startsWith("!!"), "$locale $k")
             }
         }
@@ -241,10 +259,13 @@ class FractureBakesTest {
         val model = File(project, "Statue.glb")
         val fracture = File(project, "Statue.skfracture")
         fun entry(f: File, engineOnly: Boolean = false) = BrowserEntry(
-            f, AssetFolder.MODELS, if (engineOnly) listOf(EngineBadge.ENGINE) else emptyList(), if (engineOnly) "engine:Models/${f.name}" else null,
+            f, AssetFolder.MODELS,
+            if (engineOnly) listOf(EngineBadge.ENGINE) else emptyList(),
+            if (engineOnly) "engine:Models/${f.name}" else null,
         )
         assertTrue(FileListTab.offersFracture(AssetFolder.MODELS, entry(model)))
-        assertFalse(FileListTab.offersFracture(AssetFolder.MODELS, entry(model, engineOnly = true)), "not into the engine's folder")
+        val engineModel = entry(model, engineOnly = true)
+        assertFalse(FileListTab.offersFracture(AssetFolder.MODELS, engineModel), "not into the engine's folder")
         assertFalse(FileListTab.offersFracture(AssetFolder.MODELS, entry(fracture)))
         assertFalse(FileListTab.offersFracture(AssetFolder.TEXTURES, entry(File(project, "Statue.png"))))
         fracture.writeText("{}")
@@ -254,7 +275,11 @@ class FractureBakesTest {
         assertEquals(AssetFolder.MODELS, AssetFolders.folderFor(fracture), "listed in the Models tab, beside its model")
         for (locale in listOf("en", "fr")) {
             strings.setLocale(locale)
-            for (k in listOf("context.asset_browser.create_fracture", "context.asset_browser.create_fracture.tooltip", "command.CreateFractureDataCommand")) {
+            val keys = listOf(
+                "context.asset_browser.create_fracture", "context.asset_browser.create_fracture.tooltip",
+                "command.CreateFractureDataCommand",
+            )
+            for (k in keys) {
                 assertFalse(strings.getString(k).startsWith("!!"), "$locale $k")
             }
         }

@@ -6,8 +6,10 @@ import com.pafoid.skate.editor.imgui.components.MaterialFiles
 import com.pafoid.skate.editor.imgui.components.TinyMaterialFileDialogs
 import com.pafoid.skate.editor.operations.EditorService
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.systems.BackgroundJobs
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.terrain.TerrainService
+import com.pafoid.skate.editor.ui.windows.assetBrowser.EngineAssetFiles
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EngineAssets
 import com.pafoid.skate.editor.ui.windows.osm.CityImports
 import com.pafoid.skate.engine.core.Engine
@@ -20,8 +22,7 @@ internal object EditorAreaServices {
     fun create(engine: Engine, projectManager: ProjectManager, session: EditorSession): List<EditorService> {
         val projectDir = { projectManager.getProjectDirectory()?.takeIf { projectManager.hasProject() }?.absoluteFile }
         val register: (File) -> Unit = { file -> projectManager.assetRegistry()?.register(file) }
-        val io: (() -> Unit) -> Unit = { job -> engine.jobSystem.runIO { job() } }
-        val main: (() -> Unit) -> Unit = { job -> engine.jobSystem.runOnMain { job() } }
+        val jobs = BackgroundJobs.of(engine.jobSystem)
         return listOf(
             MaterialFiles(
                 session,
@@ -33,26 +34,25 @@ internal object EditorAreaServices {
             AssetStoreImports(session, AssetStoreImports.jobRunner(engine.jobSystem)),
             TerrainService(session),
             CityImports(
-                session, engine.serializer, engine.gameObjectManager,
-                scene = { engine.sceneManager.currentScene?.takeIf { it.prefabSource == null } },
+                session,
                 register = register,
-                resolve = engine.sceneManager::resolveReferences,
                 generator = { projectDir()?.let { CityGenerator(it, engine.serializer) } },
                 backend = { projectManager.currentProject?.physicsBackend ?: PhysicsBackend.BULLET },
-                io = io,
-                main = main,
+                jobs = jobs,
                 report = { key, args, error ->
-                    engine.logger.logEditor(engine.stringManager.getString(key, *args.toTypedArray()), if (error) LogLevel.ERROR else LogLevel.INFO)
+                    val level = if (error) LogLevel.ERROR else LogLevel.INFO
+                    engine.logger.logEditor(engine.stringManager.getString(key, *args.toTypedArray()), level)
                 },
             ),
             EngineAssets(
-                engine.eventSystem, session, engine.logger, engine.stringManager,
+                session,
                 projectDir = projectDir,
-                register = register,
-                delete = { file -> projectManager.assetRegistry()?.delete(file) ?: file.delete() },
-                invalidate = { engine.assetsManager.paths.engineDefaults.invalidate() },
-                io = io,
-                main = main,
+                files = EngineAssetFiles(
+                    register = register,
+                    delete = { file -> projectManager.assetRegistry()?.delete(file) ?: file.delete() },
+                    invalidate = { engine.assetsManager.paths.engineDefaults.invalidate() },
+                ),
+                jobs = jobs,
             ),
         )
     }

@@ -16,22 +16,27 @@ object TerrainEdits {
     fun applyPreset(terrain: TerrainComponent, preset: TerrainPreset): OpResult? =
         EditorViews.run(TerrainOps.applyPreset, TerrainOps.Preset(Target(terrain = terrain), preset))
 
-    fun setStamps(terrain: TerrainComponent, stamps: List<TerrainStamp>): OpResult? = TerrainEditing.active?.setStamps(terrain, stamps)
+    fun setStamps(terrain: TerrainComponent, stamps: List<TerrainStamp>): OpResult? =
+        TerrainEditing.active?.setStamps(terrain, stamps)
 
     fun createAsset(terrain: TerrainComponent): Boolean = TerrainEditing.active?.ensureAsset(terrain) ?: false
 
     fun reroll(terrain: TerrainComponent, discardEdits: Boolean): OpResult? =
-        EditorViews.run(TerrainOps.reroll, TerrainOps.Reroll(Target(terrain = terrain), discardEdits, TerrainEditing.active))
+        EditorViews.run(TerrainOps.reroll,
+            TerrainOps.Reroll(Target(terrain = terrain), discardEdits, TerrainEditing.active))
 
     fun saveAsset(terrain: TerrainComponent) {
         TerrainEditing.active?.save(terrain)
     }
 
-    fun clearTrails(terrain: TerrainComponent): OpResult? = EditorViews.run(TerrainOps.clearTrails, Target(terrain = terrain))
+    fun clearTrails(terrain: TerrainComponent): OpResult? =
+        EditorViews.run(TerrainOps.clearTrails, Target(terrain = terrain))
 
     fun flattenUnder(scene: Scene, target: GameObject) {
         val session = EditorViews.session ?: return
         val editing = TerrainEditing.active ?: return
-        if (TerrainFootprint.flattenUnder(scene, target, editing)) session.engine.logger.logEditor("Flattened terrain under ${target.name}")
+        if (TerrainFootprint.flattenUnder(scene, target, editing)) {
+            session.engine.logger.logEditor("Flattened terrain under ${target.name}")
+        }
     }
 }

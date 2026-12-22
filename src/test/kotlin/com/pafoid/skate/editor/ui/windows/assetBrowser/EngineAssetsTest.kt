@@ -12,11 +12,13 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.utils.Hashing
+import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -41,22 +43,34 @@ class EngineAssetsTest {
     private val events = EventSystem()
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
     private val undo = UndoRedoManager(events, logger)
-    private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
+    private val strings = StringManager(mockk(relaxed = true), "en").apply {
+        loadStrings(Assets.Strings.EDITOR_STRINGS)
+    }
     private val registry by lazy { AssetRegistry(project) }
     private var invalidated = 0
     private var fsChanges = 0
     private var hasProject = true
     private val printed get() = logger.logs.map { it.message to it.level }
 
+    private val engine = mockk<Engine>(relaxed = true) {
+        every { eventSystem } returns events
+        every { logger } returns this@EngineAssetsTest.logger
+        every { stringManager } returns strings
+    }
+
     private fun handler() = EngineAssets(
-        events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), logger, strings,
+        EditorSession(engine, mockk(relaxed = true), undo),
         projectDir = { project.takeIf { hasProject } },
-        register = { registry.register(it) },
-        delete = { registry.delete(it) },
-        invalidate = { invalidated++ },
+        files = EngineAssetFiles(
+            register = { registry.register(it) },
+            delete = { registry.delete(it) },
+            invalidate = { invalidated++ },
+        ),
     ).also { events.subscribe<FileSystemEvent.FileSystemChangedEvent> { fsChanges++ } }
 
     private fun override(): File? = EngineDefaultResolver { project }.overrideFile(logical)
+
+    private fun copyState() = EngineAssetCopier().copyStatuses(project).single { it.reference == reference }.state
 
     @Test
     fun copyIntoProject_MakesTheOverride_AndIsUndoable() {
@@ -69,7 +83,7 @@ class EngineAssetsTest {
         assertArrayEquals(engineFile.readBytes(), copy.readBytes())
         val meta = checkNotNull(AssetMeta.read(copy))
         assertEquals(logical, meta.settings[EngineDefaults.META_SOURCE])
-        assertEquals(copy.canonicalFile, override()?.canonicalFile, "engine:${logical} now resolves to the copy")
+        assertEquals(copy.canonicalFile, override()?.canonicalFile, "engine:$logical now resolves to the copy")
         assertTrue(printed.any { it.first == "Copied ${copy.name} into the project as Assets/$logical." }, "$printed")
         assertTrue(invalidated > 0 && fsChanges > 0, "engine: resolution and the Asset Browser refreshed")
 
@@ -88,7 +102,10 @@ class EngineAssetsTest {
         val handler = handler()
         assertNotNull(handler.copyIntoProject(reference))
         assertNull(handler.copyIntoProject(reference))
-        assertTrue(printed.any { it.second == LogLevel.ERROR && it.first.startsWith("Could not copy skater.character.json") }, "$printed")
+        val copyFailed = printed.any { (message, level) ->
+            level == LogLevel.ERROR && message.startsWith("Could not copy skater.character.json")
+        }
+        assertTrue(copyFailed, "$printed")
         assertEquals(1, undo.getUndoCount())
         hasProject = false
         assertNull(handler.copyIntoProject(reference))
@@ -101,11 +118,11 @@ class EngineAssetsTest {
         val copy = checkNotNull(handler.copyIntoProject(reference))
         copy.writeText("{ \"my\": \"edits\" }")
         val editedMeta = AssetMeta.sidecarOf(copy).readText()
-        assertEquals(EngineAssetCopier.CopyState.MODIFIED, EngineAssetCopier().copyStatuses(project).single { it.reference == reference }.state)
+        assertEquals(EngineAssetCopier.CopyState.MODIFIED, copyState())
 
         handler.replace(listOf(copy))
         assertArrayEquals(engineFile.readBytes(), copy.readBytes())
-        assertEquals(EngineAssetCopier.CopyState.UNCHANGED, EngineAssetCopier().copyStatuses(project).single { it.reference == reference }.state)
+        assertEquals(EngineAssetCopier.CopyState.UNCHANGED, copyState())
         assertEquals("Replaced ${copy.name} with the engine version.", printed.last().first)
 
         undo.undo()
@@ -119,7 +136,8 @@ class EngineAssetsTest {
         val copy = checkNotNull(handler.copyIntoProject(reference))
         copy.writeText("{ \"older\": \"engine version\" }")
         val meta = checkNotNull(AssetMeta.read(copy))
-        AssetMeta.write(copy, meta.copy(settings = meta.settings + (EngineDefaults.META_SHA256 to Hashing.sha256(copy))))
+        val olderSha = EngineDefaults.META_SHA256 to Hashing.sha256(copy)
+        AssetMeta.write(copy, meta.copy(settings = meta.settings + olderSha))
         return copy
     }
 
@@ -129,7 +147,7 @@ class EngineAssetsTest {
         val copy = outdatedCopy(handler)
         assertEquals(listOf(copy), EngineAssets.updatable(EngineAssetCopier(), project))
         handler.checkUpdates()
-        assertEquals("1 engine default(s) have newer versions: Update them from the Asset Browser.", printed.last().first)
+        assertEquals(UPDATES_NOTE, printed.last().first)
 
         val entries = AssetBrowserListing().build(project).values.flatten()
         val entry = entries.single { it.file.canonicalFile == copy.canonicalFile }
@@ -155,7 +173,7 @@ class EngineAssetsTest {
         service.start()
         assertSame(service, EngineAssets.active)
         events.publish(ProjectEvent.Opened(mockk(relaxed = true)))
-        assertEquals("1 engine default(s) have newer versions: Update them from the Asset Browser.", printed.last().first)
+        assertEquals(UPDATES_NOTE, printed.last().first)
 
         service.close()
         assertNull(EngineAssets.active)
@@ -170,13 +188,19 @@ class EngineAssetsTest {
         fun entry(vararg badges: EngineBadge, folder: AssetFolder = AssetFolder.TEXTURES) =
             BrowserEntry(file, folder, badges.toList(), "engine:Textures/metal.png")
         assertEquals(EngineCopyMenu.Offer.COPY, EngineCopyMenu.offer(entry(EngineBadge.ENGINE)))
-        assertEquals(EngineCopyMenu.Offer.NONE, EngineCopyMenu.offer(entry(EngineBadge.ENGINE_COPY)), "unchanged copy: nothing to replace")
-        assertEquals(EngineCopyMenu.Offer.REPLACE, EngineCopyMenu.offer(entry(EngineBadge.ENGINE_COPY, EngineBadge.MODIFIED)))
-        assertEquals(EngineCopyMenu.Offer.NONE, EngineCopyMenu.offer(BrowserEntry(file, AssetFolder.TEXTURES)), "the project's own file")
+        val engineCopy = EngineBadge.ENGINE_COPY
+        val update = EngineBadge.UPDATE_AVAILABLE
+        val unchanged = EngineCopyMenu.offer(entry(engineCopy))
+        assertEquals(EngineCopyMenu.Offer.NONE, unchanged, "unchanged copy: nothing to replace")
+        assertEquals(EngineCopyMenu.Offer.REPLACE, EngineCopyMenu.offer(entry(engineCopy, EngineBadge.MODIFIED)))
+        val own = BrowserEntry(file, AssetFolder.TEXTURES)
+        assertEquals(EngineCopyMenu.Offer.NONE, EngineCopyMenu.offer(own), "the project's own file")
 
-        assertEquals(listOf(file), EngineCopyMenu.updatable(listOf(entry(EngineBadge.ENGINE_COPY, EngineBadge.UPDATE_AVAILABLE))))
-        assertTrue(EngineCopyMenu.updatable(listOf(entry(EngineBadge.ENGINE_COPY, EngineBadge.MODIFIED, EngineBadge.UPDATE_AVAILABLE))).isEmpty(), "edited copies are never updated in bulk")
-        assertTrue(EngineCopyMenu.updatable(listOf(entry(EngineBadge.ENGINE_COPY, EngineBadge.UPDATE_AVAILABLE, folder = AssetFolder.SHADERS))).isEmpty(), "shaders follow the engine")
+        assertEquals(listOf(file), EngineCopyMenu.updatable(listOf(entry(engineCopy, update))))
+        val edited = entry(engineCopy, EngineBadge.MODIFIED, update)
+        assertTrue(EngineCopyMenu.updatable(listOf(edited)).isEmpty(), "edited copies are never updated in bulk")
+        val shader = entry(engineCopy, update, folder = AssetFolder.SHADERS)
+        assertTrue(EngineCopyMenu.updatable(listOf(shader)).isEmpty(), "shaders follow the engine")
     }
 
     @Test
@@ -187,13 +211,18 @@ class EngineAssetsTest {
             "context.asset_browser.replace_with_engine.modified_tooltip", "lbl.asset_browser.engine_updates",
             "lbl.asset_browser.engine_updates.tooltip", "btn.asset_browser.update_engine_defaults",
             "btn.asset_browser.update_engine_defaults.tooltip", "btn.asset_browser.dismiss_engine_updates",
-            "btn.asset_browser.dismiss_engine_updates.tooltip", "msg.engine_asset.no_project", "msg.engine_asset.copy_failed",
-            "msg.engine_asset.copied", "msg.engine_asset.replace_failed", "msg.engine_asset.replaced", "msg.engine_asset.updated",
-            "msg.engine_asset.updates_available", "command.CopyEngineAssetCommand", "command.ReplaceWithEngineVersionCommand",
+            "btn.asset_browser.dismiss_engine_updates.tooltip", "msg.engine_asset.no_project",
+            "msg.engine_asset.copy_failed", "msg.engine_asset.copied", "msg.engine_asset.replace_failed",
+            "msg.engine_asset.replaced", "msg.engine_asset.updated", "msg.engine_asset.updates_available",
+            "command.CopyEngineAssetCommand", "command.ReplaceWithEngineVersionCommand",
         )
         for (locale in listOf("en", "fr")) {
             strings.setLocale(locale)
             keys.forEach { assertFalse(strings.getString(it).startsWith("!!"), "$locale $it") }
         }
+    }
+
+    private companion object {
+        const val UPDATES_NOTE = "1 engine default(s) have newer versions: Update them from the Asset Browser."
     }
 }

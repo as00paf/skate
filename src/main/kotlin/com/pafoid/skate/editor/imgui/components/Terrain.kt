@@ -388,14 +388,14 @@ private fun TerrainComponent.stampMoveButtons(engine: Engine, state: TerrainTool
     val strings = engine.stringManager
     val i = state.selectedStamp
     MImGui.sameLineIfFits(ImGui.getFrameHeight())
-    if (ImGui.arrowButton("##stampUp", ImGuiDir.Up) && i > 0) moveStamp(engine, state, i, i - 1)
+    if (ImGui.arrowButton("##stampUp", ImGuiDir.Up) && i > 0) moveStamp(state, i, i - 1)
     Tooltips.showIfPresent(strings, "inspector.list.up.tooltip")
     MImGui.sameLineIfFits(ImGui.getFrameHeight())
-    if (ImGui.arrowButton("##stampDown", ImGuiDir.Down) && i < stamps.size - 1) moveStamp(engine, state, i, i + 1)
+    if (ImGui.arrowButton("##stampDown", ImGuiDir.Down) && i < stamps.size - 1) moveStamp(state, i, i + 1)
     Tooltips.showIfPresent(strings, "inspector.list.down.tooltip")
 }
 
-private fun TerrainComponent.moveStamp(engine: Engine, state: TerrainToolState, from: Int, to: Int) {
+private fun TerrainComponent.moveStamp(state: TerrainToolState, from: Int, to: Int) {
     TerrainEdits.setStamps(this, TerrainInspectorEdits.swap(stamps, from, to))
     state.selectedStamp = to
     TerrainStampDraft.clear()

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.commands.objects.AssignMaterialCommand
 import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -53,7 +54,8 @@ class MaterialFilesTest {
 
     private val dialogs = FakeDialogs()
 
-    private val files = MaterialFiles(EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), { dir }, { Texture(filePath = it) }, dialogs)
+    private val session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
+    private val files = MaterialFiles(session, { dir }, { Texture(filePath = it) }, dialogs)
 
     private fun renderObject(partMaterial: Material = Material(metallicFactor = 0.7f)): RenderComponent {
         val rc = RenderComponent(model = `3dModel`("cube.gltf", mesh = listOf(MeshPart(material = partMaterial))))
@@ -65,7 +67,7 @@ class MaterialFilesTest {
     fun CreateOverride_CopiesThePartMaterialAndUndoRemovesIt() {
         val part = Material(metallicFactor = 0.7f)
         val rc = renderObject(part)
-        files.createOverride(rc)
+        files.assign(rc, AssignMaterialCommand.Kind.OVERRIDE)
         val override = checkNotNull(rc.material)
         assertNotSame(part, override)
         assertEquals(MaterialState.of(part), MaterialState.of(override))
@@ -163,10 +165,10 @@ class MaterialFilesTest {
     fun Unlink_And_RemoveOverride_AreUndoable() {
         val m = Material()
         val rc = renderObject().apply { material = m; materialPath = "x.skmat" }
-        files.unlink(rc)
+        files.assign(rc, AssignMaterialCommand.Kind.UNLINK)
         assertSame(m, rc.material)
         assertNull(rc.materialPath)
-        files.removeOverride(rc)
+        files.assign(rc, AssignMaterialCommand.Kind.REMOVE_OVERRIDE)
         assertNull(rc.material)
         undo.undo()
         undo.undo()
@@ -210,7 +212,8 @@ class MaterialFilesTest {
 
     @Test
     fun MissingSkmat_KeepsTheSceneCopy() {
-        val rc = RenderComponent(material = Material(metallicFactor = 0.4f), materialPath = File(dir, "gone.skmat").path)
+        val gone = File(dir, "gone.skmat").path
+        val rc = RenderComponent(material = Material(metallicFactor = 0.4f), materialPath = gone)
         val error = rc.resolveMaterialAsset({ p -> File(p).takeIf(File::isFile)?.readText() }, { null })
         assertFalse(error == null)
         assertEquals(0.4f, rc.material?.metallicFactor)

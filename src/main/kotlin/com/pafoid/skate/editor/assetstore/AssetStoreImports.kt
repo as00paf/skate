@@ -45,7 +45,9 @@ class AssetStoreImports(
             return
         }
         val result = session.run(AssetOps.importStoreAsset, AssetOps.StoreImport(request, runner, ::onChange))
-        if (result is OpResult.Failed) eventSystem.publish(AssetStoreEvent.ImportFinished(request.title, false, result.message))
+        if (result is OpResult.Failed) {
+            eventSystem.publish(AssetStoreEvent.ImportFinished(request.title, false, result.message))
+        }
     }
 
     private fun onChange(command: ImportStoreAssetCommand, change: Change) {

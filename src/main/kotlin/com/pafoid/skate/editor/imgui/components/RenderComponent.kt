@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.assets.ProjectShaders
+import com.pafoid.skate.editor.commands.objects.AssignMaterialCommand.Kind
 import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
@@ -77,7 +78,7 @@ private fun RenderComponent.materialAssetRow(engine: Engine) {
     val linked = materialPath
     fun pick(path: String?) {
         if (path == null) {
-            if (linked != null) MaterialFiles.active?.unlink(this)
+            if (linked != null) assignMaterial(Kind.UNLINK)
             return
         }
         val file = materialFile(engine.assetsManager.paths, path) ?: return
@@ -92,6 +93,10 @@ private fun RenderComponent.materialAssetRow(engine: Engine) {
     AssetRefPicker.dropTarget(kind, ::pick)
     AssetRefPicker.combo(engine, "materialPath.${System.identityHashCode(this)}", null, kind, ::pick)
     AssetRefPicker.dropTarget(kind, ::pick)
+}
+
+private fun RenderComponent.assignMaterial(kind: Kind) {
+    MaterialFiles.active?.assign(this, kind)
 }
 
 internal fun materialFile(paths: AssetPaths, path: String): String? =
@@ -123,7 +128,7 @@ private fun RenderComponent.materialInspector(engine: Engine) {
         ImGui.pushTextWrapPos(0f)
         ImGui.textDisabled(s("override.none"))
         ImGui.popTextWrapPos()
-        if (MImGui.fitButton("${s("override.create")}##override_create")) MaterialFiles.active?.createOverride(this)
+        if (MImGui.fitButton("${s("override.create")}##override_create")) assignMaterial(Kind.OVERRIDE)
         tooltip(s("override.create.tooltip"))
         MImGui.sameLineIfFits(MImGui.buttonWidth(s("asset.load")))
         if (MImGui.fitButton("${s("asset.load")}##asset_load")) MaterialFiles.active?.load(this)
@@ -161,11 +166,11 @@ private fun RenderComponent.materialAssetButtons(
     tooltip(s("asset.load.tooltip"))
     if (materialPath != null) {
         MImGui.sameLineIfFits(MImGui.buttonWidth(s("asset.unlink")))
-        if (MImGui.fitButton("${s("asset.unlink")}##asset_unlink")) MaterialFiles.active?.unlink(this)
+        if (MImGui.fitButton("${s("asset.unlink")}##asset_unlink")) assignMaterial(Kind.UNLINK)
         tooltip(s("asset.unlink.tooltip"))
     }
     MImGui.sameLineIfFits(MImGui.buttonWidth(s("override.remove")))
-    if (MImGui.fitButton("${s("override.remove")}##override_remove")) MaterialFiles.active?.removeOverride(this)
+    if (MImGui.fitButton("${s("override.remove")}##override_remove")) assignMaterial(Kind.REMOVE_OVERRIDE)
     tooltip(s("override.remove.tooltip"))
 }
 

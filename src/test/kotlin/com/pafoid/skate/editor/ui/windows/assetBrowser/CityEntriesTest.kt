@@ -14,12 +14,14 @@ import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -103,8 +105,15 @@ class CityEntriesTest {
         val registered = ArrayList<File>()
         val reports = ArrayList<Pair<String, Boolean>>()
         var hasProject = true
+        val citySerializer = serializer
+        val engine = mockk<Engine>(relaxed = true) {
+            every { sceneManager.currentScene } returns scene
+            every { gameObjectManager } returns manager
+            every { serializer } returns citySerializer
+        }
         val cities = CityImports(
-            EditorSession(mockk(relaxed = true), mockk(relaxed = true), UndoRedoManager(events, logger)), serializer, manager, { scene }, { registered += it }, {},
+            EditorSession(engine, mockk(relaxed = true), UndoRedoManager(events, logger)),
+            { registered += it },
             generator = { if (hasProject) generator() else null },
             backend = { PhysicsBackend.SIMPLE },
             report = { key, _, error -> reports += key to error },

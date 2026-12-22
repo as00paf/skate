@@ -22,7 +22,9 @@ class AssetStoreImportsTest {
     lateinit var tmp: File
 
     private val events = EventSystem()
-    private val finished = mutableListOf<AssetStoreEvent.ImportFinished>().also { list -> events.subscribe<AssetStoreEvent.ImportFinished> { list += it } }
+    private val finished = mutableListOf<AssetStoreEvent.ImportFinished>().also { list ->
+        events.subscribe<AssetStoreEvent.ImportFinished> { list += it }
+    }
     private var projectDir: File? = null
 
     private fun imports(): AssetStoreImports {
@@ -31,12 +33,14 @@ class AssetStoreImportsTest {
             every { getProjectDirectory() } answers { projectDir }
             every { assetRegistry() } answers { projectDir?.let(::AssetRegistry) }
         }
-        return AssetStoreImports(EditorSession(engine, projects, mockk(relaxed = true)), ImportRunner { io, main -> io(); main(); Job().apply { complete() } })
+        val runner = ImportRunner { io, main -> io(); main(); Job().apply { complete() } }
+        return AssetStoreImports(EditorSession(engine, projects, mockk(relaxed = true)), runner)
     }
 
     private fun request(project: File): StoreImportRequest {
         val staging = StorePaths.stagingDir(project, "polyhaven", "WoodenTable_01", "gltf-1k")
-        return StoreImportRequest(cc0Details(), StoreVariant("gltf-1k", SourceFormat.GLTF, "1k", null), staging, ImportPlan(listOf(ImportEntry("a.gltf", "a.gltf"))))
+        val variant = StoreVariant("gltf-1k", SourceFormat.GLTF, "1k", null)
+        return StoreImportRequest(cc0Details(), variant, staging, ImportPlan(listOf(ImportEntry("a.gltf", "a.gltf"))))
     }
 
     @Test
@@ -49,7 +53,9 @@ class AssetStoreImportsTest {
     fun aDownloadStagedForAnotherProject_IsRefused() {
         projectDir = File(tmp, "Game").apply { mkdirs() }
         imports().import(request(File(tmp, "Other")))
-        assertEquals(listOf(AssetStoreEvent.ImportFinished("Wooden Table 01", false, "The download belongs to another project")), finished)
+        val reason = "The download belongs to another project"
+        val refused = AssetStoreEvent.ImportFinished("Wooden Table 01", false, reason)
+        assertEquals(listOf(refused), finished)
     }
 
     @Test

@@ -54,7 +54,9 @@ class FractureGeneratorDraft(val materials: List<String>) {
  */
 class FractureGeneratorModal(
     strings: StringManager,
-    private val generateFile: (File, FractureGenerator.Settings) -> Unit = { file, settings -> FractureBakes.editor?.generate(file, settings) },
+    private val generateFile: (File, FractureGenerator.Settings) -> Unit = { file, settings ->
+        FractureBakes.editor?.generate(file, settings)
+    },
     private val readMesh: (File) -> CpuMesh = { CpuMeshReader.read(it.absolutePath) },
 ) : EditorModal(strings, Icons.CUBES, minWidth = 420f) {
     private var model: File? = null

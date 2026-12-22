@@ -174,7 +174,8 @@ class TerrainCommandsTest {
         val terrains = TerrainEditing.terrainsIn(scene)
         assertEquals(listOf(near, far), terrains)
         assertSame(far, TerrainFootprint.terrainUnder(terrains, Vector3f(205f, 0f, 3f)))
-        assertSame(near, TerrainFootprint.terrainUnder(terrains, Vector3f(500f, 0f, 0f)), "outside every terrain: the first")
+        val outside = TerrainFootprint.terrainUnder(terrains, Vector3f(500f, 0f, 0f))
+        assertSame(near, outside, "outside every terrain: the first")
         assertNull(TerrainFootprint.terrainUnder(emptyList(), Vector3f()))
 
         val box = GameObject("Box").addComponent(Transform())
