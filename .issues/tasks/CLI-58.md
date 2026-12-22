@@ -1,12 +1,12 @@
 id: CLI-58
 title: Replay L: replay.export operation (CLI and MCP)
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-cli
 deps: REN-133, AUD-38
 note: 
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130l: replay.export headless on GlRenderHost (rule 15).
 - Done when: CLI and MCP op tests green; a headless export of a take produces a file
