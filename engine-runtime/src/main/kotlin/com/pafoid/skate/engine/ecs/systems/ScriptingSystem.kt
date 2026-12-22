@@ -199,9 +199,15 @@ class ScriptingSystem(
     /** True while Play waits for scripts to compile; the editor shows "Compiling scripts…". */
     val isCompiling: Boolean get() = runtime.isCompiling
 
+    private val onSceneOpened: (SceneAction.Opened) -> Unit = { precompile(it.scene) }
+
+    private val onSceneSaved: (SceneAction.Saved) -> Unit = { saved ->
+        if (sceneManager == null || saved.scene in sceneManager.openScenes) precompile(saved.scene)
+    }
+
     init {
-        eventSystem?.subscribe<SceneAction.Opened> { precompile(it.scene) }
-        eventSystem?.subscribe<SceneAction.Saved> { precompile(it.scene) }
+        eventSystem?.subscribe(SceneAction.Opened::class, onSceneOpened)
+        eventSystem?.subscribe(SceneAction.Saved::class, onSceneSaved)
         (GameplayEventBindings.types + PhysicsEventBindings.types).forEach { type ->
             eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) }
         }
@@ -312,6 +318,8 @@ class ScriptingSystem(
     }
 
     override fun destroy() {
+        eventSystem?.unsubscribe(SceneAction.Opened::class, onSceneOpened)
+        eventSystem?.unsubscribe(SceneAction.Saved::class, onSceneSaved)
         runtime.stop()
         saveData.removeOnLoaded(saveLoaded)
         if (ownsHosts) hosts.closeAll()

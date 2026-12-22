@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.terrain
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.terrain.TerrainDocument
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.test.assertNotNull
 
 class TerrainPinsTest {
     private fun terrain(streamed: Boolean = false): TerrainComponent {
@@ -89,6 +91,21 @@ class TerrainPinsTest {
         pinned()
         TerrainSettingsSave(stored = { null }, save = { TerrainPins.unpin(it.runtime) }).saveChanged(t.gameObject!!)
         assertTrue(t.runtime.pinned.isEmpty(), "saving the scene saves the changed asset")
+    }
+
+    @Test
+    fun SavingTheScene_RetriesAStrokeWhoseAssetSaveFailed_Once() {
+        val t = terrain().also { it.asset = "guid" }
+        val document = TerrainDocument.of(t)
+        var saves = 0
+        val saver = TerrainSettingsSave(stored = { document }, save = { saves++; TerrainPins.unpin(it.runtime) })
+        assertTrue(saver.saveChanged(assertNotNull(t.gameObject)).isEmpty(), "nothing edited")
+
+        TerrainPins.pin(t.runtime, listOf(0 to 0))
+        TerrainEditing({ null }, {}, { null }, saveAsset = { error("disk full") }).save(t)
+        saver.saveChanged(assertNotNull(t.gameObject))
+        saver.saveChanged(assertNotNull(t.gameObject))
+        assertEquals(1, saves)
     }
 
     @Test

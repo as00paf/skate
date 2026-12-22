@@ -95,24 +95,8 @@ class CaptureCameraRigTest {
     }
 
     @Test
-    fun Game_KeepsTheActiveCamera_AndFitActiveFixesAStaleAspect() {
+    fun Game_KeepsTheActiveCamera() {
         assertFalse(rig.aim(CaptureCamera.Game, 400, 400))
-
-        val active = CameraComponent() // 1920 x 1080 until resized
-        rig.fitActive(active, 400, 400)
-
-        assertEquals(1f, active.aspectRatio)
-        assertEquals(active.projection.m00(), active.projection.m11(), 1e-5f)
-    }
-
-    @Test
-    fun FitActive_LeavesACameraThatAlreadyHasTheSize() {
-        val active = CameraComponent().also { it.viewportWidth = 640; it.viewportHeight = 480 }
-        active.projection.m00(42f)
-
-        rig.fitActive(active, 640, 480)
-
-        assertEquals(42f, active.projection.m00())
     }
 
     @Test

@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.getComponent
 
 /**
  * Writes the terrain inspector's edits (layers, biomes and their layer and scatter rules, climate, recipe and the other
- * settings) into each terrain's asset when its scene is saved.
+ * settings) into each terrain's asset when its scene is saved, with the chunks whose own save failed ([TerrainPins]).
  */
 class TerrainSettingsSave(
     private val stored: (String) -> TerrainDocument? = TerrainAssets::document,
@@ -19,7 +19,7 @@ class TerrainSettingsSave(
 
     fun changed(terrain: TerrainComponent): Boolean {
         val ref = terrain.asset.takeIf { it.isNotBlank() } ?: return false
-        return TerrainDocument.of(terrain) != stored(ref)
+        return terrain.runtime.pinned.isNotEmpty() || TerrainDocument.of(terrain) != stored(ref)
     }
 
     companion object {

@@ -126,7 +126,8 @@ object SceneOps {
                 throw OpFailure("A test scene is a scene of the project: save it to ${ProjectLayout.SCENES_DIR}/")
             }
             file.absoluteFile.parentFile?.mkdirs()
-            session.execute(SaveSceneAsCommand(scene, file.path, session.engine.serializer, session.engine.logger))
+            val engine = session.engine
+            session.execute(SaveSceneAsCommand(scene, file.path, engine.serializer, engine.logger, engine.eventSystem))
             // The editor writes scenes to the scenes folder: a copy elsewhere is not a scene of the project.
             if (inScenes && !ProjectSceneList.lists(project, file)) {
                 ProjectSceneList.add(project, file)

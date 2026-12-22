@@ -19,7 +19,7 @@ internal class CaptureCameraRig {
 
     /**
      * Fills [camera] and [transform] for [view] at [width] x [height]. False for [CaptureCamera.Game]: the active
-     * camera is kept, see [fitActive].
+     * camera is kept.
      */
     fun aim(view: CaptureCamera, width: Int, height: Int): Boolean {
         when (view) {
@@ -57,16 +57,9 @@ internal class CaptureCameraRig {
         return true
     }
 
-    /** Gives the game's [active] camera the frame's aspect when it does not have it yet (a camera switched in after a resize). */
-    fun fitActive(active: CameraComponent, width: Int, height: Int) {
-        if (active.viewportWidth == width && active.viewportHeight == height) return
-        active.viewportWidth = width
-        active.viewportHeight = height
-        updateProjection(active)
-    }
-
     private fun updateMatrices(camera: CameraComponent, transform: Transform) {
-        updateProjection(camera)
+        CameraFov.projection(camera, camera.projection)
+        camera.projection.invert(camera.inverseProjection)
         transform.worldMatrix.getTranslation(position)
         with(camera) {
             view.rotation(transform.orientation)
@@ -76,10 +69,5 @@ internal class CaptureCameraRig {
             inverseView.transformDirection(camForward.set(0f, 0f, -1f)).also { it.y = 0f }.normalize()
             inverseView.transformDirection(camRight.set(1f, 0f, 0f)).also { it.y = 0f }.normalize()
         }
-    }
-
-    private fun updateProjection(camera: CameraComponent) = with(camera) {
-        CameraFov.projection(this, projection)
-        projection.invert(inverseProjection)
     }
 }
