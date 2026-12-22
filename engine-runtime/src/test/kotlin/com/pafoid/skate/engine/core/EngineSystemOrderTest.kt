@@ -80,6 +80,8 @@ class EngineSystemOrderTest {
             "UPDATE ecs.systems.IkSetupSystem",
             "UPDATE gameplay.skate.player.SkateSurfaceParticlesSystem",
             "UPDATE ecs.systems.SkateBailCraterSystem",
+            "UPDATE gameplay.skate.customize.SkateCustomizationSystem",
+            "UPDATE ecs.replay.ReplayPlayer",
             "LATE_UPDATE ecs.systems.SceneCheckSystem",
             "LATE_UPDATE ecs.systems.MountFollowSystem",
             "LATE_UPDATE ecs.systems.FollowCameraSystem",
@@ -94,12 +96,14 @@ class EngineSystemOrderTest {
             "LATE_UPDATE ui.UiLayoutSystem",
             "LATE_UPDATE ui.UiInputSystem",
             "LATE_UPDATE ecs.systems.SpotCameraSystem",
+            "LATE_UPDATE gameplay.replay.ReplayCameraSystem",
             "LATE_UPDATE ecs.systems.TransformSystem",
             "LATE_UPDATE ecs.systems.CameraManager",
             "LATE_UPDATE ecs.systems.DirectionalLightSystem",
             "LATE_UPDATE ecs.systems.FootIkSystem",
             "LATE_UPDATE ecs.systems.ClothSystem",
             "LATE_UPDATE ecs.systems.ParticleSystem",
+            "LATE_UPDATE gameplay.replay.SceneReplaySystem",
         )
     }
 }

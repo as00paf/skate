@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.replay
 
+import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.ecs.components.SceneComponent
 import com.pafoid.skate.engine.ecs.replay.ReplaySettings
 import kotlinx.serialization.Serializable
@@ -28,28 +29,28 @@ enum class ReplayCameraMode {
  */
 @Serializable
 data class ReplayComponent(
-    var seconds: Float = DEFAULT_REPLAY_SECONDS,
-    var recordRate: Float = DEFAULT_REPLAY_RECORD_RATE,
+    @Range(min = 1.0) var seconds: Float = DEFAULT_REPLAY_SECONDS,
+    @Range(min = 1.0, max = 120.0) var recordRate: Float = DEFAULT_REPLAY_RECORD_RATE,
     var camera: ReplayCameraMode = ReplayCameraMode.GAME,
     /** Followed and orbited object; blank: the follow camera's target, else the first player. */
     var targetName: String = "",
-    var followDistance: Float = 4.5f,
-    var followHeight: Float = 1.4f,
-    var followPitch: Float = 12f,
-    var followSharpness: Float = 4f,
-    var orbitDistance: Float = 5f,
-    var orbitMinDistance: Float = 1.5f,
-    var orbitMaxDistance: Float = 15f,
-    var orbitMinPitch: Float = -10f,
-    var orbitMaxPitch: Float = 80f,
+    @Range(min = 0.0) var followDistance: Float = 4.5f,
+    @Range(min = 0.0) var followHeight: Float = 1.4f,
+    @Range(min = -89.0, max = 89.0) var followPitch: Float = 12f,
+    @Range(min = 0.0) var followSharpness: Float = 4f,
+    @Range(min = 0.0) var orbitDistance: Float = 5f,
+    @Range(min = 0.0) var orbitMinDistance: Float = 1.5f,
+    @Range(min = 0.0) var orbitMaxDistance: Float = 15f,
+    @Range(min = -89.0, max = 89.0) var orbitMinPitch: Float = -10f,
+    @Range(min = -89.0, max = 89.0) var orbitMaxPitch: Float = 80f,
     /** Metres one zoom step (a wheel notch) moves the orbit camera. */
-    var orbitZoomStep: Float = 0.5f,
-    var freeSpeed: Float = 6f,
-    var freeFastMultiplier: Float = 3f,
+    @Range(min = 0.0) var orbitZoomStep: Float = 0.5f,
+    @Range(min = 0.0) var freeSpeed: Float = 6f,
+    @Range(min = 0.0) var freeFastMultiplier: Float = 3f,
     /** Degrees per mouse pixel. */
-    var lookSensitivity: Float = 0.15f,
+    @Range(min = 0.0) var lookSensitivity: Float = 0.15f,
     /** Degrees per second at full stick. */
-    var stickLookSpeed: Float = 120f,
+    @Range(min = 0.0) var stickLookSpeed: Float = 120f,
 ) : SceneComponent() {
 
     /** The recorder's buffer size; invalid values fall back to the defaults. */
