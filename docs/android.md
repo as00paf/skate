@@ -157,9 +157,9 @@ only; dependency `lwjgl-opengles`, BSD-3-Clause, test scope).
 
   The CPU copies cost about as much RAM as the GPU data they mirror. That is the usual price on Android, where the
   driver gives no way to read GPU memory back after a loss.
-- **Tests.** `GlesShowcaseParityGpuTest` renders every QA-16 view on GL ES and compares it with GL 3.3. On
-  2026-12-13, every view matched exactly, except on the cube of the colour chart imported as "Compressed": desktop GL
-  compresses it to S3TC, and GL ES keeps it uncompressed. The same test class also checks that
+- **Tests.** `GlesShowcaseParityGpuTest` renders every QA-16 view on GL ES and compares it with GL 3.3. Every
+  view must match exactly. The GL reference runs with block compression off (`allowBlockCompression = false`), because
+  GL ES has no S3TC and keeps "Compressed" textures uncompressed. The same test class also checks that
   frames rendered after a context loss match frames rendered without one. Steps: `docs/testing/AND-2.md`.
 
 ## The GL ES 3.0 path (AND-10)

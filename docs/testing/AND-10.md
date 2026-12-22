@@ -23,9 +23,8 @@ build queue, from the repository root in WSL. The builder boots the emulator; do
    Expected: exit 0, `tests: 13 run, 0 failures, 1 skipped` (the skip is ASTC on the Intel host, from AND-12).
    Windows may flash small windows while it runs.
 4. Open `build/and10/report.txt` in the worktree.
-   Expected: the title reads `OpenGL ES 3.0 vs OpenGL`, one line per showcase view, none marked `FAIL`. Views
-   without the "Compressed" colour chart end with `max 0`; views with it differ on that cube only, exactly as in
-   `build/and2/report.txt` (the 3.2 path).
+   Expected: the title reads `OpenGL ES 3.0 vs OpenGL`, one line per showcase view, none marked `FAIL`. Every
+   line reads `max 0`, as in `build/and2/report.txt` (the 3.2 path).
 5. Compare `build/and10/main-scene-gl.png` with `build/and10/main-scene-opengl-es-3-0.png`.
    Expected: identical images.
 

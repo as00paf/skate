@@ -169,6 +169,12 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 
 Known GPU-tier setup (not a bug): `VulkanPresentGpuTest` needs the Khronos validation layer by default and says so; without the SDK, run with `SKATE_VK_VALIDATION=0` (docs/testing/VK-01.md). With that, the render GPU tier on Vulkan has no known failures (QA-25, 37 tests).
 
+### BUG-043 — GL ES parity fails when the "Compressed" colour chart is in frame (P2, owner: REN) — FIXED (REN-140)
+- Repro: on f6fc048f1, `GlesShowcaseParityGpuTest` fails `showcase-weapons` (mean 0.005, max 66) on both the GL ES 3.2 and 3.0 paths.
+- Cause: GL ES is right. Of the 1103 differing pixels, 1084 are the Materials area's third chart cube, behind the weapons lane. Desktop GL stores that texture as BC3 (lossy), GL ES as RGBA8. The test tolerated this only in a hand-written list of views, which `showcase-weapons` was not in. The SMP-46 to SMP-49 re-layout later moved the cube out of that frame, which hid the failure.
+- Second defect behind it: with `RhiCaps.blockCompression` off, `GlFormats` asked for the generic `GL_COMPRESSED_*` formats, so the driver compressed the texture anyway. The contract is "otherwise uncompressed", as on Vulkan and GL ES.
+- Fix: `GlFormats` maps the COMPRESSED formats to RGBA8 and SRGB8_ALPHA8. The parity reference is created with `allowBlockCompression = false`, and every view must match exactly; the list of tolerated views is gone.
+
 ## Suspected (from source markers, to verify at runtime)
 
 | ID | Pri | Owner | File | Symptom / repro (to verify) |
