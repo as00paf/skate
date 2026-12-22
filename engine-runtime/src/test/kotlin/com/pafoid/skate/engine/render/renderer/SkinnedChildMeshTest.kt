@@ -88,6 +88,8 @@ class SkinnedChildMeshTest {
         val hatModel = hat.getComponent<RenderComponent>()!!.model
         assertNull(SkinSource.skeletonOf(hat, hatModel), "no joints: a rigid accessory is not skinned")
         assertSame(hatTransform, SkinSource.transformOf(hat, hatModel, hatTransform))
+        val imported = `3dModel`(mesh = listOf(MeshPart(joints = IntArray(12), weights = FloatArray(12))))
+        assertNull(SkinSource.skeletonOf(hat, imported), "an imported mesh without bones has zero weights")
 
         assertSame(skeleton, SkinSource.skeletonOf(skater, skater.getComponent<RenderComponent>()!!.model), "its own skeleton")
 

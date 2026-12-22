@@ -1,5 +1,5 @@
 package com.pafoid.skate.engine.assets.prefab
-import com.pafoid.skate.engine.assets.Assets
+
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.procedural.MeshBuilder
 import com.pafoid.skate.engine.assets.procedural.PropShapes
@@ -22,15 +22,14 @@ enum class PrefabType {
 }
 
 /**
- * @param modelPath engine-relative model for the picker thumbnail and the spawned mesh
+ * @param modelPath `engine:` reference of the model, for the picker thumbnail and the spawned mesh
  * @param materials surface choices; the first is the default, empty means no surface material
- * @param generatedMesh builds the OBJ written to [modelPath] (null for hand-authored models)
+ * @param generatedMesh builds the OBJ behind [modelPath] (null for hand-authored models)
  */
 class PrefabEntry(
     val type: PrefabType,
     val category: PrefabCategory,
     val modelPath: String,
-    val bundledModelPath: String,
     val materials: List<MaterialType>,
     val generatedMesh: (() -> MeshBuilder)? = null,
 )
@@ -43,34 +42,45 @@ object PrefabCatalog {
     private val metal = listOf(MaterialType.METAL)
 
     val entries: List<PrefabEntry> = listOf(
-        PrefabEntry(PrefabType.SKATEBOARD, PrefabCategory.PLAYER, Assets.Models.SKATEBOARD, EngineDefaults.Models.SKATEBOARD, emptyList(), SkateboardShape::mesh),
-        PrefabEntry(PrefabType.SKATER, PrefabCategory.PLAYER, Assets.Models.JAMES, EngineDefaults.Models.JAMES, emptyList()),
+        PrefabEntry(
+            PrefabType.SKATEBOARD, PrefabCategory.PLAYER, EngineDefaults.Models.SKATEBOARD, emptyList(),
+            SkateboardShape::mesh,
+        ),
+        PrefabEntry(PrefabType.SKATER, PrefabCategory.PLAYER, EngineDefaults.Models.JAMES, emptyList()),
 
-        PrefabEntry(PrefabType.LEDGE, PrefabCategory.STREET, Assets.Models.LEDGE, EngineDefaults.Models.LEDGE, parkSurfaces),
-        park(PrefabType.HUBBA, PrefabCategory.STREET, Assets.Models.HUBBA, EngineDefaults.Models.HUBBA, parkSurfaces),
-        PrefabEntry(PrefabType.MANUAL_PAD, PrefabCategory.STREET, Assets.Models.MANUAL_PAD, EngineDefaults.Models.MANUAL_PAD, parkSurfaces),
-        park(PrefabType.GRIND_BOX, PrefabCategory.STREET, Assets.Models.GRIND_BOX, EngineDefaults.Models.GRIND_BOX, parkSurfaces),
-        park(PrefabType.FUNBOX, PrefabCategory.STREET, Assets.Models.FUNBOX, EngineDefaults.Models.FUNBOX, parkSurfaces),
-        PrefabEntry(PrefabType.RAIL, PrefabCategory.STREET, Assets.Models.RAIL, EngineDefaults.Models.RAIL, metal),
-        park(PrefabType.HANDRAIL, PrefabCategory.STREET, Assets.Models.HANDRAIL, EngineDefaults.Models.HANDRAIL, metal),
-        park(PrefabType.KINKED_RAIL, PrefabCategory.STREET, Assets.Models.KINKED_RAIL, EngineDefaults.Models.KINKED_RAIL, metal),
-        park(PrefabType.STAIRS_3, PrefabCategory.STREET, Assets.Models.STAIRS_3, EngineDefaults.Models.STAIRS_3, parkSurfaces),
-        park(PrefabType.STAIRS_5, PrefabCategory.STREET, Assets.Models.STAIRS_5, EngineDefaults.Models.STAIRS_5, parkSurfaces),
-        park(PrefabType.EURO_GAP, PrefabCategory.STREET, Assets.Models.EURO_GAP, EngineDefaults.Models.EURO_GAP, parkSurfaces),
+        PrefabEntry(PrefabType.LEDGE, PrefabCategory.STREET, EngineDefaults.Models.LEDGE, parkSurfaces),
+        park(PrefabType.HUBBA, PrefabCategory.STREET, EngineDefaults.Models.HUBBA, parkSurfaces),
+        PrefabEntry(PrefabType.MANUAL_PAD, PrefabCategory.STREET, EngineDefaults.Models.MANUAL_PAD, parkSurfaces),
+        park(PrefabType.GRIND_BOX, PrefabCategory.STREET, EngineDefaults.Models.GRIND_BOX, parkSurfaces),
+        park(PrefabType.FUNBOX, PrefabCategory.STREET, EngineDefaults.Models.FUNBOX, parkSurfaces),
+        PrefabEntry(PrefabType.RAIL, PrefabCategory.STREET, EngineDefaults.Models.RAIL, metal),
+        park(PrefabType.HANDRAIL, PrefabCategory.STREET, EngineDefaults.Models.HANDRAIL, metal),
+        park(PrefabType.KINKED_RAIL, PrefabCategory.STREET, EngineDefaults.Models.KINKED_RAIL, metal),
+        park(PrefabType.STAIRS_3, PrefabCategory.STREET, EngineDefaults.Models.STAIRS_3, parkSurfaces),
+        park(PrefabType.STAIRS_5, PrefabCategory.STREET, EngineDefaults.Models.STAIRS_5, parkSurfaces),
+        park(PrefabType.EURO_GAP, PrefabCategory.STREET, EngineDefaults.Models.EURO_GAP, parkSurfaces),
 
-        park(PrefabType.KICKER, PrefabCategory.TRANSITION, Assets.Models.KICKER, EngineDefaults.Models.KICKER, parkSurfaces),
-        park(PrefabType.BANK, PrefabCategory.TRANSITION, Assets.Models.BANK, EngineDefaults.Models.BANK, parkSurfaces),
-        park(PrefabType.QUARTER_PIPE, PrefabCategory.TRANSITION, Assets.Models.QUARTER_PIPE, EngineDefaults.Models.QUARTER_PIPE, parkSurfaces),
-        park(PrefabType.HALF_PIPE, PrefabCategory.TRANSITION, Assets.Models.HALF_PIPE, EngineDefaults.Models.HALF_PIPE, parkSurfaces),
-        park(PrefabType.BOWL, PrefabCategory.TRANSITION, Assets.Models.BOWL, EngineDefaults.Models.BOWL, parkSurfaces),
+        park(PrefabType.KICKER, PrefabCategory.TRANSITION, EngineDefaults.Models.KICKER, parkSurfaces),
+        park(PrefabType.BANK, PrefabCategory.TRANSITION, EngineDefaults.Models.BANK, parkSurfaces),
+        park(PrefabType.QUARTER_PIPE, PrefabCategory.TRANSITION, EngineDefaults.Models.QUARTER_PIPE, parkSurfaces),
+        park(PrefabType.HALF_PIPE, PrefabCategory.TRANSITION, EngineDefaults.Models.HALF_PIPE, parkSurfaces),
+        park(PrefabType.BOWL, PrefabCategory.TRANSITION, EngineDefaults.Models.BOWL, parkSurfaces),
 
-        PrefabEntry(PrefabType.POINT_LIGHT, PrefabCategory.GENERIC, Assets.Models.SPHERE, EngineDefaults.Models.SPHERE, emptyList()),
-        PrefabEntry(PrefabType.SPOT_LIGHT, PrefabCategory.GENERIC, Assets.Models.SPHERE, EngineDefaults.Models.SPHERE, emptyList()),
-        PrefabEntry(PrefabType.CRATE, PrefabCategory.GENERIC, Assets.Models.CUBE, EngineDefaults.Models.CUBE, listOf(MaterialType.WOOD_BROWN)),
-        PrefabEntry(PrefabType.BARREL, PrefabCategory.GENERIC, Assets.Models.CYLINDER, EngineDefaults.Models.CYLINDER, metal),
-        PrefabEntry(PrefabType.BENCH, PrefabCategory.GENERIC, Assets.Models.BENCH, EngineDefaults.Models.BENCH, listOf(MaterialType.WOOD_DARK), PropShapes::bench),
-        PrefabEntry(PrefabType.TRIGGER_VOLUME, PrefabCategory.GENERIC, Assets.Models.CUBE, EngineDefaults.Models.CUBE, emptyList()),
-        PrefabEntry(PrefabType.SPAWN_POINT, PrefabCategory.GENERIC, Assets.Models.SPAWN_MARKER, EngineDefaults.Models.SPAWN_MARKER, emptyList(), PropShapes::spawnMarker),
+        PrefabEntry(PrefabType.POINT_LIGHT, PrefabCategory.GENERIC, EngineDefaults.Models.SPHERE, emptyList()),
+        PrefabEntry(PrefabType.SPOT_LIGHT, PrefabCategory.GENERIC, EngineDefaults.Models.SPHERE, emptyList()),
+        PrefabEntry(
+            PrefabType.CRATE, PrefabCategory.GENERIC, EngineDefaults.Models.CUBE, listOf(MaterialType.WOOD_BROWN),
+        ),
+        PrefabEntry(PrefabType.BARREL, PrefabCategory.GENERIC, EngineDefaults.Models.CYLINDER, metal),
+        PrefabEntry(
+            PrefabType.BENCH, PrefabCategory.GENERIC, EngineDefaults.Models.BENCH, listOf(MaterialType.WOOD_DARK),
+            PropShapes::bench,
+        ),
+        PrefabEntry(PrefabType.TRIGGER_VOLUME, PrefabCategory.GENERIC, EngineDefaults.Models.CUBE, emptyList()),
+        PrefabEntry(
+            PrefabType.SPAWN_POINT, PrefabCategory.GENERIC, EngineDefaults.Models.SPAWN_MARKER, emptyList(),
+            PropShapes::spawnMarker,
+        ),
     )
 
     private val byType = entries.associateBy { it.type }
@@ -116,6 +126,6 @@ object PrefabCatalog {
         else -> Vector3f()
     }
 
-    private fun park(type: PrefabType, category: PrefabCategory, model: String, bundled: String, materials: List<MaterialType>) =
-        PrefabEntry(type, category, model, bundled, materials) { shape(type)!!.mesh }
+    private fun park(type: PrefabType, category: PrefabCategory, model: String, materials: List<MaterialType>) =
+        PrefabEntry(type, category, model, materials) { requireNotNull(shape(type)) { "$type has no shape" }.mesh }
 }

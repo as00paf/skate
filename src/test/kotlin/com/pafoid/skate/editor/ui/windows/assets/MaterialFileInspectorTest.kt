@@ -1,14 +1,19 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.loading.FakeAssetCodec
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -59,8 +64,8 @@ class MaterialFileInspectorTest {
         assertTrue(file.isFile, "the showcase writes its .skmat into the project")
         val original = file.readText()
         val rock = "Assets/Textures/rock.png".also { File(project, it).apply { parentFile.mkdirs(); writeBytes(ByteArray(4)) } }
-        val undo = com.pafoid.skate.editor.systems.UndoRedoManager(com.pafoid.skate.engine.core.EventSystem(), com.pafoid.skate.engine.core.LoggerService())
-        val inspector = MaterialFileInspector(engine, com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo))
+        val undo = UndoRedoManager(EventSystem(), LoggerService())
+        val inspector = MaterialFileInspector(engine, EditorSession(engine, mockk(relaxed = true), undo))
 
         assertTrue(inspector.handles(file))
         assertFalse(inspector.handles(File(project, rock)))
@@ -83,7 +88,7 @@ class MaterialFileInspectorTest {
         assertEquals(AlphaMode.MASK, saved.alphaMode)
         assertEquals(0.3f, saved.alphaCutoff)
         assertTrue(saved.doubleSided)
-        assertEquals(rock, saved.textures["baseColor"], "texture paths stay project-relative")
+        assertEquals(guid(File(project, rock)), saved.textures["baseColor"], "the texture is saved as its GUID")
         val material = sphere(scene).material!!
         assertEquals(red, material.baseColor, "the linked sphere shows the change")
         assertEquals(0.8f, material.metallicFactor)
@@ -95,12 +100,37 @@ class MaterialFileInspectorTest {
         assertNotEquals(red, sphere(scene).material!!.baseColor)
     }
 
+    private fun session(engine: Engine) =
+        EditorSession(engine, mockk(relaxed = true), mockk<UndoRedoManager>(relaxed = true))
+
+    private fun guid(file: File): String = requireNotNull(AssetMeta.read(file)) { "no sidecar for $file" }.guid.value
+
+    @Test
+    fun AppliedTexture_RenamedAfterwards_IsStillFoundByTheMaterial() {
+        val file = File(project, "Assets/Materials/Wall.skmat").apply { parentFile.mkdirs() }
+        MaterialAsset(name = "Wall").save(file)
+        val brick = File(project, "Assets/Textures/brick.png").apply { parentFile.mkdirs(); writeBytes(ByteArray(4)) }
+        val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }
+        val undo = UndoRedoManager(EventSystem(), LoggerService())
+        val inspector = MaterialFileInspector(engine, EditorSession(engine, mockk(relaxed = true), undo))
+        inspector.refresh(file)
+        inspector.draft.edit(inspector.draft.state.copy(baseColorTexture = assets.getTexture(brick.absolutePath)))
+        assertTrue(inspector.apply(file))
+
+        val renamed = File(brick.parentFile, "red-brick.png")
+        assertTrue(AssetRegistry(project).also { it.scan() }.move(brick, renamed))
+
+        val reopened = AssetPaths().apply { projectRoot = project }
+        val material = MaterialAsset.load(file).toMaterial { Texture(filePath = reopened.localPath(it)) }
+        assertEquals(renamed.canonicalPath, material.baseColorTexture?.filePath?.let { File(it).canonicalPath })
+    }
+
     @Test
     fun ChangedOnDisk_ReloadsWhileClean_KeepsUnappliedEdits() {
         val file = File(project, "Assets/Materials/Gold.skmat").apply { parentFile.mkdirs() }
         MaterialAsset(name = "Gold").save(file)
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }
-        val inspector = MaterialFileInspector(engine, com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), mockk(relaxed = true)))
+        val inspector = MaterialFileInspector(engine, session(engine))
         inspector.refresh(file)
         MaterialAsset(name = "Brass").save(file)
         file.setLastModified(file.lastModified() + 2000)
@@ -120,7 +150,7 @@ class MaterialFileInspectorTest {
     fun UnreadableFile_ShowsAnError_AndCannotBeApplied() {
         val file = File(project, "Broken.skmat").apply { writeText("{ not json") }
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }
-        val inspector = MaterialFileInspector(engine, com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), mockk(relaxed = true)))
+        val inspector = MaterialFileInspector(engine, session(engine))
         inspector.refresh(file)
         assertNotNull(inspector.draft.error)
         assertFalse(inspector.draft.dirty)

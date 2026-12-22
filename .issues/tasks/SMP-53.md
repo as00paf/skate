@@ -1,6 +1,6 @@
 id: SMP-53
 title: AUD-32g: Racing track surfaces for tyre sounds
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: AUD-35

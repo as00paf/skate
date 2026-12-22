@@ -5,16 +5,21 @@ import com.pafoid.skate.editor.commands.animation.ControllerAction
 import com.pafoid.skate.editor.commands.animation.ControllerEditCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.edit.SkAnimFormat
+import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.AnimEventDef
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.ConditionOp
+import com.pafoid.skate.engine.animation.graph.ControllerProblem
 import com.pafoid.skate.engine.animation.graph.NodePos
 import com.pafoid.skate.engine.animation.graph.ParameterType
+import com.pafoid.skate.engine.animation.graph.ParameterUsage
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
+import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
@@ -53,7 +58,9 @@ class AnimatorWindowControllerTest {
 
     private fun clip(name: String, duration: Float = 1f) = Animation(name, emptyList(), duration, "$name.glb")
 
-    private fun controller(projectClips: List<ProjectClip> = emptyList()) = AnimatorWindowController(
+    private fun controller(projectClips: List<ProjectClip> = emptyList()) = controller { projectClips }
+
+    private fun controller(projectClips: () -> List<ProjectClip>) = AnimatorWindowController(
         execute = { undo.executeCommand(it) },
         resolve = { path ->
             val file = File(path)
@@ -65,8 +72,7 @@ class AnimatorWindowControllerTest {
                 else -> null
             }
         },
-        animationsDir = { animationsDir },
-        projectClips = { projectClips },
+        project = AnimatorWindowProject(projectClips) { project },
         onSaved = { saved += it.path },
         assignController = { animator, path -> animator.controllerPath = path; assigned += path },
     )
@@ -193,7 +199,8 @@ class AnimatorWindowControllerTest {
     fun Edits_UndoAndRedo_AndRefusedEditsAddNoHistory() {
         val w = opened(twoStates)
         assertFalse(w.renameState("a", "b"))
-        assertTrue(w.message!!.contains("already exists"))
+        assertEquals(ControllerProblem.STATE_NAME_TAKEN.messageKey, w.message)
+        assertEquals(listOf<Any>("b"), w.messageArgs)
         assertEquals(0, undo.getUndoCount())
 
         assertTrue(w.renameState("a", "start"))
@@ -221,7 +228,7 @@ class AnimatorWindowControllerTest {
         assertTrue(w.asset!!.transitions.isEmpty())
         w.select("a")
         assertFalse(w.deleteSelection())
-        assertTrue(w.message!!.contains("at least one state"))
+        assertEquals(ControllerProblem.NO_STATES.messageKey, w.message)
     }
 
     @Test
@@ -263,7 +270,8 @@ class AnimatorWindowControllerTest {
         assertTrue(w.parameterEdits.rename("go", "ready"))
         assertEquals("ready", w.asset!!.transitions[0].conditions[0].parameter)
         assertFalse(w.parameterEdits.remove("ready"))
-        assertTrue(w.message!!.contains("a -> b"))
+        assertEquals(ControllerProblem.PARAMETER_USED.messageKey, w.message)
+        assertEquals(listOf("ready", listOf(ParameterUsage.Transition(null, "a", "b"))), w.messageArgs)
         assertTrue(w.transitions.removeCondition(0, 0))
         assertTrue(w.parameterEdits.remove("ready"))
     }
@@ -376,6 +384,30 @@ class AnimatorWindowControllerTest {
         val options = w.clipOptions()
         assertEquals(listOf("x" to ClipSource.CHARACTER, "kick" to ClipSource.CONTROLLER), options.map { it.name to it.source })
         assertTrue(w.errors().any { it.contains("'y'") }, "b plays y, which the preview does not have")
+    }
+
+    @Test
+    fun ProjectClip_ListedByGuid_RenamedWhileOpen_StaysTheControllersClip() {
+        fun clipFile(name: String) = File(animationsDir, name)
+        animationsDir.mkdirs()
+        clipFile("kick.skanim").writeText(SkAnimFormat.encode(SkClip(name = "kick", duration = 1f)))
+        val scanner = ProjectClipScanner(rescanMillis = 0L) { project }
+        val w = controller { scanner.clips() }
+        assertTrue(w.newController("Fighter"))
+        w.preview = Animator()
+        w.addStateFromClip(w.clipOptions().single { it.name == "kick" }, NodePos(0f, 0f))
+        val guid = AssetRegistry(project).register(clipFile("kick.skanim")).value
+        assertEquals(listOf(guid), w.asset?.clips)
+        assertEquals(listOf("Assets/Animations/kick.skanim"), w.clipFiles())
+
+        assertTrue(AssetRegistry(project).apply { scan() }.move(clipFile("kick.skanim"), clipFile("punch.skanim")))
+
+        assertEquals(listOf("Assets/Animations/punch.skanim"), w.clipFiles())
+        assertEquals(ClipSource.CONTROLLER, w.clipOptions().single { it.name == "kick" }.source)
+        assertTrue(w.errors().isEmpty(), w.errors().joinToString())
+        assertTrue(w.save())
+        val saved = checkNotNull(w.document?.file) { "no file" }.readText()
+        assertEquals(listOf(guid), animationControllerFromJson(saved).clips)
     }
 
     @Test

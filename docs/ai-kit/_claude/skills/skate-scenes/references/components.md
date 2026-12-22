@@ -458,6 +458,9 @@ default shown.
 | `swimPivotHeight` | Float | `0.6` | Height in metres above the target of the point the camera looks at while the target swims. A swimmer's head is lower than a walker's. |
 | `underwaterMinPitch` | Float | `-70` | Lowest orbit angle in degrees while the target swims under water, to look up toward the surface. |
 | `underwaterMaxPitch` | Float | `70` | Highest orbit angle in degrees while the target swims under water, to look down and dive. |
+| `duckUnderCeilings` | Boolean | `true` | Lowers and levels the camera under a low bar or in a tunnel so the target stays in view. Needs Spring Arm Collision. |
+| `duckHeadroom` | Float | `0.4` | The camera starts to duck when the ceiling is closer than this above the point it looks at, in metres. |
+| `duckSharpness` | Float | `12` | How fast the camera ducks under a low ceiling and rises again after it. Higher values move faster; 0 moves at once. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FollowCameraComponent"` |  |
 
@@ -721,6 +724,7 @@ default shown.
 | `tricks` | TrickTuning |  | Air time of each board trick, body spins and named grinds. |
 | `preferredStance` | PreferredStance | `REGULAR` | Foot forward on the board; decides which way a spin is frontside. |
 | `spotCamera` | SpotCameraTuning |  | The camera that films this skater from the nearest spot of each park zone. |
+| `lookPreview` | LookPreviewTuning |  | The shot of the skater and the board behind the pause menu's Customize screen. |
 | `prediction` | PredictionTuning |  | Mass, gravity and ground height of the skater stepped without physics in network play. |
 | `surfaceResponse` | SurfaceResponseTuning |  | How sand, snow, ice and other surfaces slow, steer, soften and sink the skater. |
 | `skeletonConfig` | String | `""` | Skeleton file with the skater's sockets and equip slots. Empty uses the built-in humanoid. |

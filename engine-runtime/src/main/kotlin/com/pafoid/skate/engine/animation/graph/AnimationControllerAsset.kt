@@ -1,8 +1,10 @@
 package com.pafoid.skate.engine.animation.graph
 
 import com.pafoid.skate.engine.animation.procedural.ProceduralClipDef
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import java.io.File
 import kotlin.math.abs
 
 const val CONTROLLER_FORMAT_VERSION = 1
@@ -11,10 +13,8 @@ const val HUMANOID_CONTROLLER = "engine:Animations/humanoid.controller.json"
 
 const val ANY_STATE_NODE = "@any"
 
-private val controllerJson = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
-
 fun animationControllerFromJson(text: String): AnimationControllerAsset =
-    controllerJson.decodeFromString(AnimationControllerAsset.serializer(), text)
+    engineJson.decodeFromString(AnimationControllerAsset.serializer(), text)
 
 enum class ConditionOp { GREATER, LESS, EQUALS, TRUE, FALSE, TRIGGER }
 
@@ -99,24 +99,27 @@ data class AnimationControllerAsset(
     val parameters: List<ParameterDef> = emptyList(),
     /** Editor only. */
     val layout: Map<String, NodePos> = emptyMap(),
-    /** Project-relative paths. A clip with the same name already on the Animator wins. */
+    /**
+     * Project clips by GUID ([withClipReferences]); a project-relative path or an `engine:` reference also loads. A
+     * clip with the same name already on the Animator wins.
+     */
     val clips: List<String> = emptyList(),
     val tilts: List<BoneTiltDef> = emptyList(),
     val layers: List<LayerDef> = emptyList(),
 ) {
     init {
-        require(states.any { it.name == defaultState }) { "Unknown default state '$defaultState'" }
-        val names = states.map { it.name }.toSet()
-        require(names.size == states.size) { "Duplicate state names" }
-        require(states.none { it.name.isBlank() }) { "A state needs a name" }
-        require(parameters.map { it.name }.toSet().size == parameters.size) { "Duplicate parameter names" }
-        require(layers.map { it.name }.toSet().size == layers.size) { "Duplicate layer names" }
-        transitions.forEach {
-            require(it.to in names && (it.from == null || it.from in names) && it.exceptFrom.all { e -> e in names }) {
-                "Transition references unknown state: $it"
-            }
-        }
+        requireController(states.any { it.name == defaultState }, ControllerProblem.UNKNOWN_DEFAULT_STATE, defaultState)
+        val names = states.map { it.name }
+        names.firstRepeated()?.let { ControllerProblem.STATE_NAME_TAKEN.refuse(it) }
+        requireController(names.none { it.isBlank() }, ControllerProblem.STATE_NAME_BLANK)
+        parameters.map { it.name }.firstRepeated()?.let { ControllerProblem.PARAMETER_NAME_TAKEN.refuse(it) }
+        layers.map { it.name }.firstRepeated()?.let { ControllerProblem.LAYER_NAME_TAKEN.refuse(it) }
+        transitions.firstUnknownState(names.toSet())?.let { ControllerProblem.TRANSITION_STATE_UNKNOWN.refuse(it) }
     }
+
+    /** As saved: each listed project clip by its GUID, so renaming or moving it keeps the controller working. */
+    fun withClipReferences(projectRoot: File?): AnimationControllerAsset =
+        copy(clips = clips.map { AssetPaths.reference(it, projectRoot) }.distinct())
 
     fun issues(availableClips: Set<String>): List<String> {
         val problems = mutableListOf<String>()
@@ -159,5 +162,5 @@ data class AnimationControllerAsset(
         return out
     }
 
-    fun toJson(): String = controllerJson.encodeToString(serializer(), this)
+    fun toJson(): String = engineJson.encodeToString(serializer(), this)
 }

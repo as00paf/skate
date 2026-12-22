@@ -84,7 +84,7 @@
 | `material.assign` | edit | skate-scenes | Creates, removes, loads, links or unlinks an entity's material override |
 | `material.edit` | edit | skate-scenes | Sets values of an entity's material override (colour, PBR factors, alpha, textures by path) |
 | `material.save` | file | skate-scenes | Writes an entity's material override to a .skmat file; with 'path', links the override to it |
-| `material.saveFile` | edit | skate-scenes | Writes a .skmat file and reloads every open object linked to it |
+| `material.saveFile` | edit | skate-scenes | Writes a .skmat file, its project textures as GUIDs, and reloads every open object linked to it |
 | `material.setModel` | edit | skate-scenes | Changes the model an entity's RenderComponent draws |
 | `navigation.bake` | async | skate-scenes | Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the component's own .nav) and sets navData |
 | `online.syncBoards` | file | skate-online | Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board (a project with no boards, join codes only, just creates the game); needs SKATE_ONLINE_ADMIN_TOKEN in the environment |

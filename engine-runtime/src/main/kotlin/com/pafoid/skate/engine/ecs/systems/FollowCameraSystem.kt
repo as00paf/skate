@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.gameplay.camera.FollowCameraRig
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraSettings
 import com.pafoid.skate.engine.gameplay.camera.FollowTarget
 import com.pafoid.skate.engine.gameplay.camera.SphereProbe
+import com.pafoid.skate.engine.gameplay.camera.StaticCeilings
 import com.pafoid.skate.engine.gameplay.camera.WaterSurface
 import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.getComponent
@@ -51,6 +52,7 @@ class FollowCameraSystem(
     eventSystem: EventSystem? = null,
     private val waterQueries: (() -> WaterQueries?)? = null,
     private val playerSettings: () -> CameraSettings = { FollowCameraSettings.current },
+    private val ceilings: StaticCeilings? = null,
 ) : System() {
     override val runsInEditMode: Boolean get() = true
 
@@ -89,7 +91,7 @@ class FollowCameraSystem(
             if (paused && !edited && !settingsChanged) return@forEach
             val target = scene.findFirstByName(camera.targetName, exclude = go) ?: return@forEach
             val own = CharacterBodies.of(target)
-            val sphere = probe?.let { p -> SphereProbe { from, to, r -> p.cast(from, to, r, own) } }
+            val sphere = probe?.let { BodyProbe(it, ceilings, own) }
             val pose = followTarget(target).copy(settings = player)
             if (running && !paused) {
                 impacts.forEach { if (it.self === target && it.impulse >= camera.impactShakeImpulse) camera.shake(camera.impactShake) }
@@ -103,6 +105,16 @@ class FollowCameraSystem(
         }
         impacts.clear()
     }
+}
+
+private class BodyProbe(
+    private val arm: CameraProbe,
+    private val ceilings: StaticCeilings?,
+    private val own: IPhysicsBody3D?,
+) : SphereProbe {
+    override fun cast(from: Vector3f, to: Vector3f, radius: Float): Float? = arm.cast(from, to, radius, own)
+
+    override fun ceiling(from: Vector3f, to: Vector3f, radius: Float): Float? = ceilings?.cast(from, to, radius, own)
 }
 
 private val FOLLOW_CAMERA_RUNTIME_FIELDS = setOf("state")

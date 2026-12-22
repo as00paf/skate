@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.animation.graph.Blend1DDef
 import com.pafoid.skate.engine.animation.graph.Blend2DDef
 import com.pafoid.skate.engine.animation.graph.BlendTree1D
 import com.pafoid.skate.engine.animation.graph.ClipRef
+import com.pafoid.skate.engine.animation.graph.ControllerProblem
 import com.pafoid.skate.engine.animation.graph.NodePos
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
@@ -46,8 +47,7 @@ class AnimatorBlendTreeTest {
         val w = AnimatorWindowController(
             execute = { undo.executeCommand(it) },
             resolve = { p -> File(p).takeIf { it.isFile }?.let { ResolvedController(p, it, it.readText()) } },
-            animationsDir = { File(project, "Assets/Animations") },
-            projectClips = { listOf(runFile) },
+            project = AnimatorWindowProject({ listOf(runFile) }) { project },
         )
         w.preview = preview
         assertTrue(w.open(file.absolutePath))
@@ -112,7 +112,7 @@ class AnimatorBlendTreeTest {
         val key = w.blendTrees.create("move", BlendKind.ONE_D)!!
         assertEquals(1, commands, "creating is one step (parameter, tree and state together)")
         assertFalse(w.blendTrees.removeMotion(key, 0), "a tree keeps one motion")
-        assertTrue(w.message!!.isNotBlank())
+        assertEquals(ControllerProblem.BLEND_TREE_EMPTY.messageKey, w.message)
         assertEquals(1, commands)
         w.blendTrees.addMotion(key, w.option("strafe"))
         undo.undo()
