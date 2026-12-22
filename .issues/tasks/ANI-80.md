@@ -1,6 +1,6 @@
 id: ANI-80
 title: Animator controller files name their clips by GUID
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: ANI-76
