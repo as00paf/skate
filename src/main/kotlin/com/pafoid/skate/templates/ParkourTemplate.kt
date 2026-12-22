@@ -85,7 +85,6 @@ object ParkourTemplate : ProjectTemplate {
     const val RUNNER_TURN_RATE = 16f
     const val RUNNER_AUTO_VAULT_SPEED = 4f
 
-    /** Clips no traversal state asks for: the landing roll, the swing, and the slide, crawl and balance postures. */
     private val RUNNER_EXTRA_CLIPS = setOf(
         "parkour_roll_to_run", "parkour_rope_swing", "parkour_run_slide", "parkour_crawl", "parkour_balance",
     )
