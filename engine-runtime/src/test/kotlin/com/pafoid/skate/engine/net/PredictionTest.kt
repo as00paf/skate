@@ -3,7 +3,8 @@ package com.pafoid.skate.engine.net
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,11 +18,11 @@ class PredictionTest {
 
     /** Input byte: -1/0/+1 along x at 5 m/s. */
     private val move = PredictionStep { go, input, step ->
-        go.getComponent<Transform>()!!.translation.x += input[0] * 5f * step
+        go.requireComponent<Transform>().translation.x += input[0] * 5f * step
     }
 
     private fun newObject(name: String) = GameObject(name).also { it.addComponent(Transform()); it.addComponent(NetState()) }
-    private fun x(go: GameObject) = go.getComponent<Transform>()!!.translation.x
+    private fun x(go: GameObject) = go.requireComponent<Transform>().translation.x
 
     private inner class World(serverStep: PredictionStep = move) {
         val server = ReplicationServer(net.createTransport())
@@ -61,7 +62,7 @@ class PredictionTest {
         val plain = w.client(predict = false)
         repeat(40) { w.step(0, 0) }
         val p = assertNotNull(predicted.gameObject(predicted.predictedNetId))
-        val plainId = w.serverPlayer(plain).getComponent<NetworkIdentity>()!!.netId
+        val plainId = w.serverPlayer(plain).requireComponent<NetworkIdentity>().netId
         val q = assertNotNull(plain.gameObject(plainId))
 
         w.step(1, 1)
@@ -88,8 +89,8 @@ class PredictionTest {
         val serverX = x(w.serverPlayer(a))
         assertEquals(5f * dt * 90, serverX, 0.01f)
         assertEquals(serverX, x(pa), 2f / 1024f)
-        assertEquals(0, a.predictor!!.correctionCount)
-        assertTrue(a.predictor!!.pendingCount in 1..16)
+        assertEquals(0, a.predictor.orFail().correctionCount)
+        assertTrue(a.predictor.orFail().pendingCount in 1..16)
 
         val remoteOnB = assertNotNull(b.gameObject(a.predictedNetId))
         assertEquals(serverX, x(remoteOnB), 2f / 1024f)
@@ -100,7 +101,7 @@ class PredictionTest {
     fun Prediction_MispredictionIsCorrectedAndSmoothed() {
         net.latencyMs = 50
         val walled = PredictionStep { go, input, step ->
-            val t = go.getComponent<Transform>()!!.translation
+            val t = go.requireComponent<Transform>().translation
             t.x = minOf(1f, t.x + input[0] * 5f * step)
         }
         val w = World(serverStep = walled)
@@ -109,7 +110,7 @@ class PredictionTest {
         val p = assertNotNull(c.gameObject(c.predictedNetId))
         repeat(30) { w.step(1) }
         repeat(5) { w.step(0) }
-        val pred = c.predictor!!
+        val pred = c.predictor.orFail()
         assertTrue(pred.correctionCount > 0)
         assertTrue(pred.lastErrorDistance > 0f)
         repeat(60) { w.step(0) }
@@ -127,10 +128,10 @@ class PredictionTest {
         for (seq in 1..5) pred.predict(InputCommand(seq, byteArrayOf(1)))
         assertEquals(5, pred.pendingCount)
 
-        val auth = schema.capture(newObject("s").also { it.getComponent<Transform>()!!.translation.x = 0.1f })
+        val auth = schema.capture(newObject("s").also { it.requireComponent<Transform>().translation.x = 0.1f })
         pred.reconcile(3, auth)
         assertEquals(2, pred.pendingCount)
-        val simX = Quantize.toFloat(pred.predictedState!![0], TransformReplicator.POS_SCALE)
+        val simX = Quantize.toFloat(pred.predictedState.orFail()[0], TransformReplicator.POS_SCALE)
         assertEquals(0.1f + 2 * 5f * dt, simX, 2f / 1024f)
         assertEquals(0.15f, pred.correction[0], 2f / 1024f)
         pred.render(0f)
@@ -140,10 +141,10 @@ class PredictionTest {
 
         pred.reconcile(2, schema.capture(newObject("old")))
         assertEquals(2, pred.pendingCount)
-        val far = schema.capture(newObject("far").also { it.getComponent<Transform>()!!.translation.x = 10f })
+        val far = schema.capture(newObject("far").also { it.requireComponent<Transform>().translation.x = 10f })
         pred.reconcile(5, far)
         assertEquals(0f, pred.correction[0])
-        assertEquals(10f, Quantize.toFloat(pred.predictedState!![0], TransformReplicator.POS_SCALE), 1e-3f)
+        assertEquals(10f, Quantize.toFloat(pred.predictedState.orFail()[0], TransformReplicator.POS_SCALE), 1e-3f)
     }
 
     @Test
@@ -152,12 +153,12 @@ class PredictionTest {
         q.receive(listOf(InputCommand(1, byteArrayOf(1), 32), InputCommand(2, byteArrayOf(2), 32)))
         q.receive(listOf(InputCommand(1, byteArrayOf(1)), InputCommand(2, byteArrayOf(2)), InputCommand(3, byteArrayOf(3), 48)))
         assertEquals(3, q.size)
-        assertEquals(1, q.take()!!.seq)
+        assertEquals(1, q.take().orFail().seq)
         assertEquals(1, q.lastProcessedSeq); assertEquals(2.0, q.viewTick)
         q.receive((4..7).map { InputCommand(it, byteArrayOf(0)) })
         assertEquals(3, q.size)
         assertEquals(4, q.lastProcessedSeq)
-        assertEquals(listOf(5, 6, 7), List(3) { q.take()!!.seq })
+        assertEquals(listOf(5, 6, 7), List(3) { q.take().orFail().seq })
         kotlin.test.assertNull(q.take())
     }
 

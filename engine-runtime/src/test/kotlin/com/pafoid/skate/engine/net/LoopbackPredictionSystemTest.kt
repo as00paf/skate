@@ -4,7 +4,8 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -19,7 +20,7 @@ class LoopbackPredictionSystemTest {
     /** Always moves +x at 2 m/s, quantized like a real deterministic step. */
     private val walker = object : PredictionModel {
         override val step = PredictionStep { go, input, step ->
-            val t = go.getComponent<Transform>()!!.translation
+            val t = go.requireComponent<Transform>().translation
             t.x = Quantize.toFloat(Quantize.toInt(t.x + input[0] * 2f * step, TransformReplicator.POS_SCALE), TransformReplicator.POS_SCALE)
         }
         override fun demoInput(view: GameObject, tick: Int) = byteArrayOf(1)
@@ -33,7 +34,8 @@ class LoopbackPredictionSystemTest {
     }
     private val system = LoopbackPredictionSystem().also { it.init(scene) }
 
-    private fun x(name: String) = scene.children.single { it.name == name }.getComponent<Transform>()!!.translation.x - origin.x
+    private fun x(name: String) =
+        scene.children.single { it.name == name }.requireComponent<Transform>().translation.x - origin.x
 
     init { PredictionModels.register("test-walker", walker) }
 
@@ -47,8 +49,8 @@ class LoopbackPredictionSystemTest {
         val lead = x("P") - server
         assertTrue(lead in 0f..0.3f, "prediction lead $lead")
         assertTrue(server - x("I") > 0.3f, "interpolated copy lags: ${server - x("I")}")
-        assertEquals(origin.y, scene.children.single { it.name == "S" }.getComponent<Transform>()!!.translation.y)
-        assertEquals(0, demo.session!!.predicting.predictor!!.correctionCount)
+        assertEquals(origin.y, scene.children.single { it.name == "S" }.requireComponent<Transform>().translation.y)
+        assertEquals(0, demo.session.orFail().predicting.predictor.orFail().correctionCount)
         assertTrue(demo.interpolationLag > 0.3f)
     }
 
@@ -61,7 +63,7 @@ class LoopbackPredictionSystemTest {
         demo.latencyMs = 50
         system.fixedUpdate(dt)
         assertNotSame(first, demo.session)
-        assertEquals(50, demo.session!!.latencyMs)
+        assertEquals(50, demo.session.orFail().latencyMs)
 
         scene.isRunning = false
         system.fixedUpdate(dt)
@@ -79,7 +81,7 @@ class LoopbackPredictionSystemTest {
             NetSettings.config = NetConfig().withInterpolationDelayMs(300)
             system.fixedUpdate(dt)
             assertNotSame(first, demo.session)
-            assertEquals(300, demo.session!!.config.interpolationDelayMs)
+            assertEquals(300, demo.session.orFail().config.interpolationDelayMs)
         } finally {
             NetSettings.config = NetConfig()
         }
@@ -104,7 +106,7 @@ class LoopbackPredictionSystemTest {
         demo.serverView = "Nested"
         scene.isRunning = true
         repeat(120) { system.fixedUpdate(dt) }
-        assertTrue(nested.getComponent<Transform>()!!.translation.x - origin.x > 1f)
+        assertTrue(nested.requireComponent<Transform>().translation.x - origin.x > 1f)
     }
 
     @Test
@@ -117,7 +119,8 @@ class LoopbackPredictionSystemTest {
     }
 
     private fun viewedFrom(viewer: Vector3f) = LoopbackPredictionSystem { viewer }.also {
-        scene.children.single { go -> go.name == "Session" }.getComponent<Transform>()!!.worldMatrix.translation(origin)
+        val session = scene.children.single { go -> go.name == "Session" }
+        session.requireComponent<Transform>().worldMatrix.translation(origin)
         it.init(scene)
     }
 

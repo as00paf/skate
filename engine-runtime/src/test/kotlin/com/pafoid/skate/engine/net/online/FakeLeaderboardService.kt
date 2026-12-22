@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.net.online
 
+import com.pafoid.skate.testing.orFail
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -80,7 +81,7 @@ class FakeLeaderboardService(
     }
 
     private fun createInstall(r: OnlineRequest): OnlineResponse {
-        val body = Json.parseToJsonElement(r.body!!).jsonObject
+        val body = Json.parseToJsonElement(r.body.orFail()).jsonObject
         val name = checkName(body.getValue("name").jsonPrimitive.content)
         return when {
             body.getValue("gameId").jsonPrimitive.content != gameId -> error(404, "Unknown game.")
@@ -98,7 +99,7 @@ class FakeLeaderboardService(
 
     private fun rename(r: OnlineRequest): OnlineResponse {
         val install = installs[r.bearer]
-        val name = checkName(Json.parseToJsonElement(r.body!!).jsonObject.getValue("name").jsonPrimitive.content)
+        val name = checkName(Json.parseToJsonElement(r.body.orFail()).jsonObject.getValue("name").jsonPrimitive.content)
         return when {
             install == null -> error(401, "Install token required.")
             name == null -> error(422, "This name is not allowed.")
@@ -128,8 +129,9 @@ class FakeLeaderboardService(
                 r.method != if (route == "scores") "POST" else "GET" -> error(405, "Method not allowed.")
                 route == "top" -> entries(board, 0, query["count"]?.toInt() ?: 10, r.bearer)
                 !signedIn -> error(401, "Install token required.")
-                route == "scores" -> submit(board, r.bearer!!, Json.parseToJsonElement(r.body!!).jsonObject)
-                else -> around(board, r.bearer!!, query["range"]?.toInt() ?: 4)
+                route == "scores" ->
+                    submit(board, r.bearer.orFail(), Json.parseToJsonElement(r.body.orFail()).jsonObject)
+                else -> around(board, r.bearer.orFail(), query["range"]?.toInt() ?: 4)
             }
         } ?: error(404, "Unknown board $id.")
 

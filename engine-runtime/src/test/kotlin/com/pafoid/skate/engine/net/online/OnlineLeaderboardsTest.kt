@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.net.online
 
 import com.pafoid.skate.engine.net.online.FakeLeaderboardService.Companion.LAPS
 import com.pafoid.skate.engine.net.online.FakeLeaderboardService.Companion.POINTS
+import com.pafoid.skate.testing.orFail
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -55,7 +56,7 @@ class OnlineLeaderboardsTest {
         var out: List<PendingScore>? = null
         backgroundScope.launch { out = lb.pendingScores() }
         runCurrent()
-        return out!!
+        return out.orFail()
     }
 
     private fun TestScope.shutdown() {
