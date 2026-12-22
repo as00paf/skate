@@ -46,7 +46,7 @@ class PoseTrackTest {
         return go
     }
 
-    private val GameObject.skin: SkeletonComponent get() = getComponent<SkeletonComponent>()!!
+    private val GameObject.skin: SkeletonComponent get() = checkNotNull(getComponent<SkeletonComponent>()) { "$name has no skin" }
 
     /** What an animator would leave: local transforms, then the globals and the palette from them. */
     private fun pose(go: GameObject, x: Float, spineYaw: Float, headScale: Float = 1f) {
@@ -104,11 +104,10 @@ class PoseTrackTest {
         val track = PoseTrack()
         val buffer = ReplayBuffer(settings, listOf(track))
         pose(hero, x = 0f, spineYaw = 0f)
-        // A ragdoll writes the globals directly and leaves the locals behind.
-        val globals = hero.skin.pose.globalTransforms
-        globals[1].translation(0.3f, 0.8f, 0.1f).rotateZ(0.7f)
-        globals[2].set(globals[1]).translate(0f, 0.75f, 0f).rotateX(-0.4f)
-        val drawn = globals.map { Matrix4f(it) }
+        val ragdollGlobals = hero.skin.pose.globalTransforms
+        ragdollGlobals[1].translation(0.3f, 0.8f, 0.1f).rotateZ(0.7f)
+        ragdollGlobals[2].set(ragdollGlobals[1]).translate(0f, 0.75f, 0f).rotateX(-0.4f)
+        val drawn = ragdollGlobals.map { Matrix4f(it) }
         buffer.record(scene, 0.0)
         pose(hero, x = 4f, spineYaw = 2f)
 
