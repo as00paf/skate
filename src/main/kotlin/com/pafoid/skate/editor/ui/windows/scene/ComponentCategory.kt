@@ -44,7 +44,7 @@ enum class ComponentCategory(val id: String) {
         private fun lateCategory(type: ComponentType): ComponentCategory = when (type) {
             T.SCRIPT, T.NATIVE_SCRIPT -> SCRIPTING
             T.NETWORK_IDENTITY, T.NET_STATE, T.LOOPBACK_PREDICTION -> NETWORK
-            T.ENVIRONMENT, T.SCENE_PHYSICS -> SCENE
+            T.ENVIRONMENT, T.SCENE_PHYSICS, T.CLOUD_LAYER -> SCENE
             else -> ANIMATION
         }
     }

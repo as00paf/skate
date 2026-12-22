@@ -40,22 +40,7 @@ class SplashRenderer(
     fun initialize() {
         if (quad != null) return
 
-        quad = vaoLoader.loadToVAO(
-            positions = floatArrayOf(
-                -1f, -1f, 0f,
-                1f, -1f, 0f,
-                1f,  1f, 0f,
-                -1f,  1f, 0f
-            ),
-            textureCoords = floatArrayOf(
-                0f, 0f,
-                1f, 0f,
-                1f, 1f,
-                0f, 1f
-            ),
-            normals = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f),
-            indices = intArrayOf(0, 1, 2, 2, 3, 0)
-        )
+        quad = FullscreenQuad.load(vaoLoader)
     }
 
     /**

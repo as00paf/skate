@@ -35,6 +35,7 @@ engine/physics3d/ShowcaseToyCarTest.kt
 engine/render/RuntimeMeshGpuTest.kt
 engine/render/capture/GamePresentContrastGpuTest.kt
 engine/render/capture/SceneCaptureGpuTest.kt
+engine/render/clouds/CloudCompositeGpuTest.kt
 engine/render/lighting/EnvironmentReflectionGpuTest.kt
 engine/render/material/SrgbSwatchGpuTest.kt
 engine/render/post/ToneCurveContrastGpuTest.kt

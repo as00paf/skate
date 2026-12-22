@@ -30,6 +30,7 @@ data class MaterialState(
     val emissiveTexture: Texture? = null,
     val shader: String? = null,
     val surface: String = DEFAULT_MATERIAL_SURFACE,
+    val transmission: Float = 0f,
 ) {
     fun validated() = copy(
         baseColor = Vector4f(
@@ -41,6 +42,7 @@ data class MaterialState(
         roughness = roughness.coerceIn(0f, 1f),
         emissive = Vector3f(emissive.x.coerceAtLeast(0f), emissive.y.coerceAtLeast(0f), emissive.z.coerceAtLeast(0f)),
         alphaCutoff = alphaCutoff.coerceIn(0f, 1f),
+        transmission = transmission.coerceIn(0f, 1f),
     )
 
     fun applyTo(m: Material) {
@@ -59,6 +61,7 @@ data class MaterialState(
         m.emissiveTexture = emissiveTexture
         m.shader = shader
         m.surface = surface
+        m.transmission = transmission
     }
 
     fun toMaterial(): Material = Material().also(::applyTo)
@@ -68,7 +71,7 @@ data class MaterialState(
             Vector4f(m.baseColor), m.baseColorFactor, m.metallicFactor, m.roughnessFactor, Vector3f(m.emissiveFactor),
             m.doubleSided, m.alphaMode, m.alphaCutoff,
             m.baseColorTexture, m.normalMap, m.metallicRoughnessTexture, m.aoTexture, m.emissiveTexture,
-            m.shader, m.surface,
+            m.shader, m.surface, m.transmission,
         )
     }
 }

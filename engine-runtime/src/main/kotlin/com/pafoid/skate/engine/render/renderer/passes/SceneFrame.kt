@@ -33,7 +33,7 @@ import org.joml.Vector3f
 
 /**
  * Shared by the geometry, transparent and water passes: the geometry pass [begin]s the frame, later passes only
- * [uploadFrame]. Carries blended draws to the transparent pass in scene order.
+ * [uploadFrame]. Carries blended draws to the transparent pass, keyed far to near.
  */
 class SceneFrame(
     private val lightingUniformsLoader: LightingUniformsLoader,
