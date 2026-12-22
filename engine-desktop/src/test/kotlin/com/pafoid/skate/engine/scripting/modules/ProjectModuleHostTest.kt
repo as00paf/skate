@@ -142,7 +142,9 @@ class ProjectModuleHostTest {
         val scene = Scene("S")
         val go = GameObject("Wheel")
         scene.addChild(go)
-        go.attachComponent(MissingComponent("game.Spinner", JsonObject(mapOf("degreesPerSecond" to JsonPrimitive(degrees)))))
+        go.attachComponent(
+            MissingComponent("game.Spinner", JsonObject(mapOf("degreesPerSecond" to JsonPrimitive(degrees)))),
+        )
         return scene to go
     }
 

@@ -41,7 +41,7 @@ class TransformSystem : System() {
     internal fun parentTransformOf(transform: Transform): Transform? {
         val parent = transform.gameObject?.parent
         val cached = transform.cachedParentTransform
-        if (parent != null && cached != null &&
+        if (cached != null &&
             parent === transform.cachedParentObject &&
             transform.cachedParentVersion == EcsChanges.version
         ) {

@@ -143,7 +143,9 @@ class PostProcessPassTest {
         val config = PostProcessConfig(PostProcessProfile(ssaoEnabled = true), PostProcessQuality.MEDIUM)
         val pass = createPostProcessPass(config = config)
         val scene = Scene("post").apply {
-            attachComponent(PostProcessComponent(setOf(PostProcessParam.FXAA_ENABLED), PostProcessProfile(fxaaEnabled = false)))
+            attachComponent(
+                PostProcessComponent(setOf(PostProcessParam.FXAA_ENABLED), PostProcessProfile(fxaaEnabled = false)),
+            )
         }
         pass.resolve(scene)
         assertEquals(listOf(PostEffect.BLOOM), pass.resolvedEffects())
