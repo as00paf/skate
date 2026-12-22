@@ -82,8 +82,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/EngineDef
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/clips/MixamoParkourClips.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabCatalog.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/components/ScriptDataComponent.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/prefab/PrefabService.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/AiSystem.kt 2
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/AudioSystem.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/systems/DebrisSystem.kt 5
