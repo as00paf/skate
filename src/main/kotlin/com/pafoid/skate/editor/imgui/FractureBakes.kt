@@ -1,36 +1,25 @@
-package com.pafoid.skate.editor.ui.handlers
+package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.editor.events.FractureAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.FractureOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.cpumesh.CpuMesh
 import com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader
 import com.pafoid.skate.engine.assets.data.models.MeshPart
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.physics3d.destruction.FractureGenerator
 import java.io.File
 
-/**
- * Asset Browser › Create Fracture Data and Generate Fracture…: runs [FractureOps.createData] and
- * [FractureOps.generate] on the editor's [session] (the operations the CLI and MCP run) and reports the outcome in the
- * console.
- */
-class FractureActionHandler(
-    eventSystem: EventSystem,
+@Suppress("SpreadOperator")
+class FractureBakes(
     private val session: EditorSession,
-    private val logger: LoggerService,
-    private val strings: StringManager,
+    private val logger: LoggerService = session.engine.logger,
+    private val strings: StringManager = session.engine.stringManager,
     private val readParts: (File) -> List<MeshPart> = FractureOps::readParts,
     private val readMesh: (File) -> CpuMesh = { CpuMeshReader.read(it.absolutePath) },
 ) {
-    init {
-        eventSystem.subscribe<FractureAction.CreateFromModel> { e -> create(e.model) }
-        eventSystem.subscribe<FractureAction.Generate> { e -> generate(e.model, e.settings) }
-    }
-
     fun generate(model: File, settings: FractureGenerator.Settings): File? =
         when (val outcome = FractureOps.generate.bake(session, FractureOps.GenerateArgs(model.absolutePath, settings, readMesh))) {
             is FractureOps.Outcome.Failed -> fail(outcome)
@@ -63,5 +52,9 @@ class FractureActionHandler(
     private fun fail(outcome: FractureOps.Outcome.Failed): File? {
         logger.logEditor(strings.getString(outcome.key, *outcome.args.toTypedArray()), LogLevel.ERROR)
         return null
+    }
+
+    companion object {
+        val editor: FractureBakes? get() = EditorViews.session?.let { FractureBakes(it) }
     }
 }

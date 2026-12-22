@@ -56,7 +56,7 @@ class WindowManager(
 
     private val deleteDialog = DeleteObjectsDialog(eventSystem, stringManager)
 
-    private val fractureGenerator = FractureGeneratorModal(eventSystem, stringManager)
+    private val fractureGenerator = FractureGeneratorModal(stringManager)
 
     fun update() {
         val full = MaximizeSession.model?.fullEditorWindow

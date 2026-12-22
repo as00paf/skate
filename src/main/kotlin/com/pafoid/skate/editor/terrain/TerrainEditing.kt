@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Operation
 import com.pafoid.skate.editor.operations.TerrainOps
-import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.terrain.TerrainEditRecorder.Snapshot
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetStore
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
@@ -65,7 +64,7 @@ class TerrainEditing(
         TerrainOps.Stroke(TerrainOps.Target(terrain = terrain), tool, recorded = TerrainOps.Recorded(before, after), editing = this),
     )
 
-    private fun <A> run(op: Operation<A>, args: A): OpResult? = session()?.let { op.runInEditor(it, args) }
+    private fun <A> run(op: Operation<A>, args: A): OpResult? = session()?.run(op, args)
 
     companion object {
         @Volatile

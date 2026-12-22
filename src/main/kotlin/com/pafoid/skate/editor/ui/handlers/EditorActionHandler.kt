@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.assetimport.osm.CityGenerator
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.StepExecutor
@@ -10,9 +9,7 @@ import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.physics3d.PhysicsBackend
 
 class EditorActionHandler(
     engine: Engine,
@@ -32,41 +29,5 @@ class EditorActionHandler(
         ProjectActionHandler(engine, projectManager, settingsManager, undoRedoManager, stringManager, loading, closeGuard, session),
         PlayChangesActionHandler(engine.eventSystem, undoRedoManager),
         ComponentFieldActionHandler(engine.eventSystem, session),
-        MaterialActionHandler(
-            engine.eventSystem, session, engine.logger,
-            projectDir = { projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile },
-            resolveTexture = engine.assetsManager::getTexture,
-            dialogs = TinyMaterialFileDialogs(engine.stringManager),
-            resolveModel = engine.assetsManager::loadModel,
-        ),
-        AssetStoreActionHandler(engine.eventSystem, engine.jobSystem, projectManager, session),
-        TerrainActionHandler(
-            engine.eventSystem, session, engine.sceneManager, stringManager, engine.logger,
-        ),
-        CityImportActionHandler(
-            engine.eventSystem, session, engine.serializer, engine.gameObjectManager,
-            scene = { engine.sceneManager.currentScene?.takeIf { it.prefabSource == null } },
-            register = { file -> projectManager.assetRegistry()?.register(file) },
-            resolve = engine.sceneManager::resolveReferences,
-            generator = {
-                projectManager.getProjectDirectory()?.takeIf { projectManager.hasProject() }?.let { CityGenerator(it.absoluteFile, engine.serializer) }
-            },
-            backend = { projectManager.currentProject?.physicsBackend ?: PhysicsBackend.BULLET },
-            io = { job -> engine.jobSystem.runIO { job() } },
-            main = { job -> engine.jobSystem.runOnMain { job() } },
-            report = { key, args, error ->
-                engine.logger.logEditor(engine.stringManager.getString(key, *args.toTypedArray()), if (error) LogLevel.ERROR else LogLevel.INFO)
-            },
-        ),
-        FractureActionHandler(engine.eventSystem, session, engine.logger, engine.stringManager),
-        EngineAssetActionHandler(
-            engine.eventSystem, session, engine.logger, engine.stringManager,
-            projectDir = { projectManager.getProjectDirectory()?.takeIf { projectManager.hasProject() }?.absoluteFile },
-            register = { file -> projectManager.assetRegistry()?.register(file) },
-            delete = { file -> projectManager.assetRegistry()?.delete(file) ?: file.delete() },
-            invalidate = { engine.assetsManager.paths.engineDefaults.invalidate() },
-            io = { job -> engine.jobSystem.runIO { job() } },
-            main = { job -> engine.jobSystem.runOnMain { job() } },
-        ),
     )
 }

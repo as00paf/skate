@@ -1,12 +1,10 @@
 package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider
-import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.events.Event
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -90,7 +88,7 @@ class CatalogPackProviderTest {
     }
 
 
-    private val events = mutableListOf<Event>()
+    private val events = mutableListOf<StoreImportRequest>()
     private val project by lazy { File(tmp, "project").apply { mkdirs() } }
 
     private fun service() = AssetStoreService(AssetStoreRegistry(listOf(kenney, quaternius)), FakeStoreHttp(), InlineJobs, { events += it }, { project }, File(tmp, "cache"))
@@ -106,7 +104,7 @@ class CatalogPackProviderTest {
         val zip = zip("kenney_mini-skate_1.0.zip", "Models/GLB format/ramp.glb", "Models/GLB format/Textures/colormap.png", "Models/FBX format/ramp.fbx", "License.txt")
         val s = service()
         s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip)
-        val request = (events.single() as AssetStoreEvent.ImportRequested).request
+        val request = events.single()
         assertTrue(File(request.stagingDir, "Models/GLB format/ramp.glb").isFile)
         assertTrue(!File(request.stagingDir, "Models/FBX format/ramp.fbx").exists(), "only importable entries are extracted")
         StoreImporter(project, AssetRegistry(project)).import(request)
@@ -124,7 +122,7 @@ class CatalogPackProviderTest {
         val s = service()
         s.selectProvider("quaternius")
         s.importPack(null, zip("Downtown City MegaKit[Standard].zip", "glTF/Building.gltf", "glTF/Building.bin"))
-        val request = (events.single() as AssetStoreEvent.ImportRequested).request
+        val request = events.single()
         assertEquals(StoreAssetRef("quaternius", "downtowncitymegakit"), request.ref)
         assertEquals(listOf("Building.gltf", "Building.bin"), request.plan.entries.map { it.targetPath })
     }

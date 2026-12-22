@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.TerrainAction
 import com.pafoid.skate.editor.imgui.EditorModal
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.FooterButton
@@ -102,7 +101,7 @@ private fun TerrainComponent.memoryNote(engine: Engine) {
         MImGui.wrappedText(strings.getString("component.TerrainComponent.pinned", note.pinnedChunks, note.pinnedBytes.toFloat() / MB))
         Tooltips.show(strings, "component.TerrainComponent.pinned.tooltip")
         if (asset.isNotBlank() && strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.pinned.save")), "component.TerrainComponent.pinned.save")) {
-            engine.eventSystem.publish(TerrainAction.SaveAsset(this))
+            TerrainEdits.saveAsset(this)
         }
     }
 }
@@ -134,7 +133,7 @@ internal class TerrainRerollModal(private val engine: Engine) : EditorModal(engi
     )
 
     private fun choose(discard: Boolean) {
-        terrain?.let { engine.eventSystem.publish(TerrainAction.Reroll(it, discardEdits = discard)) }
+        terrain?.let { TerrainEdits.reroll(it, discardEdits = discard) }
         terrain = null
     }
 
@@ -171,7 +170,7 @@ private fun TerrainComponent.presetRow(engine: Engine) {
     Tooltips.show(strings, "component.TerrainComponent.preset.tooltip")
     // Apply goes under the dropdown: side by side they overflowed a narrow dock
     if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.applyPreset")), "component.TerrainComponent.applyPreset")) {
-        engine.eventSystem.publish(TerrainAction.ApplyPreset(this, TerrainPreset.entries[presetIndex.get()]))
+        TerrainEdits.applyPreset(this, TerrainPreset.entries[presetIndex.get()])
     }
 }
 
@@ -181,7 +180,7 @@ private fun TerrainComponent.assetSection(engine: Engine) {
     if (asset.isBlank()) {
         MImGui.wrappedText(strings.getString("component.TerrainComponent.asset.none"))
         if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.asset.create")), "component.TerrainComponent.asset.create")) {
-            engine.eventSystem.publish(TerrainAction.CreateAsset(this))
+            TerrainEdits.createAsset(this)
         }
     } else {
         val name = runCatching { TerrainAssets.source.folder(asset)?.name }.getOrNull() ?: asset
@@ -250,7 +249,7 @@ private fun TerrainComponent.toolsSection(strings: StringManager, state: Terrain
 
 /**
  * Trails: the deformation overlay toggle, how many trail tiles the terrain holds, and Clear Trails (undoable, through
- * [TerrainAction.ClearTrails]).
+ * [TerrainEdits.clearTrails]).
  */
 private fun TerrainComponent.trailsRows(engine: Engine) {
     val strings = engine.stringManager
@@ -263,7 +262,7 @@ private fun TerrainComponent.trailsRows(engine: Engine) {
     Tooltips.show(strings, "component.TerrainComponent.trails.count.tooltip")
     ImGui.beginDisabled(trails.tileCount == 0)
     if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.clearTrails")), "component.TerrainComponent.clearTrails")) {
-        engine.eventSystem.publish(TerrainAction.ClearTrails(this))
+        TerrainEdits.clearTrails(this)
     }
     ImGui.endDisabled()
 }
@@ -302,7 +301,6 @@ internal object TerrainStampDraft {
 
 private fun TerrainComponent.stampsSection(engine: Engine, state: TerrainToolState) {
     val strings = engine.stringManager
-    val events = engine.eventSystem
     MImGui.helpMarker(strings.getString("component.TerrainComponent.stamps.help"))
     if (state.selectedStamp !in stamps.indices) state.selectedStamp = -1
     stamps.forEachIndexed { i, s ->
@@ -315,14 +313,14 @@ private fun TerrainComponent.stampsSection(engine: Engine, state: TerrainToolSta
     }
     if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.stamp.add")), "component.TerrainComponent.stamp.add")) {
         val y = runtime.heightField?.heightAt(0f, 0f) ?: 0f
-        events.publish(TerrainAction.SetStamps(this, stamps + TerrainStamp(y = y)))
+        TerrainEdits.setStamps(this, stamps + TerrainStamp(y = y))
         state.selectedStamp = stamps.size
     }
     val selected = stamps.getOrNull(state.selectedStamp) ?: return
     stampMoveButtons(engine, state)
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label("component.TerrainComponent.stamp.remove")))
     if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.stamp.remove")), "component.TerrainComponent.stamp.remove")) {
-        events.publish(TerrainAction.SetStamps(this, stamps.filterIndexed { i, _ -> i != state.selectedStamp }))
+        TerrainEdits.setStamps(this, stamps.filterIndexed { i, _ -> i != state.selectedStamp })
         state.selectedStamp = -1
         TerrainStampDraft.clear()
         return
@@ -379,7 +377,7 @@ private fun TerrainComponent.stampsSection(engine: Engine, state: TerrainToolSta
 
     if (commit) {
         TerrainStampDraft.clear()
-        if (draft != selected) events.publish(TerrainAction.SetStamps(this, stamps.toMutableList().also { it[index] = draft }))
+        if (draft != selected) TerrainEdits.setStamps(this, stamps.toMutableList().also { it[index] = draft })
     } else if (draft != selected) {
         TerrainStampDraft.set(this, index, draft)
     }
@@ -398,7 +396,7 @@ private fun TerrainComponent.stampMoveButtons(engine: Engine, state: TerrainTool
 }
 
 private fun TerrainComponent.moveStamp(engine: Engine, state: TerrainToolState, from: Int, to: Int) {
-    engine.eventSystem.publish(TerrainAction.SetStamps(this, TerrainInspectorEdits.swap(stamps, from, to)))
+    TerrainEdits.setStamps(this, TerrainInspectorEdits.swap(stamps, from, to))
     state.selectedStamp = to
     TerrainStampDraft.clear()
 }

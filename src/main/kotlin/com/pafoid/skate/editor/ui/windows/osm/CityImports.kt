@@ -1,26 +1,19 @@
-package com.pafoid.skate.editor.ui.handlers
+package com.pafoid.skate.editor.ui.windows.osm
 
 import com.pafoid.skate.editor.assetimport.osm.CityGenerator
 import com.pafoid.skate.editor.assetimport.osm.CityResult
-import com.pafoid.skate.editor.events.CityImportAction
 import com.pafoid.skate.editor.operations.AssetOps
+import com.pafoid.skate.editor.operations.EditorService
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
-import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import java.io.File
 
-/**
- * City from OpenStreetMap: registers a generated city's files with the project's asset registry and adds an instance of
- * its prefab to the open scene, through the add city operation.
- */
-class CityImportActionHandler(
-    eventSystem: EventSystem,
+class CityImports(
     private val session: EditorSession,
     private val serializer: Serializer,
     private val gameObjectManager: GameObjectManager,
@@ -31,12 +24,14 @@ class CityImportActionHandler(
     private val backend: () -> PhysicsBackend = { PhysicsBackend.BULLET },
     private val io: (() -> Unit) -> Unit = { it() },
     private val main: (() -> Unit) -> Unit = { it() },
-    /** The outcome of a regeneration: a message key and its arguments; true for an error. */
     private val report: (String, List<Any>, Boolean) -> Unit = { _, _, _ -> },
-) {
-    init {
-        eventSystem.subscribe<CityImportAction.AddToScene> { e -> add(e.result) }
-        eventSystem.subscribe<CityImportAction.Regenerate> { e -> regenerate(e.snapshot) }
+) : EditorService {
+    override fun start() {
+        active = this
+    }
+
+    override fun close() {
+        if (active === this) active = null
     }
 
     fun regenerate(snapshot: File): Boolean {
@@ -61,7 +56,12 @@ class CityImportActionHandler(
             return null
         }
         val args = AssetOps.AddCity(target.name, null, result, target, register, resolve, gameObjectManager, serializer)
-        if (AssetOps.addCity.runInEditor(session, args) !is OpResult.Ok) return null
-        return target.selectedGameObject // the add selects the new city
+        if (session.run(AssetOps.addCity, args) !is OpResult.Ok) return null
+        return target.selectedGameObject
+    }
+
+    companion object {
+        @Volatile
+        var active: CityImports? = null
     }
 }

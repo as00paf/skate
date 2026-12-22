@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.KeyCombo
-import com.pafoid.skate.editor.events.TerrainAction
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.ViewportAction.Delete
 import com.pafoid.skate.editor.events.ViewportAction.Duplicate
@@ -19,6 +18,7 @@ import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.PlayModeIndicator
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.WindowHeader
+import com.pafoid.skate.editor.imgui.components.TerrainEdits
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
@@ -26,10 +26,10 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.terrain.TerrainEditing
+import com.pafoid.skate.editor.terrain.TerrainFootprint
 import com.pafoid.skate.editor.ui.actions.ActionContext
 import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.editor.ui.actions.MenuTarget
-import com.pafoid.skate.editor.ui.handlers.TerrainActionHandler
 import com.pafoid.skate.editor.ui.menus.MenuItems
 import com.pafoid.skate.editor.ui.menus.UiCreateMenu
 import com.pafoid.skate.editor.ui.menus.ViewportContextMenu
@@ -354,7 +354,7 @@ class SceneHierarchyWindow(
     private fun canFlattenUnder(scene: Scene, obj: GameObject): Boolean =
         obj.components.none { it is TerrainComponent } &&
             TerrainEditing.terrainsIn(scene).isNotEmpty() &&
-            TerrainActionHandler.hasFootprint(obj)
+            TerrainFootprint.hasFootprint(obj)
 
     private fun startRename(go: GameObject) {
         editingObjUid = go.uId
@@ -508,7 +508,7 @@ class SceneHierarchyWindow(
             if (scene != null && canFlattenUnder(scene, obj) &&
                 stringManager.tipped(ImGui.menuItem("${Icons.MAGIC} ${stringManager.getString("context.hierarchy.flatten_terrain_under")}"), "context.hierarchy.flatten_terrain_under")
             ) {
-                eventSystem.publish(TerrainAction.FlattenUnder(obj))
+                TerrainEdits.flattenUnder(scene, obj)
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.EYE} ${stringManager.getString("context.hierarchy.focus_in_viewport")}", EditorShortcuts.FOCUS.display()), "context.hierarchy.focus_in_viewport", EditorShortcuts.FOCUS)) {
                 eventSystem.publish(GameObjectSelected(obj))

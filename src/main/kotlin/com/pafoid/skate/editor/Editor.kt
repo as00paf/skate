@@ -12,6 +12,7 @@ import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.PlayChangeMarkers
 import com.pafoid.skate.editor.navigation.NavBakes
+import com.pafoid.skate.editor.operations.EditorServices
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.NavigationOps
 import com.pafoid.skate.editor.systems.ClipboardService
@@ -163,6 +164,8 @@ class Editor(
             editorSession,
         )
 
+    val areaServices = EditorServices(EditorAreaServices.create(engine, projectManager, editorSession)).also { it.start() }
+
     val vcsSession = VcsSession(
         projectRoot = { projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile },
         runner = VcsRunner.Jobs(engine.jobSystem),
@@ -260,6 +263,7 @@ class Editor(
 
     fun destroy() {
         EditorViews.reset()
+        areaServices.close()
         playModeHandler.shutdown()
         // Keep the current scene's editor camera for the next session.
         editorActionHandler.sceneActionHandler.cameraMemory.flush()

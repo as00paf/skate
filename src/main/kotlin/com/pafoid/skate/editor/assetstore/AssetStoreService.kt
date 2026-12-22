@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.assetstore
 import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider.Companion.PACK_MAX_ENTRIES
 import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
-import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.io.IOException
@@ -28,7 +27,7 @@ class AssetStoreService(
     val registry: AssetStoreRegistry,
     private val http: StoreHttp,
     private val jobs: StoreJobs,
-    private val publish: (Event) -> Unit,
+    private val import: (StoreImportRequest) -> Unit,
     private val projectDir: () -> File?,
     private val cacheDir: File = StorePaths.userCacheDir(),
 ) {
@@ -180,7 +179,7 @@ class AssetStoreService(
                 download = null
                 result.onSuccess { (request, warnings) ->
                     importWarnings = warnings
-                    publish(AssetStoreEvent.ImportRequested(request))
+                    import(request)
                 }.onFailure { if (it !is StoreCancelledException) downloadError = it.message ?: it.javaClass.simpleName }
             }
         }
@@ -223,7 +222,7 @@ class AssetStoreService(
             }
             jobs.main {
                 download = null
-                result.onSuccess { publish(AssetStoreEvent.ImportRequested(it)) }
+                result.onSuccess { import(it) }
                     .onFailure { if (it !is StoreCancelledException) downloadError = it.message ?: it.javaClass.simpleName }
             }
         }

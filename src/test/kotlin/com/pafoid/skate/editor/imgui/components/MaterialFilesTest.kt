@@ -1,7 +1,7 @@
-package com.pafoid.skate.editor.ui.handlers
+package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.MaterialState
-import com.pafoid.skate.editor.events.MaterialAction
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
@@ -34,7 +34,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-class MaterialActionHandlerTest {
+class MaterialFilesTest {
 
     @TempDir
     lateinit var dir: File
@@ -53,9 +53,7 @@ class MaterialActionHandlerTest {
 
     private val dialogs = FakeDialogs()
 
-    init {
-        MaterialActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), logger, { dir }, { Texture(filePath = it) }, dialogs)
-    }
+    private val files = MaterialFiles(EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), { dir }, { Texture(filePath = it) }, dialogs)
 
     private fun renderObject(partMaterial: Material = Material(metallicFactor = 0.7f)): RenderComponent {
         val rc = RenderComponent(model = `3dModel`("cube.gltf", mesh = listOf(MeshPart(material = partMaterial))))
@@ -67,8 +65,8 @@ class MaterialActionHandlerTest {
     fun CreateOverride_CopiesThePartMaterialAndUndoRemovesIt() {
         val part = Material(metallicFactor = 0.7f)
         val rc = renderObject(part)
-        events.publish(MaterialAction.CreateOverride(rc))
-        val override = rc.material!!
+        files.createOverride(rc)
+        val override = checkNotNull(rc.material)
         assertNotSame(part, override)
         assertEquals(MaterialState.of(part), MaterialState.of(override))
         override.baseColor.set(0f)
@@ -83,11 +81,11 @@ class MaterialActionHandlerTest {
     @Test
     fun Edit_IsOneUndoStep() {
         val rc = renderObject().apply { material = Material() }
-        val m = rc.material!!
+        val m = checkNotNull(rc.material)
         val before = MaterialState.of(m)
         val after = before.copy(roughness = 0.9f)
         after.applyTo(m) // the inspector previewed it already
-        events.publish(MaterialAction.Edit(m, before, after, "Gold Ball"))
+        files.edit(m, before, after, "Gold Ball")
         assertEquals(1, undo.getUndoCount())
         undo.undo()
         assertEquals(0.5f, m.roughnessFactor)
@@ -100,7 +98,7 @@ class MaterialActionHandlerTest {
         val rc = renderObject().apply { material = Material(metallicFactor = 1f) }
         val target = File(dir, "Assets/Materials/Gold.skmat")
         dialogs.savePath = target.path
-        events.publish(MaterialAction.SaveAs(rc))
+        files.saveAs(rc)
 
         assertEquals(File(dir, "Assets/Materials/Gold_Ball.skmat"), dialogs.suggested)
         assertTrue(target.isFile)
@@ -115,7 +113,7 @@ class MaterialActionHandlerTest {
     @Test
     fun SaveAs_CancelledChangesNothing() {
         val rc = renderObject().apply { material = Material() }
-        events.publish(MaterialAction.SaveAs(rc))
+        files.saveAs(rc)
         assertNull(rc.materialPath)
         assertEquals(0, undo.getUndoCount())
     }
@@ -126,8 +124,8 @@ class MaterialActionHandlerTest {
         MaterialAsset.from(Material(baseColor = Vector4f(1f, 0f, 0f, 1f)), "Red").save(file)
         val rc = renderObject()
         dialogs.openPath = file.path
-        events.publish(MaterialAction.Load(rc))
-        assertEquals(Vector4f(1f, 0f, 0f, 1f), rc.material!!.baseColor)
+        files.load(rc)
+        assertEquals(Vector4f(1f, 0f, 0f, 1f), rc.material?.baseColor)
         assertEquals(file.absolutePath, rc.materialPath)
         undo.undo()
         assertNull(rc.material)
@@ -140,12 +138,12 @@ class MaterialActionHandlerTest {
         MaterialAsset.from(Material(baseColor = Vector4f(0f, 0f, 1f, 1f)), "Blue").save(file)
         val rc = renderObject()
         dialogs.openPath = null // the dialog would cancel: the picker path must be used
-        events.publish(MaterialAction.Load(rc, file.absolutePath))
-        assertEquals(Vector4f(0f, 0f, 1f, 1f), rc.material!!.baseColor)
+        files.load(rc, file.absolutePath)
+        assertEquals(Vector4f(0f, 0f, 1f, 1f), rc.material?.baseColor)
         assertEquals(file.absolutePath, rc.materialPath)
 
         val loaded = rc.material
-        events.publish(MaterialAction.Load(rc, file.absolutePath))
+        files.load(rc, file.absolutePath)
         assertSame(loaded, rc.material, "REN-50: the same file picked again changes nothing")
         undo.undo()
         assertNull(rc.materialPath, "one undo step for the pick")
@@ -156,7 +154,7 @@ class MaterialActionHandlerTest {
         val file = File(dir, "Broken.skmat").apply { writeText("{ not json") }
         val rc = renderObject()
         dialogs.openPath = file.path
-        events.publish(MaterialAction.Load(rc))
+        files.load(rc)
         assertNull(rc.material)
         assertEquals(0, undo.getUndoCount())
     }
@@ -165,10 +163,10 @@ class MaterialActionHandlerTest {
     fun Unlink_And_RemoveOverride_AreUndoable() {
         val m = Material()
         val rc = renderObject().apply { material = m; materialPath = "x.skmat" }
-        events.publish(MaterialAction.Unlink(rc))
+        files.unlink(rc)
         assertSame(m, rc.material)
         assertNull(rc.materialPath)
-        events.publish(MaterialAction.RemoveOverride(rc))
+        files.removeOverride(rc)
         assertNull(rc.material)
         undo.undo()
         undo.undo()
@@ -179,15 +177,15 @@ class MaterialActionHandlerTest {
     @Test
     fun SavedAsset_SceneSavedAndReopened_LoadsTheMaterialFromTheSkmat() {
         val rc = renderObject().apply { material = Material() }
-        val go = rc.gameObject!!
+        val go = checkNotNull(rc.gameObject)
         val scene = Scene("Mat").apply { addChild(go) }
         val skmat = File(dir, "Assets/Materials/Gold.skmat")
         dialogs.savePath = skmat.path
-        events.publish(MaterialAction.SaveAs(rc))
-        val m = rc.material!!
+        files.saveAs(rc)
+        val m = checkNotNull(rc.material)
         val before = MaterialState.of(m)
-        events.publish(MaterialAction.Edit(m, before, before.copy(metallic = 0.9f, roughness = 0.15f), go.name))
-        events.publish(MaterialAction.Save(rc))
+        files.edit(m, before, before.copy(metallic = 0.9f, roughness = 0.15f), go.name)
+        files.save(rc)
 
         val serializer = Serializer()
         val sceneFile = File(dir, "Mat.scene").apply { writeText(serializer.encodeFile(FileKind.SCENE, scene)) }
@@ -199,12 +197,12 @@ class MaterialActionHandlerTest {
             every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
         }
         val sceneManager = SceneManager(assets, events, serializer, SystemManager(), logger)
-        val reopened = serializer.decodeFile<Scene?>(FileKind.SCENE, sceneFile.readText())!!
+        val reopened = checkNotNull(serializer.decodeFile<Scene?>(FileKind.SCENE, sceneFile.readText()))
         sceneManager.openScene(reopened)
 
-        val loaded = reopened.children.single { it.name == go.name }.getComponent<RenderComponent>()!!
+        val loaded = checkNotNull(reopened.children.single { it.name == go.name }.getComponent<RenderComponent>())
         assertEquals(skmat.absolutePath, loaded.materialPath)
-        val lm = loaded.material!!
+        val lm = checkNotNull(loaded.material)
         assertEquals(0.9f, lm.metallicFactor)
         assertEquals(0.15f, lm.roughnessFactor)
         assertEquals(Vector4f(0.2f, 0.4f, 0.6f, 1f), lm.baseColor)
@@ -215,6 +213,6 @@ class MaterialActionHandlerTest {
         val rc = RenderComponent(material = Material(metallicFactor = 0.4f), materialPath = File(dir, "gone.skmat").path)
         val error = rc.resolveMaterialAsset({ p -> File(p).takeIf(File::isFile)?.readText() }, { null })
         assertFalse(error == null)
-        assertEquals(0.4f, rc.material!!.metallicFactor)
+        assertEquals(0.4f, rc.material?.metallicFactor)
     }
 }

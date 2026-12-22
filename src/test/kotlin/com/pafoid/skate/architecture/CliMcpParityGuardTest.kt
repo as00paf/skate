@@ -51,23 +51,14 @@ class CliMcpParityGuardTest {
     private val migrating: Map<String, String> = emptyMap()
 
     private val actionHandlers: Map<String, String> = buildMap {
-        slice("EDT-268", "AssetStoreActionHandler", "CityImportActionHandler", "EngineAssetActionHandler",
-            "FractureActionHandler", "MaterialActionHandler", "TerrainActionHandler")
         slice("EDT-269", "ComponentFieldActionHandler", "PlayChangesActionHandler", "ProjectActionHandler",
             "SceneActionHandler", "ViewportActionHandler")
         slice("EDT-270", "CodeActionHandler", "EditorActionHandler", "VcsActionHandler")
     }
 
     private val requestTypes: Map<String, String> = buildMap {
-        requests("EDT-268", "CityImportAction", "AddToScene", "Open", "Regenerate")
         requests("EDT-269", "ComponentFieldAction", "Edited", "Reset", "Set")
-        requests("EDT-268", "EngineAssetAction", "CopyIntoProject", "ReplaceWithEngine")
-        requests("EDT-268", "FractureAction", "CreateFromModel", "Generate", "OpenGenerator")
-        requests("EDT-268", "MaterialAction", "CreateOverride", "Edit", "Load", "RemoveOverride", "Save", "SaveAs",
-            "SetModel", "Unlink")
         requests("EDT-269", "PlayChangesAction", "Keep")
-        requests("EDT-268", "TerrainAction", "ApplyPreset", "ClearTrails", "CreateAsset", "FlattenUnder", "Reroll",
-            "SaveAsset", "SetStamps")
         requests("EDT-270", "VcsAction", "AbortMerge", "Commit", "CreateBranch", "DeleteBranch", "Discard",
             "Initialize", "Merge", "Pull", "Push", "Resolve", "SetRemote", "SignIn", "SignOut", "SwitchBranch")
         requests("EDT-269", "ViewportAction", "AddComponent", "ApplyAnimation", "CopyClipboard", "CutClipboard",
@@ -77,7 +68,7 @@ class CliMcpParityGuardTest {
             "StartRename", "TabSelected", "ToggleLock", "ToggleVisibility")
     }
 
-    private val consolidationTasks = setOf("EDT-268", "EDT-269", "EDT-270")
+    private val consolidationTasks = setOf("EDT-269", "EDT-270")
 
     private fun MutableMap<String, String>.slice(task: String, vararg names: String) = names.forEach { put(it, task) }
 
@@ -230,7 +221,7 @@ class CliMcpParityGuardTest {
         val user = "class Window {\n fun click() = bus.publish(FooAction.Set(1))\n}"
         val expected = setOf("FooAction", "BarAction") to setOf("FooAction.Set", "FooAction.Reset")
         assertEquals(expected, requestTypesIn(listOf(events, user)))
-        assertTrue(requestTypes.size > 50 && "ViewportAction.Delete" in requestTypes, "listed ${requestTypes.size}")
+        assertTrue("ViewportAction.Delete" in requestTypes, "listed ${requestTypes.size}")
     }
 
     private val handlerClass =

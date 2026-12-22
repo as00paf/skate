@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetStore
 
+import com.pafoid.skate.editor.assetstore.AssetStoreImports
 import com.pafoid.skate.editor.assetstore.AssetStoreRegistry
 import com.pafoid.skate.editor.assetstore.AssetStoreService
 import com.pafoid.skate.editor.assetstore.JdkStoreHttp
@@ -67,7 +68,7 @@ class AssetStoreWindow(
                 CatalogPackProvider.load("/assetstore/quaternius.catalog.json", "assetstore.provider.quaternius", "assetstore.provider.quaternius.powered_by"),
                 SimReadyProvider(http, usdConverter()),
             )),
-            http, jobs, engine.eventSystem::publish,
+            http, jobs, { request -> AssetStoreImports.active?.import(request) },
             projectDir = { projectManager.getProjectDirectory()?.absoluteFile },
         ).also {
             it.tr = ::storeMessage

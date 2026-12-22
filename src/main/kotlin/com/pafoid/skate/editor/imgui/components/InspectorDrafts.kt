@@ -7,7 +7,7 @@ object InspectorDrafts {
     fun endFrame(events: EventSystem, frame: Int, anyItemActive: Boolean) {
         StringFields.endFrame(events, frame)
         flushAudioDrafts(frame)
-        settleMaterialEdits(events, anyItemActive)
+        settleMaterialEdits(anyItemActive)
         InspectorEditTracker.shared.settle(anyItemActive).forEach {
             events.publish(ComponentFieldAction.Edited(it.component, it.changes, MultiEdit.mirrorFields(it.component, it.changes)))
         }

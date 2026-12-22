@@ -1,14 +1,10 @@
-package com.pafoid.skate.editor.ui.handlers
+package com.pafoid.skate.editor.ui.windows.assetBrowser
 
-import com.pafoid.skate.editor.events.EngineAssetAction
 import com.pafoid.skate.editor.events.FileSystemEvent
+import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.project.EngineAssetCopier
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserListing
-import com.pafoid.skate.editor.ui.windows.assetBrowser.BrowserEntry
-import com.pafoid.skate.editor.ui.windows.assetBrowser.EngineBadge
-import com.pafoid.skate.editor.ui.windows.assetBrowser.EngineCopyMenu
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
@@ -27,19 +23,20 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-class EngineAssetActionHandlerTest {
+class EngineAssetsTest {
     @TempDir
     lateinit var dir: File
 
     private val project by lazy { File(dir, "Game").also { ProjectLayout.create(it) }.absoluteFile }
     private val reference = EngineDefaults.Data.SKATER_CHARACTER
-    private val logical = EngineDefaults.logicalPath(reference)!!
-    private val engineFile by lazy { EngineDefaultResolver().engineFile(logical)!! }
+    private val logical = checkNotNull(EngineDefaults.logicalPath(reference))
+    private val engineFile by lazy { checkNotNull(EngineDefaultResolver().engineFile(logical)) }
 
     private val events = EventSystem()
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
@@ -51,7 +48,7 @@ class EngineAssetActionHandlerTest {
     private var hasProject = true
     private val printed get() = logger.logs.map { it.message to it.level }
 
-    private fun handler() = EngineAssetActionHandler(
+    private fun handler() = EngineAssets(
         events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), logger, strings,
         projectDir = { project.takeIf { hasProject } },
         register = { registry.register(it) },
@@ -63,14 +60,14 @@ class EngineAssetActionHandlerTest {
 
     @Test
     fun copyIntoProject_MakesTheOverride_AndIsUndoable() {
-        handler()
+        val handler = handler()
         assertNull(override())
-        events.publish(EngineAssetAction.CopyIntoProject(reference))
+        handler.copyIntoProject(reference)
 
         val copy = File(ProjectLayout.assetsDir(project), logical)
         assertTrue(copy.isFile, "$printed")
         assertArrayEquals(engineFile.readBytes(), copy.readBytes())
-        val meta = AssetMeta.read(copy)!!
+        val meta = checkNotNull(AssetMeta.read(copy))
         assertEquals(logical, meta.settings[EngineDefaults.META_SOURCE])
         assertEquals(copy.canonicalFile, override()?.canonicalFile, "engine:${logical} now resolves to the copy")
         assertTrue(printed.any { it.first == "Copied ${copy.name} into the project as Assets/$logical." }, "$printed")
@@ -83,7 +80,7 @@ class EngineAssetActionHandlerTest {
         assertNull(override(), "back to the engine's file")
         undo.redo()
         assertTrue(copy.isFile)
-        assertEquals(meta.guid, AssetMeta.read(copy)!!.guid, "redo puts back the same copy")
+        assertEquals(meta.guid, AssetMeta.read(copy)?.guid, "redo puts back the same copy")
     }
 
     @Test
@@ -101,12 +98,12 @@ class EngineAssetActionHandlerTest {
     @Test
     fun replaceWithEngine_DropsEdits_AndUndoBringsThemBack() {
         val handler = handler()
-        val copy = handler.copyIntoProject(reference)!!
+        val copy = checkNotNull(handler.copyIntoProject(reference))
         copy.writeText("{ \"my\": \"edits\" }")
         val editedMeta = AssetMeta.sidecarOf(copy).readText()
         assertEquals(EngineAssetCopier.CopyState.MODIFIED, EngineAssetCopier().copyStatuses(project).single { it.reference == reference }.state)
 
-        events.publish(EngineAssetAction.ReplaceWithEngine(listOf(copy)))
+        handler.replace(listOf(copy))
         assertArrayEquals(engineFile.readBytes(), copy.readBytes())
         assertEquals(EngineAssetCopier.CopyState.UNCHANGED, EngineAssetCopier().copyStatuses(project).single { it.reference == reference }.state)
         assertEquals("Replaced ${copy.name} with the engine version.", printed.last().first)
@@ -118,10 +115,10 @@ class EngineAssetActionHandlerTest {
         assertArrayEquals(engineFile.readBytes(), copy.readBytes())
     }
 
-    private fun outdatedCopy(handler: EngineAssetActionHandler): File {
-        val copy = handler.copyIntoProject(reference)!!
+    private fun outdatedCopy(handler: EngineAssets): File {
+        val copy = checkNotNull(handler.copyIntoProject(reference))
         copy.writeText("{ \"older\": \"engine version\" }")
-        val meta = AssetMeta.read(copy)!!
+        val meta = checkNotNull(AssetMeta.read(copy))
         AssetMeta.write(copy, meta.copy(settings = meta.settings + (EngineDefaults.META_SHA256 to Hashing.sha256(copy))))
         return copy
     }
@@ -130,7 +127,7 @@ class EngineAssetActionHandlerTest {
     fun newerEngineVersions_AreAnnouncedOnOpen_ListedByTheBanner_AndUpdatedInOneStep() {
         val handler = handler()
         val copy = outdatedCopy(handler)
-        assertEquals(listOf(copy), EngineAssetActionHandler.updatable(EngineAssetCopier(), project))
+        assertEquals(listOf(copy), EngineAssets.updatable(EngineAssetCopier(), project))
         handler.checkUpdates()
         assertEquals("1 engine default(s) have newer versions: Update them from the Asset Browser.", printed.last().first)
 
@@ -141,14 +138,30 @@ class EngineAssetActionHandlerTest {
         assertEquals(listOf(entry.file), EngineCopyMenu.updatable(entries))
 
         val before = undo.getUndoCount()
-        events.publish(EngineAssetAction.ReplaceWithEngine(EngineCopyMenu.updatable(entries)))
+        handler.replace(EngineCopyMenu.updatable(entries))
         assertEquals(before + 1, undo.getUndoCount())
-        assertTrue(EngineAssetActionHandler.updatable(EngineAssetCopier(), project).isEmpty())
+        assertTrue(EngineAssets.updatable(EngineAssetCopier(), project).isEmpty())
         val count = logger.logs.size
         handler.checkUpdates()
         assertEquals(count, logger.logs.size, "nothing to announce any more")
         undo.undo()
         assertEquals("{ \"older\": \"engine version\" }", copy.readText())
+    }
+
+    @Test
+    fun aStartedService_ChecksUpdatesWhenAProjectOpens_UntilClosed() {
+        val service = handler()
+        outdatedCopy(service)
+        service.start()
+        assertSame(service, EngineAssets.active)
+        events.publish(ProjectEvent.Opened(mockk(relaxed = true)))
+        assertEquals("1 engine default(s) have newer versions: Update them from the Asset Browser.", printed.last().first)
+
+        service.close()
+        assertNull(EngineAssets.active)
+        val count = logger.logs.size
+        events.publish(ProjectEvent.Opened(mockk(relaxed = true)))
+        assertEquals(count, logger.logs.size)
     }
 
     @Test

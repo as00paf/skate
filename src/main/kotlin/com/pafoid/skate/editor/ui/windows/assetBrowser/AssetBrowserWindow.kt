@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.assets.ProjectShaders
 import com.pafoid.skate.editor.automation.UiProbe
-import com.pafoid.skate.editor.events.EngineAssetAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
@@ -157,7 +156,7 @@ class AssetBrowserWindow(
         Tooltips.show(stringManager, "lbl.asset_browser.engine_updates.tooltip")
         ImGui.sameLine()
         if (stringManager.tipped(ImGui.smallButton(stringManager.label("btn.asset_browser.update_engine_defaults", "${Icons.ARROW_DOWN} ")), "btn.asset_browser.update_engine_defaults")) {
-            events.publish(EngineAssetAction.ReplaceWithEngine(files))
+            EngineAssets.active?.replace(files)
         }
         ImGui.sameLine()
         if (stringManager.tipped(ImGui.smallButton(stringManager.label("btn.asset_browser.dismiss_engine_updates")), "btn.asset_browser.dismiss_engine_updates")) {

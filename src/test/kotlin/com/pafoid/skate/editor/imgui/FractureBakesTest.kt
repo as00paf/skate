@@ -1,7 +1,5 @@
-package com.pafoid.skate.editor.ui.handlers
+package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.editor.events.FractureAction
-import com.pafoid.skate.editor.imgui.FractureGeneratorDraft
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.FractureOps
@@ -42,7 +40,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-class FractureActionHandlerTest {
+class FractureBakesTest {
     @TempDir
     lateinit var project: File
 
@@ -59,7 +57,7 @@ class FractureActionHandlerTest {
         FractureAssets.source = FractureAssetSource.NONE
     }
 
-    /** The editor's session as the handler sees it: a project whose asset registry is [registry]. */
+    /** The editor's session as the bakes see it: a project whose asset registry is [registry]. */
     private val session by lazy {
         val projects = mockk<ProjectManager> { every { assetRegistry() } returns registry }
         EditorSession(mockk(relaxed = true), projects, undo)
@@ -68,7 +66,7 @@ class FractureActionHandlerTest {
     private fun handler(
         readParts: (File) -> List<MeshPart> = FractureOps::readParts,
         readMesh: (File) -> com.pafoid.skate.engine.assets.cpumesh.CpuMesh = { com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader.read(it.path) },
-    ) = FractureActionHandler(events, session, logger, strings, readParts, readMesh)
+    ) = FractureBakes(session, logger, strings, readParts, readMesh)
 
     private fun loadObj(file: File): `3dModel` {
         val vao = mockk<VAOLoader>()
@@ -98,20 +96,19 @@ class FractureActionHandlerTest {
     @Test
     fun createFromModel_WritesTheFractureBesideTheModel_LoadableByGuid_AndUndoable() {
         val model = model()
-        handler()
-        events.publish(FractureAction.CreateFromModel(model))
+        handler().create(model)
 
         val file = File(model.parentFile, "Statue.skfracture")
         assertTrue(file.isFile, "written beside the model: $printed")
         val data = FractureFormat.decode(file.readText())
-        val modelGuid = AssetMeta.read(model)!!.guid.value
+        val modelGuid = AssetMeta.read(model)?.guid?.value
         assertEquals(modelGuid, data.model, "the model by GUID")
         assertEquals(setOf("Top", "Base_anchor"), data.pieces.map { it.meshPart }.toSet())
         assertEquals(listOf("Base_anchor"), data.pieces.filter { it.anchored }.map { it.meshPart })
         data.pieces.forEach { assertEquals(1f, it.volume, 1e-3f, it.meshPart) }
         assertTrue(printed.any { it.first == "Saved Statue.skfracture: 2 pieces (1 anchored)." }, "$printed")
 
-        val guid = AssetMeta.read(file)!!.guid.value
+        val guid = checkNotNull(AssetMeta.read(file)).guid.value
         FractureAssets.source = FractureAssetSource.forRegistry(registry)
         assertEquals(2, FractureAssets.get(guid)?.pieces?.size)
 
@@ -169,14 +166,13 @@ class FractureActionHandlerTest {
     @Test
     fun generate_WritesTheModelAndItsFracture_ThatLoadAndMatch_InOneUndoStep() {
         val crate = crate()
-        handler()
-        events.publish(FractureAction.Generate(crate, FractureGenerator.Settings(pieces = 6, seed = 5L, keepBase = true)))
+        handler().generate(crate, FractureGenerator.Settings(pieces = 6, seed = 5L, keepBase = true))
 
         val obj = File(crate.parentFile, "Crate_fractured.obj")
         val file = File(crate.parentFile, "Crate_fractured.skfracture")
         assertTrue(obj.isFile && file.isFile, "$printed")
         val data = FractureFormat.decode(file.readText())
-        assertEquals(AssetMeta.read(obj)!!.guid.value, data.model, "the pieces' model by GUID")
+        assertEquals(AssetMeta.read(obj)?.guid?.value, data.model, "the pieces' model by GUID")
         assertEquals(1, data.pieces.count { it.anchored })
         assertTrue(printed.any { it.first == "Saved Crate_fractured.obj and Crate_fractured.skfracture: ${data.pieces.size} pieces (1 anchored)." }, "$printed")
 
@@ -188,7 +184,7 @@ class FractureActionHandlerTest {
             assertTrue(piece.center.x in xs.min()..xs.max(), piece.meshPart)
         }
         FractureAssets.source = FractureAssetSource.forRegistry(registry)
-        assertEquals(data.pieces.size, FractureAssets.get(AssetMeta.read(file)!!.guid.value)?.pieces?.size)
+        assertEquals(data.pieces.size, FractureAssets.get(checkNotNull(AssetMeta.read(file)).guid.value)?.pieces?.size)
 
         assertEquals(1, undo.getUndoCount())
         undo.undo()
@@ -226,7 +222,7 @@ class FractureActionHandlerTest {
 
         val crate = crate()
         val source = FractureOps.sourceOf(crate) { com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader.read(it.path) }
-        val result = FractureOps.previewOf(crate, FractureGenerator.Settings(pieces = 6, seed = 5L), source)!!
+        val result = checkNotNull(FractureOps.previewOf(crate, FractureGenerator.Settings(pieces = 6, seed = 5L), source))
         val (key, args) = FractureGeneratorDraft.summary(result, crate.name)
         val text = strings.getString(key, *args.toTypedArray())
         assertTrue(text.matches(Regex("""\d+ pieces \(0 anchored\)\. Smallest .*""")), text)
