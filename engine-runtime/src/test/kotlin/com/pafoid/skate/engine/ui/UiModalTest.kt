@@ -13,14 +13,14 @@ class UiModalTest {
         val root = UiModal.panel("Menu", 42, "Box", UiModalStyle(300f, 200f, 10f, 20f, 8f, dimAlpha = 0.45f)) {
             addChild(GameObject("Row"))
         }
-        val canvas = root.getComponent<UICanvasComponent>()!!
+        val canvas = requireNotNull(root.getComponent<UICanvasComponent>()) { "no canvas" }
         assertEquals(42, canvas.sortOrder)
         assertFalse(canvas.visible)
         assertTrue(canvas.modal)
         assertEquals(listOf("Dim", "Box"), root.children.map { it.name })
-        assertEquals(0.45f, root.children[0].getComponent<UIImageComponent>()!!.tint.w)
+        assertEquals(0.45f, root.children[0].getComponent<UIImageComponent>()?.tint?.w)
         val box = root.children[1]
-        val element = box.getComponent<UIElementComponent>()!!
+        val element = requireNotNull(box.getComponent<UIElementComponent>()) { "no element" }
         assertEquals(300f, element.width)
         assertEquals(200f, element.height)
         val layout = element.layout
