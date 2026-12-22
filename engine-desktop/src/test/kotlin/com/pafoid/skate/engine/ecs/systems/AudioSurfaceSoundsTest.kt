@@ -231,7 +231,7 @@ class AudioSurfaceSoundsTest {
         repeat(60) { frame() }
         assertTrue(al.sources.isEmpty())
 
-        rider.go.getComponent<MountRiderComponent>()!!.mounted = false
+        checkNotNull(rider.go.getComponent<MountRiderComponent>()).mounted = false
         system.surfaceAudio = system.surfaceAudio.copy(characterFootsteps = false)
         repeat(60) { frame() }
         assertTrue(al.sources.isEmpty())

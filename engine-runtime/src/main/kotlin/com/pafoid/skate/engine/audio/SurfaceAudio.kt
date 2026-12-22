@@ -4,8 +4,8 @@ import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 
 /**
- * Set names are `surface.<id>.footstep|roll|land|slide|grind`. A surface without a grind set grinds with its slide set
- * ([SurfaceAudioConfig.clips]).
+ * Set names are `surface.<id>.footstep|roll|land|slide|grind|tyre|skid`. A surface without a grind set grinds with its
+ * slide set ([SurfaceAudioConfig.clips]); a surface without a tyre or skid set is silent for that kind ([TyreSounds]).
  */
 enum class SurfaceSoundKind(val suffix: String, val looping: Boolean) {
     FOOTSTEP("footstep", false),
@@ -15,6 +15,12 @@ enum class SurfaceSoundKind(val suffix: String, val looping: Boolean) {
 
     /** A skateboard's trucks or deck along a rail, ledge or coping. */
     GRIND("grind", true),
+
+    /** A vehicle's tyres rolling: one loop per vehicle ([TyreAudio]). */
+    TYRE("tyre", true),
+
+    /** A vehicle's tyres slipping (wheelspin, locked brakes, a slide): one loop per vehicle ([TyreAudio]). */
+    SKID("skid", true),
 }
 
 /** All on the SFX bus, in 3D. */
@@ -39,6 +45,18 @@ data class SurfaceAudioConfig(
     val fullGrindSpeed: Float = 6f,
     val minGrindPitch: Float = 0.85f,
     val maxGrindPitch: Float = 1.2f,
+    val tyreVolume: Float = 0.8f,
+    /** Mean wheel speed (m/s) at which the tyre loop is at full volume and top pitch. */
+    val fullTyreSpeed: Float = 25f,
+    val minTyrePitch: Float = 0.75f,
+    val maxTyrePitch: Float = 1.4f,
+    val skidVolume: Float = 0.9f,
+    /** Slip speed (m/s, a tyre's speed over the ground) under which a vehicle does not skid: grip in a turn. */
+    val minSkidSlip: Float = 1.5f,
+    /** Slip speed (m/s) at which the skid loop is at full volume. */
+    val fullSkidSlip: Float = 6f,
+    /** Vehicle tyres and skids are heard to this distance, further than footsteps. */
+    val vehicleMaxDistance: Float = 60f,
     /** Impact speed (m/s) at and above which a landing plays at full volume. */
     val fullLandSpeed: Float = 6f,
     /**
@@ -90,7 +108,8 @@ object SurfaceSounds {
     fun placeholderCount(kind: SurfaceSoundKind): Int = when (kind) {
         SurfaceSoundKind.FOOTSTEP -> 3
         SurfaceSoundKind.LAND -> 2
-        SurfaceSoundKind.ROLL, SurfaceSoundKind.SLIDE, SurfaceSoundKind.GRIND -> 1
+        SurfaceSoundKind.ROLL, SurfaceSoundKind.SLIDE, SurfaceSoundKind.GRIND,
+        SurfaceSoundKind.TYRE, SurfaceSoundKind.SKID -> 1
     }
 
     /** The built-ins with a grind file of their own; every other surface grinds with its slide. */
@@ -101,10 +120,13 @@ object SurfaceSounds {
     fun setName(surface: SurfaceType, kind: SurfaceSoundKind): String = "${surface.audio}.${kind.suffix}"
 
     /**
-     * Water has no files of its own: footsteps and landings in water are the water splashes, and nothing rolls or slides
-     * on it. Only [GRIND_PLACEHOLDERS] have grind files: the rest have no grind placeholder.
+     * Footsteps and landings in water are the water splashes, and nothing rolls, slides or grinds on it; its only files
+     * are the tyre spray and skid. Only [GRIND_PLACEHOLDERS] have grind files, and only [TyreSounds.PLACEHOLDERS] tyre
+     * and skid files: the rest have no placeholder for those kinds.
      */
     fun placeholderClips(surface: SurfaceType, kind: SurfaceSoundKind): List<String> = when {
+        TyreSounds.isTyreKind(kind) && surface.id !in TyreSounds.PLACEHOLDERS -> emptyList()
+        TyreSounds.isTyreKind(kind) -> List(placeholderCount(kind)) { i -> clipPath(surface.id, kind, i + 1) }
         surface.id == SurfaceTypes.WATER.id -> if (kind.looping) emptyList() else WaterAudio.DEFAULT_SPLASHES
         kind == SurfaceSoundKind.GRIND && !hasGrindPlaceholder(surface) -> emptyList()
         else -> List(placeholderCount(kind)) { i -> clipPath(surface.id, kind, i + 1) }
@@ -113,10 +135,10 @@ object SurfaceSounds {
     fun clipPath(surfaceId: String, kind: SurfaceSoundKind, index: Int): String =
         "$ROOT/$surfaceId/${kind.suffix}_${index.toString().padStart(2, '0')}.wav"
 
-    /** Every placeholder file of the built-in and overlay surfaces, for packing exports. */
+    /** Every placeholder file of the built-in and overlay surfaces, for packing exports (not the water splashes). */
     val ALL_PLACEHOLDERS: List<String> = (SurfaceTypes.ALL + OverlaySurfaces.ALL).distinctBy { it.id }
-        .filter { it.id != SurfaceTypes.WATER.id }
         .flatMap { s -> SurfaceSoundKind.entries.flatMap { k -> placeholderClips(s, k) } }
+        .filter { it.startsWith("$ROOT/") }
 
     /** True for animation markers that are footsteps: `footstep`, `footstep_l`, `Footstep.Right`, ... */
     fun isFootstep(markerName: String): Boolean = markerName.startsWith("footstep", ignoreCase = true)

@@ -105,6 +105,23 @@ Out of scope: vehicle engine sound (RPM, gears), which belongs in its own AUD ta
   surface is heard from weight 0.5, and the layer plays a second one-shot at `volume * weight` (it counts against
   `maxOneShotsPerFrame`). Zones are only checked for contacts within `maxDistance` of the listener.
 
+## 5.2 AUD-32f as built (AUD-35)
+
+- Kinds `TYRE` and `SKID` (`SurfaceSoundKind`), sets `surface.<audio>.tyre|skid`. Placeholders (one loop each) for
+  asphalt, concrete, dirt, gravel, grass, sand, snow and water (`TyreSounds.PLACEHOLDERS`, made by
+  `tools/scripts/tyre_surface_sounds.py`); every other surface is silent for both kinds unless the game names clips in
+  `SurfaceAudioConfig.clips`. Water's only surface files are its tyre spray and skid.
+- `TyreAudio.aggregate` (pure) sums a vehicle's `WheelState`s: the grounded wheels' surfaces weighted by load (a wheel
+  reporting no load counts 1 N), the two strongest through `SurfaceLoopMix`, the mean wheel surface speed
+  (|spin| × radius), the largest **slip speed**, and the load-weighted contact centre as the sound's position. The
+  slip speed is the tyre's speed over the ground, from the chassis speed, the spin and the slip angle:
+  `WheelState.longitudinalSlip` is a ratio that blows up at a standstill, so it is not used.
+- `AudioSystem` keeps one tyre and one skid loop per enabled `VehicleComponent` (cached query). Tyre: gain by mean
+  speed (`fullTyreSpeed`), pitch `minTyrePitch..maxTyrePitch`. Skid: silent below `minSkidSlip` (1.5 m/s, a normal
+  turn), full at `fullSkidSlip` (6 m/s). Heard to `vehicleMaxDistance` (60 m). `SurfaceZone`s apply as for the board.
+- Demo: the Racing template's `Ground` is asphalt and its -X straight carries seven 8 m patches (concrete, dirt, gravel,
+  grass, sand, snow, water) 5 mm above it, with the track's grip (sound only), ahead of SMP's AUD-32g layout.
+
 ## 6. Assumptions
 - Footsteps stay one sound per step: no left/right variation, and the position is the character root.
 - A stride-based fallback is acceptable for Parkour. Adding `footstep` markers to the built-in Mixamo clips is better, but it is ANI/AST content work, and the fallback is needed anyway for user clips without markers.

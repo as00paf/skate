@@ -31,6 +31,9 @@ import com.pafoid.skate.engine.audio.SurfaceZones
 import com.pafoid.skate.engine.audio.SwimAudioConfig
 import com.pafoid.skate.engine.audio.SwimBreath
 import com.pafoid.skate.engine.audio.SwimSounds
+import com.pafoid.skate.engine.audio.TyreAudio
+import com.pafoid.skate.engine.audio.TyreContact
+import com.pafoid.skate.engine.audio.TyreSounds
 import com.pafoid.skate.engine.audio.UnderwaterFilter
 import com.pafoid.skate.engine.audio.UnderwaterProbe
 import com.pafoid.skate.engine.audio.VoiceManager
@@ -52,6 +55,7 @@ import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
@@ -72,6 +76,7 @@ import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Vector3f
+import org.joml.Vector3fc
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.atan2
@@ -179,6 +184,20 @@ class AudioSystem(
     private val zoneResult = SurfaceZoneResult()
     private val footsteps = mutableMapOf<Int, FootstepCadence>()
     private val seenCharacters = mutableSetOf<Int>()
+
+    /** One tyre and one skid loop per vehicle, on the load-weighted surfaces of its grounded wheels ([TyreAudio]). */
+    private class VehicleTyres {
+        val tyre = SurfaceLoopMix()
+        val skid = SurfaceLoopMix()
+        val contact = TyreContact()
+        val position = Vector3f()
+        var seen = false
+        val isSilent: Boolean get() = tyre.isSilent && skid.isSilent
+    }
+
+    private val vehicles = query(VehicleComponent::class)
+    private val vehicleTyres = mutableMapOf<Int, VehicleTyres>()
+    private val wheelSurface: (String?, Vector3fc) -> SurfaceType = { id, p -> surfaceFor(id, p.x(), p.z()) }
 
     var destructionAudio = DestructionAudioConfig()
 
@@ -818,7 +837,8 @@ class AudioSystem(
     private fun updateSurfaces(running: Boolean) {
         val config = surfaceAudio
         if (!running || !config.enabled) {
-            if (surfaceBodies.isNotEmpty() || engineSounds.values.any { it.kind.surface }) releaseSurfaces()
+            val heard = surfaceBodies.isNotEmpty() || vehicleTyres.isNotEmpty()
+            if (heard || engineSounds.values.any { it.kind.surface }) releaseSurfaces()
             pendingSurfaceHits.clear()
             pendingContacts.clear()
             footsteps.clear()
@@ -844,6 +864,50 @@ class AudioSystem(
             updateSurfaceBody(body, config)
             if (clock - body.lastSeen > config.contactTimeout && body.isSilent) it.remove()
         }
+        updateVehicles(config)
+    }
+
+    private fun updateVehicles(config: SurfaceAudioConfig) {
+        vehicles.forEach { go ->
+            val vehicle = go.getComponent<VehicleComponent>()?.takeIf { it.enabled } ?: return@forEach
+            val tyres = vehicleTyres.getOrPut(go.uId) { VehicleTyres() }
+            tyres.seen = true
+            val body = go.getComponent<RigidBody3D>()
+            val chassisSpeed = if (body?.rawBody != null) body.linearVelocity.length() else 0f
+            val wheels = vehicle.wheels
+            val radius = { i: Int -> wheels.getOrNull(i)?.radius ?: 0f }
+            val c = TyreAudio.aggregate(vehicle.wheelStates, radius, chassisSpeed, wheelSurface, tyres.contact)
+            tyres.position.set(if (c.grounded) c.position else go.worldPosition)
+        }
+        val it = vehicleTyres.values.iterator()
+        while (it.hasNext()) {
+            val tyres = it.next()
+            if (!tyres.seen) tyres.contact.grounded = false
+            updateVehicleTyres(tyres, config)
+            if (!tyres.seen && tyres.isSilent) it.remove()
+            tyres.seen = false
+        }
+    }
+
+    private fun updateVehicleTyres(tyres: VehicleTyres, config: SurfaceAudioConfig) {
+        val c = tyres.contact
+        if (!c.grounded) {
+            tyres.tyre.silence()
+            tyres.skid.silence()
+        } else {
+            val tyreLevel = config.tyreVolume * SurfaceSounds.speedLevel(c.speed, config.fullTyreSpeed)
+            tyres.tyre.setTargets(c.first, c.firstWeight, c.second, c.secondWeight, tyreLevel)
+            val skidLevel = config.skidVolume * TyreAudio.skidLevel(c.slip, config)
+            tyres.skid.setTargets(c.first, c.firstWeight, c.second, c.secondWeight, skidLevel)
+            zonesAt(tyres.position, config)?.let { zones ->
+                zones.applyTo(tyres.tyre, tyreLevel)
+                zones.applyTo(tyres.skid, skidLevel)
+            }
+        }
+        tyres.tyre.step(frameDt, config.fadePerSecond)
+        tyres.skid.step(frameDt, config.fadePerSecond)
+        playLoopLayers(tyres.tyre, SurfaceSoundKind.TYRE, tyres.position, TyreAudio.pitch(c.speed, config), config)
+        playLoopLayers(tyres.skid, SurfaceSoundKind.SKID, tyres.position, 1f, config)
     }
 
     private fun startSurfaceHits(config: SurfaceAudioConfig) {
@@ -999,20 +1063,23 @@ class AudioSystem(
         playLoopLayers(body.grind, SurfaceSoundKind.GRIND, p, SurfaceSounds.grindPitch(body.grindSpeed, config), config)
     }
 
+    /** Vehicle tyres and skids carry to [SurfaceAudioConfig.vehicleMaxDistance], the rest to its `maxDistance`. */
     private fun playLoopLayers(mix: SurfaceLoopMix, kind: SurfaceSoundKind, position: Vector3f, pitch: Float, config: SurfaceAudioConfig) {
+        val maxDistance = if (TyreSounds.isTyreKind(kind)) config.vehicleMaxDistance else config.maxDistance
         mix.removeSilent { layer -> if (layer.voiceKey != 0) releaseEngineSound(layer.voiceKey) }
         for (layer in mix.layers) {
             // A stolen voice is gone from the map: start again when a voice frees up.
             if (layer.voiceKey != 0 && layer.voiceKey !in engineSounds) layer.voiceKey = 0
             if (layer.gain <= 0f) continue
-            val gain = splashGain(position, layer.gain, config.minDistance, config.maxDistance)
+            val gain = splashGain(position, layer.gain, config.minDistance, maxDistance)
             var ws = engineSounds[layer.voiceKey]
             if (ws == null) {
                 val clip = config.clips(layer.surface, kind).firstOrNull { it.isNotBlank() } ?: continue
                 val key = takeSurfaceKey()
                 val sound = startEngineSound(key, clip, looping = true, config.loopPriority, gain) ?: continue
                 ws = EngineSound(
-                    sound, Vector3f(position), layer.gain, EngineSoundKind.SURFACE_LOOP, clip, config.minDistance, config.maxDistance,
+                    sound, Vector3f(position), layer.gain, EngineSoundKind.SURFACE_LOOP, clip, config.minDistance,
+                    maxDistance,
                 )
                 engineSounds[key] = ws
                 layer.voiceKey = key
@@ -1174,6 +1241,7 @@ class AudioSystem(
     private fun releaseSurfaces() {
         engineSounds.filterValues { it.kind.surface }.keys.forEach { releaseEngineSound(it) }
         surfaceBodies.clear()
+        vehicleTyres.clear()
         pendingSurfaceHits.clear()
         pendingContacts.clear()
     }
