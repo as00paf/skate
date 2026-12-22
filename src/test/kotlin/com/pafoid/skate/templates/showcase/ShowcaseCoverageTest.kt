@@ -23,6 +23,7 @@ private val EXCLUDED = mapOf(
     ComponentType.SWIM to "swimming needs a basin deeper than the Nature pool (1.5 m): TLG adds it in GPL-29 slice t1",
     ComponentType.WALLET to "the currency demo room is GPL-89f (SMP): merchants and chests carrying wallets",
     ComponentType.PROJECTILE to "runtime only: the weapon system spawns it with each projectile shot",
+    ComponentType.CLOUD_LAYER to "the showcase cloud demo is its own slice (SMP-59), after the flat layer lands",
     ComponentType.SPRITE_RENDERER to "2D sprite pipeline (Renderable2D): the showcase is a 3D scene; no sample uses it yet (docs/samples.md, missing)",
 ).keys
 

@@ -56,6 +56,18 @@ class MaterialCommandsTest {
     }
 
     @Test
+    fun MaterialState_KeepsGlassTransmission_ThroughEditsAndSaves() {
+        val glass = Material(alphaMode = AlphaMode.BLEND, transmission = 0.8f)
+        val state = MaterialState.of(glass)
+        assertEquals(0.8f, state.transmission)
+        assertEquals(1f, state.copy(transmission = 3f).validated().transmission)
+        val m = Material()
+        state.applyTo(m)
+        assertEquals(0.8f, m.transmission)
+        assertEquals(listOf(0.8f), MaterialAsset.from(state.toMaterial()).params["transmission"])
+    }
+
+    @Test
     fun EditMaterial_ExecuteAndUndoRestoreEveryField() {
         val m = Material()
         val before = MaterialState.of(m)

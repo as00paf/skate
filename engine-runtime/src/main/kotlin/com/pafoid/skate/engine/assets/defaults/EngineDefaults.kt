@@ -261,12 +261,18 @@ object EngineDefaults {
         /** Foliage impostor atlases. */
         const val IMPOSTOR_BAKE = "engine:Shaders/impostor_bake.glsl"
 
+        /** The cloud layer composited over the sky. */
+        const val CLOUDS = "engine:Shaders/clouds.glsl"
+
         val BASIC = listOf(
             DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
         )
 
-        val INTERNAL = listOf(EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE, SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE)
+        val INTERNAL = listOf(
+            EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE,
+            SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS,
+        )
     }
 
     val CATALOG: List<String> =

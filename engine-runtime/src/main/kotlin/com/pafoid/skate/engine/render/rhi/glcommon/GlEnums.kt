@@ -28,6 +28,7 @@ internal object GlEnums {
         TextureType.TEXTURE_2D -> Gl.TEXTURE_2D
         TextureType.TEXTURE_2D_ARRAY -> Gl.TEXTURE_2D_ARRAY
         TextureType.CUBE -> Gl.TEXTURE_CUBE_MAP
+        TextureType.TEXTURE_3D -> Gl.TEXTURE_3D
     }
 
     fun filter(filter: Filter): Int = when (filter) {

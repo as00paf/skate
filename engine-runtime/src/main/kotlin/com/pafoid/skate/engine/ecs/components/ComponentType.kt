@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.ui.*
 
 enum class ComponentType {
@@ -51,6 +52,7 @@ enum class ComponentType {
     SWIM,
     TRAIL_WRITER,
     CLIMBABLE,
+    CLOUD_LAYER,
     TAKE_CONTROL,
     NAVIGATION,
     NAV_AGENT,
@@ -159,6 +161,7 @@ enum class ComponentType {
             SWIM -> SwimComponent()
             TRAIL_WRITER -> TrailWriterComponent()
             CLIMBABLE -> ClimbableComponent()
+            CLOUD_LAYER -> CloudLayerComponent()
             TAKE_CONTROL -> TakeControlComponent()
             NAVIGATION -> NavigationComponent()
             NAV_AGENT -> NavAgentComponent()

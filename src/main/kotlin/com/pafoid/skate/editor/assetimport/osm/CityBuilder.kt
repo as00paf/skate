@@ -24,6 +24,7 @@ data class CityOptions(
      * 3), against z-fighting.
      */
     val layerStep: Double = CityGeometry.DEFAULT_LAYER_STEP,
+    val windows: Boolean = true,
 ) {
     val effectiveLayerStep: Double get() = layerStep.takeIf { it.isFinite() && it >= 0.0 } ?: CityGeometry.DEFAULT_LAYER_STEP
 }
@@ -157,6 +158,9 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
         layers.buildings.filter { cellOf(it.polygon) == cx to cz }.forEach {
             CityGeometry.walls(it.polygon, it.base, it.top, b(CityMaterial.WALL))
             CityGeometry.cap(it.polygon, it.top, b(CityMaterial.ROOF))
+            if (options.windows) {
+                CityGeometry.windows(it.polygon, it.base, it.top, b(CityMaterial.GLASS), b(CityMaterial.INTERIOR))
+            }
         }
         // Each flat layer is cut out of the ones below it, and the ground is what none of them covers, so no two flat
         // surfaces overlap (the layer step still separates their edges).
@@ -228,6 +232,8 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
             CityMaterial.WATER to floatArrayOf(0.20f, 0.42f, 0.65f, 1f),
             CityMaterial.PLAZA to floatArrayOf(0.70f, 0.67f, 0.62f, 1f),
             CityMaterial.GROUND to floatArrayOf(0.50f, 0.50f, 0.48f, 1f),
+            CityMaterial.GLASS to floatArrayOf(0.35f, 0.45f, 0.50f, 1f),
+            CityMaterial.INTERIOR to floatArrayOf(0.10f, 0.11f, 0.13f, 1f),
         )
 
         fun orientedBox(name: String, polygon: Polygon, base: Double, top: Double): CityBox? {

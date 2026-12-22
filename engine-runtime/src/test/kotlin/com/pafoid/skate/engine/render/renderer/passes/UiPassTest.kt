@@ -54,6 +54,7 @@ class UiPassTest {
             geometry = mockk(relaxed = true),
             terrain = mockk(relaxed = true),
             vegetation = mockk(relaxed = true),
+            clouds = mockk(relaxed = true),
             water = mockk(relaxed = true),
             transparent = mockk(relaxed = true),
             sceneFrame = mockk(relaxed = true),
@@ -68,7 +69,11 @@ class UiPassTest {
         val order = passes.inExecutionOrder()
 
         assertEquals(
-            listOf(passes.shadow, passes.picking, passes.geometry, passes.terrain, passes.vegetation, passes.water, passes.transparent, passes.particles, passes.postProcess, passes.selectionOutline, passes.debug, passes.ui),
+            listOf(
+                passes.shadow, passes.picking, passes.geometry, passes.terrain, passes.vegetation, passes.clouds,
+                passes.water, passes.transparent, passes.particles, passes.postProcess, passes.selectionOutline,
+                passes.debug, passes.ui,
+            ),
             order,
         )
     }

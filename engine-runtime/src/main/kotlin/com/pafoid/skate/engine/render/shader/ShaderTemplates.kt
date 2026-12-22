@@ -58,6 +58,7 @@ object ShaderTemplates {
         |uniform vec3 u_EmissiveFactor;
         |uniform int u_AlphaMode;
         |uniform float u_AlphaCutoff;
+        |uniform float u_Transmission; // glass with blend: the default shader's model, see shader_3d_default.glsl
         |uniform bool uHasBaseColorTexture;
         |uniform bool u_BaseColorTextureSrgb;  // true when the GPU already decodes the texture (an sRGB format)
         |uniform bool u_HasNormalMap;

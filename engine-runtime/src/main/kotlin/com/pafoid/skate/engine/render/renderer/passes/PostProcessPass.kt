@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessResolver
+import com.pafoid.skate.engine.render.renderer.FullscreenQuad
 import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiTexture
@@ -184,22 +185,7 @@ open class PostProcessPass(
 
     private fun getFullscreenQuad(): MeshPart? {
         if (fullscreenQuad == null) {
-            fullscreenQuad = vaoLoader.loadToVAO(
-                positions = floatArrayOf(
-                    -1f, -1f, 0f,
-                    1f, -1f, 0f,
-                    1f, 1f, 0f,
-                    -1f, 1f, 0f
-                ),
-                textureCoords = floatArrayOf(
-                    0f, 0f,
-                    1f, 0f,
-                    1f, 1f,
-                    0f, 1f
-                ),
-                normals = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f),
-                indices = intArrayOf(0, 1, 2, 2, 3, 0)
-            )
+            fullscreenQuad = FullscreenQuad.load(vaoLoader)
         }
         return fullscreenQuad
     }
