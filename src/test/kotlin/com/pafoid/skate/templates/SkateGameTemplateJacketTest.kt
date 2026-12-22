@@ -1,11 +1,11 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
@@ -72,7 +72,8 @@ class SkateGameTemplateJacketTest {
         val jacket = loader.loadModel("assets/Models/skate_jacket.glb")
         val saved = mainScene().findFirstByName(SkateGameTemplate.SKATER_NAME)!!.getComponent<EquipmentComponent>()!!.equipped
         val scene = Scene(SkateGameTemplate.SCENE_NAME)
-        val skater = Skater(SkateGameTemplate.SKATER_NAME, loader.loadModel(Assets.Models.JAMES)).also(scene::addChild)
+        val james = loader.loadModel(AssetPaths().localPath(EngineDefaults.Models.JAMES))
+        val skater = Skater(SkateGameTemplate.SKATER_NAME, james).also(scene::addChild)
         skater.getComponent<EquipmentComponent>()!!.equipped.apply { clear(); putAll(saved) }
         val items = ItemDatabase().also { ItemSets.load(it, null) }
         val appearance = AppearanceSystem(EventSystem(), items) { path -> if (path == EngineDefaults.Models.SKATE_JACKET) jacket else null }

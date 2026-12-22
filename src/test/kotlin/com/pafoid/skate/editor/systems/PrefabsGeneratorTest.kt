@@ -320,7 +320,7 @@ class PrefabsGeneratorTest {
         verify(exactly = 0) { assetsManager.getTexture(any()) }
         verify(exactly = 0) { assetsManager.loadAnimationSync(any()) }
         val render = bank.getComponent<RenderComponent>()!!
-        assertEquals(PrefabCatalog.entry(PrefabType.BANK).bundledModelPath, render.model!!.path)
+        assertEquals(PrefabCatalog.entry(PrefabType.BANK).modelPath, render.model!!.path)
         assertEquals(MaterialType.CONCRETE.texturePath, render.material!!.baseColorTexture!!.filePath)
         val animator = character.getComponent<Animator>()!!
         assertEquals(listOf(EngineDefaults.Animations.WALKING), animator.animations.map { it.path })
