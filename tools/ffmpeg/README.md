@@ -20,7 +20,7 @@ which the distribution copies from `build/libs/ffmpeg`), then in the folder the 
 names. An export with the option on and no build found succeeds with the warning
 `lbl.export.warning.video_export_ffmpeg_missing`.
 
-Prerequisites: a C compiler, `make`, `pkg-config`, `curl`, `tar`. The script builds the pinned NASM itself for x86-64.
+Prerequisites: a C and C++ compiler, `make`, `pkg-config`, `curl`, `tar`. A failing step prints the end of its log and of its `config.log`; every step's full log is in `<work>/<platform>/logs/`. The script builds the pinned NASM itself for x86-64.
 
 CI: `.github/workflows/ffmpeg.yml` runs on changes to `tools/ffmpeg/**` and on demand, and uploads `ffmpeg-win64`,
 `ffmpeg-linux64` and `ffmpeg-macos`; the run summary lists each binary's size. Download one into
@@ -65,7 +65,7 @@ Common to every platform (`build-ffmpeg.sh <platform> --print-config` prints the
 | `--enable-libvpx --enable-libopus` | the VP9/Opus WebM fallback (BSD) |
 | `--enable-protocol=file,pipe` | frames and audio arrive on stdin or from a file; the video goes to a file |
 | `--enable-demuxer=rawvideo,wav` | raw RGBA frames, WAV audio |
-| `--enable-decoder=rawvideo,pcm_s16le,pcm_f32le` | the inputs' decoders |
+| `--enable-decoder=rawvideo,wrapped_avframe,pcm_u8,pcm_s16le,pcm_f32le,pcm_f64le` | the inputs' decoders, lavfi's included |
 | `--enable-encoder=aac,libvpx_vp9,libopus` | native AAC, the WebM fallback |
 | `--enable-muxer=mp4,webm` | the two outputs |
 | `--enable-parser=h264,aac,vp9,opus` | timestamps and extradata for the muxers |
@@ -78,6 +78,6 @@ Per platform:
 
 | Platform | Flags | Notes |
 |---|---|---|
-| win64 | `--arch=x86_64 --target-os=mingw32 --cross-prefix=x86_64-w64-mingw32- --enable-w32threads --enable-mediafoundation --enable-encoder=h264_mf,aac_mf --extra-ldflags=-static` | Cross-built on Linux with mingw-w64; no DLL besides Windows' own. |
+| win64 | `--arch=x86_64 --target-os=mingw32 --cross-prefix=x86_64-w64-mingw32- --pkg-config=pkg-config --enable-w32threads --enable-mediafoundation --enable-encoder=h264_mf,aac_mf --extra-ldflags=-static` | Cross-built on Linux with mingw-w64 (gcc and g++: libvpx has C++ sources). `--pkg-config`: configure would look for `x86_64-w64-mingw32-pkg-config`; the script limits `PKG_CONFIG_LIBDIR` to its own prefix instead, so no host library leaks in. No DLL besides Windows' own. |
 | linux64 | `--enable-pthreads --extra-ldflags=-static-libgcc --enable-vaapi --enable-encoder=h264_vaapi --enable-filter=hwupload` | Links `libva.so.2` and `libva-drm.so.2` (MIT) dynamically: the program does not start on a system without libva, and the engine then falls back as when no encoder works. Built on Ubuntu 22.04 (glibc 2.35). `--no-vaapi` builds without VA-API for hosts without libva-dev. |
 | macos | `--enable-pthreads --enable-videotoolbox --enable-audiotoolbox --enable-encoder=h264_videotoolbox,aac_at` | Native build for the host's architecture; `MACOSX_DEPLOYMENT_TARGET` defaults to 11.0. Needs signing and notarization with the game, like the rest of a macOS export. |

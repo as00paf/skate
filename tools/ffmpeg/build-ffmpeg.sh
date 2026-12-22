@@ -68,7 +68,7 @@ common_flags() {
 --enable-libopus
 --enable-protocol=file,pipe
 --enable-demuxer=rawvideo,wav
---enable-decoder=rawvideo,pcm_s16le,pcm_f32le
+--enable-decoder=rawvideo,wrapped_avframe,pcm_u8,pcm_s16le,pcm_f32le,pcm_f64le
 --enable-encoder=aac,libvpx_vp9,libopus
 --enable-muxer=mp4,webm
 --enable-parser=h264,aac,vp9,opus
@@ -85,6 +85,7 @@ platform_flags() {
 --arch=x86_64
 --target-os=mingw32
 --cross-prefix=x86_64-w64-mingw32-
+--pkg-config=pkg-config
 --enable-w32threads
 --enable-mediafoundation
 --enable-encoder=h264_mf,aac_mf
@@ -120,13 +121,32 @@ fetch() {
   mkdir -p "$work/downloads"
   local path="$work/downloads/$file"
   if [ ! -f "$path" ] || [ "$(sha256_of "$path")" != "$sha" ]; then
-    curl -fsSL --retry 3 -o "$path.part" "$url"
+    curl -fsSL --show-error --retry 3 -o "$path.part" "$url"
     mv "$path.part" "$path"
   fi
   local got
   got=$(sha256_of "$path")
   [ "$got" = "$sha" ] || { echo "build-ffmpeg: SHA-256 mismatch for $file: got $got, want $sha" >&2; rm -f "$path"; exit 1; }
   echo "$path"
+}
+
+step() {
+  local name=$1 dir=$2
+  shift 2
+  local log="$work/$platform/logs/$name.log"
+  mkdir -p "$(dirname "$log")"
+  echo "build-ffmpeg: $name"
+  if ! (cd "$dir" && "$@") >"$log" 2>&1; then
+    echo "build-ffmpeg: $name failed; last lines of $log:" >&2
+    tail -n 80 "$log" >&2
+    local config_log
+    for config_log in "$dir/config.log" "$dir/ffbuild/config.log"; do
+      [ -f "$config_log" ] || continue
+      echo "build-ffmpeg: last lines of $config_log:" >&2
+      tail -n 80 "$config_log" >&2
+    done
+    exit 1
+  fi
 }
 
 unpack() {
@@ -144,33 +164,38 @@ command -v pkg-config >/dev/null 2>&1 || die "pkg-config not found"
 
 mkdir -p "$prefix/bin" "$prefix/lib/pkgconfig"
 export PATH="$prefix/bin:$PATH"
-export PKG_CONFIG_PATH="$prefix/lib/pkgconfig"
-export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
+export PKG_CONFIG_PATH="$prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+[ -z "$cross" ] || export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
 
 src="$work/$platform/src"
 arch=$(uname -m)
 if [ "$platform" != macos ] || [ "$arch" = x86_64 ]; then
   if ! "$prefix/bin/nasm" -v 2>/dev/null | grep -q "version $NASM_VERSION"; then
     unpack "$(fetch "$NASM_URL" "$NASM_SHA256" "nasm-$NASM_VERSION.tar.xz")" "$src/nasm"
-    (cd "$src/nasm" && ./configure --prefix="$prefix" >/dev/null && make -j"$jobs" nasm >/dev/null && install -m 755 nasm "$prefix/bin/nasm")
+    step nasm-configure "$src/nasm" ./configure --prefix="$prefix"
+    step nasm-make "$src/nasm" make -j"$jobs" nasm
+    install -m 755 "$src/nasm/nasm" "$prefix/bin/nasm"
   fi
 fi
 
 unpack "$(fetch "$OPUS_URL" "$OPUS_SHA256" "opus-$OPUS_VERSION.tar.gz")" "$src/opus"
-(cd "$src/opus" && ./configure $host_flag --prefix="$prefix" --enable-static --disable-shared --with-pic \
-    --disable-doc --disable-extra-programs >/dev/null && make -j"$jobs" >/dev/null && make install >/dev/null)
+step opus-configure "$src/opus" ./configure $host_flag --prefix="$prefix" --enable-static --disable-shared --with-pic \
+  --disable-doc --disable-extra-programs
+step opus-make "$src/opus" make -j"$jobs" install
 
 unpack "$(fetch "$LIBVPX_URL" "$LIBVPX_SHA256" "libvpx-$LIBVPX_VERSION.tar.gz")" "$src/libvpx"
 vpx_target=()
 [ "$platform" != win64 ] || vpx_target=(--target=x86_64-win64-gcc)
-(cd "$src/libvpx" && CROSS="$cross" ./configure ${vpx_target[@]+"${vpx_target[@]}"} --prefix="$prefix" --enable-static --disable-shared \
-    --enable-pic --disable-examples --disable-tools --disable-docs --disable-unit-tests --disable-vp8 \
-    --disable-vp9-decoder --enable-vp9-encoder >/dev/null && make -j"$jobs" >/dev/null && make install >/dev/null)
+step libvpx-configure "$src/libvpx" env CROSS="$cross" ./configure ${vpx_target[@]+"${vpx_target[@]}"} \
+  --prefix="$prefix" --enable-static --disable-shared --enable-pic --disable-examples --disable-tools --disable-docs \
+  --disable-unit-tests --disable-vp8 --disable-vp9-decoder --enable-vp9-encoder
+step libvpx-make "$src/libvpx" make -j"$jobs" install
 
 unpack "$(fetch "$FFMPEG_URL" "$FFMPEG_SHA256" "ffmpeg-$FFMPEG_VERSION.tar.xz")" "$src/ffmpeg"
 flags=()
 while IFS= read -r f; do flags+=("$f"); done < <(configure_flags)
-(cd "$src/ffmpeg" && ./configure --prefix="$prefix" "${flags[@]}" > "$work/$platform/configure.log" && make -j"$jobs" >/dev/null)
+step ffmpeg-configure "$src/ffmpeg" ./configure --prefix="$prefix" "${flags[@]}"
+step ffmpeg-make "$src/ffmpeg" make -j"$jobs"
 
 config_h="$src/ffmpeg/config.h"
 grep -q '^#define CONFIG_GPL 0' "$config_h" || { echo "build-ffmpeg: CONFIG_GPL is on" >&2; exit 1; }
