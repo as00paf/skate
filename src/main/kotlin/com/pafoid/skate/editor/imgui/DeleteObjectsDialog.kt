@@ -1,10 +1,8 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.data.EditorShortcuts
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.systems.SelectionLogic
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -55,17 +53,10 @@ class DeleteObjectsConfirmation {
  * Deleting an object asks first, whatever the path: the Hierarchy and Viewport menus, the Delete key, Search Anywhere.
  */
 class DeleteObjectsDialog(
-    private val eventSystem: EventSystem,
     strings: StringManager,
+    /** Filled by `ObjectControls.delete` (SceneObjects), which passes the whole selection of the object. */
     val confirmation: DeleteObjectsConfirmation = DeleteObjectsConfirmation(),
 ) : EditorModal(strings, Icons.TRASH) {
-
-    init {
-        // A delete on an object of a multi-selection asks about the whole selection.
-        eventSystem.subscribe<ViewportAction.Delete> { e ->
-            if (e.confirm) SelectionLogic.targets(e.scene, e.gameObject).forEach { confirmation.request(it, e.scene) }
-        }
-    }
 
     override val titleKey: String
         get() = if (confirmation.pending.size == 1) "dialog.delete_objects.title_one" else "dialog.delete_objects.title"
@@ -90,7 +81,7 @@ class DeleteObjectsDialog(
         FooterButton("dialog.delete_objects.delete", FooterButton.Role.DANGER) {
             // One undo step for everything confirmed together.
             confirmation.confirm().groupBy { it.scene }.forEach { (scene, requests) ->
-                eventSystem.publish(ViewportAction.DeleteConfirmed(requests.map { it.gameObject }, scene))
+                EditorViews.objects.deleteNow(requests.map { it.gameObject }, scene)
             }
         },
     )

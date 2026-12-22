@@ -133,7 +133,7 @@ class AnimationEditorWindow(
             for (f in clips) if (ImGui.selectable(f.name, f.absolutePath == doc?.file?.path)) controller.open(f)
             ImGui.endCombo()
         }
-        Tooltips.always(strings.getString("lbl.animation_editor.clip.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.clip.tooltip"))
         ImGui.sameLine()
         if (strings.tippedWith(ImGui.button(Icons.FOLDER_OPEN), "btn.animation_editor.open")) pickClip()?.let { controller.open(it) }
         if (clip == null) return
@@ -157,15 +157,15 @@ class AnimationEditorWindow(
 
         ImGui.sameLine()
         if (ImGui.checkbox(strings.label("lbl.animation_editor.loop"), clip.loop)) controller.setLoop(!clip.loop)
-        Tooltips.always(strings.getString("lbl.animation_editor.loop.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.loop.tooltip"))
         ImGui.sameLine()
         if (ImGui.checkbox(strings.label("lbl.animation_editor.snap"), controller.snap)) controller.snap = !controller.snap
-        Tooltips.always(strings.getString("lbl.animation_editor.snap.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.snap.tooltip"))
         ImGui.sameLine()
         ImGui.setNextItemWidth(90f)
         val speed = floatArrayOf(controller.speed)
         if (ImGui.sliderFloat(strings.label("lbl.animation_editor.speed"), speed, 0.1f, 2f, "%.2fx")) controller.speed = speed[0]
-        Tooltips.always(strings.getString("lbl.animation_editor.speed.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.speed.tooltip"))
         ImGui.sameLine()
         ImGui.setNextItemWidth(130f)
         val rigs = TargetRig.entries
@@ -174,7 +174,7 @@ class AnimationEditorWindow(
             for (r in rigs) if (ImGui.selectable(strings.getString(rigKeys.getValue(r)), r == controller.rig)) controller.rig = r
             ImGui.endCombo()
         }
-        Tooltips.always(strings.getString("lbl.animation_editor.rig.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.rig.tooltip"))
     }
 
     /** Widest frame label seen for [frameLabelFor]: the indicator never shrinks, so the widgets after it stay put. */
@@ -339,7 +339,7 @@ class AnimationEditorWindow(
         hit?.let { (w, _) ->
             Tooltips.always(strings.getString("lbl.animation_editor.warp_tooltip", w.name, Math.round(w.start * clip.fps), Math.round(w.end * clip.fps)))
         }
-        if (hovered && hit == null) Tooltips.always(strings.getString("lbl.animation_editor.warps.tooltip"))
+        if (hovered && hit == null) Tooltips.text(strings.getString("lbl.animation_editor.warps.tooltip"))
         if (ImGui.isItemActivated()) {
             val t = timeline.xToTime(mouseX, keysX)
             val (w, mode) = hit ?: (null to AnimationEditorController.WarpDragMode.CREATE)
@@ -433,7 +433,7 @@ class AnimationEditorWindow(
             ImGui.text(strings.getString("lbl.animation_editor.keys_selected", controller.selection.size))
             ImGui.setNextItemWidth(100f)
             ImGui.inputFloat(strings.label("lbl.animation_editor.scale_factor"), scaleFactor, 0.1f, 0.5f, "%.2f")
-            Tooltips.always(strings.getString("lbl.animation_editor.scale_factor.tooltip"))
+            Tooltips.text(strings.getString("lbl.animation_editor.scale_factor.tooltip"))
             ImGui.sameLine()
             if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.scale")), "btn.animation_editor.scale")) controller.scaleSelection(scaleFactor.get())
         }
@@ -471,12 +471,12 @@ class AnimationEditorWindow(
         ImGui.text("${ref.bone} ${PATH_LETTER.getValue(ref.path)}")
         ImGui.setNextItemWidth(120f)
         ImGui.inputInt(strings.label("lbl.animation_editor.key_frame"), keyFrameField)
-        Tooltips.always(strings.getString("lbl.animation_editor.key_frame.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.key_frame.tooltip"))
         if (ImGui.isItemDeactivatedAfterEdit()) controller.setKeyTime(ref, keyFrameField.get() / clip.fps)
         ImGui.setNextItemWidth(-1f)
         val valueKey = if (ref.path == AnimationPath.ROTATION) "lbl.animation_editor.key_rotation" else "lbl.animation_editor.key_value"
         ImGui.dragFloat3(strings.label(valueKey), valueField, if (ref.path == AnimationPath.ROTATION) 0.5f else 0.01f)
-        Tooltips.always(strings.getString("$valueKey.tooltip"))
+        Tooltips.text(strings.getString("$valueKey.tooltip"))
         if (ImGui.isItemDeactivatedAfterEdit()) {
             val v = if (ref.path == AnimationPath.ROTATION) {
                 val q = eulerDegToQuat(Vector3f(valueField[0], valueField[1], valueField[2]))
@@ -521,22 +521,22 @@ class AnimationEditorWindow(
         ImGui.text(strings.getString("lbl.animation_editor.warp.title", w.name))
         ImGui.setNextItemWidth(120f)
         ImGui.inputText("##anim_warp_name", warpName)
-        Tooltips.always(strings.getString("lbl.animation_editor.warp.name.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.warp.name.tooltip"))
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.warp.rename")), "btn.animation_editor.warp.rename")) controller.renameWarpWindow(w.name, warpName.get())
         ImGui.sameLine()
         if (strings.tippedWith(ImGui.button("${Icons.TRASH}##anim_warp_delete"), "btn.animation_editor.warp.delete.tooltip")) { controller.removeWarpWindow(w.name); return }
         ImGui.setNextItemWidth(100f)
         ImGui.inputInt(strings.label("lbl.animation_editor.warp.start"), warpStartField)
-        Tooltips.always(strings.getString("lbl.animation_editor.warp.start.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.warp.start.tooltip"))
         if (ImGui.isItemDeactivatedAfterEdit()) controller.setWarpRange(w.name, warpStartField.get() / clip.fps, w.end)
         ImGui.setNextItemWidth(100f)
         ImGui.inputInt(strings.label("lbl.animation_editor.warp.end"), warpEndField)
-        Tooltips.always(strings.getString("lbl.animation_editor.warp.end.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.warp.end.tooltip"))
         if (ImGui.isItemDeactivatedAfterEdit()) controller.setWarpRange(w.name, w.start, warpEndField.get() / clip.fps)
         fun axis(key: String, value: Boolean, next: (Boolean) -> Unit) {
             if (ImGui.checkbox(strings.label("lbl.animation_editor.warp.$key"), value)) next(!value)
-            Tooltips.always(strings.getString("lbl.animation_editor.warp.$key.tooltip"))
+            Tooltips.text(strings.getString("lbl.animation_editor.warp.$key.tooltip"))
         }
         axis("horizontal", w.horizontal) { controller.setWarpAxes(w.name, it, w.vertical, w.yaw) }
         axis("vertical", w.vertical) { controller.setWarpAxes(w.name, w.horizontal, it, w.yaw) }
@@ -544,11 +544,11 @@ class AnimationEditorWindow(
         val offset = floatArrayOf(controller.warpPreviewOffset.x, controller.warpPreviewOffset.y, controller.warpPreviewOffset.z)
         ImGui.setNextItemWidth(-1f)
         if (ImGui.dragFloat3(strings.label("lbl.animation_editor.warp.preview"), offset, 0.01f, -3f, 3f, "%.2f")) controller.warpPreviewOffset.set(offset[0], offset[1], offset[2])
-        Tooltips.always(strings.getString("lbl.animation_editor.warp.preview.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.warp.preview.tooltip"))
         val turn = floatArrayOf(controller.warpPreviewTurn)
         ImGui.setNextItemWidth(120f)
         if (ImGui.sliderFloat(strings.label("lbl.animation_editor.warp.turn"), turn, -90f, 90f, "%.0f")) controller.warpPreviewTurn = turn[0]
-        Tooltips.always(strings.getString("lbl.animation_editor.warp.turn.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.warp.turn.tooltip"))
         if (controller.warpPath()?.moves == false) MImGui.warningText(strings.getString("lbl.animation_editor.warp.no_root_motion"))
     }
 
@@ -556,13 +556,13 @@ class AnimationEditorWindow(
         if (!ImGui.isAnyItemActive()) { durationField.set(clip.duration); fpsField.set(clip.fps) }
         ImGui.setNextItemWidth(100f)
         ImGui.inputFloat(strings.label("lbl.animation_editor.duration"), durationField, 0.1f, 1f, "%.3f")
-        Tooltips.always(strings.getString("lbl.animation_editor.duration.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.duration.tooltip"))
         if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.retime")), "btn.animation_editor.retime")) controller.retimeClip(durationField.get())
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.trim")), "btn.animation_editor.trim")) controller.setDuration(durationField.get())
         ImGui.setNextItemWidth(100f)
         ImGui.inputFloat(strings.label("lbl.animation_editor.fps"), fpsField, 1f, 10f, "%.0f")
-        Tooltips.always(strings.getString("lbl.animation_editor.fps.tooltip"))
+        Tooltips.text(strings.getString("lbl.animation_editor.fps.tooltip"))
         if (ImGui.isItemDeactivatedAfterEdit()) controller.setFps(fpsField.get())
     }
 

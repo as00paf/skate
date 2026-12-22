@@ -1,10 +1,9 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.events.SceneAction.RenameRequested
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
 import imgui.type.ImString
@@ -12,16 +11,16 @@ import imgui.type.ImString
 private const val INPUT_FLAGS = ImGuiInputTextFlags.AutoSelectAll or ImGuiInputTextFlags.EnterReturnsTrue
 
 /**
- * The rename request for [scene] with the name the user [entered], or null when there is nothing to send: a blank or
- * unchanged name, or a prefab stage (named after its `.prefab`).
+ * The new name for [scene] from what the user [entered], or null when there is nothing to rename: a blank or unchanged
+ * name, or a prefab stage (named after its `.prefab`).
  */
-fun sceneRenameRequest(scene: Scene, entered: String): RenameRequested? {
+fun sceneRename(scene: Scene, entered: String): String? {
     val name = entered.trim()
     if (name.isEmpty() || name == scene.name || scene.prefabSource != null) return null
-    return RenameRequested(scene, name)
+    return name
 }
 
-class RenameSceneModal(strings: StringManager, private val eventSystem: EventSystem) : EditorModal(strings, Icons.EDIT) {
+class RenameSceneModal(strings: StringManager) : EditorModal(strings, Icons.EDIT) {
     private val name = ImString(128)
     private var scene: Scene? = null
     private var focusName = false
@@ -49,15 +48,16 @@ class RenameSceneModal(strings: StringManager, private val eventSystem: EventSys
     internal val target: Scene? get() = scene
 
     internal fun submit(entered: String): Boolean {
-        val request = scene?.let { sceneRenameRequest(it, entered) } ?: return false
-        eventSystem.publish(request)
+        val target = scene
+        val newName = target?.let { sceneRename(it, entered) } ?: return false
+        EditorViews.scenes.rename(target, newName)
         scene = null
         return true
     }
 
     override fun buttons() = listOf(
         FooterButton("btn.cancel", FooterButton.Role.CANCEL) { scene = null },
-        FooterButton("dialog.scene.rename_confirm", FooterButton.Role.PRIMARY, enabled = scene?.let { sceneRenameRequest(it, name.get()) } != null) {
+        FooterButton("dialog.scene.rename_confirm", FooterButton.Role.PRIMARY, enabled = scene?.let { sceneRename(it, name.get()) } != null) {
             submit(name.get())
         },
     )

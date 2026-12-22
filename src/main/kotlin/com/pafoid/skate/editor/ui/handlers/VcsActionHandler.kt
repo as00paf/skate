@@ -17,11 +17,13 @@ import com.pafoid.skate.editor.commands.vcs.SwitchBranchCommand
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.ScriptEditorAction
+import com.pafoid.skate.editor.events.ScriptSaved
 import com.pafoid.skate.editor.events.VcsAction
 import com.pafoid.skate.editor.events.VcsCommitted
 import com.pafoid.skate.editor.events.VcsSignInRequested
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.VcsControls
 import com.pafoid.skate.editor.vcs.MergeOutcome
 import com.pafoid.skate.editor.vcs.Resolution
 import com.pafoid.skate.editor.vcs.VcsException
@@ -40,7 +42,7 @@ class VcsActionHandler(
     private val unsavedScenes: () -> Boolean,
     private val projectPath: () -> String?,
     private val notify: (key: String, args: List<Any>) -> Unit = { _, _ -> },
-) {
+) : VcsControls {
     init {
         session.onActionFailed = { e ->
             // An authentication failure opens Sign in instead of an error.
@@ -111,9 +113,6 @@ class VcsActionHandler(
                 }
             }
         }
-        eventSystem.subscribe<VcsAction.Fetch> {
-            run(false) { FetchCommand(session) { notify("vcs.toast.fetched", emptyList()) } }
-        }
         eventSystem.subscribe<VcsAction.Pull> {
             run(true) {
                 PullCommand(session) { outcome ->
@@ -172,8 +171,15 @@ class VcsActionHandler(
         // Without a window to focus, these keep the branch button's count fresh.
         eventSystem.subscribe<ProjectEvent.Saved> { session.requestRefresh() }
         eventSystem.subscribe<FileSystemEvent.FileSystemChangedEvent> { session.requestRefresh() }
-        eventSystem.subscribe<ScriptEditorAction.Saved> { session.requestRefresh() }
+        eventSystem.subscribe<ScriptSaved> { session.requestRefresh() }
         eventSystem.subscribe<SceneAction.Saved> { session.requestRefresh() }
+    }
+
+    override val available: Boolean
+        get() = session.state.let { it.isRepository && it.origin != null && !it.busy }
+
+    override fun fetch() {
+        run(false) { FetchCommand(session) { notify("vcs.toast.fetched", emptyList()) } }
     }
 
     private fun run(changesFiles: Boolean, command: () -> Command) {
@@ -186,7 +192,7 @@ class VcsActionHandler(
     }
 
     private fun reload() {
-        projectPath()?.let { eventSystem.publish(ProjectEvent.OpenProjectRequested(it)) }
+        projectPath()?.let { EditorViews.project.open(it) }
     }
 
     companion object {

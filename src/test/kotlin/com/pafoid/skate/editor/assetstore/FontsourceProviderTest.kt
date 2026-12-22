@@ -4,12 +4,10 @@ import com.pafoid.skate.editor.assetstore.StoreAssetKind.FONT
 import com.pafoid.skate.editor.assetstore.providers.fontsource.FontsourceProvider
 import com.pafoid.skate.editor.assetstore.providers.fontsource.FontsourceProvider.Companion.ALL_STYLES
 import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
-import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.decode.desktop.AwtFontSource
 import com.pafoid.skate.engine.assets.project.ProjectLayout
-import com.pafoid.skate.engine.events.Event
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -125,14 +123,14 @@ class FontsourceProviderTest {
     fun Fontsource_DownloadAndImport_LandsInFontsAndDecodes() {
         val project = File(tmp, "project").apply { mkdirs() }
         ProjectLayout.create(project)
-        val events = mutableListOf<Event>()
+        val events = mutableListOf<StoreImportRequest>()
         val registry = AssetStoreRegistry(listOf(provider))
         val service = AssetStoreService(registry, http, InlineJobs, { events += it }, { project }, File(tmp, "cache"))
         service.search(StoreQuery(text = "bebas", kind = StoreAssetKind.FONT))
         service.select(service.results.single())
         val details = requireNotNull(service.details) { "no details for the selected font" }
         service.import(details, details.variants.first())
-        val request = (events.single() as AssetStoreEvent.ImportRequested).request
+        val request = events.single()
 
         StoreImporter(project, AssetRegistry(project)) { Instant.parse("2026-12-21T12:00:00Z") }.import(request)
 

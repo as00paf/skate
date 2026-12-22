@@ -2,10 +2,10 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.CodeEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.STATUS_BAR_HEIGHT
 import com.pafoid.skate.editor.scripting.code.CodeStatusText
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.debug.ConsoleCounts
 import com.pafoid.skate.editor.ui.windows.vcs.BranchStatusButton
 import com.pafoid.skate.editor.ui.windows.vcs.VcsModals
@@ -133,7 +133,7 @@ class EditorStatusBar(
         val clicked = ImGui.smallButton("${Icons.LIST} $text###status_console")
         ImGui.popStyleColor()
         if (stringManager.tippedWith(clicked, "lbl.status_bar.console.errors.tooltip")) {
-            eventSystem.publish(WindowAction.Show(CONSOLE_WINDOW))
+            EditorViews.windows.show(CONSOLE_WINDOW)
         }
     }
 
@@ -149,7 +149,7 @@ class EditorStatusBar(
                 val clicked = ImGui.smallButton("$text###status_code")
                 ImGui.popStyleColor()
                 if (stringManager.tippedWith(clicked, "lbl.status_bar.code.errors.tooltip")) {
-                    eventSystem.publish(WindowAction.Show(CONSOLE_WINDOW))
+                    EditorViews.windows.show(CONSOLE_WINDOW)
                     eventSystem.publish(CodeEvent.ShowErrors)
                 }
             }

@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.assetimport.osm.map.OsmMapServices
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.help.HelpArticleLoader
 import com.pafoid.skate.editor.help.HelpArticleSource
 import com.pafoid.skate.editor.help.HelpRouter
@@ -15,6 +14,7 @@ import com.pafoid.skate.editor.operations.WeaponOps
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.operations.succeeded
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.animation.AnimationEditorWindow
 import com.pafoid.skate.editor.ui.windows.animation.AnimatorWindow
 import com.pafoid.skate.editor.ui.windows.animation.VideoToAnimationWindow
@@ -101,7 +101,10 @@ class WindowRegistry(
         AssetBrowserWindow(engine, editor.undoRedoManager),
         ProfilerWindow(engine.stringManager),
         ConsoleWindow(engine),
-        EditorSettingsWindow(editor.settingsManager, engine.stringManager, testBlender = editor.blenderSync::test, clearMapCache = osmMap::clearCache) { engine.eventSystem.publish(WindowAction.Show("window.keybindings")) },
+        EditorSettingsWindow(
+            editor.settingsManager, engine.stringManager, testBlender = editor.blenderSync::test,
+            clearMapCache = osmMap::clearCache,
+        ) { EditorViews.windows.show("window.keybindings") },
         ProjectSettingsWindow(engine, editor.settingsManager, projectManager),
         KeyBindingsWindow(engine, editor.settingsManager, engine.stringManager, projectManager),
         CommandHistoryWindow(engine, editor.undoRedoManager),
@@ -113,12 +116,12 @@ class WindowRegistry(
         CurrenciesWindow(engine, hasProject = projectManager::hasProject) { CurrencyOps.service(session) },
         WeaponsWindow(engine, hasProject = projectManager::hasProject) { WeaponOps.library(session) },
         ShopsWindow(engine, hasProject = projectManager::hasProject) { ShopOps.service(session) },
-        PlayChangesDialog(engine, editor.playModeHandler.playChangesReview),
+        PlayChangesDialog(engine, editor.playModeHandler.playChangesReview, editor.playModeHandler::keepPlayChanges),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
         AudioInspectorWindow(engine, projectManager),
         ProjectWindow(engine, projectManager),
-        ScriptEditorWindow(engine, projectManager, editor.settingsManager),
+        ScriptEditorWindow(engine, projectManager, editor.settingsManager).also { EditorViews.scripts = it.controls },
         ShellWindow(engine, projectManager),
         VersionControlWindow(engine, projectManager, editor.vcsSession, vcsModals),
         ScenarioTestsWindow(engine, scenarioTests, projectManager::hasProject),
@@ -134,7 +137,7 @@ class WindowRegistry(
             engine.stringManager,
             HelpArticleLoader(HelpArticleSource.default()),
             windowFor = { topic -> getWindow("window.$topic") },
-            openWindow = { name -> engine.eventSystem.publish(WindowAction.Show(name)) },
+            openWindow = { name -> EditorViews.windows.show(name) },
         ),
     )
 

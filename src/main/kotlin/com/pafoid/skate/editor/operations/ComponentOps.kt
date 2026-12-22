@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.CompositeCommand
 import com.pafoid.skate.editor.commands.objects.AddComponentCommand
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
@@ -155,14 +156,15 @@ object ComponentOps {
     /** One inspector field set to [value]. */
     data class SetValue(val component: Component, val field: Field, val value: Any?) : FieldEdit
 
-    /** An inspector edit. */
-    data class EditFields(val component: Component, val changes: Map<Field, Change>) : FieldEdit
-
     /**
-     * One step of an edit the editor copies onto the other selected objects; it groups the steps itself, since a
-     * selection is editor state.
+     * An inspector edit. [mirrors] are its copies on the other selected objects (the editor's multi-selection): the
+     * edit and its copies are one undo step.
      */
-    fun editStep(component: Component, changes: Map<Field, Change>): Command = EditComponentFieldsCommand(component, changes)
+    data class EditFields(
+        val component: Component,
+        val changes: Map<Field, Change>,
+        val mirrors: List<Pair<Component, Map<Field, Change>>> = emptyList(),
+    ) : FieldEdit
 
     /** Fields by name, each value in the scene file's form (as `entity.get` returns it). */
     data class SetJson(val target: Target, val fields: JsonObject) : FieldEdit
@@ -186,13 +188,7 @@ object ComponentOps {
                     edited(true)
                 }
             }
-            is EditFields -> {
-                val command = EditComponentFieldsCommand(args.component, args.changes)
-                if (command.isNoOp) edited(false) else {
-                    session.execute(command)
-                    edited(true)
-                }
-            }
+            is EditFields -> editFields(session, args)
             is SetJson -> {
                 val component = args.target.resolve(session)
                 val command = EditComponentFieldsCommand(component, decode(session, component, args.fields))
@@ -203,6 +199,18 @@ object ComponentOps {
                 }
             }
         }
+    }
+
+    private fun editFields(session: EditorSession, args: EditFields): OpResult {
+        val command = if (args.mirrors.isEmpty()) {
+            EditComponentFieldsCommand(args.component, args.changes).takeUnless { it.isNoOp }
+        } else {
+            val steps = (listOf(args.component to args.changes) + args.mirrors)
+                .map { (component, changes) -> { EditComponentFieldsCommand(component, changes) } }
+            CompositeCommand("command.CompositeCommand.edit", "Edit", steps)
+        }
+        command?.let { session.execute(it) }
+        return edited(command != null)
     }
 
     /** [fields] by name, each value in the scene file's form, as changes from [component]'s current values. */

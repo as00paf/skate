@@ -1,16 +1,20 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.Operation
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.project.ExportMemory
 import com.pafoid.skate.editor.project.ExportSummary
 import com.pafoid.skate.editor.project.ExportWizard
+import com.pafoid.skate.editor.project.NewProject
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.project.ProjectImages
+import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.settings.Density
 import com.pafoid.skate.editor.settings.EditorSettings
@@ -18,8 +22,9 @@ import com.pafoid.skate.editor.settings.Spacing
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.ProjectControls
 import com.pafoid.skate.editor.ui.handlers.InlineSteps
-import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -51,6 +56,9 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class ExportDialogSettingsTest {
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
+
     private val dir: File = kotlin.io.path.createTempDirectory("skate-export-ui").toFile()
     private val serializer = Serializer()
     private val events = EventSystem()
@@ -76,24 +84,23 @@ class ExportDialogSettingsTest {
         val settings = EditorSettingsManager(serializer, events, mockk(relaxed = true), mockk(relaxed = true), File(dir, "editor.settings"))
         val undo = UndoRedoManager(events, mockk(relaxed = true))
         val session = EditorSession(engine, projects, undo)
-        ProjectActionHandler(
-            engine, projects, settings, undo, mockk(relaxed = true),
-            LoadingRunner(events, InlineSteps), session = session,
-        )
-        events.publish(ProjectEvent.CreateProjectRequested("P", dir.absolutePath))
+        ProjectLifecycle(
+            engine, projects, settings, mockk(relaxed = true),
+            LoadingRunner(events, InlineSteps), session = session).also { it.start() }
+        EditorViews.project.create(NewProject("P", dir.absolutePath))
         val project = projects.currentProject!!
         val icon = File(project.getProjectDirectory(), "Assets/Textures/icon.png").apply { parentFile.mkdirs(); writeText("png") }
 
         val outside = File(dir, "Downloads/logo.png").apply { parentFile.mkdirs(); writeText("logo") }
-        events.publish(ProjectEvent.SetProjectSplashRequested(outside.absolutePath, 2f))
+        EditorViews.project.edit(ProjectSettingsOps.setSplash, ProjectSettingsOps.Splash(outside.absolutePath, 2f))
         val copied = File(project.getProjectDirectory(), "Assets/Textures/logo.png")
         assertEquals(copied.absolutePath, project.splashPath)
         assertEquals("logo", copied.readText())
 
-        events.publish(ProjectEvent.SetProjectIconRequested(icon.absolutePath))
-        events.publish(ProjectEvent.SetProjectSplashRequested(project.splashPath, 3.5f))
-        events.publish(ProjectEvent.SetProjectTargetFpsRequested(1000))
-        events.publish(ProjectEvent.SetProjectPhysicsBackendRequested(PhysicsBackend.JOLT))
+        EditorViews.project.edit(ProjectSettingsOps.setIcon, icon.absolutePath)
+        EditorViews.project.edit(ProjectSettingsOps.setSplash, ProjectSettingsOps.Splash(project.splashPath, 3.5f))
+        EditorViews.project.edit(ProjectSettingsOps.setTargetFps, 1000)
+        EditorViews.project.edit(ProjectSettingsOps.setPhysicsBackend, PhysicsBackend.JOLT)
         assertEquals(icon.absolutePath, project.iconPath)
         assertEquals(3.5f, project.splashSeconds)
         assertEquals(Project.MAX_TARGET_FPS, project.targetFps, "clamped")
@@ -102,12 +109,12 @@ class ExportDialogSettingsTest {
         undo.undo()
         assertEquals(PhysicsBackend.BULLET, project.physicsBackend)
         undo.redo()
-        events.publish(ProjectEvent.SetProjectTargetFpsRequested(Project.MAX_TARGET_FPS)) // same value: no command
+        EditorViews.project.edit(ProjectSettingsOps.setTargetFps, Project.MAX_TARGET_FPS) // same value: no command
         undo.undo()
         assertEquals(PhysicsBackend.BULLET, project.physicsBackend, "the no-op request added nothing to undo")
         undo.redo()
 
-        events.publish(ProjectEvent.SaveRequested)
+        EditorViews.project.save()
         val saved = ProjectFileReader.read(serializer, project.getProjectFile())
         assertEquals("Assets/Textures/icon.png", saved.iconPath.replace('\\', '/').substringAfter("P/"), "saved project-relative")
         assertEquals(3.5f, saved.splashSeconds)
@@ -200,8 +207,10 @@ class ExportDialogSettingsTest {
         val settingsManager = mockk<EditorSettingsManager>(relaxed = true).also { every { it.editorSettings } returns EditorSettings() }
         val window = ExportWizardWindow(engine, projects, settingsManager)
         window.open()
-        val published = ArrayList<ProjectEvent>()
-        events.subscribe<ProjectEvent.SetProjectTargetFpsRequested> { published += it }
+        val published = ArrayList<String>()
+        EditorViews.project = object : ProjectControls {
+            override fun <A> edit(op: Operation<A>, args: A): OpResult? = null.also { published += op.id }
+        }
 
         fun frames(n: Int = 2) = repeat(n) {
             ImGuiTestHarness.frame {
@@ -233,7 +242,7 @@ class ExportDialogSettingsTest {
         window.wizard.start()
         window.wizard.onFinished(ExportResult(File(dir, "out"), ExportFailure.IO_ERROR))
         frames()
-        assertTrue(published.isEmpty(), "rendering alone publishes nothing")
+        assertTrue(published.isEmpty(), "rendering alone edits nothing")
     }
 
     @Test

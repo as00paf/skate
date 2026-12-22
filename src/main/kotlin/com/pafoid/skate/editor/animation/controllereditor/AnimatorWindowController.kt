@@ -22,7 +22,9 @@ import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
 import com.pafoid.skate.engine.getComponent
 import java.io.File
 
-const val READ_ONLY_MESSAGE = "This controller is an engine default: make a project copy to edit it"
+const val READ_ONLY_MESSAGE = "lbl.animator_window.error.read_only"
+const val NOT_FOUND_MESSAGE = "lbl.animator_window.error.not_found"
+const val NO_PROJECT_MESSAGE = "lbl.animator_window.error.no_project"
 
 /**
  * State and actions of the Animator window: the open controller, selection, box drags, connecting states, the clip
@@ -81,7 +83,19 @@ class AnimatorWindowController(
     var selectedNodes: Set<String> = emptySet(); private set
     var selectedTransition: Int? = null; internal set
 
-    var message: String? = null; internal set
+    var message: String? = null
+        internal set(value) {
+            field = value
+            messageArgs = emptyList()
+        }
+
+    var messageArgs: List<Any> = emptyList(); private set
+
+    private fun fail(key: String, vararg args: Any): Boolean {
+        message = key
+        messageArgs = args.toList()
+        return false
+    }
 
     private var clipboard: CopiedStates? = null
     val canPaste: Boolean get() = clipboard?.states?.isNotEmpty() == true
@@ -89,7 +103,7 @@ class AnimatorWindowController(
     fun open(path: String): Boolean {
         message = null
         val resolved = try { resolve(path) } catch (e: Exception) { null }
-        if (resolved == null) { message = "Controller not found: $path"; return false }
+        if (resolved == null) return fail(NOT_FOUND_MESSAGE, path)
         val key = keyOf(resolved)
         val doc = documents[key] ?: try {
             ControllerDocument(resolved.path, resolved.file?.absoluteFile, animationControllerFromJson(resolved.text))
@@ -142,7 +156,7 @@ class AnimatorWindowController(
     private fun keyOf(r: ResolvedController) = r.file?.absoluteFile?.normalize()?.path ?: r.path
 
     fun newController(name: String = "New Controller"): Boolean {
-        val dir = animationsDir() ?: run { message = "Open a project first"; return false }
+        val dir = animationsDir() ?: return fail(NO_PROJECT_MESSAGE)
         val file = CreateControllerCommand.freeFile(dir, name)
         val asset = AnimationControllerAsset(
             file.name.removeSuffix(CreateControllerCommand.EXTENSION), "Idle", listOf(StateDef("Idle", "")),
@@ -153,7 +167,7 @@ class AnimatorWindowController(
 
     fun makeProjectCopy(): Boolean {
         val doc = document ?: return false
-        val dir = animationsDir() ?: run { message = "Open a project first"; return false }
+        val dir = animationsDir() ?: return fail(NO_PROJECT_MESSAGE)
         val file = CreateControllerCommand.freeFile(dir, doc.asset.name.ifBlank { doc.displayName.removeSuffix(CreateControllerCommand.EXTENSION) })
         return create(doc.asset, file)
     }

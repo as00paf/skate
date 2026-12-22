@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.menus
 
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.ui.menus.WindowControlsModel.Button
 import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 import com.pafoid.skate.engine.assets.Assets
@@ -22,7 +21,7 @@ class WindowControlsModelTest {
 
     @Test
     fun export_OpensTheExportWizard_OnlyWithAProject() {
-        assertEquals(WindowAction.Show(ExportWizardWindow.NAME), WindowControlsModel.exportAction())
+        assertEquals(ExportWizardWindow.NAME, WindowControlsModel.EXPORT_WINDOW)
         assertTrue(WindowControlsModel.exportEnabled(hasProject = true))
         assertFalse(WindowControlsModel.exportEnabled(hasProject = false), "same rule as File › Export Project")
         assertEquals("tooltip.export", WindowControlsModel.exportTooltipKey(true))

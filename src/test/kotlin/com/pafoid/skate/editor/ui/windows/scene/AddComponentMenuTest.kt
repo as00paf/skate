@@ -3,8 +3,9 @@ package com.pafoid.skate.editor.ui.windows.scene
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.ViewportActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
@@ -52,6 +53,7 @@ class AddComponentMenuTest {
     @AfterEach
     fun teardown() {
         MImGui.strings = null
+        EditorViews.reset()
     }
 
 
@@ -204,7 +206,8 @@ class AddComponentMenuTest {
             every { logger } returns this@AddComponentMenuTest.logger
             every { sceneManager.currentScene } returns scene
         }
-        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo)).init()
+        val session = EditorSession(engine, mockk(relaxed = true), undo)
+        EditorViews.objects = SceneObjects(session, mockk(relaxed = true), { null })
         val window = PropertiesWindow(engine)
 
         MImGui.strings = strings

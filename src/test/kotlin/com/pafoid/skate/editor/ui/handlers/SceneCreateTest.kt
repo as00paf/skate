@@ -1,8 +1,9 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.events.SceneAction
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
@@ -12,6 +13,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class SceneCreateTest {
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
+
     @TempDir
     lateinit var projectDir: File
 
@@ -34,7 +38,7 @@ class SceneCreateTest {
     fun SceneCreate_OneRequest_OpensOneSceneAndWritesOneFile() {
         setUp()
 
-        events.publish(SceneAction.CreateRequested)
+        EditorViews.scenes.create()
 
         assertEquals(listOf("Main", "NewScene_1"), sceneManager.openScenes.map { it.name })
         assertEquals("NewScene_1", sceneManager.currentScene?.name)
@@ -46,8 +50,8 @@ class SceneCreateTest {
     fun SceneCreate_TwoRequests_NumberTheScenes() {
         setUp()
 
-        events.publish(SceneAction.CreateRequested)
-        events.publish(SceneAction.CreateRequested)
+        EditorViews.scenes.create()
+        EditorViews.scenes.create()
 
         assertEquals(listOf("Main", "NewScene_1", "NewScene_2"), sceneManager.openScenes.map { it.name })
         assertEquals(listOf("NewScene_1.scene", "NewScene_2.scene"), entries())
@@ -56,7 +60,7 @@ class SceneCreateTest {
     @Test
     fun SceneCreate_Undo_ClosesSceneDeletesFileAndReturnsToPrevious() {
         setUp()
-        events.publish(SceneAction.CreateRequested)
+        EditorViews.scenes.create()
 
         undo.undo()
 
@@ -68,7 +72,7 @@ class SceneCreateTest {
     @Test
     fun SceneCreate_Redo_CreatesItAgainOnce() {
         setUp()
-        events.publish(SceneAction.CreateRequested)
+        EditorViews.scenes.create()
         undo.undo()
 
         undo.redo()
@@ -82,7 +86,7 @@ class SceneCreateTest {
         val target = File(projectDir, "Other.scene")
         setUp(pick = { target.path })
 
-        events.publish(SceneAction.SaveAsRequested(main))
+        EditorViews.scenes.saveAs(main)
 
         assertTrue(target.isFile)
         assertEquals("Other", main.name)
@@ -92,7 +96,7 @@ class SceneCreateTest {
     fun SceneSaveAs_Cancelled_WritesNothing() {
         setUp(pick = { null })
 
-        events.publish(SceneAction.SaveAsRequested(main))
+        EditorViews.scenes.saveAs(main)
 
         assertEquals("Main", main.name)
         assertEquals(emptyList<String>(), projectDir.listFiles().orEmpty().filter { it.extension == "scene" }.map { it.name })

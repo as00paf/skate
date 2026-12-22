@@ -37,7 +37,7 @@ class TooltipsToggleTest {
     }
 
     @Test
-    fun ExplanationsAndData_AlwaysShow() {
+    fun DataAndErrors_AlwaysShow() {
         Tooltips.enabled = { false }
         assertTrue(Tooltips.set(Tooltips.Kind.ALWAYS, "Line 3: unresolved reference"))
     }

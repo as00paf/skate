@@ -3,13 +3,13 @@ package com.pafoid.skate.editor.ui.menus
 import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.ui.actions.EditorActions
 
 object HamburgerMenuModel {
     enum class Kind { ACTION, CHECK, RADIO }
 
     sealed interface Entry
 
-    /** A clickable item. Its tooltip is [tooltipKey] (by default `<labelKey>.tooltip`). */
     data class Item(
         val id: String,
         val labelKey: String,
@@ -17,7 +17,10 @@ object HamburgerMenuModel {
         val shortcut: EditorShortcut? = null,
         val kind: Kind = Kind.ACTION,
         val tooltipKey: String = "$labelKey.tooltip",
-    ) : Entry
+        val action: String? = null,
+    ) : Entry {
+        val keys: EditorShortcut? get() = shortcut ?: action?.let { EditorActions.find(it)?.shortcut }
+    }
 
     /** A submenu: fixed [entries], or (when empty) contents the builder fills at draw time (recent projects, windows). */
     data class Submenu(val id: String, val labelKey: String, val entries: List<Entry> = emptyList()) : Entry
@@ -38,16 +41,16 @@ object HamburgerMenuModel {
         "file", "menu.file",
         listOf(
             Item("new_project", "menu.file.new_project", Icons.PLUS),
-            Item("open_project", "menu.file.open_project_menu", Icons.FOLDER_OPEN, EditorShortcuts.OPEN_PROJECT),
+            Item("open_project", "menu.file.open_project_menu", Icons.FOLDER_OPEN, action = "project.open"),
             Submenu("recent", "menu.file.recent_projects"),
-            Item("save_project", "menu.file.save_project", Icons.SAVE),
+            Item("save_project", "menu.file.save_project", Icons.SAVE, action = "project.save"),
             Item("save_project_as", "menu.file.save_project_as", Icons.SAVE),
             Item("close_project", "menu.file.close_project", Icons.WINDOW_CLOSE),
             Item("update_ai_files", "menu.file.update_ai_files", Icons.ARROW_ROTATE),
             Separator,
-            Item("new_scene", "menu.file.new_scene", Icons.PLUS, EditorShortcuts.NEW_SCENE),
-            Item("save_scene", "menu.file.save_scene", Icons.SAVE, EditorShortcuts.SAVE_SCENE),
-            Item("save_scene_as", "menu.file.save_scene_as", Icons.SAVE, EditorShortcuts.SAVE_SCENE_AS),
+            Item("new_scene", "menu.file.new_scene", Icons.PLUS, action = "scene.new"),
+            Item("save_scene", "menu.file.save_scene", Icons.SAVE, action = "scene.save"),
+            Item("save_scene_as", "menu.file.save_scene_as", Icons.SAVE, action = "scene.save_as"),
             Item("import_scene", "menu.file.import_scene", Icons.IMPORT_FILE),
             Item("import_city", "menu.file.import_city", Icons.IMPORT_FILE),
             Separator,
@@ -60,16 +63,16 @@ object HamburgerMenuModel {
     val EDIT = Menu(
         "edit", "menu.edit",
         listOf(
-            Item("undo", "menu.edit.undo", Icons.UNDO, EditorShortcuts.UNDO),
-            Item("redo", "menu.edit.redo", Icons.REDO, EditorShortcuts.REDO),
+            Item("undo", "menu.edit.undo", Icons.UNDO, action = "edit.undo"),
+            Item("redo", "menu.edit.redo", Icons.REDO, action = "edit.redo"),
             Separator,
-            Item("cut", "menu.edit.cut", Icons.CUT, EditorShortcuts.CUT),
-            Item("copy", "menu.edit.copy", Icons.COPY, EditorShortcuts.COPY),
-            Item("paste", "menu.edit.paste", Icons.PASTE, EditorShortcuts.PASTE),
-            Item("duplicate", "menu.edit.duplicate", Icons.CLONE, EditorShortcuts.DUPLICATE),
-            Item("delete", "menu.edit.delete", Icons.TRASH, EditorShortcuts.DELETE),
+            Item("cut", "menu.edit.cut", Icons.CUT, action = "edit.cut"),
+            Item("copy", "menu.edit.copy", Icons.COPY, action = "edit.copy"),
+            Item("paste", "menu.edit.paste", Icons.PASTE, action = "edit.paste"),
+            Item("duplicate", "menu.edit.duplicate", Icons.CLONE, action = "edit.duplicate"),
+            Item("delete", "menu.edit.delete", Icons.TRASH, action = "edit.delete"),
             Separator,
-            Item("search", "menu.edit.search", Icons.SEARCH, EditorShortcuts.SEARCH),
+            Item("search", "menu.edit.search", Icons.SEARCH, action = "editor.search"),
         ),
     )
 
@@ -80,16 +83,19 @@ object HamburgerMenuModel {
             Item("tool_window_bars", "menu.view.tool_window_bars", kind = Kind.CHECK),
             Item("open_all", "menu.view.windows.open_all", Icons.WINDOW_RESTORE),
             Item("close_all", "menu.view.windows.close_all", Icons.WINDOW_CLOSE),
-            Item("reset_layout", "menu.view.reset_layout", Icons.ARROW_ROTATE),
+            Item("reset_layout", "menu.view.reset_layout", Icons.ARROW_ROTATE, action = "view.reset_layout"),
         ),
     )
 
     val PLAY = Menu(
         "play", "menu.play",
         listOf(
-            Item("play_pause", "menu.play.play_pause", Icons.PLAY, EditorShortcuts.PLAY_TOGGLE),
-            Item("stop", "menu.play.stop", Icons.STOP),
-            Item("reset", "menu.play.reset", Icons.ARROW_ROTATE),
+            Item(
+                "play_pause", "menu.play.play_pause", Icons.PLAY, EditorShortcuts.PLAY_TOGGLE,
+                action = "play.play_pause",
+            ),
+            Item("stop", "menu.play.stop", Icons.STOP, action = "play.stop"),
+            Item("reset", "menu.play.reset", Icons.ARROW_ROTATE, action = "play.reset"),
         ),
     )
 

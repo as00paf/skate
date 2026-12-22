@@ -1,7 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.ProjectEvent.CreateProjectRequested
-import com.pafoid.skate.editor.events.ProjectEvent.OpenProjectRequested
 import com.pafoid.skate.editor.imgui.EditorModal
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.FooterButton
@@ -12,8 +10,10 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.project.ItemType
+import com.pafoid.skate.editor.project.NewProject
 import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.editor.systems.EditorPaths
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -24,6 +24,7 @@ import imgui.ImGui
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiSelectableFlags
+import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
 import imgui.type.ImInt
@@ -123,6 +124,7 @@ class ProjectWizardWindow(
     private fun renderTemplateCards() {
         ImGui.text(stringManager.getString("wizard.project.templates"))
         ImGui.separator()
+        ImGui.pushStyleVar(ImGuiStyleVar.SelectableTextAlign, 0f, 0.5f)
         for (template in TemplateRegistry.all()) {
             val label = "${template.icon}  ${stringManager.getString(template.nameKey)}###template.${template.id}"
             if (ImGui.selectable(label, template.id == wizard.templateId, ImGuiSelectableFlags.None, 0f, CARD_HEIGHT)) {
@@ -130,6 +132,7 @@ class ProjectWizardWindow(
             }
             Tooltips.text(stringManager.getString(template.descriptionKey))
         }
+        ImGui.popStyleVar()
     }
 
     private fun renderNameAndLocation() {
@@ -204,6 +207,7 @@ class ProjectWizardWindow(
     }
 
     private fun renderTargetFps() {
+        ImGui.alignTextToFramePadding()
         ImGui.text(stringManager.getString("wizard.project.target_fps"))
         Tooltips.text(stringManager.getString("wizard.project.target_fps.tooltip"))
         ImGui.sameLine()
@@ -235,6 +239,7 @@ class ProjectWizardWindow(
     }
 
     private fun renderSplash() {
+        ImGui.alignTextToFramePadding()
         ImGui.text(stringManager.getString("wizard.project.splash"))
         Tooltips.text(stringManager.getString("wizard.project.splash.tooltip"))
         ImGui.sameLine()
@@ -331,7 +336,7 @@ class ProjectWizardWindow(
             if (result == JFileChooser.APPROVE_OPTION) {
                 val projectFile = fileChooser.selectedFile
                 logger.logEditor("Opening project: ${projectFile.absolutePath}")
-                eventSystem.publish(OpenProjectRequested(projectFile.absolutePath))
+                EditorViews.project.open(projectFile.absolutePath)
             }
         } catch (e: Exception) {
             logger.logEditor("Error opening project dialog: ${e.message}", LogLevel.ERROR)
@@ -362,6 +367,6 @@ class ProjectWizardWindow(
         val path = File(wizard.projectPath)
 
         logger.logEditor("Creating project: $name at ${path.absolutePath}")
-        eventSystem.publish(CreateProjectRequested(name, path.absolutePath, wizard.settings()))
+        EditorViews.project.create(NewProject(name, path.absolutePath, wizard.settings()))
     }
 }

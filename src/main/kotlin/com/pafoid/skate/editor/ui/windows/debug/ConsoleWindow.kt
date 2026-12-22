@@ -4,9 +4,6 @@ import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.CodeEvent
-import com.pafoid.skate.editor.events.ConsoleAction
-import com.pafoid.skate.editor.events.ScriptEditorAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
@@ -15,12 +12,14 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.scripting.code.CodeErrorRow
-import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogEntry
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import imgui.ImGui
 import imgui.flag.ImGuiCol
+import imgui.flag.ImGuiHoveredFlags
 import imgui.flag.ImGuiTabItemFlags
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
@@ -37,8 +36,9 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
     private val eventSystem = engine.eventSystem
 
     private val searchText = ImString(256)
-    private val selectedLogs = mutableSetOf<LogEntry>()
-    private var lastSelectedIndex = -1
+    private val selection = ConsoleSelection<LogEntry>()
+
+    private var shownRows: List<LogEntry> = emptyList()
 
     private var logLevelFilter: LogLevel? = null
 
@@ -133,12 +133,8 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
     }
 
     private fun publishCopySelected() {
-        if (selectedLogs.isEmpty()) return
-        val sb = StringBuilder()
-        selectedLogs.sortedBy { it.timestamp }.forEach { entry ->
-            sb.append(consoleRowText(entry)).append('\n')
-        }
-        eventSystem.publish(ConsoleAction.CopyToClipboard(sb.toString()))
+        val text = selection.copyText(shownRows, ::consoleRowText) ?: return
+        ImGui.setClipboardText(text)
     }
 
     private fun renderSearchRow() {
@@ -160,9 +156,8 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
 
         MImGui.sameLineIfFits(clearBtnWidth)
         if (MImGui.fitButton(clearLabel)) {
-            eventSystem.publish(ConsoleAction.ClearLogs)
-            selectedLogs.clear()
-            lastSelectedIndex = -1
+            EditorActions.runIfEnabled("console.clear")
+            selection.clear()
         }
         UiProbe.item("lbl.clear", stringManager.getString("lbl.clear"))
         Tooltips.text(stringManager.getString("tooltip.clear_console"))
@@ -242,8 +237,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
                 ImGui.popStyleColor()
                 if (row.file != null) Tooltips.showIfPresent(stringManager, "lbl.console.code.open.tooltip")
                 if (clicked && row.file != null) {
-                    eventSystem.publish(ScriptEditorAction.Open(row.file, row.line))
-                    eventSystem.publish(WindowAction.Show(ScriptEditorActionHandler.WINDOW))
+                    EditorViews.scripts.open(row.file, row.line)
                 }
             }
         }
@@ -268,6 +262,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             }
         }
 
+        shownRows = filteredLogs
         ImGui.beginChild("LogScrollingRegion$label", 0f, 0f, false)
 
         if (filteredLogs.isEmpty()) {
@@ -291,7 +286,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
 
                 ImGui.pushStyleColor(ImGuiCol.Text, color[0], color[1], color[2], color[3])
 
-                val isSelected = selectedLogs.contains(entry)
+                val isSelected = entry in selection
                 // Unique ID per entry to avoid selection conflicts with identical messages
                 val rowId = "##${entry.timestamp}_$index"
                 val logText = consoleRowText(entry)
@@ -300,36 +295,24 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
                 val rowX = ImGui.getCursorScreenPosX()
                 val rowY = ImGui.getCursorScreenPosY()
 
-                val clicked = ImGui.selectable(rowId, isSelected, 0, 0f, rowHeight)
+                ImGui.selectable(rowId, isSelected, 0, 0f, rowHeight)
+                val hovered = ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)
                 val afterRowY = rowY + rowHeight + ImGui.getStyle().itemSpacingY
                 ImGui.setCursorScreenPos(rowX, rowY)
                 ImGui.pushTextWrapPos(ImGui.getCursorPosX() + wrapWidth)
                 ImGui.textUnformatted(logText)
                 ImGui.popTextWrapPos()
                 ImGui.setCursorScreenPos(rowX, afterRowY)
-                if (clicked) {
+                if (hovered) {
                     val io = ImGui.getIO()
                     when {
-                        io.keyCtrl -> {
-                            if (isSelected) selectedLogs.remove(entry) else selectedLogs.add(entry)
-                        }
-                        io.keyShift && lastSelectedIndex != -1 && lastSelectedIndex < filteredLogs.size -> {
-                            selectedLogs.clear()
-                            val start = minOf(lastSelectedIndex, index)
-                            val end = maxOf(lastSelectedIndex, index)
-                            for (i in start..end) {
-                                selectedLogs.add(filteredLogs[i])
-                            }
-                        }
-                        else -> {
-                            selectedLogs.clear()
-                            selectedLogs.add(entry)
-                        }
+                        ImGui.isMouseClicked(0) -> selection.press(filteredLogs, index, io.keyCtrl, io.keyShift)
+                        ImGui.isMouseClicked(1) -> selection.contextPress(filteredLogs, index)
+                        selection.dragging && ImGui.isMouseDown(0) -> selection.dragTo(filteredLogs, index)
                     }
-                    lastSelectedIndex = index
                 }
                 if (UiProbe.active) {
-                    val state = if (selectedLogs.contains(entry)) "selected" else null
+                    val state = if (entry in selection) "selected" else null
                     UiProbe.item("row.$index", entry.message, value = state)
                 }
 
@@ -337,11 +320,15 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             }
         }
 
+        if (!ImGui.isMouseDown(0)) selection.release()
+        val selectAll = ImGui.getIO().keyCtrl && ImGui.isKeyPressed(GLFW.GLFW_KEY_A)
+        if (selectAll && ImGui.isWindowFocused()) selection.selectAll(filteredLogs)
+
         // Right-click context menu
         if (ImGui.beginPopupContextWindow()) {
             if (stringManager.tipped(ImGui.menuItem(
                     "${Icons.COPY} ${stringManager.getString("context.console.copy_selected")}",
-                    stringManager.getString("shortcut.copy"), false, selectedLogs.isNotEmpty()
+                    stringManager.getString("shortcut.copy"), false, !selection.isEmpty
                 ), "context.console.copy_selected")
             ) {
                 publishCopySelected()
@@ -349,24 +336,25 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.COPY} ${stringManager.getString("context.console.copy_all")}", "", false, logs.isNotEmpty()), "context.console.copy_all")) {
                 val sb = StringBuilder()
                 logs.forEach { sb.append(consoleRowText(it)).append('\n') }
-                eventSystem.publish(ConsoleAction.CopyToClipboard(sb.toString()))
+                ImGui.setClipboardText(sb.toString())
             }
             ImGui.separator()
-            if (stringManager.tipped(ImGui.menuItem(stringManager.getString("context.console.clear_selection"), "", false, selectedLogs.isNotEmpty()), "context.console.clear_selection")) {
-                selectedLogs.clear()
-                lastSelectedIndex = -1
+            if (stringManager.tipped(ImGui.menuItem("${Icons.CHECK} ${stringManager.getString("context.console.select_all")}", stringManager.getString("shortcut.select_all"), false, filteredLogs.isNotEmpty()), "context.console.select_all")) {
+                selection.selectAll(filteredLogs)
+            }
+            if (stringManager.tipped(ImGui.menuItem(stringManager.getString("context.console.clear_selection"), "", false, !selection.isEmpty), "context.console.clear_selection")) {
+                selection.clear()
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.TRASH} ${stringManager.getString("context.console.clear_all_logs")}"), "context.console.clear_all_logs")) {
-                eventSystem.publish(ConsoleAction.ClearLogs)
-                selectedLogs.clear()
-                lastSelectedIndex = -1
+                EditorActions.runIfEnabled("console.clear")
+                selection.clear()
             }
             ImGui.endPopup()
         }
 
         // Auto-scroll: scrolling up turns it off, scrolling back to the bottom turns it on. Pinning pauses while lines
         // are selected so the selection does not move away.
-        if (autoScroll.update(label, ImGui.getScrollY(), ImGui.getScrollMaxY(), hold = selectedLogs.isNotEmpty())) {
+        if (autoScroll.update(label, ImGui.getScrollY(), ImGui.getScrollMaxY(), hold = !selection.isEmpty)) {
             ImGui.setScrollHereY(1.0f)
         }
 

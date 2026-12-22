@@ -14,7 +14,6 @@ sealed class VcsAction(eventName: String) : Event(eventName) {
 
     /** Sets `origin`. Credentials in [url] are moved to the OS store, never saved in the URL. */
     data class SetRemote(val url: String) : VcsAction("vcs.set_remote")
-    object Fetch : VcsAction("vcs.fetch")
     object Pull : VcsAction("vcs.pull")
     object Push : VcsAction("vcs.push")
 

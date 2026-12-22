@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.net.online.BoardDisplay
 import com.pafoid.skate.engine.net.online.BoardOrder
@@ -25,15 +25,14 @@ import imgui.type.ImString
 /**
  * Project Settings > Online: the Skate online service's URL, the game's id on it, the leaderboard backend and the
  * declared leaderboards. Every change runs `project.setOnlineSettings` (through
- * [ProjectEvent.SetOnlineSettingsRequested]), which refuses settings with problems, so edits that leave a problem stay
+ * `EditorViews.project.edit`), which refuses settings with problems, so edits that leave a problem stay
  * in an unsaved draft until it is fixed.
  */
 class OnlineSettingsPanel(
     private val strings: StringManager,
-    private val eventSystem: EventSystem,
     private val project: () -> Project?,
 ) {
-    private val draft = OnlineSettingsDraft { eventSystem.publish(ProjectEvent.SetOnlineSettingsRequested(it)) }
+    private val draft = OnlineSettingsDraft { EditorViews.project.edit(ProjectSettingsOps.setOnlineSettings, it) }
     private var draftProject: Project? = null
     private val urlBuffer = ImString("", URL_CAPACITY)
     private val gameIdBuffer = ImString("", ID_CAPACITY)

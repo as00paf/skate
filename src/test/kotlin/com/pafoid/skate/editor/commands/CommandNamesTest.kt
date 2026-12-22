@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.commands
 
 import com.pafoid.skate.editor.commands.objects.AssignMaterialCommand
 import com.pafoid.skate.editor.commands.project.SaveMaterialFileCommand
+import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.StringManager
@@ -95,8 +96,7 @@ class CommandNamesTest {
 
     @Test
     fun SearchActions_UseExistingKeys() {
-        val src = File("src/main/kotlin/com/pafoid/skate/editor/search/providers/ActionSearchProvider.kt").readText()
-        val used = Regex("""(?:displayNameKey|descriptionKey) = "([\w.]+)"""").findAll(src).map { it.groupValues[1] }.toList()
+        val used = EditorActions.searchable.flatMap { listOfNotNull(it.labelKey, it.descriptionKey) }
         assertTrue(used.size >= 30)
         assertEquals(emptyList<String>(), used.filterNot { it in editorKeys })
     }

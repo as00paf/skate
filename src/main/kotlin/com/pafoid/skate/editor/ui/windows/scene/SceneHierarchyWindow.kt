@@ -4,23 +4,12 @@ import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.KeyCombo
-import com.pafoid.skate.editor.events.TerrainAction
-import com.pafoid.skate.editor.events.ViewportAction
-import com.pafoid.skate.editor.events.ViewportAction.CreateEmpty
-import com.pafoid.skate.editor.events.ViewportAction.Delete
-import com.pafoid.skate.editor.events.ViewportAction.Duplicate
-import com.pafoid.skate.editor.events.ViewportAction.FocusSelected
-import com.pafoid.skate.editor.events.ViewportAction.GameObjectSelected
-import com.pafoid.skate.editor.events.ViewportAction.PasteClipboard
-import com.pafoid.skate.editor.events.ViewportAction.RenameGameObject
-import com.pafoid.skate.editor.events.ViewportAction.Reparent
-import com.pafoid.skate.editor.events.ViewportAction.ToggleLock
-import com.pafoid.skate.editor.events.ViewportAction.ToggleVisibility
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.PlayModeIndicator
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.WindowHeader
+import com.pafoid.skate.editor.imgui.components.TerrainEdits
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
@@ -28,17 +17,19 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.terrain.TerrainEditing
-import com.pafoid.skate.editor.ui.handlers.TerrainActionHandler
-import com.pafoid.skate.editor.ui.menus.MenuEntries
+import com.pafoid.skate.editor.terrain.TerrainFootprint
+import com.pafoid.skate.editor.ui.actions.ActionContext
+import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.HierarchyControls
+import com.pafoid.skate.editor.ui.actions.MenuTarget
 import com.pafoid.skate.editor.ui.menus.MenuItems
-import com.pafoid.skate.editor.ui.menus.MenuTarget
 import com.pafoid.skate.editor.ui.menus.UiCreateMenu
 import com.pafoid.skate.editor.ui.menus.ViewportContextMenu
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
-import com.pafoid.skate.engine.events.SceneAction
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiCond
@@ -104,17 +95,23 @@ class SceneHierarchyWindow(
      */
     private var pendingSingleClick: GameObject? = null
 
-    private val createMenu = ViewportContextMenu(stringManager, eventSystem)
+    private val createMenu = ViewportContextMenu(stringManager)
 
     override val icon: String = Icons.SITEMAP
     override val relatedWindows = listOf("window.properties", "window.game_viewport")
 
     init {
         // F2: rename the selected object inline, wherever the shortcut was pressed.
-        eventSystem.subscribe<ViewportAction.StartRename> { event ->
-            isOpen.set(true)
-            startRename(event.gameObject)
+        EditorViews.hierarchy = object : HierarchyControls {
+            override fun startRename(gameObject: GameObject) {
+                isOpen.set(true)
+                this@SceneHierarchyWindow.startRename(gameObject)
+            }
         }
+    }
+
+    private fun select(obj: GameObject) {
+        sceneManager.currentScene?.selectedGameObject = obj
     }
 
     override fun imgui() {
@@ -126,7 +123,7 @@ class SceneHierarchyWindow(
             if (hasProject()) {
                 EmptyState.noScene(stringManager)
             } else {
-                EmptyState.noProject(stringManager, eventSystem)
+                EmptyState.noProject(stringManager)
             }
             ImGui.end()
             return
@@ -138,7 +135,7 @@ class SceneHierarchyWindow(
         // Dropping an object on the scene header makes it top-level.
         if (ImGui.beginDragDropTarget()) {
             ImGui.acceptDragDropPayload<Int>("GAMEOBJECT_UID")?.let { uid ->
-                engine.gameObjectManager.getGameObject(uid)?.let { eventSystem.publish(Reparent(it, scene)) }
+                engine.gameObjectManager.getGameObject(uid)?.let { EditorViews.objects.reparent(it, scene) }
             }
             ImGui.endDragDropTarget()
         }
@@ -181,7 +178,12 @@ class SceneHierarchyWindow(
 
         if (scene.persistentChildren.none { it.isTopLevel }) {
             EmptyState.render(stringManager, Icons.CUBE, "empty.hierarchy", "empty.hierarchy.hint",
-                listOf(EmptyState.Action("empty.hierarchy.create", Icons.PLUS) { eventSystem.publish(CreateEmpty(scene)) }))
+                listOf(
+                    EmptyState.Action("empty.hierarchy.create", Icons.PLUS) {
+                        EditorActions.runIfEnabled(EditorActions.CREATE_EMPTY, ActionContext(MenuTarget(scene)))
+                    },
+                ),
+            )
         } else if (filter.isNotEmpty() && flatObjectList.none { it.name.contains(filter, ignoreCase = true) }) {
             EmptyState.noResults(stringManager) { searchQuery.set("") }
         } else if (ImGui.beginTable(tableId, 3, TABLE_FLAGS)) {
@@ -218,7 +220,7 @@ class SceneHierarchyWindow(
 
         ImGui.sameLine()
         if (stringManager.tippedWith(ImGui.button(Icons.PLUS), "tooltip.hierarchy.add_gameobject")) {
-            eventSystem.publish(CreateEmpty(scene))
+            EditorActions.runIfEnabled(EditorActions.CREATE_EMPTY, ActionContext(MenuTarget(scene)))
         }
 
         ImGui.sameLine()
@@ -251,7 +253,7 @@ class SceneHierarchyWindow(
             ImGui.endMenu()
         }
         if (stringManager.tipped(ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.viewport.paste")}", EditorShortcuts.PASTE.display()), "context.viewport.paste", EditorShortcuts.PASTE)) {
-            eventSystem.publish(PasteClipboard())
+            EditorViews.objects.paste()
         }
         ImGui.separator()
         if (stringManager.tipped(ImGui.menuItem("${Icons.EXPAND} ${stringManager.getString("context.hierarchy.expand_all")}"), "context.hierarchy.expand_all")) {
@@ -302,7 +304,7 @@ class SceneHierarchyWindow(
         val step = HierarchyKeyNavigation.step(key, lastDrawnRows, scene.selectedGameObject, { it.uId in expandedNodes }, pageSize)
         step.toggle?.let { forcedOpen[it.uId] = step.open }
         step.select?.let {
-            eventSystem.publish(GameObjectSelected(it))
+            select(it)
             selectionAnchor = it
             scrollToUid = it.uId
         }
@@ -340,9 +342,9 @@ class SceneHierarchyWindow(
         if (!ctrl && !shift && current.size > 1 && scene.isSelected(obj)) {
             pendingSingleClick = obj
         } else if (!ctrl && !shift) {
-            eventSystem.publish(GameObjectSelected(obj))
+            select(obj)
         } else {
-            eventSystem.publish(ViewportAction.MultiSelectionChanged(SelectionLogic.hierarchyClick(current, obj, lastDrawnRows, selectionAnchor, ctrl, shift)))
+            scene.setSelection(SelectionLogic.hierarchyClick(current, obj, lastDrawnRows, selectionAnchor, ctrl, shift))
         }
         selectionAnchor = SelectionLogic.anchorAfter(selectionAnchor, obj, shift)
     }
@@ -350,7 +352,7 @@ class SceneHierarchyWindow(
     private fun canFlattenUnder(scene: Scene, obj: GameObject): Boolean =
         obj.components.none { it is TerrainComponent } &&
             TerrainEditing.terrainsIn(scene).isNotEmpty() &&
-            TerrainActionHandler.hasFootprint(obj)
+            TerrainFootprint.hasFootprint(obj)
 
     private fun startRename(go: GameObject) {
         editingObjUid = go.uId
@@ -404,7 +406,7 @@ class SceneHierarchyWindow(
                 val newName = editNameStr.get()
                 val oldName = obj.name
                 if (newName != oldName) {
-                    eventSystem.publish(RenameGameObject(obj, newName))
+                    EditorViews.objects.rename(obj, newName)
                 }
                 editingObjUid = null
             } else if (ImGui.isItemDeactivated()) {
@@ -414,7 +416,7 @@ class SceneHierarchyWindow(
                     val newName = editNameStr.get()
                     val oldName = obj.name
                     if (newName != oldName) {
-                        eventSystem.publish(RenameGameObject(obj, newName))
+                        EditorViews.objects.rename(obj, newName)
                     }
                     editingObjUid = null
                 }
@@ -444,13 +446,13 @@ class SceneHierarchyWindow(
         if (!isEditing) {
             if (ImGui.isItemHovered() && ImGui.isMouseDoubleClicked(0)) {
                 startRename(obj)
-                eventSystem.publish(GameObjectSelected(obj))
+                select(obj)
             } else if (ImGui.isItemClicked()) {
                 onRowClicked(obj)
             }
             if (pendingSingleClick === obj && ImGui.isMouseReleased(0)) {
                 pendingSingleClick = null
-                if (ImGui.isItemHovered()) eventSystem.publish(GameObjectSelected(obj))
+                if (ImGui.isItemHovered()) select(obj)
             }
 
             if (ImGui.beginDragDropSource()) {
@@ -475,7 +477,7 @@ class SceneHierarchyWindow(
                     val draggedObject = engine.gameObjectManager.getGameObject(payload)
                     // Cycles and no-op moves are rejected by the Reparent handler (ReparentGameObjectCommand.isValid).
                     if (draggedObject != null && draggedObject !== obj) {
-                        eventSystem.publish(Reparent(draggedObject, obj))
+                        EditorViews.objects.reparent(draggedObject, obj)
                     }
                 }
                 ImGui.endDragDropTarget()
@@ -485,11 +487,11 @@ class SceneHierarchyWindow(
         // Item menu: create, main actions, clipboard, tree, then the destructive Delete last.
         if (ImGui.beginPopupContextItem(contextPopupId("hierarchy", obj.uId))) {
             if (ImGui.beginMenu(stringManager.label("context.hierarchy.create_empty_child", "${Icons.PLUS} "))) {
-                val emptyChild = MenuEntries.entry(MenuEntries.CREATE_EMPTY_CHILD)
-                MenuItems.render(stringManager, eventSystem, emptyChild, MenuTarget(sceneManager.currentScene, obj))
+                val emptyChild = EditorActions.get(EditorActions.CREATE_EMPTY_CHILD)
+                MenuItems.render(stringManager, emptyChild, MenuTarget(sceneManager.currentScene, obj))
                 ImGui.endMenu()
             }
-            UiCreateMenu.render(stringManager, eventSystem, obj)
+            UiCreateMenu.render(stringManager, obj)
 
             ImGui.separator()
 
@@ -497,40 +499,40 @@ class SceneHierarchyWindow(
                 startRename(obj)
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.CLONE} ${stringManager.getString("context.hierarchy.duplicate")}", EditorShortcuts.DUPLICATE.display()), "context.hierarchy.duplicate", EditorShortcuts.DUPLICATE)) {
-                eventSystem.publish(Duplicate(obj))
+                EditorViews.objects.duplicate(obj)
             }
             // A FLATTEN stamp under the object, on the terrain beneath it
             val scene = sceneManager.currentScene
             if (scene != null && canFlattenUnder(scene, obj) &&
                 stringManager.tipped(ImGui.menuItem("${Icons.MAGIC} ${stringManager.getString("context.hierarchy.flatten_terrain_under")}"), "context.hierarchy.flatten_terrain_under")
             ) {
-                eventSystem.publish(TerrainAction.FlattenUnder(obj))
+                TerrainEdits.flattenUnder(scene, obj)
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.EYE} ${stringManager.getString("context.hierarchy.focus_in_viewport")}", EditorShortcuts.FOCUS.display()), "context.hierarchy.focus_in_viewport", EditorShortcuts.FOCUS)) {
-                eventSystem.publish(GameObjectSelected(obj))
-                eventSystem.publish(FocusSelected)
+                select(obj)
+                EditorActions.runIfEnabled("viewport.focus_selected")
             }
             val lockKey = if (obj.isLocked) "context.hierarchy.unlock" else "context.hierarchy.lock"
             val lockLabel = "${if (obj.isLocked) Icons.UNLOCK else Icons.LOCK} ${stringManager.getString(lockKey)}"
             if (stringManager.tipped(ImGui.menuItem(lockLabel, EditorShortcuts.TOGGLE_LOCK.display()), lockKey, EditorShortcuts.TOGGLE_LOCK)) {
-                eventSystem.publish(ToggleLock(obj, !obj.isLocked))
+                EditorViews.objects.setLocked(obj, !obj.isLocked)
             }
             val visKey = if (obj.isVisible) "context.hierarchy.hide" else "context.hierarchy.show"
             val visLabel = "${if (obj.isVisible) Icons.EYE_SLASH else Icons.EYE} ${stringManager.getString(visKey)}"
             if (stringManager.tipped(ImGui.menuItem(visLabel, EditorShortcuts.TOGGLE_VISIBILITY.display()), visKey, EditorShortcuts.TOGGLE_VISIBILITY)) {
-                eventSystem.publish(ToggleVisibility(obj, !obj.isVisible))
+                EditorViews.objects.setVisible(obj, !obj.isVisible)
             }
 
             ImGui.separator()
 
             if (stringManager.tipped(ImGui.menuItem("${Icons.COPY} ${stringManager.getString("context.hierarchy.copy")}", EditorShortcuts.COPY.display()), "context.hierarchy.copy", EditorShortcuts.COPY)) {
-                eventSystem.publish(ViewportAction.CopyClipboard(obj))
+                EditorViews.objects.copy(obj)
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.CUT} ${stringManager.getString("context.hierarchy.cut")}", EditorShortcuts.CUT.display()), "context.hierarchy.cut", EditorShortcuts.CUT)) {
-                eventSystem.publish(ViewportAction.CutClipboard(obj))
+                EditorViews.objects.cut(obj)
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.hierarchy.paste_as_child")}"), "context.hierarchy.paste_as_child")) {
-                eventSystem.publish(PasteClipboard(obj))
+                EditorViews.objects.paste(obj)
             }
 
             ImGui.separator()
@@ -546,7 +548,7 @@ class SceneHierarchyWindow(
 
             if (stringManager.tipped(ImGui.menuItem("${Icons.TRASH} ${stringManager.getString("context.hierarchy.delete")}", EditorShortcuts.DELETE.display()), "context.hierarchy.delete", EditorShortcuts.DELETE)) {
                 sceneManager.currentScene?.let { scn ->
-                    eventSystem.publish(Delete(obj, scn))
+                    EditorViews.objects.delete(obj, scn)
                 }
             }
             ImGui.endPopup()
@@ -564,7 +566,7 @@ class SceneHierarchyWindow(
 
         if (ImGui.button("$visIcon##vis_${obj.uId}")) {
             val newVis = !obj.isVisible
-            eventSystem.publish(ToggleVisibility(obj, newVis))
+            EditorViews.objects.setVisible(obj, newVis)
         }
         UiProbe.item("tbl.hierarchy.visibility", value = if (obj.isVisible) "on" else "off")
         Tooltips.text(
@@ -586,7 +588,7 @@ class SceneHierarchyWindow(
 
         if (ImGui.button("$lockIcon##lock_${obj.uId}")) {
             val newLock = !obj.isLocked
-            eventSystem.publish(ToggleLock(obj, newLock))
+            EditorViews.objects.setLocked(obj, newLock)
         }
         UiProbe.item("tbl.hierarchy.lock", value = if (obj.isLocked) "on" else "off")
         Tooltips.text(
@@ -662,7 +664,7 @@ class SceneHierarchyWindow(
     private fun finishSceneRename(scene: Scene) {
         val newName = editNameStr.get().trim()
         if (newName.isNotBlank() && newName != scene.name) {
-            eventSystem.publish(SceneAction.RenameRequested(scene, newName))
+            EditorViews.scenes.rename(scene, newName)
         }
         editingObjUid = null
     }

@@ -1,7 +1,8 @@
 package com.pafoid.skate.editor.systems
 
-import com.pafoid.skate.editor.events.PlayModeAction
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.PlayControls
+import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.engine.ui.PauseMenuActions
 
 /**
@@ -9,11 +10,11 @@ import com.pafoid.skate.engine.ui.PauseMenuActions
  * pre-play state and keep playing, Quit = Stop.
  */
 object EditorPauseActions {
-    fun install(actions: PauseMenuActions, events: EventSystem) {
+    fun install(actions: PauseMenuActions, play: () -> PlayControls = { EditorViews.play }) {
         actions.restart = {
-            events.publish(PlayModeAction.Reset)
-            events.publish(PlayModeAction.Play)
+            play().request(PlayRequest.Reset)
+            play().request(PlayRequest.Play)
         }
-        actions.quit = { events.publish(PlayModeAction.Stop) }
+        actions.quit = { play().request(PlayRequest.Stop) }
     }
 }

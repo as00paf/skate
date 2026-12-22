@@ -1,17 +1,19 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
-import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.AudioOps
+import com.pafoid.skate.editor.operations.ComponentEdit
+import com.pafoid.skate.editor.operations.Ref
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import imgui.ImGui
 import imgui.type.ImInt
@@ -33,12 +35,12 @@ internal fun trackAudioDraft(component: AudioComponent, settings: AudioComponent
     working[component] = AudioDraft(settings, frame)
 }
 
-fun flushAudioDrafts(events: EventSystem, frame: Int) {
+fun flushAudioDrafts(frame: Int) {
     val it = working.entries.iterator()
     while (it.hasNext()) {
         val (component, draft) = it.next()
         if (draft.frame == frame) continue
-        if (draft.settings != AudioComponentSettings.of(component)) events.publish(AudioAction.EditComponent(component, draft.settings))
+        if (draft.settings != AudioComponentSettings.of(component)) component.edit(draft.settings)
         it.remove()
     }
 }
@@ -48,7 +50,7 @@ private const val SOUND_PAYLOAD = "SOUND"
 fun AudioComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     fun s(key: String) = strings.getString("component.AudioComponent.$key")
-    fun tip(key: String) { Tooltips.always(strings.getString("tooltip.audio.component.$key")) }
+    fun tip(key: String) { Tooltips.text(strings.getString("tooltip.audio.component.$key")) }
     ImGui.pushID(System.identityHashCode(this))
 
     val frame = ImGui.getFrameCount()
@@ -166,14 +168,17 @@ fun AudioComponent.imgui(engine: Engine) {
     when {
         pending != null -> {
             working.remove(this)
-            engine.eventSystem.publish(AudioAction.EditComponent(this, pending))
+            edit(pending)
         }
         commit -> {
             working.remove(this)
-            engine.eventSystem.publish(AudioAction.EditComponent(this, draft))
+            edit(draft)
         }
         changed -> trackAudioDraft(this, draft, frame)
         draft0 === draft && !ImGui.isAnyItemActive() -> working.remove(this)
     }
     ImGui.popID()
 }
+
+internal fun AudioComponent.edit(settings: AudioComponentSettings) =
+    EditorViews.run(AudioOps.editComponent, ComponentEdit(Ref.live(this)) { _, _ -> settings })

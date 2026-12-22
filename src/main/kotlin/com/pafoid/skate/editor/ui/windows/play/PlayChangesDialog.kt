@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.play
 
 import com.pafoid.skate.editor.automation.UiProbe
-import com.pafoid.skate.editor.events.PlayChangesAction
 import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.FooterButton
@@ -22,6 +21,7 @@ import imgui.flag.ImGuiTableFlags
 class PlayChangesDialog(
     private val engine: Engine,
     private val review: PlayChangesReview,
+    private val keep: (List<PlayChange>) -> Unit,
 ) : EditorDialog(NAME, engine.stringManager, 760f, 340f) {
     private val strings = engine.stringManager
 
@@ -79,8 +79,6 @@ class PlayChangesDialog(
         ImGui.alignTextToFramePadding()
         ImGui.textUnformatted(text)
     }
-
-    private fun keep(changes: List<PlayChange>) = engine.eventSystem.publish(PlayChangesAction.Keep(changes))
 
     override fun footerButtons(): List<FooterButton> = listOf(
         FooterButton("play_changes.discard_all", FooterButton.Role.CANCEL) { review.clear() },

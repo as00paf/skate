@@ -46,7 +46,7 @@ class EditorInputHandlerViewportGatingTest {
         every { input.getMouseDx() } returns 4f
         every { input.getMouseDy() } returns 2f
         every { input.getMouseScrollY() } returns 1f
-        EditorInputHandler(mockk(relaxed = true), state, engine, settingsManager, focus) { textInput }
+        EditorInputHandler(state, engine, settingsManager, focus) { textInput }
     }
 
     @Test

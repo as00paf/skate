@@ -2,11 +2,11 @@ package com.pafoid.skate.editor.animation.controllereditor
 
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
-import com.pafoid.skate.editor.events.AnimatorAction
-import com.pafoid.skate.editor.events.WindowAction
+import com.pafoid.skate.editor.imgui.components.AnimatorEdits
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UnsavedAsset
 import com.pafoid.skate.editor.systems.UnsavedKind
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine
@@ -29,13 +29,13 @@ object AnimatorWindowWiring {
                 AnimatorControllerCatalog.shared.refresh()
                 doc.file?.let { engine.eventSystem.publish(AnimatorControllerSaved(doc.path, it)) }
             },
-            assignController = { animator, path -> engine.eventSystem.publish(AnimatorAction.SetController(animator, path)) },
+            assignController = { animator, path -> AnimatorEdits.setController(animator, path) },
         )
         engine.eventSystem.subscribe<OpenAnimatorController> { e ->
             val path = e.path ?: e.animator?.controllerPath
             e.animator?.let { controller.preview = it }
             if (path != null) controller.open(path)
-            engine.eventSystem.publish(WindowAction.Show(WINDOW))
+            EditorViews.windows.show(WINDOW)
         }
         engine.eventSystem.subscribe<AnimatorControllerSaved> { e -> reload(engine, projectManager.getProjectDirectory(), e.file) }
         editor.unsavedAssets.register {

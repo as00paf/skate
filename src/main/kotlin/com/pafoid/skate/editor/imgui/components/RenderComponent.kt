@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.assets.ProjectShaders
+import com.pafoid.skate.editor.commands.objects.AssignMaterialCommand.Kind
 import com.pafoid.skate.editor.commands.objects.MaterialState
-import com.pafoid.skate.editor.events.MaterialAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -14,7 +14,6 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import imgui.ImGui
@@ -53,7 +52,7 @@ private fun RenderComponent.modelPicker(engine: Engine) {
     val kind = AssetFolder.MODELS
     val current = model?.path?.takeIf { it.isNotEmpty() }
     fun pick(path: String?) {
-        if (path != null && path != current) engine.eventSystem.publish(MaterialAction.SetModel(this, path))
+        if (path != null && path != current) MaterialFiles.active?.setModel(this, path)
     }
     ImGui.pushID("model_${System.identityHashCode(this)}")
     ImGui.pushTextWrapPos(0f)
@@ -79,11 +78,11 @@ private fun RenderComponent.materialAssetRow(engine: Engine) {
     val linked = materialPath
     fun pick(path: String?) {
         if (path == null) {
-            if (linked != null) engine.eventSystem.publish(MaterialAction.Unlink(this))
+            if (linked != null) assignMaterial(Kind.UNLINK)
             return
         }
         val file = materialFile(engine.assetsManager.paths, path) ?: return
-        engine.eventSystem.publish(MaterialAction.Load(this, file))
+        MaterialFiles.active?.load(this, file)
     }
     ImGui.pushTextWrapPos(0f)
     ImGui.textUnformatted(strings.getString(key))
@@ -94,6 +93,10 @@ private fun RenderComponent.materialAssetRow(engine: Engine) {
     AssetRefPicker.dropTarget(kind, ::pick)
     AssetRefPicker.combo(engine, "materialPath.${System.identityHashCode(this)}", null, kind, ::pick)
     AssetRefPicker.dropTarget(kind, ::pick)
+}
+
+private fun RenderComponent.assignMaterial(kind: Kind) {
+    MaterialFiles.active?.assign(this, kind)
 }
 
 internal fun materialFile(paths: AssetPaths, path: String): String? =
@@ -112,7 +115,6 @@ private val materialSession = MaterialEditSession()
 private fun RenderComponent.materialInspector(engine: Engine) {
     val strings = engine.stringManager
     fun s(key: String) = strings.getString("material.$key")
-    fun publish(action: MaterialAction) = engine.eventSystem.publish(action)
 
     ImGui.pushID("material_${System.identityHashCode(this)}")
     ImGui.separator()
@@ -126,16 +128,16 @@ private fun RenderComponent.materialInspector(engine: Engine) {
         ImGui.pushTextWrapPos(0f)
         ImGui.textDisabled(s("override.none"))
         ImGui.popTextWrapPos()
-        if (MImGui.fitButton("${s("override.create")}##override_create")) publish(MaterialAction.CreateOverride(this))
+        if (MImGui.fitButton("${s("override.create")}##override_create")) assignMaterial(Kind.OVERRIDE)
         tooltip(s("override.create.tooltip"))
         MImGui.sameLineIfFits(MImGui.buttonWidth(s("asset.load")))
-        if (MImGui.fitButton("${s("asset.load")}##asset_load")) publish(MaterialAction.Load(this))
+        if (MImGui.fitButton("${s("asset.load")}##asset_load")) MaterialFiles.active?.load(this)
         tooltip(s("asset.load.tooltip"))
         ImGui.popID()
         return
     }
 
-    materialAssetButtons(engine, ::s, ::publish)
+    materialAssetButtons(engine, ::s)
 
     materialFields(mat, engine, gameObject?.name, ::s)
     ImGui.popID()
@@ -144,7 +146,6 @@ private fun RenderComponent.materialInspector(engine: Engine) {
 private fun RenderComponent.materialAssetButtons(
     engine: Engine,
     s: (String) -> String,
-    publish: (MaterialAction) -> Unit,
 ) {
     if (materialPath == null) {
         ImGui.pushTextWrapPos(0f)
@@ -154,29 +155,29 @@ private fun RenderComponent.materialAssetButtons(
         materialAssetRow(engine)
     }
     if (materialPath != null) {
-        if (MImGui.fitButton("${s("asset.save")}##asset_save")) publish(MaterialAction.Save(this))
+        if (MImGui.fitButton("${s("asset.save")}##asset_save")) MaterialFiles.active?.save(this)
         tooltip(s("asset.save.tooltip"))
         MImGui.sameLineIfFits(MImGui.buttonWidth(s("asset.saveAs")))
     }
-    if (MImGui.fitButton("${s("asset.saveAs")}##asset_save_as")) publish(MaterialAction.SaveAs(this))
+    if (MImGui.fitButton("${s("asset.saveAs")}##asset_save_as")) MaterialFiles.active?.saveAs(this)
     tooltip(s("asset.saveAs.tooltip"))
     MImGui.sameLineIfFits(MImGui.buttonWidth(s("asset.load")))
-    if (MImGui.fitButton("${s("asset.load")}##asset_load")) publish(MaterialAction.Load(this))
+    if (MImGui.fitButton("${s("asset.load")}##asset_load")) MaterialFiles.active?.load(this)
     tooltip(s("asset.load.tooltip"))
     if (materialPath != null) {
         MImGui.sameLineIfFits(MImGui.buttonWidth(s("asset.unlink")))
-        if (MImGui.fitButton("${s("asset.unlink")}##asset_unlink")) publish(MaterialAction.Unlink(this))
+        if (MImGui.fitButton("${s("asset.unlink")}##asset_unlink")) assignMaterial(Kind.UNLINK)
         tooltip(s("asset.unlink.tooltip"))
     }
     MImGui.sameLineIfFits(MImGui.buttonWidth(s("override.remove")))
-    if (MImGui.fitButton("${s("override.remove")}##override_remove")) publish(MaterialAction.RemoveOverride(this))
+    if (MImGui.fitButton("${s("override.remove")}##override_remove")) assignMaterial(Kind.REMOVE_OVERRIDE)
     tooltip(s("override.remove.tooltip"))
 }
 
 /** Once per frame after every window drew: turns finished material gestures into commands. */
-fun settleMaterialEdits(events: EventSystem, anyItemActive: Boolean) {
+fun settleMaterialEdits(anyItemActive: Boolean) {
     materialSession.settle(anyItemActive).forEach { edit ->
-        events.publish(MaterialAction.Edit(edit.material, edit.before, edit.after, edit.target))
+        MaterialFiles.active?.edit(edit.material, edit.before, edit.after, edit.target)
     }
 }
 

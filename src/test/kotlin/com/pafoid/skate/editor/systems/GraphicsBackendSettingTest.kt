@@ -1,13 +1,15 @@
 package com.pafoid.skate.editor.systems
 
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.GraphicsBackendField
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
+import com.pafoid.skate.editor.project.NewProject
 import com.pafoid.skate.editor.project.ProjectFileReader
+import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.project.ProjectWizard
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.handlers.InlineSteps
-import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -24,6 +26,9 @@ import java.io.File
 import java.util.Properties
 
 class GraphicsBackendSettingTest {
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
+
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-backend").toFile()
 
@@ -43,10 +48,9 @@ class GraphicsBackendSettingTest {
     init {
         // Loading steps run inline, so a create request has finished when publish returns.
         val session = EditorSession(engine, projects, undo)
-        ProjectActionHandler(
-            engine, projects, settings, undo, mockk(relaxed = true),
-            LoadingRunner(events, InlineSteps), session = session,
-        )
+        ProjectLifecycle(
+            engine, projects, settings, mockk(relaxed = true),
+            LoadingRunner(events, InlineSteps), session = session).also { it.start() }
     }
 
     @AfterEach
@@ -55,9 +59,9 @@ class GraphicsBackendSettingTest {
     }
 
     private fun create(backend: GraphicsBackend? = null): File {
-        val event = if (backend == null) ProjectEvent.CreateProjectRequested("P", dir.absolutePath)
-        else ProjectEvent.CreateProjectRequested("P", dir.absolutePath, NewProjectSettings(graphicsBackend = backend))
-        events.publish(event)
+        val settings = NewProjectSettings(graphicsBackend = backend ?: GraphicsBackend.DEFAULT)
+        val event = NewProject("P", dir.absolutePath, settings)
+        EditorViews.project.create(event)
         return File(dir, "P/P.skateproject")
     }
 
@@ -79,7 +83,7 @@ class GraphicsBackendSettingTest {
     @Test
     fun ProjectSettings_ChangeIsUndoable_AndSaved() {
         val file = create()
-        events.publish(ProjectEvent.SetGraphicsBackendRequested(GraphicsBackend.VULKAN))
+        EditorViews.project.edit(ProjectSettingsOps.setGraphicsBackend, GraphicsBackend.VULKAN)
         assertEquals(GraphicsBackend.VULKAN, projects.currentProject?.graphicsBackend)
 
         undo.undo()
@@ -87,7 +91,7 @@ class GraphicsBackendSettingTest {
         undo.redo()
         assertEquals(GraphicsBackend.VULKAN, projects.currentProject?.graphicsBackend)
 
-        events.publish(ProjectEvent.SaveRequested) // OK / Apply in Project Settings
+        EditorViews.project.save() // OK / Apply in Project Settings
         projects.closeProject()
         assertTrue(projects.openProjectFile(file))
         assertEquals(GraphicsBackend.VULKAN, projects.currentProject?.graphicsBackend)
@@ -97,7 +101,7 @@ class GraphicsBackendSettingTest {
     fun PickingTheSameBackend_AddsNothingToTheHistory() {
         create()
         val before = undo.getUndoCount()
-        events.publish(ProjectEvent.SetGraphicsBackendRequested(GraphicsBackend.OPENGL))
+        EditorViews.project.edit(ProjectSettingsOps.setGraphicsBackend, GraphicsBackend.OPENGL)
         assertEquals(before, undo.getUndoCount())
     }
 
