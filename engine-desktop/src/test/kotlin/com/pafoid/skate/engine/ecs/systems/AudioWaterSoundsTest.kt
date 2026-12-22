@@ -106,7 +106,6 @@ class AudioWaterSoundsTest {
         assertEquals(Vector3f(3f, 0f, -2f), splash.position)
         assertTrue(splash.gain > 0f)
 
-        // A one-shot: released once it has played
         splash.state = AL_STOPPED
         frame()
         assertTrue(splashes.isEmpty())
@@ -181,7 +180,6 @@ class AudioWaterSoundsTest {
 
     @Test
     fun Ambience_StillPlaysWithAnAudioComponent_AndStopsWhenDisabled() {
-        // An AudioComponent on the water plays its own sounds and no longer silences the water
         pool().addComponent(AudioComponent(splashClip, playOnAwake = false))
         frame()
         assertEquals(1, ambiences.size)
@@ -211,13 +209,11 @@ class AudioWaterSoundsTest {
         assertTrue(own.isPlaying && own.looping)
         assertEquals(fallback.gain * 0.1f / WaterAudioConfig().ambienceVolume, own.gain, 1e-5f)
 
-        // Volume: same loop, new gain on the next frame
         water.ambienceVolume = 0.4f
         frame()
         assertTrue(own.isPlaying)
         assertEquals(fallback.gain * 0.4f / WaterAudioConfig().ambienceVolume, own.gain, 1e-5f)
 
-        // Clip: the loop restarts with the new clip; back to null falls back to the default
         water.ambienceClip = null
         frame()
         assertTrue(al.sources.values.none { it.buffer == 33 })

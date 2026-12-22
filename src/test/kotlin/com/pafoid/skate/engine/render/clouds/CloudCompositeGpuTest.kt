@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.clouds
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.render.renderer.passes.CloudCompositePass
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
@@ -33,7 +34,7 @@ class CloudCompositeGpuTest {
     private val views = listOf(
         ParityView(OFF, MAIN, passes) { e ->
             e.look(eye, target)
-            e.sceneManager.currentScene?.components?.removeAll { it is CloudLayerComponent }
+            e.sceneManager.currentScene?.removeComponent<CloudLayerComponent>()
         },
         ParityView(ON, MAIN, passes) { e ->
             e.look(eye, target)

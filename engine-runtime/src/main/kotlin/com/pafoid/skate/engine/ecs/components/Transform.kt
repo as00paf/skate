@@ -64,9 +64,6 @@ data class Transform(
     internal var cachedParentTransform: Transform? = null
 
     @Transient
-    internal var cachedParentIndex: Int = -1
-
-    @Transient
     internal var cachedParentVersion: Long = -1L
 
     /**

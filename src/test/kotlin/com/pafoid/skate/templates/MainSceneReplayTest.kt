@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.gameplay.replay.ReplayComponent
 import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -62,7 +63,7 @@ class MainSceneReplayTest {
     private fun skeleton(skater: GameObject): SkeletonComponent {
         val root = Bone(0, "root", Matrix4f())
         root.addChild(Bone(1, "spine", Matrix4f().translation(0f, 1f, 0f)))
-        skater.components.removeIf { it is SkeletonComponent }
+        skater.removeComponent<SkeletonComponent>()
         return SkeletonComponent(SkeletonPose(Skeleton(root, 2))).also { skater.addComponent(it) }
     }
 
