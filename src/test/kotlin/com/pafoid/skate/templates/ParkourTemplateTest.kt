@@ -110,7 +110,7 @@ class ParkourTemplateTest {
         val body = runner.getComponent<CharacterBody3D>()!!
         assertEquals(ParkourTemplate.RUNNER_HEIGHT, body.height + 2f * body.radius, 1e-4f)
         assertTrue(ParkourTemplate.STAIRS_RISER <= body.stepHeight, "walks up the stairs")
-        val locomotion = runner.getComponent<LocomotionComponent>()!!
+        val locomotion = requireNotNull(runner.getComponent<LocomotionComponent>()) { "the runner has locomotion" }
         assertEquals(0f, locomotion.takeOffTime, "the jump leaves at once")
         assertTrue(locomotion.coyoteTime > 0f && locomotion.jumpBufferTime > 0f)
         assertTrue(runner.getComponent<TraversalComponent>()!!.airGrab)
@@ -298,26 +298,29 @@ class ParkourTemplateTest {
     @Test
     fun Runner_HasTheParkourIk_TheParkourClips_AndRollAndHardLandingClips() {
         val runner = scene().children.single { it.name == ParkourTemplate.RUNNER }
-        val ik = runner.getComponent<IkSetup>()!!
+        val ik = requireNotNull(runner.getComponent<IkSetup>()) { "the runner has an IK setup" }
         assertEquals(IkPreset.PARKOUR.chains, ik.chains, "hands, feet and the look chain on gameplay goals")
         assertTrue(ik.chains.any { it.goal == TraversalGoals.LOOK })
-        val clips = runner.getComponent<Animator>()!!.animations.map { it.path }
+        val animator = requireNotNull(runner.getComponent<Animator>()) { "the runner has an animator" }
+        val clips = animator.animations.map { it.path }
         assertEquals(MixamoParkourClips.STATE_CLIPS.size + 2, ParkourTemplate.RUNNER_PARKOUR_CLIPS.size,
             "the state clips, the roll and the swing")
         ParkourTemplate.RUNNER_PARKOUR_CLIPS.forEach { spec ->
             assertTrue(clips.any { it.contains(MixamoParkourClips.clipName(spec)) },
                 "${spec.file} is on the runner: $clips")
         }
-        val locomotion = runner.getComponent<LocomotionComponent>()!!
+        val locomotion = requireNotNull(runner.getComponent<LocomotionComponent>()) { "the runner has locomotion" }
         assertTrue(clips.any { it.contains(locomotion.animations.getValue(LandingMath.ROLL)) },
             "the roll plays a clip the runner has")
-        val swing = runner.getComponent<TraversalComponent>()!!.animationOf(TraversalState.SWING.name)!!
+        val traversal = requireNotNull(runner.getComponent<TraversalComponent>()) { "the runner has traversal" }
+        val swing = requireNotNull(traversal.animationOf(TraversalState.SWING.name)) { "the swing has a clip" }
         assertTrue(clips.any { it.contains(swing) }, "the swing too")
     }
 
     @Test
     fun SlideBar_TheCrouchedRunnerFitsUnder_TheStandingOneDoesNot() {
-        val body = scene().children.single { it.name == ParkourTemplate.RUNNER }.getComponent<CharacterBody3D>()!!
+        val runner = scene().children.single { it.name == ParkourTemplate.RUNNER }
+        val body = requireNotNull(runner.getComponent<CharacterBody3D>()) { "the runner has a body" }
         val feet = Vector3f(0f, 0f, ParkourTemplate.SLIDE_Z - ParkourTemplate.SLIDE_DEPTH / 2f)
         val overhead = Surroundings.overhead(feet, 2.5f, Probe(world))
         assertEquals(ParkourTemplate.SLIDE_BOTTOM, overhead, 1e-3f)
@@ -328,7 +331,8 @@ class ParkourTemplateTest {
 
     @Test
     fun CrawlTunnel_IsLowerThanTheCrawlClearance_AndFitsTheCrouchedRunner() {
-        val body = scene().children.single { it.name == ParkourTemplate.RUNNER }.getComponent<CharacterBody3D>()!!
+        val runner = scene().children.single { it.name == ParkourTemplate.RUNNER }
+        val body = requireNotNull(runner.getComponent<CharacterBody3D>()) { "the runner has a body" }
         val overhead = Surroundings.overhead(Vector3f(0f, 0f, ParkourTemplate.CRAWL_Z - 1f), 2.5f, Probe(world))
         assertTrue(overhead < LocomotionComponent().postureTuning.crawlClearance, "crawls: $overhead")
         assertTrue(body.crouchHeight + 2f * body.radius < overhead, "the crouched capsule fits")
@@ -381,7 +385,7 @@ class ParkourTemplateTest {
         assertEquals(TraversalEvent.STARTED, step.update(c, b, TraversalInput(forward, runSpeed, grounded = false,
             jumpPressed = false), dt), "${b.position}")
         assertEquals(TraversalState.SWING, c.state)
-        val hold = c.barHold!!
+        val hold = requireNotNull(c.barHold) { "the runner holds the bars" }
         var frames = 0
         while (!(hold.rate > 0f && hold.angle > 0.6f) && frames++ < 600) step.update(c, b, TraversalInput(forward, 0f,
             grounded = false, jumpPressed = false, move = forward), dt)

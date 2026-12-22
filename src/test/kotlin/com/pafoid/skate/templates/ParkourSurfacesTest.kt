@@ -34,11 +34,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.openal.AL10.AL_STOPPED
 import java.io.File
 
-/**
- * The Parkour course's blocks have their own surfaces (metal roofs, wooden crates, concrete ledges, a gravel
- * patch), and walking on each one plays that surface's footsteps, through real Bullet physics, the ground probe and
- * the audio system on a fake audio device.
- */
 class ParkourSurfacesTest {
 
     private val debug = mockk<DebugRenderer>(relaxed = true)
@@ -59,7 +54,6 @@ class ParkourSurfacesTest {
         return File(engineRoot, "assets/$logical").path
     }
 
-    /** A block to walk on: where to stand on its top, the way to walk, and the surface it must sound like. */
     private data class Walk(val block: String, val surface: String, val x: Float, val z: Float, val velocity: Vector3f)
 
     private fun across(block: String, surface: String) = ParkourTemplate.COURSE.single { it.name == block }.let {
@@ -78,7 +72,6 @@ class ParkourSurfacesTest {
         Walk(ParkourTemplate.BALANCE, "wood", 0f, ParkourTemplate.BALANCE_Z - 1f, Vector3f(0f, 0f, -3f)),
     )
 
-    /** The footstep clips playing now, counted per surface folder (`Surfaces/<surface>/footstep_*`). */
     private fun playingFootsteps(buffers: Map<String, Int>, al: FakeAudioBackend): Map<String, Int> = buffers.entries
         .map { it.key.replace('\\', '/') to it.value }
         .filter { (path, _) -> path.contains("/footstep_") }

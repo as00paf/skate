@@ -176,8 +176,6 @@ object ParkourTemplate : ProjectTemplate {
     const val GOAL_Z = -242f
     const val GOAL_HALF = 1.5f
     const val FLOOR_START_Z = 5f
-
-    /** A gravel patch across the floor between the vault box and the stairs. */
     const val GRAVEL_NEAR_Z = -13f
     const val GRAVEL_FAR_Z = -19f
     const val FLOOR_END_Z = -248f
@@ -189,10 +187,7 @@ object ParkourTemplate : ProjectTemplate {
         SIDE_WALL_Z to SIDE_WALL_Z - SIDE_WALL_PIT,
     )
 
-    /**
-     * A static axis-aligned box of the course, [min] to [max] in world metres; [climb] marks it climbable. [surface] is
-     * its material's surface id, which picks its footstep and landing sounds.
-     */
+    /** A static axis-aligned box of the course, [min] to [max] in world metres; [climb] marks it climbable. */
     data class CourseBox(
         val name: String, val min: Vector3f, val max: Vector3f, val color: Vector4f, val climb: ClimbKind? = null,
         val surface: String = SurfaceTypes.CONCRETE.id,
