@@ -21,7 +21,6 @@ class BreakPreviewTest {
 
     @Test
     fun Point_IsTheVolumeWeightedCentreInTheWorld() {
-        // (−1·1 + 1·1 + 0·2)/4 = 0 along X, (0 + 0 − 2)/4 = −0.5 along Y, moved by the prop's position
         assertEquals(10f, preview.point.x, 1e-5f)
         assertEquals(-0.5f, preview.point.y, 1e-5f)
     }
@@ -30,7 +29,6 @@ class BreakPreviewTest {
     fun Pieces_FlyAwayFromThePointUnderGravity_AnchoredOnesStay() {
         val t = 0.5f
         val right = preview.center(1, t)
-        // Away from (10, −0.5): direction (1, 0.5)/|…| at 2 m/s, then ½·g·t² = −1.25 m
         val dir = Vector3f(1f, 0.5f, 0f).normalize()
         assertEquals(11f + dir.x * 2f * t, right.x, 1e-5f)
         assertEquals(dir.y * 2f * t - 1.25f, right.y, 1e-5f)

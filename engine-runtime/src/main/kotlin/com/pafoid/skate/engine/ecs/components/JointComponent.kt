@@ -24,14 +24,11 @@ data class JointComponent(
     @Contextual val connectedAnchor: Vector3f = Vector3f(),
     @Contextual val axis: Vector3f = Vector3f(WORLD_UP),
     @Contextual val connectedAxis: Vector3f = Vector3f(WORLD_UP),
-    // Hinge angle range, or slider travel range
     var limitMin: Float = -1f,
     var limitMax: Float = 1f,
-    // Cone-twist
     var swingSpan1: Float = 0.5f,
     var swingSpan2: Float = 0.5f,
     var twistSpan: Float = 0.5f,
-    // 6DOF
     @Contextual val linearLower: Vector3f = Vector3f(),
     @Contextual val linearUpper: Vector3f = Vector3f(),
     @Contextual val angularLower: Vector3f = Vector3f(),

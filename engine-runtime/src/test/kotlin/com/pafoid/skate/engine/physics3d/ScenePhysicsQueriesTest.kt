@@ -101,7 +101,6 @@ class ScenePhysicsQueriesTest {
 
         val selfBody = self.getComponent<RigidBody3D>()!!
         assertEquals(listOf("Target"), names(queries.overlap(sphere(1.2f), Vector3f(), layerMask = 1, excludeBody = selfBody)), backend.name)
-        // Without filters: still no trigger and no object-less body; ordered by distance (0, 0.8, 0.9)
         assertEquals(listOf("Self", "Layer 2", "Target"), names(queries.overlap(sphere(1.2f), Vector3f())), backend.name)
     }
 

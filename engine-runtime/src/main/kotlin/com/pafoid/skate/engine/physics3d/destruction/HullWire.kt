@@ -64,7 +64,6 @@ object HullWire {
         if (flat.size < 3) return flat.map { it.first }
         fun cross(o: Triple<Int, Float, Float>, a: Triple<Int, Float, Float>, b: Triple<Int, Float, Float>) =
             (a.second - o.second) * (b.third - o.third) - (a.third - o.third) * (b.second - o.second)
-        // Andrew's monotone chain; collinear points are dropped
         val hull = ArrayList<Triple<Int, Float, Float>>()
         for (pass in 0..1) {
             val start = hull.size

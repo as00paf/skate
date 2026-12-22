@@ -60,12 +60,10 @@ class DestructionDustSystemTest {
         val at = burst.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
         assertTrue(at.distance(1f, 2.4f, 3f) < 1e-5f, "at the break point: $at")
 
-        // Done when every particle has died: back to the pool, out of the scene
         repeat((DustPresets.WOOD.lifetimeMax / dt).toInt() + 40) { frame() }
         assertEquals(0, bursts().size)
         assertEquals(0, dust.liveCount)
 
-        // The next break reuses the pooled object
         dust.burst(Vector3f(), "glass")
         frame()
         assertSame(burst, bursts().single())

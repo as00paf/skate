@@ -49,13 +49,11 @@ class JoltLifecycleTest {
 
     @Test
     fun NativeGrowth_AllocatorDrainsOnlyInTheEarlyWindow_IsNotALeak() {
-        // Sampled in the test fork, job 20261208-061559-physics-8fa5 (MB): a floor-only check saw +370 MB, peaks held at ~650
         val recorded = longArrayOf(
             614, 628, 629, 629, 363, 230, 618, 631, 631, 635, 624, 634, 634, 642, 513, 382, 254, 623, 642, 645,
             652, 641, 656, 655, 646, 644, 645, 645, 645, 513, 633, 637, 642, 645, 634, 650, 641, 649, 642, 638,
             640, 642, 628, 647, 651, 642, 624, 641, 641, 641,
         ).map { it * MB }.toLongArray()
-        // The same run with 16 MB leaked per world from world 10 on
         val leaking = LongArray(recorded.size) { recorded[it] + maxOf(0, it - 9) * 16 * MB }
 
         assertTrue(nativeGrowth(recorded, 10 until 20, 40 until 50) / MB < LEAK_THRESHOLD_MB)

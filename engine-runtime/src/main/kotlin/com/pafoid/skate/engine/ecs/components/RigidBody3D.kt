@@ -161,7 +161,6 @@ open class RigidBody3D(
         linearDamping = 0f
         angularDamping = 0f
         gravityScale = 1f
-        // Stops a live body; a body not created yet starts at rest instead of storing a zero velocity
         clearPendingVelocity()
         rawBody?.linearVelocity = Vector3f()
         rawBody?.angularVelocity = Vector3f()
