@@ -1,8 +1,8 @@
 id: PHY-88
 title: Cloth: body capsules for SkinnedClothDriver
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: ANI-75
 note: 
 created: 2026-12-22
