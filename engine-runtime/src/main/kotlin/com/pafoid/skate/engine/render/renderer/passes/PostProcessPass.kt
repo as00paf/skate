@@ -7,11 +7,11 @@ import com.pafoid.skate.engine.render.ColorTarget
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
-import com.pafoid.skate.engine.render.renderer.FullscreenQuad
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessResolver
+import com.pafoid.skate.engine.render.renderer.FullscreenQuad
 import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiTexture
