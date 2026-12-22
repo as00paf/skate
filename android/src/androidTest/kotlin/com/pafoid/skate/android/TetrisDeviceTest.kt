@@ -1,9 +1,7 @@
 package com.pafoid.skate.android
 
-import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import android.util.Base64
 import android.util.Log
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -24,9 +22,10 @@ import com.pafoid.skate.engine.ui.UITextComponent
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
@@ -39,6 +38,12 @@ class TetrisDeviceTest {
     private val record = Record(probe)
     private var activity: ActivityScenario<PlayerActivity>? = null
     private val errors = mutableListOf<String>()
+
+    @Before
+    fun setUp() {
+        val user = DeviceState.inUseBy()
+        assumeTrue("the device is in use: $user", user == null)
+    }
 
     @After
     fun tearDown() {
@@ -238,21 +243,7 @@ class TetrisDeviceTest {
 
     private fun shot(name: String) {
         record.awaitFrames(count = SETTLE_FRAMES)
-        val bitmap = instrumentation.uiAutomation.takeScreenshot()
-        if (bitmap == null) {
-            Log.w(TAG, "$REPORT no screenshot $name")
-            return
-        }
-        val width = bitmap.width / SHOT_DOWNSCALE
-        val height = bitmap.height / SHOT_DOWNSCALE
-        val small = Bitmap.createScaledBitmap(bitmap, width, height, true)
-        val bytes = ByteArrayOutputStream()
-            .also { small.compress(Bitmap.CompressFormat.JPEG, SHOT_QUALITY, it) }
-            .toByteArray()
-        val text = Base64.encodeToString(bytes, Base64.NO_WRAP)
-        val chunks = text.chunked(SHOT_CHUNK)
-        chunks.forEachIndexed { i, chunk -> Log.i(TAG, "$SHOT $name ${i + 1}/${chunks.size} $chunk") }
-        Log.i(TAG, "$REPORT shot $name ${small.width}x${small.height}, ${bytes.size} B")
+        Log.i(TAG, "$REPORT ${LogScreenshot.take(SHOT, name)}")
     }
 
     private fun shell(command: String): String =
@@ -333,9 +324,5 @@ class TetrisDeviceTest {
         const val TAP_GAP_MS = 250L
         const val POLL_MS = 20L
         const val MAX_DROPS = 80
-
-        const val SHOT_DOWNSCALE = 3
-        const val SHOT_QUALITY = 70
-        const val SHOT_CHUNK = 3000
     }
 }

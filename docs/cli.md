@@ -880,12 +880,12 @@ Writes an entity's material override to a .skmat file; with 'path', links the ov
 
 #### `material.saveFile` (edit)
 
-Writes a .skmat file and reloads every open object linked to it
+Writes a .skmat file, its project textures as GUIDs, and reloads every open object linked to it
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--file` | path | yes | .skmat file, absolute or relative to the project |
-| `--material` | json | yes | The whole .skmat content |
+| `--material` | json | yes | The whole .skmat content; textures by path or GUID |
 
 #### `material.setModel` (edit)
 

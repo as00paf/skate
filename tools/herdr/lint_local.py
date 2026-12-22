@@ -4,21 +4,29 @@
 the quick check before it. Same detekt version, config, baselines and formatting plugin as the Gradle detekt task
 (build.gradle.kts applyDetekt), so a file gets the same findings. Design: docs/design/TLG-129.md.
 
+TLG-159: [revived] tells an old finding the branch's edit brought back (the baseline keys a finding on the code's text)
+from a new one, for these runs and for the queued lint's result; the mark never waives it. --fix keeps only the
+corrections that touch a line changed since the merge base ([keep_changed]).
+
 Environment:
   SKATE_BUILDER_LINT_JAVA   java command, split on spaces (default: WSL's JDK 17); tests use a fake
   SKATE_BUILDER_DETEKT_DIR  folder of the detekt jars (default <spool>/detekt/<version>), downloaded once and checked
 """
 from __future__ import annotations
 
+import difflib
 import fcntl
 import hashlib
+import html
 import os
 import re
 import shlex
 import shutil
 import subprocess
+import tempfile
 import time
 import urllib.request
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -54,6 +62,20 @@ MODULES = {
 }
 KOTLIN_EXTS = (".kt", ".kts")
 
+DROPPED_MAX = 20  # line numbers listed per file whose corrections --fix dropped
+REVIVED_MARK = " (revived)"
+REVIVED_NOTE = ("(revived): detekt-baseline.xml holds this rule for this file under a text your branch changed, so an old "
+                "finding came back. It still fails: fix it, never rewrite the baseline")
+# Rules about one line of text: their finding on a line the branch did not change is always an old one. detekt can key
+# them on a neighbour's text (a long line under a comment is just `Foo$val`), which the entry's text cannot show.
+LINE_RULES = {"MaxLineLength"}
+# The two forms builder.LINT_FINDING accepts: `<file>:<line>:<col>: <message> [<Rule>]`, `<Rule> - ... at <file>:<line>:<col>`
+_FINDING_PARTS = (re.compile(r"^(?P<path>.*?\.kts?):(?P<line>\d+):\d+: .* \[(?P<rule>\w+)\]$"),
+                  re.compile(r"^\s*(?P<rule>\w+) - .* at (?P<path>\S.*?\.kts?):(?P<line>\d+):\d+"))
+_BASELINE_ID = re.compile(r"<ID>(\w+):(.*?\.kts?)\$(.*?)</ID>", re.S)
+_HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", re.M)
+_BRACKETS = {"(": ("()", 1), ")": ("()", -1), "[": ("[]", 1), "]": ("[]", -1), "{": ("{}", 1), "}": ("{}", -1)}
+
 
 def module_of(path: str) -> str | None:
     """The module whose detekt sources hold [path] (worktree-relative, '/'), or None when no detekt run lints it."""
@@ -67,14 +89,18 @@ def module_of(path: str) -> str | None:
     return None
 
 
+def merge_base(worktree: Path, base: str) -> str:
+    mb = subprocess.run(["git", "merge-base", base, "HEAD"], cwd=worktree, capture_output=True, text=True)
+    if mb.returncode != 0 or not mb.stdout.strip():
+        raise ValueError(f"no merge base between '{base}' and HEAD (is '{base}' a branch or commit?)")
+    return mb.stdout.strip()
+
+
 def changed_kotlin(worktree: Path, base: str) -> tuple[str, list[str]]:
     """(merge base, the .kt/.kts files changed since the merge base of [base] and HEAD: commits, working tree and
     untracked). Names only, limited by a pathspec, and the two git calls run at once: a full diff of the working tree
     stats every file, 5 to 7 s on /mnt/c; this takes about 3 s. Raises ValueError without a merge base."""
-    mb = subprocess.run(["git", "merge-base", base, "HEAD"], cwd=worktree, capture_output=True, text=True)
-    if mb.returncode != 0 or not mb.stdout.strip():
-        raise ValueError(f"no merge base between '{base}' and HEAD (is '{base}' a branch or commit?)")
-    sha = mb.stdout.strip()
+    sha = merge_base(worktree, base)
     spec = ["--", "*.kt", "*.kts"]
     calls = [["git", "diff", "--name-only", "--no-renames", "-z", sha] + spec,
              ["git", "ls-files", "--others", "--exclude-standard", "-z"] + spec]
@@ -97,6 +123,279 @@ def module_files(worktree: Path, module: str) -> list[str]:
             found += [p.relative_to(worktree).as_posix() for p in sorted(base.rglob("*"))
                       if p.suffix in KOTLIN_EXTS and p.is_file()]
     return [f for f in found if module_of(f) == module]
+
+
+# ------------------------------------------------------------------------------------- the merge base's text (TLG-159)
+
+def _text(data: bytes) -> str:
+    return data.decode("utf-8", "surrogateescape")
+
+
+def _lines(text: str) -> list[str]:
+    """[text]'s lines with their line ends, split on \\n only (as detekt counts them)."""
+    return re.findall(r"[^\n]*\n|[^\n]+", text)
+
+
+def base_texts(worktree: Path, sha: str, files: list[str]) -> dict[str, str]:
+    """{file: its text at commit [sha]}. A file that is not there but was moved keeping its name (and its module, so
+    its baseline entries still apply) gets the text of its old path; a new file is left out."""
+    texts, missing = _blobs(worktree, sha, {f: f for f in files})
+    if missing:
+        listed = subprocess.run(["git", "ls-tree", "-r", "--name-only", "-z", sha], cwd=worktree, capture_output=True)
+        names = {Path(f).name for f in missing}
+        gone = [p for p in _text(listed.stdout).split("\0")
+                if p.rsplit("/", 1)[-1] in names and not (worktree / p).exists()]
+        moved = {}
+        for f in missing:
+            old = [p for p in gone if Path(p).name == Path(f).name and module_of(p) == module_of(f)]
+            if len(old) == 1:
+                moved[f] = old[0]
+        texts.update(_blobs(worktree, sha, moved)[0])
+    return texts
+
+
+def _blobs(worktree: Path, sha: str, paths: dict[str, str]) -> tuple[dict[str, str], list[str]]:
+    """({key: text of paths[key] at [sha]}, the keys whose path is not there)."""
+    if not paths:
+        return {}, []
+    asked = "".join(f"{sha}:{p}\n" for p in paths.values()).encode("utf-8", "surrogateescape")
+    data = subprocess.run(["git", "cat-file", "--batch"], cwd=worktree, input=asked, capture_output=True,
+                          check=True).stdout
+    texts: dict[str, str] = {}
+    missing: list[str] = []
+    at = 0
+    for key in paths:
+        end = data.index(b"\n", at)
+        header = data[at:end]
+        at = end + 1
+        if header.endswith(b" missing"):
+            missing.append(key)
+            continue
+        size = int(header.rsplit(b" ", 1)[1])
+        texts[key] = _text(data[at:at + size])
+        at += size + 1
+    return texts, missing
+
+
+def _hunks(a: list[str], b: list[str]) -> list[tuple[int, int, int, int]]:
+    """The differences of two line lists as (a start, a end, b start, b end), 0-based, end exclusive."""
+    if a == b:
+        return []
+    with tempfile.TemporaryDirectory(prefix="skate-lint-") as tmp:
+        for name, lines in (("a", a), ("b", b)):
+            (Path(tmp) / name).write_bytes("".join(ln + "\n" for ln in lines).encode("utf-8", "surrogateescape"))
+        proc = subprocess.run(["git", "diff", "--no-index", "-U0", "--text", "--no-color", "--no-ext-diff",
+                               "--no-textconv", "a", "b"], cwd=tmp, capture_output=True)
+    if proc.returncode not in (0, 1):
+        raise OSError(f"git diff --no-index failed: {_text(proc.stderr).strip()[:200]}")
+    found = []
+    for a_at, a_n, b_at, b_n in _HUNK.findall(_text(proc.stdout)):
+        an, bn = int(a_n or 1), int(b_n or 1)
+        a1, b1 = int(a_at) - (an > 0), int(b_at) - (bn > 0)  # an empty side names the line before it
+        found.append((a1, a1 + an, b1, b1 + bn))
+    return found
+
+
+def changed_lines(base: str | None, text: str) -> set[int]:
+    """The 0-based lines of [text] that are not in [base]; every line without a base. Line ends do not count."""
+    lines = [ln.rstrip("\r\n") for ln in _lines(text)]
+    if base is None:
+        return set(range(len(lines)))
+    return {i for _, _, b1, b2 in _hunks([ln.rstrip("\r\n") for ln in _lines(base)], lines) for i in range(b1, b2)}
+
+
+# -------------------------------------------------------------------------------------------- revived findings (TLG-159)
+
+def finding_parts(finding: str) -> tuple[str, int, str] | None:
+    """(path, line, rule) of a finding line."""
+    for pattern in _FINDING_PARTS:
+        m = pattern.match(finding)
+        if m:
+            return m["path"], int(m["line"]), m["rule"]
+    return None
+
+
+def baseline_entries(worktree: Path, module: str) -> dict[tuple[str, str], list[str]]:
+    """{(rule, file name): the texts [module]'s baseline keys its findings on}."""
+    try:
+        xml = (worktree / MODULES[module][0] / "detekt-baseline.xml").read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    entries: dict[tuple[str, str], list[str]] = {}
+    for rule, name, text in _BASELINE_ID.findall(xml):
+        entries.setdefault((rule, html.unescape(name)), []).append(html.unescape(text))
+    return entries
+
+
+def _searchable(text: str, file: str) -> tuple[str, str]:
+    """[text] as detekt writes it in a signature (white space runs as one space), and `<package>.<file name>`, which
+    keys the findings on a whole file."""
+    package = re.search(r"^\s*package\s+([\w.`]+)", text, re.M)
+    return re.sub(r"\s+", " ", text), f"{package[1] if package else ''}.{Path(file).name}"
+
+
+def _count(part: str, source: tuple[str, str]) -> int:
+    text, whole_file = source
+    if part == whole_file:
+        return 1
+    if part not in text:
+        return 0
+    before = r"(?<!\w)" if re.match(r"\w", part) else ""
+    after = r"(?!\w)" if re.search(r"\w$", part) else ""
+    return len(re.findall(before + re.escape(part) + after, text))
+
+
+def _entry_gone(entry: str, base: tuple[str, str], now: tuple[str, str]) -> bool:
+    """Whether the branch removed or changed the code a baseline entry is keyed on: `<Outer.Class>$<text>` or `<text>`."""
+    owner = re.match(r"([\w.]+)\$", entry)
+    parts = owner[1].split(".") + [entry[owner.end():]] if owner else [entry]
+    for part in (re.sub(r"\s+", " ", p).strip() for p in parts):
+        if not part:
+            continue
+        before, after = _count(part, base), _count(part, now)
+        # A lone word (`fun`, a class name) says nothing until its last use is gone
+        if before and (after < before if re.search(r"\w\W+\w", part) else not after):
+            return True
+    return False
+
+
+def revived(worktree: Path, sha: str, findings: list[tuple[str, int, str] | None]) -> list[bool]:
+    """For each finding (worktree-relative path, line, rule), whether it is an old one the branch brought back: the
+    module's baseline holds the rule for the file, and since [sha] the branch changed the text of such an entry (or,
+    for a LINE_RULES rule, not the finding's own line). A new finding of the same rule beside such an edit is marked
+    too: nothing tells them apart."""
+    baselines: dict[str, dict[tuple[str, str], list[str]]] = {}
+    held: dict[int, list[str]] = {}
+    for i, parts in enumerate(findings):
+        module = module_of(parts[0]) if parts else None
+        if module is None:
+            continue
+        if module not in baselines:
+            baselines[module] = baseline_entries(worktree, module)
+        entries = baselines[module].get((parts[2], Path(parts[0]).name))
+        if entries:
+            held[i] = entries
+    files = list(dict.fromkeys(findings[i][0] for i in held))
+    texts = base_texts(worktree, sha, files)
+    marks = [False] * len(findings)
+    now: dict[str, tuple[str, str]] = {}
+    before: dict[str, tuple[str, str]] = {}
+    changed: dict[str, set[int]] = {}
+    for i, entries in held.items():
+        file, line, rule = findings[i]
+        if file not in texts:
+            continue
+        if file not in now:
+            text = _text((worktree / file).read_bytes())
+            now[file], before[file] = _searchable(text, file), _searchable(texts[file], file)
+            changed[file] = changed_lines(texts[file], text)
+        marks[i] = (rule in LINE_RULES and line - 1 not in changed[file]
+                    or any(_entry_gone(e, before[file], now[file]) for e in entries))
+    return marks
+
+
+# ------------------------------------------------------------------------------- --fix on the changed lines only (TLG-159)
+
+Atom = tuple[int, int, int, int]
+
+
+def _atoms(a: list[str], b: list[str]) -> list[Atom]:
+    """The corrections from [a] to [b], as small as they can be applied: a hunk of neighbouring lines is split into
+    its lines where nothing moved from one line to another."""
+    atoms: list[Atom] = []
+    for a1, a2, b1, b2 in _hunks(a, b):
+        bare_a, bare_b = (["".join(ln.split()) for ln in part] for part in (a[a1:a2], b[b1:b2]))
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, bare_a, bare_b, autojunk=False).get_opcodes():
+            i1, i2, j1, j2 = i1 + a1, i2 + a1, j1 + b1, j2 + b1
+            pairs = list(zip(range(i1, i2), range(j1, j2)))
+            if tag == "equal" or (tag == "replace" and i2 - i1 == j2 - j1 and _in_place(a, b, pairs)):
+                atoms += [(i, i + 1, j, j + 1) for i, j in pairs if a[i] != b[j]]
+            else:
+                atoms.append((i1, i2, j1, j2))
+    return atoms
+
+
+def _in_place(a: list[str], b: list[str], pairs: list[tuple[int, int]]) -> bool:
+    """Whether each line pair is a correction of its own: no punctuation left one line for another."""
+    signs: dict[str, set[bool]] = {}
+    for i, j in pairs:
+        delta = Counter(re.sub(r"[\w\s]", "", b[j]))
+        delta.subtract(re.sub(r"[\w\s]", "", a[i]))
+        for char, n in delta.items():
+            if n:
+                signs.setdefault(char, set()).add(n > 0)
+    return all(len(s) == 1 for s in signs.values())
+
+
+def _groups(a: list[str], b: list[str], atoms: list[Atom]) -> list[int]:
+    """A group number per atom: atoms that only make sense together (a line moved from one to the other, such as a
+    sorted import; a bracket opened in one and closed in the other) share one."""
+    group = list(range(len(atoms)))
+
+    def join(i: int, j: int) -> None:
+        old, new = group[j], group[i]
+        for k, g in enumerate(group):
+            if g == old:
+                group[k] = new
+
+    removed: dict[str, list[int]] = {}
+    added: dict[str, list[int]] = {}
+    for n, (a1, a2, b1, b2) in enumerate(atoms):
+        for lines, into in ((a[a1:a2], removed), (b[b1:b2], added)):
+            for line in {ln.strip() for ln in lines if re.search(r"\w", ln)}:
+                into.setdefault(line, []).append(n)
+    for line in removed.keys() & added.keys():
+        linked = removed[line] + added[line]
+        for n in linked[1:]:
+            join(linked[0], n)
+    open_since, balance = 0, Counter()
+    for n, (a1, a2, b1, b2) in enumerate(atoms):
+        if not any(balance.values()):
+            open_since, balance = n, Counter()
+        for lines, sign in ((b[b1:b2], 1), (a[a1:a2], -1)):
+            for char in "".join(lines):
+                if char in _BRACKETS:
+                    kind, step = _BRACKETS[char]
+                    balance[kind] += sign * step
+        if n != open_since:
+            join(open_since, n)
+    return group
+
+
+def _touches(a: list[str], b: list[str], atom: Atom, changed: set[int]) -> bool:
+    """Whether a correction is on a changed line. An inserted line is when a line beside it is, unless it only closes
+    a bracket (its group's other corrections decide)."""
+    a1, a2, b1, b2 = atom
+    if a2 > a1:
+        return any(i in changed for i in range(a1, a2))
+    inserted = "".join(b[b1:b2]).replace("\x01", "")
+    return bool(re.search(r"\w", inserted) or not inserted.strip()) and (a1 - 1 in changed or a1 in changed)
+
+
+def keep_changed(before: str, after: str, changed: set[int]) -> tuple[str, list[tuple[int, int]]]:
+    """([before] with only the corrections of [after] that touch a line of [changed], the (first, last) 1-based lines
+    of the result the dropped ones would have rewritten). Every other byte of [before] stays, line ends included."""
+    a, b = _lines(before), _lines(after)
+    # \x01 marks a last line without a line end, so that FinalNewline's correction shows
+    ka, kb = ([ln.rstrip("\r\n") + ("" if ln.endswith("\n") else "\x01") for ln in lines] for lines in (a, b))
+    atoms = _atoms(ka, kb)
+    groups = _groups(ka, kb, atoms)
+    kept = {g for g, atom in zip(groups, atoms) if _touches(ka, kb, atom, changed)}
+    out: list[str] = []
+    dropped: list[tuple[int, int]] = []
+    at = 0
+    for g, (a1, a2, b1, b2) in zip(groups, atoms):
+        out += a[at:a1]
+        at = a2
+        if g in kept:
+            near = a[a1] if a1 < len(a) and a[a1].endswith("\n") else a[a1 - 1] if a1 else ""
+            eol = "\r\n" if near.endswith("\r\n") else "\n"
+            out += [ln.rstrip("\r\n") + (eol if ln.endswith("\n") else "") for ln in b[b1:b2]]
+        else:
+            dropped.append((len(out) + 1, len(out) + max(1, a2 - a1)))
+            out += a[a1:a2]
+    out += a[at:]
+    return "".join(out), dropped
 
 
 def java_cmd() -> list[str] | None:
@@ -141,10 +440,12 @@ def ensure_jars(folder: Path, out, fetch=None) -> dict[str, Path]:
     return paths
 
 
-def detekt_args(worktree: Path, module: str, files: list[str], jars: dict[str, Path], overlay: Path | None) -> list[str]:
+def detekt_args(worktree: Path, module: str, files: list[str], jars: dict[str, Path], overlay: Path | None,
+                sources: Path | None = None) -> list[str]:
+    """[sources]: the folder [files] are in, when it is not [worktree] (--fix corrects copies)."""
     folder = MODULES[module][0]
     config = str(worktree / CONFIG) + (f",{overlay}" if overlay else "")
-    args = ["-jar", str(jars["cli"]), "--input", ",".join(str(worktree / f) for f in files), "--config", config,
+    args = ["-jar", str(jars["cli"]), "--input", ",".join(str((sources or worktree) / f) for f in files), "--config", config,
             "--build-upon-default-config", "--jvm-target", "17", "--parallel", "--plugins", str(jars["formatting"])]
     baseline = worktree / folder / "detekt-baseline.xml"
     if baseline.is_file():
@@ -160,21 +461,53 @@ def _relative(line: str, worktree: Path) -> str:
 
 
 def run_detekt(java: list[str], worktree: Path, module: str, files: list[str], jars: dict[str, Path],
-               finding: re.Pattern, overlay: Path | None = None) -> tuple[int, list[str], list[str]]:
+               finding: re.Pattern, overlay: Path | None = None,
+               sources: Path | None = None) -> tuple[int, list[str], list[str]]:
     """(detekt's exit code, its finding lines worktree-relative, its error output's first lines). [finding] matches a
     finding line: builder.LINT_FINDING, the pattern the queued result uses."""
-    proc = subprocess.run(java + detekt_args(worktree, module, files, jars, overlay), cwd=worktree,
+    proc = subprocess.run(java + detekt_args(worktree, module, files, jars, overlay, sources), cwd=worktree,
                           capture_output=True, text=True, errors="replace")
     findings = [_relative(ln.rstrip(), worktree) for ln in proc.stdout.splitlines() if finding.match(ln.rstrip())]
     errors = [ln for ln in (proc.stderr or "").splitlines() if ln.strip()][:6]
     return proc.returncode, findings, errors
 
 
-def _digest(path: Path) -> str:
-    try:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
-    except OSError:
-        return ""
+def autocorrect(java: list[str], worktree: Path, groups: dict[str, list[str]], jars: dict[str, Path],
+                finding: re.Pattern, sha: str, out) -> tuple[list[str], dict[str, list[tuple[int, int]]]]:
+    """--fix's first pass: detekt corrects copies of the files, then each file gets the corrections on the lines
+    changed since [sha]. Returns (the files changed, {file: the lines of its dropped corrections})."""
+    files = [f for fs in groups.values() for f in fs]
+    with tempfile.TemporaryDirectory(prefix="skate-lint-fix-") as tmp:
+        copies = Path(tmp) / "src"
+        overlay = Path(tmp) / "fix.yml"
+        overlay.write_text(FIX_OVERLAY)
+        before: dict[str, bytes] = {}
+        for f in files:
+            before[f] = (worktree / f).read_bytes()
+            (copies / f).parent.mkdir(parents=True, exist_ok=True)
+            (copies / f).write_bytes(before[f])
+        with ThreadPoolExecutor(max_workers=len(groups)) as pool:
+            passes = list(pool.map(lambda m: run_detekt(java, worktree, m, groups[m], jars, finding, overlay, copies),
+                                   groups))
+        for (code, _, errors), m in zip(passes, groups):
+            if code not in (0, 2):
+                out(f"lint --fix: autocorrect failed in {m} (detekt exit {code}); some files may be uncorrected")
+                for ln in errors:
+                    out(f"  {ln.replace(str(copies) + '/', '')}")
+        corrected = {f: (copies / f).read_bytes() for f in files}
+    touched = [f for f in files if corrected[f] != before[f]]
+    bases = base_texts(worktree, sha, touched)
+    fixed: list[str] = []
+    dropped: dict[str, list[tuple[int, int]]] = {}
+    for f in touched:
+        old = _text(before[f])
+        new, lost = keep_changed(old, _text(corrected[f]), changed_lines(bases.get(f), old))
+        if lost:
+            dropped[f] = lost
+        if new != old:
+            (worktree / f).write_bytes(new.encode("utf-8", "surrogateescape"))
+            fixed.append(f)
+    return fixed, dropped
 
 
 def select_files(worktree: Path, changed: list[str], named: list[str], module: str,
@@ -211,8 +544,9 @@ def select_files(worktree: Path, changed: list[str], named: list[str], module: s
 
 
 def run(worktree: Path, spool: Path, groups: dict[str, list[str]], fix: bool, scope: str, finding: re.Pattern,
-        out=print) -> int:
-    """Lints [groups] ({module: files}), one detekt per module in parallel; with [fix], autocorrects first."""
+        out=print, sha: str = "") -> int:
+    """Lints [groups] ({module: files}), one detekt per module in parallel; with [fix], autocorrects first. [sha]: the
+    merge base; without it (never with [fix]) no finding is marked revived."""
     gate = ("the queued build.sh lint" + (f" --module {next(iter(groups))}" if len(groups) == 1 else "")
             + " stays the DONE gate")
     total = sum(len(v) for v in groups.values())
@@ -232,21 +566,9 @@ def run(worktree: Path, spool: Path, groups: dict[str, list[str]], fix: bool, sc
         + ", ".join(f"{m} {len(fs)}" for m, fs in groups.items()))
     start = time.monotonic()
     fixed: list[str] = []
+    dropped: dict[str, list[tuple[int, int]]] = {}
     if fix:
-        overlay = jars["cli"].parent / f".fix-{os.getpid()}.yml"
-        overlay.write_text(FIX_OVERLAY)
-        before = {f: _digest(worktree / f) for fs in groups.values() for f in fs}
-        try:
-            with ThreadPoolExecutor(max_workers=len(groups)) as pool:
-                passes = list(pool.map(lambda m: run_detekt(java, worktree, m, groups[m], jars, finding, overlay), groups))
-        finally:
-            overlay.unlink(missing_ok=True)
-        for (code, _, errors), m in zip(passes, groups):
-            if code not in (0, 2):
-                out(f"lint --fix: autocorrect failed in {m} (detekt exit {code}); files left as detekt wrote them")
-                for ln in errors:
-                    out(f"  {ln}")
-        fixed = [f for f, d in before.items() if _digest(worktree / f) != d]
+        fixed, dropped = autocorrect(java, worktree, groups, jars, finding, sha, out)
     with ThreadPoolExecutor(max_workers=len(groups)) as pool:
         results = list(pool.map(lambda m: run_detekt(java, worktree, m, groups[m], jars, finding), groups))
     status = EXIT_OK
@@ -263,12 +585,20 @@ def run(worktree: Path, spool: Path, groups: dict[str, list[str]], fix: bool, sc
                 out(f"  {ln}")
     for f in fixed:
         out(f"fixed: {f}")
-    for ln in findings:
-        out(ln)
+    for f, spans in dropped.items():
+        at = ", ".join(str(first) if first == last else f"{first}-{last}" for first, last in spans[:DROPPED_MAX])
+        more = f" and {len(spans) - DROPPED_MAX} more" if len(spans) > DROPPED_MAX else ""
+        out(f"dropped: {f}: {len(spans)} correction(s) outside the lines changed since {sha[:9]}, at line {at}{more}")
+    marks = revived(worktree, sha, [finding_parts(ln) for ln in findings]) if sha else [False] * len(findings)
+    for ln, old in zip(findings, marks):
+        out(ln + (REVIVED_MARK if old else ""))
+    if any(marks):
+        out(REVIVED_NOTE)
     took = time.monotonic() - start
     files_hit = len({ln.split(":", 1)[0] for ln in findings})
     summary = f"{len(findings)} finding(s) in {files_hit} file(s)" if findings else "no finding"
     if fix:
-        summary = f"fixed {len(fixed)} file(s); {summary} left"
+        lost = sum(len(spans) for spans in dropped.values())
+        summary = f"fixed {len(fixed)} file(s); " + (f"dropped {lost} correction(s); " if lost else "") + f"{summary} left"
     out(f"lint --{'fix' if fix else 'local'}: {summary} ({took:.1f} s); {gate}")
     return status

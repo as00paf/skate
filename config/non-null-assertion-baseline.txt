@@ -568,7 +568,6 @@ src/main/kotlin/com/pafoid/skate/editor/operations/CaptureOps.kt 3
 src/main/kotlin/com/pafoid/skate/editor/operations/EditorSession.kt 1
 src/main/kotlin/com/pafoid/skate/editor/operations/EntityOps.kt 3
 src/main/kotlin/com/pafoid/skate/editor/operations/LookOps.kt 1
-src/main/kotlin/com/pafoid/skate/editor/operations/MaterialOps.kt 1
 src/main/kotlin/com/pafoid/skate/editor/operations/NavigationOps.kt 1
 src/main/kotlin/com/pafoid/skate/editor/operations/PlacementOps.kt 1
 src/main/kotlin/com/pafoid/skate/editor/operations/PlayAutomation.kt 1

@@ -17,7 +17,8 @@
 | `tools/herdr/dispatch.sh` | Sends a task to an agent with a fresh context (`/clear` first; `--keep` for the same session). `--await` (TLG-80) blocks until the agent is done or blocked and prints the status lines it wrote after the prompt (exit 0 done, 3 blocked, 4 no status line). An agent still working when `AWAIT_TIMEOUT_MS` (default 3 h) runs out exits 5 with a 'still working' line, not as a failure (TLG-107). Status lines name a task ID or, for `skate-integrator`, a round (`DONE 60b-40-qa:`). Before sending, a master check (TLG-155) reads the task in the prompt (the first `**XXX-N**`) and warns, never refuses, when a dep is not done, when a dep's task commit (`DEP:` or a slice `DEPa:`) is on a local branch but not on master (naming the branch), or when the task's Do or the prompt names a repo path master lacks (naming the branch that has it, else "a new file?"). It runs during `/clear` (Windows `git.exe` under WSL: about 1 s) and waits at most `CHECK_TIMEOUT` (10 s); `--no-check` skips it. Test: `tools/herdr/dispatch.test.sh` |
 | `tools/herdr/builder.test.sh` | Offline test of the build queue against a fake Gradle (python3, git) |
 | `tools/herdr/sync-agents.sh` | Regenerates the OpenCode and Claude Code agents from the Copilot ones; refuses agents without the question rule or the task-observer section |
-| `tools/herdr/session-start.sh`, `.claude/settings.json` | Claude Code `SessionStart` hook: in herdr panes (`HERDR_ENV=1`) tells the session to load `task-observer` first; silent otherwise |
+| `tools/herdr/session-start.sh`, `.claude/settings.json` | Claude Code `SessionStart` hook: in herdr panes (`HERDR_ENV=1`) tells the session to load `task-observer` first, with the number of open observations and of `~/.claude/skill-updates/PENDING.md` entries not installed; silent otherwise |
+| `tools/herdr/observe.py`, `gamedev-bin/observe` | The only way to log a task observation (TLG-160): number and file from the skill's `new-observation.sh`, then the whole header in one write. Stops (exit 3) and lists open entries with a similar title or slug until told `--extend <number>` or `--new`; check and write share one lock. `--help` for the options. Test: `tools/herdr/observe.test.sh` |
 | `tools/herdr/herd-setup.test.sh` | Offline test of the hook and the sync guard (bash, git, jq) |
 | `src/launcher/wsl-delegate.sh` | Block the build inserts into the install's Unix launchers (`bin/skate`, `skate-mcp`, `skate-editor`, TLG-150): under WSL they run their `.bat` through `cmd.exe` (Windows natives only), with absolute WSL paths turned into Windows paths and a Linux working folder mapped by `pushd`; `SKATE_NO_WSL_DELEGATE=1` keeps Linux Java. Test: `tools/herdr/wsl-launcher.test.sh` |
 | `tools/herdr/pgrep-loop-guard.py`, `.claude/settings.json` | Claude Code `PreToolUse` Bash hook: refuses an `until`/`while` loop on `pgrep -f` (`-af`, `--full`) whose pattern is not bracket-escaped (the loop's own `bash -c` command line holds the pattern, so the wait never ends) and says to wait on state instead (`build.sh wait <id>`, `MERGE_HEAD`, a background task's notification); `pgrep -f '[g]it merge'` passes. Loaded at session start, so running sessions pick it up on restart. Test: `tools/herdr/pgrep-loop-guard.test.sh` |
@@ -200,12 +201,25 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `--all` lints every source file of the module(s); `--module M` keeps one. Files outside a module's detekt sources
   (build scripts, `android/src/sharedTest`) are skipped, as the queued run skips them. `build.sh lint --fix` first
   autocorrects the formatting (ktlint) rules, with ktlint's `Indentation` off (its autocorrect crashes on the root
-  `Main.kt`), lists the files it changed (`fixed: <path>`), then reports what is left. Exit 0 clean, 1 findings or
+  `Main.kt`), lists the files it changed (`fixed: <path>`), then reports what is left. It keeps only the corrections
+  on lines changed since the merge base (TLG-159), so baselined code elsewhere in the file and your uncommitted edits
+  stay byte for byte; `dropped: <path>: N correction(s) outside the lines changed since <sha>, at line ...` lists the
+  rest. An inserted line counts when a line beside it changed, and a correction that spans lines (a sorted import, a
+  pair of braces) is kept or dropped whole. Without a merge base with `--base`, `--fix` is refused. Exit 0 clean, 1 findings or
   a file detekt cannot parse, 2 refused, 70 no JDK or no jars. The jars (`detekt-cli-<v>-all.jar`,
   `detekt-formatting-<v>.jar`) are downloaded once from Maven Central into `~/.skate-builder/detekt/<v>/` and checked
   against pinned SHA-256 sums (`lint_local.py`; `SKATE_BUILDER_DETEKT_DIR`, `SKATE_BUILDER_LINT_JAVA` override).
   The queued `build.sh lint` stays the DONE gate: run the local one while you work, the queued one once before DONE.
   Design: `docs/design/TLG-129.md`; tests: `tools/herdr/lint-local.test.sh`.
+- Revived findings (TLG-159): a baseline entry is keyed on the code's text (a signature, a line, the import block), so
+  an edit there brings the old finding back. `lint`, `lint --local` and `lint --fix` end such a finding with
+  `(revived)`: the module's baseline holds the same rule for the same file name, and since the merge base (`--base`;
+  `master` for the queued lint) the branch changed the text of such an entry, or, for `MaxLineLength`, left the long
+  line itself alone (deleting a comment above it is enough). **It still fails, and whoever revived it fixes it**: the
+  mark says where the finding came from, it never waives it, and the baseline is not rewritten or extended. A new
+  finding of the same rule beside such an edit is marked too (nothing tells them apart), and a renamed file's old
+  findings are not marked (the baseline knows files by name). The queued lint's marks come from the running builder:
+  restart it after this lands (TLG-78).
 - Android lane (AND-1, `docs/android.md`): `build.sh android <command>` runs the `:android` module, which Gradle
   includes only with `-Pskate.android=true` (the builder passes it). Android jobs get `ANDROID_HOME`
   (`SKATE_BUILDER_ANDROID_SDK`, else `%LOCALAPPDATA%\Android\Sdk`; none found = exit 70). `compile`, `test` and

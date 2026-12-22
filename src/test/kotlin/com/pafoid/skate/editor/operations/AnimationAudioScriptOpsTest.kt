@@ -4,10 +4,15 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
+import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
 import com.pafoid.skate.engine.animation.graph.MaskPreset
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
+import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.Bone
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.attachComponent
@@ -21,6 +26,7 @@ import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
@@ -28,6 +34,7 @@ import com.pafoid.skate.templates.ProjectCreator
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import org.joml.Matrix4f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -129,6 +136,32 @@ class AnimationAudioScriptOpsTest {
     }
 
     @Test
+    fun SetController_TakesAProjectRelativePathAndAGuid_KeepsEngineReferences() {
+        val animator = Animator()
+        val skeleton = Skeleton(Bone(0, "root", Matrix4f()), 1)
+        entity("PathHero") { addComponent(SkeletonComponent(SkeletonPose(skeleton))); addComponent(animator) }
+        val path = "Assets/Animations/assigned.controller.json"
+        val file = File(projectDir, path)
+        file.parentFile.mkdirs()
+        file.writeText(AnimationControllerAsset("hero", "Idle", listOf(StateDef("Idle", ""))).toJson())
+        fun assigned() = animator.controllerPath?.let { File(it).canonicalFile }
+
+        assertTrue(changed(AnimationOps.setController, """{${target("PathHero")},"controller":"$path"}"""))
+        assertEquals(file.canonicalFile, assigned(), "the project-relative path entity.get shows")
+        assertTrue(changed(AnimationOps.setController, """{${target("PathHero")}}"""))
+
+        val guid = AssetRegistry(projectDir).register(file).value
+        assertTrue(changed(AnimationOps.setController, """{${target("PathHero")},"controller":"$guid"}"""))
+        assertEquals(file.canonicalFile, assigned(), "the GUID the scene file holds")
+
+        animator.controllerPath = HUMANOID_CONTROLLER
+        assertFalse(
+            changed(AnimationOps.setController, """{${target("PathHero")},"controller":"$HUMANOID_CONTROLLER"}"""),
+            "an engine controller stays a reference",
+        )
+    }
+
+    @Test
     fun IkTargetAndApply_FailWithTheReasonOnAnEntityWithoutRig() {
         entity("NoRig") { addComponent(IkSetup()) }
         assertTrue(failed(AnimationOps.createIkTarget, """{${target("NoRig")},"chain":"leftLeg"}""").contains("has no bones"))
@@ -172,6 +205,57 @@ class AnimationAudioScriptOpsTest {
         assertEquals(edited, animationControllerFromJson(file.readText()))
         assertFalse(changed(AnimationOps.editControllerOp, """{"path":"$path","controller":${edited.toJson()}}"""))
         assertTrue(changed(AnimationOps.saveControllerOp, """{"path":"$path"}"""))
+    }
+
+    @Test
+    fun ControllerClips_SavedByGuid_SurviveARenameAndLoadWithSetController() {
+        val clips = File(projectDir, "Assets/Animations").apply { mkdirs() }
+        val clip = File(clips, "greet.skanim").apply { writeText(clipJson("greet")) }
+        val path = "Assets/Animations/greeter.controller.json"
+        val file = File(projectDir, path)
+        val asset = AnimationControllerAsset(
+            "greeter", "Greet", listOf(StateDef("Greet", "greet")), clips = listOf("Assets/Animations/greet.skanim"),
+        )
+        fun savedClips() = animationControllerFromJson(file.readText()).clips
+
+        assertTrue(changed(AnimationOps.createControllerOp, """{"path":"$path","controller":${asset.toJson()}}"""))
+        val guid = AssetRegistry(projectDir).register(clip).value
+        assertEquals(listOf(guid), savedClips())
+        assertFalse(
+            changed(AnimationOps.editControllerOp, """{"path":"$path","controller":${asset.toJson()}}"""),
+            "the path names the clip the file already lists",
+        )
+        file.writeText(asset.toJson())
+        assertTrue(changed(AnimationOps.saveControllerOp, """{"path":"$path"}"""))
+        assertEquals(listOf(guid), savedClips())
+
+        ok(ProjectFileOps.rename, """{"path":"Assets/Animations/greet.skanim","newName":"hello.skanim"}""")
+        assertFalse(clip.exists(), "the clip is renamed")
+        val animator = Animator()
+        entity("Greeter") {
+            addComponent(SkeletonComponent(SkeletonPose(Skeleton(Bone(0, "root", Matrix4f()), 1))))
+            addComponent(animator)
+        }
+        assertTrue(changed(AnimationOps.setController, """{${target("Greeter")},"controller":"$path"}"""))
+        assertEquals(listOf("greet"), animator.controllerClips.map { it.name })
+        assertEquals("Greet", animator.stateMachine?.currentState)
+    }
+
+    @Test
+    fun SetController_EngineHumanoid_LoadsTheEngineClipsItLists() {
+        val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+        val animator = Animator(onFoot.map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList())
+        entity("Humanoid") {
+            addComponent(SkeletonComponent(SkeletonPose(Skeleton(Bone(0, "root", Matrix4f()), 1))))
+            addComponent(animator)
+        }
+
+        val args = """{${target("Humanoid")},"controller":"$HUMANOID_CONTROLLER"}"""
+        assertTrue(changed(AnimationOps.setController, args))
+
+        assertEquals(HUMANOID_CONTROLLER, animator.controllerPath)
+        val loaded = animator.controllerClips.map { it.name }
+        assertTrue("swim_tread" in loaded, "$loaded")
     }
 
     @Test

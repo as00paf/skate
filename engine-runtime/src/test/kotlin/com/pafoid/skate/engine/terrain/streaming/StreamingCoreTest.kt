@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.terrain.TerrainLayout
 import com.pafoid.skate.engine.terrain.TerrainOverview
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainRuntime
+import com.pafoid.skate.engine.utils.allocatedBytes
+import com.pafoid.skate.engine.utils.assertAllocatesLessThanInFreshJvm
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -125,15 +127,7 @@ class StreamingCoreTest {
 
     @Test
     fun Planner_AllocatesNothingInSteadyState() {
-        val bean = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
-        val p = ChunkStreamingPlanner(layout)
-        val focuses = listOf(Focus().set(0f, 0f, vx = 3f))
-        val resident = BooleanArray(layout.chunkCount); val inFlight = BooleanArray(layout.chunkCount); val pinned = BooleanArray(layout.chunkCount)
-        repeat(50) { p.plan(focuses, 1, rings, resident, inFlight, pinned) } // warm up
-        val before = bean.getThreadAllocatedBytes(Thread.currentThread().id)
-        repeat(200) { p.plan(focuses, 1, rings, resident, inFlight, pinned) }
-        val allocated = bean.getThreadAllocatedBytes(Thread.currentThread().id) - before
-        assertTrue(allocated < 4096, "allocated $allocated bytes")
+        assertAllocatesLessThanInFreshJvm(4096, ChunkStreamingPlannerAllocationProbe::class.java)
     }
 
     private class ManualExecutor : Executor {
@@ -245,5 +239,20 @@ class StreamingCoreTest {
         assertTrue(tight.detail < 512f && tight.detail >= StreamingRings.MIN_DETAIL)
         assertEquals(128f, tight.physics)
         assertEquals(StreamingRings.MIN_DETAIL, StreamingBudget.fit(r, 64f, 70_000, 1).detail)
+    }
+}
+
+object ChunkStreamingPlannerAllocationProbe {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val layout = TerrainLayout(1024f, 1f, 32)
+        val rings = StreamingRings(physics = 64f, detail = 160f)
+        val planner = ChunkStreamingPlanner(layout)
+        val focuses = listOf(Focus().set(0f, 0f, vx = 3f))
+        val resident = BooleanArray(layout.chunkCount)
+        val inFlight = BooleanArray(layout.chunkCount)
+        val pinned = BooleanArray(layout.chunkCount)
+        repeat(50) { planner.plan(focuses, 1, rings, resident, inFlight, pinned) }
+        println(allocatedBytes { repeat(200) { planner.plan(focuses, 1, rings, resident, inFlight, pinned) } })
     }
 }
