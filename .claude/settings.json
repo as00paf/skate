@@ -28,6 +28,11 @@
             "type": "command",
             "command": "python3 -I -B \"$CLAUDE_PROJECT_DIR/tools/herdr/pgrep-loop-guard.py\"",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 -I -B \"$CLAUDE_PROJECT_DIR/tools/herdr/time-limit-guard.py\"",
+            "timeout": 10
           }
         ]
       },

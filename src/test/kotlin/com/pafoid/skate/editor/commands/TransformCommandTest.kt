@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -29,7 +30,7 @@ class TransformCommandTest {
 
     private fun obj(name: String, x: Float = 0f) = GameObject(name).also { go ->
         val t = Transform(Vector3f(x, 0f, 0f))
-        go.components.add(t)
+        go.attachComponent(t)
         t.init(go)
     }
 

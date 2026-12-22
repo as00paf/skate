@@ -97,7 +97,6 @@ class EffectsManager(private val api: EffectsApi) : AutoCloseable {
             api.setReverbParams(effect, params)
             api.attachEffect(slot, effect)
         }
-        // Sends depend on whether reverb is active, so re-evaluate every source.
         sources.values.forEach { it.applied = false }
     }
 

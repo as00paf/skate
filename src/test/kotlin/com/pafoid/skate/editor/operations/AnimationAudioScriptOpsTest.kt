@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
@@ -216,7 +217,10 @@ class AnimationAudioScriptOpsTest {
     fun Joint_PatchFields_PickedByName() {
         val first = JointComponent()
         val second = JointComponent().apply { name = "Hinge" }
-        entity("Door") { addComponent(first); components.add(second) } // addComponent keeps one per type
+        entity("Door") {
+            addComponent(first)
+            attachComponent(second)
+        }
 
         assertTrue(changed(PhysicsOps.editJoint, """{${target("Door")},"joint":"Hinge","fields":{"jointType":"HINGE","limitMax":0.5}}"""))
         assertEquals(JointType.HINGE, second.jointType)

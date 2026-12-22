@@ -1,6 +1,6 @@
 id: AND-40
 title: Clouds J: measure the flat cloud layer on GL ES
-status: doing
+status: done
 priority: P3
 assignee: skate-android
 deps: REN-136

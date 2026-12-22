@@ -1,6 +1,6 @@
 id: PHY-88
 title: Cloth: body capsules for SkinnedClothDriver
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: ANI-75

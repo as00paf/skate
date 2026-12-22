@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.scripting.code
 import com.pafoid.skate.editor.imgui.components.ModuleComponents
 import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -56,7 +57,7 @@ class CodeModuleServiceTest {
         val scene = Scene("S")
         val go = GameObject("Wheel")
         scene.addChild(go)
-        go.components += MissingComponent("game.Spinner", JsonObject(mapOf("speed" to JsonPrimitive(speed))))
+        go.attachComponent(MissingComponent("game.Spinner", JsonObject(mapOf("speed" to JsonPrimitive(speed)))))
         scenes += scene
         return go
     }

@@ -1,6 +1,6 @@
 id: ECS-81
 title: Confirm frame-40 timing shift in showcase golden shots after ECS ordering change (#263)
-status: doing
+status: done
 priority: P3
 assignee: skate-ecs
 deps: 
