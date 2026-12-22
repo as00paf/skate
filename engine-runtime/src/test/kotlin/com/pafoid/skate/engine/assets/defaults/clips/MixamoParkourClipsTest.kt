@@ -7,6 +7,9 @@ import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.RootTrack
 import com.pafoid.skate.engine.animation.edit.RootMotionBake
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
+import com.pafoid.skate.engine.animation.edit.SkClip
+import com.pafoid.skate.engine.animation.edit.SkKey
+import com.pafoid.skate.engine.animation.edit.SkTrack
 import com.pafoid.skate.engine.animation.edit.sampleWeight
 import com.pafoid.skate.engine.animation.graph.ClipMotion
 import com.pafoid.skate.engine.animation.ik.IkPass
@@ -122,6 +125,32 @@ class MixamoParkourClipsTest {
             assertTrue(heights.max() - heights.min() < 1e-4f, "$source: $heights")
         }
         assertEquals(listOf(true, true), listOf("crawl.fbx", "Walking_balanced.fbx").map { shipped(spec(it)).loop })
+    }
+
+    /** The swing on the bar from Run And Swing, forward then back: the loop starts and ends on the same pose. */
+    @Test
+    fun MonkeyBars_ASlowedSwingThereAndBack_HandsOnTheBar() {
+        val spec = MixamoParkourClips.SPECS.single { it.state == "BARS" }
+        val clip = shipped(spec)
+        assertEquals(1.7f, clip.duration, 1e-3f)
+        assertTrue(clip.loop)
+        for (track in clip.tracks.filter { it.keys.size > 1 }) {
+            assertEquals(track.keys.first().value, track.keys.last().value, "${track.bone} ${track.path}")
+        }
+        val move = rootMove(spec).translation
+        assertTrue(Vector2f(move.x, move.z).length() < 0.05f, "in place: $move")
+        assertEquals(setOf("Left hand", "Right hand"), clip.ikCurves.map { it.chain }.toSet())
+    }
+
+    @Test
+    fun PingPong_MirrorsTheKeysInTime() {
+        val key = { t: Float, v: Float -> SkKey(t, listOf(v, 0f, 0f)) }
+        val track = SkTrack("Hips", AnimationPath.TRANSLATION, keys = listOf(key(0f, 1f), key(0.5f, 2f), key(1f, 3f)))
+        val clip = SkClip(name = "c", duration = 1f, tracks = listOf(track))
+        val swung = MixamoClipBuild.pingPong(clip)
+        assertEquals(2f, swung.duration)
+        val keys = swung.tracks.single().keys.map { it.time to it.value[0] }
+        assertEquals(listOf(0f to 1f, 0.5f to 2f, 1f to 3f, 1.5f to 2f, 2f to 1f), keys)
     }
 
     @Test

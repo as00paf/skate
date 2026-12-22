@@ -33,6 +33,10 @@ object MixamoParkourClips {
         val groundFeet: Boolean = false,
         /** In place: the hips keep the first frame's height all along. */
         val flatHips: Boolean = false,
+        /** The kept part plays forward then backward: a seamless loop of a swing. */
+        val pingPong: Boolean = false,
+        /** Seconds of the authored clip, 0 keeps the source's pace. */
+        val duration: Float = 0f,
         val dir: String = DIR,
         /** Fractions of the source clip: cuts a lead-in or tail. */
         val keep: ClosedFloatingPointRange<Float> = 0f..1f,
@@ -114,6 +118,11 @@ object MixamoParkourClips {
         // Swinging on a rope or bar: no traversal state yet.
         Spec("Rope Swinging.fbx", "parkour_rope_swing.skanim", loop = true, curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING)),
         Spec("Run And Swing.fbx", "parkour_run_and_swing.skanim"),
+        Spec(
+            "Run And Swing.fbx", "parkour_monkey_bars.skanim", state = "BARS", loop = true, rootMotion = false,
+            keep = 0.42f..0.56f, pingPong = true, duration = 1.7f,
+            curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING),
+        ),
         // A step onto a 0.56 m ledge (1.4 s): up from 40 to 80 %, 1.06 m forward; "top" lands the feet on it.
         Spec("StepUp.fbx", "parkour_step_up.skanim", state = "STEP_UP", windows = listOf(SkWarpWindow(TOP, 0.3f, 0.85f, vertical = true))),
         // Free climbing a wall up or down, 1.15 m per 2 s cycle; hands and feet on the wall all along.

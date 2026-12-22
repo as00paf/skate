@@ -36,6 +36,14 @@
   and root path as the shipped ones; neither version is In Place, so the shipped clips stay. `Texting While Standing`
   is not used: a phone idle does not suit the runner.
 
+## What changed (part 3: monkey bars, the human's choice)
+
+- Monkey bars play `parkour_monkey_bars`, cut from `Run And Swing.fbx` (the `(NewAnimations4)` copy has the same
+  motion; the original is used): the hang on the bar from 42 to 56 % of the source, played forward then backward
+  so the loop has no seam, slowed to a 1.7 s swing, in place, both hands held on the bar by IK. Traversal maps `BARS`
+  to `monkey_bars`; monkey bars are out of `TraversalComponent.UNCLIPPED`.
+- Pole climb and pole slide stay in `UNCLIPPED` until the human finds clips (ANI-77).
+
 ## Steps (part 2)
 
 Use a **new** Parkour project (step 1 above) and press **Play**. Press **H** to hide the instructions if they cover the
@@ -56,21 +64,17 @@ runner.
 9. **Side wall run, wall on the left.** The course has no wall on the left. To see it, select the **Side wall** object
    in Edit mode, negate its **Position X** (1.45 to -1.45), press Play and repeat step 8 on the other side. Check: his
    feet go to the wall on his left and he leans right. Undo the change after.
+10. **Monkey bars (steel bars over the second pit).** Walk toward the bars and press **Space** under their near end.
+    Check: he catches the bars with both hands overhead, hands on the bar, and hangs with his legs swinging gently
+    back and forth (no jump in the loop). Hold **W**: he moves along the bars, still hanging and swinging. **Left Ctrl**
+    lets go. The camera sits close behind him under the bars.
 
-## Not done yet: clips the human must download from Mixamo
+## Not done yet: pole climb and pole slide (ANI-77)
 
-Pole climb, pole slide and monkey bars are still in `TraversalComponent.UNCLIPPED` (they keep the current clip). The
-swing bar plays the template's `rope_swing` clip, which is not In Place. Download each on mixamo.com with **FBX Binary,
-Without Skin, 30 fps, In Place checked** (when the clip offers it), on the default Mixamo character, into
-`~/mixamo/parkour/`:
-
-| Move | Search Mixamo for | Save as |
-|---|---|---|
-| Pole climb | "climbing rope" / "pole climb" | `Pole Climb.fbx` |
-| Pole slide (down a pole) | "sliding down pole" / "climbing down rope" | `Pole Slide.fbx` |
-| Monkey bars | "monkey bars" / "hanging" (hand over hand) | `Monkey Bars.fbx` |
-
-Then tell the lead; skate-animation adds the specs, runs `tools/scripts/mixamo_parkour.sh` and maps the moves.
+Pole climb and pole slide are still in `TraversalComponent.UNCLIPPED` (they keep the current clip) until the human
+finds clips: ANI-77. The swing bar plays the template's `rope_swing` clip, which is not In Place. Mixamo download
+settings: **FBX Binary, Without Skin, 30 fps, In Place checked** (when offered), default character, into
+`~/mixamo/parkour/`; then skate-animation adds the specs and runs `tools/scripts/mixamo_parkour.sh`.
 
 ## Run by the agent (2026-12-21)
 
@@ -96,3 +100,8 @@ Then tell the lead; skate-animation adds the specs, runs `tools/scripts/mixamo_p
   - side wall run left (`20261221-190854-animation-5e04`, the wall moved to x -1.45): feet on the wall at his left,
     leaning right.
 - Not run: a gamepad.
+- Monkey bars (part 3; job `20261221-203519-animation-9d56`, a new Parkour project with the runner at z -189.5, input
+  `docs/testing/ANI-74-bars.jsonl`): caught the bars, both hands gripping overhead, legs swinging in the loop, moved
+  along with W. Headless: `MixamoParkourClipsTest` (the bars clip is 1.7 s, loops on the same first and last pose,
+  in place, holds both hands; the ping-pong mirrors keys in time), `ParkourTemplateTest` (BARS finds the clip on the
+  runner), the traversal tests.

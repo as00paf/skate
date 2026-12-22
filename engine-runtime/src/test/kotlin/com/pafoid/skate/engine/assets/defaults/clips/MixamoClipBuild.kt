@@ -71,7 +71,9 @@ object MixamoClipBuild {
         val start = if (spec.fromApex) apexTime(clip) else spec.keep.start * baked.duration
         val end = spec.keep.endInclusive * baked.duration
         val kept = if (start == 0f && spec.keep.endInclusive == 1f) baked else ClipEditing.trim(baked, start, end)
-        val base = Reduction.reduce(if (spec.flatHips) flatHips(kept) else kept)
+        val flat = if (spec.flatHips) flatHips(kept) else kept
+        val swung = if (spec.pingPong) pingPong(flat) else flat
+        val base = Reduction.reduce(if (spec.duration > 0f) ClipEditing.retimeClip(swung, spec.duration) else swung)
         val d = base.duration
         return base.copy(
             name = MixamoParkourClips.clipName(spec),
@@ -104,6 +106,18 @@ object MixamoClipBuild {
         val y = hips.keys.first().value[1]
         val flat = hips.keys.map { k -> k.copy(value = listOf(k.value[0], y, k.value[2])) }
         return clip.withTrack(hips.copy(keys = flat))
+    }
+
+    /** Twice as long: the keys, then the same keys mirrored in time (tangents reversed). */
+    fun pingPong(clip: SkClip): SkClip {
+        val d = clip.duration
+        return clip.copy(duration = 2f * d, tracks = clip.tracks.map { t ->
+            val back = t.keys.asReversed().filter { it.time < d - 1e-5f }.map { k ->
+                val reversedIn = k.outTangent?.map { -it }
+                k.copy(time = 2f * d - k.time, inTangent = reversedIn, outTangent = k.inTangent?.map { -it })
+            }
+            t.copy(keys = t.keys + back)
+        })
     }
 
     private const val HIPS = "Hips"

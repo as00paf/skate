@@ -337,6 +337,7 @@ class ParkourTemplateTest {
             names.firstOrNull { it.contains(requireNotNull(traversal.animationOf(key)), ignoreCase = true) }
         assertEquals("parkour_wall_run_right", moved(TraversalState.WALL_RUN_SIDE.name))
         assertEquals("parkour_wall_run_left", moved(TraversalComponent.WALL_RUN_SIDE_LEFT))
+        assertEquals("parkour_monkey_bars", moved(TraversalState.BARS.name))
     }
 
     @Test
