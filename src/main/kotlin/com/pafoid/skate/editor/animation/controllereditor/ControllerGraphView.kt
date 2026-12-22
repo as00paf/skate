@@ -70,7 +70,8 @@ class ControllerGraphView {
                 val rows = HashMap<Int, Int>()
                 for (n in missing) {
                     val d = depth.getValue(n)
-                    val r = rows.merge(d, 1, Int::plus)!! - 1
+                    val r = rows[d] ?: 0
+                    rows[d] = r + 1
                     out[n] = NodePos(d * COLUMN, top + r * ROW)
                 }
             }

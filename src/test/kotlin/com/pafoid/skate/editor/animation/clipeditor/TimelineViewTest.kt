@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.animation.clipeditor
 
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -36,9 +37,9 @@ class TimelineViewTest {
         val points = arrayOf(Vector3f(0f, 1f, 0f), Vector3f(0f, 2f, 0f))
         p.frame(points)
         val screen = p.project(points, 200f, 200f)
-        assertEquals(100f, screen[0]!![0], 1f, "the framed centre is in the middle")
-        assertTrue(screen[1]!![1] < screen[0]!![1], "higher joints are higher on screen")
-        assertEquals(1, p.pick(screen, screen[1]!![0] + 3f, screen[1]!![1]))
+        assertEquals(100f, screen[0].orFail()[0], 1f, "the framed centre is in the middle")
+        assertTrue(screen[1].orFail()[1] < screen[0].orFail()[1], "higher joints are higher on screen")
+        assertEquals(1, p.pick(screen, screen[1].orFail()[0] + 3f, screen[1].orFail()[1]))
         assertEquals(-1, p.pick(screen, 0f, 0f))
         p.pitch = 0f; p.yaw = 0f
         assertNull(p.project(arrayOf(Vector3f(p.eye()).add(0f, 0f, 1f)), 200f, 200f)[0], "behind the camera")

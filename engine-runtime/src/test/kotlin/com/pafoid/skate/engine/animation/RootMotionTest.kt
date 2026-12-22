@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -41,17 +42,21 @@ class RootMotionTest {
     }
 
     private val sk = skeleton()
-    private val hips = RootBone.resolve(sk)!!
+    private val hips = RootBone.resolve(sk).orFail()
     private val on = RootMotionSettings(enabled = true)
 
-    private fun track(clip: Animation) = RootTrack.of(clip, "Hips")!!
+    private fun track(clip: Animation) = RootTrack.of(clip, "Hips").orFail()
     private fun extract(clip: Animation, from: Float, to: Float, settings: RootMotionSettings = on, loop: Boolean = true) =
         RootMotion.extract(track(clip), hips, settings, from, to, loop, RootDelta())
 
     @Test
     fun RootBone_IsTheHipsByDefault_ANameOverridesIt() {
         assertEquals(1, hips.index)
-        assertEquals(0, RootBone.resolve(sk, "armature")!!.index, "case is ignored when no bone has the exact name")
+        assertEquals(
+            0,
+            RootBone.resolve(sk, "armature").orFail().index,
+            "case is ignored when no bone has the exact name",
+        )
         assertNull(RootBone.resolve(sk, "Tail"))
     }
 

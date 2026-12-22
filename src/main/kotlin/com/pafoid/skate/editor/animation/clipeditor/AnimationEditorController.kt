@@ -273,8 +273,9 @@ class AnimationEditorController(
         val base = dragBase ?: return
         val doc = document ?: return
         dragBase = null
+        val warp = dragWarp
         val action = when {
-            dragWarp != null -> if (dragWarp!!.mode == WarpDragMode.CREATE) "add_warp" else "move_warp"
+            warp != null -> if (warp.mode == WarpDragMode.CREATE) "add_warp" else "move_warp"
             dragIk != null -> "move_ik_key"
             dragEvent >= 0 -> "move_event"
             dragCurve?.handle != null -> "set_tangent"
@@ -762,8 +763,8 @@ class AnimationEditorController(
             selection = selection.mapNotNull { r -> valid.firstOrNull { it.bone == r.bone && it.path == r.path && abs(it.time - r.time) <= 1e-4f } }.toSet()
         }
         if (selectedEvent != null && selectedEvent !in c.events.indices) selectedEvent = null
-        if (!dragging && selectedWarp != null && c.warpWindow(selectedWarp!!) == null) selectedWarp = null
-        if (ikCurveChain != null && c.ikCurve(ikCurveChain!!) == null) ikCurveChain = null
+        selectedWarp?.let { if (!dragging && c.warpWindow(it) == null) selectedWarp = null }
+        ikCurveChain?.let { if (c.ikCurve(it) == null) ikCurveChain = null }
         if (!dragging && selectedIkKey == null) ikKeyTime = null
         time = time.coerceIn(0f, c.duration)
         range?.let { if (it.endInclusive > c.duration) range = null }

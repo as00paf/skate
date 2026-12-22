@@ -108,12 +108,11 @@ object FootPlacement {
         leg.probeFrom.set(foot.x, floorY + probeUp, foot.z)
         leg.probeTo.set(foot.x, floorY - probeDown, foot.z)
         val hit = raycast(Vector3f(leg.probeFrom), Vector3f(leg.probeTo))
-        val offset = hit?.let { it.point.y - floorY }
-        leg.valid = offset != null && abs(offset) <= maxReach
-        if (leg.valid) {
-            leg.hit.set(hit!!.point)
+        leg.valid = hit != null && abs(hit.point.y - floorY) <= maxReach
+        if (hit != null && leg.valid) {
+            leg.hit.set(hit.point)
             leg.targetNormal.set(hit.normal).also { if (it.lengthSquared() < 1e-6f) it.set(0f, 1f, 0f) else it.normalize() }
-            leg.targetOffset = offset!!
+            leg.targetOffset = hit.point.y - floorY
         }
         return leg.valid
     }

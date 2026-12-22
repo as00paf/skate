@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.animation.mocap
 
 import com.pafoid.skate.editor.settings.MocapSettings
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -72,7 +73,7 @@ class MocapProcessRunnerTest {
         assertTrue(ok.ok, ok.problem)
         assertEquals("tasks", ok.api, "the Tasks API is the default")
         assertEquals("0.10.21", ok.mediapipe)
-        assertTrue(ok.model!!.endsWith(PoseModelStore.FILE_NAME))
+        assertTrue(ok.model.orFail().endsWith(PoseModelStore.FILE_NAME))
         assertNull(ok.fallback)
         assertEquals(0f, progress.first()); assertTrue(0.5f in progress); assertEquals(1f, progress.last())
         backend(tool, fetcher = fetcher).checkSetup()
@@ -85,12 +86,15 @@ class MocapProcessRunnerTest {
         val legacy = backend(FakeMocapTool(mediapipe = "0.10.9", hasSolutions = true), fetcher = offline).checkSetup()
         assertTrue(legacy.ok, legacy.problem)
         assertEquals("solutions", legacy.api, "reports the API actually used")
-        assertTrue(legacy.fallback!!.contains("Could not download the pose model"), legacy.fallback)
+        assertTrue(legacy.fallback.orFail().contains("Could not download the pose model"), legacy.fallback)
 
         val neither = backend(FakeMocapTool(), fetcher = offline).checkSetup()
         assertFalse(neither.ok)
-        assertTrue(neither.problem!!.startsWith("Could not download the pose model"), "root cause first: ${neither.problem}")
-        assertTrue(neither.problem!!.contains(MediaPipeBackend.NO_API))
+        assertTrue(
+            neither.problem.orFail().startsWith("Could not download the pose model"),
+            "root cause first: ${neither.problem}",
+        )
+        assertTrue(neither.problem.orFail().contains(MediaPipeBackend.NO_API))
         assertEquals(SetupHint.MODEL_FILE, neither.hint)
 
         val broken = backend(FakeMocapTool(checkLine = """{"error":"${MediaPipeBackend.NO_API}. Tasks API (pose model): OSError: libGLESv2.so.2. Legacy solutions API: not in MediaPipe 0.10.21."}""")).checkSetup()
@@ -120,7 +124,7 @@ class MocapProcessRunnerTest {
         val tool = FakeMocapTool(extractError = "Cannot open video: v.mp4")
         val backend = backend(tool)
         val info = backend.probe(File(dir, "v.mp4"), File(dir, "t.png"))
-        assertEquals(1280, info.width); assertEquals(3f, info.duration); assertTrue(info.thumbnail!!.isFile)
+        assertEquals(1280, info.width); assertEquals(3f, info.duration); assertTrue(info.thumbnail.orFail().isFile)
         val e = assertThrows<MocapException> { backend.extract(File(dir, "v.mp4"), File(dir, "out.json"), AtomicBoolean(false)) {} }
         assertEquals("Cannot open video: v.mp4", e.message)
     }
@@ -141,7 +145,7 @@ class MocapProcessRunnerTest {
     fun `ModelStore_KeepsOnlyCompleteDownloads`() {
         val fetcher = FakeModelFetcher(size = 10)
         val e = assertThrows<MocapException> { fakeModels(dir, fetcher).resolve(null) }
-        assertTrue(e.message!!.contains("incomplete"), e.message)
+        assertTrue(e.message.orFail().contains("incomplete"), e.message)
         assertFalse(File(dir, "models").listFiles().orEmpty().any(), "neither the model nor the .part file is left")
         fetcher.size = 2_000
         assertEquals(2_000L, fakeModels(dir, fetcher).resolve(null).length())

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.animation.mocap
 
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -52,8 +53,9 @@ class FakeMocapTool(
         return when (argv[2]) {
             "check" -> checkLine?.let { FakeProcess(listOf(it), exit = if ("\"error\"" in it) 1 else 0) } ?: run {
                 val (api, error) = api(argv)
-                if (api == null) FakeProcess(listOf(errorLine(error!!)), exit = 1)
-                else {
+                if (api == null) {
+                    FakeProcess(listOf(errorLine(error.orFail())), exit = 1)
+                } else {
                     val model = if (api == "tasks") ""","model":${quote(arg("--model"))}""" else ""","fallback":"Tasks API unavailable""""
                     FakeProcess(listOf("""{"python":"3.11.9","mediapipe":"$mediapipe","opencv":"4.10.0","api":"$api"$model}"""))
                 }
@@ -74,7 +76,8 @@ class FakeMocapTool(
                 else {
                     val start = argv.indexOf("--start-frame").takeIf { it >= 0 }?.let { argv[it + 1].toInt() }
                     val end = argv.indexOf("--end-frame").takeIf { it >= 0 }?.let { argv[it + 1].toInt() }
-                    File(arg("--output")).writeText(if (start == null) landmarkJson else slice(landmarkJson, start, end!!))
+                    val output = if (start == null) landmarkJson else slice(landmarkJson, start, end.orFail())
+                    File(arg("--output")).writeText(output)
                     FakeProcess(listOf("""{"progress":0.5}""", "not json", """{"progress":1.0}""", """{"done":true,"frames":3,"detected":3}"""))
                 }
             }
@@ -86,8 +89,8 @@ class FakeMocapTool(
 
     private fun slice(json: String, start: Int, end: Int): String {
         val root = kotlinx.serialization.json.Json.parseToJsonElement(json).jsonObject
-        val fps = root["fps"]!!.jsonPrimitive.content.toFloat()
-        val frames = root["frames"]!!.jsonArray.drop(start).take(end - start + 1).mapIndexed { i, f ->
+        val fps = root["fps"].orFail().jsonPrimitive.content.toFloat()
+        val frames = root["frames"].orFail().jsonArray.drop(start).take(end - start + 1).mapIndexed { i, f ->
             kotlinx.serialization.json.JsonObject(f.jsonObject + ("t" to kotlinx.serialization.json.JsonPrimitive(i / fps)))
         }
         return kotlinx.serialization.json.JsonObject(root + ("frames" to kotlinx.serialization.json.JsonArray(frames))).toString()

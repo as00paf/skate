@@ -33,8 +33,8 @@ object KeyEditing {
         val current = if (mode.stored) Tangents.resolve(track)[index] else null
         val key = track.keys[index].copy(
             tangentMode = mode,
-            inTangent = if (mode.stored) (inTangent ?: current!!.inTangent).toList() else null,
-            outTangent = if (mode.stored) (outTangent ?: current!!.outTangent).toList() else null,
+            inTangent = current?.let { (inTangent ?: it.inTangent).toList() },
+            outTangent = current?.let { (outTangent ?: it.outTangent).toList() },
         )
         return track.copy(keys = track.keys.toMutableList().also { it[index] = key })
     }

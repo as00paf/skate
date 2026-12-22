@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.assets.data.models.animations.BoneMirrorUtil
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test
 
 /** A real Mixamo mocap clip (walking.fbx) on the skater rig (james.glb). */
 class CleanupSkaterTest {
-    private val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton!!
+    private val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton.orFail()
     private val rig = ClipRig(skeleton)
     private val walk = SkAnimFormat.fromAnimation(AnimationLoader().loadAnimations(WALKING)[0])
 
@@ -51,7 +52,7 @@ class CleanupSkaterTest {
     fun `FootLock_PlantsTheSkatersFootOnTheRealWalk`() {
         val leg = LegChain.detect(rig.names.asList(), left = true)
         assertNotNull(leg, "the skater rig has a left leg")
-        leg!!
+        leg.orFail()
         val foot = rig.indexOf(leg.foot)
         val upper = rig.indexOf(leg.upperLeg)
         val lower = rig.indexOf(leg.lowerLeg)

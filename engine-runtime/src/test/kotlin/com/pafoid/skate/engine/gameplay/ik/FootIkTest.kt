@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.physics3d.PhysicsHit
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -33,7 +34,8 @@ class FootIkTest {
     private fun bind(skeleton: Skeleton) = skeleton.getAllBones().sortedBy { it.index }.map { Matrix4f(it.localTransform) }.toTypedArray()
 
     private fun pos(skeleton: Skeleton, locals: Array<Matrix4f>, name: String) =
-        IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName(name)!!.index).getTranslation(Vector3f())
+        IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName(name).orFail().index)
+            .getTranslation(Vector3f())
 
     private fun hit(y: Float, x: Float = 0f, z: Float = 0f) = PhysicsHit(null, Vector3f(x, y, z), Vector3f(0f, 1f, 0f), 0.5f)
 
@@ -110,7 +112,7 @@ class FootIkTest {
         assertTrue(rig.twoBone.filter { it in binder.deck }.none { it.relative })
         assertEquals(listOf("LeftUpLeg", "LeftLeg", "LeftFoot"), rig.twoBone[0].let { listOf(it.rootBone, it.midBone, it.endBone) })
         assertEquals("Hips", rig.boneOffsets.single().bone)
-        assertEquals(listOf("LeftFoot", "RightFoot"), state.map { it.resolved!!.endBone })
+        assertEquals(listOf("LeftFoot", "RightFoot"), state.map { it.resolved.orFail().endBone })
 
         config.removeAt(1) // an inspector edit, in place
         assertTrue(binder.bind(rig, skeleton, config, "HIPS", state))
@@ -136,7 +138,10 @@ class FootIkTest {
     @Test
     fun LegBones_ResolveBySlotOrName() {
         val skeleton = legs()
-        assertEquals("LeftFoot", FootIkLegs.resolve(LegIk("LeftUpLeg", "LEFT_LOWER_LEG", "mixamorig9_LeftFoot"), skeleton)!!.endBone)
+        assertEquals(
+            "LeftFoot",
+            FootIkLegs.resolve(LegIk("LeftUpLeg", "LEFT_LOWER_LEG", "mixamorig9_LeftFoot"), skeleton).orFail().endBone,
+        )
         assertNull(FootIkLegs.resolve(LegIk("LeftUpLeg", "LeftLeg", "Tail"), skeleton))
     }
 
@@ -145,7 +150,7 @@ class FootIkTest {
         val skeleton = legs()
         val rig = IkRig()
         FootIkBinder().bind(rig, skeleton, LegIk.humanoid(), "HIPS", ArrayList())
-        val stride = bind(skeleton).also { it[skeleton.getBoneByName("LeftUpLeg")!!.index].rotateX(-0.4f) }
+        val stride = bind(skeleton).also { it[skeleton.getBoneByName("LeftUpLeg").orFail().index].rotateX(-0.4f) }
         val animated = pos(skeleton, stride, "LeftFoot")
 
         rig.twoBone[0].weight = 1f
@@ -172,8 +177,8 @@ class FootIkTest {
         binder.bind(rig, skeleton, LegIk.humanoid(), "HIPS", ArrayList())
         val rest = bind(skeleton)
         val right = pos(skeleton, rest, "RightFoot")
-        binder.pelvis!!.offset.set(0f, -0.08f, 0f)
-        binder.pelvis!!.weight = 1f
+        binder.pelvis.orFail().offset.set(0f, -0.08f, 0f)
+        binder.pelvis.orFail().weight = 1f
         rig.twoBone[1].weight = 1f
         rig.twoBone[1].target.set(0f, -0.08f, 0f) // the right foot over a dip
 

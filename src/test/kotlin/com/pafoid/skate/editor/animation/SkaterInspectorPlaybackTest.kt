@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.animate
 import com.pafoid.skate.engine.gameplay.skate.player.standalone
 import com.pafoid.skate.engine.gameplay.skate.player.update
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -36,7 +37,7 @@ class SkaterInspectorPlaybackTest {
     private val clips: List<Animation> = Skater.DEFAULT_ANIMATIONS.map { AnimationLoader().loadAnimations(it.replace("engine:", "assets/")).first() }
     private val skater: Skater = Skater("Skater", `3dModel`(skeleton = rig()), animations = clips)
     private val animator: Animator = skater.animator
-    private val skeleton: SkeletonComponent = skater.skeletonComponent!!
+    private val skeleton: SkeletonComponent = skater.skeletonComponent.orFail()
     private val scene = Scene("S").apply { addChild(skater) }
     private val systems = SystemManager().apply { addSystem(AnimationSystem()); loadScene(scene) }
     private val behavior = SkateCharacter.standalone(SkateControllerConfig())
@@ -73,10 +74,10 @@ class SkaterInspectorPlaybackTest {
     private fun clipHips(clip: Animation, time: Float): Matrix4f {
         val rig = rig()
         clip.update(time, rig)
-        return Matrix4f(rig.getBoneByName("Hips")!!.localTransform)
+        return Matrix4f(rig.getBoneByName("Hips").orFail().localTransform)
     }
 
-    private val hipsIndex: Int get() = skeleton.pose.skeleton.getBoneByName("Hips")!!.index
+    private val hipsIndex: Int get() = skeleton.pose.skeleton.getBoneByName("Hips").orFail().index
 
     private fun hips(): Matrix4f = Matrix4f(skeleton.pose.localTransforms[hipsIndex])
 
@@ -87,7 +88,7 @@ class SkaterInspectorPlaybackTest {
     fun PlayMode_APickedClipWinsOverGameplay_StopHandsBack() {
         scene.isRunning = true
         repeat(30) { frame() }
-        val machine = animator.stateMachine!!
+        val machine = animator.stateMachine.orFail()
         val gameplayPick = machine.currentState
         assertNotEquals(machine.controller.defaultState, gameplayPick, "gameplay drove the controller away from its default")
 
@@ -121,7 +122,7 @@ class SkaterInspectorPlaybackTest {
         repeat(5) { frame() }
         AnimatorControls.reset(animator, skeleton)
         assertNull(animator.inspectorClip)
-        val machine = animator.stateMachine!!
+        val machine = animator.stateMachine.orFail()
         assertEquals(machine.controller.defaultState, machine.currentState)
         assertEquals(0f, machine.normalizedTime)
     }
@@ -143,6 +144,9 @@ class SkaterInspectorPlaybackTest {
 
         AnimatorControls.stop(animator, skeleton)
         assertNotNull(animator.stateMachine)
-        assertTrue(hips().equals(Matrix4f().also { animator.stateMachine!!.pose.toMatrix(hipsIndex, it) }, 1e-4f), "back to the controller's pose")
+        assertTrue(
+            hips().equals(Matrix4f().also { animator.stateMachine.orFail().pose.toMatrix(hipsIndex, it) }, 1e-4f),
+            "back to the controller's pose",
+        )
     }
 }

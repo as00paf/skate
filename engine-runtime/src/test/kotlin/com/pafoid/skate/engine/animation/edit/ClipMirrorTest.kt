@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -61,9 +62,13 @@ class ClipMirrorTest {
         val mirrored = ClipMirror.apply(clip, skeleton)
         assertNull(mirrored.track("mixamorig:LeftUpLeg", AnimationPath.ROTATION), "the left leg is now still")
         assertNotNull(mirrored.track("mixamorig:RightUpLeg", AnimationPath.ROTATION))
-        val hips = mirrored.track("mixamorig:Hips", AnimationPath.ROTATION)!!
+        val hips = mirrored.track("mixamorig:Hips", AnimationPath.ROTATION).orFail()
         assertSameRotation(QuatMath.toRow(yaw(-25f)), hips.keys.last().value.toFloatArray())
-        assertEquals(-0.3f, mirrored.track("mixamorig:Hips", AnimationPath.TRANSLATION)!!.keys.last().value[0], 1e-5f)
+        assertEquals(
+            -0.3f,
+            mirrored.track("mixamorig:Hips", AnimationPath.TRANSLATION).orFail().keys.last().value[0],
+            1e-5f,
+        )
         assertEquals(clip.track("Prop", AnimationPath.ROTATION), mirrored.track("Prop", AnimationPath.ROTATION), "bones outside the rig are kept")
         assertEquals(times.size, hips.keys.size, "key times follow the source track")
     }

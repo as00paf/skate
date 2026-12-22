@@ -34,11 +34,13 @@ object IkChains {
         if (exact(def.kind) && names.size != needed || names.size < needed) {
             return ResolvedChain.Problem("'${def.name}': a ${def.kind.name} chain needs ${if (exact(def.kind)) "$needed" else "$needed or more"} bones, has ${names.size}")
         }
-        names.firstOrNull { skeleton.getBoneByName(it) == null }?.let { return ResolvedChain.Problem("'${def.name}': no bone named '$it'") }
-        if (def.kind == IkChainKind.CHAIN) return fillChain(def, names, skeleton)
+        val indices = names.map {
+            skeleton.getBoneByName(it)?.index ?: return ResolvedChain.Problem("'${def.name}': no bone named '$it'")
+        }
+        if (def.kind == IkChainKind.CHAIN) return fillChain(def, indices, skeleton)
         if (def.kind == IkChainKind.LIMB) {
             val parents = IkPass.parentsOf(skeleton)
-            val (root, mid, end) = names.map { skeleton.getBoneByName(it)!!.index }
+            val (root, mid, end) = indices
             if (parents[mid] != root || parents[end] != mid) return ResolvedChain.Problem("'${def.name}': ${names.joinToString(" > ")} is not a parent-child chain")
         }
         return ResolvedChain.Bones(names)
@@ -53,9 +55,8 @@ object IkChains {
     }
 
     /** Root first; a problem when a bone is not under the one before. */
-    private fun fillChain(def: IkChainDef, names: List<String>, skeleton: Skeleton): ResolvedChain {
+    private fun fillChain(def: IkChainDef, indices: List<Int>, skeleton: Skeleton): ResolvedChain {
         val parents = IkPass.parentsOf(skeleton)
-        val indices = names.map { skeleton.getBoneByName(it)!!.index }
         val out = arrayListOf(indices.first())
         for ((from, to) in indices.zipWithNext()) {
             val between = ArrayList<Int>()
@@ -64,7 +65,7 @@ object IkChains {
             if (b != from) return ResolvedChain.Problem("'${def.name}': ${skeleton.bones[to]?.name} is not under ${skeleton.bones[from]?.name}")
             out += between.asReversed()
         }
-        return ResolvedChain.Bones(out.map { skeleton.bones[it]!!.name })
+        return ResolvedChain.Bones(out.map { checkNotNull(skeleton.bones[it]) { "no bone at index $it" }.name })
     }
 }
 
@@ -156,7 +157,8 @@ class IkSetupBinder {
                     IkChainKind.LIMB -> Bound(def, limb = rig.addTwoBone(TwoBoneIkConstraint(r.names[0], r.names[1], r.names[2], space = IkSpace.WORLD)))
                     IkChainKind.LOOK -> {
                         val bone = r.names.last()
-                        val axis = IkChains.lookAxisOnBone(def, skeleton, skeleton.getBoneByName(bone)!!.index)
+                        val index = checkNotNull(skeleton.getBoneByName(bone)) { "no bone named '$bone'" }.index
+                        val axis = IkChains.lookAxisOnBone(def, skeleton, index)
                         val look = LookAtConstraint(bone, space = IkSpace.WORLD, axis = axis)
                         look.maxAngleDegrees = def.maxAngleDegrees
                         Bound(def, look = rig.addLookAt(look))

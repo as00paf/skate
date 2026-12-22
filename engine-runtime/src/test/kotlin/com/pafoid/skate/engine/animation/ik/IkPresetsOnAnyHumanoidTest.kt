@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.ecs.components.IkChainDef
 import com.pafoid.skate.engine.ecs.components.IkChainKind
 import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -45,7 +46,7 @@ class IkPresetsOnAnyHumanoidTest {
         val skeleton = UnrealStyleHumanoid.skeleton()
         val head = globalOf(skeleton, bindLocals(skeleton), "head").getTranslation(Vector3f())
         val left = IkChainDef("Look", IkChainKind.LOOK, listOf(HumanoidBone.HEAD), axis = Vector3f(1f, 0f, 0f))
-        val target = placeIkTarget(left, SkeletonPose(skeleton))!!.translation
+        val target = placeIkTarget(left, SkeletonPose(skeleton)).orFail().translation
         val wanted = Vector3f(head).add(LOOK_TARGET_DISTANCE, 0f, 0f)
         assertTrue(target.distance(wanted) < 1e-4f, "toward the character's left: $target")
     }
@@ -64,7 +65,7 @@ class IkPresetsOnAnyHumanoidTest {
         for (def in preset.chains) {
             val bones = (IkChains.resolve(def, skeleton) as? ResolvedChain.Bones)?.names
             assertTrue(bones != null, "$label: ${def.name} does not resolve")
-            val (position, rotation) = place(preset, def, skeleton, bones!!.last(), expected)
+            val (position, rotation) = place(preset, def, skeleton, bones.orFail().last(), expected)
             if (def.goal.isNotBlank()) {
                 setup.setGoal(def.goal, position, rotation)
             } else {
@@ -102,7 +103,7 @@ class IkPresetsOnAnyHumanoidTest {
                 goal to turned
             }
             IkChainKind.LOOK -> {
-                val start = placeIkTarget(def, SkeletonPose(skeleton))!!.translation
+                val start = placeIkTarget(def, SkeletonPose(skeleton)).orFail().translation
                 assertTrue(start.z > position.z + 0.9f, "$preset: the look target starts in front of the face, $start")
                 val goal = Vector3f(position).add(0.5f, 0f, 1f)
                 expected.lookAt[end] = goal
@@ -149,7 +150,7 @@ class IkPresetsOnAnyHumanoidTest {
     }
 
     private fun globalOf(skeleton: Skeleton, locals: Array<Matrix4f>, bone: String) =
-        IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName(bone)!!.index)
+        IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName(bone).orFail().index)
 }
 
 /**

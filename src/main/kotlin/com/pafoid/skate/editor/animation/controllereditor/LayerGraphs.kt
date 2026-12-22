@@ -17,8 +17,8 @@ object LayerGraphs {
     }
 
     fun merge(full: AnimationControllerAsset, layer: String?, edited: AnimationControllerAsset): AnimationControllerAsset {
-        if (full.layers.none { it.name == layer }) return edited
-        val p = prefix(layer!!)
+        if (layer == null || full.layers.none { it.name == layer }) return edited
+        val p = prefix(layer)
         return full.copy(
             name = edited.name, parameters = edited.parameters, motions = edited.motions, clips = edited.clips, poses = edited.poses, clipFits = edited.clipFits,
             layers = full.layers.map {

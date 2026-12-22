@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.IkChainDef
 import com.pafoid.skate.engine.ecs.components.IkChainKind
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -31,7 +32,8 @@ class IkSetupTest {
         fun walk(b: Bone) { locals[b.index].set(b.bindLocalTransform); b.children.forEach(::walk) }
         walk(skeleton.rootBone)
         IkPass.apply(rig, skeleton, locals)
-        return IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName("mixamorig:LeftFoot")!!.index).getTranslation(Vector3f())
+        val foot = skeleton.getBoneByName("mixamorig:LeftFoot").orFail().index
+        return IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, foot).getTranslation(Vector3f())
     }
 
     @Test
@@ -156,7 +158,8 @@ class IkSetupTest {
     }
 
     private fun model(locals: Array<Matrix4f>, bone: String) =
-        IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName(bone)!!.index).getTranslation(Vector3f())
+        IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName(bone).orFail().index)
+            .getTranslation(Vector3f())
 
     /** No further than its reach. */
     @Test
@@ -208,7 +211,7 @@ class IkSetupTest {
     @Test
     fun RealRig_ParkourPresetSetsUp_TheSpineChainFillsIn() {
         val james = com.pafoid.skate.engine.assets.loaders.AssimpLoader(io.mockk.mockk(relaxed = true), io.mockk.mockk(relaxed = true))
-            .loadModel("assets/Models/james.glb").skeleton!!
+            .loadModel("assets/Models/james.glb").skeleton.orFail()
         val setup = IkSetup(IkPreset.PARKOUR.chains.toMutableList())
         IkSetupBinder().update(setup, james, IkRig(), 0f) { null }
         assertTrue(setup.problems.isEmpty(), "${setup.problems}")

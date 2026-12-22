@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath.TRANS
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -86,15 +87,19 @@ class AnimationEditorCleanupTest {
         c.selectBone("mixamorig:Hips")
         assertEquals(listOf("mixamorig:Hips" to TRANSLATION, "mixamorig:Hips" to ROTATION), c.curveTracks())
         c.curveTrack = "mixamorig:Hips" to ROTATION
-        assertEquals(ROTATION, c.shownCurveTrack()!!.path)
+        assertEquals(ROTATION, c.shownCurveTrack().orFail().path)
         c.curveTrack = "mixamorig:LeftLeg" to ROTATION
-        assertEquals(TRANSLATION, c.shownCurveTrack()!!.path, "a track outside the offer falls back to the first")
+        assertEquals(
+            TRANSLATION,
+            c.shownCurveTrack().orFail().path,
+            "a track outside the offer falls back to the first",
+        )
     }
 
     @Test
     fun CurveDrag_ChangesValueAndTimeInOneUndoStep() {
         val c = opened()
-        val before = c.clip!!
+        val before = c.clip.orFail()
         c.selectBone("mixamorig:Hips")
         c.curveTrack = "mixamorig:Hips" to TRANSLATION
         c.selectKey(KeyRef("mixamorig:Hips", TRANSLATION, 1f))
@@ -102,7 +107,8 @@ class AnimationEditorCleanupTest {
         c.dragCurveKeys(0.02f, 0.1f)
         c.dragCurveKeys(0.1f, 0.5f)
         c.endDrag()
-        val key = c.clip!!.track("mixamorig:Hips", TRANSLATION)!!.keys.first { kotlin.math.abs(it.time - 1.1f) < 1e-4f }
+        val key = c.clip.orFail().track("mixamorig:Hips", TRANSLATION).orFail().keys
+            .first { kotlin.math.abs(it.time - 1.1f) < 1e-4f }
         assertEquals(0.3f + 0.5f, key.value[2], 1e-4f, "Z moved up by 0.5 m")
         assertEquals(setOf(KeyRef("mixamorig:Hips", TRANSLATION, key.time)), c.selection)
         assertEquals("curve_keys", lastAction())
@@ -113,10 +119,10 @@ class AnimationEditorCleanupTest {
     @Test
     fun TangentsAndHandles_AreUndoable() {
         val c = opened()
-        val before = c.clip!!
+        val before = c.clip.orFail()
         c.selectKey(KeyRef("mixamorig:Hips", TRANSLATION, 1f))
         c.setTangent(CurveTangent.FLAT)
-        val flat = c.clip!!.track("mixamorig:Hips", TRANSLATION)!!
+        val flat = c.clip.orFail().track("mixamorig:Hips", TRANSLATION).orFail()
         assertEquals(InterpolationType.CUBIC_SPLINE, flat.interpolation)
         assertEquals(TangentMode.FLAT, flat.keys[30].tangentMode)
         assertEquals("set_tangent", lastAction())
@@ -125,9 +131,9 @@ class AnimationEditorCleanupTest {
         c.beginHandleDrag(30, component = 2, side = HandleSide.OUT)
         c.dragHandle(0.9f)
         c.endDrag()
-        val free = c.clip!!.track("mixamorig:Hips", TRANSLATION)!!.keys[30]
+        val free = c.clip.orFail().track("mixamorig:Hips", TRANSLATION).orFail().keys[30]
         assertEquals(TangentMode.FREE, free.tangentMode)
-        assertEquals(0.9f, free.outTangent!![2], 1e-6f)
+        assertEquals(0.9f, free.outTangent.orFail()[2], 1e-6f)
         assertEquals("set_tangent", lastAction())
 
         undo.undo(); undo.undo()
@@ -138,14 +144,17 @@ class AnimationEditorCleanupTest {
     fun ResampleReduceSmooth_CleanTheMocapClip() {
         val c = opened()
         c.resample(15f)
-        assertEquals(15f, c.clip!!.fps)
-        assertEquals(31, c.clip!!.track("mixamorig:Hips", TRANSLATION)!!.keys.size)
+        assertEquals(15f, c.clip.orFail().fps)
+        assertEquals(31, c.clip.orFail().track("mixamorig:Hips", TRANSLATION).orFail().keys.size)
         undo.undo()
 
-        val before = c.clip!!
+        val before = c.clip.orFail()
         c.reduceKeys(ReductionTolerance(translationMetres = 0.01f, rotationDeg = 2f))
-        val reduced = c.clip!!
-        assertTrue(reduced.track("mixamorig:LeftLeg", ROTATION)!!.keys.size <= 2, "a still bone keeps at most its end keys")
+        val reduced = c.clip.orFail()
+        assertTrue(
+            reduced.track("mixamorig:LeftLeg", ROTATION).orFail().keys.size <= 2,
+            "a still bone keeps at most its end keys",
+        )
         assertTrue(reduced.tracks.sumOf { it.keys.size } < before.tracks.sumOf { it.keys.size } / 3, "most keys go")
         assertUndoes(c, before)
         undo.undo()
@@ -153,8 +162,8 @@ class AnimationEditorCleanupTest {
         c.selectBone("mixamorig:LeftUpLeg")
         c.setRange(0.5f, 1.5f)
         c.smooth(SmoothFilter.GAUSSIAN, 2f)
-        val smooth = c.clip!!
-        val leg = { clip: SkClip -> clip.track("mixamorig:LeftUpLeg", ROTATION)!!.keys }
+        val smooth = c.clip.orFail()
+        val leg = { clip: SkClip -> clip.track("mixamorig:LeftUpLeg", ROTATION).orFail().keys }
         assertEquals(leg(before)[5], leg(smooth)[5], "before the range")
         assertTrue(leg(before)[30] != leg(smooth)[30], "inside the range")
         assertEquals(before.track("mixamorig:Hips", ROTATION), smooth.track("mixamorig:Hips", ROTATION), "other bones untouched")
@@ -167,8 +176,10 @@ class AnimationEditorCleanupTest {
         assertNotNull(c.legChain(left = true))
         c.setRange(0.5f, 1.5f)
         c.footLock(left = true, blendFrames = 3f)
-        val planted = foot(c.clip!!, 0.5f)
-        for (t in listOf(0.7f, 1f, 1.5f)) assertTrue(foot(c.clip!!, t).distance(planted) < 0.005f, "foot slid at $t")
+        val planted = foot(c.clip.orFail(), 0.5f)
+        for (t in listOf(0.7f, 1f, 1.5f)) {
+            assertTrue(foot(c.clip.orFail(), t).distance(planted) < 0.005f, "foot slid at $t")
+        }
         assertTrue(foot(mocap, 1.5f).distance(foot(mocap, 0.5f)) > 0.2f, "precondition: it slid before")
         assertEquals("foot_lock", lastAction())
         assertUndoes(c, mocap)
@@ -185,7 +196,7 @@ class AnimationEditorCleanupTest {
         assertFalse(c.mirrored)
         c.mirror()
         assertTrue(c.mirrored, "the toggle shows the clip is mirrored")
-        assertTrue(c.clip!!.mirrored)
+        assertTrue(c.clip.orFail().mirrored)
         assertEquals("mirror", lastAction())
 
         undo.undo()
@@ -196,9 +207,9 @@ class AnimationEditorCleanupTest {
 
         c.mirror()
         assertFalse(c.mirrored, "a second click mirrors the clip back")
-        assertNotNull(c.clip!!.track("mixamorig:LeftUpLeg", ROTATION), "the left leg has its motion again")
-        assertNull(c.clip!!.track("mixamorig:RightUpLeg", ROTATION))
-        val back = foot(c.clip!!, 1f)
+        assertNotNull(c.clip.orFail().track("mixamorig:LeftUpLeg", ROTATION), "the left leg has its motion again")
+        assertNull(c.clip.orFail().track("mixamorig:RightUpLeg", ROTATION))
+        val back = foot(c.clip.orFail(), 1f)
         val original = foot(mocap, 1f)
         assertEquals(original.x, back.x, 1e-3f); assertEquals(original.y, back.y, 1e-3f); assertEquals(original.z, back.z, 1e-3f)
         undo.undo()
@@ -218,16 +229,21 @@ class AnimationEditorCleanupTest {
     fun MirrorTrimAndLoopSeam_AreOneUndoStepEach() {
         val c = opened()
         c.mirror()
-        assertNull(c.clip!!.track("mixamorig:LeftUpLeg", ROTATION))
-        assertNotNull(c.clip!!.track("mixamorig:RightUpLeg", ROTATION))
-        assertEquals(0.6f, c.clip!!.track("mixamorig:Hips", TRANSLATION)!!.keys.last().value[2], 1e-3f, "still walks forward")
+        assertNull(c.clip.orFail().track("mixamorig:LeftUpLeg", ROTATION))
+        assertNotNull(c.clip.orFail().track("mixamorig:RightUpLeg", ROTATION))
+        assertEquals(
+            0.6f,
+            c.clip.orFail().track("mixamorig:Hips", TRANSLATION).orFail().keys.last().value[2],
+            1e-3f,
+            "still walks forward",
+        )
         assertUndoes(c, mocap)
         undo.undo()
 
         c.seek(1f)
         c.setRange(0.5f, 1.5f)
         c.trimToRange()
-        assertEquals(1f, c.clip!!.duration, 1e-5f)
+        assertEquals(1f, c.clip.orFail().duration, 1e-5f)
         assertEquals(0.5f, c.time, 1e-5f, "the playhead stays on the same pose")
         assertNull(c.range)
         assertEquals("trim_range", lastAction())
@@ -235,10 +251,14 @@ class AnimationEditorCleanupTest {
         undo.undo()
 
         c.loopSeam(blendFrames = 10f)
-        val looped = c.clip!!
-        val hips = looped.track("mixamorig:Hips", TRANSLATION)!!
+        val looped = c.clip.orFail()
+        val hips = looped.track("mixamorig:Hips", TRANSLATION).orFail()
         assertEquals(KeyEditing.sample(hips, 0f)[2], KeyEditing.sample(hips, 2f)[2], 1e-4f, "the end meets the start")
-        assertEquals(mocap.track("mixamorig:Hips", TRANSLATION)!!.keys[10], hips.keys[10], "keys before the seam are kept")
+        assertEquals(
+            mocap.track("mixamorig:Hips", TRANSLATION).orFail().keys[10],
+            hips.keys[10],
+            "keys before the seam are kept",
+        )
         assertUndoes(c, mocap)
     }
 
@@ -251,7 +271,7 @@ class AnimationEditorCleanupTest {
         assertEquals(0.5f..1.2f, c.range)
         c.selectKeys(setOf(KeyRef("mixamorig:Hips", TRANSLATION, 0.2f), KeyRef("mixamorig:Hips", TRANSLATION, 0.4f)))
         c.setRangeFromSelection()
-        assertEquals(0.2f, c.range!!.start, 1e-5f); assertEquals(0.4f, c.range!!.endInclusive, 1e-5f)
+        assertEquals(0.2f, c.range.orFail().start, 1e-5f); assertEquals(0.4f, c.range.orFail().endInclusive, 1e-5f)
         c.setRange(0f, 2f)
         assertNull(c.range, "the whole clip is no range")
         c.setRange(0.3f, 0.6f); c.clearRange()

@@ -389,15 +389,21 @@ class AnimationEditorWindow(
         if (hovered && hitKey != null) Tooltips.always(strings.getString("lbl.animation_editor.key_tooltip", hitKey.bone, PATH_LETTER.getValue(hitKey.path), Math.round(hitKey.time * clip.fps)))
     }
 
+    private fun deleteSelection() {
+        val warp = controller.selectedWarp
+        val event = controller.selectedEvent
+        when {
+            warp != null -> controller.removeWarpWindow(warp)
+            event != null -> controller.deleteEvent(event)
+            else -> controller.deleteSelectedKeys()
+        }
+    }
+
     private fun shortcuts() {
         if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || ImGui.getIO().wantTextInput) return
         val ctrl = ImGui.getIO().keyCtrl
         when {
-            ImGui.isKeyPressed(ImGuiKey.Delete) -> when {
-                controller.selectedWarp != null -> controller.removeWarpWindow(controller.selectedWarp!!)
-                controller.selectedEvent != null -> controller.deleteEvent(controller.selectedEvent!!)
-                else -> controller.deleteSelectedKeys()
-            }
+            ImGui.isKeyPressed(ImGuiKey.Delete) -> deleteSelection()
             ctrl && ImGui.isKeyPressed(ImGuiKey.C) -> controller.copySelection()
             ctrl && ImGui.isKeyPressed(ImGuiKey.X) -> controller.cutSelection()
             ctrl && ImGui.isKeyPressed(ImGuiKey.V) -> controller.paste()
@@ -483,8 +489,8 @@ class AnimationEditorWindow(
         if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.add_event")), "btn.animation_editor.add_event")) {
             controller.addEvent(eventName.get())
         }
-        if (selected != null) {
-            val index = controller.selectedEvent!!
+        val index = controller.selectedEvent
+        if (selected != null && index != null) {
             ImGui.text(strings.getString("lbl.animation_editor.event_at", selected.name, Math.round(selected.time * clip.fps)))
             if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.rename_event")), "btn.animation_editor.rename_event")) controller.renameEvent(index, eventName.get())
             ImGui.sameLine()

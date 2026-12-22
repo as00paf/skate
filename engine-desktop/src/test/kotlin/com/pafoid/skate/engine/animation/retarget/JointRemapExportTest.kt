@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -80,7 +81,8 @@ class JointRemapExportTest {
         }
         val loader = AssimpLoader(mockk(relaxed = true), vao)
         val jacket = loader.loadModel(JACKET)
-        return joints(JointRemap.remap(jacket.mesh, jacket.skeleton!!, loader.loadModel(JAMES).skeleton!!))
+        val body = loader.loadModel(JAMES).skeleton
+        return joints(JointRemap.remap(jacket.mesh, jacket.skeleton.orFail(), body.orFail()))
     }
 
     @Test
@@ -91,24 +93,25 @@ class JointRemapExportTest {
         val james = load("Assets/Packed/body.glb")
         val jacket = load("Assets/Packed/jacket.glb")
 
-        val game = joints(JointRemap.remap(jacket.mesh, jacket.skeleton!!, james.skeleton!!))
+        val game = joints(JointRemap.remap(jacket.mesh, jacket.skeleton.orFail(), james.skeleton.orFail()))
         val editor = editorJoints()
         assertEquals(editor.size, game.size)
         editor.indices.forEach { assertTrue(editor[it].contentEquals(game[it]), "part $it joints differ from the editor's") }
 
-        val cooked = CookedModels.readFile(paths.localPath("Assets/Packed/jacket.glb"))!!
-        val fromData = joints(JointRemap.remap(CookedModels.model(cooked, "Assets/Packed/jacket.glb"), james.skeleton!!))
+        val cooked = CookedModels.readFile(paths.localPath("Assets/Packed/jacket.glb")).orFail()
+        val cookedJacket = CookedModels.model(cooked, "Assets/Packed/jacket.glb")
+        val fromData = joints(JointRemap.remap(cookedJacket, james.skeleton.orFail()))
         game.indices.forEach { assertTrue(game[it].contentEquals(fromData[it]), "part $it") }
     }
 
     @Test
     fun ModelDataNames_AreTheSkeletonsBoneNamesByIndex() {
         val paths = exportedGame()
-        val cooked = CookedModels.readFile(paths.localPath("Assets/Packed/jacket.glb"))!!
+        val cooked = CookedModels.readFile(paths.localPath("Assets/Packed/jacket.glb")).orFail()
         val names = JointRemap.names(CookedModels.model(cooked, "jacket"))
         val codec = LoaderAssetCodec(TextureLoader(), mockk<AssimpLoader>(), mockk<AnimationLoader>(), ModelBuilder(TextureLoader(), VAOLoader()))
         val jacket = codec.buildModel(codec.decodeModel(paths.localPath("Assets/Packed/jacket.glb")), "jacket")
-        assertEquals(JointRemap.names(jacket.skeleton!!), names)
+        assertEquals(JointRemap.names(jacket.skeleton.orFail()), names)
     }
 
     private companion object {

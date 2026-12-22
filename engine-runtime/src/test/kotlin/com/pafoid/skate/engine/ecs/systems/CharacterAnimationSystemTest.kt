@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -102,7 +103,7 @@ class CharacterAnimationSystemTest {
         animation.setFloat("speed", 3f)
         CharacterAnimationDriver.apply(animation, animator)
 
-        val machine = animator.stateMachine!!
+        val machine = animator.stateMachine.orFail()
         assertEquals(3f, machine.parameters.getFloat("speed"))
         assertEquals(mapOf("b" to 0.25f), machine.blendOverrides)
         assertTrue(machine.parameters.getBool("b"), "the clip is a controller request")
@@ -111,7 +112,7 @@ class CharacterAnimationSystemTest {
     @Test
     fun Apply_BoolsStayAcrossRequests_TriggersGoOutOnce_EvenWithoutARequest() {
         val animator = controlled()
-        val parameters = animator.stateMachine!!.parameters
+        val parameters = animator.stateMachine.orFail().parameters
         val animation = CharacterAnimationComponent()
         animation.setBool("aim", true)
         animation.trigger("fire")

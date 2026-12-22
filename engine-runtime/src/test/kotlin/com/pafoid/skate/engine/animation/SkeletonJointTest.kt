@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.animation
 
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
 class SkeletonJointTest {
@@ -14,7 +15,7 @@ class SkeletonJointTest {
             val preLoaded = loader.loadModel(filePath)
 
             assert(preLoaded.skeleton != null) { "Skeleton should not be null" }
-            val skeleton = preLoaded.skeleton!!
+            val skeleton = preLoaded.skeleton.orFail()
 
             println("Bones in ${filePath}:")
             printBone(skeleton.rootBone, 0)

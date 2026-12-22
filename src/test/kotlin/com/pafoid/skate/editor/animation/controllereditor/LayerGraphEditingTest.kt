@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -51,15 +52,19 @@ class LayerGraphEditingTest {
         return w
     }
 
-    private fun layer(w: AnimatorWindowController, name: String = "Aim") = w.fullAsset!!.layers.single { it.name == name }
+    private fun layer(w: AnimatorWindowController, name: String = "Aim") = w.fullAsset.orFail().layers.single { it.name == name }
 
     @Test
     fun Acceptance_AddAStateAndATransitionToALayer_ThenUndoThem() {
         val w = opened()
         w.showGraph("Aim")
         assertEquals("Aim", w.graph)
-        assertEquals(listOf("Off", "Aiming"), w.asset!!.states.map { it.name }, "the graph shows the layer's states")
-        assertEquals("Off", w.asset!!.defaultState)
+        assertEquals(
+            listOf("Off", "Aiming"),
+            w.asset.orFail().states.map { it.name },
+            "the graph shows the layer's states",
+        )
+        assertEquals("Off", w.asset.orFail().defaultState)
 
         val added = w.addState(NodePos(300f, 120f), "Wave")
         assertEquals("Wave", added)
@@ -69,10 +74,14 @@ class LayerGraphEditingTest {
 
         assertEquals(listOf("Off", "Aiming", "Wave"), layer(w).states.map { it.name }, "the state went into the layer")
         assertEquals(TransitionDef("Aiming", "Wave", hasExitTime = true), layer(w).transitions.last())
-        assertEquals(asset.states, w.fullAsset!!.states, "the base states are untouched")
-        assertEquals(asset.transitions, w.fullAsset!!.transitions)
-        assertEquals(NodePos(300f, 120f), w.fullAsset!!.layout["@Aim/Wave"], "its box position is stored under the layer")
-        assertNull(w.fullAsset!!.layout["Wave"])
+        assertEquals(asset.states, w.fullAsset.orFail().states, "the base states are untouched")
+        assertEquals(asset.transitions, w.fullAsset.orFail().transitions)
+        assertEquals(
+            NodePos(300f, 120f),
+            w.fullAsset.orFail().layout["@Aim/Wave"],
+            "its box position is stored under the layer",
+        )
+        assertNull(w.fullAsset.orFail().layout["Wave"])
         assertEquals(listOf(ControllerAction.ADD_STATE, ControllerAction.ADD_TRANSITION), commands.map { it.action })
 
         undo.undo()
@@ -80,7 +89,7 @@ class LayerGraphEditingTest {
         undo.undo()
         assertEquals(aim, layer(w))
         assertEquals(asset, w.fullAsset, "back to the file")
-        assertFalse(w.document!!.dirty)
+        assertFalse(w.document.orFail().dirty)
         undo.redo(); undo.redo()
         assertEquals(3, layer(w).states.size)
         assertEquals(2, layer(w).transitions.size)
@@ -99,20 +108,20 @@ class LayerGraphEditingTest {
         assertEquals("Aim Pose", layer(w).transitions.single().to, "transitions follow the rename")
         assertTrue(w.setDefault("Aim Pose"))
         assertEquals("Aim Pose", layer(w).defaultState)
-        assertEquals("idle", w.fullAsset!!.defaultState)
+        assertEquals("idle", w.fullAsset.orFail().defaultState)
 
         w.beginDrag("Off")
         val start = w.positions().getValue("Off")
         w.dragTo(50f, 10f)
         w.endDrag()
-        assertEquals(NodePos(start.x + 50f, start.y + 10f), w.fullAsset!!.layout["@Aim/Off"])
+        assertEquals(NodePos(start.x + 50f, start.y + 10f), w.fullAsset.orFail().layout["@Aim/Off"])
         assertEquals(NodePos(start.x + 50f, start.y + 10f), w.positions()["Off"])
-        assertEquals(NodePos(0f, 0f), w.fullAsset!!.layout["idle"], "the base boxes do not move")
+        assertEquals(NodePos(0f, 0f), w.fullAsset.orFail().layout["idle"], "the base boxes do not move")
 
         w.select("Off")
         assertTrue(w.deleteSelection())
         assertEquals(listOf("Aim Pose"), layer(w).states.map { it.name })
-        assertTrue(w.fullAsset!!.layout.keys.none { it == "@Aim/Off" })
+        assertTrue(w.fullAsset.orFail().layout.keys.none { it == "@Aim/Off" })
         repeat(4) { undo.undo() }
         assertEquals(aim, layer(w))
     }
@@ -123,7 +132,7 @@ class LayerGraphEditingTest {
         w.showGraph("Aim")
         assertNotNull(w.transitions.addRequest(ANY_STATE_NODE, "Aiming"))
         assertEquals(TransitionDef(null, "Aiming", listOf(TransitionCondition("Aiming", ConditionOp.TRUE))), layer(w).transitions.last())
-        assertTrue(w.fullAsset!!.parameters.any { it.name == "Aiming" && it.type == ParameterType.BOOL })
+        assertTrue(w.fullAsset.orFail().parameters.any { it.name == "Aiming" && it.type == ParameterType.BOOL })
         undo.undo()
         assertEquals(asset, w.fullAsset)
     }
@@ -135,7 +144,11 @@ class LayerGraphEditingTest {
         assertEquals(listOf("speed", "aiming"), w.parameters().map { it.name }, "the whole controller's parameters")
         assertTrue(w.parameterEdits.rename("aiming", "isAiming"))
         assertEquals("isAiming", layer(w).transitions.single().conditions.single().parameter)
-        assertEquals("isAiming", w.asset!!.transitions.single().conditions.single().parameter, "the shown graph too")
+        assertEquals(
+            "isAiming",
+            w.asset.orFail().transitions.single().conditions.single().parameter,
+            "the shown graph too",
+        )
     }
 
     @Test
@@ -148,11 +161,11 @@ class LayerGraphEditingTest {
         assertTrue(w.paste())
         assertEquals(listOf("Off", "Aiming", "idle", "run"), layer(w).states.map { it.name })
         assertEquals("run", layer(w).transitions.last().to, "the copied transition came along")
-        assertEquals(asset.states, w.fullAsset!!.states)
+        assertEquals(asset.states, w.fullAsset.orFail().states)
 
         w.showGraph(null)
         assertNull(w.graph)
-        assertEquals(asset.states, w.asset!!.states)
+        assertEquals(asset.states, w.asset.orFail().states)
         w.showGraph("Missing")
         assertNull(w.graph, "an unknown layer shows the base states")
     }
@@ -164,13 +177,13 @@ class LayerGraphEditingTest {
         w.addState(NodePos(10f, 20f), "Wave")
         assertTrue(w.layers.rename("Aim", "Aiming Layer"))
         assertEquals("Aiming Layer", w.graph, "the graph follows the rename")
-        assertEquals(NodePos(10f, 20f), w.fullAsset!!.layout["@Aiming Layer/Wave"], "and so do the boxes")
-        assertNull(w.fullAsset!!.layout["@Aim/Wave"])
+        assertEquals(NodePos(10f, 20f), w.fullAsset.orFail().layout["@Aiming Layer/Wave"], "and so do the boxes")
+        assertNull(w.fullAsset.orFail().layout["@Aim/Wave"])
 
         assertTrue(w.layers.remove("Aiming Layer"))
         assertNull(w.graph)
-        assertTrue(w.fullAsset!!.layout.keys.none { it.startsWith("@") }, "its boxes went with it")
-        assertEquals(asset.states, w.asset!!.states)
+        assertTrue(w.fullAsset.orFail().layout.keys.none { it.startsWith("@") }, "its boxes went with it")
+        assertEquals(asset.states, w.asset.orFail().states)
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.animation.edit.EditTestData.rotTrack
 import com.pafoid.skate.engine.animation.edit.EditTestData.vecTrack
 import com.pafoid.skate.engine.animation.edit.EditTestData.yaw
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -81,14 +82,14 @@ class CurveEditingTest {
     fun `SetHandle_FreeMovesBothSidesAndBrokenOnlyOne`() {
         val free = CurveEditing.setHandle(ramp, 1, 0, HandleSide.OUT, 3f)
         assertEquals(TangentMode.FREE, free.keys[1].tangentMode)
-        assertEquals(3f, free.keys[1].inTangent!![0]); assertEquals(3f, free.keys[1].outTangent!![0])
-        assertEquals(3f, CurveEditing.handles(free, 1)!!.outTangent[0])
+        assertEquals(3f, free.keys[1].inTangent.orFail()[0]); assertEquals(3f, free.keys[1].outTangent.orFail()[0])
+        assertEquals(3f, CurveEditing.handles(free, 1).orFail().outTangent[0])
 
         val broken = CurveEditing.setTangent(free, setOf(1), CurveTangent.BROKEN)
         val corner = CurveEditing.setHandle(broken, 1, 0, HandleSide.OUT, -2f)
         assertEquals(TangentMode.BROKEN, corner.keys[1].tangentMode)
-        assertEquals(3f, corner.keys[1].inTangent!![0], "in handle kept")
-        assertEquals(-2f, corner.keys[1].outTangent!![0])
+        assertEquals(3f, corner.keys[1].inTangent.orFail()[0], "in handle kept")
+        assertEquals(-2f, corner.keys[1].outTangent.orFail()[0])
         assertTrue(KeyEditing.sample(corner, 1.05f)[0] < 1f)
         SkAnimFormat.decode(SkAnimFormat.encode(SkClip(name = "c", duration = 2f, tracks = listOf(corner)))).also {
             assertEquals(TangentMode.BROKEN, it.tracks[0].keys[1].tangentMode, "BROKEN round-trips through .skanim")

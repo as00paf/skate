@@ -180,7 +180,7 @@ object PoseSolver {
             val before = detected.lastOrNull { it < i }
             val after = detected.firstOrNull { it > i }
             when {
-                before == null -> points(seq.frames[after!!])
+                before == null -> points(seq.frames[checkNotNull(after) { "no frame has a detection" }])
                 after == null -> points(seq.frames[before])
                 else -> {
                     val t = (i - before).toFloat() / (after - before)

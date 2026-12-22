@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.animation.mocap.SyntheticPose
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,7 +26,9 @@ import java.io.File
 class VideoToAnimationControllerTest {
     @TempDir lateinit var dir: File
 
-    private val skater: Skeleton by lazy { AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton!! }
+    private val skater: Skeleton by lazy {
+        AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton.orFail()
+    }
     private val tool = FakeMocapTool(landmarkJson = SyntheticPose.json(SyntheticPose.sequence(30f, (0 until 12).map { f ->
         SyntheticPose.landmarks(mapOf(
             "LeftArm" to Quaternionf().rotationZ(SyntheticPose.deg(-10f * f)),
@@ -58,15 +61,15 @@ class VideoToAnimationControllerTest {
         assertFalse(c.canCreate, "nothing to do before a video is chosen")
         c.selectVideo(video())
         assertEquals(MocapPhase.READY, c.phase)
-        assertEquals(1280, c.info!!.width)
+        assertEquals(1280, c.info.orFail().width)
         assertTrue(c.canCreate)
 
         c.create()
         assertEquals(MocapPhase.DONE, c.phase, "error: ${c.error}")
-        val file = c.result!!
+        val file = c.result.orFail()
         assertEquals(File(project, "Assets/Animations/my kickflip.skanim").absolutePath, file.absolutePath)
         assertEquals(listOf(file), created)
-        assertEquals(12, c.landmarks!!.frames.size, "landmarks stay for the preview")
+        assertEquals(12, c.landmarks.orFail().frames.size, "landmarks stay for the preview")
         assertTrue(c.coverage > 0.9f, "coverage ${c.coverage}")
 
         val clip = AnimationLoader().loadAnimations(file.absolutePath).single()
@@ -76,7 +79,10 @@ class VideoToAnimationControllerTest {
         assertTrue(listOf("LeftArm", "RightUpLeg", "RightLeg").all { b -> clip.channels.any { it.targetNodeName.endsWith(b) } })
 
         c.create()
-        assertTrue(c.result!!.name == "my kickflip 2.skanim", "a second run never overwrites: ${c.result!!.name}")
+        assertTrue(
+            c.result.orFail().name == "my kickflip 2.skanim",
+            "a second run never overwrites: ${c.result.orFail().name}",
+        )
     }
 
     @Test
@@ -84,11 +90,11 @@ class VideoToAnimationControllerTest {
         project = File(dir, "Game")
         val c = controller()
         c.selectVideo(video())
-        val player = c.player!!
+        val player = c.player.orFail()
         assertEquals(12, player.frameCount, "the preview frames give the real frame count")
-        assertEquals(listOf(0, 2, 4, 6, 8, 10), c.preview!!.frames.toList())
+        assertEquals(listOf(0, 2, 4, 6, 8, 10), c.preview.orFail().frames.toList())
         player.seek(5)
-        assertTrue(c.previewImage()!!.name == "f_000004.jpg", "the image at or before the playhead")
+        assertTrue(c.previewImage().orFail().name == "f_000004.jpg", "the image at or before the playhead")
 
         player.seek(3); player.markIn()
         player.seek(9); player.markOut()
@@ -97,16 +103,21 @@ class VideoToAnimationControllerTest {
         val extract = tool.calls.last { it[2] == "extract" }
         assertEquals("3", extract[extract.indexOf("--start-frame") + 1])
         assertEquals("9", extract[extract.indexOf("--end-frame") + 1])
-        val clip = SkAnimFormat.decode(c.result!!.readText())
+        val clip = SkAnimFormat.decode(c.result.orFail().readText())
         assertEquals(6 / 30f, clip.duration, 1e-5f, "frames 3 to 9 at 30 fps: 0.2 s")
         assertEquals(player.rangeSeconds, clip.duration, 1e-5f)
-        assertEquals(7, c.landmarks!!.frames.size)
+        assertEquals(7, c.landmarks.orFail().frames.size)
         assertEquals(0, c.landmarkIndexFor(3), "the pose overlay follows the video frame")
         assertNull(c.landmarkIndexFor(2))
 
         player.clearRange()
         c.create()
-        assertEquals(11 / 30f, SkAnimFormat.decode(c.result!!.readText()).duration, 1e-5f, "no markers: the whole video")
+        assertEquals(
+            11 / 30f,
+            SkAnimFormat.decode(c.result.orFail().readText()).duration,
+            1e-5f,
+            "no markers: the whole video",
+        )
     }
 
     @Test
@@ -144,7 +155,7 @@ class VideoToAnimationControllerTest {
         c.selectVideo(video())
         c.create()
         assertEquals(MocapPhase.FAILED, c.phase)
-        val error = c.error!!
+        val error = c.error.orFail()
         assertTrue(error.startsWith("Could not download the pose model"), error)
         assertTrue(error.contains(MediaPipeBackend.NO_API), error)
         assertTrue(c.canCreate, "the user can retry once online")
@@ -177,7 +188,7 @@ class VideoToAnimationControllerTest {
         val c = controller()
         c.importFile(bvh)
         assertEquals(MocapPhase.DONE, c.phase, "error: ${c.error}")
-        val clip = SkAnimFormat.decode(c.result!!.readText())
+        val clip = SkAnimFormat.decode(c.result.orFail().readText())
         assertTrue(clip.tracks.all { skater.getBoneByName(it.bone) != null })
     }
 

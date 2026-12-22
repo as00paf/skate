@@ -4,6 +4,8 @@ import com.pafoid.skate.engine.animation.edit.ClipEvaluator
 import com.pafoid.skate.engine.animation.edit.ClipRig
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.animation.mocap.SyntheticPose.deg
+import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -111,7 +113,7 @@ class PoseSolverTest {
         }
         val seq = SyntheticPose.sequence(30f, frames)
         fun jitter(options: SolveOptions): Double {
-            val track = PoseSolver.solve(seq, "j", options).clip.track("RightForeArm", com.pafoid.skate.engine.assets.data.models.animations.AnimationPath.ROTATION)!!
+            val track = PoseSolver.solve(seq, "j", options).clip.track("RightForeArm", AnimationPath.ROTATION).orFail()
             return track.keys.zipWithNext { a, b ->
                 com.pafoid.skate.engine.animation.edit.EditTestDataAccess.angle(a.value, b.value).toDouble()
             }.drop(10).average()

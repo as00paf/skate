@@ -26,6 +26,8 @@ import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -67,10 +69,10 @@ class FootIkSystemTest {
     private fun frames(n: Int = 3) = repeat(n) { animation.update(dt); ikSystem.update(dt) }
 
     private fun positions(): Map<String, Vector3f> {
-        val pose = character.getComponent<SkeletonComponent>()!!.pose
+        val pose = character.requireComponent<SkeletonComponent>().pose
         val parents = IkPass.parentsOf(pose.skeleton)
         return listOf("Hips", "LeftFoot", "RightFoot").associateWith { name ->
-            val i = pose.skeleton.getBoneByName("mixamorig:$name")!!.index
+            val i = pose.skeleton.getBoneByName("mixamorig:$name").orFail().index
             IkSolvers.globalOf(parents, pose.localTransforms, i).getTranslation(Vector3f())
         }
     }
@@ -113,8 +115,8 @@ class FootIkSystemTest {
     @Test
     fun Ramp_FeetRollToTheSlope_AndFlatGroundLeavesThemAlone() {
         fun footUp(name: String): Vector3f {
-            val pose = character.getComponent<SkeletonComponent>()!!.pose
-            val i = pose.skeleton.getBoneByName("mixamorig:$name")!!.index
+            val pose = character.requireComponent<SkeletonComponent>().pose
+            val i = pose.skeleton.getBoneByName("mixamorig:$name").orFail().index
             return IkSolvers.globalOf(IkPass.parentsOf(pose.skeleton), pose.localTransforms, i).transformDirection(Vector3f(0f, 1f, 0f)).normalize()
         }
         frames()
@@ -164,7 +166,7 @@ class FootIkSystemTest {
         footIk.weight = 1f
         footIk.legs.removeAt(0) // only the right leg now
         frames()
-        val rig = character.getComponent<Animator>()!!.ik
+        val rig = character.requireComponent<Animator>().ik
         assertEquals(listOf("mixamorig:RightFoot", "mixamorig:RightFoot"), rig.twoBone.map { it.endBone })
         assertEquals(1, footIk.legStates.size)
     }
@@ -241,7 +243,7 @@ class FootIkSystemTest {
     private fun mountedOnABoard(): Transform {
         val board = GameObject("Board").addComponent(Transform()).also(scene::addChild)
         character.addComponent(MountRiderComponent(mountTargetName = "Board").also { it.mounted = true })
-        return board.getComponent<Transform>()!!
+        return board.requireComponent<Transform>()
     }
 
     @Test
@@ -263,7 +265,9 @@ class FootIkSystemTest {
     }
 
     private fun socket(board: Transform, name: String, world: Vector3f): Transform =
-        GameObject(name).addComponent(Transform()).also { board.gameObject!!.addChild(it) }.getComponent<Transform>()!!
+        GameObject(name).addComponent(Transform())
+            .also { board.gameObject.orFail().addChild(it) }
+            .requireComponent<Transform>()
             .also { it.worldMatrix.translation(world) }
 
     @Test
@@ -295,9 +299,9 @@ class FootIkSystemTest {
     @Test
     fun Mounted_SpunBoard_SocketFeetKeepTheirSpotsUnlessTheyFollowTheSpin() {
         val board = mountedOnABoard()
-        val rider = character.getComponent<MountRiderComponent>()!!
+        val rider = character.requireComponent<MountRiderComponent>()
         rider.mountSpin = Quaternionf().rotateY(Math.PI.toFloat())
-        board.worldMatrix.rotation(rider.mountSpin!!)
+        board.worldMatrix.rotation(rider.mountSpin.orFail())
         socket(board, DeckFeet.FRONT_FOOT_SOCKET, Vector3f(0f, 0.05f, -0.2f))
         frames(4)
         val ankle = footIk.legStates.first().ankleHeight
@@ -318,10 +322,10 @@ class FootIkSystemTest {
     @Test
     fun Mounted_BoardSpinMovesTheFeetOnlyWhenTheyFollowIt() {
         val board = mountedOnABoard()
-        val rider = character.getComponent<MountRiderComponent>()!!
+        val rider = character.requireComponent<MountRiderComponent>()
         board.worldMatrix.translation(0f, 0f, 0f)
         rider.mountSpin = Quaternionf().rotateY(Math.PI.toFloat())
-        board.worldMatrix.rotation(rider.mountSpin!!)
+        board.worldMatrix.rotation(rider.mountSpin.orFail())
         frames(4)
         val front = positions().getValue("LeftFoot")
         assertTrue(front.z > 0f, "the feet keep their spots while the board turns under them: $front")
@@ -338,7 +342,7 @@ class FootIkSystemTest {
         frames(4)
         val weights = footIk.legStates.map { it.deckWeight }
         assertEquals(listOf(1f, 0f), weights, "front (left) foot held, back foot free to push")
-        character.getComponent<MountRiderComponent>()!!.mounted = false
+        character.requireComponent<MountRiderComponent>().mounted = false
         frames(4)
         assertTrue(footIk.legStates.all { it.deckWeight == 0f })
     }
@@ -505,7 +509,7 @@ class FootIkSystemTest {
     @Test
     fun RemovingTheComponent_RemovesItsConstraints() {
         frames()
-        val rig = character.getComponent<Animator>()!!.ik
+        val rig = character.requireComponent<Animator>().ik
         assertEquals(4, rig.twoBone.size, "ground and deck constraints of both legs")
         character.removeComponent(footIk)
         frames()

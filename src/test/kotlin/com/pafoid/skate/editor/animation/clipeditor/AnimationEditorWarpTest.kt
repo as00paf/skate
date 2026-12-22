@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.animation.edit.SkWarpWindow
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath.TRANSLATION
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -50,7 +51,11 @@ class AnimationEditorWarpTest {
         val c = opened()
         c.seek(0.2f)
         c.addWarpWindow()
-        assertEquals(SkWarpWindow("warp", 0.2f, 0.7f), frames(c.clip!!.warpWindow("warp")), "from the playhead, a quarter of the clip")
+        assertEquals(
+            SkWarpWindow("warp", 0.2f, 0.7f),
+            frames(c.clip.orFail().warpWindow("warp")),
+            "from the playhead, a quarter of the clip",
+        )
         assertEquals("warp", c.selectedWarp)
         c.renameWarpWindow("warp", " land ")
         assertEquals("land", c.selectedWarp)
@@ -62,11 +67,11 @@ class AnimationEditorWarpTest {
         assertEquals(listOf("add_warp", "rename_warp", "set_warp_axes", "set_warp_range", "remove_warp"), actions())
 
         undo.undo()
-        assertNotNull(c.clip!!.warpWindow("land"))
+        assertNotNull(c.clip.orFail().warpWindow("land"))
         repeat(4) { undo.undo() }
-        assertTrue(c.clip!!.warpWindows.isEmpty())
+        assertTrue(c.clip.orFail().warpWindows.isEmpty())
         undo.redo()
-        assertNotNull(c.clip!!.warpWindow("warp"))
+        assertNotNull(c.clip.orFail().warpWindow("warp"))
     }
 
     @Test
@@ -75,18 +80,29 @@ class AnimationEditorWarpTest {
         c.beginWarpDrag(AnimationEditorController.WarpDragMode.CREATE, 0.5f)
         c.dragWarpTo(0.2f); c.dragWarpTo(0.11f)
         c.endDrag()
-        assertEquals(SkWarpWindow("warp", 0.1f, 0.5f), frames(c.clip!!.warpWindow("warp")), "dragged backwards: ordered, snapped")
+        assertEquals(
+            SkWarpWindow("warp", 0.1f, 0.5f),
+            frames(c.clip.orFail().warpWindow("warp")),
+            "dragged backwards: ordered, snapped",
+        )
         assertEquals("warp", c.selectedWarp)
 
         c.beginWarpDrag(AnimationEditorController.WarpDragMode.MOVE, 0.3f, "warp")
         c.dragWarpTo(0.6f); c.dragWarpTo(3f)
         c.endDrag()
-        assertEquals(SkWarpWindow("warp", 1.6f, 2f), frames(c.clip!!.warpWindow("warp")), "moved, kept inside the clip")
+        assertEquals(
+            SkWarpWindow("warp", 1.6f, 2f),
+            frames(c.clip.orFail().warpWindow("warp")),
+            "moved, kept inside the clip",
+        )
 
         c.beginWarpDrag(AnimationEditorController.WarpDragMode.START, 1.6f, "warp")
         c.dragWarpTo(5f)
         c.endDrag()
-        assertTrue(c.clip!!.warpWindow("warp")!!.let { it.end > it.start }, "an end never crosses the other")
+        assertTrue(
+            c.clip.orFail().warpWindow("warp").orFail().let { it.end > it.start },
+            "an end never crosses the other",
+        )
         assertEquals(listOf("add_warp", "move_warp", "move_warp"), actions())
 
         c.beginWarpDrag(AnimationEditorController.WarpDragMode.CREATE, 0.5f)
@@ -95,7 +111,7 @@ class AnimationEditorWarpTest {
         c.beginWarpDrag(AnimationEditorController.WarpDragMode.CREATE, 0.5f)
         c.dragWarpTo(0.9f)
         c.cancelDrag()
-        assertEquals(1, c.clip!!.warpWindows.size, "Esc drops the new window")
+        assertEquals(1, c.clip.orFail().warpWindows.size, "Esc drops the new window")
         assertNull(c.selectedWarp)
     }
 
@@ -108,7 +124,7 @@ class AnimationEditorWarpTest {
         c.selectWarp("land")
         c.removeWarpWindow("land")
         undo.undo()
-        assertFalse(c.selectedWarp == "land" && c.clip!!.warpWindow("land") == null)
+        assertFalse(c.selectedWarp == "land" && c.clip.orFail().warpWindow("land") == null)
     }
 
     @Test
@@ -117,11 +133,11 @@ class AnimationEditorWarpTest {
         assertNull(c.warpPath(), "nothing selected, nothing drawn")
         c.selectWarp("land")
         c.warpPreviewOffset.set(0f, 0f, 0.3f)
-        val path = c.warpPath()!!
+        val path = c.warpPath().orFail()
         assertTrue(path.moves)
         val authoredEnd = MotionWarp.sample(path.authored, 0.8f).position
         assertEquals(1.6f, authoredEnd.x, 1e-3f, "the hips are 1.6 m along at 0.8 s")
-        val target = path.target!!
+        val target = path.target.orFail()
         assertEquals(0.3f, target.position.distance(authoredEnd), 1e-3f, "the ghost is the offset away from the authored landing")
         assertEquals(0f, MotionWarp.sample(path.warped, 0.8f).position.distance(target.position), 1e-3f)
         assertTrue(c.warpPath() === path, "cached while nothing changes")
@@ -134,6 +150,6 @@ class AnimationEditorWarpTest {
         val still = walk.copy(tracks = emptyList(), warpWindows = listOf(SkWarpWindow("land", 0.2f, 0.8f)))
         val c = opened(still)
         c.selectWarp("land")
-        assertFalse(c.warpPath()!!.moves)
+        assertFalse(c.warpPath().orFail().moves)
     }
 }

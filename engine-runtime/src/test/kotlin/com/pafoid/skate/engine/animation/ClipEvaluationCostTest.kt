@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType.LINEAR
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType.STEP
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -87,14 +88,14 @@ class ClipEvaluationCostTest {
         }
     }
 
-    private fun locals(skeleton: Skeleton) = skeleton.bones.map { Matrix4f(it!!.localTransform) }
+    private fun locals(skeleton: Skeleton) = skeleton.bones.map { Matrix4f(it.orFail().localTransform) }
 
     @Test
     fun update_givesTheSamePoseAsTheReferenceEvaluation_frameAfterFrame() {
         val animation = clip()
         val actual = skeleton()
         val expected = skeleton()
-        for (s in listOf(actual, expected)) s.bones[2]!!.localTransform.translate(0f, 0.3f, 0f)
+        for (s in listOf(actual, expected)) s.bones[2].orFail().localTransform.translate(0f, 0.3f, 0f)
 
         for (frame in 0 until 40) {
             val t = frame * 0.037f
@@ -109,7 +110,7 @@ class ClipEvaluationCostTest {
     @Test
     fun update_keepsTheComponentsAClipDoesNotAnimate() {
         val skeleton = skeleton()
-        val spine = skeleton.bones[1]!!
+        val spine = skeleton.bones[1].orFail()
         spine.localTransform.setTranslation(4f, 5f, 6f)
 
         clip().update(0.5f, skeleton)
