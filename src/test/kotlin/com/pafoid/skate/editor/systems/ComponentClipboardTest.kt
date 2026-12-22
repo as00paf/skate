@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.editor.ui.windows.scene.AddableComponents
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -127,7 +128,7 @@ class ComponentClipboardTest {
         assertFalse(clipboard.canPasteValues(Transform()))
         assertNull(clipboard.valueChanges(Transform()))
         assertFalse(clipboard.canPasteAsNew(Scene("s")), "an object component does not go on the scene")
-        val withBox = GameObject("o").also { it.components.add(BoxCollider3D()) }
+        val withBox = GameObject("o").also { it.attachComponent(BoxCollider3D()) }
         assertFalse(clipboard.canPasteAsNew(withBox), "it has one already: paste values instead")
     }
 

@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
@@ -80,14 +81,14 @@ class TransformSystemParentCacheTest {
     }
 
     @Test
-    fun `replacing the parent Transform without an ECS change notification invalidates the cache`() {
+    fun `replacing the parent Transform invalidates the cache`() {
         val parent = objectAt("parent", 10f)
         val child = objectAt("child", 1f).also(parent::addChild)
         update(parent, child)
 
         val replacement = Transform(translation = Vector3f(50f, 0f, 0f)).also { it.init(parent) }
-        parent.components.removeAll { it is Transform }
-        parent.components.add(replacement)
+        parent.removeComponent<Transform>()
+        parent.attachComponent(replacement)
         update(parent, child)
 
         assertSame(replacement, system.parentTransformOf(child.transform))
