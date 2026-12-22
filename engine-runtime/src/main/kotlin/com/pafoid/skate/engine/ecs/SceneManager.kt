@@ -41,7 +41,7 @@ class SceneManager(
     internal var sceneWriter = SceneWriter()
 
     /**
-     * Runs a save's completion (log, dirty flag, [SceneAction.SaveFailed]) on the main thread. The engine sets it to its
+     * Runs a save's completion (log, dirty flag, [SceneAction.Saved] or [SceneAction.SaveFailed]) on the main thread. The engine sets it to its
      * job system's main queue; unset (unit tests, tools) it runs on the writer's thread.
      */
     var mainThreadPoster: (() -> Unit) -> Unit = { it() }
@@ -237,6 +237,7 @@ class SceneManager(
             if (before != null) prefabService.captureOverrides(instance, before)
             rebuildPrefabInstance(instance, asset)
         }
+        eventSystem.publish(SceneAction.Saved(stage))
         return true
     }
 
@@ -392,9 +393,9 @@ class SceneManager(
      * Each prefab instance's overrides are captured first, so the file holds what to re-apply when the prefab
      * changes. A prefab stage writes its `.prefab` instead.
      *
-     * The file is written in the background: false means the scene could not be encoded. A failed write logs an error,
-     * marks the scene dirty again and publishes [SceneAction.SaveFailed] on the main thread. Use [flushSaves] before
-     * reading the file back.
+     * The file is written in the background: false means the scene could not be encoded. [SceneAction.Saved] is
+     * published on the main thread once the file is complete. A failed write logs an error, marks the scene dirty again
+     * and publishes [SceneAction.SaveFailed] on the main thread. Use [flushSaves] before reading the file back.
      */
     fun saveScene(scene: Scene, dirPath: String): Boolean {
         scene.prefabSource?.let { return savePrefabStage(scene, it) }
@@ -416,6 +417,7 @@ class SceneManager(
     private fun onSceneWritten(scene: Scene, file: File, error: Throwable?) {
         if (error == null) {
             logger.logEditor("Scene saved to ${file.absolutePath}")
+            eventSystem.publish(SceneAction.Saved(scene))
             return
         }
         val reason = "${file.absolutePath}: ${error.message ?: error.javaClass.simpleName}"

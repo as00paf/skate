@@ -4,9 +4,11 @@ import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.events.SceneAction
 import java.io.File
 
 /** Writes [scene] to [path] and renames it after the file. The caller picks [path] (the editor asks with a dialog). */
@@ -15,6 +17,7 @@ class SaveSceneAsCommand(
     private val path: String,
     private val serializer: Serializer,
     private val logger: LoggerService,
+    private val eventSystem: EventSystem,
 ) : ExecuteOnlyCommand, ReportsFailure {
     override val errorTitleKey = "error.save_scene.title"
     private var failure: String? = null
@@ -34,7 +37,9 @@ class SaveSceneAsCommand(
             scene.name = oldName
             failure = "$path: ${e.message ?: e.javaClass.simpleName}"
             logger.logEditor("Failed to save scene to $failure", LogLevel.ERROR)
+            return
         }
+        eventSystem.publish(SceneAction.Saved(scene))
     }
 
     override fun undo() {
