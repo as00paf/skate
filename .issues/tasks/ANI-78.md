@@ -1,6 +1,6 @@
 id: ANI-78
 title: Replay B: pose track
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: ECS-79
