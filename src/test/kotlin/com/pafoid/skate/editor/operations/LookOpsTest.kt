@@ -190,7 +190,8 @@ class LookOpsTest {
         ok(MaterialOps.applyTexture, """{"scene": ${quote(scene.name)}, "entity": ${quote(path)}, "texture": "Assets/Textures/rock.png"}""")
         val after = go.required<RenderComponent>()
         assertNotSame(before, after)
-        assertTrue(checkNotNull(after.model) { "no model after applyTexture" }.mesh.single().material.baseColorTexture != null)
+        val model = checkNotNull(after.model) { "no model after applyTexture" }
+        assertTrue(model.mesh.single().material.baseColorTexture != null)
         assertTrue(session.undo())
         assertSame(before, go.getComponent<RenderComponent>())
         assertTrue(failed(MaterialOps.applyTexture, """{"scene": ${quote(scene.name)}, "entity": "No/Such", "texture": "t.png"}""").contains("not found"))
