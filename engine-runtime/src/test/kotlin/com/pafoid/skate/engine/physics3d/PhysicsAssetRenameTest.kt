@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
@@ -68,7 +69,10 @@ class PhysicsAssetRenameTest {
     private fun load(): GameObject =
         Serializer(paths).decodeFile<Scene>(FileKind.SCENE, sceneFile.readText()).children.single()
 
-    private fun guidOf(file: File): String = AssetMeta.read(file)!!.guid.value
+    private fun guidOf(file: File): String = requireNotNull(AssetMeta.read(file)) { "$file has no sidecar" }.guid.value
+
+    private inline fun <reified T : Component> GameObject.component(): T =
+        requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }
 
     private fun File.normalized(): String = absoluteFile.normalize().path
 
@@ -92,8 +96,7 @@ class PhysicsAssetRenameTest {
         assertTrue(registry.move(model, renamedModel) && registry.move(prefab, renamedPrefab))
 
         val crate = load()
-        val meshRef = crate.getComponent<MeshCollider3D>()!!.meshRef!!
-        assertEquals(guidOf(renamedModel), meshRef, "meshRef stays a GUID in memory")
+        assertEquals(guidOf(renamedModel), crate.component<MeshCollider3D>().meshRef, "meshRef stays a GUID in memory")
         val read = mutableListOf<String>()
         val corners = listOf(Vector3f(), Vector3f(1f, 0f, 0f), Vector3f(0f, 0f, 1f))
         val triangle = ColliderShape.TriangleMesh(corners, listOf(0, 1, 2))
@@ -101,11 +104,11 @@ class PhysicsAssetRenameTest {
             read += path
             triangle
         }
-        val shape = crate.getComponent<MeshCollider3D>()!!.toShapeOrNull()
+        val shape = crate.component<MeshCollider3D>().toShapeOrNull()
         assertNotNull(shape, "the collider builds from the renamed model")
         assertEquals(renamedModel.normalized(), File(read.single()).normalized())
 
-        val brokenPrefab = crate.getComponent<DestructibleComponent>()!!.brokenPrefab
+        val brokenPrefab = crate.component<DestructibleComponent>().brokenPrefab
         assertEquals(renamedPrefab.normalized(), File(brokenPrefab).normalized(), "brokenPrefab follows the rename")
         val swapped = PrefabFileResolver(Serializer(paths), paths::localPath).instantiate(brokenPrefab)
         assertEquals("CrateBroken", swapped?.name, "the broken prefab instantiates from its new path")
@@ -121,7 +124,7 @@ class PhysicsAssetRenameTest {
         save(open)
 
         assertTrue(sceneFile.readText().contains("\"$guid\""), "the stale path is saved as the GUID it came from")
-        val reopened = load().getComponent<DestructibleComponent>()!!.brokenPrefab
+        val reopened = load().component<DestructibleComponent>().brokenPrefab
         assertEquals(File(prefab.parentFile, "renamed.prefab").normalized(), File(reopened).normalized())
     }
 
@@ -136,7 +139,7 @@ class PhysicsAssetRenameTest {
         })
 
         val loaded = Serializer(paths).decodeFile<Scene>(FileKind.SCENE, sceneFile.readText())
-        val refs = loaded.children.associate { it.name to it.getComponent<MeshCollider3D>()!!.meshRef }
+        val refs = loaded.children.associate { it.name to it.component<MeshCollider3D>().meshRef }
         val expected = mapOf(
             "ByGuid" to guid, "ByPath" to guid, "Missing" to "Assets/Models/gone.obj", "Inline" to null,
         )
