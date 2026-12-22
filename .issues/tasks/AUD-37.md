@@ -1,6 +1,6 @@
 id: AUD-37
 title: Asset GUID references slice 4: AudioComponent.soundFilePath and clips
-status: doing
+status: done
 priority: P2
 assignee: skate-audio
 deps: AST-99
