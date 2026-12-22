@@ -17,7 +17,7 @@ root="${TASK_OBSERVER_ROOT:-$HOME/.claude}"
 # no skill load, no scan at session start. Only skate-lead (the main checkout) gets the full activation.
 case "${CLAUDE_PROJECT_DIR:-$PWD}" in
   */skate-worktrees/*)
-    msg="herdr domain agent session: task-observer runs in light mode (see 'Task observations (light mode)' in your agent file): do not load the skill or scan the log at session start; log observations with new-observation.sh when one arises. Questions for the human follow GameEngine.md rule 11: only skate-lead asks the human."
+    msg="herdr domain agent session: task-observer runs in light mode (see 'Task observations (light mode)' in your agent file): do not load the skill or scan the log at session start; log an observation only with tools/herdr/observe.py when one arises. Questions for the human follow GameEngine.md rule 11: only skate-lead asks the human."
     printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$msg"
     exit 0 ;;
 esac
@@ -30,12 +30,30 @@ scan_note=""
 if [[ -f "$scan" && -d "$root/skill-observations" ]] && bash "$scan" "$root" > "$scan_out" 2>&1; then
   scan_note=" The hook already ran the Session Start scan (step 2) into $scan_out: read that file whole with your file-read tool, never through tail, head or grep, and do not run the scan again."
 fi
-msg="herdr agent session: before the first tool call, and before reading files or planning, make one batched call that lists the task-observer workspace ($root) and invokes the task-observer skill, then run its Session Start Protocol.$scan_note The workspace is shared by the whole herd; never anchor it in this checkout or worktree. Questions for the human follow GameEngine.md rule 11: only skate-lead asks the human."
+msg="herdr agent session: before the first tool call, and before reading files or planning, make one batched call that lists the task-observer workspace ($root) and invokes the task-observer skill, then run its Session Start Protocol.$scan_note The workspace is shared by the whole herd; never anchor it in this checkout or worktree. Log observations only with tools/herdr/observe.py. Questions for the human follow GameEngine.md rule 11: only skate-lead asks the human."
 
-# Count files whose status field reads open, not every file (resolved ones stay a day).
+# Count files whose status field reads open, quoted or not, not every file (resolved ones stay a day).
 open=0
 if [[ -d "$d/observation-log" ]]; then
-  open=$(find "$d/observation-log" -maxdepth 1 -name '*.md' -exec grep -l '^status: open$' {} + 2>/dev/null | wc -l | tr -d ' ')
+  open=$(find "$d/observation-log" -maxdepth 1 -name '*.md' -exec env LC_ALL=C awk '
+    FNR == 1 { if (!/^(\357\273\277)?---[[:space:]]*$/) nextfile; next }
+    /^---[[:space:]]*$/ { nextfile }
+    /^status:[[:space:]]*["\047]?open["\047]?[[:space:]]*(#.*)?$/ { print FILENAME; nextfile }' {} + 2>/dev/null | wc -l | tr -d ' ')
+fi
+# Each "## " heading of the staging manifest is an entry. A later "## <date>: installed" heading settles that date's
+# entries, and a heading that says "installed" itself is settled too.
+pending="$root/skill-updates/PENDING.md"
+if [[ -f "$pending" ]]; then
+  staged=$(awk '
+    !/^## / { next }
+    { day = match($0, /[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/) ? substr($0, RSTART, RLENGTH) : "" }
+    tolower($0) ~ /installed/ && tolower($0) !~ /not( yet)? installed/ {
+      if ($0 ~ /^## [0-9-]+:[[:space:]]*[Ii]nstalled/) waiting[day] = 0
+      next
+    }
+    { waiting[day]++ }
+    END { for (day in waiting) n += waiting[day]; print n + 0 }' "$pending")
+  msg="$msg $staged entries of $pending are not installed (counted by its headings: read it whole before you report them)."
 fi
 last=$(tr -d '\r' 2>/dev/null < "$d/last-review-date.txt")
 last=${last:-never}
