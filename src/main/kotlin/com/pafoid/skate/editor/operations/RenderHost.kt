@@ -16,6 +16,9 @@ interface RenderHost : AutoCloseable {
     /** Plays [request]'s scene copy at a fixed step and writes a PNG at each requested frame. */
     fun capture(request: CaptureRequest): CaptureOutcome
 
+    fun exportReplay(request: ReplayVideoRequest, progress: ReplayProgress): ReplayVideoOutcome =
+        throw OpFailure("This render host does not export replays")
+
     override fun close()
 
     companion object {
