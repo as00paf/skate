@@ -208,14 +208,20 @@ run_wt_game() { # agents-json -> herd.sh gamedev from the qa worktree, no SKATE_
   env -u SKATE_GAMEDEV_DIST -u SKATE_GAMEDEV_DIR HOME="$work/home" HERDR_STUB="$stub" PATH="$stub/bin:$PATH" SKATE_BUILDER_DIST="$dist_root" \
     bash "$wt/qa/tools/herdr/herd.sh" --no-builder gamedev 2>&1
 }
-echo "{\"head\": \"$(git -C "$herd" rev-parse master)\"}" >"$dist_root/skate/dist.json"
+old_head=$(git -C "$herd" rev-parse --short master)
+git -C "$herd" checkout -q master
+git -C "$herd" -c user.name=t -c user.email=t@t commit -q --no-verify --allow-empty -m "master moves on"
+echo "{\"head\": \"$(git -C "$herd" rev-parse --short master)\"}" >"$dist_root/skate/dist.json" # short, as builder.py writes it
 out=$(run_wt_game "$herd_up")
 check "gamedev from a worktree: the game beside and the dist and shims of the main checkout, not the worktree" \
   'grep -q "^tab create .*--cwd $game --label gamedev" "$stub/calls" && grep -q "^pane run tab:p1 export SKATE_DIST=.$dist_root/skate. PATH=.$herd/tools/herdr/gamedev-bin." "$stub/calls" && ! grep -q "$dist_root/qa" "$stub/calls"'
 check "gamedev: a dist at master's head gives no warning" '[[ $out != *"not master"* && $out != *"no engine install"* ]]'
+echo "{\"head\": \"$old_head\"}" >"$dist_root/skate/dist.json"
+out=$(run_wt_game "$herd_up")
+check "gamedev: a dist at an older master commit is warned about" '[[ $out == *"engine install at $dist_root/skate is at $old_head, not master"* ]]'
 echo '{"head": "0123456789abcdef"}' >"$dist_root/skate/dist.json"
 out=$(run_wt_game "$herd_up")
-check "gamedev: a dist behind master is warned about" '[[ $out == *"engine install at $dist_root/skate is at 0123456789abcdef, not master"* ]]'
+check "gamedev: a dist at a commit the repo does not have is warned about" '[[ $out == *"engine install at $dist_root/skate is at 0123456789abcdef, not master"* ]]'
 rm "$dist_root/skate/dist.json"
 out=$(run_wt_game "$herd_up")
 check "gamedev: a dist without dist.json is warned about" '[[ $out == *"is at an unknown head, not master"* ]]'
