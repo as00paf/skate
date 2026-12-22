@@ -1,6 +1,6 @@
 id: SMP-50
 title: Showcase overlay zones
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: SMP-46, SMP-47, SMP-48, SMP-49

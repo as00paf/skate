@@ -1,6 +1,6 @@
 id: ECS-68
 title: Dedup (ECS): PrefabService.kt, ScriptDataComponent.kt
-status: doing
+status: done
 priority: P3
 assignee: skate-ecs
 deps: AST-97
