@@ -47,12 +47,17 @@ The builder sets `ANDROID_HOME` and passes `-Pskate.android=true`. adb always co
 (`<SDK>\platform-tools\adb.exe`), never from `PATH`. A `device` job:
 1. picks its target: an online emulator by default, booting `Medium_Phone_API_37.0` headless (`-no-window -gpu
    host`) when none is online and leaving it running for the next job (the builder owns it). A phone runs only when
-   named: `--serial adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp` for the Pixel 8 Pro on wireless adb (or `ANDROID_SERIAL` in the builder's environment);
-2. reports the device, e.g. `android device: adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp (Pixel 8 Pro), API 37, arm64-v8a, GL ES 3.2`. The
+   named: `--serial <wireless serial>` for the Pixel 8 Pro on wireless adb (or `ANDROID_SERIAL` in the builder's environment);
+2. reports the device, e.g. `android device: <wireless serial> (Pixel 8 Pro), API 37, arm64-v8a, GL ES 3.2`. The
    version is SurfaceFlinger's `GLES:` line when it has one, else `ro.opengles.version`. A phone whose
    RenderEngine runs on Vulkan, like the Pixel, has no such line;
 3. runs the connected tests on that device (`ANDROID_SERIAL`);
 4. keeps `logcat.txt` and `screenshot.png` in the job directory (paths in the result).
+
+To find a phone's serial, run `<SDK>\platform-tools\adb.exe devices`: over USB the first column is `<serial>`, on wireless
+adb it is `<wireless serial>` (an mDNS name ending in `._adb-tls-connect._tcp`, or `<ip>:<port>`). When
+`ANDROID_SERIAL` is set in the builder's environment, it names the phone and `--serial` can be left out. The repo is
+public: these docs use the placeholders, never a real serial or address.
 
 An emulator that does not boot within 300 s is a build host failure (exit 70, retried once).
 
@@ -87,15 +92,15 @@ SwiftShader (which `angle_indirect` also falls back to). Rendering on Android ne
 
 | Target | Android | GL ES |
 |---|---|---|
-| Pixel 8 Pro (`husky`, serial `37301FDJG004HB`, USB) | 17, API 37, arm64-v8a | **3.2** (`ro.opengles.version` 196610) |
+| Pixel 8 Pro (`husky`, USB) | 17, API 37, arm64-v8a | **3.2** (`ro.opengles.version` 196610) |
 | AVD `Medium_Phone_API_37.0` (Google Play image), any `-gpu` mode | API 37, x86_64 | 3.0 |
 | AVD `Pixel_8_Pro` (human's, `android-37.2;google_apis_playstore_ps16k;x86_64`, 16 KB pages), cold boot: `-gpu auto` (SwiftShader) and `-gpu host` + GLESDynamicVersion (Intel Arc translator) | API 37, x86_64 | 3.0 |
 | AVD `Medium_Phone_API_37_GoogleApis` (`system-images;android-37.0;google_apis;x86_64`, installed 2026-12-09), `-gpu host` + GLESDynamicVersion, cold boot | API 37, x86_64 | 3.0 (same Intel Arc translator line) |
 
 Decision (TLG-12 §9 Q2 revised 2026-12-09): the engine supports GL ES 3.0 with fallbacks (AND-10), so the emulator
 is the device lane's default target. `DeviceToolchainTest` checks GL ES 3.0 or newer and logs the tier. The phone
-(3.2, the full renderer) runs with `build.sh android device --serial adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp` (wireless adb; the
-short serial `37301FDJG004HB` only answers over USB). The emulator's limit is its host renderer, not the
+(3.2, the full renderer) runs with `build.sh android device --serial <wireless serial>` (wireless adb; the
+USB `<serial>` only answers over USB). The emulator's limit is its host renderer, not the
 system image. The `google_apis` image was installed with `cmdline-tools/latest/bin/android.exe sdk install
 system-images/android-37.0/google_apis/x86_64`, because `sdkmanager.bat` splits a package id at its semicolons
 when called from WSL. Its AVD was created from `Medium_Phone.avd/config.ini`: the `android` CLI has no AVD command.
@@ -450,6 +455,36 @@ still runs. A comparable run logs `Showcase fps valid`. Charging does not stop b
 launch ends at once on it, as on battery saver. Measure a phone on wireless adb (`--serial <ip>:<port>`), where it
 does not charge; the emulator always reports AC charging, so its fps is never valid (it is not 3.2 hardware anyway).
 
+### Flat cloud layer cost (AND-40)
+
+`CloudCostDeviceTest` measures the flat cloud layer (REN-125) in the showcase, from three cameras: the scene's own
+(looks down, no cloud visible), level (`HORIZON`, about half sky) and 40 degrees up (`SKY`, all sky). It skips when
+somebody uses the phone (`DeviceState.inUseBy`: another app in front, picture-in-picture, audio playing). Each round
+starts after a 30 s pause and runs eight 2.5 s blocks, clouds off, on, on, off, twice; `AbBlocks` takes the median
+difference of the neighbouring blocks and drops a pair with a block that was throttled, charging or behind another
+app. Then the pass alone is drawn 8 and 40 times between `glFinish` calls. Every `[cloud-cost]` line has the thermal
+status, headroom, charging, battery saver and screen state; `[cloud-shot]` lines hold screenshots with clouds on and
+off.
+
+Pixel 8 Pro, 2244x1008, GL ES 3.2, debuggable build, 2026-12-22, job `20261222-120346-android-e301` (wireless adb, not
+charging, battery saver off, player in front, thermal 0, headroom 0.62 at the start to 0.82):
+
+| View | Cloud pass GPU | All passes GPU, off to on | Cloud pass CPU | One draw, default / full coverage | Valid pairs |
+|---|---|---|---|---|---|
+| Scene (no cloud visible) | 0.33 to 0.35 ms | +0.2, +0.5 ms on 22.5 | 0.16 ms | 0.38 to 0.39 / 0.35 to 0.39 ms | 7 of 8 |
+| Horizon, half sky | **0.52 ms** | +0.4, +0.6 ms on 16.7 | 0.16 ms | 0.54 to 0.65 / 0.74 to 0.80 ms | 8 of 8 |
+| All sky | **1.16 to 1.22 ms** | +0.4, +0.6 ms on 12 | 0.16 ms | 0.59 to 0.64 / 1.02 to 1.10 ms | 8 of 8 |
+
+The two values of a cell are the two rounds. The frame-time difference is within the noise (medians -1.2 to +1.6 ms, on
+frames of 17 to 41 ms that drift as the showcase plays), so the fps cost could not be told from zero.
+The last scene round reached thermal status 1; its last pair is dropped and its single draws ran throttled.
+The timer of the pass and the sum of all passes disagree for the all-sky view; the pass alone between `glFinish`
+calls lies between them. Read it as about 0.5 ms for a normal view and up to 1.2 ms for a screen full of sky.
+
+```
+tools/herdr/build.sh android device --serial <serial> --tests com.pafoid.skate.android.CloudCostDeviceTest
+```
+
 ### Device scenario runs (AND-30)
 
 `DeviceScenarioTest` plays a scenario file (docs/scenarios.md) on the device: the test APK's FeatureShowcase pack in
@@ -494,7 +529,7 @@ translator sends every GL call to the host. Tier fields cannot reach 30 fps ther
 and the systems (see the AND-17 report): one skinning palette upload per skeleton per frame instead of per local
 shadow face, and fewer GL calls per draw.
 
-Pixel 8 Pro (`build.sh android device --serial 10.0.0.249:34159`, wireless adb, not charging, debuggable build),
+Pixel 8 Pro (`build.sh android device --serial <wireless serial>`, wireless adb, not charging, debuggable build),
 2244x1008, GL ES 3.2 (Mali), 2026-12-14 (AND-20). Runs on the same build moved between 15 and 28 fps until the
 local shadow budget, so compare runs by their `Showcase device` line and repeat a run before trusting it:
 
@@ -514,7 +549,7 @@ local shadow budget, so compare runs by their `Showcase device` line and repeat 
 After AND-20, left at 32.8 fps (frame thread ~29 ms): systems about half (animation, physics, scripts), then shadows (5.8 ms CPU,
 8.2 GPU), water (7.4 GPU) and geometry. The test measures the debuggable build; a release export is not debuggable.
 
-Rows from AND-27 on are on wireless adb (`--serial adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp`), 2026-12-16.
+Rows from AND-27 on are on wireless adb (`--serial <wireless serial>`), 2026-12-16.
 The AND-29 run (job `20261216-180327-android-7c9d`) passed every precondition and still measured 27.0 fps, 7 fps
 under REN-109's 34.3 on the same code path, with the phone shared by four agents that round (it had run other device
 jobs just before, and thermal headroom was already 0.79). Its ShadowPass GPU time (26.1 ms against 1.5) does not match

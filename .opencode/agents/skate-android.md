@@ -36,6 +36,7 @@ Not yours (ask with `NEEDS <PREFIX>: ...`): the RHI interface and the passes (RE
 - Context loss is normal on Android: every GPU resource can be rebuilt (`GpuResourceCache`, render targets, terrain textures). Test it.
 - No per-frame allocation in hot paths, as on desktop.
 - Never commit signing keys, keystores or passwords. The debug keystore stays in the user's `~/.android`; a project keystore path lives in Project Settings, its password never in the repo.
+- Never write a real phone serial, wireless adb name or address in a doc, test, commit message or status line (the repo is public): write `<serial>` or `<wireless serial>` (`docs/android.md` says how to find them).
 - New dependencies go through `gradle/libs.versions.toml`. Name each one and its license in your report.
 
 ## Task observations (light mode)
