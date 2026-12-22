@@ -43,7 +43,8 @@ class EnginePlayWorldRestartTest {
         world.start()
         level.moveBox(3f)
         engine.pauseActions.restart()
-        assertEquals(0f, checkNotNull(engine.sceneManager.currentScene) { "no current scene" }.boxX(), "the pause menu's Restart restored the scene")
+        val current = checkNotNull(engine.sceneManager.currentScene) { "no current scene" }
+        assertEquals(0f, current.boxX(), "the pause menu's Restart restored the scene")
         assertTrue(engine.logger.logs.any { "Restarted scene Level" in it.message })
         world.stop()
 
