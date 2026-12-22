@@ -117,6 +117,7 @@ tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuT
 tools/herdr/build.sh gpu [--allow-wide]                                # whole testGpu: integrator, or render with --allow-wide (TLG-127)
 tools/herdr/build.sh gpu --affected master [--list]                    # the GPU classes the changes since master reach, plus a smoke set (TLG-128)
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
+tools/herdr/build.sh check --tests "com.pafoid.skate.engine.ecs.*"      # the one check before the commit: tests, lint, guards (TLG-164)
 tools/herdr/build.sh guards [--changed]                                # every architecture guard, rerun; --changed skips docs-only branches (TLG-133)
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android, and :online (TLG-95, TLG-111, TLG-140)
 tools/herdr/build.sh lint --local | --fix [--module M] [--base B]     # detekt CLI on your changed files, no queue (TLG-129, TLG-108)
@@ -140,8 +141,28 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `com.pafoid.skate` (`*`, `com.pafoid.skate.*`), runs the whole `testGpu` and is refused (exit 2, with the policy
   line) for every requester but `skate-integrator`, and `skate-render` with `--allow-wide` (a shared pass or RHI
   change, never a merge commit). `--allow-wide` applies to `gpu` only. `build.sh test` with `architecture.*` next to
-  other patterns prints a note (the guards before DONE only when the branch adds, moves or renames files, adds an
-  import across top-level packages, or edits a guard allowlist) and still runs. `build.sh full` is not checked.
+  other patterns prints a note (`build.sh check` runs both before the commit) and still runs. `build.sh full` is not checked.
+- Check (TLG-164): `build.sh check [--tests P]... [--rerun]` is the one check before the commit and DONE. In the
+  caller's shell it first runs `lint --fix` (skipped when no lint is due), then queues one job on the unit lane with
+  `--continue`: the given tests, `detekt` for each module whose Kotlin (or `detekt-baseline.xml`) changed since the
+  merge base with master, every module but `:android` when `config/detekt` changed, and the guards when `guards
+  --changed` would run them (same decision, always rerun). A pattern also goes to `tools:cli`, `tools:mcp` and
+  `services:online` when it matches their classes; a changed `:android` source adds `-Pskate.android=true` and
+  `ANDROID_HOME`. `:android`'s unit tests stay with `build.sh android test`.
+  - **Result:** one line per part (`tests`, `guards`, `lint <module>`), then `failed tests`, `guard failures`, compile
+    errors and `lint findings` apart, and when green the text for the DONE line.
+  - **At least as strict as the three jobs:** a part passes only when Gradle reported each of its tasks and none failed.
+    In `:test`, which can hold both your tests and guards, the JUnit files tell whose test failed; a dead fork, or a
+    `--tests` that ran nothing there (Gradle alone would not say so, since the guards ran), fails it. A log that does not
+    account for every failure Gradle counted passes no part.
+  - **Run again:** each part that passed is kept in `<spool>/checks/<worktree>.json` (the last 8 trees) under a hash of
+    the files it reads: a module's lint reads its sources, its baseline, `config/detekt` and the build files; the guards
+    read all but Markdown under `docs/` and `.issues/`; the tests read all but `.issues/` and the Markdown of
+    `docs/design` and `docs/testing`. The same hash is not run again, so an unchanged tree answers at once, without a
+    job or a builder, also after a commit; a source fix brings back the tests, the guards and its own module's lint.
+    `--rerun` runs every part. Nothing is kept for files that changed during the run.
+  - The server plans the job when it starts it, so edits made while it waited count. A builder older than TLG-164
+    refuses it (exit 2): restart it after this lands.
 - Guards (TLG-133, docs/design/QA-67.md): `build.sh guards` is `test --tests "com.pafoid.skate.architecture.*"
   --rerun` (always rerun: the guards read files no test task declares as an input, so an up-to-date `:test` would
   miss a change that breaks one), the same request as before, so an older builder runs it too. `--changed` first lists
@@ -190,9 +211,8 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `:android` is not in a plain `build.sh lint` (Gradle includes it only with `-Pskate.android=true`):
   `build.sh lint --module android` (TLG-111) runs `:android:detekt` (or `detektBaseline`) on the android lane, which
   passes that flag and gives the job `ANDROID_HOME` like the other Android jobs. `--module android` is lint only.
-  Domain agents run it before `DONE` on each module their branch changed (`--module root` is the root project
-  alone) and report it in the DONE line (`lint: <modules linted>`); sync-agents.sh refuses an agent file without
-  it (TLG-104).
+  `--module root` is the root project alone. Domain agents lint through `build.sh check` before `DONE` and report it in
+  the DONE line (`lint: <modules>`); sync-agents.sh refuses an agent file without either (TLG-104, TLG-164).
 - Local lint (TLG-129) and lint --fix (TLG-108): `build.sh lint --local` runs the detekt CLI in your own shell, not
   in the queue: WSL's JDK 17 on the `.kt`/`.kts` files changed since the merge base with `--base` (default `master`;
   commits, working tree and untracked), one detekt per module at once, each with its `detekt-baseline.xml`, the repo's
@@ -209,7 +229,7 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   a file detekt cannot parse, 2 refused, 70 no JDK or no jars. The jars (`detekt-cli-<v>-all.jar`,
   `detekt-formatting-<v>.jar`) are downloaded once from Maven Central into `~/.skate-builder/detekt/<v>/` and checked
   against pinned SHA-256 sums (`lint_local.py`; `SKATE_BUILDER_DETEKT_DIR`, `SKATE_BUILDER_LINT_JAVA` override).
-  The queued `build.sh lint` stays the DONE gate: run the local one while you work, the queued one once before DONE.
+  `build.sh check` stays the DONE gate (it runs `--fix` first): run the local one while you work.
   Design: `docs/design/TLG-129.md`; tests: `tools/herdr/lint-local.test.sh`.
 - Revived findings (TLG-159): a baseline entry is keyed on the code's text (a signature, a line, the import block), so
   an edit there brings the old finding back. `lint`, `lint --local` and `lint --fix` end such a finding with

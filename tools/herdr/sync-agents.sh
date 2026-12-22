@@ -33,10 +33,13 @@ for f in "$src"/*.agent.md; do
   while IFS= read -r line; do
     missing+=("$(basename "$f"): runs Gradle directly instead of tools/herdr/build.sh: ${line:0:120}")
   done < <(grep -i 'gradlew' <<<"$build" | grep -iv 'never' || true)
-  # TLG-104: a domain agent (one that reports DONE with its tests) runs build.sh lint before DONE and reports it there.
+  # TLG-104, TLG-164: a domain agent (one that reports DONE with its tests) runs build.sh check (tests, lint and guards in
+  # one job) before DONE and reports its parts there.
   if grep -q '`DONE <TASK-ID>:.*(tests:' "$f"; then
-    grep -q 'build.sh lint' <<<"$build" || missing+=("$(basename "$f"): '## Build & test' does not run build.sh lint before DONE")
-    grep -q '`DONE <TASK-ID>:.*lint:' "$f" || missing+=("$(basename "$f"): the DONE line does not report lint")
+    grep -q 'build.sh check' <<<"$build" || missing+=("$(basename "$f"): '## Build & test' does not run build.sh check before DONE")
+    for part in lint guards check; do
+      grep -q "\`DONE <TASK-ID>:.*; $part:" "$f" || missing+=("$(basename "$f"): the DONE line does not report $part")
+    done
   fi
   # TLG-139: after TLG-106 a package's tests may sit under any of the three test roots, so an agent that owns paths
   # names all of them.

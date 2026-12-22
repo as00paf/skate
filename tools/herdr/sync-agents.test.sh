@@ -45,16 +45,18 @@ sync
 check "a file without Build & test is checked whole" '[[ $code == 1 && "$out" == *"skate-d.agent.md: runs Gradle directly"* ]]'
 rm "$agents/skate-d.agent.md"
 
-# TLG-104: a domain agent runs build.sh lint before DONE and reports it in the DONE line.
-grep -v 'build.sh lint' "$src" > "$agents/skate-e.agent.md"
+# TLG-104, TLG-164: a domain agent runs build.sh check before DONE and reports its parts in the DONE line.
+grep -v 'build.sh check' "$src" > "$agents/skate-e.agent.md"
 sync
-check "a domain agent without build.sh lint is refused" '[[ $code == 1 && "$out" == *"skate-e.agent.md: '"'"'## Build & test'"'"' does not run build.sh lint"* ]]'
-sed 's/; lint: <modules linted>//' "$src" > "$agents/skate-e.agent.md"
+check "a domain agent without build.sh check is refused" '[[ $code == 1 && "$out" == *"skate-e.agent.md: '"'"'## Build & test'"'"' does not run build.sh check"* ]]'
+for part in lint guards check; do
+  sed "/\`DONE <TASK-ID>:/s/; $part: <[^>]*>//" "$src" > "$agents/skate-e.agent.md"
+  sync
+  check "a DONE line without $part is refused" '[[ $code == 1 && "$out" == *"skate-e.agent.md: the DONE line does not report $part"* ]]'
+done
+grep -v 'build.sh check' "$src" | grep -v '`DONE <TASK-ID>:' > "$agents/skate-e.agent.md"
 sync
-check "a DONE line without lint is refused" '[[ $code == 1 && "$out" == *"skate-e.agent.md: the DONE line does not report lint"* ]]'
-grep -v 'build.sh lint' "$src" | grep -v '`DONE <TASK-ID>:' > "$agents/skate-e.agent.md"
-sync
-check "an agent without a DONE-with-tests line needs no lint" '[[ $code == 0 ]]'
+check "an agent without a DONE-with-tests line needs no check" '[[ $code == 0 ]]'
 rm "$agents/skate-e.agent.md"
 
 # TLG-139: an agent with owned paths names the three test roots (src, engine-runtime, engine-desktop).

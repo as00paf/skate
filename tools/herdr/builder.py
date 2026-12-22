@@ -470,9 +470,8 @@ def policy_notes(verb: str, req: dict) -> list[str]:
     tests = req.get("tests", [])
     guards = [t for t in tests if ".architecture." in f".{t}" or t.startswith("architecture.")]
     if verb == "test" and guards and len(guards) < len(tests):
-        return [f"note: the architecture guards ride along with this package run. Test policy ({TEST_POLICY}): run "
-                "them before DONE only when the branch adds, moves or renames files, adds an import across top-level "
-                "packages, or edits a guard allowlist; the integrator and CI run all guards."]
+        return [f"note: the architecture guards ride along with this package run. Test policy ({TEST_POLICY}): "
+                "while you work, run only your classes; build.sh check runs both, and lint, before the commit."]
     return []
 
 
@@ -935,8 +934,8 @@ def check_done_line(check: dict, tests: list[str], job_id: str) -> str:
     """What a green check puts in the agent's DONE line."""
     lint = [p["name"].removeprefix("lint ") for p in check["parts"] if p["name"].startswith("lint ")]
     guards = any(p["name"] == "guards" for p in check["parts"])
-    return (f"DONE line: (check: {job_id}; tests: {' '.join(tests) or 'none given'}; "
-            f"lint: {', '.join(lint) or 'n/a'}; guards: {'green' if guards else 'skipped'})")
+    return (f"DONE line: (tests: {' '.join(tests) or 'none given'}; "
+            f"lint: {', '.join(lint) or 'n/a'}; guards: {'green' if guards else 'skipped'}; check: {job_id})")
 
 
 def format_check(res: dict) -> str:

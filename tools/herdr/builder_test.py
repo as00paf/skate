@@ -1146,7 +1146,7 @@ class BuilderTest(unittest.TestCase):
                           ":engine-runtime:test", "--tests", "a.BodyTest", ":tools:cli:test", "--tests", "a.cli.*",
                           ":guards:test", *guards, ":detekt"], calls[0]["args"][2:])
         text = builder.format_result(res)
-        self.assertIn(f"DONE line: (check: {res['id']}; tests: a.FooTest a.BodyTest a.cli.*; lint: root; guards: green)", text)
+        self.assertIn(f"DONE line: (tests: a.FooTest a.BodyTest a.cli.*; lint: root; guards: green; check: {res['id']})", text)
 
     def test_check_fails_and_lists_all_the_three_jobs_would(self):
         ok = "class T { fun works() }\n"
@@ -1271,7 +1271,7 @@ class BuilderTest(unittest.TestCase):
         code, text = again()
         self.assertEqual(0, code, text)
         self.assertIn("has not changed since its last green check; no job queued", text)
-        self.assertIn(f"DONE line: (check: {job}; tests: a.FooTest; lint: root; guards: green)", text)
+        self.assertIn(f"DONE line: (tests: a.FooTest; lint: root; guards: green; check: {job})", text)
         self.commit_all(wt)  # the same files, committed
         self.assertEqual(0, again()[0])
         self.write_test_sources(wt, {"docs/testing/A-1.md": "more steps\n", ".issues/A.md": "x\n"})
