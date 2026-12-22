@@ -57,7 +57,8 @@ class TetrisDeviceTest {
         awaitScene(MENU)
         val menuAt = SystemClock.elapsedRealtime()
         awaitSplash()
-        Log.i(TAG, "$REPORT menu after ${menuAt - launchedAt} ms, splash gone after ${SystemClock.elapsedRealtime() - launchedAt} ms")
+        val splashMs = SystemClock.elapsedRealtime() - launchedAt
+        Log.i(TAG, "$REPORT menu after ${menuAt - launchedAt} ms, splash gone after $splashMs ms")
         shot("1-menu")
         assertEquals("a fresh install shows best 0", listOf("0"), textArgs("BestText"))
 
@@ -70,8 +71,7 @@ class TetrisDeviceTest {
         record.await("the touch pad to show") { canvasVisible("TouchPad") }
         shot("3-game-touch-pad")
 
-        val rate = probe.measure(warmupMs = 3_000L, measureMs = 15_000L)
-        Log.i(TAG, "$REPORT fps %.1f, gles32 %s, valid %s %s".format(rate.fps, rate.gles32, rate.valid, rate.invalidReasons))
+        reportFrameRate()
 
         tap("TouchPause")
         record.await("the pause text") { visible("PausedText") }
@@ -86,11 +86,7 @@ class TetrisDeviceTest {
         record.await("the hard drop to score (score was $before)") { textArgs("ScoreText") != before }
         shot("6-dropped")
 
-        var drops = 0
-        while (record.sceneName == GAME && drops < MAX_DROPS) {
-            if (visible("TouchDrop")) tap("TouchDrop") else SystemClock.sleep(TAP_GAP_MS)
-            drops++
-        }
+        val drops = dropUntilGameEnds()
         awaitScene(GAME_OVER, timeoutSeconds = 30)
         val score = textArgs("FinalScoreText").single()
         Log.i(TAG, "$REPORT game over after $drops drops: score $score, best ${textArgs("BestText")}")
@@ -122,6 +118,21 @@ class TetrisDeviceTest {
         Log.i(TAG, "$REPORT PASS")
     }
 
+    private fun reportFrameRate() {
+        val rate = probe.measure(warmupMs = 3_000L, measureMs = 15_000L)
+        val validity = "valid ${rate.valid} ${rate.invalidReasons}"
+        Log.i(TAG, "$REPORT fps %.1f, gles32 %s, %s".format(rate.fps, rate.gles32, validity))
+    }
+
+    private fun dropUntilGameEnds(): Int {
+        var drops = 0
+        while (record.sceneName == GAME && drops < MAX_DROPS) {
+            if (visible("TouchDrop")) tap("TouchDrop") else SystemClock.sleep(TAP_GAP_MS)
+            drops++
+        }
+        return drops
+    }
+
     private fun launch() {
         val testApk = instrumentation.context
         PlayerActivity.gameFactory = {
@@ -145,8 +156,13 @@ class TetrisDeviceTest {
         saves.walkBottomUp().filter { it.isFile && it.name.startsWith(SLOT) }.forEach { it.delete() }
     }
 
-    private fun savesFiles(): List<String> = File(instrumentation.targetContext.filesDir, "saves")
-        .walk().filter { it.isFile }.map { "${it.relativeTo(instrumentation.targetContext.filesDir)} (${it.length()} B)" }.toList()
+    private fun savesFiles(): List<String> {
+        val filesDir = instrumentation.targetContext.filesDir
+        return File(filesDir, "saves").walk()
+            .filter { it.isFile }
+            .map { "${it.relativeTo(filesDir)} (${it.length()} B)" }
+            .toList()
+    }
 
     private fun awaitScene(name: String, timeoutSeconds: Long = LOAD_TIMEOUT_SECONDS) {
         record.await("scene '$name' (now '${record.sceneName}')", timeoutSeconds) { record.sceneName == name }
@@ -182,11 +198,14 @@ class TetrisDeviceTest {
     }
 
     private fun textArgs(name: String): List<String> =
-        record.onFrame { find(it.sceneManager.currentScene, name)?.first?.getComponent<UITextComponent>()?.args?.toList() }
-            ?: throw AssertionError("no text '$name' in '${record.sceneName}'")
+        record.onFrame { engine ->
+            find(engine.sceneManager.currentScene, name)?.first?.getComponent<UITextComponent>()?.args?.toList()
+        } ?: throw AssertionError("no text '$name' in '${record.sceneName}'")
 
     private fun buttonArgs(name: String): List<String>? =
-        record.onFrame { find(it.sceneManager.currentScene, name)?.first?.getComponent<UIButtonComponent>()?.labelArgs?.toList() }
+        record.onFrame { engine ->
+            find(engine.sceneManager.currentScene, name)?.first?.getComponent<UIButtonComponent>()?.labelArgs?.toList()
+        }
 
     private fun visible(name: String): Boolean = record.onFrame { engine ->
         val (obj, canvas) = find(engine.sceneManager.currentScene, name) ?: return@onFrame false
@@ -199,10 +218,13 @@ class TetrisDeviceTest {
 
     private fun screenCentre(engine: Engine, name: String): Pair<Float, Float>? {
         val (obj, canvas) = find(engine.sceneManager.currentScene, name) ?: return null
-        val rect = obj.getComponent<UIElementComponent>()?.rect ?: return null
-        val scale = canvas?.scale ?: return null
-        if (rect.w <= 0f || rect.h <= 0f) return null
-        return (rect.x + rect.w / 2f) * scale to (rect.y + rect.h / 2f) * scale
+        val rect = obj.getComponent<UIElementComponent>()?.rect?.takeUnless { it.w <= 0f || it.h <= 0f }
+        val scale = canvas?.scale
+        return if (rect == null || scale == null) {
+            null
+        } else {
+            (rect.x + rect.w / 2f) * scale to (rect.y + rect.h / 2f) * scale
+        }
     }
 
     private fun find(scene: Scene?, name: String): Pair<GameObject, UICanvasComponent?>? {
@@ -221,8 +243,12 @@ class TetrisDeviceTest {
             Log.w(TAG, "$REPORT no screenshot $name")
             return
         }
-        val small = Bitmap.createScaledBitmap(bitmap, bitmap.width / SHOT_DOWNSCALE, bitmap.height / SHOT_DOWNSCALE, true)
-        val bytes = ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, SHOT_QUALITY, it) }.toByteArray()
+        val width = bitmap.width / SHOT_DOWNSCALE
+        val height = bitmap.height / SHOT_DOWNSCALE
+        val small = Bitmap.createScaledBitmap(bitmap, width, height, true)
+        val bytes = ByteArrayOutputStream()
+            .also { small.compress(Bitmap.CompressFormat.JPEG, SHOT_QUALITY, it) }
+            .toByteArray()
         val text = Base64.encodeToString(bytes, Base64.NO_WRAP)
         val chunks = text.chunked(SHOT_CHUNK)
         chunks.forEachIndexed { i, chunk -> Log.i(TAG, "$SHOT $name ${i + 1}/${chunks.size} $chunk") }
@@ -236,7 +262,9 @@ class TetrisDeviceTest {
 
     private class Record(private val probe: FrameRateProbe) {
         @Volatile var frames = 0
+
         @Volatile var sceneName: String? = null
+
         @Volatile private var engine: Engine? = null
         private val tasks = ConcurrentLinkedQueue<() -> Unit>()
 
