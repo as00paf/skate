@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.animation.ControllerEditCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
+import com.pafoid.skate.engine.animation.graph.ControllerProblem
 import com.pafoid.skate.engine.animation.graph.LayerBlend
 import com.pafoid.skate.engine.animation.graph.LayerDef
 import com.pafoid.skate.engine.animation.graph.MaskPreset
@@ -14,7 +15,6 @@ import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -105,9 +105,11 @@ class ControllerLayerEditsTest {
         val b = w.layers.add()!!
         val before = undo.getUndoCount()
         assertFalse(w.layers.rename(b, a), "duplicate name")
-        assertNotNull(w.message)
+        assertEquals(ControllerProblem.LAYER_NAME_TAKEN.messageKey, w.message)
         assertFalse(w.layers.rename(a, "  "), "blank name")
+        assertEquals(ControllerProblem.LAYER_NAME_BLANK.messageKey, w.message)
         assertFalse(w.layers.setWeight("missing", 0.5f), "unknown layer")
+        assertEquals(ControllerProblem.UNKNOWN_LAYER.messageKey, w.message)
         assertFalse(w.layers.setWeight(a, 1f), "unchanged")
         assertEquals(before, undo.getUndoCount())
 

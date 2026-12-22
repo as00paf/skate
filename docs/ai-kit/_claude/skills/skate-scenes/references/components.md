@@ -741,6 +741,7 @@ default shown.
 | `tricks` | TrickTuning |  | Air time of each board trick, body spins and named grinds. |
 | `preferredStance` | PreferredStance | `REGULAR` | Foot forward on the board; decides which way a spin is frontside. |
 | `spotCamera` | SpotCameraTuning |  | The camera that films this skater from the nearest spot of each park zone. |
+| `lookPreview` | LookPreviewTuning |  | The shot of the skater and the board behind the pause menu's Customize screen. |
 | `prediction` | PredictionTuning |  | Mass, gravity and ground height of the skater stepped without physics in network play. |
 | `surfaceResponse` | SurfaceResponseTuning |  | How sand, snow, ice and other surfaces slow, steer, soften and sink the skater. |
 | `skeletonConfig` | String | `""` | Skeleton file with the skater's sockets and equip slots. Empty uses the built-in humanoid. |

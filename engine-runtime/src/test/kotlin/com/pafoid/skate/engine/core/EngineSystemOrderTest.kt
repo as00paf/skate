@@ -96,6 +96,7 @@ class EngineSystemOrderTest {
             "LATE_UPDATE ui.UiMapSystem",
             "LATE_UPDATE ui.UiLayoutSystem",
             "LATE_UPDATE ui.UiInputSystem",
+            "LATE_UPDATE gameplay.skate.customize.LookPreviewSystem",
             "LATE_UPDATE ecs.systems.SpotCameraSystem",
             "LATE_UPDATE gameplay.replay.ReplayCameraSystem",
             "LATE_UPDATE ecs.systems.TransformSystem",

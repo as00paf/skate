@@ -12,9 +12,13 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.FollowCameraSystem
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraSettings
 import com.pafoid.skate.engine.gameplay.skate.customize.BoardLookMeshes
+import com.pafoid.skate.engine.gameplay.skate.customize.LookPreviewSystem
 import com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomization
 import com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomizationSystem
 import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
@@ -35,13 +39,17 @@ import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.ui.UiTree
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import org.joml.Vector3f
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 private const val DT = 1f / 60f
@@ -95,12 +103,14 @@ class MainSceneSettingsScreensTest {
         private val layout = UiLayoutSystem(screen = { size })
         private val customization = SkateCustomizationSystem(EventSystem(logger), BoardLookMeshes.CPU_ONLY)
         private val camera = FollowCameraSystem()
+        val cameras = CameraManager(EventSystem(logger))
+        val preview = LookPreviewSystem(cameras) { pause.isOpen && pause.page == SkateCustomization.GROUP }
 
         val menu: GameObject get() = requireNotNull(pause.menu) { "MainScene has no pause menu" }
         val isOpen get() = pause.isOpen
 
         init {
-            listOf(pause, customization, camera).forEach { it.init(scene) }
+            listOf(pause, customization, camera, cameras, preview).forEach { it.init(scene) }
             frame()
         }
 
@@ -110,6 +120,7 @@ class MainSceneSettingsScreensTest {
             input.process(listOf(menu), f)
             customization.update(DT)
             camera.update(DT)
+            preview.update(DT)
         }
 
         fun start() {
@@ -128,6 +139,8 @@ class MainSceneSettingsScreensTest {
         }
 
         fun right(times: Int = 1) = repeat(times) { frame(UiInputFrame(navigate = setOf(UiDirection.RIGHT))) }
+
+        fun resume() = pause.close()
 
         fun left() = frame(UiInputFrame(navigate = setOf(UiDirection.LEFT)))
 
@@ -148,6 +161,68 @@ class MainSceneSettingsScreensTest {
                 val r = row.requireComponent<UIElementComponent>().rect
                 assertTrue(r.y >= 0f && r.bottom <= canvas.height, "${row.name} $r is off screen")
             }
+        }
+    }
+
+    @Test
+    fun mainScene_TheCustomizeScreenFilmsTheSkaterFromTheFront_AndGivesTheFollowCameraBack() {
+        val (projectDir, scene) = newProject()
+        val player = Player(scene, GameSettingsStore(gameSettingsFileIn(projectDir), logger))
+        val gameCamera = player.cameras.camera
+        val gameTransform = player.cameras.transform
+        val settings = FollowCameraSettings.current
+        val pose = Vector3f(gameTransform.translation)
+        val fov = gameCamera.fov
+        fun assertGameCamera() {
+            assertSame(gameCamera, player.cameras.camera)
+            assertSame(gameTransform, player.cameras.transform)
+            assertEquals(pose, gameTransform.translation)
+            assertEquals(fov, gameCamera.fov)
+            assertEquals(settings, FollowCameraSettings.current)
+            assertNull(scene.findFirstByName(LookPreviewSystem.BOARD))
+        }
+
+        player.start()
+        assertGameCamera()
+        player.downTo(PauseMenu.GROUP_PREFIX + SkateCustomization.GROUP)
+        player.confirm()
+        assertTrue(scene.isPaused)
+        assertSame(player.preview.camera, player.cameras.camera)
+        val skater = scene.require(SkateGameTemplate.SKATER_NAME).requireComponent<Transform>()
+        val eye = player.cameras.transform.translation
+        assertTrue(skater.orientation.transform(Vector3f(0f, 0f, 1f)).dot(Vector3f(eye).sub(skater.translation)) > 2f)
+
+        player.back()
+        assertTrue(player.isOpen)
+        assertGameCamera()
+
+        player.confirm()
+        assertSame(player.preview.camera, player.cameras.camera)
+        player.resume()
+        player.frame()
+        assertFalse(player.isOpen)
+        assertSame(gameCamera, player.cameras.camera)
+        assertNull(scene.findFirstByName(LookPreviewSystem.BOARD))
+    }
+
+    @Test
+    fun mainScene_EveryCustomizeRow_ChangesWhatThePreviewShows() {
+        val (projectDir, scene) = newProject()
+        val player = Player(scene, GameSettingsStore(gameSettingsFileIn(projectDir), logger))
+        val skater = scene.require(SkateGameTemplate.SKATER_NAME)
+        fun worn() = skater.requireComponent<EquipmentComponent>().equipped.mapValues { it.value.itemId }
+        fun board() = scene.require(LookPreviewSystem.BOARD).requireComponent<RenderComponent>()
+            .materialOverrides.mapValues { it.value.baseColor }
+        player.start()
+        player.downTo(PauseMenu.GROUP_PREFIX + SkateCustomization.GROUP)
+        player.confirm()
+
+        SkateCustomization.OPTION_IDS.forEach { id ->
+            player.downTo(PauseMenu.OPTION_PREFIX + id)
+            val before = worn() to board()
+            player.right()
+            player.frame()
+            assertNotEquals(before, worn() to board(), "$id changes nothing in the preview")
         }
     }
 

@@ -517,6 +517,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-140** `P2` GlesShowcaseParityGpuTest (showcase-weapons) fails on master
   - Do: reported by the integrator (round 63) and skate-render (REN-136): GlesShowcaseParityGpuTest's showcase-weapons case fails on master. Find whether GL ES or the desktop reference is wrong, fix it, and add it to docs/bugs.md while open.
   - Done when: the test passes on master's GPU run.
+- [x] **REN-133** `P2` Replay C: particle/environment tracks, replay capture, exporter, MJPEG encoder
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130c: Particles and Environment tracks, CaptureCamera.Replay, RhiDevice.readPixelsAsync (GL, GLES), ReplayExporter (offline time grid, progress, cancel), VideoEncoder interface and MjpegAviEncoder.
+  - Done when: 10-frame export GPU test decodes to the replayed cube positions; async readback equals readPixels
+  - Deps: ECS-79
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -923,6 +927,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-98** `P3` Dedup (AST): legacy Assets.kt Models/Textures constants to EngineDefaults (verify against the engine-defaults design first); shared VersionedCache for FoliageAssets and GuidAssetCache
   - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3: legacy Assets.kt Models/Textures constants to EngineDefaults (verify against the engine-defaults design first); shared VersionedCache for FoliageAssets and GuidAssetCache.
   - Done when: duplicates gone, owner tests green.
+- [x] **AST-107** `P2` Replay F: video output folders, naming, .part handling
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130f: output folders and naming per platform, .part and IS_PENDING handling, free-space check, cache cleanup (no .skreplay).
+  - Done when: naming, collision and .part tests green
+  - Deps: REN-133
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1824,6 +1832,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (follow-up of ANI-76, AST-99 slice 5) a .controller.json lists its .skanim clips by path, so renaming a clip breaks the controllers that use it although scenes now survive. Save project clips as GUIDs in the controller file (AssetPaths.reference, as MaterialAsset does for textures) and resolve them in every reader: runtime load, controller editor, operations, export and pack. Clips inside a model file, engine: references and generated clips keep working. Rule 8: no migration.
   - Done when: a test renames a .skanim used by a controller and the animator still plays it, in the editor and in an exported pack.
   - Deps: ANI-76
+- [x] **ANI-70** `P3` Dedup (ANI): AnimationControllerAsset.kt, mocap/Landmarks.kt
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice ANI-1/2: AnimationControllerAsset.kt, mocap/Landmarks.kt: engineJson; lenientJson + accessors.
+  - Done when: duplicates gone, owner tests green.
+  - Deps: AST-97
+- [x] **ANI-72** `P3` Translatable failure reasons from animator controller editing
+  - Do: engine controller edits return reason codes or string keys ("already exists", "at least one state", ...) instead of English text, so the editor's Animator window can show them in EN and FR (EDT-263 follow-up).
+  - Done when: the Animator window shows translated reasons, with a test.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2531,6 +2546,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found in ANI-74 (agents/animation): the skate/parkour follow camera dips under the slide bar and loses the runner inside the crawl tunnel. Add camera collision/occlusion handling for low ceilings (pull in, raise the pivot, or fade occluders) using the GPL-111 camera settings.
   - Done when: run-lane shots of slide and crawl keep the runner visible; a test covers a low-ceiling case.
   - Deps: ANI-74
+- [x] **GPL-117** `P2` Customize screen: a hat that shows, and a camera that shows the skater's front and the deck
+  - Do: (from GUI-57, agents/gameui f97df0aeb, docs/testing/GUI-57.md Known limits) (1) skate.hat is a placeholder cylinder hidden inside James's head, whose model has its own cap and headphones: give it a real cap model that replaces or covers the built-in one (BodyPartVisibility, asset with a licence we can ship). (2) while the Customize page is open, a front or orbit preview camera on the skater and board, so glasses and the deck art under the board can be seen; the player's CameraSettings are not changed and the follow camera returns on Back or resume.
+  - Done when: every row of the Customize screen has a visible effect from that screen in MainScene, with a test for entering and leaving the preview camera.
+  - Deps: GUI-57
 
 ## In-game UI — `GUI` (`skate-gameui`)
 

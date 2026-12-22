@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
+import com.pafoid.skate.engine.gameplay.skate.customize.LookPreviewTuning
 import com.pafoid.skate.engine.gameplay.skate.input.ControlTuning
 import com.pafoid.skate.engine.gameplay.skate.input.TrickInputSettings
 import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
@@ -55,6 +56,7 @@ data class SkateControllerConfig(
     /** Decides which way a body spin is frontside. */
     val preferredStance: PreferredStance = PreferredStance.REGULAR,
     val spotCamera: SpotCameraTuning = SpotCameraTuning(),
+    val lookPreview: LookPreviewTuning = LookPreviewTuning(),
     val prediction: PredictionTuning = PredictionTuning(),
     /** In `Assets/Data/`; blank = built-in humanoid. */
     val skeletonConfig: String = "",
