@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.gameplay.currency
 
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 /** Balances are [Long] in minor units; [decimals] only tells the UI where to put the point. */
 @Serializable
@@ -38,14 +38,12 @@ data class CurrencySet(val currencies: List<CurrencyDefinition> = emptyList()) {
         return problems
     }
 
-    fun encode(): String = JSON.encodeToString(serializer(), this)
+    fun encode(): String = engineJson.encodeToString(serializer(), this)
 
     companion object {
         const val EXTENSION = "currencies"
 
-        private val JSON = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
-
-        fun decode(text: String): CurrencySet = JSON.decodeFromString(serializer(), text)
+        fun decode(text: String): CurrencySet = engineJson.decodeFromString(serializer(), text)
     }
 }
 

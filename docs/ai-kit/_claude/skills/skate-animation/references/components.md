@@ -82,9 +82,11 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `deckFollowSpin` | Boolean | `false` | The feet turn with the board's trick spin (a shuvit). Off: the board turns under the feet. |
 | `pushStep` | Boolean | `true` | While pushing, the back foot steps off the deck onto the ground beside the board and back. |
 | `pushState` | String | `"push"` | Animator state (or clip) whose normalized time is the push cycle. Gameplay can drive the cycle itself instead. |
-| `pushLiftEnd` | Float | `0.2` | Push cycle time (0 to 1) by which the push foot has left the deck and reached the ground. |
-| `pushPlantEnd` | Float | `0.55` | Push cycle time until which the push foot stays planted on the ground. |
-| `pushReturnEnd` | Float | `0.8` | Push cycle time by which the push foot is back on the deck. It rests there for the rest of the cycle. |
+| `pushWithFrontFoot` | Boolean | `true` | On: the front foot steps off to push while the back foot slides up to the front spot, as the bundled push clip does. Off: the back foot pushes. |
+| `pushStart` | Float | `0.17` | Time in the push clip (0 to 1) when its foot leaves the deck. The push cycle times below count from there. |
+| `pushLiftEnd` | Float | `0.21` | Push cycle time (0 to 1) by which the push foot has left the deck and reached the ground. |
+| `pushPlantEnd` | Float | `0.37` | Push cycle time until which the push foot stays planted on the ground. |
+| `pushReturnEnd` | Float | `0.46` | Push cycle time by which the push foot is back on the deck. It rests there for the rest of the cycle. |
 | `pushPlantAlong` | Float | `0.05` | Where the push foot plants along the board, from the deck's centre toward the nose, in meters. |
 | `pushPlantSide` | Float | `0.25` | How far beside the board's centreline the push foot plants, on the rider's toe side, in meters. |
 | `pushStepHeight` | Float | `0.06` | How high the push foot rises while it steps between the deck and the ground, in meters. |

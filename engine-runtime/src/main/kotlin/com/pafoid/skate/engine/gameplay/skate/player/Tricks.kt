@@ -35,6 +35,12 @@ data class TrickTuning(
     var popFlick: FlickProfile = DEFAULT_POP_FLICK.copy(),
     /** Through a flip or shove-it; its snap times the spin. A duration of 0 lasts the trick's own time. */
     var trickFlick: FlickProfile = DEFAULT_TRICK_FLICK.copy(),
+    /** Meters the feet rise off the deck mid-flip, so the board turns under them. */
+    var flipFootLift: Float = 0.2f,
+    /** Meters the feet rise off the deck mid-shove-it. */
+    var shoveItFootLift: Float = 0.1f,
+    /** Meters the front foot flicks out past the deck's edge at the start of a flip. */
+    var flipFlick: Float = 0.15f,
 ) {
     /** 0 for an ollie. */
     fun duration(trick: TrickType): Float = when (trick) {

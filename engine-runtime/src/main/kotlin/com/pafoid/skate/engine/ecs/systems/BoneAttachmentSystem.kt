@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.appearance.SocketMath
 import com.pafoid.skate.engine.getComponent
 import org.joml.Matrix4f
+import org.joml.Quaternionf
 
 /**
  * After animation and before world matrices are built, so `TransformSystem` composes it with the character's. Runs
@@ -23,6 +24,7 @@ class BoneAttachmentSystem : System() {
 
     private val attachments = query(BoneAttachment::class, Transform::class)
     private val matrix = Matrix4f()
+    private val rotation = Quaternionf()
 
     override fun update(dt: Float) {
         attachments.forEach { go ->
@@ -40,6 +42,7 @@ class BoneAttachmentSystem : System() {
         val bone = resolved.boneOf(socket.name) ?: return
         val global = skeleton.pose.globalTransforms.getOrNull(bone) ?: return
         SocketMath.attachment(global, socket, attachment.offset, attachment.rotationDeg, attachment.scale, matrix)
-        SocketMath.decompose(matrix, transform.translation, transform.rotation, transform.scale)
+        SocketMath.decompose(matrix, transform.translation, rotation, transform.scale)
+        transform.setOrientation(rotation)
     }
 }

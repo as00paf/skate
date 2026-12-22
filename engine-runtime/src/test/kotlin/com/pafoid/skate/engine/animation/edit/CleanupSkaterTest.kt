@@ -56,11 +56,18 @@ class CleanupSkaterTest {
         assertNotNull(leg, "the skater rig has a left leg")
         leg!!
         val foot = rig.indexOf(leg.foot)
+        val upper = rig.indexOf(leg.upperLeg)
+        val lower = rig.indexOf(leg.lowerLeg)
+        fun rest(b: Int) = IkSolvers.globalOf(rig.parents, rig.bindLocals, b).getTranslation(Vector3f())
+        val reach = rest(upper).distance(rest(lower)) + rest(lower).distance(rest(foot))
         val locked = FootLock.apply(walk, skeleton, leg, 0.3f, 0.5f, blendSeconds = 0.1f)
         val planted = globals(locked, 0.3f)[foot]
         for (t in listOf(0.35f, 0.4f, 0.5f)) {
-            val d = globals(locked, t)[foot].distance(planted)
-            assertTrue(d < height * 0.005f, "foot moved ${d / height * 100f}% of the body height at $t")
+            val pose = globals(locked, t)
+            val outOfReach = (pose[upper].distance(planted) - reach).coerceAtLeast(0f)
+            val d = pose[foot].distance(planted)
+            val moved = d / height * 100f
+            assertTrue(d < height * 0.005f + outOfReach, "foot moved $moved% at $t, $outOfReach m out of reach")
         }
     }
 

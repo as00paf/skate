@@ -41,6 +41,11 @@ data class ClimbTuning(
     @field:Range(min = 0.0) var footHeight: Float = 0.4f,
     /** Share of each window's movement. */
     @field:Range(min = 0.0, max = 3.0) var maxStretch: Float = 0.75f,
+    /** Crouch held on a pole slides down this fast. */
+    @field:Range(min = 0.0) var poleSlideSpeed: Float = 6f,
+    /** Jumping off a pole: away from it, and up. */
+    @field:Range(min = 0.0) var poleJumpSpeed: Float = 4f,
+    @field:Range(min = 0.0) var poleJumpUp: Float = 3.5f,
 ) {
     val limits: WarpLimits get() = WarpLimits(stretch = maxStretch, maxYawDegrees = 180f)
 }

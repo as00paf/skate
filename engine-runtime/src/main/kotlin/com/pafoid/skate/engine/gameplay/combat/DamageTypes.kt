@@ -2,7 +2,7 @@ package com.pafoid.skate.engine.gameplay.combat
 
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
-import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import kotlinx.serialization.Serializable
 import java.io.File
 
@@ -40,12 +40,12 @@ data class DamageTypeSet(val types: List<DamageTypeDef> = emptyList()) {
 
     enum class Problem { BLANK_ID, SPACE_IN_ID, DUPLICATE_ID }
 
-    fun toJson(): String = CharacterConfigs.json.encodeToString(serializer(), this) + "\n"
+    fun toJson(): String = engineJson.encodeToString(serializer(), this) + "\n"
 
     companion object {
         const val EXTENSION = ".damage.json"
 
-        fun fromJson(text: String): DamageTypeSet = CharacterConfigs.json.decodeFromString(serializer(), text)
+        fun fromJson(text: String): DamageTypeSet = engineJson.decodeFromString(serializer(), text)
 
         fun handles(file: File): Boolean = file.name.lowercase().endsWith(EXTENSION)
     }

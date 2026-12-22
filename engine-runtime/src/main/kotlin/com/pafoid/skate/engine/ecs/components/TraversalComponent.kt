@@ -1,15 +1,20 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.gameplay.traversal.BarHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbHold
 import com.pafoid.skate.engine.gameplay.traversal.ClimbRefusal
 import com.pafoid.skate.engine.gameplay.traversal.ClimbTuning
 import com.pafoid.skate.engine.gameplay.traversal.ClipMove
+import com.pafoid.skate.engine.gameplay.traversal.HeadLookTuning
 import com.pafoid.skate.engine.gameplay.traversal.LedgeHold
 import com.pafoid.skate.engine.gameplay.traversal.LedgeRefusal
 import com.pafoid.skate.engine.gameplay.traversal.LedgeTuning
 import com.pafoid.skate.engine.gameplay.traversal.MoveClip
 import com.pafoid.skate.engine.gameplay.traversal.MoveClipSource
 import com.pafoid.skate.engine.gameplay.traversal.MovePath
+import com.pafoid.skate.engine.gameplay.traversal.OverheadTuning
+import com.pafoid.skate.engine.gameplay.traversal.SideRun
+import com.pafoid.skate.engine.gameplay.traversal.SideWallRunTuning
 import com.pafoid.skate.engine.gameplay.traversal.TraversalBands
 import com.pafoid.skate.engine.gameplay.traversal.TraversalResult
 import com.pafoid.skate.engine.gameplay.traversal.TraversalSensor
@@ -26,6 +31,7 @@ import org.joml.Vector3f
  * clip's root movement when the Animator has the clip ([animations]), bent onto the obstacle by the clip's warp
  * windows; without the clip it follows a built-in path with the clip's measurements.
  */
+@Suppress("LongParameterList")
 @Serializable
 class TraversalComponent(
     var vault: Boolean = true,
@@ -42,13 +48,21 @@ class TraversalComponent(
     @Range(min = 0.0, max = 5.0) var regrabDelay: Float = 0.5f,
     var stepUp: Boolean = true,
     var wallRun: Boolean = true,
+    /** In the air beside a wall, on with [wallRun]. */
+    var sideWallRun: SideWallRunTuning = SideWallRunTuning(),
     var climb: Boolean = true,
     var climbTuning: ClimbTuning = ClimbTuning(),
+    /** Monkey bars and swing bars (Climbable BARS and SWING); on with [climb]. */
+    var overheadTuning: OverheadTuning = OverheadTuning(),
     /** Works with [ledge] off. */
     var climbOut: Boolean = true,
+    /** Drives the `look` IK goal (`IkPreset.PARKOUR`). */
+    var headLook: HeadLookTuning = HeadLookTuning(),
     /**
-     * Animation clip (controller state request) per move state name, and per variant: SHIMMY_LEFT (shimmying left),
-     * WALL_CLIMB_DOWN (climbing a wall down).
+     * Animation clip (controller state request) per move state name, and per variant (the defaults hold the states with
+     * a shipped clip; the [UNCLIPPED] ones keep the current clip until mapped here): SHIMMY_LEFT (shimmying left),
+     * WALL_CLIMB_DOWN (climbing a wall down), POLE_SLIDE (sliding down a pole), WALL_RUN_SIDE_LEFT (the wall on the
+     * left).
      */
     var animations: Map<String, String> = LinkedHashMap(DEFAULT_ANIMATIONS),
 ) : Component() {
@@ -76,6 +90,16 @@ class TraversalComponent(
     @Transient var placedFeet: Vector3f? = null
     @Transient val clipCache: MutableMap<String, MoveClip?> = HashMap()
 
+    @Transient var barHold: BarHold? = null
+
+    @Transient var sideRun: SideRun? = null
+
+    /** Free height above the feet (m), NaN when open; read by on-foot locomotion to crawl. */
+    @Transient var overhead: Float = Float.NaN
+
+    /** Width of the ground across the heading (m), NaN when wide; read by on-foot locomotion to balance. */
+    @Transient var groundWidth: Float = Float.NaN
+
     val poseName: String get() = pose.ifEmpty { state.name }
 
     fun animationOf(key: String): String? = animations[key] ?: DEFAULT_ANIMATIONS[key]
@@ -93,12 +117,16 @@ class TraversalComponent(
         lastReading = TraversalResult.NOTHING
         sensor?.reset()
         climbHold = null
+        barHold = null
+        sideRun = null
         move = null
         pose = ""
         lastClimbRefusal = null
         regrabIn = 0f
         placedFeet = null
         clipCache.clear()
+        overhead = Float.NaN
+        groundWidth = Float.NaN
     }
 
     companion object {
@@ -115,9 +143,19 @@ class TraversalComponent(
             WALL_CLIMB_DOWN to "wall_down",
             TraversalState.LADDER.name to "ladder",
             TraversalState.WALL_RUN.name to "wall_run_climb",
+            TraversalState.WALL_RUN_SIDE.name to "wall_run_right",
+            WALL_RUN_SIDE_LEFT to "wall_run_left",
+            TraversalState.BARS.name to "monkey_bars",
         )
 
         const val SHIMMY_LEFT = "SHIMMY_LEFT"
         const val WALL_CLIMB_DOWN = "WALL_CLIMB_DOWN"
+        const val POLE_SLIDE = "POLE_SLIDE"
+        const val WALL_RUN_SIDE_LEFT = "WALL_RUN_SIDE_LEFT"
+
+        /** No engine clip yet. */
+        val UNCLIPPED: Set<String> = setOf(
+            TraversalState.POLE.name, POLE_SLIDE, TraversalState.SWING.name,
+        )
     }
 }

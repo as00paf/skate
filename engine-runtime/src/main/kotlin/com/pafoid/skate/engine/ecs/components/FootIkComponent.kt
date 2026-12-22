@@ -12,6 +12,7 @@ import kotlinx.serialization.Transient
  * lowers the pelvis for the lower foot. On flat ground the pose is unchanged. Fades out above [activeBelowSpeed].
  */
 @Serializable
+@Suppress("LongParameterList") // Every field is a serialized inspector property.
 class FootIkComponent(
     @Range(min = 0.0, max = 1.0) var weight: Float = 1f,
     @Range(min = 0.0) var rampSeconds: Float = 0.15f,
@@ -61,12 +62,19 @@ class FootIkComponent(
     var pushStep: Boolean = true,
     /** Gameplay can drive the cycle with `pushPhase` instead. */
     var pushState: String = "push",
+    /**
+     * The bundled push clip steps off with the front foot while the back foot slides up to the front spot; a clip that
+     * pushes with the back foot turns it off.
+     */
+    var pushWithFrontFoot: Boolean = true,
+    /** The [pushState] clip's time (0..1) when its foot leaves the deck; the times below count from there. */
+    @Range(min = 0.0, max = 1.0) var pushStart: Float = 0.17f,
     /** Cycle time (0..1). */
-    @Range(min = 0.0, max = 1.0) var pushLiftEnd: Float = 0.2f,
+    @Range(min = 0.0, max = 1.0) var pushLiftEnd: Float = 0.21f,
     /** Cycle time (0..1). */
-    @Range(min = 0.0, max = 1.0) var pushPlantEnd: Float = 0.55f,
+    @Range(min = 0.0, max = 1.0) var pushPlantEnd: Float = 0.37f,
     /** Cycle time (0..1); the foot rests on the deck for the rest of the cycle. */
-    @Range(min = 0.0, max = 1.0) var pushReturnEnd: Float = 0.8f,
+    @Range(min = 0.0, max = 1.0) var pushReturnEnd: Float = 0.46f,
     /** Meters toward the nose. */
     var pushPlantAlong: Float = 0.05f,
     /** Meters, on the rider's toe side. */
@@ -85,6 +93,14 @@ class FootIkComponent(
     /** Set by gameplay, 0..1. A push does not need it: see [pushPhase]. */
     @Transient
     var backFootDeckWeight: Float = 1f
+
+    /** Meters above the deck, set by gameplay: the feet clear a board turning through a trick. */
+    @Transient
+    var deckLift: Float = 0f
+
+    /** Meters toward the rider's toe side (negative: heel side), set by gameplay: the front foot flicking a flip. */
+    @Transient
+    var frontFootFlick: Float = 0f
 
     /** Negative (the default) takes the cycle time from the animator while it plays [pushState]. */
     @Transient
@@ -147,6 +163,8 @@ class FootIkComponent(
         sink = 0f
         frontFootDeckWeight = 1f
         backFootDeckWeight = 1f
+        deckLift = 0f
+        frontFootFlick = 0f
         pushPhase = -1f
         pushCycle = -1f
         pushStepPhase = PushStride.Phase.DECK
@@ -154,4 +172,7 @@ class FootIkComponent(
 }
 
 /** Shown read-only by the inspector. */
-val FOOT_IK_RUNTIME_FIELDS = setOf("legStates", "appliedWeight", "pelvisOffset", "resolvedPelvis", "speed", "frozen", "frontFootDeckWeight", "backFootDeckWeight", "pushPhase", "pushCycle", "pushStepPhase", "pushTiming")
+val FOOT_IK_RUNTIME_FIELDS = setOf(
+    "legStates", "appliedWeight", "pelvisOffset", "resolvedPelvis", "speed", "frozen", "frontFootDeckWeight",
+    "backFootDeckWeight", "deckLift", "frontFootFlick", "pushPhase", "pushCycle", "pushStepPhase", "pushTiming",
+)
