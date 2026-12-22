@@ -142,7 +142,7 @@ class PrefabsGenerator(
     }
 
     private fun surfaceModel(type: PrefabType, material: MaterialType?): Pair<`3dModel`, Material?> {
-        val modelPath = PrefabCatalog.entry(type).bundledModelPath
+        val modelPath = PrefabCatalog.entry(type).modelPath
         // The surface sets the board's roll and landing sounds.
         fun surfaced(texture: Texture) = Material(texture).apply { surface = material!!.surface }
         if (!loadAssets) {

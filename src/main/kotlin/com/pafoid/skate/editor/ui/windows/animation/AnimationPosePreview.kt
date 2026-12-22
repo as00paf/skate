@@ -10,8 +10,8 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.engine.animation.WarpPoint
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -133,7 +133,7 @@ class AnimationPosePreview(
     }
 
     private fun previewModel(): `3dModel`? = when (controller.rig) {
-        TargetRig.SKATER -> engine.assetsManager.getModel(Assets.Models.JAMES)
+        TargetRig.SKATER -> engine.assetsManager.getModel(EngineDefaults.Models.JAMES)
         TargetRig.SELECTED -> engine.sceneManager.currentScene?.selectedGameObject?.getComponent<RenderComponent>()?.model
     }
 }

@@ -219,4 +219,33 @@ class CommentRulesGuardTest {
         assertEquals(banner.pattern, pattern("BANNER"), "BANNER drifted from comment_rules.py")
         assertEquals(code.pattern, pattern("CODE"), "CODE drifted from comment_rules.py")
     }
+
+    private fun isScanned(rel: String): Boolean {
+        val file = root.resolve(rel)
+        if (file.parent == root) return isRootBuildScript(file)
+        val kotlin = rel.endsWith(".kt") || rel.endsWith(".kts")
+        return kotlin && scanRoots.any { dir ->
+            file.startsWith(dir) && dir.relativize(file.parent).none { it.name in skippedDirs }
+        }
+    }
+
+    @Test
+    fun Cases_CountAndScanMatchTheHooks() {
+        val file = root.resolve("tools/herdr/comment_rules_cases.txt")
+        if (!file.isRegularFile()) return
+        val missed = sources().map { root.relativize(it).toString().replace('\\', '/') }.filterNot(::isScanned)
+        assertEquals(emptyList<String>(), missed)
+        val header = Regex("""=== (\S+) scanned=(yes|no) disallowed=(\d+) forbidden=(\d+)""")
+        val cases = file.readText().replace("\r\n", "\n").removeSuffix("\n").split(Regex("\n(?==== )")).drop(1)
+        assertTrue(cases.size > 10, "only ${cases.size} cases read from $file")
+        for (case in cases) {
+            val lines = case.lines()
+            val fields = checkNotNull(header.matchEntire(lines.first())) { lines.first() }.groupValues
+            val rel = fields[1]
+            val source = lines.drop(1)
+            val expected = Triple(fields[2] == "yes", fields[3].toInt(), fields[4].toInt())
+            val actual = Triple(isScanned(rel), disallowedCommentLines(rel, source), forbidden(source).size)
+            assertEquals(expected, actual, rel)
+        }
+    }
 }

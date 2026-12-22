@@ -458,6 +458,9 @@ default shown.
 | `swimPivotHeight` | Float | `0.6` | Height in metres above the target of the point the camera looks at while the target swims. A swimmer's head is lower than a walker's. |
 | `underwaterMinPitch` | Float | `-70` | Lowest orbit angle in degrees while the target swims under water, to look up toward the surface. |
 | `underwaterMaxPitch` | Float | `70` | Highest orbit angle in degrees while the target swims under water, to look down and dive. |
+| `duckUnderCeilings` | Boolean | `true` | Lowers and levels the camera under a low bar or in a tunnel so the target stays in view. Needs Spring Arm Collision. |
+| `duckHeadroom` | Float | `0.4` | The camera starts to duck when the ceiling is closer than this above the point it looks at, in metres. |
+| `duckSharpness` | Float | `12` | How fast the camera ducks under a low ceiling and rises again after it. Higher values move faster; 0 moves at once. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FollowCameraComponent"` |  |
 

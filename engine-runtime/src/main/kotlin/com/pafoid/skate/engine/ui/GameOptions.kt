@@ -3,9 +3,10 @@ package com.pafoid.skate.engine.ui
 import com.pafoid.skate.engine.ecs.Scene
 
 /**
- * A game-defined setting shown in the pause menu as a button that cycles through [values] (e.g. a control
- * scheme). The choice is saved in [GameSettings.options] under [id], so it survives restarts in the editor (project
- * settings file) and in the exported game.
+ * A game-defined setting shown in the pause menu as a button that steps through [values] (e.g. a control
+ * scheme): a click or Right takes the next one, Left the previous one. The choice is saved in
+ * [GameSettings.options] under [id], so it survives restarts in the editor (project settings file) and in the
+ * exported game.
  *
  * @param labelKey runtime UI string key of the button for a value, e.g. `"controls.$value"`
  * @param apply makes a value take effect; called on every scene load with the saved value and after each click
@@ -35,6 +36,9 @@ class GameOption(
 
     /** The value after [value] (wrapping); unknown values go to the first. */
     fun next(value: String): String = values[(values.indexOf(value) + 1).mod(values.size)]
+
+    /** The value before [value] (wrapping); unknown values go to the last. */
+    fun previous(value: String): String = values[(values.indexOf(value).coerceAtLeast(0) - 1).mod(values.size)]
 
     fun valid(saved: String?): String = saved?.takeIf { it in values } ?: default
 }
