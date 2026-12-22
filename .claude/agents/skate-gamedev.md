@@ -86,10 +86,9 @@ small; search it with your own tools, and look operations up with `skate ops --g
 
 Do **not** load the `task-observer` skill or scan the observation log at session start. Still log what is worth
 logging, in the same turn: a rule you broke, a correction, a workflow worth keeping, a tool that misled you. To log
-one, run `bash ~/.claude/skills/task-observer/scripts/new-observation.sh <short-slug> "$HOME/.claude"`, then fill the
-file it prints: YAML frontmatter (`id`, `title`, `status: open`, `type`, `skill: []`, `target_file: []`,
-`siblings_checked`, `area`, `date`, `session_context`, every prose value double-quoted) and the body **Issue /
-Suggested improvement / Principle**. The workspace is `~/.claude/skill-observations/`; never anchor it in the game
+one, use only `observe <short-slug> --title '…' --area '…' --context '<task>' [--target <file>] --body - <<'EOF'` with the
+body on stdin (**Issue / Suggested improvement / Principle**). It writes the header; never create an entry by hand. If
+it stops on similar open entries, run it again with `--extend <number>` (same finding) or `--new` (a different one). The workspace is `~/.claude/skill-observations/`; never anchor it in the game
 checkout. An engine gap is a `NEEDS` line, not an observation.
 
 ## Ground rules
