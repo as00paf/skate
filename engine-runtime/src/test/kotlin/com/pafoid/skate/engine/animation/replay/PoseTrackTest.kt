@@ -11,12 +11,13 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.replay.ReplayBuffer
 import com.pafoid.skate.engine.ecs.replay.ReplaySettings
 import com.pafoid.skate.engine.ecs.replay.addReplay
+import com.pafoid.skate.engine.ecs.replay.assertRecordingDoesNotAllocateInAJvmWithoutMocks
+import com.pafoid.skate.engine.ecs.replay.printAllocatedBytesPerFrame
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
-import com.sun.management.ThreadMXBean
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -24,40 +25,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.lang.management.ManagementFactory
 import kotlin.math.PI
 
 class PoseTrackTest {
 
     private val settings = ReplaySettings(seconds = 1f, recordRate = 10f, entities = 8, movingEntities = 4)
-
-    /** root(0) -> spine(1) -> an armature node without a bone slot -> head(2). */
-    private fun character(name: String = "Hero"): GameObject {
-        val root = Bone(0, "root", Matrix4f())
-        val spine = Bone(1, "spine", Matrix4f().translation(0f, 1f, 0f))
-        val node = Bone(-1, "armature", Matrix4f().translation(0f, 0.5f, 0f))
-        val head = Bone(2, "head", Matrix4f().translation(0f, 0.25f, 0f))
-        root.addChild(spine)
-        spine.addChild(node)
-        node.addChild(head)
-        val go = GameObject(name)
-        go.addComponent(Transform())
-        go.addComponent(SkeletonComponent(SkeletonPose(Skeleton(root, 3))))
-        return go
-    }
-
-    private val GameObject.skin: SkeletonComponent
-        get() = checkNotNull(getComponent<SkeletonComponent>()) { "$name has no skin" }
-
-    /** What an animator would leave: local transforms, then the globals and the palette from them. */
-    private fun pose(go: GameObject, x: Float, spineYaw: Float, headScale: Float = 1f) {
-        val skin = go.skin
-        val locals = skin.pose.localTransforms
-        locals[0].translation(x, 0f, 0f)
-        locals[1].translation(0f, 1f, 0f).rotateY(spineYaw)
-        locals[2].translation(0f, 0.25f, 0f).scale(headScale)
-        SkeletonMath.buildSkinMatrices(skin.pose, skin.matrixPalette)
-    }
 
     private fun scene(vararg objects: GameObject) = Scene("Replay").apply { objects.forEach { addChild(it) } }
 
@@ -184,24 +156,7 @@ class PoseTrackTest {
 
     @Test
     fun PoseTrack_RecordingDoesNotAllocate() {
-        val heroes = Array(4) { character("Hero$it") }
-        val scene = scene(*heroes)
-        val buffer = ReplayBuffer(settings, listOf(PoseTrack()))
-        val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
-        val id = Thread.currentThread().id
-        var recorded = 0L
-        fun frame(f: Int) {
-            heroes.forEach { pose(it, x = f.toFloat(), spineYaw = f * 0.1f) }
-            val before = threads.getThreadAllocatedBytes(id)
-            buffer.record(scene, f / 10.0)
-            recorded += threads.getThreadAllocatedBytes(id) - before
-        }
-        repeat(200) { frame(it) }
-        recorded = 0
-        for (f in 200 until 500) frame(f)
-        val perFrame = recorded / 300
-
-        assertTrue(perFrame < 64, "recording allocated $perFrame bytes per frame")
+        assertRecordingDoesNotAllocateInAJvmWithoutMocks(PoseTrackAllocationProbe::class.java)
     }
 
     @Test
@@ -246,5 +201,48 @@ class PoseTrackTest {
         manager.update(0f)
         assertEquals(posed + 1, posing.frame)
         assertTrue(liveX >= 19f)
+    }
+}
+
+/** root(0) -> spine(1) -> an armature node without a bone slot -> head(2). */
+private fun character(name: String = "Hero"): GameObject {
+    val root = Bone(0, "root", Matrix4f())
+    val spine = Bone(1, "spine", Matrix4f().translation(0f, 1f, 0f))
+    val node = Bone(-1, "armature", Matrix4f().translation(0f, 0.5f, 0f))
+    val head = Bone(2, "head", Matrix4f().translation(0f, 0.25f, 0f))
+    root.addChild(spine)
+    spine.addChild(node)
+    node.addChild(head)
+    val go = GameObject(name)
+    go.addComponent(Transform())
+    go.addComponent(SkeletonComponent(SkeletonPose(Skeleton(root, 3))))
+    return go
+}
+
+private val GameObject.skin: SkeletonComponent
+    get() = checkNotNull(getComponent<SkeletonComponent>()) { "$name has no skin" }
+
+/** What an animator would leave: local transforms, then the globals and the palette from them. */
+private fun pose(go: GameObject, x: Float, spineYaw: Float, headScale: Float = 1f) {
+    val skin = go.skin
+    val locals = skin.pose.localTransforms
+    locals[0].translation(x, 0f, 0f)
+    locals[1].translation(0f, 1f, 0f).rotateY(spineYaw)
+    locals[2].translation(0f, 0.25f, 0f).scale(headScale)
+    SkeletonMath.buildSkinMatrices(skin.pose, skin.matrixPalette)
+}
+
+object PoseTrackAllocationProbe {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val heroes = Array(4) { character("Hero$it") }
+        val scene = Scene("Replay").apply { heroes.forEach { addChild(it) } }
+        val settings = ReplaySettings(seconds = 1f, recordRate = 10f, entities = 8, movingEntities = 4)
+        val buffer = ReplayBuffer(settings, listOf(PoseTrack()))
+        printAllocatedBytesPerFrame(
+            warmUpFrames = 200,
+            change = { f -> heroes.forEach { pose(it, x = f.toFloat(), spineYaw = f * 0.1f) } },
+            record = { f -> buffer.record(scene, f / 10.0) },
+        )
     }
 }
