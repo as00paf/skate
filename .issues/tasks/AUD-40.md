@@ -1,8 +1,8 @@
 id: AUD-40
 title: engine:Sounds/Surfaces snow and concrete skid_01.wav missing from the install
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-audio
 deps: 
 note: 
 created: 2026-12-22
