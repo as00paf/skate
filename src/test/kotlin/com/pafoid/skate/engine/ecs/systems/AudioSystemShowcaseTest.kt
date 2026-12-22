@@ -40,10 +40,6 @@ import java.io.File
 import java.io.FileNotFoundException
 import kotlin.io.path.createTempDirectory
 
-/**
- * The showcase audio demo (the bundled MP3 on a positional emitter) through generate, save, load from disk and Play, on a
- * fake OpenAL device.
- */
 class AudioSystemShowcaseTest {
 
     private val dir = createTempDirectory("aud10").toFile()
@@ -56,7 +52,6 @@ class AudioSystemShowcaseTest {
         every { it.transform } returns camera
     }
     private val assetsManager = blankAssets().also {
-        // Like the real loader: the file must exist at the path stored in the scene (`engine:` references resolve).
         every { it.getSound(any()) } answers {
             val path = firstArg<String>()
             if (!File(path).isFile) throw FileNotFoundException(path)
@@ -70,7 +65,6 @@ class AudioSystemShowcaseTest {
         dir.deleteRecursively()
     }
 
-    /** The showcase references the engine's music as `engine:Sounds/...`, resolved from the repo. */
     private fun copyBundledMusic() {
         assertTrue(File("assets/" + EngineDefaults.logicalPath(EngineDefaults.Sounds.MUSIC)).isFile)
     }
@@ -86,11 +80,9 @@ class AudioSystemShowcaseTest {
 
     private fun Scene.named(name: String): GameObject = findFirstByName(name)!!
 
-    /** `engine:` sounds resolve in the repo's assets/, or nowhere when [engineMissing] (an install without the music). */
     private fun localPath(engineMissing: Boolean = false): (String) -> String =
         AssetPaths().apply { if (engineMissing) engineDefaults = EngineDefaultResolver(File(dir, "no-engine")) }::localPath
 
-    /** The showcase pool's water ambience is its own voice; these tests are about the song's. */
     private companion object {
         val NO_WATER_AUDIO = WaterAudioConfig(enabled = false)
     }
@@ -102,7 +94,6 @@ class AudioSystemShowcaseTest {
         }
 
     private fun frame(system: AudioSystem, scene: Scene) {
-        // The showcase camera object carries the explicit AudioListener: it stands for the moving camera here.
         scene.descendants().firstOrNull { it.getComponent<AudioListener>() != null }
             ?.getComponent<Transform>()?.translation?.set(camera.translation)
         scene.descendants().forEach { go -> go.getComponent<Transform>()?.let { transforms.updateTransform(it) } }
@@ -138,7 +129,6 @@ class AudioSystemShowcaseTest {
         val source = al.playing.single()
         assertFalse(source.relative)
         assertEquals(0, source.buffer)
-        // Downmixed to mono: OpenAL only pans mono sources.
         assertTrue(al.uploads.isNotEmpty() && al.uploads.none { it.stereo } && al.uploads.all { it.sampleRate == 44100 })
         val emitterPos = emitterGo.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
         assertEquals(emitterPos, source.position)
@@ -193,7 +183,6 @@ class AudioSystemShowcaseTest {
         assertTrue(source.isPlaying, "Resume must continue the same voice")
         assertEquals(listOf(source), al.playing)
 
-        // A sound paused by gameplay stays paused across the pause menu.
         emitter.pause()
         frame(system, scene)
         scene.isPaused = true
@@ -202,7 +191,6 @@ class AudioSystemShowcaseTest {
         frame(system, scene)
         assertFalse(source.isPlaying)
 
-        // Stop while the pause menu is open releases everything.
         emitter.play()
         frame(system, scene)
         scene.isPaused = true
@@ -242,7 +230,6 @@ class AudioSystemShowcaseTest {
         frame(system, scene)
         val source = al.playing.single()
 
-        // ~150 m/s straight at the emitter, then away, like a focus glide or a cut.
         val toward = Vector3f(emitterPos).sub(camera.translation).normalize(2.5f)
         repeat(20) {
             camera.translation.add(toward)
@@ -252,7 +239,6 @@ class AudioSystemShowcaseTest {
         camera.translation.set(FeatureShowcase.overviewTarget().position)
         frame(system, scene)
         assertEquals(1f, source.pitch, 1e-6f)
-        // OpenAL's own Doppler is off, so the velocities it receives cannot shift the pitch either.
         assertEquals(0f, al.openAlDopplerFactor)
     }
 

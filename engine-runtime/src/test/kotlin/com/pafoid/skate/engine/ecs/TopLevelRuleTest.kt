@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs
 
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test
 
 class TopLevelRuleTest {
 
-    private fun obj(name: String) = GameObject(name).also { it.components.add(Transform()) }
+    private fun obj(name: String) = GameObject(name).also { it.attachComponent(Transform()) }
 
     private fun saveAndLoad(scene: Scene): Scene {
         val serializer = Serializer()
