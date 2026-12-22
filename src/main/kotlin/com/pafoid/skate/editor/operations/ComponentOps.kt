@@ -202,16 +202,15 @@ object ComponentOps {
     }
 
     private fun editFields(session: EditorSession, args: EditFields): OpResult {
-        if (args.mirrors.isEmpty()) {
-            val command = EditComponentFieldsCommand(args.component, args.changes)
-            if (command.isNoOp) return edited(false)
-            session.execute(command)
-            return edited(true)
+        val command = if (args.mirrors.isEmpty()) {
+            EditComponentFieldsCommand(args.component, args.changes).takeUnless { it.isNoOp }
+        } else {
+            val steps = (listOf(args.component to args.changes) + args.mirrors)
+                .map { (component, changes) -> { EditComponentFieldsCommand(component, changes) } }
+            CompositeCommand("command.CompositeCommand.edit", "Edit", steps)
         }
-        val steps = (listOf(args.component to args.changes) + args.mirrors)
-            .map { (component, changes) -> { EditComponentFieldsCommand(component, changes) } }
-        session.execute(CompositeCommand("command.CompositeCommand.edit", "Edit", steps))
-        return edited(true)
+        command?.let { session.execute(it) }
+        return edited(command != null)
     }
 
     /** [fields] by name, each value in the scene file's form, as changes from [component]'s current values. */

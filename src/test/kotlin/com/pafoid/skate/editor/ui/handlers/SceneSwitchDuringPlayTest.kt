@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.PlayRequest
@@ -71,7 +70,7 @@ class SceneSwitchDuringPlayTest {
         sceneManager.openScene(showcase)
         sceneManager.switchScene(main)
 
-        events.publish(ViewportAction.TabSelected(showcase))
+        EditorViews.scenes.select(showcase)
 
         assertEquals("Showcase", sceneManager.currentScene?.name)
         assertEquals(PlayMode.EDIT, playMode.controller.mode)
@@ -88,10 +87,10 @@ class SceneSwitchDuringPlayTest {
         sceneManager.openScenes.apply { clear(); addAll(listOf(d, c, a, b)) }
         sceneManager.switchScene(a)
 
-        events.publish(SceneAction.CloseRequested(c))
+        EditorViews.scenes.close(c)
         assertEquals(listOf("D", "A", "B"), sceneManager.openScenes.map { it.name })
 
-        events.publish(SceneAction.CloseOthersRequested(b))
+        EditorViews.scenes.closeOthers(b)
         assertEquals(listOf("B"), sceneManager.openScenes.map { it.name })
     }
 
@@ -99,7 +98,7 @@ class SceneSwitchDuringPlayTest {
     fun SceneSwitch_TabDuringPlay_StopsRestoresThenSwitches() {
         val (_, showcase) = playOnMain()
 
-        events.publish(ViewportAction.TabSelected(showcase))
+        EditorViews.scenes.select(showcase)
         // Nothing happens while ImGui is drawing: the stop and the switch run at the start of the next frame
         assertEquals(PlayMode.PLAYING, playMode.controller.mode)
         assertEquals("Main", sceneManager.currentScene?.name)
@@ -117,7 +116,7 @@ class SceneSwitchDuringPlayTest {
         val (_, showcase) = playOnMain()
         every { engine.paused } returns true
 
-        events.publish(ViewportAction.TabSelected(showcase))
+        EditorViews.scenes.select(showcase)
         playMode.update()
 
         assertEquals(PlayMode.EDIT, playMode.controller.mode)
@@ -130,7 +129,7 @@ class SceneSwitchDuringPlayTest {
         val modeWhenOpening = mutableListOf<PlayMode>()
         events.subscribe<SceneAction.OpenFailed> { modeWhenOpening += playMode.controller.mode }
 
-        events.publish(SceneAction.OpenSceneFile(File("missing-${System.nanoTime()}.scene")))
+        EditorViews.scenes.openFile(File("missing-${System.nanoTime()}.scene"))
         assertEquals(emptyList<PlayMode>(), modeWhenOpening)
         playMode.update()
 

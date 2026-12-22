@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor
 
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.WorkerStepExecutor
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.ProjectManager
@@ -11,8 +11,8 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.PlayControls
 import com.pafoid.skate.editor.ui.actions.PlayRequest
+import com.pafoid.skate.editor.ui.actions.ProjectControls
 import com.pafoid.skate.editor.ui.handlers.PlayModeHandler
-import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -61,13 +61,21 @@ class EditorLaunchStartupTest {
         handedInput += timeline
         playMode.playInputAtNextPlay(timeline, onStarted)
     }
-    private val launchRequests = mutableListOf<ProjectEvent.LaunchProjectRequested>()
+    private val launchRequests = mutableListOf<File?>()
     private val sceneAtPlay = mutableListOf<String?>()
 
     init {
-        ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, executor), session = EditorSession(engine, projects, undo))
+        val lifecycle = ProjectLifecycle(
+            engine, projects, settings, mockk(relaxed = true), LoadingRunner(events, executor),
+            session = EditorSession(engine, projects, undo),
+        ).also { it.start() }
+        EditorViews.project = object : ProjectControls by lifecycle {
+            override fun openAtStartup(launchFile: File?) {
+                launchRequests += launchFile
+                lifecycle.openAtStartup(launchFile)
+            }
+        }
         events.subscribe<EngineAction.SetRuntimePlaying> { playing = it.playing }
-        events.subscribe<ProjectEvent.LaunchProjectRequested> { launchRequests += it }
         EditorViews.play = object : PlayControls by playMode {
             override fun request(request: PlayRequest) {
                 if (request == PlayRequest.Play) sceneAtPlay += sceneManager.currentScene?.name
@@ -134,7 +142,7 @@ class EditorLaunchStartupTest {
         assertTrue(startup.start(EditorLaunch(project = file.parentFile.path)))
         executor.runAll()
 
-        assertEquals(file.canonicalFile, launchRequests.single().file.canonicalFile)
+        assertEquals(file.canonicalFile, launchRequests.single()?.canonicalFile)
         assertEquals("Launched", projects.currentProject?.name)
         assertTrue(sceneAtPlay.isEmpty(), "no --play, no Play")
     }
@@ -174,10 +182,10 @@ class EditorLaunchStartupTest {
         assertEquals("Launched", projects.currentProject?.name)
 
         // File > Open of another project closes the launch project, then reopening it is a normal open.
-        events.publish(ProjectEvent.OpenProjectRequested(File(dir, "Previous/Previous.skateproject").path))
+        EditorViews.project.open(File(dir, "Previous/Previous.skateproject").path)
         executor.runAll()
         assertNull(settings.transientProjectFile)
-        events.publish(ProjectEvent.OpenProjectRequested(file.path))
+        EditorViews.project.open(file.path)
         executor.runAll()
 
         assertEquals("Launched", projects.currentProject?.name)

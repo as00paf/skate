@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.events.ProjectEvent
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.EventSystem
@@ -34,7 +34,7 @@ enum class NewGameplayAsset(val folder: AssetFolder, val baseName: String, val e
 
     fun request(projectRoot: File, events: EventSystem): File? {
         val file = newFile(projectRoot)
-        events.publish(ProjectEvent.CreateFileRequested(file.absolutePath, false, content(file)))
+        EditorViews.project.createFile(file.absolutePath, false, content(file))
         if (!file.isFile) return null
         events.publish(FileSystemEvent.RevealInProject(file.absolutePath))
         events.publish(FileSystemEvent.FileSelected(file.absolutePath))

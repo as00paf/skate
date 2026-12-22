@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.ui.windows.project
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.commands.project.PhysicsRates
 import com.pafoid.skate.editor.commands.project.TargetFpsChoices
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -14,8 +13,16 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.Operation
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
+import com.pafoid.skate.editor.operations.ProjectSettingsOps.DisplayMode
+import com.pafoid.skate.editor.operations.ProjectSettingsOps.Lod
+import com.pafoid.skate.editor.operations.ProjectSettingsOps.Metadata
+import com.pafoid.skate.editor.operations.ProjectSettingsOps.Splash
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.input.DeadZonePanel
 import com.pafoid.skate.editor.ui.windows.settings.SettingsCategory
 import com.pafoid.skate.editor.ui.windows.settings.SettingsCategoryPanes
@@ -61,17 +68,20 @@ class ProjectSettingsWindow(
         projectManager.currentProject?.gameplaySettings?.inputMappings?.deadZones
     }
 
-    private val collisionLayersPanel = CollisionLayersPanel(stringManager, eventSystem) { projectManager.currentProject?.collisionLayers }
+    private val collisionLayersPanel =
+        CollisionLayersPanel(stringManager) { projectManager.currentProject?.collisionLayers }
 
-    private val pauseMenuOptionsPanel = PauseMenuOptionsPanel(stringManager, gameLocale.strings, engine.gameOptions, eventSystem) { gameLocale.store }
+    private val pauseMenuOptionsPanel =
+        PauseMenuOptionsPanel(stringManager, gameLocale.strings, engine.gameOptions) { gameLocale.store }
 
-    private val networkPanel = NetworkSettingsPanel(stringManager, eventSystem) { projectManager.currentProject?.network }
+    private val networkPanel = NetworkSettingsPanel(stringManager) { projectManager.currentProject?.network }
 
-    private val steamPanel = SteamSettingsPanel(stringManager, eventSystem) { projectManager.currentProject?.let { it.steam to it.network } }
+    private val steamPanel =
+        SteamSettingsPanel(stringManager) { projectManager.currentProject?.let { it.steam to it.network } }
 
-    private val onlinePanel = OnlineSettingsPanel(stringManager, eventSystem) { projectManager.currentProject }
+    private val onlinePanel = OnlineSettingsPanel(stringManager) { projectManager.currentProject }
 
-    private val androidPanel = AndroidSettingsPanel(stringManager, eventSystem, engine.logger) { projectManager.currentProject }
+    private val androidPanel = AndroidSettingsPanel(stringManager, engine.logger) { projectManager.currentProject }
 
     override val icon: String = Icons.CUBE
     override val relatedWindows = listOf("window.editor_settings", "window.export_wizard")
@@ -101,8 +111,8 @@ class ProjectSettingsWindow(
         } else {
             listOf(
                 FooterButton("btn.cancel", FooterButton.Role.CANCEL),
-                FooterButton("btn.apply", FooterButton.Role.APPLY, closes = false) { eventSystem.publish(ProjectEvent.SaveRequested) },
-                FooterButton("btn.ok", FooterButton.Role.PRIMARY) { eventSystem.publish(ProjectEvent.SaveRequested) },
+                FooterButton("btn.apply", FooterButton.Role.APPLY, closes = false) { EditorViews.project.save() },
+                FooterButton("btn.ok", FooterButton.Role.PRIMARY) { EditorViews.project.save() },
             )
         }
 
@@ -110,7 +120,7 @@ class ProjectSettingsWindow(
         if (!projectManager.hasProject()) {
             // The shared empty state, sized to end above the footer.
             ImGui.beginChild("##no_project", 0f, ImGui.getContentRegionAvailY() - DialogFooter.height())
-            EmptyState.noProject(stringManager, eventSystem)
+            EmptyState.noProject(stringManager)
             ImGui.endChild()
             return
         }
@@ -130,7 +140,7 @@ class ProjectSettingsWindow(
             helpTooltip = stringManager.getString("settings.project.default_scene.desc"),
         ) {
             if (ImGui.combo("##default_scene", current, names, names.size)) {
-                eventSystem.publish(ProjectEvent.SetDefaultSceneRequested(scenes[current.get()]))
+                edit(ProjectSettingsOps.setDefaultScene, scenes[current.get()])
             }
         }
     }
@@ -143,7 +153,7 @@ class ProjectSettingsWindow(
             helpTooltip = stringManager.getString("settings.project.game.language.desc"),
         ) {
             if (ImGui.combo("##game_language", current, labels, labels.size)) {
-                eventSystem.publish(ProjectEvent.SetGameLanguageRequested(ProjectSettingsChoices.LANGUAGES[current.get()].first))
+                edit(ProjectSettingsOps.setGameLanguage, ProjectSettingsChoices.LANGUAGES[current.get()].first)
             }
         }
         val project = projectManager.currentProject ?: return
@@ -165,11 +175,11 @@ class ProjectSettingsWindow(
             if (ImGui.beginCombo("##project_target_fps", shown)) {
                 TargetFpsChoices.PRESETS.forEach { fps ->
                     if (MImGui.comboItem(fpsLabel(fps), !custom && fps == project.targetFps)) {
-                        eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(fps))
+                        edit(ProjectSettingsOps.setTargetFps, fps)
                     }
                 }
                 if (MImGui.comboItem(stringManager.getString("lbl.export.target_fps.custom"), custom) && !custom) {
-                    eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(ExportWizardWindow.CUSTOM_FPS_START))
+                    edit(ProjectSettingsOps.setTargetFps, ExportWizardWindow.CUSTOM_FPS_START)
                 }
                 ImGui.endCombo()
             }
@@ -178,7 +188,7 @@ class ProjectSettingsWindow(
                 if (!ImGui.isAnyItemActive()) customFps.set(project.targetFps)
                 ImGui.setNextItemWidth(120f)
                 ImGui.inputInt("##project_custom_fps", customFps)
-                if (ImGui.isItemDeactivatedAfterEdit()) eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(customFps.get()))
+                if (ImGui.isItemDeactivatedAfterEdit()) edit(ProjectSettingsOps.setTargetFps, customFps.get())
             }
         }
     }
@@ -193,12 +203,12 @@ class ProjectSettingsWindow(
                 val chooser = javax.swing.JFileChooser()
                 if (chooser.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
                     val seconds = project.splashSeconds.takeIf { it > 0f } ?: Project.DEFAULT_SPLASH_SECONDS
-                    eventSystem.publish(ProjectEvent.SetProjectSplashRequested(chooser.selectedFile.absolutePath, seconds))
+                    edit(ProjectSettingsOps.setSplash, Splash(chooser.selectedFile.absolutePath, seconds))
                 }
             }
             ImGui.sameLine()
             if (stringManager.tipped(ImGui.button(default), "btn.export.splash_default")) {
-                eventSystem.publish(ProjectEvent.SetProjectSplashRequested("", Project.DEFAULT_SPLASH_SECONDS))
+                edit(ProjectSettingsOps.setSplash, Splash("", Project.DEFAULT_SPLASH_SECONDS))
             }
         }
     }
@@ -213,7 +223,7 @@ class ProjectSettingsWindow(
             helpTooltip = stringManager.getString("settings.project.gameplay.physics_fps.desc"),
         ) {
             if (ImGui.combo("##physics_rate", current, labels, labels.size)) {
-                eventSystem.publish(ProjectEvent.SetPhysicsRateRequested(rates[current.get()]))
+                edit(ProjectSettingsOps.setPhysicsRate, rates[current.get()])
             }
         }
         MImGui.helpedRow(
@@ -223,7 +233,7 @@ class ProjectSettingsWindow(
             if (ImGui.beginCombo("##project_physics_backend", stringManager.getString(ExportWizardWindow.physicsKey(project.physicsBackend)))) {
                 PhysicsBackend.entries.forEach { backend ->
                     if (ImGui.selectable(stringManager.getString(ExportWizardWindow.physicsKey(backend)), backend == project.physicsBackend)) {
-                        eventSystem.publish(ProjectEvent.SetProjectPhysicsBackendRequested(backend))
+                        edit(ProjectSettingsOps.setPhysicsBackend, backend)
                     }
                 }
                 ImGui.endCombo()
@@ -249,7 +259,7 @@ class ProjectSettingsWindow(
             )
             editingSolverIterations = ImGui.isItemActive()
             if (ImGui.isItemDeactivatedAfterEdit()) {
-                eventSystem.publish(ProjectEvent.SetPhysicsSolverIterationsRequested(solverIterations[0]))
+                edit(ProjectSettingsOps.setSolverIterations, solverIterations[0])
             }
         }
         if (project.physicsBackend == PhysicsBackend.SIMPLE) {
@@ -264,7 +274,7 @@ class ProjectSettingsWindow(
         ImGui.popTextWrapPos()
         ImGui.spacing()
         GraphicsBackendField.renderRow(stringManager, project.graphicsBackend) {
-            eventSystem.publish(ProjectEvent.SetGraphicsBackendRequested(it))
+            edit(ProjectSettingsOps.setGraphicsBackend, it)
         }
 
         ImGui.spacing()
@@ -279,10 +289,10 @@ class ProjectSettingsWindow(
         MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.quality_preset"),
             helpTooltip = stringManager.getString("settings.project.graphics.quality_preset.desc"),
-            onReset = { eventSystem.publish(ProjectEvent.SetGraphicsQualityRequested(GraphicsQuality.HIGH)) }
+            onReset = { edit(ProjectSettingsOps.setGraphicsQuality, GraphicsQuality.HIGH) }
         ) {
             if (combo("##quality_preset", presetSel, presetLabels, presetLabels.size)) {
-                eventSystem.publish(ProjectEvent.SetGraphicsQualityRequested(GraphicsQuality.entries[presetSel.get()]))
+                edit(ProjectSettingsOps.setGraphicsQuality, GraphicsQuality.entries[presetSel.get()])
             }
         }
 
@@ -293,10 +303,10 @@ class ProjectSettingsWindow(
         MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.msaa_samples"),
             helpTooltip = stringManager.getString("settings.project.graphics.msaa_samples.desc"),
-            onReset = { eventSystem.publish(ProjectEvent.SetMsaaSamplesRequested(4)) }
+            onReset = { EditorViews.project.setMsaaSamples(4) }
         ) {
             if (combo("##msaa_samples", msaaSel, msaaLabels, msaaLabels.size)) {
-                eventSystem.publish(ProjectEvent.SetMsaaSamplesRequested(msaaOptions[msaaSel.get()]))
+                EditorViews.project.setMsaaSamples(msaaOptions[msaaSel.get()])
             }
         }
 
@@ -308,10 +318,10 @@ class ProjectSettingsWindow(
         MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.texture_quality"),
             helpTooltip = stringManager.getString("settings.project.graphics.texture_quality.desc"),
-            onReset = { eventSystem.publish(ProjectEvent.SetTextureQualityRequested(TextureQuality.HIGH)) }
+            onReset = { edit(ProjectSettingsOps.setTextureQuality, TextureQuality.HIGH) }
         ) {
             if (combo("##texture_quality", texSel, texLabels, texLabels.size)) {
-                eventSystem.publish(ProjectEvent.SetTextureQualityRequested(TextureQuality.entries[texSel.get()]))
+                edit(ProjectSettingsOps.setTextureQuality, TextureQuality.entries[texSel.get()])
             }
         }
 
@@ -320,10 +330,10 @@ class ProjectSettingsWindow(
         MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.shadow_quality"),
             helpTooltip = stringManager.getString("settings.project.graphics.shadow_quality.desc"),
-            onReset = { eventSystem.publish(ProjectEvent.SetShadowQualityRequested(ShadowQuality.MEDIUM)) }
+            onReset = { edit(ProjectSettingsOps.setShadowQuality, ShadowQuality.MEDIUM) }
         ) {
             if (combo("##shadow_quality", shadowSel, shadowLabels, shadowLabels.size)) {
-                eventSystem.publish(ProjectEvent.SetShadowQualityRequested(ShadowQuality.entries[shadowSel.get()]))
+                edit(ProjectSettingsOps.setShadowQuality, ShadowQuality.entries[shadowSel.get()])
             }
         }
 
@@ -341,7 +351,7 @@ class ProjectSettingsWindow(
             helpTooltip = stringManager.getString("settings.project.display.fullscreen.desc")
         ) {
             if (combo("##fullscreen", fullscreenSel, fullscreenLabels, fullscreenLabels.size)) {
-                eventSystem.publish(ProjectEvent.SetFullscreenRequested(fullscreenSel.get() == 1))
+                edit(ProjectSettingsOps.setDisplay, DisplayMode(fullscreen = fullscreenSel.get() == 1, vsync = null))
             }
         }
 
@@ -355,7 +365,7 @@ class ProjectSettingsWindow(
             helpTooltip = stringManager.getString("settings.project.display.vsync.desc")
         ) {
             if (combo("##vsync", vsyncSel, vsyncLabels, vsyncLabels.size)) {
-                eventSystem.publish(ProjectEvent.SetVsyncRequested(vsyncSel.get() == 1))
+                edit(ProjectSettingsOps.setDisplay, DisplayMode(fullscreen = null, vsync = vsyncSel.get() == 1))
             }
         }
     }
@@ -370,24 +380,28 @@ class ProjectSettingsWindow(
         MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.lod_error_scale"),
             helpTooltip = stringManager.getString("settings.project.graphics.lod_error_scale.desc"),
-            onReset = { eventSystem.publish(ProjectEvent.SetLodRequested(null, project.lodBias)) },
+            onReset = { edit(ProjectSettingsOps.setLod, Lod(null, project.lodBias)) },
         ) {
             if (!lodScaleActive) lodScaleDrag[0] = project.lodErrorScale ?: tier.pixelErrorScale
             val format = if (project.lodErrorScale == null) "%.2f  ($fromQuality)" else "%.2f"
             ImGui.dragFloat("##lod_error_scale", lodScaleDrag, 0.01f, LodSettings.MIN_SCALE, LodSettings.MAX_SCALE, format)
             lodScaleActive = ImGui.isItemActive()
-            if (ImGui.isItemDeactivatedAfterEdit()) eventSystem.publish(ProjectEvent.SetLodRequested(lodScaleDrag[0], project.lodBias))
+            if (ImGui.isItemDeactivatedAfterEdit()) {
+                edit(ProjectSettingsOps.setLod, Lod(lodScaleDrag[0], project.lodBias))
+            }
         }
         MImGui.helpedRow(
             label = stringManager.getString("settings.project.graphics.lod_bias"),
             helpTooltip = stringManager.getString("settings.project.graphics.lod_bias.desc"),
-            onReset = { eventSystem.publish(ProjectEvent.SetLodRequested(project.lodErrorScale, null)) },
+            onReset = { edit(ProjectSettingsOps.setLod, Lod(project.lodErrorScale, null)) },
         ) {
             if (!lodBiasActive) lodBiasDrag[0] = project.lodBias ?: tier.bias
             val format = if (project.lodBias == null) "%+d  ($fromQuality)" else "%+d"
             ImGui.dragInt("##lod_bias", lodBiasDrag, 0.05f, GraphicsSettings.MIN_LOD_BIAS, GraphicsSettings.MAX_LOD_BIAS, format)
             lodBiasActive = ImGui.isItemActive()
-            if (ImGui.isItemDeactivatedAfterEdit()) eventSystem.publish(ProjectEvent.SetLodRequested(project.lodErrorScale, lodBiasDrag[0]))
+            if (ImGui.isItemDeactivatedAfterEdit()) {
+                edit(ProjectSettingsOps.setLod, Lod(project.lodErrorScale, lodBiasDrag[0]))
+            }
         }
     }
 
@@ -424,11 +438,11 @@ class ProjectSettingsWindow(
             Tooltips.show(stringManager, "settings.project.random.seed.tooltip")
             if (ImGui.isItemDeactivatedAfterEdit()) {
                 val parsed = parseSeed(seedBuffer.get())
-                if (parsed != null) eventSystem.publish(ProjectEvent.SetRandomSeedRequested(parsed)) else seedBuffer.set(shown)
+                if (parsed != null) edit(ProjectSettingsOps.setRandomSeed, parsed) else seedBuffer.set(shown)
             }
             if (layout.buttonOnSameLine) sameLine()
             if (stringManager.tipped(button(randomize), "settings.project.random.randomize")) {
-                eventSystem.publish(ProjectEvent.SetRandomSeedRequested(newSeed()))
+                edit(ProjectSettingsOps.setRandomSeed, newSeed())
             }
         }
         parseSeed(System.getProperty(SEED_SYSTEM_PROPERTY))?.let {
@@ -454,7 +468,7 @@ class ProjectSettingsWindow(
                 val project = projectManager.currentProject ?: return@helpedRow
                 val name = nameBuffer.get().trim().ifEmpty { project.name }
                 val version = versionBuffer.get()
-                eventSystem.publish(ProjectEvent.SetProjectMetadataRequested(name, version, descriptionBuffer.get()))
+                edit(ProjectSettingsOps.setMetadata, Metadata(name, version, descriptionBuffer.get()))
             }
         }
     }
@@ -515,3 +529,5 @@ private val ONLINE_SEARCH_TERMS = listOf(
     "online", "service", "server", "url", "leaderboard", "leaderboards", "board", "boards", "score", "scores",
     "classement", "serveur", "en ligne",
 )
+
+private fun <A> edit(op: Operation<A>, args: A): OpResult? = EditorViews.project.edit(op, args)

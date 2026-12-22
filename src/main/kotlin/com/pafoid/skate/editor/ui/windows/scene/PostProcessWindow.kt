@@ -52,7 +52,7 @@ class PostProcessWindow(
                 finishProjectGesture()
                 sceneGesture.cancel()
                 header(strings)
-                EmptyState.noProject(strings, engine.eventSystem)
+                EmptyState.noProject(strings)
                 ImGui.end()
                 return
             }

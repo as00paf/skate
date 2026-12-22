@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.search.providers
 
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.ObjectControls
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -23,7 +23,7 @@ class ActionSearchProviderDuplicateFlowTest {
     fun tearDown() = EditorViews.reset()
 
     @Test
-    fun `duplicate action publishes viewport duplicate for selected object`() = runBlocking {
+    fun `duplicate action duplicates the selected object`() = runBlocking {
         val eventSystem = EventSystem()
         val sceneManager = mockk<SceneManager>(relaxed = true)
         val logger = mockk<LoggerService>(relaxed = true)
@@ -33,8 +33,12 @@ class ActionSearchProviderDuplicateFlowTest {
         every { scene.selectedGameObject } returns selected
         every { sceneManager.currentScene } returns scene
 
-        var received: ViewportAction.Duplicate? = null
-        eventSystem.subscribe<ViewportAction.Duplicate> { received = it }
+        var received: GameObject? = null
+        EditorViews.objects = object : ObjectControls {
+            override fun duplicate(gameObject: GameObject) {
+                received = gameObject
+            }
+        }
 
         val engine = mockk<Engine>()
         every { engine.sceneManager } returns sceneManager
@@ -51,6 +55,6 @@ class ActionSearchProviderDuplicateFlowTest {
         val result = duplicateResult ?: return@runBlocking
         provider.navigate(result)
 
-        assertEquals(selected, received?.gameObject)
+        assertEquals(selected, received)
     }
 }

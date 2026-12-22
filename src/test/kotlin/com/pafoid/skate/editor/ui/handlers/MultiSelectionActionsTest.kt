@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.DeleteObjectsDialog
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.ClipboardService
+import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.Engine
@@ -29,6 +29,8 @@ class MultiSelectionActionsTest {
     private val undo = UndoRedoManager(events, mockk(relaxed = true))
     private val scene = Scene("Main")
     private val clipboard = mockk<ClipboardService>(relaxed = true)
+    private val dialog = DeleteObjectsDialog(mockk<StringManager>(relaxed = true))
+    private val sceneObjects: SceneObjects
 
     private fun obj(name: String, x: Float = 0f, parent: GameObject = scene) =
         GameObject(name).also { it.addComponent(Transform(translation = Vector3f(x, 0f, 0f))); parent.addChild(it) }
@@ -46,25 +48,20 @@ class MultiSelectionActionsTest {
             every { this@mockk.sceneManager } returns sceneManager
             every { gameObjectManager } returns GameObjectManager().also { it.init(scene) }
         }
-        ViewportActionHandler(engine, undo, clipboard, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo)).init()
+        val session = EditorSession(engine, mockk(relaxed = true), undo)
+        sceneObjects = SceneObjects(session, clipboard, { null }) { targets, scene ->
+            targets.forEach { dialog.confirmation.request(it, scene) }
+        }
     }
 
     private fun names(list: List<GameObject>) = list.map { it.name }
 
     @Test
-    fun SelectionChanged_ReplacesTheSelection() {
-        events.publish(ViewportAction.MultiSelectionChanged(listOf(a, c)))
-        assertEquals(listOf(a, c), scene.selectedGameObjects)
-        assertEquals(c, scene.selectedGameObject)
-    }
-
-    @Test
     fun Delete_ConfirmsTheWholeSelectionAndUndoesInOneStep() {
-        val dialog = DeleteObjectsDialog(events, mockk<StringManager>(relaxed = true))
         scene.setSelection(listOf(a, b, bChild))
-        events.publish(ViewportAction.Delete(a, scene))
+        sceneObjects.delete(a, scene)
         assertEquals(listOf("A", "B"), dialog.confirmation.pending.map { it.gameObject.name }) // BChild goes with B
-        dialog.confirmation.confirm().let { events.publish(ViewportAction.DeleteConfirmed(it.map { r -> r.gameObject }, scene)) }
+        dialog.confirmation.confirm().let { sceneObjects.deleteNow(it.map { r -> r.gameObject }, scene) }
         assertEquals(listOf("C", "Target"), names(scene.children))
         assertEquals(1, undo.getUndoCount())
         undo.undo()
@@ -75,14 +72,14 @@ class MultiSelectionActionsTest {
     @Test
     fun Delete_OnAnUnselectedObjectDeletesOnlyIt() {
         scene.setSelection(listOf(a, b))
-        events.publish(ViewportAction.Delete(c, scene, confirm = false))
+        sceneObjects.cut(c)
         assertEquals(listOf("A", "B", "Target"), names(scene.children))
     }
 
     @Test
     fun Duplicate_CopiesEverySelectedObjectAndSelectsTheCopies() {
         scene.setSelection(listOf(a, c))
-        events.publish(ViewportAction.Duplicate(c))
+        sceneObjects.duplicate(c)
         assertEquals(listOf("A (Copy)", "C (Copy)"), names(scene.selectedGameObjects))
         assertEquals(6, scene.children.size)
         assertEquals(1, undo.getUndoCount())
@@ -94,7 +91,7 @@ class MultiSelectionActionsTest {
     @Test
     fun Reparent_DraggingASelectedRowMovesTheSelection() {
         scene.setSelection(listOf(a, b, bChild))
-        events.publish(ViewportAction.Reparent(b, target))
+        sceneObjects.reparent(b, target)
         assertEquals(listOf("A", "B"), names(target.children))
         assertEquals(listOf(bChild), b.children)
         assertEquals(1, undo.getUndoCount())
@@ -105,7 +102,7 @@ class MultiSelectionActionsTest {
     @Test
     fun Reparent_SkipsAMoveIntoItself() {
         scene.setSelection(listOf(a, target))
-        events.publish(ViewportAction.Reparent(a, target))
+        sceneObjects.reparent(a, target)
         assertEquals(listOf("A"), names(target.children))
         assertEquals(1, undo.getUndoCount())
     }
@@ -115,7 +112,7 @@ class MultiSelectionActionsTest {
         val copied = slot<List<GameObject>>()
         every { clipboard.copy(capture(copied)) } returns Unit
         scene.setSelection(listOf(b, bChild, c))
-        events.publish(ViewportAction.CopyClipboard(c))
+        sceneObjects.copy(c)
         assertEquals(listOf("B", "C"), names(copied.captured))
     }
 
@@ -124,7 +121,7 @@ class MultiSelectionActionsTest {
         val p = GameObject("P").apply { addComponent(Transform(translation = Vector3f(10f, 0f, 0f))) }
         val q = GameObject("Q").apply { addComponent(Transform(translation = Vector3f(12f, 0f, 0f))) }
         every { clipboard.pasteAll() } returns listOf(p, q)
-        events.publish(ViewportAction.PasteClipboard())
+        sceneObjects.paste()
         assertEquals(0f, p.getComponent<Transform>()!!.translation.x)
         assertEquals(2f, q.getComponent<Transform>()!!.translation.x)
         assertEquals(listOf(p, q), scene.selectedGameObjects)

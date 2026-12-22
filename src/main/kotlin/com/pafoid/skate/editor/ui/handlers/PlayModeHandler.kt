@@ -60,7 +60,6 @@ class PlayModeHandler(
 
     val playChangesReview = PlayChangesReview()
 
-    /** The Play Changes dialog's Keep: writes [changes] into the edit scene as one undo step. */
     fun keepPlayChanges(changes: List<PlayChange>) {
         if (changes.isNotEmpty()) undoRedoManager.executeCommand(KeepPlayChangesCommand(changes))
     }

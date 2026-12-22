@@ -55,7 +55,7 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
             pending = false
             showWindowsAfterStartupLoad(event.opened)
         }
-        engine.eventSystem.publish(ProjectEvent.LoadLastProjectRequested)
+        EditorViews.project.openAtStartup()
         return true
     }
 

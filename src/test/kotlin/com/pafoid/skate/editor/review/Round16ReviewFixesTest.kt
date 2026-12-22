@@ -44,7 +44,6 @@ class Round16ReviewFixesTest {
 
     private val labelField = Named::class.java.getDeclaredField("label")
 
-    /** The editor's session, on a history the test reads: field edits run component.set on it. */
     private fun fieldEdits(): UndoRedoManager {
         val undo = UndoRedoManager(events, mockk(relaxed = true))
         EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)

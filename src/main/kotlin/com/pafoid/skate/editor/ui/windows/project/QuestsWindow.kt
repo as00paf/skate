@@ -35,7 +35,7 @@ class QuestsWindow(
         ImGui.setNextWindowSize(FIRST_WIDTH, FIRST_HEIGHT, ImGuiCond.FirstUseEver)
         if (beginWindow(strings)) {
             header(strings)
-            if (!hasProject()) EmptyState.noProject(strings, engine.eventSystem) else content(quests())
+            if (!hasProject()) EmptyState.noProject(strings) else content(quests())
         }
         ImGui.end()
     }

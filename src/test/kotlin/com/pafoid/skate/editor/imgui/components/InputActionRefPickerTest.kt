@@ -3,8 +3,8 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.operations.EditorSession
-import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem

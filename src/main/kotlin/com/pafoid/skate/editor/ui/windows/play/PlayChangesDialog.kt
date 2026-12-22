@@ -21,7 +21,6 @@ import imgui.flag.ImGuiTableFlags
 class PlayChangesDialog(
     private val engine: Engine,
     private val review: PlayChangesReview,
-    /** Writes the kept rows into the edit scene as one undo step. */
     private val keep: (List<PlayChange>) -> Unit,
 ) : EditorDialog(NAME, engine.stringManager, 760f, 340f) {
     private val strings = engine.stringManager

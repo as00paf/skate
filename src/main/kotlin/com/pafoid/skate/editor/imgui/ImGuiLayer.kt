@@ -101,7 +101,8 @@ class ImGuiLayer(
     )
 
     private val windowRegistry = WindowRegistry(engine, editor, projectManager)
-    private val windowManager = WindowManager(stringManager, windowRegistry, engine.eventSystem)
+    private val windowManager =
+        WindowManager(stringManager, windowRegistry, engine.eventSystem, editor.deleteConfirmation)
 
     // Maximize; its layout changes run at safe points of the frame.
     private val maximize = MaximizeDriver(

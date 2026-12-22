@@ -84,7 +84,7 @@ class VersionControlWindow(
         val state = session.state
         header(strings, if (state.isRepository) ({ toolbar() }) else null)
         when {
-            projectManager.currentProject == null -> EmptyState.noProject(strings, eventSystem)
+            projectManager.currentProject == null -> EmptyState.noProject(strings)
             !state.loaded -> EmptyState.nothingYet(strings, Icons.CODE_BRANCH, "vcs.loading")
             !state.isRepository -> EmptyState.render(
                 strings, Icons.CODE_BRANCH, "empty.vcs", "empty.vcs.hint",

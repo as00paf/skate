@@ -4,14 +4,16 @@ import com.pafoid.skate.editor.commands.objects.EditMaterialCommand
 import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.commands.project.CreateFileCommand
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.components.MaterialEditSession
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.RecordingProject
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.shader.ShaderTemplates
 import io.mockk.mockk
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -21,6 +23,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class ProjectShadersTest {
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
+
     @TempDir
     lateinit var project: File
 
@@ -121,10 +126,10 @@ class ProjectShadersTest {
     fun requestNewShader_CreatesTheTemplateThenRevealsIt() {
         val events = EventSystem()
         val order = mutableListOf<String>()
-        events.subscribe<ProjectEvent.CreateFileRequested> {
+        RecordingProject { path, isDirectory, content ->
             order += "create"
-            CreateFileCommand(it.path, it.isDirectory, mockk(relaxed = true), it.content).execute()
-        }
+            CreateFileCommand(path, isDirectory, mockk(relaxed = true), content).execute()
+        }.install()
         events.subscribe<FileSystemEvent.RevealInProject> { order += "reveal:" + File(it.path).name }
 
         val file = ProjectShaders.requestNewShader(project, events)

@@ -208,14 +208,14 @@ internal fun WaterComponent.materialPicker(engine: Engine) {
     inspectorRow(strings, "water.material", "$KEY.material") {
         if (ImGui.beginCombo("##water.material", preview)) {
             bundled.forEachIndexed { i, reference ->
-                if (ImGui.selectable(names[i], i == current) && reference != material) setMaterial(engine, reference)
+                if (ImGui.selectable(names[i], i == current) && reference != material) setMaterial(reference)
             }
             ImGui.endCombo()
         }
         // A water.skmat dragged from the Asset Browser
         if (ImGui.beginDragDropTarget()) {
             ImGui.acceptDragDropPayload<String>(FileListTab.PAYLOAD)?.let { path ->
-                if (isWaterMaterialPath(path) && path != material) setMaterial(engine, path)
+                if (isWaterMaterialPath(path) && path != material) setMaterial(path)
             }
             ImGui.endDragDropTarget()
         }
@@ -226,7 +226,7 @@ internal fun WaterComponent.materialPicker(engine: Engine) {
 /** Only `.skmat` files can be water materials (their schema is checked when the renderer loads them). */
 internal fun isWaterMaterialPath(path: String): Boolean = path.endsWith(".skmat", ignoreCase = true)
 
-private fun WaterComponent.setMaterial(engine: Engine, reference: String) {
+private fun WaterComponent.setMaterial(reference: String) {
     ComponentEdits.set(this, MATERIAL, reference)
 }
 

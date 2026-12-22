@@ -3,8 +3,6 @@ package com.pafoid.skate.editor.ui.actions
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.editor.events.EditorEvent
-import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.operations.ComponentOps
 import com.pafoid.skate.editor.operations.EntityOps
@@ -19,7 +17,6 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.events.Event
-import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.render.data.LightType
 import com.pafoid.skate.engine.ui.UiActions
@@ -44,56 +41,56 @@ internal object EditActions {
             "edit.cut", "menu.edit.cut", Icons.CUT,
             shortcuts = listOf(EditorShortcuts.CUT), enabled = hasSelection,
         ) {
-            it.publish(ViewportAction.CutClipboard(it.selected))
+            EditorViews.objects.cut(it.selected)
         },
         EditorAction(
             "edit.copy", "menu.edit.copy", Icons.COPY,
             shortcuts = listOf(EditorShortcuts.COPY), enabled = hasSelection,
         ) {
-            it.publish(ViewportAction.CopyClipboard(it.selected))
+            EditorViews.objects.copy(it.selected)
         },
         EditorAction(
             "edit.paste", "menu.edit.paste", Icons.PASTE,
             shortcuts = listOf(EditorShortcuts.PASTE), enabled = hasScene,
         ) {
             it.requireScene()
-            it.publish(ViewportAction.PasteClipboard())
+            EditorViews.objects.paste()
         },
         EditorAction(
             "edit.duplicate", "search.action.duplicate", Icons.CLONE,
             keywords = listOf("duplicate", "copy", "clone", "replicate"),
             descriptionKey = "search.action.duplicate.desc",
             shortcuts = listOf(EditorShortcuts.DUPLICATE), enabled = hasSelection,
-        ) { it.publish(ViewportAction.Duplicate(it.selected)) },
+        ) { EditorViews.objects.duplicate(it.selected) },
         EditorAction(
             "edit.delete", "search.action.delete", Icons.TRASH,
             keywords = listOf("delete", "remove", "destroy", "trash", "kill"),
             descriptionKey = "search.action.delete.desc",
             shortcuts = listOf(EditorShortcuts.DELETE), enabled = hasSelection,
-        ) { it.publish(ViewportAction.Delete(it.selected, it.scene)) },
+        ) { EditorViews.objects.delete(it.selected, it.scene) },
         EditorAction(
             "edit.rename", "search.action.rename_gameobject", Icons.EDIT,
             keywords = listOf("rename", "object", "gameobject", "name", "title"),
             descriptionKey = "search.action.rename_gameobject.desc",
             shortcuts = listOf(EditorShortcuts.RENAME), enabled = hasSelection,
-        ) { it.publish(ViewportAction.StartRename(it.selected)) },
+        ) { EditorViews.hierarchy.startRename(it.selected) },
         EditorAction(
             "edit.reset_transform", "search.action.reset_transform", Icons.ARROW_ROTATE,
             keywords = listOf("reset", "transform", "position", "rotation", "scale", "identity", "zero"),
             descriptionKey = "search.action.reset_transform.desc", enabled = hasSelection,
-        ) { it.publish(ViewportAction.ResetTransform(it.selected)) },
+        ) { EditorViews.objects.resetTransform(it.selected) },
         EditorAction(
             "edit.toggle_visibility", "lbl.hierarchy.toggle_visibility", Icons.EYE,
             shortcuts = listOf(EditorShortcuts.TOGGLE_VISIBILITY), enabled = hasSelection,
-        ) { it.selected.let { go -> it.publish(ViewportAction.ToggleVisibility(go, !go.isVisible)) } },
+        ) { it.selected.let { go -> EditorViews.objects.setVisible(go, !go.isVisible) } },
         EditorAction(
             "edit.toggle_lock", "lbl.hierarchy.toggle_lock", Icons.LOCK,
             shortcuts = listOf(EditorShortcuts.TOGGLE_LOCK), enabled = hasSelection,
-        ) { it.selected.let { go -> it.publish(ViewportAction.ToggleLock(go, !go.isLocked)) } },
+        ) { it.selected.let { go -> EditorViews.objects.setLocked(go, !go.isLocked) } },
         EditorAction(
             "edit.deselect", "lbl.keybindings.deselect", Icons.MOUSE_POINTER,
             shortcuts = listOf(EditorShortcuts.DESELECT), enabled = { hasSelection(it) && !deselectClaimedByGame(it) },
-        ) { it.publish(ViewportAction.SelectionCleared) },
+        ) { it.scene.selectedGameObject = null },
     )
 
     private fun deselectClaimedByGame(ctx: ActionContext): Boolean {
@@ -111,19 +108,19 @@ internal object EditActions {
             keywords = listOf("create", "new", "scene", "add", "empty"),
             descriptionKey = "search.action.create_scene.desc",
             shortcuts = listOf(EditorShortcuts.NEW_SCENE),
-        ) { it.publish(SceneAction.CreateRequested) },
+        ) { EditorViews.scenes.create() },
         EditorAction(
             "scene.save", "search.action.save_scene", Icons.SAVE,
             keywords = listOf("save", "scene", "disk", "write", "store"),
             descriptionKey = "search.action.save_scene.desc",
             shortcuts = listOf(EditorShortcuts.SAVE_SCENE), enabled = hasScene,
-        ) { it.publish(SceneAction.SaveRequested(it.scene)) },
+        ) { EditorViews.scenes.save(it.scene) },
         EditorAction(
             "scene.save_as", "search.action.save_scene_as", Icons.SAVE,
             keywords = listOf("save", "as", "scene", "export", "copy"),
             descriptionKey = "search.action.save_scene_as.desc",
             shortcuts = listOf(EditorShortcuts.SAVE_SCENE_AS), enabled = hasScene,
-        ) { it.publish(SceneAction.SaveAsRequested(it.scene)) },
+        ) { EditorViews.scenes.saveAs(it.scene) },
         EditorAction(
             "scene.rename", "search.action.rename_scene", Icons.EDIT,
             keywords = listOf("rename", "scene", "name", "title"), descriptionKey = "search.action.rename_scene.desc",
@@ -133,27 +130,27 @@ internal object EditActions {
             "scene.close", "search.action.close_scene", Icons.WINDOW_CLOSE,
             keywords = listOf("close", "scene", "remove", "exit"), descriptionKey = "search.action.close_scene.desc",
             enabled = ::hasOtherScenes,
-        ) { it.publish(SceneAction.CloseRequested(it.scene)) },
+        ) { EditorViews.scenes.close(it.scene) },
         EditorAction(
             "scene.close_others", "search.action.close_other_scenes", Icons.WINDOW_CLOSE,
             keywords = listOf("close", "others", "scenes", "remove"),
             descriptionKey = "search.action.close_other_scenes.desc",
             enabled = hasScene,
-        ) { it.publish(SceneAction.CloseOthersRequested(it.scene)) },
+        ) { EditorViews.scenes.closeOthers(it.scene) },
         EditorAction(
             "scene.delete", "search.action.delete_scene", Icons.TRASH,
             keywords = listOf("delete", "scene", "remove", "destroy", "file"),
             descriptionKey = "search.action.delete_scene.desc",
             enabled = ::hasOtherScenes,
-        ) { it.publish(SceneAction.DeleteRequested(it.scene)) },
+        ) { EditorViews.scenes.delete(it.scene) },
         EditorAction(
             "project.open", "menu.file.open_project_menu", Icons.FOLDER_OPEN,
             shortcuts = listOf(EditorShortcuts.OPEN_PROJECT),
-        ) { it.publish(ProjectEvent.OpenProjectFileRequested) },
+        ) { EditorViews.project.openWithDialog() },
         EditorAction(
             "project.save", "menu.file.save_project", Icons.SAVE,
             enabled = { EditorViews.session?.projects?.hasProject() == true },
-        ) { it.publish(ProjectEvent.SaveRequested) },
+        ) { EditorViews.project.save() },
     )
 
     private fun hasOtherScenes(ctx: ActionContext): Boolean =

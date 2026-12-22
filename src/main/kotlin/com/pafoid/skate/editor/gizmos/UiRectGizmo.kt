@@ -1,11 +1,9 @@
 package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.editor.commands.objects.UiRectCommand
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.components.TransformEdits
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
@@ -22,7 +20,6 @@ import imgui.ImGui
  * scene ([UiViewportPick]).
  */
 class UiRectGizmo(
-    private val engine: Engine,
     private val viewport: ViewportRenderer,
     /** Rect snap step in canvas units; 0 while the toolbar's Snap is off. */
     private val snap: () -> Float = { 0f },
@@ -107,13 +104,13 @@ class UiRectGizmo(
                 dragBefore = UiRectCommand.Rect.of(element)
             } else if (picked != null) {
                 val io = ImGui.getIO()
-                engine.eventSystem.publish(
-                    if (io.keyCtrl || io.keyShift) {
-                        ViewportAction.MultiSelectionChanged(SelectionLogic.viewportClick(scene.selectedGameObjects, picked, io.keyCtrl, io.keyShift))
-                    } else {
-                        ViewportAction.GameObjectSelected(picked)
-                    },
-                )
+                if (io.keyCtrl || io.keyShift) {
+                    val selection =
+                        SelectionLogic.viewportClick(scene.selectedGameObjects, picked, io.keyCtrl, io.keyShift)
+                    scene.setSelection(selection)
+                } else {
+                    scene.selectedGameObject = picked
+                }
             }
         }
     }

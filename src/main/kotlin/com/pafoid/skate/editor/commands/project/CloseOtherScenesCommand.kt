@@ -1,15 +1,12 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
-import com.pafoid.skate.engine.events.SceneAction
 
 class CloseOtherScenesCommand(
     private val scene: Scene,
     private val sceneManager: SceneManager,
-    private val eventSystem: EventSystem,
 ) : ExecuteOnlyCommand {
 
     private var otherScenes: List<Scene>? = null
@@ -20,8 +17,8 @@ class CloseOtherScenesCommand(
     }
 
     override fun undo() {
-        eventSystem.publish(SceneAction.CloseRequested(scene))
-        eventSystem.publish(SceneAction.ReopenAllRequested(otherScenes.orEmpty()))
+        sceneManager.closeScene(scene)
+        sceneManager.openScenes(otherScenes.orEmpty())
     }
 
     override fun getDisplayName(): String = "Close Other Scenes"

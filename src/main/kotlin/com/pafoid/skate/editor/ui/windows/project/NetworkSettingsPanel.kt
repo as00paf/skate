@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.net.NET_INPUT_REDUNDANCY_RANGE
 import com.pafoid.skate.engine.net.NET_INTERPOLATION_DELAY_RANGE_MS
@@ -37,7 +37,6 @@ import imgui.type.ImString
 
 class NetworkSettingsPanel(
     private val strings: StringManager,
-    private val eventSystem: EventSystem,
     private val config: () -> NetConfig?,
 ) {
     private val drafts = NetSliderDrafts()
@@ -84,7 +83,7 @@ class NetworkSettingsPanel(
         )
     }
 
-    private fun publish(next: NetConfig) = eventSystem.publish(ProjectEvent.SetNetConfigRequested(next))
+    private fun publish(next: NetConfig) = EditorViews.project.edit(ProjectSettingsOps.setNetConfig, next)
 
     private fun renderSlider(current: NetConfig, row: NetSettingRow) {
         val key = "settings.project.network.${row.key}"

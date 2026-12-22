@@ -1,8 +1,9 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
-import com.pafoid.skate.engine.events.SceneAction
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
@@ -10,6 +11,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class PrefabStageRenameTest {
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
+
     @TempDir
     lateinit var projectDir: File
 
@@ -29,7 +33,7 @@ class PrefabStageRenameTest {
         val stage = Scene("Crate").also { it.prefabSource = PrefabSource(prefabFile, "crate") }
         sceneManager.openScene(stage)
 
-        events.publish(SceneAction.RenameRequested(stage, "Barrel"))
+        EditorViews.scenes.rename(stage, "Barrel")
 
         assertEquals("Crate", stage.name)
         assertFalse(prefabFile.exists(), "the stage was not saved to its .prefab")
@@ -42,7 +46,7 @@ class PrefabStageRenameTest {
         val scene = Scene("Main")
         sceneManager.openScene(scene)
 
-        events.publish(SceneAction.RenameRequested(scene, "Level"))
+        EditorViews.scenes.rename(scene, "Level")
 
         assertEquals("Level", scene.name)
         assertEquals(1, undo.getUndoCount())

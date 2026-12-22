@@ -46,11 +46,11 @@ fun CutsceneComponent.imgui(engine: Engine) {
     if (strings.tippedWith(ImGui.button(strings.getString("$CUTSCENE.skip") + "##skip"), "$CUTSCENE.skip.tooltip")) {
         skip()
     }
-    edited?.let { publish(engine, it) }
+    edited?.let { publish(it) }
     reflectedImgui(engine, skip = setOf("cutscene"))
 }
 
-private fun CutsceneComponent.publish(engine: Engine, edited: Cutscene) {
+private fun CutsceneComponent.publish(edited: Cutscene) {
     val field = CutsceneComponent::class.java.getDeclaredField("cutscene")
     ComponentEdits.set(this, field, edited)
 }

@@ -31,7 +31,7 @@ class CurrenciesWindow(
         ImGui.setNextWindowSize(FIRST_WIDTH, FIRST_HEIGHT, ImGuiCond.FirstUseEver)
         if (beginWindow(strings)) {
             header(strings)
-            if (!hasProject()) EmptyState.noProject(strings, engine.eventSystem) else content(currency())
+            if (!hasProject()) EmptyState.noProject(strings) else content(currency())
         }
         ImGui.end()
     }

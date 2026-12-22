@@ -58,7 +58,7 @@ class EditorLaunchStartup(
             onFinished(event.opened)
             if (event.opened) afterOpen(launch, file.absoluteFile.parentFile)
         }
-        events.publish(ProjectEvent.LaunchProjectRequested(file))
+        EditorViews.project.openAtStartup(file)
         return true
     }
 

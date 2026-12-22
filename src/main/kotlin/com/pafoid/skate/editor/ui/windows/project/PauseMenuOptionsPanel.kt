@@ -1,9 +1,13 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.Operation
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
+import com.pafoid.skate.editor.operations.ProjectSettingsOps.PauseEntry
+import com.pafoid.skate.editor.operations.ProjectSettingsOps.PauseOption
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ui.GameOption
 import com.pafoid.skate.engine.ui.GameOptions
@@ -20,7 +24,6 @@ class PauseMenuOptionsPanel(
     private val strings: StringManager,
     private val gameStrings: StringManager,
     private val options: GameOptions,
-    private val eventSystem: EventSystem,
     private val store: () -> GameSettingsStore?,
 ) {
     fun render() {
@@ -38,7 +41,7 @@ class PauseMenuOptionsPanel(
         all.forEach { option ->
             val shown = option.id !in settings.settings.hiddenOptions
             if (MImGui.checkboxWide(label(option), shown, option.id)) {
-                eventSystem.publish(ProjectEvent.SetPauseMenuOptionShownRequested(option.id, !shown))
+                edit(ProjectSettingsOps.setPauseMenuOptionShown, PauseOption(option.id, !shown))
             }
             Tooltips.show(strings, "settings.project.game.pause_options.option.tooltip")
         }
@@ -48,7 +51,7 @@ class PauseMenuOptionsPanel(
         ENTRY_LABEL_KEYS.forEach { (entry, key) ->
             val shown = entry !in settings.settings.hiddenEntries
             if (MImGui.checkboxWide(strings.getString(key), shown, "entry.$entry")) {
-                eventSystem.publish(ProjectEvent.SetPauseMenuEntryShownRequested(entry, !shown))
+                edit(ProjectSettingsOps.setPauseMenuEntryShown, PauseEntry(entry, !shown))
             }
             Tooltips.show(strings, "settings.project.game.pause_entries.tooltip")
         }
@@ -67,3 +70,5 @@ class PauseMenuOptionsPanel(
         )
     }
 }
+
+private fun <A> edit(op: Operation<A>, args: A): OpResult? = EditorViews.project.edit(op, args)

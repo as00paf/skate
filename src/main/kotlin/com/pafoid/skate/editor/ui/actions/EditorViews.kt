@@ -118,6 +118,18 @@ object EditorViews {
     @Volatile
     var scripts: ScriptEditorControls = ScriptEditorControls.None
 
+    @Volatile
+    var objects: ObjectControls = ObjectControls.None
+
+    @Volatile
+    var hierarchy: HierarchyControls = HierarchyControls.None
+
+    @Volatile
+    var scenes: SceneControls = SceneControls.None
+
+    @Volatile
+    var project: ProjectControls = ProjectControls.None
+
     @Suppress("TooGenericExceptionCaught")
     fun <A> run(op: Operation<A>, args: A): OpResult? {
         val session = session ?: return null
@@ -137,5 +149,9 @@ object EditorViews {
         viewport = ViewportControls.None
         vcs = VcsControls.None
         scripts = ScriptEditorControls.None
+        objects = ObjectControls.None
+        hierarchy = HierarchyControls.None
+        scenes = SceneControls.None
+        project = ProjectControls.None
     }
 }

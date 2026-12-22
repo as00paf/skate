@@ -85,7 +85,7 @@ fun VehicleComponent.imgui(engine: Engine) {
         reflectedOnly(engine, "transmission")
         differentialsSection(engine, strings)
         antiRollBarsSection(strings)
-        wheelsSection(engine, strings)
+        wheelsSection(strings)
     }
     ImGui.popID()
 }
@@ -237,7 +237,8 @@ private fun VehicleComponent.antiRollBarsSection(strings: StringManager) {
     ImGui.treePop()
 }
 
-private fun VehicleComponent.wheelsSection(engine: Engine, strings: StringManager) {
+@Suppress("LongMethod", "CyclomaticComplexMethod")
+private fun VehicleComponent.wheelsSection(strings: StringManager) {
     sectionHeader(strings.getString(key("wheels.count"), wheels.size))
     if (wheels.isEmpty()) wrappedHint(strings.getString(key("wheels.empty")))
     val shown = working[this] ?: VehicleWheels.copyOf(wheels)

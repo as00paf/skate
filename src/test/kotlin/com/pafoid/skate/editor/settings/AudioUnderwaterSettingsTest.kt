@@ -94,11 +94,10 @@ class AudioUnderwaterSettingsTest {
             "lbl.audio.underwater", "lbl.audio.underwater.enabled", "tooltip.audio.underwater.enabled", "tooltip.audio.underwater.low_pass",
             "lbl.audio.underwater.fade", "lbl.audio.underwater.fade.format", "tooltip.audio.underwater.fade", "tooltip.audio.underwater.reverb_send",
         )
-        val events = mockk<EventSystem>(relaxed = true)
         val projects = mockk<ProjectManager> { every { currentProject?.gameplaySettings?.audio } returns edited }
         val undo = UndoRedoManager(EventSystem(), mockk(relaxed = true))
         EditorViews.session = EditorSession(mockk(relaxed = true), projects, undo)
-        val panel = AudioMixerPanel(strings, events, projects)
+        val panel = AudioMixerPanel(strings, projects)
         ImGuiTestHarness.use(1200f, 1200f, theme = "dark") {
             for (locale in listOf("en", "fr")) {
                 strings.setLocale(locale)

@@ -4,10 +4,6 @@ import com.pafoid.skate.editor.animation.clipeditor.OpenAnimationClip
 import com.pafoid.skate.editor.data.FileSystemItem
 import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.events.ProjectEvent.CreateFileRequested
-import com.pafoid.skate.editor.events.ProjectEvent.DeleteFileRequested
-import com.pafoid.skate.editor.events.ProjectEvent.MoveFileRequested
-import com.pafoid.skate.editor.events.ProjectEvent.RenameFileRequested
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
@@ -28,7 +24,6 @@ import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceItem
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceMenu
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import imgui.flag.ImGuiSelectableFlags
 import imgui.flag.ImGuiWindowFlags
@@ -156,7 +151,7 @@ class ProjectWindow(
             if (reveal.filterHidesTarget(searchText.get())) searchText.set("")
 
             if (!projectManager.hasProject()) {
-                EmptyState.noProject(stringManager, eventSystem)
+                EmptyState.noProject(stringManager)
             } else {
                 // The tree fills the window above the status bar; its empty space has the create menu. It
                 // scrolls sideways too, so names deep in the folder tree are never cut off at a narrow dock.
@@ -249,7 +244,7 @@ class ProjectWindow(
 
         if (ImGui.beginDragDropTarget()) {
             ImGui.acceptDragDropPayload<String>("FILE_PATH")?.let { dragged ->
-                if (dragged != item.path) eventSystem.publish(MoveFileRequested(dragged, item.path))
+                if (dragged != item.path) EditorViews.project.moveFile(dragged, item.path)
             }
             ImGui.endDragDropTarget()
         }
@@ -331,7 +326,7 @@ class ProjectWindow(
             }
             FileType.SCENE -> {
                 logger.logEditor("Opening scene: ${item.file.name}")
-                eventSystem.publish(SceneAction.OpenSceneFile(item.file))
+                EditorViews.scenes.openFile(item.file)
             }
             // A prefab opens in its own prefab stage, not in the system's text editor.
             FileType.PREFAB -> {
@@ -516,7 +511,7 @@ class ProjectWindow(
     }
 
     private fun deleteItem(item: FileSystemItem) {
-        eventSystem.publish(DeleteFileRequested(item.path))
+        EditorViews.project.deleteFile(item.path)
         needsRefresh = true
     }
 
@@ -572,7 +567,7 @@ class ProjectWindow(
                     needsRefresh = true
                 } else if (name.isNotEmpty()) {
                     val newFile = File(path, name)
-                    eventSystem.publish(CreateFileRequested(newFile.absolutePath, creatingIsDir))
+                    EditorViews.project.createFile(newFile.absolutePath, creatingIsDir)
                     needsRefresh = true
                 }
                 creatingInPath = null
@@ -594,7 +589,7 @@ class ProjectWindow(
                 if (isKeyPressed(GLFW.GLFW_KEY_ENTER) || enterPressed) {
                     val newName = renameInput.get().trim()
                     if (newName.isNotEmpty()) {
-                        eventSystem.publish(RenameFileRequested(path, newName))
+                        EditorViews.project.renameFile(path, newName)
                         needsRefresh = true
                     }
                     renamingItemPath = null

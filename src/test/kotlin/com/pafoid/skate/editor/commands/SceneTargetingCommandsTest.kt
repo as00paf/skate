@@ -41,7 +41,7 @@ class SceneTargetingCommandsTest {
         val keepScene = mockk<Scene>(relaxed = true)
         val sceneManager = mockk<SceneManager>(relaxed = true)
 
-        CloseOtherScenesCommand(keepScene, sceneManager, mockk()).execute()
+        CloseOtherScenesCommand(keepScene, sceneManager).execute()
 
         verify(exactly = 1) { sceneManager.closeOtherScenes(keepScene) }
     }

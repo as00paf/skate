@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import imgui.ImGui
@@ -20,7 +20,7 @@ fun DirectionalLightComponent.imgui(engine: Engine) {
     if (cycle != null) {
         wrappedHint(strings.getString(SUN_DRIVEN_KEY))
         if (strings.tipped(ImGui.button(strings.label(DISABLE_CYCLE_KEY)), DISABLE_CYCLE_KEY)) {
-            engine.eventSystem.publish(ViewportAction.SetComponentEnabled(cycle, false))
+            EditorViews.objects.setComponentEnabled(cycle, false)
         }
         ImGui.beginDisabled()
     }

@@ -22,6 +22,7 @@ import com.pafoid.skate.editor.events.VcsAction
 import com.pafoid.skate.editor.events.VcsCommitted
 import com.pafoid.skate.editor.events.VcsSignInRequested
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.VcsControls
 import com.pafoid.skate.editor.vcs.MergeOutcome
 import com.pafoid.skate.editor.vcs.Resolution
@@ -191,7 +192,7 @@ class VcsActionHandler(
     }
 
     private fun reload() {
-        projectPath()?.let { eventSystem.publish(ProjectEvent.OpenProjectRequested(it)) }
+        projectPath()?.let { EditorViews.project.open(it) }
     }
 
     companion object {

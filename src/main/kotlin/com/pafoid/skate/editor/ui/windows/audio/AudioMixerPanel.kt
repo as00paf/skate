@@ -5,14 +5,12 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.operations.AudioOps
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.settings.AudioSettings
 import imgui.ImGui
 
 class AudioMixerPanel(
     private val strings: StringManager,
-    private val events: EventSystem,
     private val projectManager: ProjectManager,
     private val preview: (AudioSettings) -> Unit = {},
 ) {
@@ -21,7 +19,7 @@ class AudioMixerPanel(
     fun render() {
         val project = projectManager.currentProject
         if (project == null) {
-            emptySection("##mixer_no_project", withAction = true) { EmptyState.noProject(strings, events) }
+            emptySection("##mixer_no_project", withAction = true) { EmptyState.noProject(strings) }
             return
         }
         var settings = draft ?: project.gameplaySettings.audio

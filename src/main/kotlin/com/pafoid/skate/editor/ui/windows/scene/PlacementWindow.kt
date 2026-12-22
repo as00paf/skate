@@ -71,7 +71,7 @@ class PlacementWindow(
             val scene = engine.sceneManager.currentScene
             header(strings) { if (hasProject() && scene != null) selectionText(scene.selectedGameObjects) }
             when {
-                !hasProject() -> EmptyState.noProject(strings, engine.eventSystem)
+                !hasProject() -> EmptyState.noProject(strings)
                 scene == null -> EmptyState.noScene(strings)
                 else -> tools(scene.selectedGameObjects)
             }

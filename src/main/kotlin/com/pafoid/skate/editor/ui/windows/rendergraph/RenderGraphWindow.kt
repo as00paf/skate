@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.rendergraph
 
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.ImGuiIds
@@ -9,7 +8,9 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.RenderPassToggles
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.render.graph.PassInfo
@@ -422,7 +423,7 @@ class RenderGraphWindow(
         val current = ImInt(ShadowSettings.quality.ordinal)
         ImGui.setNextItemWidth(fontPx * 8f)
         if (ImGui.combo("${strings.getString("lbl.render_graph.shadow_quality")}###rg_shadow_quality", current, labels, labels.size)) {
-            engine.eventSystem.publish(ProjectEvent.SetShadowQualityRequested(ShadowQuality.entries[current.get()]))
+            EditorViews.project.edit(ProjectSettingsOps.setShadowQuality, ShadowQuality.entries[current.get()])
         }
         Tooltips.text(strings.getString("tooltip.render_graph.shadow_quality"))
     }

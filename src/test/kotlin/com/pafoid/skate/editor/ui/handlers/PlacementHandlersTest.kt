@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.commands.scene.ArrayStep
-import com.pafoid.skate.editor.events.ViewportAction.Duplicate
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.windows.scene.PlacementTools
 import com.pafoid.skate.engine.addComponent
@@ -51,19 +51,19 @@ class PlacementHandlersTest {
 
     @Test
     fun CtrlD_AfterMovingTheCopy_RepeatsTheMove() {
-        ViewportActionHandler(engine, undo, relaxed(), relaxed(), relaxed(), relaxed(), session).init()
+        val objects = SceneObjects(session, relaxed(), { null })
         val gate = obj("Gate", Vector3f())
 
-        events.publish(Duplicate(gate))
+        objects.duplicate(gate)
         val first = scene.selectedGameObject!!
         assertEquals(Vector3f(1f, 0f, 0f), first.t().translation, "a plain duplicate")
         first.t().translation.set(0f, 0f, 8f)
 
-        events.publish(Duplicate(first))
+        objects.duplicate(first)
         val second = scene.selectedGameObject!!
         assertEquals(Vector3f(0f, 0f, 16f), second.t().translation)
 
-        events.publish(Duplicate(second))
+        objects.duplicate(second)
         assertEquals(Vector3f(0f, 0f, 24f), scene.selectedGameObject!!.t().translation)
         assertEquals(4, scene.children.size)
 

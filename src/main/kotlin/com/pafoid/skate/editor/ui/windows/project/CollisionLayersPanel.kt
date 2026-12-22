@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.LayerMaskField
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.CollisionLayers
@@ -17,7 +17,6 @@ import imgui.type.ImString
 
 class CollisionLayersPanel(
     private val strings: StringManager,
-    private val eventSystem: EventSystem,
     private val table: () -> CollisionLayerTable?,
 ) {
     private val nameBuffers = Array(CollisionLayers.COUNT) { ImString("", NAME_CAPACITY) }
@@ -38,7 +37,8 @@ class CollisionLayersPanel(
         renderMatrix(current)
     }
 
-    private fun publish(next: CollisionLayerTable) = eventSystem.publish(ProjectEvent.SetCollisionLayersRequested(next))
+    private fun publish(next: CollisionLayerTable) =
+        EditorViews.project.edit(ProjectSettingsOps.setCollisionLayers, next)
 
     private fun renderNames(current: CollisionLayerTable) {
         for (layer in current.shownLayers()) {

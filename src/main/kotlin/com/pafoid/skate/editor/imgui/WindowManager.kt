@@ -14,6 +14,7 @@ class WindowManager(
     private val stringManager: StringManager,
     private val windowRegistry: WindowRegistry,
     private val eventSystem: EventSystem,
+    deleteConfirmation: DeleteObjectsConfirmation = DeleteObjectsConfirmation(),
 ) {
     fun show(name: String) {
         // Key Bindings › Test has its own target (Test Input).
@@ -54,7 +55,7 @@ class WindowManager(
     /** Long operations; before the error dialog, so an error from a failed load shows on top. */
     private val loadingScreen = LoadingScreen(eventSystem, stringManager)
 
-    private val deleteDialog = DeleteObjectsDialog(eventSystem, stringManager)
+    private val deleteDialog = DeleteObjectsDialog(stringManager, deleteConfirmation)
 
     private val fractureGenerator = FractureGeneratorModal(stringManager)
 

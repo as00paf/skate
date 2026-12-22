@@ -22,7 +22,6 @@ import com.pafoid.skate.editor.vcs.VcsSession
 import com.pafoid.skate.editor.vcs.VcsStatusModel
 import com.pafoid.skate.editor.vcs.VcsWindows
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.events.SceneAction
 import imgui.ImGui
 import imgui.flag.ImGuiKey
 import imgui.flag.ImGuiWindowFlags
@@ -61,7 +60,7 @@ class CommitDialog(
         lastFrame = frame
         val state = session.state
         when {
-            !hasProject() -> EmptyState.noProject(strings, eventSystem)
+            !hasProject() -> EmptyState.noProject(strings)
             !state.loaded -> EmptyState.nothingYet(strings, Icons.CODE_BRANCH, "vcs.loading")
             !state.isRepository -> EmptyState.render(
                 strings, Icons.CODE_BRANCH, "empty.vcs", "empty.vcs.hint",
@@ -122,7 +121,7 @@ class CommitDialog(
         textColored(ThemeColors.warning, strings.getString("vcs.commit.unsaved", dirty.joinToString { it.name }))
         ImGui.sameLine()
         if (strings.tipped(ImGui.smallButton(strings.label("vcs.commit.save_all", "${Icons.SAVE} ")), "vcs.commit.save_all")) {
-            dirty.forEach { eventSystem.publish(SceneAction.SaveRequested(it)) }
+            dirty.forEach { EditorViews.scenes.save(it) }
         }
     }
 

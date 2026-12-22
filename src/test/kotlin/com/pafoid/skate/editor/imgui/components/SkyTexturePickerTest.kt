@@ -28,7 +28,8 @@ class SkyTexturePickerTest {
 
     private fun hdri(name: String) = "Assets/Textures/$name".also { File(project, it).apply { parentFile.mkdirs(); writeBytes(ByteArray(4)) } }
 
-    private fun run(edit: ComponentOps.SetValue) = SetComponentFieldCommand(edit.component, edit.field, edit.value).also { it.execute() }
+    private fun run(edit: ComponentOps.SetValue) =
+        SetComponentFieldCommand(edit.component, edit.field, edit.value).also { it.execute() }
 
     @Test
     fun PickedHdri_LoadsFromTheProject_AndUndoRestoresTheOldSky() {

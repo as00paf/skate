@@ -13,6 +13,10 @@ import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.Operation
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
+import com.pafoid.skate.editor.operations.ProjectSettingsOps.Splash
 import com.pafoid.skate.editor.project.AndroidExport
 import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.editor.project.ExportMemory
@@ -24,6 +28,7 @@ import com.pafoid.skate.editor.project.ExportWizard.Phase
 import com.pafoid.skate.editor.project.KeystorePasswords
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -105,7 +110,7 @@ class ExportWizardWindow(
             hasOutputFolder = state == FooterState.FINISHED && outputDir.isDirectory,
             onStart = {
                 wizard.start()
-                eventSystem.publish(ProjectEvent.ExportRequested(wizard.options(project), typedPasswords(project), wizard.androidFormat))
+                EditorViews.project.export(wizard.options(project), typedPasswords(project), wizard.androidFormat)
             },
             onOpenFolder = { openFolder(outputDir) },
             onBack = { wizard.reset(); summary.clear() },
@@ -113,7 +118,7 @@ class ExportWizardWindow(
             onInstall = {
                 wizard.exportedApk?.let { apk ->
                     wizard.onInstallStarted()
-                    eventSystem.publish(ProjectEvent.InstallAndroidRequested(apk))
+                    EditorViews.project.installAndroid(apk)
                 }
             },
         )
@@ -123,7 +128,7 @@ class ExportWizardWindow(
         val project = projectManager.currentProject
         if (project == null) {
             ImGui.beginChild("##export_no_project", 0f, ImGui.getContentRegionAvailY() - DialogFooter.height())
-            EmptyState.noProject(strings, eventSystem)
+            EmptyState.noProject(strings)
             ImGui.endChild()
             return
         }
@@ -229,11 +234,11 @@ class ExportWizardWindow(
             pathField("##export_icon_path", displayPath(project, project.iconPath, "lbl.export.icon.engine_default"), "lbl.export.icon.tooltip")
             row.next()
             if (strings.tipped(ImGui.button(change), "btn.export.icon_change")) {
-                chooseImage(project, "dialog.export.select_icon")?.let { eventSystem.publish(ProjectEvent.SetProjectIconRequested(it)) }
+                chooseImage(project, "dialog.export.select_icon")?.let { edit(ProjectSettingsOps.setIcon, it) }
             }
             row.next()
             if (strings.tipped(ImGui.button(default), "btn.export.icon_default")) {
-                eventSystem.publish(ProjectEvent.SetProjectIconRequested(EngineDefaults.Textures.APP_ICON))
+                edit(ProjectSettingsOps.setIcon, EngineDefaults.Textures.APP_ICON)
             }
         }
 
@@ -251,16 +256,17 @@ class ExportWizardWindow(
             row.next()
             if (strings.tipped(ImGui.button(change), "btn.export.splash_change")) {
                 chooseImage(project, "dialog.export.select_splash")?.let { path ->
-                    eventSystem.publish(ProjectEvent.SetProjectSplashRequested(path, project.splashSeconds.takeIf { it > 0f } ?: Project.DEFAULT_SPLASH_SECONDS))
+                    val seconds = project.splashSeconds.takeIf { it > 0f } ?: Project.DEFAULT_SPLASH_SECONDS
+                    edit(ProjectSettingsOps.setSplash, Splash(path, seconds))
                 }
             }
             row.next()
             if (strings.tipped(ImGui.button(noneLabel), "btn.export.splash_none")) {
-                eventSystem.publish(ProjectEvent.SetProjectSplashRequested(project.splashPath, 0f))
+                edit(ProjectSettingsOps.setSplash, Splash(project.splashPath, 0f))
             }
             row.next()
             if (strings.tipped(ImGui.button(default), "btn.export.splash_default")) {
-                eventSystem.publish(ProjectEvent.SetProjectSplashRequested("", Project.DEFAULT_SPLASH_SECONDS))
+                edit(ProjectSettingsOps.setSplash, Splash("", Project.DEFAULT_SPLASH_SECONDS))
             }
         }
         if (project.splashSeconds > 0f) {
@@ -271,19 +277,20 @@ class ExportWizardWindow(
                 probe("splash_seconds")
                 Tooltips.show(strings, "lbl.export.splash_seconds.tooltip")
                 if (ImGui.isItemDeactivatedAfterEdit()) {
-                    eventSystem.publish(ProjectEvent.SetProjectSplashRequested(project.splashPath, splashSeconds.get()))
+                    edit(ProjectSettingsOps.setSplash, Splash(project.splashPath, splashSeconds.get()))
                 }
             }
         }
 
-        GraphicsBackendField.render(strings, project.graphicsBackend)?.let { eventSystem.publish(ProjectEvent.SetGraphicsBackendRequested(it)) }
+        GraphicsBackendField.render(strings, project.graphicsBackend)
+            ?.let { edit(ProjectSettingsOps.setGraphicsBackend, it) }
 
         MImGui.propertyRow(strings.getString("lbl.export.physics_backend"), strings.getString("lbl.export.physics_backend.tooltip")) {
             ImGui.setNextItemWidth(fit(comboWidth(PhysicsBackend.entries.map { strings.getString(physicsKey(it)) })))
             if (ImGui.beginCombo("##export_physics_backend", strings.getString(physicsKey(project.physicsBackend)))) {
                 PhysicsBackend.entries.forEach { backend ->
                     if (ImGui.selectable(strings.getString(physicsKey(backend)), backend == project.physicsBackend) && backend != project.physicsBackend) {
-                        eventSystem.publish(ProjectEvent.SetProjectPhysicsBackendRequested(backend))
+                        edit(ProjectSettingsOps.setPhysicsBackend, backend)
                     }
                     Tooltips.show(strings, "lbl.export.physics_backend.tooltip")
                 }
@@ -301,11 +308,13 @@ class ExportWizardWindow(
             val shown = if (custom) strings.getString("lbl.export.target_fps.custom") else fpsLabel(project.targetFps)
             if (ImGui.beginCombo("##export_target_fps", shown)) {
                 TargetFpsChoices.PRESETS.forEach { fps ->
-                    if (ImGui.selectable(fpsLabel(fps), !custom && fps == project.targetFps)) eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(fps))
+                    if (ImGui.selectable(fpsLabel(fps), !custom && fps == project.targetFps)) {
+                        edit(ProjectSettingsOps.setTargetFps, fps)
+                    }
                     Tooltips.show(strings, "lbl.export.target_fps.tooltip")
                 }
                 if (ImGui.selectable(strings.getString("lbl.export.target_fps.custom"), custom) && !custom) {
-                    eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(CUSTOM_FPS_START))
+                    edit(ProjectSettingsOps.setTargetFps, CUSTOM_FPS_START)
                 }
                 Tooltips.show(strings, "lbl.export.target_fps.tooltip")
                 ImGui.endCombo()
@@ -322,7 +331,7 @@ class ExportWizardWindow(
                 ImGui.inputInt("##export_custom_fps", customFps)
                 probe("custom_fps")
                 Tooltips.show(strings, "lbl.export.target_fps.tooltip")
-                if (ImGui.isItemDeactivatedAfterEdit()) eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(customFps.get()))
+                if (ImGui.isItemDeactivatedAfterEdit()) edit(ProjectSettingsOps.setTargetFps, customFps.get())
             }
         }
     }
@@ -703,3 +712,5 @@ class ExportWizardWindow(
         }
     }
 }
+
+private fun <A> edit(op: Operation<A>, args: A): OpResult? = EditorViews.project.edit(op, args)

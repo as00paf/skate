@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
-import com.pafoid.skate.editor.events.ViewportAction.GameObjectSelected
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -37,7 +36,6 @@ class SceneHierarchyKeyNavigationRenderTest {
         board.addChild(deck)
         board.addChild(wheel)
         rows.drop(2).forEach { scene.addChild(it) }
-        events.subscribe(GameObjectSelected::class) { scene.selectedGameObject = it.gameObject }
         val strings = mockk<StringManager>(relaxed = true)
         every { strings.getString(any()) } answers { firstArg() }
         every { strings.getString(any(), *anyVararg()) } answers { firstArg() }

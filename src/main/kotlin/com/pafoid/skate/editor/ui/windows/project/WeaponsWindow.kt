@@ -38,7 +38,7 @@ class WeaponsWindow(
         ImGui.setNextWindowSize(FIRST_WIDTH, FIRST_HEIGHT, ImGuiCond.FirstUseEver)
         if (beginWindow(strings)) {
             header(strings)
-            if (!hasProject()) EmptyState.noProject(strings, engine.eventSystem) else content(library().all)
+            if (!hasProject()) EmptyState.noProject(strings) else content(library().all)
         }
         ImGui.end()
     }

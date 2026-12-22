@@ -1,7 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.ProjectEvent.CreateProjectRequested
-import com.pafoid.skate.editor.events.ProjectEvent.OpenProjectRequested
 import com.pafoid.skate.editor.imgui.EditorModal
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.FooterButton
@@ -12,8 +10,10 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.project.ItemType
+import com.pafoid.skate.editor.project.NewProject
 import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.editor.systems.EditorPaths
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -336,7 +336,7 @@ class ProjectWizardWindow(
             if (result == JFileChooser.APPROVE_OPTION) {
                 val projectFile = fileChooser.selectedFile
                 logger.logEditor("Opening project: ${projectFile.absolutePath}")
-                eventSystem.publish(OpenProjectRequested(projectFile.absolutePath))
+                EditorViews.project.open(projectFile.absolutePath)
             }
         } catch (e: Exception) {
             logger.logEditor("Error opening project dialog: ${e.message}", LogLevel.ERROR)
@@ -367,6 +367,6 @@ class ProjectWizardWindow(
         val path = File(wizard.projectPath)
 
         logger.logEditor("Creating project: $name at ${path.absolutePath}")
-        eventSystem.publish(CreateProjectRequested(name, path.absolutePath, wizard.settings()))
+        EditorViews.project.create(NewProject(name, path.absolutePath, wizard.settings()))
     }
 }

@@ -228,7 +228,7 @@ class ScriptEditorWindow(
             val doc = active
             if (doc == null) {
                 when (emptyState(projectManager.getProjectDirectory() != null)) {
-                    EmptyKind.NO_PROJECT -> EmptyState.noProject(strings, events)
+                    EmptyKind.NO_PROJECT -> EmptyState.noProject(strings)
                     EmptyKind.NO_SCRIPT -> EmptyState.nothingYet(strings, Icons.FILE_CODE, "lbl.script_editor.no_script", "lbl.script_editor.empty")
                 }
             } else {

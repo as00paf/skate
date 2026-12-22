@@ -51,21 +51,15 @@ class CliMcpParityGuardTest {
     private val migrating: Map<String, String> = emptyMap()
 
     private val actionHandlers: Map<String, String> = buildMap {
-        slice("EDT-269", "ProjectActionHandler", "SceneActionHandler", "ViewportActionHandler")
-        slice("EDT-270", "CodeActionHandler", "EditorActionHandler", "VcsActionHandler")
+        slice("EDT-270", "CodeActionHandler", "VcsActionHandler")
     }
 
     private val requestTypes: Map<String, String> = buildMap {
         requests("EDT-270", "VcsAction", "AbortMerge", "Commit", "CreateBranch", "DeleteBranch", "Discard",
             "Initialize", "Merge", "Pull", "Push", "Resolve", "SetRemote", "SignIn", "SignOut", "SwitchBranch")
-        requests("EDT-269", "ViewportAction", "AddComponent", "ApplyAnimation", "CopyClipboard", "CutClipboard",
-            "Delete", "DeleteConfirmed", "DropModel", "DropSound", "DropTexture", "Duplicate", "GameObjectSelected",
-            "MultiSelectionChanged", "PasteClipboard", "RemoveComponent", "RenameGameObject", "Reparent",
-            "ResetTransform", "SelectionCleared", "SetComponentEnabled", "SetGameObjectEnabled", "SpawnPrefab",
-            "StartRename", "TabSelected", "ToggleLock", "ToggleVisibility")
     }
 
-    private val consolidationTasks = setOf("EDT-269", "EDT-270")
+    private val consolidationTasks = setOf("EDT-270")
 
     private fun MutableMap<String, String>.slice(task: String, vararg names: String) = names.forEach { put(it, task) }
 
@@ -218,7 +212,7 @@ class CliMcpParityGuardTest {
         val user = "class Window {\n fun click() = bus.publish(FooAction.Set(1))\n}"
         val expected = setOf("FooAction", "BarAction") to setOf("FooAction.Set", "FooAction.Reset")
         assertEquals(expected, requestTypesIn(listOf(events, user)))
-        assertTrue("ViewportAction.Delete" in requestTypes, "listed ${requestTypes.size}")
+        assertTrue("VcsAction.Commit" in requestTypes, "listed ${requestTypes.size}")
     }
 
     private val handlerClass =

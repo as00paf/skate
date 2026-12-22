@@ -3,13 +3,13 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.animation.AnimatorControls
 import com.pafoid.skate.editor.animation.controllereditor.OpenAnimatorController
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.graph.MaskPreset
@@ -62,7 +62,7 @@ fun Animator.imgui(engine: Engine) {
         val newAnimation = ImGui.acceptDragDropPayload<Animation>("ANIMATION", ImGuiDragDropFlags.None)
         // Through the same undoable command as a drop in the viewport.
         val target = gameObject
-        if (newAnimation != null && target != null) engine.eventSystem.publish(ViewportAction.ApplyAnimation(newAnimation, target))
+        if (newAnimation != null && target != null) EditorViews.objects.applyAnimation(newAnimation, target)
         ImGui.endDragDropTarget()
     }
 

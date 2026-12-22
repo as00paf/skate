@@ -6,15 +6,20 @@ import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.ViewportFocusReport
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.gizmos.EditorCamera
+import com.pafoid.skate.editor.imgui.DeleteObjectsConfirmation
 import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.imgui.ImGuiLayer
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.PlayChangeMarkers
+import com.pafoid.skate.editor.loading.LoadingRunner
+import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.navigation.NavBakes
 import com.pafoid.skate.editor.operations.EditorServices
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.NavigationOps
+import com.pafoid.skate.editor.project.ProjectLifecycle
+import com.pafoid.skate.editor.project.SceneTabs
 import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.editor.systems.CloseGuard
 import com.pafoid.skate.editor.systems.EditorPauseActions
@@ -27,6 +32,7 @@ import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.OpenProjectWiring
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.SettingsViewportAspectStore
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
@@ -35,7 +41,6 @@ import com.pafoid.skate.editor.systems.UnsavedScenes
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.RenderPassToggles
 import com.pafoid.skate.editor.ui.handlers.CodeActionHandler
-import com.pafoid.skate.editor.ui.handlers.EditorActionHandler
 import com.pafoid.skate.editor.ui.handlers.EditorInputHandler
 import com.pafoid.skate.editor.ui.handlers.PlayModeHandler
 import com.pafoid.skate.editor.ui.handlers.VcsActionHandler
@@ -51,7 +56,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.Window
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
-import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.input.PointerSource
 import com.pafoid.skate.engine.render.renderer.passes.SelectionOutline
 import java.io.File
@@ -63,6 +67,8 @@ class Editor(
     val settingsManager =
         EditorSettingsManager(engine.serializer, engine.eventSystem, engine.logger, engine.stringManager)
     val clipboardService = ClipboardService(engine.serializer)
+
+    val deleteConfirmation = DeleteObjectsConfirmation()
     val editorInputState = EditorInputState()
     val viewportFocus = ViewportFocusReport()
 
@@ -91,7 +97,7 @@ class Editor(
             .apply { toast = EditorToast::show }
 
     val unsavedAssets = UnsavedAssetRegistry().also { registry ->
-        registry.register(UnsavedScenes.source({ engine.sceneManager.openScenes }) { engine.eventSystem.publish(SceneAction.SaveRequested(it)) })
+        registry.register(UnsavedScenes.source({ engine.sceneManager.openScenes }) { EditorViews.scenes.save(it) })
         registry.register(
             UnsavedProject.source(
                 name = { projectManager.currentProject?.name },
@@ -152,17 +158,20 @@ class Editor(
         )
     val editorCamera = EditorCamera(engine, editorInputState) { settingsManager.editorSettings.camera }
 
-    val editorActionHandler =
-        EditorActionHandler(
-            engine,
-            undoRedoManager,
-            projectManager,
-            engine.stringManager,
-            settingsManager,
-            editorCamera,
-            closeGuard,
-            editorSession,
-        )
+    private val loading = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem))
+
+    val sceneTabs = SceneTabs(engine, projectManager, editorCamera, editorSession, loading)
+
+    val documentServices = EditorServices(listOf(
+        sceneTabs,
+        ProjectLifecycle(
+            engine, projectManager, settingsManager, engine.stringManager, loading, closeGuard, editorSession,
+        ),
+    ))
+
+    init {
+        documentServices.start()
+    }
 
     val areaServices = EditorServices(EditorAreaServices.create(engine, projectManager, editorSession))
 
@@ -202,6 +211,9 @@ class Editor(
         EditorViews.windows = imGuiLayer
         EditorViews.play = playModeHandler
         EditorViews.vcs = vcsActionHandler
+        EditorViews.objects = SceneObjects(editorSession, clipboardService, { editorCamera.camera }) { objects, scene ->
+            objects.forEach { deleteConfirmation.request(it, scene) }
+        }
         engine.eventSystem.subscribe<ProjectEvent.Opened> { RenderPassToggles.enableAll(engine.renderer.renderGraph) }
         OpenProjectWiring.subscribe(engine.eventSystem, engine.audioEngine)
     }
@@ -268,9 +280,10 @@ class Editor(
     fun destroy() {
         EditorViews.reset()
         areaServices.close()
+        documentServices.close()
         playModeHandler.shutdown()
         // Keep the current scene's editor camera for the next session.
-        editorActionHandler.sceneActionHandler.cameraMemory.flush()
+        sceneTabs.cameraMemory.flush()
         imGuiLayer.destroy()
     }
 }

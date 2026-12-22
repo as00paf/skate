@@ -139,7 +139,8 @@ class WheelGizmo(
         drag = null
         val after = ComponentValues.capture(d.vehicle, VehicleWheels.wheelsField)
         if (after == d.before) return
-        ComponentEdits.edit(d.vehicle, mapOf(VehicleWheels.wheelsField to EditComponentFieldsCommand.Change(d.before, after)))
+        val change = EditComponentFieldsCommand.Change(d.before, after)
+        ComponentEdits.edit(d.vehicle, mapOf(VehicleWheels.wheelsField to change))
         scene.isDirty = true
     }
 

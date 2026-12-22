@@ -1,9 +1,6 @@
 package com.pafoid.skate.editor.ui.menus
 
 import com.pafoid.skate.editor.data.EditorShortcuts
-import com.pafoid.skate.editor.events.ViewportAction.Delete
-import com.pafoid.skate.editor.events.ViewportAction.Duplicate
-import com.pafoid.skate.editor.events.ViewportAction.PasteClipboard
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.CONTENT_AREA_START_Y
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
@@ -15,7 +12,6 @@ import com.pafoid.skate.editor.ui.actions.MenuTarget
 import com.pafoid.skate.editor.ui.windows.scene.PlacementTools
 import com.pafoid.skate.editor.ui.windows.scene.PlacementWindow
 import com.pafoid.skate.engine.assets.prefab.PrefabCategory
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
 import imgui.ImGui
@@ -23,7 +19,6 @@ import imgui.ImVec2
 
 class ViewportContextMenu(
     private val stringManager: StringManager,
-    private val eventSystem: EventSystem,
 ) {
     fun render(windowPos: ImVec2, scene: Scene?) {
         // Only trigger context menu when clicking below the tab bar + toolbar area
@@ -100,7 +95,7 @@ class ViewportContextMenu(
         ImGui.separator()
 
         if (stringManager.tipped(ImGui.menuItem("${Icons.CLONE} ${stringManager.getString("context.viewport.duplicate")}", EditorShortcuts.DUPLICATE.display(), false, hasSelection), "context.viewport.duplicate", EditorShortcuts.DUPLICATE)) {
-            selectedObject?.let { eventSystem.publish(Duplicate(it)) }
+            selectedObject?.let { EditorViews.objects.duplicate(it) }
         }
         if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_DOWN} ${stringManager.getString("context.viewport.drop_to_surface")}", "", false, hasSelection), "context.viewport.drop_to_surface")) {
             scene?.let { PlacementTools.editor?.dropToSurface(it.selectedGameObjects) }
@@ -109,13 +104,13 @@ class ViewportContextMenu(
             EditorViews.windows.show(PlacementWindow.NAME)
         }
         if (stringManager.tipped(ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.viewport.paste")}", EditorShortcuts.PASTE.display(), false, scene != null), "context.viewport.paste", EditorShortcuts.PASTE)) {
-            eventSystem.publish(PasteClipboard())
+            EditorViews.objects.paste()
         }
 
         ImGui.separator()
 
         if (stringManager.tipped(ImGui.menuItem("${Icons.TRASH} ${stringManager.getString("context.viewport.delete")}", EditorShortcuts.DELETE.display(), false, hasSelection), "context.viewport.delete", EditorShortcuts.DELETE)) {
-            scene?.let { s -> selectedObject?.let { eventSystem.publish(Delete(it, s)) } }
+            scene?.let { s -> selectedObject?.let { EditorViews.objects.delete(it, s) } }
         }
     }
 

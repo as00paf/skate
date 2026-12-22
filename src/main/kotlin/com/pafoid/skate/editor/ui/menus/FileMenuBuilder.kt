@@ -28,7 +28,7 @@ class FileMenuBuilder(
         return when (id) {
             "new_project" -> MenuAction { EditorViews.windows.show("window.project_wizard") }
             "save_project_as" -> MenuAction(hasProject) { eventSystem.publish(ProjectEvent.SaveAsRequested) }
-            "close_project" -> MenuAction(hasProject) { eventSystem.publish(ProjectEvent.CloseProjectRequested) }
+            "close_project" -> MenuAction(hasProject) { EditorViews.project.closeProject() }
             "update_ai_files" -> MenuAction(hasProject) { EditorViews.session?.let { AiFilesUpdate(it).run() } }
             "import_scene" -> MenuAction { eventSystem.publish(SceneAction.ImportRequested) }
             "import_city" -> MenuAction(hasProject) { EditorViews.windows.show(CityImportWindow.NAME) }
@@ -49,7 +49,7 @@ class FileMenuBuilder(
         recent.forEachIndexed { i, project ->
             if (ImGui.menuItem("${project.name}##recent_$i")) {
                 EditorViews.windows.hide("window.project_wizard")
-                eventSystem.publish(ProjectEvent.OpenProjectRequested(project.projectPath))
+                EditorViews.project.open(project.projectPath)
             }
             Tooltips.always(project.projectPath)
         }

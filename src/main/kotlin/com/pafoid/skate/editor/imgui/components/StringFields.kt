@@ -73,15 +73,17 @@ object StringFields {
             while (byField.hasNext()) {
                 val d = byField.next()
                 if (d.frame == frame) continue
-                if (d.editing) {
-                    val old = read(component, d.field)
-                    val value = valueFor(old, d.text.get())
-                    if (value != old) ComponentEdits.set(component, d.field, value)
-                }
+                if (d.editing) commit(component, d)
                 byField.remove()
             }
             if (fields.isEmpty()) byComponent.remove()
         }
+    }
+
+    private fun commit(component: Component, d: Draft) {
+        val old = read(component, d.field)
+        val value = valueFor(old, d.text.get())
+        if (value != old) ComponentEdits.set(component, d.field, value)
     }
 
     fun imgui(engine: Engine, component: Component, field: Field, label: String) {

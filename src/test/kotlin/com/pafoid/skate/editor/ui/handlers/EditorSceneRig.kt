@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.project.SceneTabs
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -48,20 +49,21 @@ class EditorSceneRig(private val isPlaying: () -> Boolean = { false }) {
     val undo = UndoRedoManager(events, LoggerService())
 
     /**
-     * A [SceneActionHandler] on [projects] as the editor wires it, with loading steps run inline. [pick] answers Save
-     * As; null keeps the handler's own file dialog.
+     * The editor's [SceneTabs] on [projects], started (EditorViews.scenes), with loading steps run inline. [pick]
+     * answers Save As; null keeps the editor's own file dialog. The caller resets EditorViews.
      */
-    fun sceneActions(projects: ProjectManager, pick: ((Scene) -> String?)? = null): SceneActionHandler {
+    fun sceneActions(projects: ProjectManager, pick: ((Scene) -> String?)? = null): SceneTabs {
         val editorCamera = mockk<EditorCamera>(relaxed = true).also {
             every { it.camera } returns CameraComponent()
             every { it.transform } returns Transform()
         }
         val loading = LoadingRunner(events, InlineSteps)
         val session = EditorSession(engine, projects, undo)
-        return if (pick == null) {
-            SceneActionHandler(engine, projects, undo, editorCamera, loading, session)
+        val tabs = if (pick == null) {
+            SceneTabs(engine, projects, editorCamera, session, loading)
         } else {
-            SceneActionHandler(engine, projects, undo, editorCamera, loading, session, pick)
+            SceneTabs(engine, projects, editorCamera, session, loading, pick)
         }
+        return tabs.also { it.start() }
     }
 }
