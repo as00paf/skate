@@ -856,7 +856,7 @@ Creates, removes, loads, links or unlinks an entity's material override
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Entity path in the scene, Parent/Child |
 | `--kind` | string | yes | override\|removeOverride\|unlink\|load\|link |
-| `--path` | path | no | load and link: the .skmat file, absolute or relative to the project |
+| `--path` | path | no | load and link: the .skmat file, absolute, relative to the project or engine:Materials/... |
 
 #### `material.edit` (edit)
 

@@ -169,6 +169,32 @@ class LookOpsTest {
     }
 
     @Test
+    fun MaterialAssign_EngineMaterial_LoadsAndLinks_AsAnEngineReference() {
+        val (scene, path, go) = first<RenderComponent>()
+        val rc = go.required<RenderComponent>()
+        val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
+        val paths = session.engine.assetsManager.paths
+        val rock = EngineDefaults.Materials.ROCK
+        val expected = MaterialAsset.load(File(paths.absolute(rock)))
+
+        assertTrue(ok(MaterialOps.assign, """{$target, "kind": "load", "path": "$rock"}""").changed)
+        assertEquals(expected.surface, rc.requiredMaterial.surface)
+        assertEquals(rock, paths.relativize(rc.materialPath.orEmpty()), "saved as the engine reference")
+
+        ok(MaterialOps.assign, """{$target, "kind": "unlink"}""")
+        assertTrue(ok(MaterialOps.assign, """{$target, "kind": "link", "path": "$rock"}""").changed)
+        assertEquals(rock, paths.relativize(rc.materialPath.orEmpty()))
+        val unknown = "engine:Materials/no.skmat"
+        for (kind in listOf("load", "link")) {
+            val missing = failed(MaterialOps.assign, """{$target, "kind": "$kind", "path": "$unknown"}""")
+            assertTrue(unknown in missing, missing)
+        }
+        val readOnly = failed(MaterialOps.save, """{$target}""")
+        assertTrue("path" in readOnly, readOnly)
+        assertEquals(expected, MaterialAsset.load(File(paths.absolute(rock))), "the engine's file is untouched")
+    }
+
+    @Test
     fun MaterialEdit_Transmission_AuthorsGlassOnlyWithBlend() {
         val (scene, path, go) = first<RenderComponent>()
         val rc = go.required<RenderComponent>()
