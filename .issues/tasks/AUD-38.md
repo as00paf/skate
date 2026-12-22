@@ -1,6 +1,6 @@
 id: AUD-38
 title: Replay D: audio track and offline loopback mix
-status: doing
+status: done
 priority: P2
 assignee: skate-audio
 deps: ECS-79
