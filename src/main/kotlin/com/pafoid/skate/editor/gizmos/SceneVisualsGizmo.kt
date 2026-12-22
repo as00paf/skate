@@ -49,10 +49,10 @@ class SceneVisualsGizmo(private val debugRenderer: DebugRenderer) {
         length: Float,
     ): List<EditorVisuals.Segment> {
         val fov = CameraFov.verticalFov(cam.fov * cam.zoom, cam.fovAxis, frameAspect, cam.referenceAspect)
-        val halfHeight = CameraFov.orthoHalfHeight(cam.orthoSize, cam.fovAxis, frameAspect, cam.referenceAspect) * cam.zoom
+        val halfHeight = CameraFov.orthoHalfHeight(cam.orthoSize, cam.fovAxis, frameAspect, cam.referenceAspect)
         return EditorVisuals.cameraFrustum(
             position, rotation, cam.isOrthographic, fov, frameAspect,
-            2f * halfHeight, cam.nearPlane, cam.farPlane, length,
+            2f * halfHeight * cam.zoom, cam.nearPlane, cam.farPlane, length,
         )
     }
 
