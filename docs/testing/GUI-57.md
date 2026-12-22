@@ -43,10 +43,7 @@ In the pause menu, choose **Language**. The screens read **Caméra** and **Perso
 
 ## Known limits
 
-- **Hat** changes the equipped item, but you see no difference on the skater: the bundled hat is a small placeholder
-  cylinder inside the head, and the model has its own cap and headphones.
-- The camera stays behind the skater, so **Glasses** cannot be seen from the screen.
-- The deck art is on the underside, so it shows only when the board leaves the ground.
+- Hat, glasses and deck art are now visible from the screen: see `docs/testing/GPL-117.md`.
 
 ## Run by the agent
 

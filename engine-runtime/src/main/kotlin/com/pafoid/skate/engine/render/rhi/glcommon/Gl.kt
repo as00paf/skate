@@ -95,6 +95,9 @@ object Gl {
     const val ELEMENT_ARRAY_BUFFER = 0x8893
     const val COPY_WRITE_BUFFER = 0x8F37
     const val UNIFORM_BUFFER = 0x8A11
+    const val PIXEL_PACK_BUFFER = 0x88EB
+    const val STREAM_READ = 0x88E1
+    const val MAP_READ_BIT = 0x0001
     const val STREAM_DRAW = 0x88E0
     const val STATIC_DRAW = 0x88E4
     const val DYNAMIC_DRAW = 0x88E8
@@ -112,4 +115,9 @@ object Gl {
     const val QUERY_RESULT = 0x8866
     const val QUERY_RESULT_AVAILABLE = 0x8867
     const val TIME_ELAPSED = 0x88BF
+    const val SYNC_FLUSH_COMMANDS_BIT = 0x0001
+    const val ALREADY_SIGNALED = 0x911A
+    const val TIMEOUT_EXPIRED = 0x911B
+    const val CONDITION_SATISFIED = 0x911C
+    const val WAIT_FAILED = 0x911D
 }

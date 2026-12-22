@@ -27,14 +27,12 @@ data class LayerDef(
     val weight: Float = 1f,
 ) {
     init {
-        require(name.isNotBlank()) { "A layer needs a name" }
-        val names = states.map { it.name }.toSet()
-        require(names.size == states.size) { "Layer '$name': duplicate state names" }
-        require(defaultState in names) { "Layer '$name': unknown default state '$defaultState'" }
-        transitions.forEach {
-            require(it.to in names && (it.from == null || it.from in names) && it.exceptFrom.all { e -> e in names }) {
-                "Layer '$name': transition references unknown state: $it"
-            }
+        requireController(name.isNotBlank(), ControllerProblem.LAYER_NAME_BLANK)
+        val names = states.map { it.name }
+        names.firstRepeated()?.let { ControllerProblem.LAYER_STATE_NAME_TAKEN.refuse(name, it) }
+        requireController(defaultState in names, ControllerProblem.LAYER_DEFAULT_STATE_UNKNOWN, name, defaultState)
+        transitions.firstUnknownState(names.toSet())?.let {
+            ControllerProblem.LAYER_TRANSITION_STATE_UNKNOWN.refuse(name, it)
         }
     }
 

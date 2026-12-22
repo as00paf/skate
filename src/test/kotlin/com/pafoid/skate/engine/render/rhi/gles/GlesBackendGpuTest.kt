@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.render.rhi.VertexAttribute
 import com.pafoid.skate.engine.render.rhi.VertexBinding
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
 import com.pafoid.skate.engine.render.rhi.Wrap
+import com.pafoid.skate.engine.render.rhi.assertAsyncReadbackEqualsReadPixels
 import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shader.ShaderTemplates
@@ -94,6 +95,17 @@ class GlesBackendGpuTest {
         assertTrue(device.liveObjects >= 7, "objects tracked: ${device.liveObjects}")
         scene.close()
         assertEquals(0, device.liveObjects, "closed resources stay registered")
+    }
+
+    @Test
+    fun AsyncReadback_EqualsReadPixels_WhateverIsDrawnNext() {
+        window()
+        val device = GlesDevice.create(LwjglGlesApi)
+        val scene = TestScene(device)
+        val targets = listOf(scene.target to PixelFormat.RGBA8, scene.floatTarget to PixelFormat.RGBA16F)
+        assertAsyncReadbackEqualsReadPixels(device, { scene.render() }, targets)
+        scene.close()
+        assertEquals(Gl.NO_ERROR, LwjglGlesApi.getError())
     }
 
     @Test
@@ -275,10 +287,11 @@ class GlesBackendGpuTest {
         }
         private val blend = PipelineState(depth = DepthState.DISABLED, blend = BlendState.ALPHA, cull = CullMode.NONE)
         private val pipeline = device.createPipeline(blend.desc(shader, layout))
+        val floatTarget get() = offscreen
         private val offscreen = device.createRenderTarget(RenderTargetDesc(N, N, colors = listOf(offscreenFormat)))
         private val copyShader = device.createShader(ShaderDesc("copy", COPY_VERTEX, COPY_FRAGMENT)).also { it.parameters().set("uSource", 0) }
         private val copyPipeline = device.createPipeline(PipelineState(depth = DepthState.DISABLED, cull = CullMode.NONE).desc(copyShader, layout))
-        private val target = device.createRenderTarget(RenderTargetDesc(N, N))
+        val target = device.createRenderTarget(RenderTargetDesc(N, N))
 
         fun render(): ByteArray {
             device.beginFrame()

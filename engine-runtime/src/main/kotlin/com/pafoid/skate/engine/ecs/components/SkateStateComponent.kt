@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.ProvidesSkeletonConfig
 import com.pafoid.skate.engine.gameplay.WritesAnimationParameters
 import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
+import com.pafoid.skate.engine.gameplay.skate.customize.LookPreviewTuning
 import com.pafoid.skate.engine.gameplay.skate.input.SkateIntent
 import com.pafoid.skate.engine.gameplay.skate.player.AirTuning
 import com.pafoid.skate.engine.gameplay.skate.player.BailTuning
@@ -33,8 +34,9 @@ import org.joml.Vector2f
 
 /**
  * The skater's riding tuning and runtime state; a `*.character.json` is only the preset it starts from ([of]). The
- * runtime fields are written through [SkateStep] and are never saved.
+ * runtime fields are written through [SkateStep] and are never saved. One constructor property per saved section.
  */
+@Suppress("LongParameterList")
 @Serializable
 class SkateStateComponent(
     var input: InputTuning = InputTuning(),
@@ -48,6 +50,7 @@ class SkateStateComponent(
     /** Decides which way a body spin is frontside. */
     var preferredStance: PreferredStance = PreferredStance.REGULAR,
     var spotCamera: SpotCameraTuning = SpotCameraTuning(),
+    var lookPreview: LookPreviewTuning = LookPreviewTuning(),
     var prediction: PredictionTuning = PredictionTuning(),
     var surfaceResponse: SurfaceResponseTuning = SurfaceResponseTuning(),
     /** In `Assets/Data/`; blank = built-in humanoid. */
@@ -186,6 +189,7 @@ class SkateStateComponent(
             grind = config.grind.copy(), manual = config.manual.copy(), bail = config.bail.copy(),
             tricks = config.tricks.deepCopy(), preferredStance = config.preferredStance,
             spotCamera = config.spotCamera.copy(), prediction = config.prediction.copy(),
+            lookPreview = config.lookPreview.copy(),
             skeletonConfig = config.skeletonConfig, animations = config.animations,
             surfaceResponse = config.surfaceResponse.copy(),
         )

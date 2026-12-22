@@ -27,15 +27,16 @@ object ControllerParameters {
         return asset.parameters + inferred.map { (name, type) -> ParameterDef(name, type) }
     }
 
-    /** "Transition a -> b" and "Motion key" entries. */
-    fun usages(asset: AnimationControllerAsset, name: String): List<String> {
-        val out = mutableListOf<String>()
+    fun usages(asset: AnimationControllerAsset, name: String): List<ParameterUsage> {
+        val out = mutableListOf<ParameterUsage>()
         asset.transitions.filter { t -> t.conditions.any { it.parameter == name } }
-            .forEach { out += "${it.from ?: "Any State"} -> ${it.to}" }
-        asset.motions.filter { (_, m) -> name in blendParameters(m) }.forEach { out += it.key }
-        asset.tilts.filter { it.parameter == name }.forEach { out += "Tilt ${it.bone}" }
-        for (layer in asset.layers) layer.transitions.filter { t -> t.conditions.any { it.parameter == name } }
-            .forEach { out += "${layer.name}: ${it.from ?: "Any State"} -> ${it.to}" }
+            .forEach { out += ParameterUsage.Transition(null, it.from, it.to) }
+        asset.motions.filter { (_, m) -> name in blendParameters(m) }
+            .forEach { out += ParameterUsage.BlendTree(it.key) }
+        asset.tilts.filter { it.parameter == name }.forEach { out += ParameterUsage.Tilt(it.bone) }
+        for (layer in asset.layers) layer.transitions
+            .filter { t -> t.conditions.any { it.parameter == name } }
+            .forEach { out += ParameterUsage.Transition(layer.name, it.from, it.to) }
         return out
     }
 

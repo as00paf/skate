@@ -26,7 +26,27 @@ class ParticleRuntime {
 
     /** Particles a script's burst asks for, spawned on the next step even while not [playing]. */
     var pendingBurst = 0
-    var random: Random = Random.Default
+
+    /** Changes whenever the pool is emptied ([restart], [reset]): particles of different runs never live together. */
+    var run = 0
+        private set
+
+    /** This run's random seed: particle number `n` of the run is always launched from `(seed, n)`. */
+    var seed = 0
+        private set
+    private var seeded = false
+
+    /** Particles spawned since the run began, which numbers the next one. */
+    var spawned = 0
+        internal set
+
+    /** Seconds since the last step that spawned particles. */
+    var sinceSpawn = 0f
+        internal set
+
+    /** Length of the last step. */
+    var lastStep = 0f
+        internal set
 
     /**
      * Where an unseeded emitter (seed 0) draws each start's seed: `ParticleSystem` sets its own stream, which rewinds
@@ -35,35 +55,42 @@ class ParticleRuntime {
     var seedSource: Random? = null
 
     fun restart(emitter: ParticleEmitter) {
-        pool.clear()
+        beginRun()
         time = 0f
         emitDebt = 0f
         burstDone = false
         playing = true
         started = true
-        random = seeded(emitter)
+        takeSeed(emitter)
     }
 
-    private fun seeded(emitter: ParticleEmitter): Random = when {
-        emitter.seed != 0 -> Random(emitter.seed)
-        else -> seedSource?.let { Random(it.nextInt()) } ?: Random.Default
+    private fun beginRun() {
+        pool.clear()
+        run++
+        spawned = 0
+        sinceSpawn = 0f
+        seeded = false
+    }
+
+    private fun takeSeed(emitter: ParticleEmitter) {
+        seed = if (emitter.seed != 0) emitter.seed else (seedSource ?: Random).nextInt()
+        seeded = true
     }
 
     /** An emitter that never started draws its burst from a seeded stream too, so replays match. */
     internal fun seedForBurst(emitter: ParticleEmitter) {
-        if (!started && random === Random.Default) random = seeded(emitter)
+        if (!seeded) takeSeed(emitter)
     }
 
+    /** The next Play run seeds its burst again, as the first one did. */
     fun reset() {
-        pool.clear()
+        beginRun()
         playing = false
         started = false
         time = 0f
         emitDebt = 0f
         burstDone = false
         pendingBurst = 0
-        // The next Play run seeds its burst again, as the first one did.
-        random = Random.Default
     }
 
     /** Not playing, no live particle and no script burst waiting to spawn. */
@@ -75,12 +102,15 @@ object ParticleSimulator {
 
     private val tmpPos = Vector3f()
     private val tmpDir = Vector3f()
+    private val launchRandom = LaunchRandom()
 
     /** Particles spawned in this step are not integrated until the next one. */
     fun step(emitter: ParticleEmitter, runtime: ParticleRuntime, dt: Float, emitterWorld: Matrix4f) {
         val pool = runtime.pool
         pool.ensureCapacity(emitter.maxParticles.coerceIn(0, MAX_PARTICLES))
         if (dt <= 0f) return
+        runtime.lastStep = dt
+        runtime.sinceSpawn += dt
 
         integrate(emitter, pool, dt)
         if (runtime.pendingBurst > 0) {
@@ -137,10 +167,19 @@ object ParticleSimulator {
     }
 
     private fun spawn(emitter: ParticleEmitter, runtime: ParticleRuntime, world: Matrix4f) {
-        val pool = runtime.pool
+        if (launch(emitter, runtime.pool, runtime.seed, runtime.spawned, world) < 0) return
+        runtime.spawned++
+        runtime.sinceSpawn = 0f
+    }
+
+    /**
+     * Adds particle [number] of the run seeded with [seed] to [pool] as it leaves an emitter at [world]; its index, or
+     * -1 when the pool is full.
+     */
+    internal fun launch(emitter: ParticleEmitter, pool: ParticlePool, seed: Int, number: Int, world: Matrix4f): Int {
         val i = pool.spawn()
-        if (i < 0) return
-        val rng = runtime.random
+        if (i < 0) return i
+        val rng = launchRandom.at(seed, number)
         shapeSample(emitter, rng, tmpPos, tmpDir)
         world.transformPosition(tmpPos)
         world.transformDirection(tmpDir)
@@ -149,6 +188,23 @@ object ParticleSimulator {
         pool.posX[i] = tmpPos.x; pool.posY[i] = tmpPos.y; pool.posZ[i] = tmpPos.z
         pool.velX[i] = tmpDir.x * speed; pool.velY[i] = tmpDir.y * speed; pool.velZ[i] = tmpDir.z * speed
         pool.life[i] = range(rng, emitter.lifetimeMin, emitter.lifetimeMax).coerceAtLeast(MIN_LIFETIME)
+        return i
+    }
+
+    /**
+     * Moves the just launched particle [i] to [age] in one go: where steps of [step] seconds would have taken it. A
+     * particle past its life is removed.
+     */
+    internal fun advance(emitter: ParticleEmitter, pool: ParticlePool, i: Int, age: Float, step: Float) {
+        if (age >= pool.life[i]) return pool.kill(i)
+        pool.age[i] = age
+        val twiceArea = age * (age + step)
+        val travel = age + (emitter.endSpeedScale - 1f) * twiceArea / (2f * pool.life[i])
+        val fall = twiceArea / 2f
+        val g = emitter.gravity
+        pool.posX[i] += pool.velX[i] * travel + g.x * fall
+        pool.posY[i] += pool.velY[i] * travel + g.y * fall
+        pool.posZ[i] += pool.velZ[i] * travel + g.z * fall
     }
 
     fun shapeSample(emitter: ParticleEmitter, rng: Random, pos: Vector3f, dir: Vector3f) {
