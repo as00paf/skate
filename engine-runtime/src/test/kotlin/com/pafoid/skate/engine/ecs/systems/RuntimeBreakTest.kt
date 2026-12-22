@@ -40,6 +40,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.util.concurrent.Executor
 
 class RuntimeBreakTest {
@@ -89,6 +90,7 @@ class RuntimeBreakTest {
 
     private fun crate(name: String = "Crate", at: Vector3f = Vector3f(0f, 5f, 0f), type: BodyType = BodyType.Dynamic, model: String = "crate.glb", parent: GameObject = scene) =
         GameObject(name).apply {
+            guid = "$name-guid"
             addComponent(Transform(Vector3f(at)))
             addComponent(RigidBody3D(if (type == BodyType.Dynamic) 10f else 0f, type))
             addComponent(BoxCollider3D(Vector3f(0.5f)))
@@ -288,9 +290,11 @@ class RuntimeBreakTest {
         assertEquals(5f, world.y, 0.5f, "placed in the world, not at the parent's offset twice")
     }
 
-    @Test
-    fun Refracture_PiecesBreakAgain_UntilTheDepthLimit() {
+    @ParameterizedTest
+    @ValueSource(strings = ["Crate-guid", "probe-77", "probe-148", "probe-228"])
+    fun Refracture_PiecesBreakAgain_UntilTheDepthLimit(guid: String) {
         val crate = crate()
+        crate.guid = guid
         start()
         destruction.breakNow(crate, Vector3f(0.5f, 5f, 0f))
         repeat(2) { manager.update(dt) }
