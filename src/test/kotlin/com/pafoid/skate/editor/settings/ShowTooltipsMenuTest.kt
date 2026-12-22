@@ -33,16 +33,16 @@ class ShowTooltipsMenuTest {
         val settings = manager().apply { loadSettings() }
         Tooltips.enabled = { settings.editorSettings.showTooltips }
         val menu = SettingsMenuBuilder(mockk(relaxed = true), settings)
-        assertTrue(menu.action("show_tooltips")!!.checked)
+        assertTrue(requireNotNull(menu.action("show_tooltips")).checked)
 
-        menu.action("show_tooltips")!!.run()
+        requireNotNull(menu.action("show_tooltips")).run()
         assertFalse(settings.editorSettings.showTooltips)
-        assertFalse(menu.action("show_tooltips")!!.checked)
+        assertFalse(requireNotNull(menu.action("show_tooltips")).checked)
         assertFalse(Tooltips.shows(Tooltips.Kind.HELP))
         assertFalse(Tooltips.shows(Tooltips.PROPERTY_KIND))
         assertTrue(Tooltips.shows(Tooltips.Kind.ALWAYS), "data and errors stay")
 
-        menu.action("show_tooltips")!!.run()
+        requireNotNull(menu.action("show_tooltips")).run()
         assertTrue(Tooltips.shows(Tooltips.Kind.HELP))
         assertTrue(Tooltips.shows(Tooltips.PROPERTY_KIND))
     }
@@ -50,7 +50,7 @@ class ShowTooltipsMenuTest {
     @Test
     fun ShowTooltips_OffSurvivesARestart() {
         val settings = manager().apply { loadSettings() }
-        SettingsMenuBuilder(mockk(relaxed = true), settings).action("show_tooltips")!!.run()
+        requireNotNull(SettingsMenuBuilder(mockk(relaxed = true), settings).action("show_tooltips")).run()
         assertFalse(manager().apply { loadSettings() }.editorSettings.showTooltips)
     }
 }

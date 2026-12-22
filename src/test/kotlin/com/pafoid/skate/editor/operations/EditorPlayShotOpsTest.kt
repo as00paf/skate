@@ -60,7 +60,7 @@ class EditorPlayShotOpsTest {
     }
 
     private fun call(id: String, args: String): OpResult =
-        EditorOperations.find(id)!!.invoke(session, Json.parseToJsonElement(args).jsonObject)
+        requireNotNull(EditorOperations.find(id)).invoke(session, Json.parseToJsonElement(args).jsonObject)
 
     @Test
     fun Script_SelectSetPlayShot_RunsAndRestoresTheEditState() {
@@ -71,9 +71,9 @@ class EditorPlayShotOpsTest {
         var undoAfterEdits = -1
         script.forEach { line ->
             val call = Json.parseToJsonElement(line).jsonObject
-            val id = call["op"]!!.jsonPrimitive.content
+            val id = call.getValue("op").jsonPrimitive.content
             if (id == "editor.play") undoAfterEdits = session.undoRedo.getUndoCount()
-            val result = EditorOperations.find(id)!!.invoke(session, call["args"]!!.jsonObject)
+            val result = requireNotNull(EditorOperations.find(id)).invoke(session, call.getValue("args").jsonObject)
             assertTrue(result is OpResult.Ok, "$line: $result")
             if (id == "editor.play") played = result as OpResult.Ok
             if (id == "editor.shot") shot = result as OpResult.Ok
@@ -83,9 +83,10 @@ class EditorPlayShotOpsTest {
         assertEquals(listOf(crate), scene.selectedGameObjects.toList())
         assertEquals(undoAfterEdits, session.undoRedo.getUndoCount())
         val data = played!!.data.jsonObject
-        assertTrue(data["restored"]!!.jsonPrimitive.boolean)
-        assertEquals(30, data["frames"]!!.jsonPrimitive.int)
-        val path = shot!!.data.jsonObject["shots"]!!.jsonArray.single().jsonObject["path"]!!.jsonPrimitive.content
+        assertTrue(data.getValue("restored").jsonPrimitive.boolean)
+        assertEquals(30, data.getValue("frames").jsonPrimitive.int)
+        val shots = requireNotNull(shot).data.jsonObject.getValue("shots").jsonArray
+        val path = shots.single().jsonObject.getValue("path").jsonPrimitive.content
         val png = File(session.projectFile.parentFile, path)
         assertTrue(png.isFile && png.length() > 0, "the shot is written: $png")
     }
@@ -126,16 +127,16 @@ class EditorPlayShotOpsTest {
         try {
             val played = call("editor.play", """{"frames":12}""") as OpResult.Ok
             assertEquals(listOf(12), host.played)
-            assertEquals("editor", played.data.jsonObject["player"]!!.jsonPrimitive.content)
-            assertTrue(played.data.jsonObject["restored"]!!.jsonPrimitive.boolean)
+            assertEquals("editor", played.data.jsonObject.getValue("player").jsonPrimitive.content)
+            assertTrue(played.data.jsonObject.getValue("restored").jsonPrimitive.boolean)
             assertTrue(call("editor.action", """{"id":"create.3d.cube"}""") is OpResult.Ok)
             assertEquals(listOf("create.3d.cube"), host.ran)
             assertTrue(call("editor.action", """{"id":"nope"}""") is OpResult.Failed)
             val listed = (call("editor.actions", "{}") as OpResult.Ok).data.jsonArray.map { it.jsonObject }
-            assertEquals(listOf("create.3d.cube", "edit.undo"), listed.map { it["id"]!!.jsonPrimitive.content })
-            assertEquals("entity.create_primitive", listed[0]["operation"]!!.jsonPrimitive.content)
-            assertEquals("Ctrl+Z", listed[1]["shortcut"]!!.jsonPrimitive.content)
-            assertTrue(!listed[1]["enabled"]!!.jsonPrimitive.boolean)
+            assertEquals(listOf("create.3d.cube", "edit.undo"), listed.map { it.getValue("id").jsonPrimitive.content })
+            assertEquals("entity.create_primitive", listed[0].getValue("operation").jsonPrimitive.content)
+            assertEquals("Ctrl+Z", listed[1].getValue("shortcut").jsonPrimitive.content)
+            assertTrue(!listed[1].getValue("enabled").jsonPrimitive.boolean)
         } finally {
             session.uiHost = null
         }
@@ -150,17 +151,17 @@ class EditorPlayShotOpsTest {
     @Test
     fun EditorActions_Headless_ListsTheRegistry_InEnglish_WithoutEnabled() {
         val listed = (call("editor.actions", "{}") as OpResult.Ok).data.jsonArray.map { it.jsonObject }
-        assertEquals(EditorActions.all.map { it.id }, listed.map { it["id"]!!.jsonPrimitive.content })
+        assertEquals(EditorActions.all.map { it.id }, listed.map { it.getValue("id").jsonPrimitive.content })
         assertTrue(listed.none { "enabled" in it }, "no window: nothing says whether an action can run now")
-        val cube = listed.single { it["id"]!!.jsonPrimitive.content == "create.3d.cube" }
-        assertEquals("context.viewport.create_3d_object.cube", cube["labelKey"]!!.jsonPrimitive.content)
-        assertEquals("Cube", cube["label"]!!.jsonPrimitive.content)
-        assertEquals("entity.createPrimitive", cube["operation"]!!.jsonPrimitive.content)
-        assertTrue(cube["keywords"]!!.jsonArray.any { it.jsonPrimitive.content == "primitive" })
-        assertTrue(cube["icon"]!!.jsonPrimitive.content.isNotEmpty())
-        val undo = listed.single { it["id"]!!.jsonPrimitive.content == "edit.undo" }
-        assertEquals("Ctrl+Z", undo["shortcut"]!!.jsonPrimitive.content)
-        val show = listed.single { it["id"]!!.jsonPrimitive.content == EditorActions.WINDOW_SHOW }
-        assertTrue("name" in show["params"]!!.jsonObject)
+        val cube = listed.single { it.getValue("id").jsonPrimitive.content == "create.3d.cube" }
+        assertEquals("context.viewport.create_3d_object.cube", cube.getValue("labelKey").jsonPrimitive.content)
+        assertEquals("Cube", cube.getValue("label").jsonPrimitive.content)
+        assertEquals("entity.createPrimitive", cube.getValue("operation").jsonPrimitive.content)
+        assertTrue(cube.getValue("keywords").jsonArray.any { it.jsonPrimitive.content == "primitive" })
+        assertTrue(cube.getValue("icon").jsonPrimitive.content.isNotEmpty())
+        val undo = listed.single { it.getValue("id").jsonPrimitive.content == "edit.undo" }
+        assertEquals("Ctrl+Z", undo.getValue("shortcut").jsonPrimitive.content)
+        val show = listed.single { it.getValue("id").jsonPrimitive.content == EditorActions.WINDOW_SHOW }
+        assertTrue("name" in show.getValue("params").jsonObject)
     }
 }

@@ -133,11 +133,11 @@ class CatalogPackProviderTest {
     fun ImportPack_RefusesWrongUnknownOrUnusableZips() {
         val s = service()
         s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("kenney_car-kit.zip", "a.glb"))
-        assertTrue(s.downloadError!!.contains("car-kit"))
+        assertTrue(s.downloadError.orEmpty().contains("car-kit"))
         s.importPack(null, zip("whatever.zip", "a.glb"))
-        assertTrue(s.downloadError!!.startsWith("assetstore.error.unknown_pack"))
+        assertTrue(s.downloadError.orEmpty().startsWith("assetstore.error.unknown_pack"))
         s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("mini-skate.zip", "Models/FBX format/ramp.fbx"))
-        assertTrue(s.downloadError!!.contains("no glTF"))
+        assertTrue(s.downloadError.orEmpty().contains("no glTF"))
         s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("mini-skate2.zip", "../../evil.glb"))
         assertNotNull(s.downloadError)
         assertTrue(!File(tmp, "evil.glb").exists())
@@ -158,6 +158,6 @@ class CatalogPackProviderTest {
             s.downloadError,
         )
         s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("kenney_car-kit.zip", "a.glb"))
-        assertTrue(s.downloadError!!.startsWith("kenney_car-kit.zip ressemble au pack"), s.downloadError)
+        assertTrue(s.downloadError.orEmpty().startsWith("kenney_car-kit.zip ressemble au pack"), s.downloadError)
     }
 }
