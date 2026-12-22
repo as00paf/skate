@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
@@ -62,11 +63,17 @@ object MixamoClipBuild {
 
     fun author(spec: MixamoParkourClips.Spec, clip: Animation, target: Skeleton): SkClip {
         val editable = SkAnimFormat.fromAnimation(clip)
-        val baked = if (spec.rootMotion) RootMotionBake.bake(editable, clip, target) else editable
+        val baked = when {
+            spec.rootMotion -> RootMotionBake.bake(editable, clip, target)
+            spec.groundFeet -> RootMotionBake.groundHips(editable, clip, target, FEET, spec.keep.start * clip.duration)
+            else -> editable
+        }
         val start = if (spec.fromApex) apexTime(clip) else spec.keep.start * baked.duration
         val end = spec.keep.endInclusive * baked.duration
         val kept = if (start == 0f && spec.keep.endInclusive == 1f) baked else ClipEditing.trim(baked, start, end)
-        val base = Reduction.reduce(kept)
+        val flat = if (spec.flatHips) flatHips(kept) else kept
+        val swung = if (spec.pingPong) pingPong(flat) else flat
+        val base = Reduction.reduce(if (spec.duration > 0f) ClipEditing.retimeClip(swung, spec.duration) else swung)
         val d = base.duration
         return base.copy(
             name = MixamoParkourClips.clipName(spec),
@@ -92,6 +99,29 @@ object MixamoClipBuild {
             check(dot > 0.999f) { "${spec.file}: $bone at the start is not the apex pose (${source.duration} s source, apex $apex s): $dot" }
         }
     }
+
+    /** The hips translation keeps the first key's height. */
+    fun flatHips(clip: SkClip): SkClip {
+        val hips = clip.track(HIPS, AnimationPath.TRANSLATION)?.takeIf { it.keys.isNotEmpty() } ?: return clip
+        val y = hips.keys.first().value[1]
+        val flat = hips.keys.map { k -> k.copy(value = listOf(k.value[0], y, k.value[2])) }
+        return clip.withTrack(hips.copy(keys = flat))
+    }
+
+    /** Twice as long: the keys, then the same keys mirrored in time (tangents reversed). */
+    fun pingPong(clip: SkClip): SkClip {
+        val d = clip.duration
+        return clip.copy(duration = 2f * d, tracks = clip.tracks.map { t ->
+            val back = t.keys.asReversed().filter { it.time < d - 1e-5f }.map { k ->
+                val reversedIn = k.outTangent?.map { -it }
+                k.copy(time = 2f * d - k.time, inTangent = reversedIn, outTangent = k.inTangent?.map { -it })
+            }
+            t.copy(keys = t.keys + back)
+        })
+    }
+
+    private const val HIPS = "Hips"
+    private val FEET = listOf("LeftFoot", "RightFoot")
 
     private fun describe(spec: MixamoParkourClips.Spec, clip: Animation): String {
         val b = StringBuilder("${spec.source} -> ${spec.file}: ${"%.3f".format(Locale.ROOT, clip.duration)} s, root ${clip.rootOffsetsBone}\n")
