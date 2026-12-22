@@ -176,9 +176,15 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
          * [snapshot] (the session's scene as it is now, unsaved edits included) decoded into [engine] as its current
          * scene: swapped in for the engine's copy of [sceneName], or opened when the scene is new since.
          */
-        fun load(engine: Engine, sceneName: String, snapshot: ScenePlaySnapshot): Scene {
+        fun load(
+            engine: Engine,
+            sceneName: String,
+            snapshot: ScenePlaySnapshot,
+            prepare: (Scene) -> Unit = {},
+        ): Scene {
             val manager = engine.sceneManager
             val copy = snapshot.decode(engine.serializer)
+            prepare(copy)
             copy.isDirty = false
             val existing = manager.openScenes.firstOrNull { it.name == sceneName }
             if (existing == null) {

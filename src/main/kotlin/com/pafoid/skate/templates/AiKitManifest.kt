@@ -133,7 +133,7 @@ object AiKitManifest {
         ),
         AiSkill(
             "skate-testing",
-            areas = listOf("logs", "scenario", "viewport"),
+            areas = listOf("logs", "scenario", "viewport", "replay"),
             ops = listOf("project.validate", "scene.run", "scene.capture", "scene.record", "project.play"),
         ),
     )

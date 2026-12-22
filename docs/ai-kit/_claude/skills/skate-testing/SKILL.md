@@ -64,8 +64,8 @@ and time) and, when `ffmpeg` is on the PATH, `video.mp4`. Without ffmpeg the fra
 skate op scene.record . --seconds 3 --fps 60 --input jump.jsonl --sheet 16 --view 0,10,15 --lookAt Player
 ```
 
-`--fps` is at most the simulation rate (1/`--dt`): at 30 fps and dt 1/60 every 2nd frame is rendered. The MCP tool
-`scene_record` returns the sheet as an image.
+`--fps` is at most 1/`--dt`: at 30 fps and dt 1/60 every 2nd frame is rendered. The MCP tool `scene_record`
+returns the sheet as an image. For a video with sound to show people: `replay.export` (`--from`, `--to`, `--out`).
 
 ## Playing the real game: `project.play`
 

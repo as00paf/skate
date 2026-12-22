@@ -10,6 +10,8 @@ import com.pafoid.skate.engine.assets.save.SaveGameStore
 import com.pafoid.skate.engine.assets.save.SaveParticipant
 import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.audio.AudioDevice
+import com.pafoid.skate.engine.audio.AudioDevices
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
@@ -156,8 +158,11 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicReference
 
-/** [referenceOnlyAssets]: a headless session (CLI, MCP) whose assets stay path references and never reach GL. */
-class Engine(referenceOnlyAssets: Boolean = false) {
+/**
+ * [referenceOnlyAssets]: a headless session (CLI, MCP) whose assets stay path references and never reach GL.
+ * [audioDevice]: what the game's sound plays on; an offline render gives a loopback device.
+ */
+class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = AudioDevices.default) {
     init { BuiltInFeatures.register() }
 
     private val nativeLibraryLoader = NativeLibraryLoader()
@@ -181,7 +186,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     private val characterReader: (String) -> String? = { assetsManager.readText(it) }
     private val violationHandler: (String) -> Unit = { logger.log(it, LogLevel.ERROR) }
     init { CharacterConfigs.reader = characterReader }
-    val audioEngine = AudioEngine(logger)
+    val audioEngine = AudioEngine(logger, audioDevice)
     private val inputBackend = InputBackends.create()
     val inputProvider = InputProvider(logger, inputBackend)
     val cameraManager = CameraManager(eventSystem)

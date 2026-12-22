@@ -216,7 +216,7 @@ object ScenarioOps {
     }
 
     /** Relative to the working directory when it is there, else to the project. */
-    private fun resolve(path: String, projectDir: File): File =
+    internal fun resolve(path: String, projectDir: File): File =
         File(path).let { if (it.isAbsolute || it.isFile) it else File(projectDir, path) }.absoluteFile
 
     val all: List<Operation<*>> = listOf(run)
