@@ -109,7 +109,9 @@ class FeatureShowcaseTest {
             assertEquals(FeatureShowcase.padName(area), group.children.first().name, "pad for ${area.key}")
             assertTrue(group.children.size > 1, "objects in ${area.key}")
         }
-        val unlabelled = scene.children.map { it.name }.filterNot { it.startsWith("[") || it == "Camera" || it == "Floor" || it == SceneSun.NAME }
+        val roots = setOf("Camera", "Floor", SceneSun.NAME) +
+            FeatureShowcase.ZONE_FLOORS.map { FeatureShowcase.zoneFloorName(it.first) }
+        val unlabelled = scene.children.map { it.name }.filterNot { it.startsWith("[") || it in roots }
         assertEquals(emptyList<String>(), unlabelled)
     }
 
@@ -195,7 +197,7 @@ class FeatureShowcaseTest {
         val cameras = listOf(
             "Camera", FeatureShowcase.ITEMS_PLAYER_CAMERA, FeatureShowcase.SURFACES_CAMERA,
             FeatureShowcase.RATIOS_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA, FeatureShowcase.WALKER_CAMERA,
-            FeatureShowcase.CUTSCENE_CAMERA, FeatureShowcase.WEAPONS_CAMERA,
+            FeatureShowcase.CUTSCENE_CAMERA, FeatureShowcase.WEAPONS_CAMERA, FeatureShowcase.AUDIO_WALKER_CAMERA,
         )
         // The area groups (SMP-31) set the hierarchy order, not the generation order.
         assertEquals(cameras.sorted(), withComponent<CameraComponent>().map { it.name }.sorted())
@@ -345,11 +347,12 @@ class FeatureShowcaseTest {
         traversal.reset()
 
         // The vault box moved onto the top leaves the edge free to grab but no room to stand: the climb is refused.
-        assertEquals(10.8f, face, 1e-4f)
-        assertEquals(17f, start.z, 1e-4f)
+        val animation = ShowcaseLayout.center("animation")
+        assertEquals(animation.x - 2.7f, face, 1e-4f)
+        assertEquals(animation.z + 2.5f, start.z, 1e-4f)
         val vaultBox = demo().single { it.name == FeatureShowcase.VAULT_BOX }
         world.boxes.removeIf { it.go === vaultBox }
-        world.add(vaultBox, Vector3f(9.9f, 2.55f, 17f), FeatureShowcase.VAULT_BOX_HALF)
+        world.add(vaultBox, Vector3f(animation).add(-3.6f, 2.55f, 2.5f), FeatureShowcase.VAULT_BOX_HALF)
         body.place(Vector3f(face + 0.4f, 0f, start.z), Vector3f())
         assertEquals(com.pafoid.skate.engine.gameplay.traversal.TraversalEvent.STARTED, frame(jump = true), "grabs (refusal: ${traversal.lastLedgeRefusal})")
         repeat(60) { frame() }
@@ -599,14 +602,16 @@ class FeatureShowcaseTest {
     }
 
     @Test
-    fun `each focus view frames its whole pad, centred, from above`() {
+    fun `each focus view frames its whole footprint, centred, from above`() {
         FeatureShowcase.AREAS.filter { it.key != "city" }.forEach { area ->
             val pose = FeatureShowcase.focusTarget(area)
-            assertTrue(pose.position.y > area.center.y + 2f && pose.position.z > area.center.z, "${area.key} eye ${pose.position}")
-            val centre = ndc(pose, Vector3f(area.center).add(0f, 1f, 0f))
+            val footprint = ShowcaseLayout.footprint(area.key)
+            val above = pose.position.y > area.center.y + 2f && pose.position.z > footprint.maxZ
+            assertTrue(above, "${area.key} ${pose.position}")
+            val centre = ndc(pose, Vector3f(footprint.centerX, 1f, footprint.centerZ))
             assertEquals(0f, centre.x, 1e-3f, area.key)
             assertEquals(0f, centre.y, 1e-3f, area.key)
-            corners(area).forEach { c ->
+            (ShowcaseFraming.corners(footprint) + corners(area)).forEach { c ->
                 val p = ndc(pose, c)
                 assertTrue(kotlin.math.abs(p.x) < 1f && kotlin.math.abs(p.y) < 1f, "${area.key} corner $c off screen: $p")
             }
@@ -814,8 +819,7 @@ class FeatureShowcaseTest {
     fun `floor and map cover every pad, and the legend stays above the minimap at 1080p`() {
         FeatureShowcase.AREAS.forEach { area ->
             corners(area).forEach { c ->
-                assertTrue(kotlin.math.abs(c.x - FeatureShowcase.FLOOR_CENTER.x) <= FeatureShowcase.FLOOR_HALF.x &&
-                    kotlin.math.abs(c.z - FeatureShowcase.FLOOR_CENTER.z) <= FeatureShowcase.FLOOR_HALF.z, "${area.key} corner $c is off the floor")
+                assertTrue(FeatureShowcase.isOnFloor(c.x, c.z), "${area.key} corner $c is off the floor")
                 val map = FeatureShowcase.MAP_WORLD
                 assertTrue(c.x in map.minX..map.maxX && c.z in map.minZ..map.maxZ, "${area.key} corner $c is off the map")
             }

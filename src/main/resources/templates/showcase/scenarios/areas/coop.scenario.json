@@ -26,17 +26,17 @@
     "positions": {
       "[Co-op] Area/[Co-op] Cube: player 1 (red)": {
         "at": [
-          -9.6,
+          69.4,
           0.4,
-          -19.5
+          -16.0
         ],
         "within": 0.02
       },
       "[Co-op] Area/[Co-op] Cube: player 2 (blue)": {
         "at": [
-          -5.5,
+          73.5,
           0.4,
-          -21.1
+          -17.6
         ],
         "within": 0.02
       }
