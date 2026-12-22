@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.assets.pack.ReferenceCollector
 import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.project.FileTypes
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -53,6 +54,7 @@ import com.pafoid.skate.engine.ui.isFontFile
 import com.pafoid.skate.engine.ui.readFontImportSettings
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -479,10 +481,18 @@ class AssetsPacker(
 
         fun isRawOsmSnapshot(file: File): Boolean = file.name.lowercase().endsWith(OSM_SNAPSHOT_SUFFIX)
 
-        /** A file that is not a JSON object is packed unchanged. */
+        /**
+         * A file that is not a JSON object is packed unchanged. The scenes are written as pack paths, not the GUIDs the
+         * project file saves, so the game reads them without a GUID table.
+         */
         fun packedProject(bytes: ByteArray, project: Project, art: ExportArt): ByteArray {
             val root = runCatching { Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject }.getOrNull() ?: return bytes
+            val projectDir = File(project.projectPath).absoluteFile.parentFile
+            fun scene(path: String) =
+                JsonPrimitive(AssetPaths.relativize(AssetPaths.resolveProjectReference(path, projectDir), projectDir))
             val patched = JsonObject(root + mapOf(
+                "defaultScene" to scene(project.defaultScene),
+                "scenesPath" to JsonArray(project.scenesPath.map(::scene)),
                 "iconPath" to JsonPrimitive(art.iconPath),
                 "splashPath" to JsonPrimitive(art.splashPath),
                 "splashSeconds" to JsonPrimitive(art.splashSeconds),
