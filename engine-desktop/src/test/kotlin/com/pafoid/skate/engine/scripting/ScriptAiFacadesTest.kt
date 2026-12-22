@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.gameplay.navigation.NavPath
 import com.pafoid.skate.engine.gameplay.navigation.NavPathStatus
 import com.pafoid.skate.engine.gameplay.navigation.NavigationData
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptAiEvents
@@ -36,6 +37,7 @@ import com.pafoid.skate.engine.scripting.runtime.SceneScriptNavigation
 import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -180,8 +182,8 @@ class ScriptAiFacadesTest {
     fun NavAgent_Destination_Target_AndStop() {
         val runner = GameObject("Runner").addComponent(Transform()).addComponent(NavAgentComponent()).also { scene.addChild(it) }
         val player = GameObject("Player").addComponent(Transform()).also { scene.addChild(it) }
-        val component = runner.getComponent<NavAgentComponent>()!!
-        val agent = ScriptEntityImpl(runner).getComponent<ScriptNavAgent>()!!
+        val component = runner.requireComponent<NavAgentComponent>()
+        val agent = ScriptEntityImpl(runner).getComponent<ScriptNavAgent>().orFail()
 
         assertNull(agent.destination)
         assertTrue(agent.setDestination(Vector3f(1f, 0f, 2f), run = true))
@@ -209,8 +211,8 @@ class ScriptAiFacadesTest {
     fun Ai_ReadsItsBrain_AlertsAndForcesStates() {
         val guard = guard()
         val player = GameObject("Player").addComponent(Transform()).also { scene.addChild(it) }
-        val component = guard.getComponent<AiComponent>()!!
-        val ai = ScriptEntityImpl(guard).getComponent<ScriptAi>()!!
+        val component = guard.requireComponent<AiComponent>()
+        val ai = ScriptEntityImpl(guard).getComponent<ScriptAi>().orFail()
         component.state = AiState.CHASE
         component.target = player
         component.lastKnownPosition[2] = 7f
@@ -266,7 +268,7 @@ class ScriptAiFacadesTest {
 
         assertEquals(emptyList(), errors)
         assertEquals(listOf("FAILED 0 3 true IDLE true true", "spotted Guard Player"), logs)
-        val ai = guard.getComponent<AiComponent>()!!
+        val ai = guard.requireComponent<AiComponent>()
         assertEquals(AiState.CHASE, ai.brain.forced)
         assertSame(player, ai.brain.given)
         assertEquals(Vector3f(1f, 2f, 3f), noises.single().position)

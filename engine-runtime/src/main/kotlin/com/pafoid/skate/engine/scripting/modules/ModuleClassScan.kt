@@ -56,12 +56,14 @@ internal object ModuleClassScan {
             }
             i++
         }
+        fun className(): String =
+            requireNotNull(utf8[classIndex[input.readUnsignedShort()]]) { "a class entry has no name" }
         val access = input.readUnsignedShort()
-        val name = utf8[classIndex[input.readUnsignedShort()]]!!
+        val name = className()
         val superIndex = input.readUnsignedShort()
         val superName = if (superIndex == 0) null else utf8[classIndex[superIndex]]
-        val interfaces = List(input.readUnsignedShort()) { utf8[classIndex[input.readUnsignedShort()]]!! }
-        val referenced = utf8.withIndex().filter { (index, text) -> text != null && index !in stringTargets }.map { it.value!! }
+        val interfaces = List(input.readUnsignedShort()) { className() }
+        val referenced = utf8.filterIndexed { index, _ -> index !in stringTargets }.filterNotNull()
         return ModuleClassInfo(
             name = name,
             superName = superName,

@@ -32,6 +32,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.runtime.GameplayEventBindings
 import com.pafoid.skate.engine.scripting.runtime.NoFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import java.io.File
 import java.lang.reflect.Modifier
@@ -77,7 +78,7 @@ class GameplayEventBindingsTest {
     fun Payloads_HoldScriptTypesOnly_AndCopyVectors() {
         val owner = GameObject("Hero")
         val point = Vector3f(1f, 2f, 3f)
-        val hit = GameplayEventBindings.scriptEventOf(HitEvent(null, owner, 5f, point = point), NoFacadeEnv)!!
+        val hit = GameplayEventBindings.scriptEventOf(HitEvent(null, owner, 5f, point = point), NoFacadeEnv).orFail()
         assertEquals("gameplay.hit", hit.first)
         val payload = hit.second as Map<*, *>
         assertEquals("Hero", (payload["target"] as ScriptEntity).name)
@@ -85,16 +86,19 @@ class GameplayEventBindingsTest {
         assertEquals(point, payload["point"])
         assertNotSame(point, payload["point"], "a copy: a script cannot move the engine's vector")
 
-        val equipped = GameplayEventBindings.scriptEventOf(ItemEquipped(owner, "hand", ItemStack("sword", 1, durability = 3)), NoFacadeEnv)!!
+        val swordEquipped = ItemEquipped(owner, "hand", ItemStack("sword", 1, durability = 3))
+        val equipped = GameplayEventBindings.scriptEventOf(swordEquipped, NoFacadeEnv).orFail()
         assertEquals(mapOf("itemId" to "sword", "count" to 1), (equipped.second as Map<*, *>)["stack"])
 
-        val refused = GameplayEventBindings.scriptEventOf(InventoryRefused(InventoryRequest.Add(owner, "gem", 2), "unknown_item"), NoFacadeEnv)!!
+        val unknownItem = InventoryRefused(InventoryRequest.Add(owner, "gem", 2), "unknown_item")
+        val refused = GameplayEventBindings.scriptEventOf(unknownItem, NoFacadeEnv).orFail()
         val request = (refused.second as Map<*, *>)["request"] as Map<*, *>
         assertEquals("inventory.request.add", request["event"])
         assertEquals("gem", request["itemId"])
 
         val attack = AttackRequest(owner, AttackKind.MELEE, Vector3f(), Vector3f(0f, 0f, 1f), 10f)
-        val resolved = GameplayEventBindings.scriptEventOf(AttackResolved(attack, listOf(owner)), NoFacadeEnv)!!.second as Map<*, *>
+        val hitOwner = AttackResolved(attack, listOf(owner))
+        val resolved = GameplayEventBindings.scriptEventOf(hitOwner, NoFacadeEnv).orFail().second as Map<*, *>
         assertEquals("MELEE", (resolved["request"] as Map<*, *>)["kind"])
         assertEquals(listOf("Hero"), (resolved["targets"] as List<*>).map { (it as ScriptEntity).name })
 

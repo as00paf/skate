@@ -63,7 +63,8 @@ class KotlinScriptHost(
     private var compilingModuleKey: String? = null
 
     private val jarsCache = CompiledScriptJarsCache { script, _ ->
-        File(cacheDir()!!.apply { mkdirs() }, compiledJarName(script.text, compilingModuleKey))
+        val folder = checkNotNull(cacheDir()) { "no script cache directory" }.apply { mkdirs() }
+        File(folder, compiledJarName(script.text, compilingModuleKey))
     }
 
     private val sharedCache: SharedScriptCache? = sharedCacheDir?.let {

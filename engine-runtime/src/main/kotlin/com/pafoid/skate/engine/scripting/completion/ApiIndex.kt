@@ -122,7 +122,7 @@ fun apiIndexFromReflection(): ApiIndex =
     ApiIndex(API.map { build(it) } + vector() + mapType("Map", mutable = false) + mapType("MutableMap", mutable = true))
 
 private fun build(kc: KClass<*>): ApiType {
-    val owner = kc.simpleName!!
+    val owner = checkNotNull(kc.simpleName) { "$kc has no name" }
     val members = mutableListOf<ApiMember>()
     kc.members.filterIsInstance<KProperty1<*, *>>().forEach { p ->
         val kw = if (p is KMutableProperty<*>) "var" else "val"

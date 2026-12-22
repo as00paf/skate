@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.TypeScriptHost
@@ -71,7 +72,7 @@ class ScriptSpawnTypeScriptTest {
         )
         val ball = assertNotNull(hand.children.firstOrNull { it.name == "Snowball" })
         assertTrue(ball.isEnabled)
-        assertTrue(Vector3f(-9f, 2f, 3f).distance(ball.getComponent<Transform>()!!.translation) < 1e-4f)
+        assertTrue(Vector3f(-9f, 2f, 3f).distance(ball.requireComponent<Transform>().translation) < 1e-4f)
         val post = assertNotNull(ball.children.firstOrNull { it.name == "Cylinder" })
         assertSame(ball, post.parent)
         assertEquals(BodyType.Dynamic, post.getComponent<RigidBody3D>()?.bodyType)

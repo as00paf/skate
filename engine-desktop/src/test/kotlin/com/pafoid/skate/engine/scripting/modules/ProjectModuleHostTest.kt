@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.modules.HookLedger
 import com.pafoid.skate.engine.scripting.host.ScriptError
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.AfterEach
@@ -331,12 +332,12 @@ class ProjectModuleHostTest {
         loaded(listOf(scene))
         val engine = Engine()
         host.startPlay(engine)
-        val oldLoader = host.classLoader!!
+        val oldLoader = host.classLoader.orFail()
 
         writeModule(SPINNER_V2)
         loaded(listOf(scene))
 
-        val newLoader = host.classLoader!!
+        val newLoader = host.classLoader.orFail()
         assertNotSame(oldLoader, newLoader)
         assertSame(newLoader, spinnerOf(go).javaClass.classLoader)
         assertTrue(go.components.none { it.javaClass.classLoader === oldLoader })
@@ -372,7 +373,7 @@ class ProjectModuleHostTest {
     /** Publishes a game.Ping on [engine]; returns the engines whose handler saw it. */
     private fun ping(engine: Engine): List<Any> {
         val seen = mutableListOf<Any>()
-        val type = host.classLoader!!.loadClass("game.Ping")
+        val type = host.classLoader.orFail().loadClass("game.Ping")
         engine.eventSystem.publish(type.getConstructor(MutableList::class.java).newInstance(seen) as Event)
         return seen
     }
@@ -456,7 +457,7 @@ class ProjectModuleHostTest {
         val engines = listOf(Engine(), Engine(), Engine())
         host.startPlay(engines[0])
         engines.drop(1).forEach(host::joinPlay)
-        val oldLoader = host.classLoader!!
+        val oldLoader = host.classLoader.orFail()
 
         write("Code/Spinner.kt", SPINNER_V2)
         loaded(emptyList())

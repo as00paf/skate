@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.systems.ScatterPrefabResolver
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
@@ -72,10 +73,10 @@ class ScriptSpawnTest {
 
         val topGo = (top as ScriptEntityImpl).gameObject
         assertSame(w.scene, topGo.parent)
-        near(Vector3f(0f, 5f, 0f), topGo.getComponent<Transform>()!!.translation)
+        near(Vector3f(0f, 5f, 0f), topGo.requireComponent<Transform>().translation)
         val heldGo = (held as ScriptEntityImpl).gameObject
         assertSame(w.hand, heldGo.parent)
-        near(Vector3f(1f, 2f, 3f), heldGo.getComponent<Transform>()!!.translation)
+        near(Vector3f(1f, 2f, 3f), heldGo.requireComponent<Transform>().translation)
         assertEquals("Hand", held.parent?.name)
         assertNull(top.parent)
         assertEquals(emptyList(), w.warnings)
@@ -116,13 +117,13 @@ class ScriptSpawnTest {
             assertNotNull(go.getComponent<RenderComponent>()?.model?.path, shape)
             assertTrue(go.components.any { it.javaClass.simpleName.endsWith("Collider3D") }, shape)
             assertEquals(BodyType.Static, go.getComponent<RigidBody3D>()?.bodyType, shape)
-            near(Vector3f(0f, 1f, 0f), go.getComponent<Transform>()!!.translation)
+            near(Vector3f(0f, 1f, 0f), go.requireComponent<Transform>().translation)
         }
         val ball = (assertNotNull(w.api.spawnPrimitive("SPHERE", body = "dynamic")) as ScriptEntityImpl).gameObject
         assertEquals(BodyType.Dynamic, ball.getComponent<RigidBody3D>()?.bodyType)
         val ghost = (assertNotNull(w.api.spawnPrimitive("cube", body = "none")) as ScriptEntityImpl).gameObject
         assertNull(ghost.getComponent<RigidBody3D>())
-        near(Vector3f(0.5f), ghost.getComponent<Transform>()!!.scale)
+        near(Vector3f(0.5f), ghost.requireComponent<Transform>().scale)
         assertEquals(listOf("Cube", "Sphere", "Cylinder", "Plane", "Sphere", "Cube"), w.spawner.resolved)
     }
 
@@ -144,7 +145,7 @@ class ScriptSpawnTest {
     @Test
     fun SetParent_KeepsTheWorldPose_OrTheLocalOneWhenAsked() {
         val w = World()
-        w.hand.getComponent<Transform>()!!.apply { rotation.set(0f, 90f, 0f); scale.set(2f) }
+        w.hand.requireComponent<Transform>().apply { rotation.set(0f, 90f, 0f); scale.set(2f) }
         val ball = GameObject("Ball").addComponent(Transform(Vector3f(10f, 0f, -4f))).also { w.scene.addChild(it) }
         val e = ScriptEntityImpl(ball)
 
@@ -153,15 +154,15 @@ class ScriptSpawnTest {
         val world = Vector3f()
         ScriptHierarchy.world(ball).getTranslation(world)
         near(Vector3f(10f, 0f, -4f), world)
-        near(Vector3f(0.5f), ball.getComponent<Transform>()!!.scale)
+        near(Vector3f(0.5f), ball.requireComponent<Transform>().scale)
 
         assertTrue(e.setParent(null))
         assertSame(w.scene, ball.parent)
-        near(Vector3f(10f, 0f, -4f), ball.getComponent<Transform>()!!.translation)
-        near(Vector3f(1f), ball.getComponent<Transform>()!!.scale)
+        near(Vector3f(10f, 0f, -4f), ball.requireComponent<Transform>().translation)
+        near(Vector3f(1f), ball.requireComponent<Transform>().scale)
 
         assertTrue(e.setParent(ScriptEntityImpl(w.hand), keepWorldPosition = false))
-        near(Vector3f(10f, 0f, -4f), ball.getComponent<Transform>()!!.translation)
+        near(Vector3f(10f, 0f, -4f), ball.requireComponent<Transform>().translation)
     }
 
     @Test
@@ -219,7 +220,7 @@ class ScriptSpawnTest {
         val ball = assertNotNull(w.snowball())
         assertSame(w.hand, ball.parent)
         assertTrue(ball.isEnabled)
-        near(Vector3f(-9f, 2f, 3f), ball.getComponent<Transform>()!!.translation)
+        near(Vector3f(-9f, 2f, 3f), ball.requireComponent<Transform>().translation)
         return w
     }
 

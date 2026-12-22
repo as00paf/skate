@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.net.PredictionModels
 import com.pafoid.skate.engine.net.PredictionStep
 import com.pafoid.skate.engine.ui.GameOption
 import com.pafoid.skate.engine.ui.GameOptions
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.Serializable
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -139,7 +140,8 @@ class HookLedgerTest {
         val conflict = assertInstanceOf(HookConflictException::class.java, preset.exceptionOrNull())
         assertEquals("Code/rules.kts", conflict.owner)
         assertEquals("Code/Game.kt", conflict.holder)
-        assertTrue(conflict.message!!.contains("'Code/rules.kts'") && conflict.message!!.contains("'Code/Game.kt'"), conflict.message)
+        val message = conflict.message.orFail()
+        assertTrue(message.contains("'Code/rules.kts'") && message.contains("'Code/Game.kt'"), message)
 
         val system = ledger.record("Code/rules.kts", targets) { it.system(ProbeSystem()) }
         assertEquals("Code/Game.kt", (system.exceptionOrNull() as HookConflictException).holder)
@@ -160,7 +162,7 @@ class HookLedgerTest {
         ).forEach { block ->
             val e = ledger.record("Code/Game.kt", targets, block).exceptionOrNull() as HookConflictException
             assertEquals(HookConflictException.ENGINE, e.holder)
-            assertTrue(e.message!!.endsWith("by the engine"), e.message)
+            assertTrue(e.message.orFail().endsWith("by the engine"), e.message)
         }
         assertTrue("test.engine" in ActionPresets.ids, "the engine's preset is not released by the refused owner")
     }
