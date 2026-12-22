@@ -10,7 +10,7 @@ import imgui.ImGui
 private const val FOLLOW = "component.FollowCameraComponent"
 
 /**
- * How the follow camera's settings are grouped in its inspector, free of ImGui so it is tested: five sections, each
+ * How the follow camera's settings are grouped in its inspector, free of ImGui so it is tested: six sections, each
  * with an optional switch whose dependent fields are greyed out while it is off.
  */
 object FollowCameraSections {
@@ -31,6 +31,10 @@ object FollowCameraSections {
             "springArm", listOf("collision", "probeRadius", "minDistance", "returnSharpness"),
             switch = "collision", dependents = setOf("probeRadius", "minDistance", "returnSharpness"),
         ),
+        Section(
+            "lowCeilings", listOf("duckUnderCeilings", "duckHeadroom", "duckSharpness"),
+            switch = "duckUnderCeilings", dependents = setOf("duckHeadroom", "duckSharpness"),
+        ),
         Section("shake", listOf("shakeDecay", "shakeMaxOffset", "shakeMaxRoll", "shakeFrequency", "impactShakeImpulse", "impactShake")),
         // The surface band, the swim pivot and the underwater pitch range.
         Section("water", listOf("waterBand", "swimPivotHeight", "underwaterMinPitch", "underwaterMaxPitch")),
@@ -44,6 +48,7 @@ object FollowCameraSections {
             "usePlayerPresets" -> camera.usePlayerPresets
             "autoAlign" -> camera.autoAlign
             "collision" -> camera.collision
+            "duckUnderCeilings" -> camera.collision && camera.duckUnderCeilings
             else -> true
         }
     }
@@ -56,8 +61,8 @@ object FollowCameraSections {
 }
 
 /**
- * FollowCameraComponent inspector: the generic rows grouped into Follow, Orbit, Spring Arm, Shake and Water, with the
- * fields of a switched-off option (player presets, auto align, spring-arm collision) greyed out.
+ * FollowCameraComponent inspector: the generic rows grouped into [FollowCameraSections], with the fields
+ * of a switched-off option (player presets, auto align, spring-arm collision) greyed out.
  */
 fun FollowCameraComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
