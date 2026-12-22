@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
 
 /**
- * Only switches expensive effects off (LOW: SSAO, bloom, FXAA; MEDIUM: SSAO) and sets SSR steps (0, 16, 32).
+ * Only switches expensive effects off (LOW: SSAO, bloom, FXAA; MEDIUM: SSAO) and sets SSR steps (0, 16, 32, 64).
  * Tonemapping and gamma are never capped: cheap, and switching them off changes the colours.
  */
 object PostProcessQualityCap {
@@ -20,7 +20,8 @@ object PostProcessQualityCap {
     fun ssrSteps(quality: PostProcessQuality): Int = when (quality) {
         PostProcessQuality.LOW -> 0
         PostProcessQuality.MEDIUM -> PostProcessSettings.SSR_STEPS_MEDIUM
-        PostProcessQuality.HIGH, PostProcessQuality.ULTRA -> PostProcessSettings.SSR_STEPS_HIGH
+        PostProcessQuality.HIGH -> PostProcessSettings.SSR_STEPS_HIGH
+        PostProcessQuality.ULTRA -> PostProcessSettings.SSR_STEPS_ULTRA
     }
 
     fun apply(quality: PostProcessQuality, settings: PostProcessSettings) {

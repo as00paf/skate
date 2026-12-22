@@ -50,7 +50,6 @@ object ModelColliders {
         val picked = LinkedHashSet<Vector3f>()
         val golden = PI * (3.0 - sqrt(5.0))
         for (k in 0 until maxPoints) {
-            // Fibonacci sphere: evenly spread unit directions
             val y = 1.0 - 2.0 * (k + 0.5) / maxPoints
             val r = sqrt(1.0 - y * y)
             val dx = (r * cos(golden * k)).toFloat(); val dy = y.toFloat(); val dz = (r * sin(golden * k)).toFloat()

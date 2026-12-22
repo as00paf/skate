@@ -95,11 +95,9 @@ class JoltPhysics3D internal constructor(
     private val characters = LinkedHashSet<JoltCharacter>()
     private var lastStepDt = 1f / 60f
 
-    // Bullet combines friction and restitution as a product; match it so material values mean the same
     private val combineFriction = CombineFunction.product(true)
     private val combineRestitution = CombineFunction.product(false)
 
-    // Reused query objects (default filters accept everything; layer, trigger and exclusion filtering is done here)
     private val broadPhaseFilter = BroadPhaseLayerFilter()
     private val objectLayerFilter = ObjectLayerFilter()
     private val bodyFilter = BodyFilter()
@@ -107,7 +105,6 @@ class JoltPhysics3D internal constructor(
     private val rayCollector = AllHitCastRayCollector()
     private val shapeCollector = AllHitCastShapeCollector()
     private val raySettings = RayCastSettings().apply {
-        // Bullet: triangle meshes are two-sided, and a ray starting inside a convex body does not hit it
         setBackFaceModeTriangles(EBackFaceMode.CollideWithBackFaces)
         setTreatConvexAsSolid(false)
     }
@@ -167,7 +164,6 @@ class JoltPhysics3D internal constructor(
                 syncMaterial(existing, rb)
                 return
             }
-            // Build the replacement first so its contact pairs carry over before the old body goes
             val rebuilt = createBody(desc, go)
             contacts.rebind(existing.id, rebuilt.id)
             destroyBody(existing, report = false)
@@ -180,7 +176,6 @@ class JoltPhysics3D internal constructor(
     private fun createBody(desc: BodyDescription, go: GameObject): JoltRigidBodyHandle {
         val shape = JoltShapes.body(desc.parts, desc.scale)
         val moving = desc.motionType != BodyType.Static
-        // Like Bullet, a dynamic trigger is held kinematic: triggers detect, they are never pushed
         val nativeType = if (desc.isTrigger && desc.motionType == BodyType.Dynamic) BodyType.Kinematic else desc.motionType
         val settings = BodyCreationSettings(
             shape,
@@ -337,7 +332,6 @@ class JoltPhysics3D internal constructor(
             contacts.forget(inner, null)
             handles.remove(inner.id)
         }
-        // Jolt removes and destroys the inner body with the character
         character.close()
     }
 
@@ -366,17 +360,13 @@ class JoltPhysics3D internal constructor(
 
     /** With [report], a body leaving a trigger makes it report an exit (as Bullet does on removal). */
     private fun destroyBody(handle: JoltRigidBodyHandle, report: Boolean = true) {
-        // A character's inner body goes with its character (removeCharacter)
         if (handle.isCharacterInner || !handles.containsKey(handle.id)) return
-        // A trigger going away reports the characters inside it leaving
         for (character in characters) {
             if (character.triggers.remove(handle.id) && report) {
                 handle.gameObject?.let { contactListener?.onTriggerExit(it, character.owner) }
             }
         }
-        // A vehicle goes before its chassis body (it is rebuilt on the next drive if the body is re-added)
         vehicles.entries.filter { it.value.chassis === handle }.forEach { detachVehicle(it.key, it.value) }
-        // Jolt would keep a dangling body in its joints: drop them first (the descriptor can be re-added later)
         joints.filter { it.bodyA === handle || it.bodyB === handle }.forEach { detach(it) }
         contacts.forget(handle, if (report) contactListener else null)
         handles.remove(handle.id)
@@ -403,7 +393,6 @@ class JoltPhysics3D internal constructor(
         val joint = constraint.rawJoint as? JoltJoint ?: return
         if (joint !in joints) return
         if (joint.added) {
-            // Wake the bodies so a body held at rest starts falling
             bodies.activateConstraint(joint.constraint)
             system.removeConstraint(joint.constraint)
             joint.added = false
@@ -459,13 +448,12 @@ class JoltPhysics3D internal constructor(
             vehicles[go] = native
         }
         native.drive(vehicle)
-        // A sleeping car does not react to its controls: wake it while it is driven
         if (vehicle.throttle != 0f || vehicle.brake != 0f || vehicle.steering != 0f || vehicle.handBrake != 0f) bodies.activateBody(chassis.id)
         return true
     }
 
     override fun readVehicle(go: GameObject, vehicle: VehicleComponent) {
-        vehicles[go]?.read(vehicle, lastStepDt)
+        vehicles[go]?.read(vehicle, lastStepDt, contactSurfaces) { handles[it] }
     }
 
     override fun removeVehicle(go: GameObject) {
@@ -583,7 +571,6 @@ class JoltPhysics3D internal constructor(
         val excluded = excludedHandle(excludeBody)
         shapeCollector.reset()
         val com = castShape.centerOfMass
-        // The cast moves the shape's centre of mass; start it where the shape's origin is at [from]
         val start = RMat44.sRotationTranslation(
             Quat(0f, 0f, 0f, 1f),
             RVec3((from.x + com.x).toDouble(), (from.y + com.y).toDouble(), (from.z + com.z).toDouble()),
@@ -609,7 +596,6 @@ class JoltPhysics3D internal constructor(
             if (!isQueryable(handle, layerMask, excluded) || hit.fraction >= bestFraction) continue
             best = handle
             bestFraction = hit.fraction
-            // The penetration axis points from the cast shape into the hit body; the surface normal faces back
             val axis = hit.penetrationAxis
             normal.set(-axis.x, -axis.y, -axis.z)
         }
@@ -645,7 +631,6 @@ class JoltPhysics3D internal constructor(
 
     private fun collideAt(queryShape: ShapeRefC, position: Vector3f, rotation: Quaternionf) {
         overlapCollector.reset()
-        // Jolt places the shape by its centre of mass
         val com = queryShape.centerOfMass.let { rotation.transform(Vector3f(it.x, it.y, it.z)) }
         val q = Quat(rotation.x, rotation.y, rotation.z, rotation.w)
         val transform = RMat44.sRotationTranslation(

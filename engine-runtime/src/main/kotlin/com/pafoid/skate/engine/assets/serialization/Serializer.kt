@@ -60,7 +60,12 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
 
     inline fun <reified T> encodeFile(kind: FileKind, value: T): String {
         val root = json.encodeToJsonElement(kotlinx.serialization.serializer<T>(), value) as JsonObject
-        val relative = assetPaths.relativizeJson(root) as JsonObject
+        val saved = when {
+            kind == FileKind.PROJECT -> assetPaths.projectReferenceJson(root)
+            kind.savesGuids -> assetPaths.referenceJson(root)
+            else -> assetPaths.relativizeJson(root)
+        }
+        val relative = saved as JsonObject
         return json.encodeToString(JsonObject.serializer(), migrations.stamp(kind, relative))
     }
 

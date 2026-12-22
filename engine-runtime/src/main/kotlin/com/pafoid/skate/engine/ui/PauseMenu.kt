@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.input.ContextBlocking
 import com.pafoid.skate.engine.input.ContextHandle
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
-import org.joml.Vector4f
 
 /** Above any gameplay, character or script context. */
 private const val MODAL_PRIORITY = 1_000_000
@@ -82,39 +81,21 @@ object PauseMenu {
     /** The hideable entry [row] belongs to: the volume label goes with the slider. */
     fun entryOf(row: String): String = if (row == VOLUME_LABEL) VOLUME else row
 
-    fun create(): GameObject = GameObject(NAME).apply {
-        addComponent(UICanvasComponent(sortOrder = 100, visible = false, modal = true))
-        addComponent(UIElementComponent().stretched())
-        addChild(GameObject("Dim").apply {
-            addComponent(UIElementComponent().stretched())
-            addComponent(UIImageComponent(tint = Vector4f(0f, 0f, 0f, 0.6f)))
+    fun create(): GameObject = UiModal.panel(NAME, 100, PANEL, UiModalStyle(640f, PANEL_HEIGHT, 32f, 32f, SPACING)) {
+        addChild(text("Title", "pause.title", 64f).also { it.getComponent<UIElementComponent>()!!.height = 90f })
+        addChild(button(RESUME, "pause.resume"))
+        addChild(button(RESTART, "pause.restart"))
+        addChild(GameObject(SAVE_ROW).apply {
+            addComponent(UIElementComponent(height = 80f, layout = UiLayoutGroup(UiLayoutKind.HORIZONTAL, spacing = 16f, fillCross = true)))
+            addChild(button(SAVE, "pause.save").also { it.getComponent<UIElementComponent>()!!.width = 280f })
+            addChild(button(LOAD, "pause.load").also { it.getComponent<UIElementComponent>()!!.width = 280f })
         })
-        addChild(GameObject(PANEL).apply {
-            addComponent(
-                UIElementComponent(
-                    layout = UiLayoutGroup(
-                        UiLayoutKind.VERTICAL,
-                        paddingLeft = 32f, paddingTop = 32f, paddingRight = 32f, paddingBottom = 32f,
-                        spacing = SPACING, fillCross = true,
-                    )
-                ).placed(0.5f, 0.5f, 0f, 0f, 640f, PANEL_HEIGHT)
-            )
-            addComponent(UIImageComponent(tint = Vector4f(0.1f, 0.1f, 0.14f, 0.95f)))
-            addChild(text("Title", "pause.title", 64f).also { it.getComponent<UIElementComponent>()!!.height = 90f })
-            addChild(button(RESUME, "pause.resume"))
-            addChild(button(RESTART, "pause.restart"))
-            addChild(GameObject(SAVE_ROW).apply {
-                addComponent(UIElementComponent(height = 80f, layout = UiLayoutGroup(UiLayoutKind.HORIZONTAL, spacing = 16f, fillCross = true)))
-                addChild(button(SAVE, "pause.save").also { it.getComponent<UIElementComponent>()!!.width = 280f })
-                addChild(button(LOAD, "pause.load").also { it.getComponent<UIElementComponent>()!!.width = 280f })
-            })
-            addChild(button(LANGUAGE, "pause.language"))
-            addChild(button(QUIT, "pause.quit"))
-            addChild(text(VOLUME_LABEL, "pause.volume", 36f, alignX = 0f).also { it.getComponent<UIElementComponent>()!!.height = 48f })
-            addChild(GameObject(VOLUME).apply {
-                addComponent(UIElementComponent(height = 40f))
-                addComponent(UISliderComponent(0f, 1f, 1f, 0.05f))
-            })
+        addChild(button(LANGUAGE, "pause.language"))
+        addChild(button(QUIT, "pause.quit"))
+        addChild(text(VOLUME_LABEL, "pause.volume", 36f, alignX = 0f).also { it.getComponent<UIElementComponent>()!!.height = 48f })
+        addChild(GameObject(VOLUME).apply {
+            addComponent(UIElementComponent(height = 40f))
+            addComponent(UISliderComponent(0f, 1f, 1f, 0.05f))
         })
     }
 

@@ -45,7 +45,6 @@ class CharacterBody3DTest {
         assertEquals(45f.toRadiansF(), desc.maxSlopeAngle, 1e-5f)
         assertEquals(1f, desc.crouchHeight, 1e-6f, "crouching is never taller than standing")
         assertEquals(0.5f + 0.3f, desc.centerHeight(), 1e-6f)
-        // Only the yaw is kept: forward stays horizontal
         val forward = Vector3f(0f, 0f, 1f).rotate(desc.rotation)
         assertEquals(0f, forward.y, 1e-5f)
         assertEquals(1f, forward.x, 1e-4f)

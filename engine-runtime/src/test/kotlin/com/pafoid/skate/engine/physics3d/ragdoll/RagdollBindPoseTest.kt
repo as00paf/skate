@@ -85,7 +85,6 @@ class RagdollBindPoseTest {
 
     @Test
     fun aLeafBone_GetsACapsuleFromItsParentsLength_NotAStub() {
-        // A Mixamo-style head without HeadTop_End: its capsule continues the neck direction for half the neck's length
         val hips = Bone(0, "pelvis", Matrix4f().translation(0f, 1f, 0f))
         val neck = Bone(1, "neck", Matrix4f().translation(0f, 0.5f, 0f)).also { hips.children += it }
         neck.children += Bone(2, "head", Matrix4f().translation(0f, 0.2f, 0f))
@@ -115,7 +114,6 @@ class RagdollBindPoseTest {
         val half = radii(Matrix4f().scale(0.5f))
         full.zip(half).forEach { (f, h) -> assertEquals(f * 0.5f, h, 1e-4f, "a character at half scale has half-size capsules") }
 
-        // A child-sized Mixamo rig (every bind position scaled by 0.6) gets 0.6 times the radii in its own profile
         val small = james.copy().also { copy -> copy.getAllBones().forEach { b ->
             val p = Matrix4f(b.inverseBindMatrix).invert(); p.setTranslation(p.getTranslation(Vector3f()).mul(0.6f)); b.inverseBindMatrix.set(p).invert()
         } }

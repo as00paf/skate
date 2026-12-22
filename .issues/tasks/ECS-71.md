@@ -1,8 +1,8 @@
 id: ECS-71
 title: Delete the per-system scene.isRunning checks after runsInEditMode
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-ecs
 deps: ECS-70
 note: 
 created: 2026-12-21

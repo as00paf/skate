@@ -15,7 +15,7 @@ data class NetConfig(
     val snapshotRate: Int = 20,
     val interpolationDelayMs: Int = 100,
     val maxPlayers: Int = 16,
-    @Transient val protocolVersion: Int = 4,
+    @Transient val protocolVersion: Int = 5,
     /** Server keeps this much per-tick history for lag compensation (0 disables it). */
     val lagCompensationMs: Int = 250,
     /** Each INPUT message repeats this many of the newest unacknowledged inputs (loss tolerance). */

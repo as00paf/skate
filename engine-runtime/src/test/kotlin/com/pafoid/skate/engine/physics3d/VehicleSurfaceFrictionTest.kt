@@ -69,8 +69,6 @@ class VehicleSurfaceFrictionTest {
         GameObject("Vehicle").apply {
             addComponent(Transform(Vector3f(0f, chassis.y, 0f)))
             addComponent(body)
-            // Simple collides a box chassis with the ground it rides over; a small one stays clear
-            // (as in VehicleScenarioTest)
             val half = if (backend == PhysicsBackend.SIMPLE) Vector3f(0.2f, 0.1f, 0.2f) else chassis.half
             addComponent(BoxCollider3D(half))
             addComponent(vehicle)
@@ -122,7 +120,6 @@ class VehicleSurfaceFrictionTest {
         val snow = glide(backend, SurfaceTypes.SNOW, speed = 6f, seconds = 3f)
         val sand = glide(backend, SurfaceTypes.SAND, speed = 6f, seconds = 3f)
 
-        // Coulomb friction 0.12 from 6 m/s: about 12.7 m in 3 s; sand (0.55) stops it in about 3.3 m
         assertTrue(snow > 9f, "$backend: the sled slid $snow m on snow")
         assertTrue(snow > 2.5f * sand, "$backend: snow $snow m vs sand $sand m")
     }
@@ -133,8 +130,6 @@ class VehicleSurfaceFrictionTest {
         val ice = sidewaysSpeedLeft(backend, SurfaceTypes.ICE, speed = 4f, seconds = 2f)
         val snow = sidewaysSpeedLeft(backend, SurfaceTypes.SNOW, speed = 4f, seconds = 2f)
 
-        // Lateral grip is the curve (1 when sliding sideways) times the ground:
-        // 0.03 keeps about 3.4 m/s, 0.12 about 1.6
         assertTrue(ice > 3f, "$backend: sideways speed left on ice $ice m/s")
         assertTrue(ice > 1.5f * snow, "$backend: ice $ice m/s vs snow $snow m/s")
     }
@@ -152,7 +147,6 @@ class VehicleSurfaceFrictionTest {
         sled.vehicle.brake = 1f
         sled.push(Vector3f(0f, 0f, 6f))
         sled.steps(1f)
-        // Snow friction alone: 6 − 1.18 m/s after 1 s
         assertEquals(4.8f, sled.velocity.z, 0.5f, "$backend: brakes do not grip on runners")
     }
 
@@ -186,7 +180,6 @@ class VehicleSurfaceFrictionTest {
         val sand = speedLeft(SurfaceTypes.SAND)
         val concrete = speedLeft(SurfaceTypes.PARK_CONCRETE)
 
-        // Rolling resistance 0.35 /s against 0.01 /s: about 3.5 m/s left against 9.7
         assertTrue(concrete > 8.5f, "$backend: concrete keeps $concrete m/s")
         assertTrue(sand < 0.6f * concrete, "$backend: sand $sand m/s vs concrete $concrete m/s")
     }

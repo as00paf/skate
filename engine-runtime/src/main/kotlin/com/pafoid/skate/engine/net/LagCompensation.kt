@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.net
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import org.joml.Vector3f
 
 /**
  * Server-side history of replicated states, one entry per tick, for lag compensation: hit tests for a
@@ -52,7 +51,7 @@ internal class Rewinder(private val schema: ReplicationSchema) {
         -1
     }
 
-    private class Saved(val t: Transform, val pos: Vector3f, val rot: Vector3f, val scale: Vector3f)
+    private class Saved(val t: Transform, val pose: Transform)
 
     fun <T> rewound(objects: Map<Int, GameObject>, history: StateHistory, tick: Double, skip: (Int, GameObject) -> Boolean, block: () -> T): T {
         if (transformOffset < 0) return block()
@@ -62,12 +61,12 @@ internal class Rewinder(private val schema: ReplicationSchema) {
                 if (skip(id, go)) continue
                 val t = go.getComponent<Transform>() ?: continue
                 val past = history.stateAt(id, tick) ?: continue
-                saved += Saved(t, Vector3f(t.translation), Vector3f(t.rotation), Vector3f(t.scale))
+                saved += Saved(t, Transform().also { it.copyFrom(t) })
                 TransformReplicator.apply(go, past, transformOffset)
             }
             return block()
         } finally {
-            for (s in saved) { s.t.translation.set(s.pos); s.t.rotation.set(s.rot); s.t.scale.set(s.scale) }
+            for (s in saved) s.t.copyFrom(s.pose)
         }
     }
 }

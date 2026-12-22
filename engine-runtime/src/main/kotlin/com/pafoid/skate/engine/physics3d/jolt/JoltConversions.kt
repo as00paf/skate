@@ -45,7 +45,6 @@ internal object JoltConversions {
         return dofs
     }
 
-    // Same values as com.github.stephengold.joltjni.enumerate.EAllowedDofs
     const val TRANSLATION_ALL = 0b000111
     const val ROTATION_X = 0b001000
     const val ROTATION_Y = 0b010000

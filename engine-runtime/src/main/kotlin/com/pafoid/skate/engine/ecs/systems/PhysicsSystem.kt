@@ -33,6 +33,7 @@ import com.pafoid.skate.engine.physics3d.CharacterSync
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
+import com.pafoid.skate.engine.physics3d.ContactSurface
 import com.pafoid.skate.engine.physics3d.ContactSurfaces
 import com.pafoid.skate.engine.physics3d.HeightfieldCollider3D
 import com.pafoid.skate.engine.physics3d.IPhysics3D
@@ -85,7 +86,6 @@ class PhysicsSystem(
 
     /** Child bodies start at their world pose; a simulated dynamic child writes its Transform back parent-relative. */
     private val bodies = query(RigidBody3D::class, topLevelOnly = false, includeDisabled = true)
-    // Identity-keyed: joint/ragdoll components are data classes, so a reloaded scene's copy would equal the old one
     private val activeJoints = IdentityHashMap<JointComponent, IPhysicsConstraint>()
     /** Static world anchors created for joints with no connected body; removed with their joint. */
     private val jointAnchors = IdentityHashMap<JointComponent, IRigidBodyHandle>()
@@ -141,13 +141,22 @@ class PhysicsSystem(
     val surfaceQueries = SurfaceQueries()
 
     /** Jolt calls this on worker threads, so lookups are serialised; [surfaceQueries] never changes during a step. */
-    private val contactSurfaces = ContactSurfaces { x, _, z, out ->
-        synchronized(surfaceQueries) {
-            if (surfaceQueries.terrainCount == 0) return@ContactSurfaces false
+    private val contactSurfaces = object : ContactSurfaces {
+        override fun lookup(x: Float, y: Float, z: Float, out: ContactSurface): Boolean = synchronized(surfaceQueries) {
+            if (surfaceQueries.terrainCount == 0) return false
             val surface = surfaceQueries.surfaceAt(x, z)
             out.friction = surface.friction
             out.rollingResistance = surface.rollingResistance
+            out.surface = surface.id
             true
+        }
+
+        /** A terrain GameObject reads the splat at the point, any other body its mesh material's surface. */
+        override fun surfaceOf(gameObject: GameObject, x: Float, y: Float, z: Float): String? {
+            if (gameObject.getComponent<TerrainComponent>() == null) return SurfaceQueries.surfaceOfMesh(gameObject).id
+            return synchronized(surfaceQueries) {
+                if (surfaceQueries.terrainCount == 0) null else surfaceQueries.surfaceAt(x, z).id
+            }
         }
     }
 
@@ -180,16 +189,13 @@ class PhysicsSystem(
 
     override fun init(scene: Scene) {
         super.init(scene)
-        // A changed project backend applies here; the bodies are re-added below like any loaded scene's
         if (worldOutdated()) rebuildWorld()
         applySolverIterations()
         releaseObjectsOutsideScene()
         buoyancy.reset()
-        // Rebuilt from the loaded scene's terrains on the next sync
         terrainColliders.values.forEach { it.clear() }
         terrainColliders.clear()
         freezer.releaseAll()
-        // Adds new bodies; bodies kept from a previous load restart from the loaded pose
         bodies.forEach { teleport(it) }
         characterSync.sync(characterObjects(), followEdits = false)
         characters.forEach { characterSync.teleport(it) }
@@ -203,7 +209,6 @@ class PhysicsSystem(
         }
     }
 
-    // Scratch values reused every step/frame so the sync loops do not allocate
     private val tempPos = Vector3f()
     private val tempEuler = Vector3f()
     private val blendedRot = Quaternionf()
@@ -270,7 +275,6 @@ class PhysicsSystem(
         applyCollisionLayers()
         if (!scene.isRunning) {
             simulating = false
-            // Re-adds every body to a rebuilt world (their handles were released)
             if (worldOutdated()) rebuildWorld()
             syncEditedTransforms()
         }
@@ -281,13 +285,11 @@ class PhysicsSystem(
         for (i in stateList.indices) {
             val state = stateList[i]
             val transform = state.transform ?: state.go.getComponent<Transform>()?.also { state.transform = it } ?: continue
-            // A static child never moves: writing it back would only round its local pose through Euler angles
             if (WorldPose.isChild(state.go) && state.go.getComponent<RigidBody3D>()?.bodyType == BodyType.Static) continue
             state.prevPos.lerp(state.currPos, alpha, tempPos)
             state.prevRot.nlerp(state.currRot, alpha, blendedRot)
 
             if (WorldPose.isChild(state.go)) {
-                // A child's Transform is relative to its parents
                 WorldPose.writeLocal(transform, WorldPose.parentOf(state.go, parentPose), tempPos, blendedRot)
             } else {
                 transform.translation.set(tempPos)
@@ -297,7 +299,6 @@ class PhysicsSystem(
             state.markSynced()
         }
         characterSync.writeTransforms(alpha)
-        // Wheel visuals follow the last step's wheel states, under the chassis's interpolated pose
         vehicles.forEach { go -> go.getComponent<VehicleComponent>()?.let { VehicleWheelVisuals.place(go, it) } }
     }
 
@@ -307,7 +308,6 @@ class PhysicsSystem(
         vehicles.forEach { go ->
             val vehicle = go.getComponent<VehicleComponent>() ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
-            // Jolt's native vehicle has no runners: sleds run on the solver there too
             if (native && !vehicle.hasRunners()) {
                 if (world.driveVehicle(go, vehicle)) driven += go
             } else {
@@ -341,7 +341,6 @@ class PhysicsSystem(
 
     private fun applySolverIterations() {
         val wanted = Physics3DFactory.solverIterations
-        // Backends without a solver report 0 and never match; skip them so they are not set every frame
         val current = world.solverIterations
         if (current != 0 && current != wanted) world.solverIterations = wanted
     }
@@ -425,7 +424,6 @@ class PhysicsSystem(
             transform.worldMatrix.getTranslation(terrainPosition)
             val colliders = terrainColliders.getOrPut(terrain) { TerrainColliders(terrain) }
             colliders.position.set(terrainPosition)
-            // While a streamed terrain plays, shapes build on workers and a few bodies change per step
             val streaming = terrain.runtime.streamed && !waitForStableEdits
             val budget = if (streaming) STREAMED_CHANGES_PER_STEP else Int.MAX_VALUE
             colliders.ground.sync(terrain, terrainPosition, waitForStableEdits, async = streaming, maxChanges = budget, urgent = colliders.urgent::contains)
@@ -497,7 +495,6 @@ class PhysicsSystem(
         val transform = go.getComponent<Transform>() ?: return world.add(go)
         val body = go.getComponent<RigidBody3D>() ?: return
         val state = trackedState(go)
-        // Moved on purpose: a frozen body restarts at rest; the next step freezes it again if it is still over a gap
         body.rawBody?.let(freezer::release)
         if (body.rawBody != null && !state.scaleMatches()) world.remove(go)
         world.teleport(go)
@@ -514,7 +511,6 @@ class PhysicsSystem(
             return
         }
         if (!simulating) {
-            // Catch edits made since the last edit-mode frame so play starts from the edited pose
             syncEditedTransforms()
             simulating = true
         }
@@ -561,12 +557,10 @@ class PhysicsSystem(
     private fun stepWater(fixedDt: Float) {
         val environment = scene.getComponent<EnvironmentComponent>()
         val waterEntities = waters.entities
-        // The ocean: the first step of a run waits for its sea mask, so nothing floats on land meanwhile
         waterQueries.refresh(waterEntities, environment, scene, awaitMask = !oceanMaskAwaited)
         oceanMaskAwaited = true
         val time = environment?.runtime?.animationTime ?: 0f
         synchronized(surfaceQueries) { surfaceQueries.refresh(terrains.entities, waterQueries, time) }
-        // Dry scenes skip the body walk; a body still marked wet gets its WaterExited first
         if (waterQueries.volumes.isEmpty() && buoyancy.bodiesInWater == 0) return
         buoyancy.step(bodies.entities, waterQueries, time, fixedDt, appliedGravity)
     }
@@ -623,7 +617,6 @@ class PhysicsSystem(
         if (ragdoll.boneBodies.isEmpty()) {
             val skeletonComponent = go.getComponent<SkeletonComponent>() ?: return false
             val rootMatrix = go.worldMatrix()
-            // Laid out from the bind pose: the pose's globals are not computed until animation runs
             if (!RagdollBuilder.buildInto(world, skeletonComponent.pose.skeleton, ragdoll, ragdoll.totalMass, rootMatrix)) return false
         }
         ragdoll.bonesBuilt = true

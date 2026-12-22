@@ -51,7 +51,6 @@ internal class OrientedBox(halfExtents: Vector3f, localCenter: Vector3f = Vector
             if (distance >= radius) return null
             return BoxContact(offset.div(distance).rotate(rotation), radius - distance, toWorld(clamped))
         }
-        // Centre inside the box: push out through the nearest face
         var axis = 0
         var gap = Float.MAX_VALUE
         for (k in 0 until 3) {

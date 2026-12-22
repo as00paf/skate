@@ -88,7 +88,6 @@ class MeshColliderMeshRefTest {
             world.add(meshObject(meshColliderFromModel(guidValue)))
             assertEquals(1, world.rigidBodyCount)
 
-            // The quad spans ±10 m at y = 2: a ray down hits it inside, and passes beside it
             val hit = world.raycast(Vector3f(3f, 10f, -4f), Vector3f(3f, -10f, -4f))
             assertNotNull(hit, "ray onto the model's triangles")
             assertEquals(2f, hit!!.point.y, 1e-3f)

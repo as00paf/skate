@@ -35,13 +35,11 @@ class SimpleStaticBoxesTest {
         assertEquals(1f, contact!!.normal.y, 1e-5f)
         assertEquals(0.05f, contact.depth, 1e-5f)
         assertNull(box.sphereContact(Vector3f(15f, 0.6f, 1f), 0.5f), "just above: no contact")
-        // A bounding sphere of this box would reach 20 m up; the real box does not
         assertNull(box.sphereContact(Vector3f(0f, 5f, 0f), 0.5f))
     }
 
     @Test
     fun Box_Rotated_UsesItsOwnAxes() {
-        // A 20 m long, 2 m wide road yawed 45°: a point on its diagonal is on it, one inside its AABB beside it is not
         val box = OrientedBox(Vector3f(10f, 0.05f, 1f)).apply { place(Vector3f(), Quaternionf().rotationY(Math.toRadians(45.0).toFloat())) }
 
         assertNotNull(box.sphereContact(Vector3f(5f, 0.3f, -5f), 0.3f))
@@ -204,15 +202,12 @@ class SimpleStaticBoxesTest {
     @Test
     fun BoxCity_AWalkerStaysOnTheGroundAndRoadsAndIsStoppedByBuildings() {
         val world = SimplePhysics3D()
-        // One chunk as the city generator builds it for Simple: a ground box, flat yawed road boxes, one box per
-        // building
         staticBox(world, Vector3f(0f, -0.05f, 0f), Vector3f(128f, 0.05f, 128f), name = "Ground")
         staticBox(world, Vector3f(0f, 0.05f, 0f), Vector3f(40f, 0.05f, 3f), name = "Road A")
         staticBox(world, Vector3f(30f, 0.05f, 20f), Vector3f(25f, 0.05f, 3f), yawDeg = 60f, name = "Road B")
         staticBox(world, Vector3f(0f, 6f, 20f), Vector3f(8f, 6f, 6f), yawDeg = 15f, name = "Building 1")
         for (i in 0 until 40) staticBox(world, Vector3f(-60f + i * 3f, 4f, -40f), Vector3f(1f, 4f, 1f), name = "Building ${i + 2}")
 
-        // On Simple a character is its bounding sphere: a 0.3 x 1.2 capsule is a 0.9 m sphere
         val walker = GameObject("Walker").apply {
             addComponent(Transform(Vector3f(-30f, 1f, 0f)))
             addComponent(RigidBody3D(70f))
@@ -221,7 +216,6 @@ class SimpleStaticBoxesTest {
         }
         val body = walker.getComponent<RigidBody3D>()!!
         fun walk(velocity: Vector3f, seconds: Float) = repeat((seconds / dt).toInt()) {
-            // Like CharacterMotionSystem: set the horizontal velocity, keep the vertical one
             body.linearVelocity = Vector3f(velocity.x, body.linearVelocity.y, velocity.z)
             world.step(dt)
             assertTrue(body.getWorldPosition().y > 0.5f, "fell through at ${body.getWorldPosition()}")
@@ -239,7 +233,6 @@ class SimpleStaticBoxesTest {
         assertEquals(0.9f, pos.y, 0.05f, "standing on the ground (top 0 + 0.9)")
         assertTrue(pos.z < 14.5f, "stopped by building 1's face, got z = ${pos.z}")
 
-        // The ground probe (GroundDetector raycasts) sees walkable ground under the walker
         val probe = world.raycast(pos, Vector3f(pos).sub(0f, 2f, 0f), excludeBody = body)!!
         assertEquals(1f, probe.normal.y, 1e-4f)
     }

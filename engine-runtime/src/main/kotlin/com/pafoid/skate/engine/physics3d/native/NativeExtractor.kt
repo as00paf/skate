@@ -31,7 +31,6 @@ internal object NativeExtractor {
             try {
                 moveIntoPlace(temp, target)
             } catch (e: Exception) {
-                // Another process won the race and may already hold the file loaded: use its identical copy
                 if (!holds(target, bytes)) throw e
             }
         } finally {

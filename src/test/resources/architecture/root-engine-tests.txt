@@ -1,6 +1,7 @@
 engine/EngineProjectActionsTest.kt
 engine/animation/RootMotionRealAssetsTest.kt
 engine/assets/SkAnimAssetTypeTest.kt
+engine/assets/project/ModelRenameShowcaseTest.kt
 engine/core/EngineLoopbackCameraTest.kt
 engine/ecs/SceneSaveDeterminismTest.kt
 engine/ecs/systems/AudioSystemShowcaseTest.kt
@@ -82,5 +83,6 @@ engine/render/vegetation/VegetationGpuTest.kt
 engine/render/water/IslandScenesGpuTest.kt
 engine/render/water/OceanGpuTest.kt
 engine/render/water/WaterGpuTest.kt
+engine/render/water/WaterReflectionGpuTest.kt
 engine/scripting/ScriptRandomHostsTest.kt
 engine/scripting/ScriptingApiDocTest.kt

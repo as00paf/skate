@@ -32,11 +32,8 @@ class CollisionLayerTableTest {
     @Test
     fun effectiveMask_NarrowsTheBodyMaskByItsLayersRows() {
         val table = CollisionLayerTable().withPair(0, 1, false).withPair(0, 2, false)
-        // Body on layer 0 with mask "everything": loses layers 1 and 2
         assertEquals(ALL_LAYERS and 0b110.inv(), table.effectiveMask(0b1, ALL_LAYERS))
-        // Body on layers 0 and 1: layer 1's row still allows layer 0... and 1 and 2
         assertEquals(ALL_LAYERS, table.maskFor(0b11))
-        // The body's own mask is never widened
         assertEquals(0b1000, table.effectiveMask(0b1, 0b1010))
     }
 

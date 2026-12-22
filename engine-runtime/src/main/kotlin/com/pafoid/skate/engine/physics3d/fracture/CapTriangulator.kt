@@ -14,7 +14,6 @@ internal object CapTriangulator {
         }
         val holesOf = List(outers.size) { ArrayList<IntArray>() }
         for (hole in holes) {
-            // The smallest outer loop around the hole's first point
             var best = -1
             for (o in outers.indices) {
                 if (contains(outers[o], px[hole[0]], py[hole[0]], px, py) && (best < 0 || outerAreas[o] < outerAreas[best])) best = o
@@ -24,7 +23,6 @@ internal object CapTriangulator {
         val result = IntList()
         for (o in outers.indices) {
             var polygon = outers[o]
-            // Rightmost holes first, so each bridge sees the polygon with the holes to its right merged
             val sorted = holesOf[o].sortedByDescending { hole -> hole.maxOf { px[it] } }
             for (hole in sorted) polygon = bridge(polygon, hole, sorted, px, py) ?: polygon
             earClip(polygon, px, py, result)
@@ -59,7 +57,6 @@ internal object CapTriangulator {
         var m = 0
         for (i in hole.indices) if (px[hole[i]] > px[hole[m]]) m = i
         val mp = hole[m]
-        // Polygon points by distance to the hole's point, nearest first (stable: index order breaks ties)
         val order = polygon.indices.sortedBy { i -> dist2(px, py, polygon[i], mp) }
         for (vi in order) {
             val v = polygon[vi]
@@ -98,7 +95,6 @@ internal object CapTriangulator {
      * only corners.
      */
     private fun earClip(polygon: IntArray, px: DoubleArray, py: DoubleArray, out: IntList) {
-        // A ring over the polygon's slots; head is the first slot left, so walks start where an array would
         val size = polygon.size
         val prev = IntArray(size) { (it + size - 1) % size }
         val next = IntArray(size) { (it + 1) % size }
@@ -110,7 +106,6 @@ internal object CapTriangulator {
             if (slot == head) head = next[slot]
             n--
         }
-        // Straight points: one pass around the ring, re-checking a neighbour after each removal
         var cur = head
         var sinceRemoval = 0
         while (n > 3 && sinceRemoval < n) {
@@ -118,7 +113,6 @@ internal object CapTriangulator {
             if (straight(polygon[p], polygon[cur], polygon[q], px, py)) {
                 emit(polygon[p], polygon[cur], polygon[q], out)
                 unlink(cur)
-                // The previous point has a new neighbour: check it again
                 cur = p
                 sinceRemoval = 0
             } else {
@@ -128,7 +122,6 @@ internal object CapTriangulator {
         }
         while (n > 3) {
             var clipped = -1
-            // A proper ear: convex, with no other point inside
             var k = head
             var left = n
             while (left-- > 0) {
@@ -147,7 +140,6 @@ internal object CapTriangulator {
                 }
                 k = next[k]
             }
-            // None (rounding, or a ring touching itself): take a straight point if any, else the first point
             if (clipped < 0) {
                 k = head
                 var rest = n

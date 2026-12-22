@@ -62,7 +62,6 @@ class RaycastVehicleTest {
         rig.step(240)
 
         assertTrue(rig.vehicle.wheelStates.all { it.grounded })
-        // Mounts 0.3 m below the centre, 0.5 m springs sagging about 0.11 m, 0.35 m wheels
         assertEquals(1.04f, rig.pos.y, 0.05f)
         assertEquals(0f, rig.velocity.length(), 0.1f)
     }
@@ -119,7 +118,6 @@ class RaycastVehicleTest {
 
         rig.step(60)
 
-        // Jolt's native vehicle has no runners: the solver runs them, so the wheel states fill and never spin
         assertTrue(rig.vehicle.wheelStates.all { it.grounded && it.angularVelocity == 0f })
         assertEquals(0f, rig.velocity.length(), 0.1f)
     }

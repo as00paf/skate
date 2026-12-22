@@ -72,6 +72,6 @@ class OwnerAuthorityTest {
         assertEquals(10f, config.maxOwnerJump)
         assertEquals(1000f, config.withMaxOwnerSpeed(5000f).maxOwnerSpeed)
         assertEquals(0.5f, config.withMaxOwnerJump(0f).maxOwnerJump)
-        assertEquals(4, config.protocolVersion)
+        assertEquals(5, config.protocolVersion)
     }
 }

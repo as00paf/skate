@@ -124,7 +124,6 @@ class DestructionHealthTest {
             destruction.fixedUpdate(dt)
 
             assertEquals(1, fractured.size, "health first: $healthFirst")
-            // The weapon's point when this system saw the hit before the death; else the prop's position
             val expected = if (healthFirst) Vector3f(4f, 0f, 0f) else Vector3f(4f, 2f, 0f)
             assertEquals(expected, fractured.single().point, "health first: $healthFirst")
         }

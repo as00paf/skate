@@ -1,6 +1,6 @@
 id: SMP-46
 title: Showcase Systems zone
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: SMP-45
