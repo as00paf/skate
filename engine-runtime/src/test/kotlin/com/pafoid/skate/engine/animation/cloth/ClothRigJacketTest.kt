@@ -3,10 +3,8 @@ package com.pafoid.skate.engine.animation.cloth
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.retarget.JointRemap
 import com.pafoid.skate.engine.animation.retarget.JointRemapResult
-import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
-import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ClothComponent
@@ -17,10 +15,7 @@ import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.ClothSystem
 import com.pafoid.skate.engine.physics3d.cloth.ClothProfile
 import com.pafoid.skate.engine.physics3d.cloth.ClothSolver
-import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.utils.SkeletonMath
-import io.mockk.every
-import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Test
@@ -33,19 +28,10 @@ import kotlin.test.assertTrue
 /** The real jacket on the real James rig. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ClothRigJacketTest {
-    private val loader = AssimpLoader(
-        mockk(relaxed = true),
-        mockk<VAOLoader> {
-            every {
-                loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
-            } answers {
-                MeshPart(vertices = firstArg(), indices = arg(3), joints = arg(8), weights = arg(9), material = arg(10))
-            }
-        },
-    )
-    private val jacket = loader.loadModel("assets/Models/skate_jacket.glb")
-    private val source = checkNotNull(jacket.skeleton) { "the jacket has no skeleton" }
-    private val james = checkNotNull(loader.loadModel("assets/Models/james.glb").skeleton) { "James has no skeleton" }
+    private val models = JacketModels()
+    private val jacket = models.jacket
+    private val source = models.source
+    private val james = models.james
     private val bodyJoints = when (val remap = JointRemap.remap(jacket.mesh, source, james)) {
         is JointRemapResult.Remapped -> remap.joints
         is JointRemapResult.Refused -> error(remap.reason)
@@ -57,11 +43,7 @@ class ClothRigJacketTest {
         ClothProfile(rows = 4, freeBelowBone = "Spine", pinBones = listOf("Hips", "", "Spine")),
     )
 
-    private fun build(profile: ClothProfile): ClothRig =
-        when (val result = ClothRig.build(jacket.mesh, source, james, profile)) {
-            is ClothRigResult.Built -> result.rig
-            is ClothRigResult.Refused -> error(result.reason)
-        }
+    private fun build(profile: ClothProfile) = models.build(profile)
 
     private fun boneHeight(name: String) = checkNotNull(james.getBoneByName(name)) { "no bone $name" }
         .let { Matrix4f(it.inverseBindMatrix).invert().getTranslation(Vector3f()).y }

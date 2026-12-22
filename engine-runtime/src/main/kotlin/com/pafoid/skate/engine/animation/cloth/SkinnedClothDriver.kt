@@ -13,7 +13,8 @@ import org.joml.Vector3f
 /**
  * Pins a [ClothRig] to the final pose of [wearer] and writes the result to [garment], the component on the garment
  * object that holds the rig's skeleton. The garment object must share the wearer's world matrix; [world] is that matrix
- * when the cloth is built, and rest lengths are taken from it. It sets no body capsules.
+ * when the cloth is built, and rest lengths and capsule radii are taken from it. The body capsules are those of the
+ * wearer's `RagdollComponent`, or of the automatic ragdoll profile without one, on [ClothProfile.colliderBones].
  */
 class SkinnedClothDriver(
     private val rig: ClothRig,
@@ -30,6 +31,7 @@ class SkinnedClothDriver(
     private val inverseBinds = Array(proxy.particleCount) { i ->
         frames.frame(proxy.positions, i, boneFrames[i]).invertAffine(Matrix4f())
     }
+    private val body = BodyCapsules(wearer, profile.colliderBones, world)
     private val point = Vector3f()
     private val target = Vector3f()
 
@@ -52,6 +54,7 @@ class SkinnedClothDriver(
             world.transformPosition(animated(i))
             solver.setTarget(i, target.x, target.y, target.z)
         }
+        body.pose(world, solver.capsules)
         return true
     }
 
@@ -61,10 +64,10 @@ class SkinnedClothDriver(
             put(model, i, toModel.transformPosition(point))
         }
         val palette = garment.matrixPalette
-        val body = rig.bodyBones
-        for (slot in body.indices) palette[slot].set(wearer.matrixPalette[body[slot]])
+        val bones = rig.bodyBones
+        for (slot in bones.indices) palette[slot].set(wearer.matrixPalette[bones[slot]])
         for (i in 0 until proxy.particleCount) {
-            frames.frame(model, i, boneFrames[i]).mulAffine(inverseBinds[i], palette[body.size + i])
+            frames.frame(model, i, boneFrames[i]).mulAffine(inverseBinds[i], palette[bones.size + i])
         }
         garment.markPaletteDirty()
     }
