@@ -98,6 +98,7 @@ class EngineSystemOrderTest {
             "LATE_UPDATE ecs.systems.CameraManager",
             "LATE_UPDATE ecs.systems.DirectionalLightSystem",
             "LATE_UPDATE ecs.systems.FootIkSystem",
+            "LATE_UPDATE ecs.systems.ClothSystem",
             "LATE_UPDATE ecs.systems.ParticleSystem",
         )
     }
