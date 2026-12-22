@@ -1,8 +1,8 @@
 id: PHY-87
 title: Fix flaky RuntimeBreakTest Refracture_PiecesBreakAgain_UntilTheDepthLimit
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: 
 note: 
 created: 2026-12-22
