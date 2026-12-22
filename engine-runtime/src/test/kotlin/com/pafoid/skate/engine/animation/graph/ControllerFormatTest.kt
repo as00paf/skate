@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -20,7 +21,7 @@ class ControllerFormatTest {
     private val skeleton = Skeleton(Bone(0, "root", Matrix4f().translation(0f, 2f, 0f)), 1)
     private val logger = LoggerService()
 
-    private fun skaterJson() = com.pafoid.skate.engine.gameplay.CharacterConfigs.readText(Assets.Configs.SKATER_CONTROLLER)!!
+    private fun skaterJson() = checkNotNull(CharacterConfigs.readText(Assets.Configs.SKATER_CONTROLLER))
 
     @Test
     fun NewFields_RoundTrip() {
@@ -34,6 +35,43 @@ class ControllerFormatTest {
         val back = animationControllerFromJson(asset.toJson())
         assertEquals(asset, back)
         assertEquals(1, back.version)
+    }
+
+    @Test
+    fun SavedText_IsPrettyPrintedWithEveryDefault() {
+        val text = AnimationControllerAsset("c", "idle", listOf(StateDef("idle", "walk", speed = 1.5f))).toJson()
+        assertEquals(
+            """
+            {
+                "name": "c",
+                "defaultState": "idle",
+                "states": [
+                    {
+                        "name": "idle",
+                        "motion": "walk",
+                        "speed": 1.5,
+                        "loop": true,
+                        "events": [],
+                        "ik": {},
+                        "pinRoot": false
+                    }
+                ],
+                "transitions": [],
+                "motions": {},
+                "poses": {},
+                "clipFits": {},
+                "version": 1,
+                "parameters": [],
+                "layout": {},
+                "clips": [],
+                "tilts": [],
+                "layers": []
+            }
+            """.trimIndent(),
+            text,
+        )
+        val withUnknownKey = text.replaceFirst("{", "{ \"addedLater\": [1],")
+        assertEquals(text, animationControllerFromJson(withUnknownKey).toJson(), "an unknown key is ignored")
     }
 
     @Test
@@ -103,7 +141,7 @@ class ControllerFormatTest {
         }
         val animator = Animator().apply { controllerPath = file.path }
         assertTrue(animator.resolveController(logger, skeleton))
-        assertEquals(2f, animator.stateMachine!!.pose.translations[1], "the bone's bind translation")
+        assertEquals(2f, animator.stateMachine?.pose?.translations?.get(1), "the bone's bind translation")
     }
 
     @Test
@@ -123,7 +161,8 @@ class ControllerFormatTest {
         assertTrue(ok)
         assertEquals(listOf("Animations/kickflip.skanim", "Animations/idle.skanim"), loaded)
         assertEquals(listOf("kickflip"), animator.controllerClips.map { it.name })
-        assertEquals(2f, animator.stateMachine!!.motionOf("idle").duration(AnimParameters()), "the Animator's own idle wins")
+        val idleDuration = animator.stateMachine?.motionOf("idle")?.duration(AnimParameters())
+        assertEquals(2f, idleDuration, "the Animator's own idle wins")
 
         assertFalse(animator.resolveController(logger, skeleton, loadClip = { null }), "a missing listed clip fails like a missing clip")
     }

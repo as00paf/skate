@@ -2,8 +2,8 @@ package com.pafoid.skate.engine.animation.graph
 
 import com.pafoid.skate.engine.animation.procedural.ProceduralClipDef
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.File
 import kotlin.math.abs
 
@@ -13,10 +13,8 @@ const val HUMANOID_CONTROLLER = "engine:Animations/humanoid.controller.json"
 
 const val ANY_STATE_NODE = "@any"
 
-private val controllerJson = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
-
 fun animationControllerFromJson(text: String): AnimationControllerAsset =
-    controllerJson.decodeFromString(AnimationControllerAsset.serializer(), text)
+    engineJson.decodeFromString(AnimationControllerAsset.serializer(), text)
 
 enum class ConditionOp { GREATER, LESS, EQUALS, TRUE, FALSE, TRIGGER }
 
@@ -168,5 +166,5 @@ data class AnimationControllerAsset(
         return out
     }
 
-    fun toJson(): String = controllerJson.encodeToString(serializer(), this)
+    fun toJson(): String = engineJson.encodeToString(serializer(), this)
 }
