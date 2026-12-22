@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.assets.data.Sprite
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.Engine
@@ -16,7 +16,7 @@ fun SpriteRenderer.imgui(engine: Engine) {
     zIndex = MImGui.dragInt(engine.stringManager.getString("$KEY.zIndex"), zIndex)
     // The sprite's texture: a Textures asset picker; a change replaces the sprite in one undoable command
     textureRefRow(engine, "sprite.${System.identityHashCode(this)}", "$KEY.sprite", sprite.texture, engine.assetsManager::getTexture) { texture ->
-        engine.eventSystem.publish(ComponentFieldAction.Set(this, SPRITE, sprite.withTexture(texture)))
+        ComponentEdits.set(this, SPRITE, sprite.withTexture(texture))
     }
 }
 

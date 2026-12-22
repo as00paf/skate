@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.review
 import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.commands.objects.SetComponentFieldCommand
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.components.MaterialEditSession
 import com.pafoid.skate.editor.imgui.components.StringFields
@@ -45,32 +44,38 @@ class Round16ReviewFixesTest {
 
     private val labelField = Named::class.java.getDeclaredField("label")
 
+    /** The editor's session, on a history the test reads: field edits run component.set on it. */
+    private fun fieldEdits(): UndoRedoManager {
+        val undo = UndoRedoManager(events, mockk(relaxed = true))
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
+        return undo
+    }
+
     @Test
     fun StringField_BeingTyped_IsCommittedWhenItStopsBeingDrawn() {
-        val got = mutableListOf<ComponentFieldAction.Set>()
-        events.subscribe<ComponentFieldAction.Set> { got += it }
+        val undo = fieldEdits()
         val c = Named()
         StringFields.track(c, labelField, "typed", editing = true, frame = 10)
-        StringFields.endFrame(events, frame = 10)
-        assertTrue(got.isEmpty(), "still drawn this frame: nothing yet")
+        StringFields.endFrame(frame = 10)
+        assertEquals(0, undo.getUndoCount(), "still drawn this frame: nothing yet")
 
-        StringFields.endFrame(events, frame = 11) // selection changed: not drawn in frame 11
-        assertEquals(1, got.size)
-        assertEquals("typed", got.single().value)
-        StringFields.endFrame(events, frame = 12)
-        assertEquals(1, got.size, "committed once, then forgotten")
+        StringFields.endFrame(frame = 11) // selection changed: not drawn in frame 11
+        assertEquals(1, undo.getUndoCount())
+        assertEquals("typed", c.label)
+        StringFields.endFrame(frame = 12)
+        assertEquals(1, undo.getUndoCount(), "committed once, then forgotten")
     }
 
     @Test
     fun StringField_IdleDrafts_AreDroppedWithoutCommand_AndEqualComponentsDoNotShare() {
-        val got = mutableListOf<ComponentFieldAction.Set>()
-        events.subscribe<ComponentFieldAction.Set> { got += it }
+        val undo = fieldEdits()
         val a = Named(); val b = Named()
         StringFields.track(a, labelField, "x", editing = false, frame = 1)
         StringFields.track(b, labelField, "y", editing = true, frame = 1)
-        StringFields.endFrame(events, frame = 2)
-        assertEquals(1, got.size)
-        assertTrue(got.single().component === b)
+        StringFields.endFrame(frame = 2)
+        assertEquals(1, undo.getUndoCount())
+        assertEquals("a", a.label)
+        assertEquals("y", b.label)
     }
 
     @Test

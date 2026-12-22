@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
 import com.pafoid.skate.editor.commands.objects.RenameGameObjectCommand
 import com.pafoid.skate.editor.commands.objects.TransformCommand
-import com.pafoid.skate.editor.events.PlayChangesAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.engine.addComponent
@@ -44,7 +43,6 @@ class PlayUndoHistoryTest {
     private val intensity = ComponentValues.fields(PointLightComponent::class.java).single { it.name == "intensity" }
 
     init {
-        PlayChangesActionHandler(events, undo)
         events.subscribe<EngineAction.SetRuntimePlaying> { playing = it.playing }
         val lamp = GameObject("Lamp").addComponent(Transform()).addComponent(PointLightComponent(intensity = 1f))
         sceneManager.openScene(Scene("Main").apply { addChild(lamp) })
@@ -112,7 +110,7 @@ class PlayUndoHistoryTest {
         act(PlayRequest.Stop)
 
         val row = handler.playChangesReview.rows.single()
-        events.publish(PlayChangesAction.Keep(listOfNotNull(handler.playChangesReview.take(row))))
+        handler.keepPlayChanges(listOfNotNull(handler.playChangesReview.take(row)))
 
         assertEquals(2, undo.getUndoCount())
         undo.undo()

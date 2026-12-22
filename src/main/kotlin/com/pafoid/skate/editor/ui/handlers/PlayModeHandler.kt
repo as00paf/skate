@@ -1,11 +1,13 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.commands.objects.KeepPlayChangesCommand
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.systems.PlayEditHistory
 import com.pafoid.skate.editor.systems.PlayInputRecorder
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.PlayModeController
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.systems.playchanges.PlayChange
 import com.pafoid.skate.editor.systems.playchanges.PlayChangeTracker
 import com.pafoid.skate.editor.systems.playchanges.PlayChangesReview
 import com.pafoid.skate.editor.ui.actions.EditorViews
@@ -57,6 +59,11 @@ class PlayModeHandler(
     val playChanges = PlayChangeTracker()
 
     val playChangesReview = PlayChangesReview()
+
+    /** The Play Changes dialog's Keep: writes [changes] into the edit scene as one undo step. */
+    fun keepPlayChanges(changes: List<PlayChange>) {
+        if (changes.isNotEmpty()) undoRedoManager.executeCommand(KeepPlayChangesCommand(changes))
+    }
 
     /** The launch input timeline (`--input`) waiting for Play, with what to call when it starts. */
     private var pendingTimeline: Pair<InputTimeline, (unknownActions: List<String>) -> Unit>? = null

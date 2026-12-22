@@ -2,10 +2,9 @@ package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.components.VehicleWheels
 import com.pafoid.skate.editor.operations.PhysicsOps
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -30,7 +29,6 @@ import kotlin.math.sin
  */
 class WheelGizmo(
     private val inputProvider: InputProvider,
-    private val eventSystem: EventSystem,
     private val debugRenderer: DebugRenderer,
 ) {
     var visible = true
@@ -141,7 +139,7 @@ class WheelGizmo(
         drag = null
         val after = ComponentValues.capture(d.vehicle, VehicleWheels.wheelsField)
         if (after == d.before) return
-        eventSystem.publish(ComponentFieldAction.Edited(d.vehicle, mapOf(VehicleWheels.wheelsField to EditComponentFieldsCommand.Change(d.before, after))))
+        ComponentEdits.edit(d.vehicle, mapOf(VehicleWheels.wheelsField to EditComponentFieldsCommand.Change(d.before, after)))
         scene.isDirty = true
     }
 

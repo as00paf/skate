@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.CurvePoint
@@ -310,7 +310,7 @@ private fun VehicleComponent.wheelsSection(engine: Engine, strings: StringManage
     val done = commit
     if (done != null) {
         working.remove(this)
-        engine.eventSystem.publish(ComponentFieldAction.Edited(this, done))
+        ComponentEdits.edit(this, done)
     } else if (dragged == null && !ImGui.isAnyItemActive()) {
         working.remove(this)
     }

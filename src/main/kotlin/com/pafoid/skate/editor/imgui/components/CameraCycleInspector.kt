@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.ComponentFieldAction
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -51,7 +51,7 @@ fun CameraCycleComponent.imgui(engine: Engine) {
     StringListEditor.draw(engine, "cameraCycle.cameraNames", strings.getString("$CYCLE.cameraNames"), "$CYCLE.cameraNames.tooltip", names, picker)
         ?.let { edited ->
             val field = CameraCycleComponent::class.java.getDeclaredField("cameraNames")
-            engine.eventSystem.publish(ComponentFieldAction.Set(this, field, CameraCycleNames.join(edited)))
+            ComponentEdits.set(this, field, CameraCycleNames.join(edited))
         }
     reflectedImgui(engine, skip = setOf("cameraNames"))
 }

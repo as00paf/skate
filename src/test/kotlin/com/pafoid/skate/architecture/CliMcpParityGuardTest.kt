@@ -51,14 +51,11 @@ class CliMcpParityGuardTest {
     private val migrating: Map<String, String> = emptyMap()
 
     private val actionHandlers: Map<String, String> = buildMap {
-        slice("EDT-269", "ComponentFieldActionHandler", "PlayChangesActionHandler", "ProjectActionHandler",
-            "SceneActionHandler", "ViewportActionHandler")
+        slice("EDT-269", "ProjectActionHandler", "SceneActionHandler", "ViewportActionHandler")
         slice("EDT-270", "CodeActionHandler", "EditorActionHandler", "VcsActionHandler")
     }
 
     private val requestTypes: Map<String, String> = buildMap {
-        requests("EDT-269", "ComponentFieldAction", "Edited", "Reset", "Set")
-        requests("EDT-269", "PlayChangesAction", "Keep")
         requests("EDT-270", "VcsAction", "AbortMerge", "Commit", "CreateBranch", "DeleteBranch", "Discard",
             "Initialize", "Merge", "Pull", "Push", "Resolve", "SetRemote", "SignIn", "SignOut", "SwitchBranch")
         requests("EDT-269", "ViewportAction", "AddComponent", "ApplyAnimation", "CopyClipboard", "CutClipboard",

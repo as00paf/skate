@@ -74,7 +74,7 @@ class WindowManager(
                 .forEach { ImGui.setWindowFocus(it.title(stringManager)) }
         }
         closeTracker.update(windowRegistry.windows)
-        InspectorDrafts.endFrame(eventSystem, ImGui.getFrameCount(), ImGui.isAnyItemActive())
+        InspectorDrafts.endFrame(ImGui.getFrameCount(), ImGui.isAnyItemActive())
         windowRegistry.menuBar.render()
         windowRegistry.statusBar.render()
         deleteDialog.render()

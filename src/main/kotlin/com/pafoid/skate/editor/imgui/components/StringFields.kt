@@ -1,9 +1,8 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.GameObjectRef
@@ -66,7 +65,7 @@ object StringFields {
      * Once per frame after every window drew: a field still being typed in that was not drawn in [frame] is
      * committed (one command), then forgotten; undrawn idle drafts are dropped.
      */
-    fun endFrame(events: EventSystem, frame: Int) {
+    fun endFrame(frame: Int) {
         val byComponent = drafts.entries.iterator()
         while (byComponent.hasNext()) {
             val (component, fields) = byComponent.next()
@@ -77,7 +76,7 @@ object StringFields {
                 if (d.editing) {
                     val old = read(component, d.field)
                     val value = valueFor(old, d.text.get())
-                    if (value != old) events.publish(ComponentFieldAction.Set(component, d.field, value))
+                    if (value != old) ComponentEdits.set(component, d.field, value)
                 }
                 byField.remove()
             }
@@ -106,7 +105,7 @@ object StringFields {
         ImGui.inputText(id, draft, ImGuiInputTextFlags.None)
         if (ImGui.isItemDeactivatedAfterEdit()) {
             d.editing = false
-            set(engine.eventSystem, component, field, valueFor(current, draft.get()))
+            set(component, field, valueFor(current, draft.get()))
         } else {
             d.editing = ImGui.isItemActive()
         }
@@ -117,7 +116,7 @@ object StringFields {
         if (isActionRef) {
             if (pickerBeside) ImGui.sameLine()
             InputActionRefPicker.combo(engine, "${System.identityHashCode(component)}.${field.name}", current) {
-                set(engine.eventSystem, component, field, valueFor(current, it.orEmpty()))
+                set(component, field, valueFor(current, it.orEmpty()))
             }
             InputActionRefPicker.flag(engine, current)
             return
@@ -125,23 +124,23 @@ object StringFields {
         if (isModelRef) {
             if (pickerBeside) ImGui.sameLine()
             PredictionModelRefPicker.combo(engine, "${System.identityHashCode(component)}.${field.name}", current) {
-                set(engine.eventSystem, component, field, valueFor(current, it.orEmpty()))
+                set(component, field, valueFor(current, it.orEmpty()))
             }
             PredictionModelRefPicker.flag(engine, current)
             return
         }
         if (assetKind != null) {
             val nameFilter = AssetRefs.nameFilterOf(field)
-            AssetRefPicker.dropTarget(assetKind, nameFilter) { set(engine.eventSystem, component, field, it) }
+            AssetRefPicker.dropTarget(assetKind, nameFilter) { set(component, field, it) }
             Tooltips.text(strings.getString("inspector.asset_ref.drop_hint", assetKind.dirName))
             if (pickerBeside) ImGui.sameLine()
             AssetRefPicker.combo(engine, "${System.identityHashCode(component)}.${field.name}", current, assetKind, nameFilter) {
-                set(engine.eventSystem, component, field, valueFor(current, it.orEmpty()))
+                set(component, field, valueFor(current, it.orEmpty()))
             }
             AssetRefPicker.flag(engine, current, assetKind)
             return
         }
-        objectPicker(engine, field.name, current, pickerBeside) { set(engine.eventSystem, component, field, it) }
+        objectPicker(engine, field.name, current, pickerBeside) { set(component, field, it) }
     }
 
     internal var pickerProbe: ((String, (String?) -> Unit) -> Unit)? = null
@@ -183,8 +182,8 @@ object StringFields {
         ImGui.endDragDropTarget()
     }
 
-    private fun set(events: EventSystem, component: Component, field: Field, value: String?) {
+    private fun set(component: Component, field: Field, value: String?) {
         drafts[component]?.get(field.name)?.text?.set(value.orEmpty())
-        events.publish(ComponentFieldAction.Set(component, field, value))
+        ComponentEdits.set(component, field, value)
     }
 }

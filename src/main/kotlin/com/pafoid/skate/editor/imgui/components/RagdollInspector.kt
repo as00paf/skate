@@ -2,11 +2,11 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.help.HelpTopics
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -91,7 +91,7 @@ fun RagdollComponent.imgui(engine: Engine) {
     val fromSkeleton = RagdollProfileEdits.fromSkeleton(this)
     if (RagdollProfileEdits.needsSetup(this)) {
         val choice = SetupCard.Choice(RagdollProfileEdits.key("fromSkeleton"), enabled = fromSkeleton != null) {
-            fromSkeleton?.let { engine.eventSystem.publish(ComponentFieldAction.Edited(this, it)) }
+            fromSkeleton?.let { ComponentEdits.edit(this, it) }
         }
         SetupCard.draw(strings, "ragdoll.setup.card", RAGDOLL_HELP_TOPIC, listOf(choice)) {
             if (fromSkeleton == null) wrappedHint(strings.getString(RagdollProfileEdits.key("fromSkeleton.noSkeleton")))
@@ -133,14 +133,14 @@ private fun RagdollComponent.profileSection(engine: Engine, fromSkeleton: Map<Fi
 
     ImGui.beginDisabled(fromSkeleton == null)
     if (strings.tipped(MImGui.fitButton(strings.label(RagdollProfileEdits.key("fromSkeleton"))), RagdollProfileEdits.key("fromSkeleton"))) {
-        fromSkeleton?.let { engine.eventSystem.publish(ComponentFieldAction.Edited(this, it)) }
+        fromSkeleton?.let { ComponentEdits.edit(this, it) }
     }
     ImGui.endDisabled()
     if (fromSkeleton == null) wrappedHint(strings.getString(RagdollProfileEdits.key("fromSkeleton.noSkeleton")))
 
     ImGui.beginDisabled(profile.isEmpty && profileRef.isBlank())
     if (strings.tipped(MImGui.fitButton(strings.label(RagdollProfileEdits.key("automatic"))), RagdollProfileEdits.key("automatic"))) {
-        engine.eventSystem.publish(ComponentFieldAction.Edited(this, RagdollProfileEdits.automatic(this)))
+        ComponentEdits.edit(this, RagdollProfileEdits.automatic(this))
     }
     ImGui.endDisabled()
 
@@ -159,7 +159,7 @@ private fun RagdollComponent.loadProfile(engine: Engine, path: String) {
         engine.logger.log(engine.stringManager.getString(RagdollProfileEdits.key("profile.invalid"), path), LoggerService.LogLevel.WARN, source = "editor")
         return
     }
-    engine.eventSystem.publish(ComponentFieldAction.Edited(this, RagdollProfileEdits.load(this, profile, stored)))
+    ComponentEdits.edit(this, RagdollProfileEdits.load(this, profile, stored))
 }
 
 private fun RagdollComponent.saveProfile(engine: Engine, projectRoot: File) {
@@ -167,6 +167,6 @@ private fun RagdollComponent.saveProfile(engine: Engine, projectRoot: File) {
     val file = profileRef.takeIf(RagdollProfileEdits::savable)?.let { File(paths.absolute(it)) }
         ?: RagdollProfileEdits.newAssetFile(ProjectLayout.typeDir(projectRoot, AssetFolder.DATA), gameObject?.name.orEmpty())
     runCatching { RagdollProfileEdits.save(this, file, paths.relativize(file.path)) }
-        .onSuccess { if (it.isNotEmpty()) engine.eventSystem.publish(ComponentFieldAction.Edited(this, it)) }
+        .onSuccess { if (it.isNotEmpty()) ComponentEdits.edit(this, it) }
         .onFailure { engine.logger.logError(engine.stringManager.getString(RagdollProfileEdits.key("save.failed"), file.path), it, source = "editor") }
 }

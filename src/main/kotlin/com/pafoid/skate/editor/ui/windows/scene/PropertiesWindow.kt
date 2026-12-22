@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
 import com.pafoid.skate.editor.automation.UiProbe
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ViewportAction.AddComponent
 import com.pafoid.skate.editor.events.ViewportAction.RemoveComponent
@@ -23,6 +22,7 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.ComponentClipboard
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.editor.ui.windows.assets.FileInspector
 import com.pafoid.skate.editor.ui.windows.assets.InspectedFile
 import com.pafoid.skate.engine.core.Engine
@@ -224,14 +224,14 @@ class PropertiesWindow(
     private fun componentMenu(component: Component) {
         if (ImGui.beginPopupContextItem("${component.javaClass.simpleName}_context")) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"), "context.properties.reset_to_default")) {
-                eventSystem.publish(ComponentFieldAction.Reset(component))
+                ComponentEdits.reset(component)
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.COPY} ${stringManager.getString("context.properties.copy_component")}"), "context.properties.copy_component")) {
                 if (!clipboard.copy(component)) engine.logger.logEditor("Could not copy ${component.javaClass.simpleName}: it cannot be saved", LogLevel.WARN)
             }
             val pasteValues = ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.properties.paste_component_values")}", null, false, clipboard.canPasteValues(component))
             if (stringManager.tipped(pasteValues, "context.properties.paste_component_values")) {
-                clipboard.valueChanges(component)?.takeIf { it.isNotEmpty() }?.let { eventSystem.publish(ComponentFieldAction.Edited(component, it)) }
+                clipboard.valueChanges(component)?.takeIf { it.isNotEmpty() }?.let { ComponentEdits.edit(component, it) }
             }
             ImGui.separator()
             if (stringManager.tipped(ImGui.menuItem("${Icons.TRASH} ${stringManager.getString("context.properties.remove_component")}"), "context.properties.remove_component")) {

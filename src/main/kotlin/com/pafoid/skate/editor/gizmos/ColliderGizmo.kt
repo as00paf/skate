@@ -2,8 +2,7 @@ package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
-import com.pafoid.skate.editor.events.ComponentFieldAction
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -26,7 +25,6 @@ import kotlin.math.abs
  */
 class ColliderGizmo(
     private val inputProvider: InputProvider,
-    private val eventSystem: EventSystem,
     private val debugRenderer: DebugRenderer,
 ) {
     var visible = true
@@ -152,7 +150,7 @@ class ColliderGizmo(
             if (now == before) null else field to EditComponentFieldsCommand.Change(before, now)
         }.toMap()
         if (changes.isEmpty()) return
-        eventSystem.publish(ComponentFieldAction.Edited(component, changes))
+        ComponentEdits.edit(component, changes)
         scene.isDirty = true
     }
 

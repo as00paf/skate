@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.ui.handlers
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
-import com.pafoid.skate.editor.events.PlayChangesAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.PlayRequest
@@ -45,7 +44,6 @@ class PlayChangesFlowTest {
     private val intensity = ComponentValues.fields(PointLightComponent::class.java).single { it.name == "intensity" }
 
     init {
-        PlayChangesActionHandler(events, undo)
         events.subscribe<EngineAction.SetRuntimePlaying> { playing = it.playing }
         EditorViews.windows = object : WindowControls by WindowControls.None {
             override fun show(name: String) {
@@ -82,7 +80,7 @@ class PlayChangesFlowTest {
         val row = handler.playChangesReview.rows.single()
         assertEquals(4f, row.playValue)
 
-        events.publish(PlayChangesAction.Keep(listOfNotNull(handler.playChangesReview.take(row))))
+        handler.keepPlayChanges(listOfNotNull(handler.playChangesReview.take(row)))
 
         assertEquals(4f, lamp().intensity)
         assertTrue(sceneManager.currentScene!!.isDirty)

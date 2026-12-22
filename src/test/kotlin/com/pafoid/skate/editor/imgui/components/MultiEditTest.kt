@@ -3,11 +3,10 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
 import com.pafoid.skate.editor.commands.objects.TransformCommand
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.editor.ui.actions.EditorViews
-import com.pafoid.skate.editor.ui.handlers.ComponentFieldActionHandler
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
@@ -36,7 +35,6 @@ class MultiEditTest {
 
     init {
         EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
-        ComponentFieldActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo))
     }
 
     @AfterEach
@@ -85,7 +83,7 @@ class MultiEditTest {
         val before = field.get(primary)
         ComponentValues.write(primary, field, 4.5f)
         val changes = mapOf(field to Change(before, 4.5f))
-        events.publish(ComponentFieldAction.Edited(primary, changes, MultiEdit.mirrorFields(primary, changes)))
+        ComponentEdits.edit(primary, changes, MultiEdit.mirrorFields(primary, changes))
         assertEquals(4.5f, field.get(other))
         assertEquals(1, undo.getUndoCount())
         undo.undo()

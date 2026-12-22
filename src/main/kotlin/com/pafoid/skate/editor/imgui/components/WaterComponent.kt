@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.WaterWaveSettings
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
@@ -12,6 +11,7 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.operations.LookOps
 import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.assetBrowser.FileListTab
 import com.pafoid.skate.engine.assets.project.AssetFolder
@@ -141,7 +141,7 @@ internal fun freezeTime(engine: Engine) {
     val frozen = !environment.animateInEditor
     inspectorRow(strings, "water.freezeTime", "$KEY.freezeTime") {
         if (ImGui.checkbox("##water.freezeTime", frozen)) {
-            engine.eventSystem.publish(ComponentFieldAction.Set(environment, ANIMATE_IN_EDITOR, frozen))
+            ComponentEdits.set(environment, ANIMATE_IN_EDITOR, frozen)
         }
     }
 }
@@ -227,7 +227,7 @@ internal fun WaterComponent.materialPicker(engine: Engine) {
 internal fun isWaterMaterialPath(path: String): Boolean = path.endsWith(".skmat", ignoreCase = true)
 
 private fun WaterComponent.setMaterial(engine: Engine, reference: String) {
-    engine.eventSystem.publish(ComponentFieldAction.Set(this, MATERIAL, reference))
+    ComponentEdits.set(this, MATERIAL, reference)
 }
 
 /** One nullable float of the water's sounds: null uses the engine default ([WaterAudioConfig]). */

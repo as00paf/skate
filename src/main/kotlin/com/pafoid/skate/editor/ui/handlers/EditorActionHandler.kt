@@ -27,7 +27,5 @@ class EditorActionHandler(
     @Suppress("unused")
     private val subscribers: List<Any> = listOf(
         ProjectActionHandler(engine, projectManager, settingsManager, undoRedoManager, stringManager, loading, closeGuard, session),
-        PlayChangesActionHandler(engine.eventSystem, undoRedoManager),
-        ComponentFieldActionHandler(engine.eventSystem, session),
     )
 }

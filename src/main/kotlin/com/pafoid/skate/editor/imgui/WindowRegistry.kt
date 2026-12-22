@@ -116,7 +116,7 @@ class WindowRegistry(
         CurrenciesWindow(engine, hasProject = projectManager::hasProject) { CurrencyOps.service(session) },
         WeaponsWindow(engine, hasProject = projectManager::hasProject) { WeaponOps.library(session) },
         ShopsWindow(engine, hasProject = projectManager::hasProject) { ShopOps.service(session) },
-        PlayChangesDialog(engine, editor.playModeHandler.playChangesReview),
+        PlayChangesDialog(engine, editor.playModeHandler.playChangesReview, editor.playModeHandler::keepPlayChanges),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
         AudioInspectorWindow(engine, projectManager),

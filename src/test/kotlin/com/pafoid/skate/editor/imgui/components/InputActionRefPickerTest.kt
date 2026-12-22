@@ -3,8 +3,8 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.ComponentFieldActionHandler
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -59,13 +59,14 @@ class InputActionRefPickerTest {
     @AfterEach
     fun teardown() {
         MImGui.strings = null
+        EditorViews.reset()
     }
 
     @Test
     fun PickingAnActionInTheInspector_SetsTheField_AndUndoRestoresIt() {
         val events = EventSystem()
         val undo = UndoRedoManager(events, logger)
-        ComponentFieldActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo))
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
         val input = InputSystem(mockk(relaxed = true), mockk(relaxed = true))
         CameraCycle.bindDefaults(input.actionMap)
         input.actionMap.define(ActionDefinition("jump", InputContext.GAMEPLAY, "Movement"))

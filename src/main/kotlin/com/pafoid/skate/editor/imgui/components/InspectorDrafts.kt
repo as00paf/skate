@@ -1,15 +1,14 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.ComponentFieldAction
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 
 object InspectorDrafts {
-    fun endFrame(events: EventSystem, frame: Int, anyItemActive: Boolean) {
-        StringFields.endFrame(events, frame)
+    fun endFrame(frame: Int, anyItemActive: Boolean) {
+        StringFields.endFrame(frame)
         flushAudioDrafts(frame)
         settleMaterialEdits(anyItemActive)
         InspectorEditTracker.shared.settle(anyItemActive).forEach {
-            events.publish(ComponentFieldAction.Edited(it.component, it.changes, MultiEdit.mirrorFields(it.component, it.changes)))
+            ComponentEdits.edit(it.component, it.changes, MultiEdit.mirrorFields(it.component, it.changes))
         }
     }
 }

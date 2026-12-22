@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.SetComponentFieldCommand
-import com.pafoid.skate.editor.events.ComponentFieldAction
+import com.pafoid.skate.editor.operations.ComponentOps
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.loading.FakeAssetCodec
@@ -28,7 +28,7 @@ class SkyTexturePickerTest {
 
     private fun hdri(name: String) = "Assets/Textures/$name".also { File(project, it).apply { parentFile.mkdirs(); writeBytes(ByteArray(4)) } }
 
-    private fun run(edit: ComponentFieldAction.Set) = SetComponentFieldCommand(edit.component, edit.field, edit.value).also { it.execute() }
+    private fun run(edit: ComponentOps.SetValue) = SetComponentFieldCommand(edit.component, edit.field, edit.value).also { it.execute() }
 
     @Test
     fun PickedHdri_LoadsFromTheProject_AndUndoRestoresTheOldSky() {
