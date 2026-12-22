@@ -1,6 +1,6 @@
 id: ANI-74
 title: Parkour clips for the new GPL-104 moves
-status: doing
+status: done
 priority: P1
 assignee: skate-animation
 deps: 
