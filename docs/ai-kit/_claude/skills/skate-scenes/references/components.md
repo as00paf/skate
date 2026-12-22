@@ -863,6 +863,35 @@ default shown.
 
 ## Scene
 
+### `CloudLayerComponent` (Cloud Layer)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `quality` | CloudQuality | `AUTO` | Auto follows the project's graphics quality. Off hides the clouds; Flat draws one textured layer (cheapest, also on Android); Volumetric marches real 3D clouds where the device can. |
+| `seed` | Int | `1337` | Picks the generated cloud pattern. The same seed gives the same sky on every machine. |
+| `weatherMap` | String | `""` | Optional texture that replaces the generated weather map: red is coverage, green the cloud type, blue the density. Leave empty to generate it from the seed. |
+| `coverage` | Float | `0.45` | How much of the sky is covered, from 0 (clear) to 1 (overcast). |
+| `density` | Float | `1` | How thick and opaque the clouds are, from 0 to 2. 1 is the default. |
+| `cloudType` | Float | `0.5` | 0 gives flat stratus sheets, 1 tall cumulus heaps; values in between mix the two. |
+| `shapeScale` | Float | `6` | Size of one cloud pattern in kilometres. Larger values give bigger, broader clouds. |
+| `detailErosion` | Float | `0.35` | How much fine noise frays the cloud edges, from 0 (smooth) to 1 (wispy). |
+| `altitude` | Float | `1500` | Height of the cloud base above the ground, in metres. |
+| `thickness` | Float | `1500` | Vertical size of the cloud layer in metres. Thicker layers look more opaque. |
+| `followWind` | Boolean | `true` | Drifts the clouds with the environment's wind direction and speed. Off: they drift at the multiplier in m/s towards the direction offset. |
+| `windSpeedMultiplier` | Float | `4` | Scales the drift speed. High-altitude wind is faster than ground wind, so values above 1 look natural. |
+| `windDirectionOffset` | Float | `0` | Degrees added to the environment's wind direction for the clouds. |
+| `evolutionSpeed` | Float | `0.1` | How fast the cloud shapes change while they drift, as a fraction of the drift speed. 0 keeps the shapes fixed. |
+| `sunScattering` | Float | `1` | Strength of the sunlight scattered by the clouds. |
+| `ambientIntensity` | Float | `1` | Strength of the sky light on the clouds; it keeps their shaded side from going black. |
+| `forwardScattering` | Float | `0.8` | How strongly the clouds glow when you look towards the sun (the silver lining), from 0 to 0.95. |
+| `backScattering` | Float | `0.3` | How much light the clouds send back towards the sun side, from 0 to 0.95. |
+| `powder` | Float | `0.5` | Darkens the thin edges that face the sun, for the bright-centre, dark-edge look of cumulus. 0 turns it off. |
+| `absorptionTint` | Vector3f | `(1, 1, 1)` | Colour multiplied into the cloud light. White keeps the sun and sky colours. |
+| `castShadows` | Boolean | `true` | Lets the clouds shade the ground in sunlight. |
+| `shadowStrength` | Float | `0.6` | How dark cloud shadows are on the ground, from 0 (none) to 1. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"CloudLayerComponent"` |  |
+
 ### `EnvironmentComponent` (Environment)
 
 | Field | Type | Default | Description |
