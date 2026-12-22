@@ -26,6 +26,8 @@ class ScriptTransformOrientationTest {
     private fun near(expected: Quaternionfc, actual: Quaternionfc) =
         assertTrue(abs(Quaternionf(expected).dot(Quaternionf(actual))) > 1 - 1e-5f, "expected $expected, was $actual")
 
+    private fun GameObject.requiredTransform(): Transform = requireNotNull(getComponent<Transform>()) { "$name has no Transform" }
+
     private fun yaw(degrees: Float) = Quaternionf().rotationY(Math.toRadians(degrees.toDouble()).toFloat())
 
     @Test
@@ -78,7 +80,7 @@ class ScriptTransformOrientationTest {
         assertTrue(before.equals(after, 1e-4f), "expected $before, was $after")
         near(
             Quaternionf().setFromUnnormalized(Matrix4f(before)),
-            Quaternionf(hand.getComponent<Transform>()!!.orientation).mul(ball.getComponent<Transform>()!!.orientation),
+            Quaternionf(hand.requiredTransform().orientation).mul(ball.requiredTransform().orientation),
         )
     }
 

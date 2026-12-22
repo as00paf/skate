@@ -56,7 +56,8 @@ class ScriptRenameTest {
     private fun load(sceneFile: File, serializer: Serializer = Serializer(paths)): Scene =
         serializer.decodeFile(FileKind.SCENE, sceneFile.readText())
 
-    private fun Scene.script(): ScriptComponent = children.single().getComponent<ScriptComponent>()!!
+    private fun Scene.script(): ScriptComponent =
+        requireNotNull(children.single().getComponent<ScriptComponent>()) { "the scene's object has no ScriptComponent" }
 
     private fun File.normalized(): String = absoluteFile.normalize().path
 
