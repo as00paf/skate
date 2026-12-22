@@ -57,9 +57,12 @@ object FollowCameraRig {
     fun yawBehind(targetYaw: Float): Float = 180f - Math.toDegrees(targetYaw.toDouble()).toFloat()
 
     /** Edit mode, a paused Play, a settings edit. */
-    fun snap(camera: FollowCameraComponent, target: FollowTarget, probe: SphereProbe?, out: Transform, water: WaterSurface? = null) {
+    fun snap(
+        camera: FollowCameraComponent, target: FollowTarget, probe: SphereProbe?, out: Transform, water: WaterSurface? = null,
+        ceiling: CeilingProbe? = null,
+    ) {
         camera.state.initialized = false
-        update(camera, target, 0f, probe, out, water)
+        update(camera, target, 0f, probe, out, water, ceiling)
     }
 
     fun pitchLimits(camera: FollowCameraComponent, target: FollowTarget): Pair<Float, Float> =
@@ -79,15 +82,20 @@ object FollowCameraRig {
 
     /**
      * When the player's [FollowTarget.settings] change, the arm and pivot go to the new distance and height at once
-     * instead of easing, so a change made in the pause menu shows behind it.
+     * instead of easing, so a change made in the pause menu shows behind it. Under a low [ceiling] the camera ducks
+     * below that pose ([CameraDuck]).
      */
-    fun update(camera: FollowCameraComponent, target: FollowTarget, dt: Float, probe: SphereProbe?, out: Transform, water: WaterSurface? = null) {
+    fun update(
+        camera: FollowCameraComponent, target: FollowTarget, dt: Float, probe: SphereProbe?, out: Transform, water: WaterSurface? = null,
+        ceiling: CeilingProbe? = null,
+    ) {
         val s = camera.state
         val step = CameraMotion.clampDt(dt)
         val wantDistance = wantedDistance(camera, target)
         val wantHeight = wantedHeight(camera, target)
         val settingsChanged = s.cameraSettings != target.settings
         s.cameraSettings = target.settings
+        val jump = !s.initialized || settingsChanged
         val desiredPivot = Vector3f(target.position).add(0f, wantHeight, 0f)
         val (wantMinPitch, wantMaxPitch) = pitchLimits(camera, target)
 
@@ -123,10 +131,13 @@ object FollowCameraRig {
 
         if (target.look.x != 0f || target.look.y != 0f) look(camera, target) else autoAlign(camera, target, step)
 
-        val forward = freeFlyForward(Vector3f(s.pitch, s.yaw, 0f))
-        val wanted = Vector3f(s.pivot).sub(Vector3f(forward).mul(s.distance))
+        val duck = s.duck
+        duck.update(camera, target, probe, ceiling, jump, step)
+        val pitch = s.pitch - duck.pitchDrop
         val allowed = if (camera.collision && probe != null) {
-            SpringArm.clampedLength(s.distance, probe.cast(s.pivot, wanted, camera.probeRadius), camera.minDistance)
+            val from = Vector3f(s.pivot).sub(0f, duck.sweptPivotDrop, 0f)
+            val wanted = Vector3f(from).fma(-s.distance, freeFlyForward(Vector3f(s.pitch - duck.sweptPitchDrop, s.yaw, 0f)))
+            SpringArm.clampedLength(s.distance, probe.cast(from, wanted, camera.probeRadius), camera.minDistance)
         } else s.distance
         s.armLength = SpringArm.smoothed(s.armLength, allowed, camera.returnSharpness, step)
 
@@ -134,9 +145,10 @@ object FollowCameraRig {
         s.trauma = CameraShake.decay(s.trauma, camera.shakeDecay, step)
         val shake = CameraShake.offset(s.trauma, s.time, camera.shakeFrequency, camera.shakeMaxOffset)
 
-        out.translation.set(s.pivot).sub(forward.mul(s.armLength)).add(shake)
+        val forward = freeFlyForward(Vector3f(pitch, s.yaw, 0f))
+        out.translation.set(s.pivot).sub(0f, duck.pivotDrop, 0f).sub(forward.mul(s.armLength)).add(shake)
         keepOutOfWater(camera, target, out.translation, water, step)
-        out.rotation.set(s.pitch, s.yaw, CameraShake.roll(s.trauma, s.time, camera.shakeFrequency, camera.shakeMaxRoll))
+        out.rotation.set(pitch, s.yaw, CameraShake.roll(s.trauma, s.time, camera.shakeFrequency, camera.shakeMaxRoll))
     }
 
     private fun keepOutOfWater(camera: FollowCameraComponent, target: FollowTarget, position: Vector3f, water: WaterSurface?, dt: Float) {

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.gameplay.camera.CameraDuck
 import com.pafoid.skate.engine.gameplay.camera.CameraSettings
 import com.pafoid.skate.engine.gameplay.camera.CameraShake
 import kotlinx.serialization.Serializable
@@ -11,6 +12,8 @@ import org.joml.Vector3f
  *   look input, while the target moves, the camera swings back behind it.
  * - **Spring arm:** a sphere of [probeRadius] is swept from the pivot to the camera. The arm shortens at once to stay
  *   in front of whatever it hits (never below [minDistance]), then eases back out at [returnSharpness].
+ * - **Low ceilings:** where the ceiling is within [duckHeadroom] of the pivot, the camera ducks under it instead of
+ *   being squeezed against the target, and rises again once the way to its usual place is clear.
  * - **Water:** the camera stays out of a band of [waterBand] around the water's surface, on the side the target's
  *   head is on, so it never shows a half-underwater frame.
  */
@@ -41,6 +44,11 @@ class FollowCameraComponent(
     @Range(min = 0.0, max = 2.0) var probeRadius: Float = 0.25f,
     @Range(min = 0.0) var minDistance: Float = 0.6f,
     @Range(min = 0.0) var returnSharpness: Float = 4f,
+    /** Under a low ceiling the pivot drops below it and the camera levels out behind the target. */
+    var duckUnderCeilings: Boolean = true,
+    /** A ceiling closer than this above the pivot is low (m). */
+    @Range(min = 0.0, max = 3.0) var duckHeadroom: Float = 0.4f,
+    @Range(min = 0.0) var duckSharpness: Float = 12f,
     /** Trauma lost per second. */
     @Range(min = 0.0) var shakeDecay: Float = 1.2f,
     @Range(min = 0.0, max = 2.0) var shakeMaxOffset: Float = 0.12f,
@@ -90,6 +98,7 @@ class FollowCameraState {
     var minPitch = 0f
     var maxPitch = 0f
     var waterLift = 0f
+    val duck = CameraDuck()
 
     /** The player's settings the last update used: a change jumps to the new distance and height. */
     var cameraSettings: CameraSettings? = null
