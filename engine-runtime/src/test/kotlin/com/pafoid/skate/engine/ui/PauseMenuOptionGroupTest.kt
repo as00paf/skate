@@ -46,13 +46,16 @@ class PauseMenuOptionGroupTest {
     }
 
     @Test
-    fun groupRow_OpensItsPage_WithTheTitleItsOptionsAndBack_AndTheirClicksCycle() {
+    fun groupRow_OpensItsPage_WithTheTitleItsOptionsResetAndBack_AndTheirClicksCycle() {
         val system = menu()
 
         button(system, PauseMenu.GROUP_PREFIX + "cam").click()
 
         assertEquals("cam", system.page)
-        val page = listOf("Title", PauseMenu.OPTION_PREFIX + near.id, PauseMenu.OPTION_PREFIX + far.id, PauseMenu.BACK)
+        val page = listOf(
+            PauseMenu.TITLE, PauseMenu.OPTION_PREFIX + near.id, PauseMenu.OPTION_PREFIX + far.id,
+            PauseMenu.RESET, PauseMenu.BACK,
+        )
         assertEquals(page, names(system))
         assertEquals(PauseMenu.contentHeight(system.panel()), panelHeight(system))
         val first = requireNotNull(PauseMenu.find(system.root(), PauseMenu.OPTION_PREFIX + near.id)) { "no such row" }
