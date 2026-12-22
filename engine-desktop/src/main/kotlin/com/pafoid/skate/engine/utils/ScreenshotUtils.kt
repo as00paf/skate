@@ -42,7 +42,6 @@ object ScreenshotUtils {
         device.readPixels(target, 0, IntRect(0, 0, width, height), PixelFormat.RGBA8, pixels)
 
         scope.launch {
-            // OpenGL reads from the bottom-left.
             val flippedPixels = BufferUtils.createByteBuffer(width * height * 4)
             for (y in 0 until height) {
                 val originalRowIndex = y * width * 4

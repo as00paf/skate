@@ -47,7 +47,6 @@ object IcoWriter {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            // Keep the aspect ratio: a non-square source is centred on a transparent square.
             val ratio = minOf(size.toDouble() / source.width, size.toDouble() / source.height)
             val w = maxOf(1, (source.width * ratio).toInt())
             val h = maxOf(1, (source.height * ratio).toInt())

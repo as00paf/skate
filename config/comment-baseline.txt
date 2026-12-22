@@ -9,7 +9,6 @@ engine-desktop/src/main/kotlin/com/pafoid/skate/engine/render/rhi/opengl/GlTextu
 engine-desktop/src/main/kotlin/com/pafoid/skate/engine/render/rhi/opengl/GlVertexInput.kt 1
 engine-desktop/src/main/kotlin/com/pafoid/skate/engine/render/rhi/opengl/LwjglGlApi.kt 1
 engine-desktop/src/main/kotlin/com/pafoid/skate/engine/render/rhi/opengl/OpenGlDevice.kt 3
-engine-desktop/src/main/kotlin/com/pafoid/skate/engine/utils/ScreenshotUtils.kt 1
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/animation/retarget/JointRemapExportTest.kt 3
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/launcher/GameBinTest.kt 3
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/launcher/GameFoliageMasksTest.kt 1
@@ -24,7 +23,6 @@ engine-desktop/src/test/kotlin/com/pafoid/skate/engine/render/rhi/opengl/Letterb
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/render/rhi/opengl/OpenGlDeviceGlApiTest.kt 1
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/render/ui/SdfFontCookedTest.kt 2
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/render/ui/UiBatchRendererGlTest.kt 3
-engine-desktop/src/test/kotlin/com/pafoid/skate/engine/utils/JPackageLauncherTest.kt 2
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/CombatClips.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/RootMotion.kt 2
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/edit/ClipEditing.kt 3
@@ -94,7 +92,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/traversal/Traver
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/traversal/Vault.kt 2
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/procedural/NoiseField.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/procedural/noise/FastNoiseLite.kt 26
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/project/ProjectRuntime.kt 7
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/MeshTangents.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/RenderResourcesFactory.kt 9
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/RuntimeMeshPool.kt 2
@@ -157,7 +154,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/water/OceanRendere
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/water/UnderwaterView.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/water/WaterMeshBuilder.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/water/WaterRenderer.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/settings/GraphicsSettings.kt 4
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/terrain/BiomeMap.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/terrain/HeightField.kt 2
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/terrain/ScatterPlacer.kt 1
@@ -170,9 +166,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/terrain/streaming/Terrain
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/terrain/surface/SurfaceQueries.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/terrain/surface/TrailStateService.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/terrain/surface/TrailStore.kt 2
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/utils/GameJarLocator.kt 5
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/utils/IcoWriter.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/utils/NativeLauncher.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/AnimationSamplerTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/AnimationUpdateTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/ClipEvaluationCostTest.kt 4
@@ -324,8 +317,6 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/terrain/surface/SurfaceQu
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/terrain/surface/TerrainTrailsTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/terrain/surface/TrailStateServiceTest.kt 4
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/terrain/surface/TrailStoreTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/utils/GameJarLocatorTest.kt 2
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/utils/JarAppenderTest.kt 1
 engine-runtime/src/testFixtures/kotlin/com/pafoid/skate/engine/render/rhi/FakeRhiDevice.kt 1
 settings.gradle 6
 src/main/kotlin/com/pafoid/skate/editor/Editor.kt 17

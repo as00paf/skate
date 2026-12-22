@@ -36,13 +36,9 @@ data class GraphicsSettings(
         ShadowSettings.quality = shadowQualityLevel
         MsaaSettings.samples = msaa.coerceIn(0, 8)
         TextureQualitySettings.apply(textureQualityLevel, emptyList())
-        // The quality only caps the post-processing stack (switches effects off, sets SSR steps).
         PostProcessConfig.shared.quality = postProcessQuality
-        // Play's loading screen prefetches the same rings.
         TerrainStreamingSettings.applyQuality(quality.name)
-        // Shattered props keep fewer live debris pieces on Low and Medium.
         DebrisSettings.applyQuality(quality.name)
-        // Null keeps the quality tier's value.
         LodSettings.pixelErrorScale = lodErrorScale?.let(::sanitizeLodScale)
         LodSettings.bias = lodBias?.let(::sanitizeLodBias)
         DebrisSettings.applyQuality(quality.name)

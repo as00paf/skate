@@ -60,7 +60,6 @@ class GameJarLocatorTest {
 
     @Test
     fun Locate_IgnoresTheWorkingDirectory() {
-        // The old lookup scanned <working dir>/build/libs: a stray jar there must not be picked any more.
         val cwdLibs = File(System.getProperty("user.dir"), "build/libs").also { it.mkdirs() }
         val decoy = File(cwdLibs, "ast11-decoy-${System.nanoTime()}-game.jar")
         try {
@@ -167,7 +166,6 @@ class GameJarLocatorTest {
         classFile("repo/build/classes/kotlin/main/com/Editor.class", older)
         val newestMain = classFile("repo/engine-runtime/build/classes/kotlin/main/com/Engine.class", now - 60_000)
         classFile("repo/engine-desktop/build/classes/java/main/com/Desktop.class", older)
-        // Test classes compiled after the game jar do not make it stale.
         classFile("repo/build/classes/kotlin/test/com/EditorTest.class", now)
 
         val editorClasses = File(dir, "repo/build/classes/kotlin/main")

@@ -148,7 +148,6 @@ class JPackageLauncherTest {
         val appDir = File(out, JPackageLauncher.APP_DIR).apply { mkdirs() }
         val option = JPackageLauncher.command(jpackage, "Game", "1.0.0", File("in"), File("out"), null, BuildMode.RELEASE)
             .first { it.startsWith("-D${GameBin.PATH_PROPERTY}=") }
-        // The launcher expands $APPDIR to the app/ folder.
         val value = option.substringAfter("=").replace("\$APPDIR", appDir.path).replace('\\', File.separatorChar)
         assertEquals(pack.canonicalFile, GameBin.resolve(GameBin.candidates(override = value, codeSource = null))?.canonicalFile)
     }
@@ -196,7 +195,6 @@ class JPackageLauncherTest {
 
         File(out, "app/.jpackage.xml").writeText("<state/>")
         File(out, "runtime/legal").mkdirs()
-        // jlink and jpackage write read-only files; Windows refuses to delete them as they are.
         File(out, "runtime/legal/LICENSE").apply { writeText("l") }.setReadOnly()
         File(out, "Game.exe").apply { writeText("exe") }.setReadOnly()
         JPackageLauncher.removeLauncher(out)
