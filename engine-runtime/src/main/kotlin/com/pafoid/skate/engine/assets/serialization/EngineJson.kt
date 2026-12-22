@@ -8,3 +8,9 @@ val engineJson: Json = Json {
     encodeDefaults = true
     ignoreUnknownKeys = true
 }
+
+/** For input that adds fields freely (third-party files, catalogs, reports); otherwise the default [Json]. */
+val lenientJson: Json = Json { ignoreUnknownKeys = true }
+
+/** Human-readable output with the default [Json] settings otherwise. */
+val prettyJson: Json = Json { prettyPrint = true }

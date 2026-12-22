@@ -11,7 +11,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** `skate online sync-boards` (online.syncBoards) and `skate op project.setOnlineSettings`. */
 class OnlineCliTest {
     private val dir = Files.createTempDirectory("skate-online").toFile()
     private val out = mutableListOf<String>()

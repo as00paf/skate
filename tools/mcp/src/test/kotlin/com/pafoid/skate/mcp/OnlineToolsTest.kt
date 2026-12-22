@@ -11,7 +11,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** The `project_setOnlineSettings` and `online_syncBoards` tools on the MCP session. */
 class OnlineToolsTest {
     private val dir: File = Files.createTempDirectory("skate-mcp-online").toFile()
     private val server = SkateMcpServer()

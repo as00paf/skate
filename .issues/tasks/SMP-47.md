@@ -1,6 +1,6 @@
 id: SMP-47
 title: Showcase Characters zone
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: SMP-45

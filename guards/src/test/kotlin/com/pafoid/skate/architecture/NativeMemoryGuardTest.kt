@@ -3,10 +3,6 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * Runtime code allocates off-heap buffers through `NativeMemory`, not LWJGL's `memAlloc*` family, which Android does
- * not have. The listed files still call LWJGL; remove them here once migrated. New callers fail.
- */
 class NativeMemoryGuardTest {
 
     @Test

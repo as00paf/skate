@@ -7,11 +7,6 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
 
-/**
- * ImGui identifies windows, tabs, tree nodes, menus, popups and tables by their label, and a translated label changes
- * with the editor language, so these calls give a stable `###id`. `text##id` is not enough: ImGui still hashes the
- * whole label, translated text included.
- */
 class ImGuiStableIdGuardTest {
 
     private val root: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
