@@ -1,6 +1,6 @@
 id: AND-41
 title: Remove the phone's serial number from the docs
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: 

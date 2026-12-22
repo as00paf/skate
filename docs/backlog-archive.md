@@ -5187,7 +5187,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: build.sh android device on GL ES 3.2 hardware records >=30 fps for the Showcase.
   - Lead 2026-12-14: Pixel 2 XL (Android 11, API 30) tried, can't install (minSdk 36). Waiting for the human's newer phone over wireless adb (USB port broken).
   - Lead 2026-12-14: Pixel 8 Pro connected over USB (serial <serial>, API 37); REN-96 is done. Pixel 5 (API 34) dropped by the human.
-  - Lead 2026-12-14: Pixel 8 Pro now on Wi-Fi adb, serial 10.0.0.249:34159 (paired).
+  - Lead 2026-12-14: Pixel 8 Pro now on Wi-Fi adb, serial <ip>:<port> (paired).
   - Deps: REN-96
 - [x] **AND-21** `P3` Drop EngineGame's explicit input detach (Engine.destroy does it)
   - Do: (INP-30 NEEDS AND) remove (engine.inputProvider.backend as? AndroidInputBackend)?.detach() from EngineGame.Session.close(); Engine.destroy() now detaches the input backend. Merge agents/input first.
@@ -5195,7 +5195,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Deps: INP-30
 - [x] **AND-22** `P2` Showcase on the Pixel 8 Pro dropped below 30 fps (29.1, 24.8) after round 60b-29
   - Do: (AND-18 finding) find the regression or run-to-run variance since AND-20's 33.9/32.8 fps (suspects: REN-100 now renders local shadows, REN-98 ShadowBlock UBO); tune the mobile tier or ask REN via NEEDS.
-  - Done when: two device runs on 10.0.0.249:34159 record >=30 fps.
+  - Done when: two device runs on <ip>:<port> record >=30 fps.
   - Human (told skate-android directly, 2026-12-14): Android is good enough for now. Debug drawing off on Android; last valid run 26.2 fps (charging, warm). Closed; reopen as a new task when Android perf is picked up again.
 - [x] **AND-23** `P1` TLG-93 S11: Android loads the game module (dex)
   - Do: slice S11 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted) §7: ScriptDexer dexes module.jar, DexModuleLoader, EngineGame loads it; TS project scripts stop the Android export.
@@ -5205,7 +5205,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: the AND rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each AND row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
 - [x] **AND-25** `P2` Device check: ACES default shader links and draws on the GL ES 3.0 tier
-  - Do: (REN-105 NEEDS AND) run build.sh android device (emulator, or the Pixel 8 Pro at 10.0.0.249:34159) to confirm the default 3D shader with ACES links and draws on GL ES.
+  - Do: (REN-105 NEEDS AND) run build.sh android device (emulator, or the Pixel 8 Pro at <ip>:<port>) to confirm the default 3D shader with ACES links and draws on GL ES.
   - Done when: the device lane passes and a screenshot shows the new curve.
   - Deps: REN-105
 - [x] **AND-28** `P1` Android smoke fails on master (runs 49690062125, 49701275966, 49708759729)
