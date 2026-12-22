@@ -29,6 +29,7 @@ fun clothGrid(
         },
         edges = grid.edges(positions, profile),
         triangles = grid.triangles(),
+        around = if (grid.wrap) grid.around() else null,
     )
 }
 
@@ -66,6 +67,17 @@ private class GridLayout(val rows: Int, val columns: Int, val wrap: Boolean) {
         val pairs = indices.toIntArray()
         val lengths = FloatArray(compliance.size) { restDistance(positions, pairs[it * 2], pairs[it * 2 + 1]) }
         return ClothEdges(pairs, lengths, compliance.toFloatArray())
+    }
+
+    fun around() = IntArray(rows * columns * 4) {
+        val r = it / 4 / columns
+        val c = it / 4 % columns
+        when (it % 4) {
+            0 -> idx(r, (c + columns - 1) % columns)
+            1 -> idx(r, (c + 1) % columns)
+            2 -> idx(maxOf(r - 1, 0), c)
+            else -> idx(minOf(r + 1, rows - 1), c)
+        }
     }
 
     fun triangles(): IntArray {

@@ -1,0 +1,6 @@
+{"t": 1.50, "action": "toggle_mount", "tap": true}
+{"t": 2.50, "action": "instructions.toggle", "tap": true}
+{"t": 3.50, "action": "skate.push", "press": true}
+{"t": 5.00, "action": "skate.push", "press": false}
+{"t": 5.20, "action": "skate.manual", "press": true}
+{"t": 13.00, "action": "skate.manual", "press": false}

@@ -64,7 +64,7 @@ class SkaterJacketTest {
     }
 
     @Test
-    fun Skater_WearsTheJacketSkinnedByItsSkeleton_AndTakesItOff() {
+    fun Skater_WearsTheJacketOnItsBonesAndClothBones_AndTakesItOff() {
         val events = EventSystem()
         val items = ItemDatabase()
         val inventory = InventorySystem(
@@ -80,14 +80,15 @@ class SkaterJacketTest {
         val worn = skater.children.first { it.name == APPEARANCE_PREFIX + "TORSO" }
         val rc = worn.getComponent<RenderComponent>()!!
         assertNull(worn.getComponent<BoneAttachment>())
-        assertSame(skater.getComponent<SkeletonComponent>(), SkinSource.skeletonOf(worn, rc.model), "the skater's palette skins it")
-        val bones = skater.getComponent<SkeletonComponent>()!!.pose.skeleton
+        val palette = checkNotNull(worn.getComponent<SkeletonComponent>()) { "the jacket has no cloth skeleton" }
+        assertSame(palette, SkinSource.skeletonOf(worn, rc.model), "its own palette skins it")
+        val bones = palette.pose.skeleton
         val spine = setOf("Spine", "Spine1", "Spine2", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftShoulder", "RightShoulder", "Hips", "Neck")
         val part = rc.model!!.mesh.single()
-        // Every weighted joint names a body bone the jacket follows (indices are the body's after the remap).
         for (k in part.joints.indices) if (part.weights[k] > 0f) {
             val name = bones.bones[part.joints[k]]?.name
-            assertTrue(name != null && (name in spine || part.weights[k] < 0.5f), "joint ${part.joints[k]} = $name")
+            val follows = name != null && (name in spine || name.startsWith("Cloth_") || part.weights[k] < 0.5f)
+            assertTrue(follows, "joint ${part.joints[k]} = $name")
         }
         assertEquals(Vector4f(0.8f, 0.32f, 0.08f, 1f), rc.materialOverrides.getValue("jacket").baseColor, "orange through the item's override")
         assertTrue("torso" in skater.getComponent<RenderComponent>()!!.hiddenParts)

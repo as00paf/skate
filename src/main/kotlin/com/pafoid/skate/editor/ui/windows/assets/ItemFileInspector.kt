@@ -30,7 +30,12 @@ import java.io.File
 private const val ITEM = "item.file"
 
 /** An [EquipDef] with its own vectors, so editing one copy never changes another. */
-internal fun EquipDef.deepCopy(): EquipDef = copy(offset = Vector3f(offset), rotationDeg = Vector3f(rotationDeg), scale = Vector3f(scale))
+internal fun EquipDef.deepCopy(): EquipDef = copy(
+    offset = Vector3f(offset),
+    rotationDeg = Vector3f(rotationDeg),
+    scale = Vector3f(scale),
+    cloth = cloth?.copy(),
+)
 
 internal fun ItemDef.deepCopy(): ItemDef = copy(equip = equip?.deepCopy())
 

@@ -83,13 +83,15 @@ class SkateGameTemplateJacketTest {
 
         val worn = skater.children.first { it.name == APPEARANCE_PREFIX + "TORSO" }
         val rc = worn.getComponent<RenderComponent>()!!
-        val skeleton = skater.getComponent<SkeletonComponent>()!!
-        assertSame(skeleton, SkinSource.skeletonOf(worn, rc.model), "the skater's palette skins the jacket")
-        val bones = skeleton.pose.skeleton.bones
+        val palette = checkNotNull(worn.getComponent<SkeletonComponent>()) { "the jacket has no cloth skeleton" }
+        assertSame(palette, SkinSource.skeletonOf(worn, rc.model), "its own palette skins the jacket")
+        val body = checkNotNull(skater.getComponent<SkeletonComponent>()) { "no skeleton" }.pose.skeleton
+        val bones = palette.pose.skeleton.bones
         val part = rc.model!!.mesh.single()
-        // After the remap every weighted joint index names a bone of the skater's own skeleton.
         for (k in part.joints.indices) if (part.weights[k] > 0f) {
-            assertTrue(bones.getOrNull(part.joints[k])?.name != null, "joint ${part.joints[k]} is not a skater bone")
+            val name = bones.getOrNull(part.joints[k])?.name.orEmpty()
+            val known = name.startsWith("Cloth_") || body.getBoneByName(name) != null
+            assertTrue(known, "joint ${part.joints[k]} is neither a skater bone nor cloth")
         }
         assertTrue("torso" in skater.getComponent<RenderComponent>()!!.hiddenParts, "the body's torso is hidden under it")
     }
