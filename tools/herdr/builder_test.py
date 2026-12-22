@@ -2037,7 +2037,7 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("screenshot: ", text)
 
     def test_device_uses_the_emulator_by_default_even_with_a_phone_connected(self):
-        os.environ["FAKE_PHONES"] = "37301FDJG004HB"
+        os.environ["FAKE_PHONES"] = "FAKEPHONE00001"
         res, = self.run_all(self.android("android", "device", plan=["pass"]))
         self.assertEqual("passed", res["status"], res)
         self.assertEqual(1, len(self.emulator_starts()))
@@ -2045,20 +2045,20 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual("emulator-5554", self.calls("android")[0]["env"]["ANDROID_SERIAL"])
 
     def test_device_serial_picks_a_connected_phone(self):
-        os.environ["FAKE_PHONES"] = "37301FDJG004HB"
-        res, = self.run_all(self.android("android", "device", plan=["android-xml connected"], serial="37301FDJG004HB"))
+        os.environ["FAKE_PHONES"] = "FAKEPHONE00001"
+        res, = self.run_all(self.android("android", "device", plan=["android-xml connected"], serial="FAKEPHONE00001"))
         self.assertEqual("passed", res["status"], res)
         self.assertEqual([], self.emulator_starts(), "no emulator boot for a phone run")
         dev = res["device"]
-        self.assertEqual(("37301FDJG004HB", "phone", "Pixel 8 Pro", False), (dev["serial"], dev["kind"], dev["model"],
+        self.assertEqual(("FAKEPHONE00001", "phone", "Pixel 8 Pro", False), (dev["serial"], dev["kind"], dev["model"],
                                                                          dev["booted"]))
         self.assertNotIn("avd", dev)
-        self.assertEqual("37301FDJG004HB", self.calls("android")[0]["env"]["ANDROID_SERIAL"])
-        self.assertIn("-s 37301FDJG004HB logcat -c", self.adb_calls())
-        self.assertIn("android device: 37301FDJG004HB (Pixel 8 Pro), API 37", builder.format_result(res))
+        self.assertEqual("FAKEPHONE00001", self.calls("android")[0]["env"]["ANDROID_SERIAL"])
+        self.assertIn("-s FAKEPHONE00001 logcat -c", self.adb_calls())
+        self.assertIn("android device: FAKEPHONE00001 (Pixel 8 Pro), API 37", builder.format_result(res))
 
     def test_device_serial_names_the_emulator_to_boot(self):
-        os.environ["FAKE_PHONES"] = "37301FDJG004HB"
+        os.environ["FAKE_PHONES"] = "FAKEPHONE00001"
         res, = self.run_all(self.android("android", "device", plan=["pass"], serial="emulator-5554"))
         self.assertEqual("passed", res["status"], res)
         self.assertEqual(1, len(self.emulator_starts()))
@@ -2067,10 +2067,10 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual("emulator-5554", self.calls("android")[0]["env"]["ANDROID_SERIAL"])
 
     def test_device_serial_that_is_not_connected_fails_without_running_or_retrying(self):
-        os.environ["FAKE_PHONES"] = "37301FDJG004HB"
+        os.environ["FAKE_PHONES"] = "FAKEPHONE00001"
         res, = self.run_all(self.android("android", "device", plan=["pass"], serial="UNAUTH1"))
         self.assertEqual(("failed", 1, []), (res["status"], res["exit"], res["infra"]))
-        self.assertIn("device UNAUTH1 is not connected (online: 37301FDJG004HB)", res["device"]["error"])
+        self.assertIn("device UNAUTH1 is not connected (online: FAKEPHONE00001)", res["device"]["error"])
         self.assertEqual([], self.calls("android"))
 
     def test_serial_applies_to_android_device_only(self):
@@ -2080,8 +2080,8 @@ class BuilderTest(unittest.TestCase):
             verb = bad.pop("verb")
             with self.assertRaises(ValueError, msg=str(bad)):
                 builder.build_request(verb, wt, serial=bad.pop("serial", "S1"), **bad)
-        req = builder.build_request("android", wt, android="device", serial="37301FDJG004HB")
-        self.assertEqual({"ANDROID_SERIAL": "37301FDJG004HB"}, req["env"])
+        req = builder.build_request("android", wt, android="device", serial="FAKEPHONE00001")
+        self.assertEqual({"ANDROID_SERIAL": "FAKEPHONE00001"}, req["env"])
 
     def test_device_reuses_a_running_emulator(self):
         (self.fake_dir / "adb").mkdir(parents=True)
