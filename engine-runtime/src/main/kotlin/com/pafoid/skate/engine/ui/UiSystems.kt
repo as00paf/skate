@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.getComponent
+import kotlin.math.abs
 
 /** Resolves canvas scale and element rects; only re-resolves a canvas when its layout inputs changed. */
 class UiLayoutSystem(
@@ -110,6 +111,10 @@ class UiInputSystem(private val source: UiInputSource) : System() {
     /** The text input the last click landed on: a second click on it opens its on-screen keyboard. */
     private var clickedTextId: Int? = null
     private var lastPointer: Pair<Float, Float>? = null
+    private var lastScreen: UiScreenSize? = null
+
+    /** The size the pointer's pixels are in, so that a resize does not count as a mouse move; null when unknown. */
+    var screen: () -> UiScreenSize? = { null }
 
     /**
      * True while the mouse drives the UI. Then the highlight follows the pointer only; the focus outline (and its
@@ -166,8 +171,7 @@ class UiInputSystem(private val source: UiInputSource) : System() {
 
         val hit = widgets.lastOrNull { pxRect(it).contains(f.pointerX, f.pointerY) }
         hit?.go?.getComponent<UIButtonComponent>()?.hovered = true
-        val moved = lastPointer?.let { it.first != f.pointerX || it.second != f.pointerY } ?: false
-        lastPointer = f.pointerX to f.pointerY
+        val moved = pointerMoved(f)
         consumedInput = hit != null || modal
 
         if (moved || f.pointerPressed) pointerActive = true
@@ -199,6 +203,17 @@ class UiInputSystem(private val source: UiInputSource) : System() {
 
         if (!pointerActive) focusedId?.let { id -> byId[id]?.element?.focused = true }
         publishFocus(byId)
+    }
+
+    private fun pointerMoved(f: UiInputFrame): Boolean {
+        val to = screen()
+        val from = lastScreen.also { lastScreen = to }
+        val last = lastPointer.also { lastPointer = f.pointerX to f.pointerY } ?: return false
+        val resized = from != null && to != null && from != to
+        val x = if (resized) last.first * to.width / from.width else last.first
+        val y = if (resized) last.second * to.height / from.height else last.second
+        val slack = if (resized) RESIZE_SLACK_PX else 0f
+        return abs(f.pointerX - x) > slack || abs(f.pointerY - y) > slack
     }
 
     /**
@@ -416,3 +431,5 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         return false
     }
 }
+
+private const val RESIZE_SLACK_PX = 1f

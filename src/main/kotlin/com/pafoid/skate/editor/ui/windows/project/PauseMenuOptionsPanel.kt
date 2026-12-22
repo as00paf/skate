@@ -62,6 +62,7 @@ class PauseMenuOptionsPanel(
     companion object {
         /** Label key of each hideable built-in row, in pause menu order. */
         val ENTRY_LABEL_KEYS: List<Pair<String, String>> = listOf(
+            PauseMenu.REPLAY to "settings.project.game.pause_entries.replay",
             PauseMenu.RESTART to "settings.project.game.pause_entries.restart",
             PauseMenu.SAVE_ROW to "settings.project.game.pause_entries.save_load",
             PauseMenu.LANGUAGE to "settings.project.game.pause_entries.language",

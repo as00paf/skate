@@ -43,6 +43,9 @@ class ReplayCameraSystem(
 
     val state = ReplayCameraState()
 
+    /** False: the player's input leaves the camera alone (a menu page over the replay, a video export). */
+    var acceptsInput = true
+
     private val frameInput = ReplayCameraInput()
     private val rotation = Quaternionf()
     private var playing: ReplayPlayback? = null
@@ -57,6 +60,11 @@ class ReplayCameraSystem(
 
     fun cycle() = select(mode.next())
 
+    /** After a jump in time: the Follow camera stands behind its target at once instead of gliding there. */
+    fun cut() {
+        if (mode == ReplayCameraMode.FOLLOW) state.initialized = false
+    }
+
     override fun init(scene: Scene) {
         super.init(scene)
         playing = null
@@ -65,7 +73,7 @@ class ReplayCameraSystem(
 
     override fun update(dt: Float) {
         frameInput.clear()
-        input?.read(frameInput)
+        input?.takeIf { acceptsInput }?.read(frameInput)
         val playback = scene.replay
         when {
             frameInput.toggle -> scene.replay = if (playback == null) recording() else null

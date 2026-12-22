@@ -20,7 +20,7 @@ object ReplayActions {
     /** Switches the replay camera. Default: X, gamepad Y (C and Back still switch the game's cameras outside it). */
     const val CYCLE = "replay.camera"
 
-    /** Watches the replay of the last moments, or leaves it. Default: Y. The pause menu's Replay screen comes later. */
+    /** Watches the replay of the last moments, or leaves it. Default: Y. The pause menu has the full Replay screen. */
     const val TOGGLE = "replay.toggle"
 
     /** Leaves a binding the user or the input domain already made untouched. */

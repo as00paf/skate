@@ -90,6 +90,8 @@ import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.quests.QuestService
+import com.pafoid.skate.engine.gameplay.replay.ReplayCameraSystem
+import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
 import com.pafoid.skate.engine.gameplay.stats.StatsSaves
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.Weapons
@@ -153,6 +155,10 @@ import com.pafoid.skate.engine.ui.UiRenderSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.ui.WeaponUiSystem
 import com.pafoid.skate.engine.ui.readFontImportSettings
+import com.pafoid.skate.engine.ui.replay.EngineReplayPasses
+import com.pafoid.skate.engine.ui.replay.ReplayScreenSources
+import com.pafoid.skate.engine.ui.replay.ReplayScreenSystem
+import com.pafoid.skate.engine.ui.replay.ReplayVideoExport
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executor
@@ -228,6 +234,13 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         eventSystem.publish(PauseRequested(source))
         systemManager.getSystem<PauseMenuSystem>()?.open()
     }
+
+    /** Exports replays to videos; a host that has a videos folder sets its [ReplayVideoExport.store]. */
+    val replayVideo = ReplayVideoExport(
+        EngineReplayPasses(this),
+        isWatched = { runtimePlaying && sceneManager.currentScene?.replay === it },
+        log = { message, cause -> logger.logError(message, cause, source = "replay") },
+    )
 
     /** Work queued during the frame's system update, run once the frame is done (see [PauseMenuSystem]). */
     private val afterFrame = ArrayDeque<() -> Unit>()
@@ -621,6 +634,17 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
     )
 
+    private fun createReplayScreen(pauseMenu: PauseMenuSystem) = ReplayScreenSystem(
+        pauseMenu,
+        replayVideo,
+        ReplayScreenSources(
+            recording = { systemManager.getSystem<SceneReplaySystem>() },
+            cameras = { systemManager.getSystem<ReplayCameraSystem>() },
+            inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
+            scheme = { inputSchemes.active },
+        ),
+    ).also { pauseMenu.replay = it }
+
     private fun loadFont(path: String?): SdfFontData {
         if (path == null) return SdfFont.load(null, paths = assetsManager.paths)
         val file = File(assetsManager.paths.localPath(path))
@@ -630,6 +654,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
     private fun uiSystems(inputSystem: InputSystem): List<System> {
         val framebuffer = if (headless) null else renderer.frameBuffer
+        val uiScreen = {
+            framebuffer?.let { UiScreenSize(it.width, it.height, uiDisplay.safeArea) } ?: HEADLESS_SCREEN
+        }
         val actionMap = (inputSystem.reader as? ActionInputReader)?.actions
         actionMap?.let {
             UiActions.bindDefaults(it)
@@ -639,8 +666,10 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         }
         val pauseMenu = createPauseMenu()
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
+        val replayScreen = createReplayScreen(pauseMenu)
         return listOf(
             pauseMenu,
+            replayScreen,
             InventoryScreenSystem(
                 eventSystem, items,
                 slotsOf = { owner -> systemManager.getSystem<InventorySystem>()?.slotsOf?.invoke(owner) },
@@ -668,19 +697,18 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             WeaponUiSystem(eventSystem),
             UiMapSystem(),
             UiLayoutSystem(
-                screen = {
-                    framebuffer?.let { UiScreenSize(it.width, it.height, uiDisplay.safeArea) } ?: HEADLESS_SCREEN
-                },
+                screen = uiScreen,
                 dpiScale = { uiDisplay.dpiScale },
             ),
             UiInputSystem(
                 uiInputSource(inputSystem)
             ).also {
                 it.events = eventSystem
+                it.screen = uiScreen
                 it.authoring = { uiAuthoring && !runtimePlaying }
                 it.onPause = { requestPause(PauseSource.KEY) }
             },
-        ) + if (headless) emptyList() else uiRenderSystems(inputSystem)
+        ) + if (headless) emptyList() else uiRenderSystems(inputSystem, replayScreen::shows)
     }
 
     /** Typed text and Backspace reach game text inputs unless an editor overlay (ImGui) owns the keyboard. */
@@ -699,7 +727,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     }
 
     /** The UI and overlay drawing, which a headless engine has none of. */
-    private fun uiRenderSystems(inputSystem: InputSystem): List<System> {
+    private fun uiRenderSystems(inputSystem: InputSystem, draws: (GameObject) -> Boolean): List<System> {
         val geometry = renderer.renderResources.renderPasses.geometry
         val fonts = UiFonts(::loadFont, warn = { logger.log(it, LoggerService.LogLevel.WARN) })
         return listOf(
@@ -715,7 +743,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                     lookup = { if (gameStrings.hasString(it)) gameStrings.getString(it) else null },
                     locale = { gameStrings.locale },
                 ),
-            ),
+            ).also { it.draws = draws },
             WorldTextSystem({ geometry.renderer2D.worldText }, gameStrings, fonts),
             TerrainStatsOverlaySystem(
                 drawList = { geometry.renderer2D.ui },
@@ -727,7 +755,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
     fun update(dt: Float) {
         if (engineState.get() == EngineState.RUNNING) {
-            updateRunningState(dt)
+            updateRunningState(replayVideo.beforeFrame(dt))
         }
 
         jobSystem.update()
@@ -754,7 +782,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             systemManager.render()
             if (!headless) renderer.render(scene)
         }
-        screens.forEach { it.update(dt) }
+        if (!replayVideo.isRendering) screens.forEach { it.update(dt) }
         inputProvider.endFrame()
         while (afterFrame.isNotEmpty()) afterFrame.removeFirst().invoke()
     }
@@ -771,6 +799,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     fun destroy() {
         if (engineState.getAndSet(EngineState.DESTROYED) == EngineState.DESTROYED) return
 
+        release("replay video") { replayVideo.close() }
         release("screens") { screens.forEach { it.destroy() }; screens.clear() }
         if (::renderer.isInitialized) {
             release("renderer") { renderer.destroy() }
