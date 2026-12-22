@@ -7,25 +7,25 @@
     "positions": {
       "[Items] Area/[Items] Mannequin": {
         "at": [
-          16,
+          5,
           0,
-          -27
+          -9
         ],
         "within": 0.02
       },
       "[Items] Area/[Items] Chest": {
         "at": [
-          18.5,
+          7.5,
           0.35,
-          -27
+          -9
         ],
         "within": 0.02
       },
       "[Items] Area/[Items] Player (T, then F picks up, B opens the equip screen)": {
         "at": [
-          14.4,
+          3.4,
           0,
-          -29.5
+          -11.5
         ],
         "within": [
           0.05,

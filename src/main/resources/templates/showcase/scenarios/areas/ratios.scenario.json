@@ -24,17 +24,17 @@
     "positions": {
       "[Ratios] Area/[Ratios] Board": {
         "at": [
-          22,
+          72,
           1.2,
-          -20.7
+          -5.2
         ],
         "within": 0.02
       },
       "[Ratios] Area/[Ratios] Camera (FIT)": {
         "at": [
-          22,
+          72,
           1.2,
-          -17.7
+          -2.2
         ],
         "within": 0.02
       }

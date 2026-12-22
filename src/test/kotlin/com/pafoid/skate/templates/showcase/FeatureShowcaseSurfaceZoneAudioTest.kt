@@ -123,7 +123,7 @@ class FeatureShowcaseSurfaceZoneAudioTest {
             CharacterBodies.place(body, from, null, Vector3f(), stop = true)
             repeat(40) { step(Vector3f()) }
             al.sources.values.forEach { it.state = AL_STOPPED }
-            repeat(80) { step(Vector3f(speed, 0f, 0f)) }
+            repeat(80) { step(Vector3f(0f, 0f, -speed)) }
         }
         return Walk(scene, skater, ::count, ::walk)
     }
@@ -137,7 +137,7 @@ class FeatureShowcaseSurfaceZoneAudioTest {
         val puddle = w.scene.children.single { it.name == FeatureShowcase.PUDDLE_ZONE }
         assertEquals(SurfaceZone("puddle", SurfaceZoneMode.LAYER, falloff = 0.2f), puddle.getComponent<SurfaceZone>())
 
-        w.walk(Vector3f(zoneCenter(w.scene, FeatureShowcase.PUDDLE_ZONE)).add(-0.8f, 0.05f, 0f), 1.2f)
+        w.walk(Vector3f(zoneCenter(w.scene, FeatureShowcase.PUDDLE_ZONE)).add(0f, 0.05f, 0.8f), 1.2f)
         val ground = requireNotNull(w.skater.getComponent<GroundStateComponent>())
         assertTrue(ground.isGrounded, "the skater stands on the strip")
         assertEquals("asphalt", ground.groundSurface, "the strip is an asphalt mesh")
@@ -146,7 +146,7 @@ class FeatureShowcaseSurfaceZoneAudioTest {
         assertEquals(steps, w.count("puddle", "footstep"), "a splash over every step")
         assertEquals(0, w.count("glass_shards", "footstep") + w.count("gravel", "footstep"))
 
-        w.walk(Vector3f(zoneCenter(w.scene, FeatureShowcase.GRAVEL_ZONE)).add(-0.7f, 0.05f, 0f), 1.2f)
+        w.walk(Vector3f(zoneCenter(w.scene, FeatureShowcase.GRAVEL_ZONE)).add(0f, 0.05f, 0.7f), 1.2f)
         assertTrue(w.count("gravel", "footstep") >= 1, "gravel steps in the replace zone")
         val replaced = w.count("asphalt", "footstep") + w.count("puddle", "footstep")
         assertEquals(0, replaced, "the gravel replaces the asphalt")

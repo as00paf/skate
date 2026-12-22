@@ -13,7 +13,9 @@ val TEMPLATES_WITH_ACTIONS: List<ProjectTemplate> =
 
 private val SCRIPTS = mapOf(
     MarbleRunTemplate.ID to listOf(MarbleRunTemplate.SCRIPT_RESOURCE),
-    TetrisTemplate.ID to listOf(TetrisTemplate.SCRIPT_RESOURCE, TetrisTemplate.GAME_OVER_RESOURCE),
+    TetrisTemplate.ID to listOf(
+        TetrisTemplate.SCRIPT_RESOURCE, TetrisTemplate.MENU_RESOURCE, TetrisTemplate.GAME_OVER_RESOURCE,
+    ),
     BigIslandTemplate.ID to listOf(BigIslandTemplate.SCRIPT_RESOURCE),
     ParkourTemplate.ID to listOf(ParkourTemplate.SCRIPT_RESOURCE),
     RacingTemplate.ID to listOf(RacingTemplate.SCRIPT_RESOURCE),
