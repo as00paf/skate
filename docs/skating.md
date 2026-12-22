@@ -75,6 +75,10 @@ A **Customize** row (`SkateCustomization`) opens the player's look, shown over a
 | `customize.trucks` | Silver, Black, Gold | the trucks' colour |
 | `customize.wheels` | Cream, White, Red, Blue | the wheels' colour |
 
+Camera and Customize are screens of the pause menu: the panel docks to the left so the skater stays in view, Left and
+Right (or the arrows of a row) step a value back and forth, **Reset to defaults** resets that screen only, and **Back**
+(Escape, gamepad B or Start) returns to the pause menu.
+
 The choices are saved with the other options in `game.settings.json` and apply while the game runs, at once behind
 the paused menu. A slot is set again only when its choice changes, so an item the player equips from the inventory
 stays on. The board is the one the skater's `MountRiderComponent` names; with a colour other than the board's own,

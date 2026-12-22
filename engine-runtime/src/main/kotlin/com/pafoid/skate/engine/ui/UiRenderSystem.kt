@@ -13,6 +13,8 @@ import org.joml.Vector4f
 import kotlin.math.roundToInt
 
 private val FOCUS_DEFAULT_COLOR = Vector4f(1f, 0.8f, 0.2f, 1f)
+private const val PREVIOUS_ARROW = "<"
+private const val NEXT_ARROW = ">"
 private val KEYBOARD_PANEL_COLOR = Vector4f(0.05f, 0.05f, 0.07f, 0.95f)
 private val KEYBOARD_KEY_COLOR = Vector4f(0.2f, 0.2f, 0.25f, 1f)
 private val KEYBOARD_LABEL_COLOR = Vector4f(1f, 1f, 1f, 1f)
@@ -171,8 +173,24 @@ class UiRenderSystem(
         }
         quad(list, x, y, w, h, bg, n.opacity)
         if (b.labelKey.isEmpty()) return
+        val size = b.fontSize * scale
+        if (b.onStep == null) {
+            label(list, resolve(b.labelKey, b.labelArgs), x, y, w, h, size, 0.5f, 0.5f, b.labelColor, n.opacity)
+        } else {
+            drawStepper(list, b, UiRectF(x, y, w, h), size, n.opacity)
+        }
+    }
+
+    /** The label between the two arrows, shrunk when a long translation would not fit. */
+    private fun drawStepper(list: UiDrawList, b: UIButtonComponent, px: UiRectF, size: Float, o: Float) {
         val text = resolve(b.labelKey, b.labelArgs)
-        label(list, text, x, y, w, h, b.fontSize * scale, 0.5f, 0.5f, b.labelColor, n.opacity)
+        val arrow = px.h * UI_STEP_ARROW_ASPECT
+        val innerW = (px.w - 2 * arrow).coerceAtLeast(0f)
+        val textW = font()?.measure(text, size) ?: 0f
+        val fitted = if (textW > innerW) size * innerW / textW else size
+        label(list, PREVIOUS_ARROW, px.x, px.y, arrow, px.h, size, 0.5f, 0.5f, b.labelColor, o)
+        label(list, text, px.x + arrow, px.y, innerW, px.h, fitted, 0.5f, 0.5f, b.labelColor, o)
+        label(list, NEXT_ARROW, px.right - arrow, px.y, arrow, px.h, size, 0.5f, 0.5f, b.labelColor, o)
     }
 
     private fun drawRows(list: UiDrawList, l: UIListComponent, x: Float, y: Float, w: Float, h: Float, scale: Float, o: Float) {
