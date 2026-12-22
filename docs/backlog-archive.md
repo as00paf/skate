@@ -914,6 +914,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from AST-105: ImportCache.shared(projectDir).sweep() never runs, so the 2 GiB limit is not applied. Call it on a JobSystem worker after a project opens in the editor and the CLI (rule 4: small edits in the project-open code are fine), with maxBytes defaulting to 2 GiB; EDT-277 later feeds its Editor Settings value.
   - Done when: opening a project over the limit trims it to 80 %, with a test; no main-thread work.
   - Deps: AST-102
+- [x] **AST-109** `P3` Put skate cache back in the AI kit (CLI-57 is on master)
+  - Do: restore the skate cache line AST-105-fix removed from the AI kit, now that CLI-57 landed.
+  - Done when: the AI kit lists skate cache and its kit test passes.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1187,6 +1190,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130a: ReplayRecorder, ring buffer, ReplayTrack API, Transform and Lifecycle tracks, replay mode in SystemManager (runsInReplay, save/restore live state), ReplayPlayback (time, speed, scrub), memory stat in EngineStats.
   - Done when: ring buffer, interpolation and replay-mode tests green; 60 s of the Skate MainScene under 64 MB
   - Deps: REN-130
+- [x] **ECS-75** `P2` ECS cleanup: GameObject.components read-only
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.5: make the public mutable components list read-only; mutations go through addComponent/removeComponent.
+  - Done when: list is read-only, tests green.
+  - Deps: ECS-74
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1517,6 +1524,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 7: MeshCollider3D.meshRef and DestructibleComponent.brokenPrefab. Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
   - Done when: renaming such a file keeps the scene (or project) working, with a test.
   - Deps: AST-99
+- [x] **PHY-87** `P2` Fix flaky RuntimeBreakTest Refracture_PiecesBreakAgain_UntilTheDepthLimit
+  - Do: find why the refracture test failed once on PR #265's CI (passed on #266 and locally) and make it deterministic.
+  - Done when: the test passes 20 runs in a row and the cause is named in the commit.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1789,6 +1799,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130b: Pose track (final local pose after IK) applied in replay mode without the animator.
   - Done when: pose track round-trip test green
   - Deps: ECS-79
+- [x] **ANI-75** `P2` Cloth S2: ClothRig (proxy, pins on bones, cloth bones palette)
+  - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S2: ClothRig: free region, proxy layout, pins on bones, reweighting, synthetic skeleton and palette writer; JointRemap onto it.
+  - Done when: S2 headless tests on skate_jacket.glb and the James rig green (weights sum 1, max 4 influences, collar unchanged, palette <= 56, bind pose identical).
+  - Deps: PHY-84
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -4699,6 +4713,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: CI produces the three binaries; an export with the option on ships ffmpeg and the notice, off ships neither
   - Done 2026-12-21 at agents/tooling 94642aa0e; the per-platform FFmpeg sizes come from the workflow's first CI run (integrator: report them in the round's PR).
   - Deps: REN-130
+- [x] **TLG-157** `P1` Hook: refuse build.sh wrapped in timeout and git merges under the short tool limit
+  - Do: (human 2026-12-22, skill review; observations 0179 0200 0222 0223 0226 0241 0124 0189 0190) a PreToolUse Bash hook beside tools/herdr/pgrep-loop-guard.py, registered in .claude/settings.json. It refuses (a) the shell timeout command around tools/herdr/build.sh, except ping, status and log; the reason names the allowed ways: the Bash tool's own timeout parameter (600000 ms), run_in_background, and exit 75 then build.sh wait <id>; (b) git merge (also git -C <dir> merge) when the call has neither run_in_background nor a tool timeout of 600000 ms, except --abort, --continue and --quit. A parse failure lets the command through.
+  - Done when: an offline test refuses the recorded commands and allows a plain build.sh call, timeout 20 build.sh ping, git merge-base, git merge-tree and a merge with the long timeout; the registration is tested as in pgrep-loop-guard.test.sh.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -4987,6 +5004,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) QA slice: source guard banning getEulerAngles* in engine/** outside EulerMath and Transform (allowlist Bvh import, JointMotors.servoAngles), as a ratchet until the domain slices land.
   - Done when: guard fails on a planted use, passes on master.
   - Deps: ECS-77
+- [x] **QA-83** `P1` Land the QA-81 and QA-82 guards on current master
+  - Do: QA-81 (d9cfc1e3e, EditorActionModelGuardTest) and QA-82 (a8cb72358, EulerRoundTripGuardTest) were archived as done but only exist on agents/qa. Merge origin/master into agents/qa (CliMcpParityGuardTest conflicts), then shrink the allowlist and the baselines to what master still has after EDT-266..269 and the ECS-69 slices.
+  - Done when: both guards are green on a tree that holds current master, each still fails on a planted violation, and no allowlist or baseline entry is stale.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -5449,6 +5469,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/AST-100.md (agents/assets 91f8c1c74; approved 2026-12-21: editor decodes textures from source, export first, per-project .skate/cache/import, 2 GiB LRU) slice 5: skate cache stats and clear, MCP op (rule 15).
   - Done when: op tests in tools:cli and tools:mcp green.
   - Deps: AST-102
+- [x] **CLI-48** `P3` editor.menu <entry id> runs a menu entry through its command
+  - Do: (CLI-20 split) editor.menu reads EDT-240's table and runs the entry's command (undoable), CLI/MCP parity.
+  - Done when: op test creates an object through editor.menu and undoes it.
+  - Folded into EDT-266 (editor.action <id> replaces editor.menu; human 2026-12-21).
+  - Deps: EDT-240
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
