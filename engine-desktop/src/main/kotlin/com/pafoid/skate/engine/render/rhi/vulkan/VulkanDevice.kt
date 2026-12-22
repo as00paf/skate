@@ -167,7 +167,7 @@ class VulkanDevice private constructor(
         require(halves == (format == PixelFormat.RGBA16F)) { "Cannot read a $stored attachment as $format" }
         val layout = ReadLayout(VkTranslate.imageTexelSize(stored), format.readbackBytes, halves = halves)
         return ReadSource(
-            texture.image, texture.aspect, target.width, target.height, texture.sampledLayout, topFirst = false, layout,
+            texture.image, texture.aspect, target.width, target.height, texture.sampledLayout, layout,
         )
     }
 
@@ -180,8 +180,8 @@ class VulkanDevice private constructor(
         val bgra = chain.format == VK_FORMAT_B8G8R8A8_UNORM || chain.format == VK_FORMAT_B8G8R8A8_SRGB
         val layout = ReadLayout(BACKBUFFER_TEXEL, format.readbackBytes, topFirst = true, swapRedBlue = bgra)
         return ReadSource(
-            chain.images[frames.backbuffer], VK_IMAGE_ASPECT_COLOR_BIT, chain.width, chain.height, PRESENT_LAYOUT,
-            topFirst = true, layout,
+            chain.images[frames.backbuffer], VK_IMAGE_ASPECT_COLOR_BIT, chain.width, chain.height,
+            PRESENT_LAYOUT, layout,
         )
     }
 

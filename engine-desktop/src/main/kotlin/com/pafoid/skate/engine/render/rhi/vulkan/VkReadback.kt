@@ -32,7 +32,7 @@ private const val CHANNELS = 4
 internal class ReadLayout(
     val texelBytes: Int,
     val outBytes: Int,
-    private val topFirst: Boolean = false,
+    val topFirst: Boolean = false,
     private val swapRedBlue: Boolean = false,
     private val halves: Boolean = false,
 ) {
@@ -89,7 +89,6 @@ internal class ReadSource(
     private val width: Int,
     private val height: Int,
     private val restLayout: Int,
-    private val topFirst: Boolean,
     val layout: ReadLayout,
 ) {
     fun requireContains(rect: IntRect) =
@@ -101,7 +100,7 @@ internal class ReadSource(
 
     fun copy(cmd: VkCommandBuffer, rect: IntRect, to: VkAllocBuffer) = stackPush().use { s ->
         imageBarrier(cmd, restLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)
-        val offset = VkOrientation.rectOffset(rect.x, rect.y, rect.height, height, topFirst)
+        val offset = VkOrientation.rectOffset(rect.x, rect.y, rect.height, height, layout.topFirst)
         val region = VkBufferImageCopy.calloc(1, s)
         region[0].imageSubresource { it.aspectMask(aspect).mipLevel(0).baseArrayLayer(0).layerCount(1) }
             .imageOffset { it.set(offset[0], offset[1], 0) }
@@ -186,7 +185,7 @@ internal class VkReadbackPool(
 
         override val size: Int = rect.width * rect.height * source.layout.outBytes
 
-        override val isReady: Boolean get() = closed || frames.isDone(serial) || core.deviceLost
+        override val isReady: Boolean get() = closed || frames.ring.isDone(serial) || core.deviceLost
 
         override fun read(out: ByteBuffer) {
             check(!closed) { "The readback is closed" }
@@ -194,8 +193,11 @@ internal class VkReadbackPool(
             require(out.remaining() >= size) {
                 "Readback of $size bytes overflows the buffer (${out.remaining()} left)"
             }
-            if (serial > core.submissions.submitted) requireNoPass()
-            frames.await(serial)
+            if (serial > core.submissions.submitted) {
+                requireNoPass()
+                frames.flushAndWait()
+            }
+            frames.ring.await(serial)
             source.unpack(buffer, rect, out)
         }
 
@@ -203,7 +205,7 @@ internal class VkReadbackPool(
             if (closed) return
             closed = true
             live -= this
-            if (frames.isDone(serial)) free += buffer else core.destroyLater { free += buffer }
+            if (frames.ring.isDone(serial)) free += buffer else core.destroyLater { free += buffer }
         }
     }
 }
