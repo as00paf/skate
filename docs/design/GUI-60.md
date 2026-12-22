@@ -1,13 +1,13 @@
 # GUI-60: Text in the 3D world
 
-Status: awaiting approval. First user: the Showcase floor labels (`SMP-showcase-layout.md`, *Signage*, slice 7).
+Status: approved by the lead (2026-12-22), all four questions as recommended (*Decisions*). Slice 1 is built (*As built*). First user: the Showcase floor labels (`SMP-showcase-layout.md`, *Signage*, slice 7).
 
 The engine already bakes a signed-distance-field (SDF) atlas per font (`SdfFont`), and 2D glyphs go through
 `UiDrawList` to `UiPass`. This note adds one component, one small render pass and one shader on the same font data.
 
 ## Component
 
-`WorldTextComponent` (`engine/ui`, category Rendering, registered in `ComponentRegistry`; needs a `Transform`, no canvas):
+`WorldTextComponent` (`engine/render/text`, category Rendering, registered in `ComponentRegistry`; needs a `Transform`, no canvas):
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -29,9 +29,9 @@ The engine already bakes a signed-distance-field (SDF) atlas per font (`SdfFont`
 - **Atlas texture**: world text uploads the same `SdfFontData` as its own R8 texture with mipmaps, only when a scene draws
   world text in that font (about 1.2 MB for the default Latin font). Adding mipmaps to the UI's RGBA8 texture instead
   would change every minified UI glyph and its parity images.
-- **Layout**: a pure `WorldTextLayout` (lines, alignment, glyph quads in metres, bounds) on the existing glyph metrics.
-- **Strings**: `Engine.gameStrings`, looked up each frame (allocation-free) and laid out again only when the resolved text,
-  font or alignment changes, so a language switch shows on the next frame. Missing keys show `!!key!!`, as in the UI.
+- **Layout**: a pure `WorldTextLayout` (lines, alignment, glyph quads in line heights, bounds) on the existing glyph metrics.
+- **Strings**: `Engine.gameStrings`, looked up again only when the key, the arguments or the tables change (`StringManager.revision`),
+  and laid out again only when the resolved text, font or alignment changes, so a language switch shows on the next frame. Missing keys show `!!key!!`, as in the UI.
 
 `WorldTextSystem` (render phase, also in edit mode) resolves the text and records labels in a `WorldTextList`;
 `WorldTextPass` culls, turns `CAMERA` labels and draws.
@@ -88,16 +88,16 @@ confirm on a device in slice 2: 0.2 ms CPU and 0.3 ms GPU.
 
 ## Slices
 
-| # | Slice | Owner | Depends on |
+| # | Slice | Task | Depends on |
 |---|---|---|---|
-| 1 | Component, registry entry, `UiFonts`, `WorldTextLayout`, `WorldTextSystem`, `WorldTextList` | GUI | - |
-| 2 | `WorldTextPass`, shader, R8 atlas with mipmaps, picking draw; OpenGL and GL ES | REN | 1 |
-| 3 | Inspector, preview, Create menu, selection rectangle, Frame bounds | EDT | 1, 2 |
-| 4 | CLI and MCP tests: add, edit, save and reload a label; `docs/cli.md` example | CLI | 1 |
-| 5 | Vulkan parity view (floor, sign, glass, fog) and fixes | VK | 2 |
-| 6 | Showcase demo and floor labels, EN and FR | SMP | 2 (floor labels also need layout slices 3-6) |
+| 1 | Component, registry entry, `UiFonts`, `WorldTextLayout`, `WorldTextSystem`, `WorldTextList` | GUI-60 | - |
+| 2 | `WorldTextPass`, shader, R8 atlas with mipmaps, picking draw; OpenGL and GL ES | REN-143 | 1 |
+| 3 | Inspector preview, Create menu, selection rectangle, Frame bounds | EDT-283 | 1, 2 |
+| 4 | CLI and MCP tests: add, edit, save and reload a label; `docs/cli.md` example | CLI-60 | 1 |
+| 5 | Vulkan parity view (floor, sign, glass, fog) and fixes | VK-24 | 2 |
+| 6 | Showcase demo and floor labels, EN and FR | SMP-60 | 2 (floor labels also need layout slices 3-6) |
 
-Slices 3, 4 and 5 can run in parallel after 2. A script facade (`ScriptWorldText`) is a separate SCR follow-up.
+Slices 3, 4 and 5 can run in parallel after 2. The script facade (`ScriptWorldText`) is SCR-68.
 
 ## Tests and demo
 
@@ -111,13 +111,31 @@ Slices 3, 4 and 5 can run in parallel after 2. A script facade (`ScriptWorldText
 - **Floor labels need new short keys** (`showcase.sign.<key>`, such as "Weapons"). The layout note reuses
   `showcase.area.<key>`, but those are legend sentences of up to about 150 characters and do not fit on a 6 m pad.
 
-## Questions for the human
+## Decisions
 
-1. **Is plain text allowed beside the string key?** Recommended: yes, for names and numbers, with the key taking priority.
-   Otherwise: keys only, as in the UI, and a script passes a name as an argument of a `%s` key.
-2. **Should the text be unlit?** Recommended: yes, always readable. Otherwise: lit and shadowed like paint, which blends in
-   better but is dark at night and costs more on phones.
-3. **How should `CAMERA` text turn?** Recommended: about the vertical axis only, like a signpost. Otherwise: fully toward the
-   camera, which is easier to read from above but tilts with the view.
-4. **Include the outline in the first version?** Recommended: yes; it adds one field and no draw call, and pads differ in colour.
-   Otherwise: leave it out and choose label colours per pad.
+1. Plain text is allowed beside the string key; the key wins.
+2. The text is unlit.
+3. `CAMERA` text turns about the vertical axis only.
+4. The outline is in the first version.
+
+## As built: slice 1
+
+All types are in `engine/render/text`, not `engine/ui`: the editor draws every component of `engine/ui` with the UI inspector,
+and world text is a scene component. The generic inspector already shows its fields, with EN and FR labels.
+
+What slice 2 reads, each frame, after the render-phase systems ran:
+
+- **`renderer2D.worldText`** (`WorldTextList`): `labels`, unsorted and not culled by a camera, and `glyphCount` to size the
+  buffers. Hidden, disabled, empty and fully transparent texts are already left out. Do not clear it.
+- **`WorldTextLabel`**: `entity`, `font`, `block`, `color` (sRGB), `outline`, `facesCamera`, and
+  `modelMatrix(cameraPosition, dest)`, which also turns `CAMERA` text. Use it for the picking draw too.
+- **`WorldTextBlock`**: `minX`, `minY`, `maxX`, `maxY` in line heights, for culling, the picking rectangle and Frame. One line
+  height is the length of the model matrix's Y axis in metres, which the fade needs.
+- **`SdfFontData`** (`label.font`): `width`, `height` and `distances` (one byte per texel, 128 on the outline) are the R8 upload;
+  `spread` is the padding in texels. The same font is always the same instance, so key the textures and draws by identity.
+- **`WorldTextVertices`**: `write(label, model, fade, out, offset)` fills world-space vertices; `LAYOUT` is position (vec3, 0),
+  uv (vec2, 1), color (vec4, 2), outline (float, 3) and encoded entity id (float, 4), 44 bytes. The quads use
+  `UiBatchRenderer.quadIndices` and wind counter-clockwise on the reading side.
+
+An unchanged frame allocates nothing per label. `UiFonts` replaces the UI's private font cache; an atlas is uploaded as
+a UI texture only when the UI draws with that font.

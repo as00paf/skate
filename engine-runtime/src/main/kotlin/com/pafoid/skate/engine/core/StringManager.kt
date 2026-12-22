@@ -25,13 +25,13 @@ class StringManager(
      * Writers build a new one off to the side and swap it in with [current]; readers take one volatile read and never
      * lock.
      */
-    private class Snapshot(val locale: String, val table: Map<String, String>) {
+    private class Snapshot(val locale: String, val table: Map<String, String>, val revision: Int) {
         /** Placeholders handed out for missing keys; the first miss of a key is logged, later ones reuse the string. */
         val missing = ConcurrentHashMap<String, String>()
         val badFormats: MutableSet<String> = ConcurrentHashMap.newKeySet()
     }
 
-    private val current = AtomicReference(Snapshot(initialLocale, emptyMap()))
+    private val current = AtomicReference(Snapshot(initialLocale, emptyMap(), revision = 0))
 
     private var targetLocale = initialLocale
     private var base: StringSource? = null
@@ -39,6 +39,9 @@ class StringManager(
     private val sources: List<StringSource> get() = listOfNotNull(base) + extras
 
     val locale: String get() = current.get().locale
+
+    /** Changes whenever a lookup may give another text: a new locale, or tables loaded, added or removed. */
+    val revision: Int get() = current.get().revision
 
     /**
      * Reads files on the calling thread (the editor calls it from the IO thread); lookups meanwhile keep the old table.
@@ -87,7 +90,7 @@ class StringManager(
     private fun publish(result: StringTables.Layered): StringTables.Layered {
         val table = HashMap<String, String>(result.table.size * 2)
         result.table.stringPropertyNames().forEach { table[it] = result.table.getProperty(it) }
-        current.set(Snapshot(targetLocale, table))
+        current.set(Snapshot(targetLocale, table, current.get().revision + 1))
         return result
     }
 

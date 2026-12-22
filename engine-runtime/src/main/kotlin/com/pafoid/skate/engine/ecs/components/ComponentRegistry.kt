@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.post.PostProcessComponent
+import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.ui.ContainerScreenComponent
 import com.pafoid.skate.engine.ui.InventoryScreenComponent
 import com.pafoid.skate.engine.ui.PauseMenuComponent
@@ -86,6 +87,7 @@ object ComponentRegistry {
         component<RenderComponent>(RENDERING) { RenderComponent() },
         component<SpriteRenderer>(RENDERING) { SpriteRenderer() },
         component<ParticleEmitter>(RENDERING) { ParticleEmitter() },
+        component<WorldTextComponent>(RENDERING) { WorldTextComponent() },
         component<GridLines>(RENDERING) { GridLines() },
         component<WaterComponent>(RENDERING) { WaterComponent() },
         component<TerrainComponent>(RENDERING) { TerrainComponent() },

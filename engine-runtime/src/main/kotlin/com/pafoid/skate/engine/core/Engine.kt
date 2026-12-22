@@ -109,8 +109,10 @@ import com.pafoid.skate.engine.render.renderer.Renderer
 import com.pafoid.skate.engine.render.renderer.SkinningUbo
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.terrain.TerrainStatsOverlaySystem
+import com.pafoid.skate.engine.render.text.WorldTextSystem
 import com.pafoid.skate.engine.render.ui.SdfFont
-import com.pafoid.skate.engine.render.ui.UiFont
+import com.pafoid.skate.engine.render.ui.SdfFontData
+import com.pafoid.skate.engine.render.ui.UiFonts
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
@@ -617,11 +619,11 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
     )
 
-    private fun loadFont(path: String): UiFont? {
-        val file = File(assetsManager.paths.localPath(path)).takeIf { it.isFile }
-        if (file == null) { logger.log("UI font not found: $path", LoggerService.LogLevel.WARN); return null }
-        return runCatching { SdfFont.create(file, readFontImportSettings(file)) }
-            .onFailure { logger.log("UI font $path failed to load: ${it.message}", LoggerService.LogLevel.WARN) }.getOrNull()
+    private fun loadFont(path: String?): SdfFontData {
+        if (path == null) return SdfFont.load(null, paths = assetsManager.paths)
+        val file = File(assetsManager.paths.localPath(path))
+        require(file.isFile) { "file not found" }
+        return SdfFont.load(file, readFontImportSettings(file))
     }
 
     private fun uiSystems(inputSystem: InputSystem): List<System> {
@@ -697,14 +699,13 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     /** The UI and overlay drawing, which a headless engine has none of. */
     private fun uiRenderSystems(inputSystem: InputSystem): List<System> {
         val geometry = renderer.renderResources.renderPasses.geometry
-        var font: UiFont? = null
-        val customFonts = HashMap<String, UiFont?>()
+        val fonts = UiFonts(::loadFont, warn = { logger.log(it, LoggerService.LogLevel.WARN) })
         return listOf(
             UiRenderSystem(
                 drawList = { geometry.renderer2D.ui },
                 strings = gameStrings,
-                font = { font ?: SdfFont.create(paths = assetsManager.paths).also { font = it } },
-                fontFor = { path -> if (path in customFonts) customFonts[path] else loadFont(path).also { customFonts[path] = it } },
+                font = { fonts.default },
+                fontFor = fonts::fontFor,
                 textures = { assetsManager.getTexture(it) },
                 actions = ActionPlaceholders(
                     actions = { inputSystem.actionMap },
@@ -713,9 +714,10 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                     locale = { gameStrings.locale },
                 ),
             ),
+            WorldTextSystem({ geometry.renderer2D.worldText }, gameStrings, fonts),
             TerrainStatsOverlaySystem(
                 drawList = { geometry.renderer2D.ui },
-                font = { font ?: SdfFont.create(paths = assetsManager.paths).also { font = it } },
+                font = { fonts.default },
                 terrainLines = { systemManager.getSystem<TerrainStreamingSystem>()?.statsLines().orEmpty() },
             ),
         )
