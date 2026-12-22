@@ -41,6 +41,9 @@ object LwjglGlesApi : GlesApi {
         GLES20.glBufferSubData(target, offset, data)
         Reference.reachabilityFence(data)
     }
+    override fun mapBufferRead(target: Int, offset: Long, size: Long): ByteBuffer? =
+        GLES30.glMapBufferRange(target, offset, size, GLES30.GL_MAP_READ_BIT)
+    override fun unmapBuffer(target: Int) = GLES30.glUnmapBuffer(target)
     override fun bindBufferBase(target: Int, index: Int, buffer: Int) = GLES30.glBindBufferBase(target, index, buffer)
     override fun bindBufferRange(target: Int, index: Int, buffer: Int, offset: Long, size: Long) =
         GLES30.glBindBufferRange(target, index, buffer, offset, size)
@@ -105,6 +108,14 @@ object LwjglGlesApi : GlesApi {
         GLES20.glReadPixels(x, y, width, height, format, type, data)
         Reference.reachabilityFence(data)
     }
+
+    override fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, offset: Long) =
+        GLES20.glReadPixels(x, y, width, height, format, type, offset)
+
+    override fun fenceSync() = GLES30.glFenceSync(GLES30.GL_SYNC_GPU_COMMANDS_COMPLETE, 0)
+    override fun clientWaitSync(sync: Long, flags: Int, timeoutNanos: Long) =
+        GLES30.glClientWaitSync(sync, flags, timeoutNanos)
+    override fun deleteSync(sync: Long) = GLES30.glDeleteSync(sync)
 
     override fun createShader(type: Int) = GLES20.glCreateShader(type)
     override fun shaderSource(shader: Int, source: String) = GLES20.glShaderSource(shader, source)

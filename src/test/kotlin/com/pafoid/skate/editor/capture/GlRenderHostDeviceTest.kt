@@ -1,8 +1,10 @@
 package com.pafoid.skate.editor.capture
 
+import com.pafoid.skate.engine.render.capture.StreamingSettler
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
@@ -38,6 +40,15 @@ class GlRenderHostDeviceTest {
         RhiContext.device = outside
         assertThrows<IllegalStateException> { GlRenderHost.lendingDevice(device()) { error("capture failed") } }
         assertSame(outside, RhiContext.device)
+    }
+
+    @Test
+    fun TimeoutMessage_NamesFrameSecondsAndDetail() {
+        assertEquals(
+            "Terrain streaming did not settle within 30 s after frame 12 (Island: 2 loading): " +
+                "this and later shots may differ from run to run",
+            GlRenderHost.timeoutMessage(12, StreamingSettler.DEFAULT_TIMEOUT_NANOS, "Island: 2 loading"),
+        )
     }
 
     private fun device(): RhiDevice = Proxy.newProxyInstance(

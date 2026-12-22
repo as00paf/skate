@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.capture.CaptureCamera
 import com.pafoid.skate.engine.render.capture.CaptureView
 import com.pafoid.skate.engine.render.capture.CapturedFrame
+import com.pafoid.skate.engine.render.capture.StreamingSettler
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
