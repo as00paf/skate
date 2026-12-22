@@ -126,41 +126,26 @@ object InventoryScreen {
             ActionBinding.Key('B'.code), ActionBinding.GamepadButton(GamepadConstants.BUTTON_DPAD_DOWN))))
     }
 
-    fun create(): GameObject = GameObject(NAME).apply {
-        addComponent(UICanvasComponent(sortOrder = 90, visible = false, modal = true))
-        addComponent(UIElementComponent().stretched())
-        addChild(GameObject("Dim").apply {
-            addComponent(UIElementComponent().stretched())
-            addComponent(UIImageComponent(tint = Vector4f(0f, 0f, 0f, 0.6f)))
+    fun create(): GameObject = UiModal.panel(
+        NAME, 90, PANEL,
+        UiModalStyle(COLUMNS * (CELL_WIDTH + SPACING) - SPACING + 80f, PANEL_BASE_HEIGHT + CELL_HEIGHT, 40f, 30f, 16f),
+    ) {
+        addChild(text("Title", "inventory.title", 56f, 0.5f, 70f))
+        addChild(text("EquipmentLabel", "inventory.equipment", 32f, 0f, 40f))
+        addChild(GameObject(EQUIPMENT).apply {
+            addComponent(UIElementComponent(height = CELL_HEIGHT, layout = UiLayoutGroup(UiLayoutKind.HORIZONTAL, spacing = SPACING, fillCross = true)))
         })
-        addChild(GameObject(PANEL).apply {
-            addComponent(
-                UIElementComponent(
-                    layout = UiLayoutGroup(
-                        UiLayoutKind.VERTICAL,
-                        paddingLeft = 40f, paddingTop = 30f, paddingRight = 40f, paddingBottom = 30f,
-                        spacing = 16f, fillCross = true,
-                    )
-                ).placed(0.5f, 0.5f, 0f, 0f, COLUMNS * (CELL_WIDTH + SPACING) - SPACING + 80f, PANEL_BASE_HEIGHT + CELL_HEIGHT)
-            )
-            addComponent(UIImageComponent(tint = Vector4f(0.1f, 0.1f, 0.14f, 0.95f)))
-            addChild(text("Title", "inventory.title", 56f, 0.5f, 70f))
-            addChild(text("EquipmentLabel", "inventory.equipment", 32f, 0f, 40f))
-            addChild(GameObject(EQUIPMENT).apply {
-                addComponent(UIElementComponent(height = CELL_HEIGHT, layout = UiLayoutGroup(UiLayoutKind.HORIZONTAL, spacing = SPACING, fillCross = true)))
-            })
-            addChild(text("InventoryLabel", "inventory.items", 32f, 0f, 40f))
-            addChild(GameObject(GRID).apply {
-                addComponent(UIElementComponent(height = CELL_HEIGHT, layout = UiLayoutGroup(
-                    UiLayoutKind.GRID, spacing = SPACING, columns = COLUMNS, cellWidth = CELL_WIDTH, cellHeight = CELL_HEIGHT)))
-            })
-            addChild(text(DETAILS, "", 36f, 0f, 48f))
-            addChild(text(DURABILITY, "", 28f, 0f, 36f))
-            addChild(text(STATUS, "", 28f, 0f, 36f).also { it.getComponent<UITextComponent>()!!.color = Vector4f(1f, 0.55f, 0.4f, 1f) })
-            addChild(GameObject(CLOSE).apply {
-                addComponent(UIElementComponent(height = 70f))
-                addComponent(UIButtonComponent(labelKey = "inventory.close", fontSize = 36f))
-            })
+        addChild(text("InventoryLabel", "inventory.items", 32f, 0f, 40f))
+        addChild(GameObject(GRID).apply {
+            addComponent(UIElementComponent(height = CELL_HEIGHT, layout = UiLayoutGroup(
+                UiLayoutKind.GRID, spacing = SPACING, columns = COLUMNS, cellWidth = CELL_WIDTH, cellHeight = CELL_HEIGHT)))
+        })
+        addChild(text(DETAILS, "", 36f, 0f, 48f))
+        addChild(text(DURABILITY, "", 28f, 0f, 36f))
+        addChild(text(STATUS, "", 28f, 0f, 36f).also { it.getComponent<UITextComponent>()!!.color = Vector4f(1f, 0.55f, 0.4f, 1f) })
+        addChild(GameObject(CLOSE).apply {
+            addComponent(UIElementComponent(height = 70f))
+            addComponent(UIButtonComponent(labelKey = "inventory.close", fontSize = 36f))
         })
     }
 

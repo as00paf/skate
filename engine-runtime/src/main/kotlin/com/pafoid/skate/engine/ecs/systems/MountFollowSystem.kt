@@ -7,8 +7,6 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.utils.toDegreesF
-import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -23,7 +21,7 @@ class MountFollowSystem : System(priority = ExecutionPriority.LATE) {
     private val riders = query(MountRiderComponent::class, Transform::class, nesting = Nesting.OUTERMOST)
 
     private val rotation = Quaternionf()
-    private val euler = Vector3f()
+    private val riderRotation = Quaternionf()
     private val position = Vector3f()
 
     override fun update(dt: Float) {
@@ -50,13 +48,10 @@ class MountFollowSystem : System(priority = ExecutionPriority.LATE) {
         flickOffset: Vector3f? = null,
         flickRotation: Quaternionf? = null,
     ) {
-        val r = rider.rotation
-        val riderRotation = Quaternionf().rotationXYZ(r.x.toRadiansF(), r.y.toRadiansF(), r.z.toRadiansF())
-        heading(rider.translation, riderRotation, offset)
+        heading(rider.translation, riderRotation.set(rider.orientation), offset)
         flick(spin, flickOffset, flickRotation)
         mount.translation.set(position)
-        MotionMath.eulerXYZ(rotation, euler)
-        mount.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())
+        mount.setOrientation(rotation)
     }
 
     private fun heading(riderPosition: Vector3f, riderRotation: Quaternionf, offset: Vector3f) {

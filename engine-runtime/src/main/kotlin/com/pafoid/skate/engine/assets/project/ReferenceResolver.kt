@@ -8,7 +8,7 @@ import java.io.File
 
 /**
  * Read-only: unlike `AssetRegistry.scan`, never writes a sidecar. The editor index is rebuilt once per unknown GUID, so
- * a file created since is found.
+ * a file created since is found, and whenever the indexed file is gone, so a renamed or moved one is found.
  */
 class ReferenceResolver(private val paths: AssetPaths) {
     private val table by lazy { PackedGuids.read(paths) }
@@ -21,8 +21,9 @@ class ReferenceResolver(private val paths: AssetPaths) {
         val id = AssetId.parseOrNull(reference) ?: return reference
         val root = paths.projectRoot ?: return PackedGuids.resolve(table, reference)
         EngineDefaults.referenceOf(id)?.let { return it }
-        index(root, refresh = false)[id.value]?.let { return it }
-        if (!misses.add(id.value)) return null
+        val cached = index(root, refresh = false)[id.value]
+        if (cached != null && File(root, cached).exists()) return cached
+        if (cached == null && !misses.add(id.value)) return null
         return index(root, refresh = true)[id.value]
     }
 

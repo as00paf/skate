@@ -8,17 +8,22 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Files without a `schema` field are version 0. */
-enum class FileKind(val currentSchema: Int) {
-    SCENE(3),
+enum class FileKind(val currentSchema: Int, val savesGuids: Boolean = false) {
+    /** 4: project models are saved by GUID. */
+    SCENE(4, savesGuids = true),
 
     /** `skate/code/module.json` in an exported pack (PackedGameModule). */
     GAME_MODULE(1),
 
-    PREFAB(2),
+    /** 3: project models are saved by GUID. */
+    PREFAB(3, savesGuids = true),
     PROJECT(1),
 
     /** The binary `.skmodel` (CookedModelFormat.VERSION), checked by its own header, not a JSON `schema` field. */
-    COOKED_MODEL(2)
+    COOKED_MODEL(2),
+
+    /** `.skate/cache/import/index.json` (ImportCache): derived data, an old one is deleted, never upgraded. */
+    IMPORT_CACHE_INDEX(1),
 }
 
 class UnsupportedSchemaException(kind: FileKind, found: Int) :

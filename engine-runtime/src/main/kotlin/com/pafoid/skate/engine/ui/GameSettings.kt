@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.ui
 
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -79,7 +79,7 @@ fun gameSettingsFileIn(dir: File): File = File(dir, GAME_SETTINGS_FILE_NAME)
  * the game jar), else the built-in defaults; nothing is written until [update].
  */
 class GameSettingsStore(val file: File, private val logger: LoggerService, private val defaults: String? = null) {
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
+    private val json = engineJson
 
     var settings: GameSettings = load()
         private set

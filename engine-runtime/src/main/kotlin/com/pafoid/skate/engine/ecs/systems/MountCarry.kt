@@ -10,7 +10,7 @@ import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.appearance.SocketMath
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.utils.toRadiansF
+import com.pafoid.skate.engine.utils.EulerMath
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -44,7 +44,7 @@ object MountCarry {
         val yaw = MotionMath.yawOfRotation(world.getNormalizedRotation(Quaternionf()))
         position.set(FALLBACK_HAND).add(rider.carryOffset).rotateY(yaw).add(origin)
         val r = rider.carryRotation
-        rotation.rotationY(yaw).rotateXYZ(r.x.toRadiansF(), r.y.toRadiansF(), r.z.toRadiansF())
+        rotation.rotationY(yaw).mul(EulerMath.quatFromEulerDegrees(r))
     }
 
     private fun socketMatrix(go: GameObject, skeleton: SkeletonComponent, rider: MountRiderComponent): Matrix4f? {

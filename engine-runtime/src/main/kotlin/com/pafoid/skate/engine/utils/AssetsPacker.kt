@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.assets.cooked.CookCache
 import com.pafoid.skate.engine.assets.cooked.CookedFontFormat
 import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
+import com.pafoid.skate.engine.assets.cooked.ImportCache
+import com.pafoid.skate.engine.assets.cooked.Ktx2
 import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
@@ -88,6 +90,11 @@ class AssetsPacker(
     private val gameStringsDir: File = File(EngineRoot.dir, Assets.Strings.GAME_STRINGS),
     private val engineRoot: File = EngineRoot.dir,
     private val textureCache: CookCache<Map<TextureCooker.Format, ByteArray>> = COOKED_TEXTURES,
+    /**
+     * The disk tier behind [textureCache], per project: cooks kept across sessions in `.skate/cache/import`. Null
+     * cooks every model, font and (on an in-memory miss) texture from source.
+     */
+    private val importCache: (projectDir: File) -> ImportCache? = ::sharedImportCache,
     /** Shared, so the compiler warms up once per JVM. */
     private val codeCompiler: () -> ProjectCodeCompiler = { CODE_COMPILER },
 ) {
@@ -195,14 +202,23 @@ class AssetsPacker(
     }
 
     /** So the game needs no Assimp, image codec or font rasterizer. A file that fails to cook is logged and skipped. */
-    private fun cookedInputs(inputs: List<PackInput>, cookTextures: Boolean): List<PackInput> {
-        val textures = if (!cookTextures) emptyList() else cookedTextures(inputs.filter { TextureCooker.isCookable(File(it.path).name) })
+    private fun cookedInputs(inputs: List<PackInput>, cookTextures: Boolean, disk: ImportCache?): List<PackInput> {
+        val cookable = inputs.filter { TextureCooker.isCookable(File(it.path).name) }
+        val textures = if (!cookTextures) emptyList() else cookedTextures(cookable, disk)
         val cooked = inputs.mapNotNull { input ->
             val file = File(input.path)
             val (path, cook) = when {
-                ModelCooker.canCook(file) -> CookedModelFormat.cookedPath(input.relativePath) to { ModelCooker.cook(file) }
+                ModelCooker.canCook(file) -> CookedModelFormat.cookedPath(input.relativePath) to {
+                    val settings = ModelCooker.cacheSettings(file)
+                    disk.cached(ModelCooker.importKind, file, settings, { CookedModelFormat.decode(it, file.path) }) {
+                        ModelCooker.cook(file)
+                    }
+                }
                 isFontFile(file) -> CookedFontFormat.cookedPath(input.relativePath) to {
-                    CookedFontFormat.encode(SdfFont.generate(file, readFontImportSettings(file)))
+                    val settings = readFontImportSettings(file)
+                    disk.cached(ImportCache.Kind.FONT, file, settings.toSettings(), CookedFontFormat::decode) {
+                        CookedFontFormat.encode(SdfFont.generate(file, settings))
+                    }
                 }
                 else -> return@mapNotNull null
             }
@@ -215,28 +231,44 @@ class AssetsPacker(
     }
 
     /** Cooked side by side on a small pool (bounded, since each one holds its decoded mip chain); output keeps input order. */
-    private fun cookedTextures(inputs: List<PackInput>): List<PackInput> {
-        if (inputs.size <= 1) return inputs.flatMap(::cookedTexture)
+    private fun cookedTextures(inputs: List<PackInput>, disk: ImportCache?): List<PackInput> {
+        if (inputs.size <= 1) return inputs.flatMap { cookedTexture(it, disk) }
         val threads = minOf(inputs.size, Runtime.getRuntime().availableProcessors().coerceIn(1, MAX_COOK_THREADS))
         val pool = Executors.newFixedThreadPool(threads) { r -> Thread(r, "texture-cook").apply { isDaemon = true } }
         try {
-            return inputs.map { input -> pool.submit<List<PackInput>> { cookedTexture(input) } }.flatMap { it.get() }
+            val jobs = inputs.map { input -> pool.submit<List<PackInput>> { cookedTexture(input, disk) } }
+            return jobs.flatMap { it.get() }
         } finally {
             pool.shutdownNow()
         }
     }
 
     /** One decode and mip chain for every format. */
-    private fun cookedTexture(input: PackInput): List<PackInput> {
+    private fun cookedTexture(input: PackInput, disk: ImportCache?): List<PackInput> {
         val file = File(input.path)
         val cooked = runCatching {
             val settings = TextureImportSettings.read(file)
-            textureCache.getOrCook(CookCache.contentKey("texture", file, settings.cookingSettings())) { TextureCooker.cookAll(file, settings) }
+            val key = CookCache.contentKey("texture", file, settings.cookingSettings())
+            textureCache.getOrCook(key) { diskTexture(disk, file, settings) }
                 ?: error("not a decodable image")
         }
             .onFailure { logger.logEngine("Could not cook ${input.relativePath}: ${it.message}", LoggerService.LogLevel.WARN) }
             .getOrNull() ?: return emptyList()
         return cooked.map { (format, bytes) -> PackInput(input.path, TextureCooker.cookedPath(input.relativePath, format), input.type, bytes) }
+    }
+
+    /** Both formats from the disk tier, in [TextureCooker.Format] order as [TextureCooker.cookAll] returns them. */
+    private fun diskTexture(
+        disk: ImportCache?,
+        file: File,
+        settings: TextureImportSettings,
+    ): Map<TextureCooker.Format, ByteArray>? {
+        if (disk == null) return TextureCooker.cookAll(file, settings)
+        val source = importSource(file, settings.cookingSettings())
+        val bySuffix = disk.getOrCookAll(ImportCache.Kind.TEXTURE, source, { _, bytes -> Ktx2.decode(bytes) }) {
+            TextureCooker.cookAll(file, settings)?.mapKeys { (format, _) -> format.suffix }
+        }
+        return bySuffix?.let { cooked -> TextureCooker.Format.entries.associateWith { cooked.getValue(it.suffix) } }
     }
 
     private fun cook(source: String, path: String, from: String, type: String, cook: () -> ByteArray?): PackInput? {
@@ -344,7 +376,8 @@ class AssetsPacker(
         lastPackedIds = guids.keys
         // Import settings ship through a packed sidecar.
         val importSidecars = (projectInputs + engineInputs).mapNotNull { PackedImportSettings.input(File(it.path), it.relativePath) }
-        val cooked = cookedInputs(projectInputs + engineInputs, cookTextures)
+        val disk = importCache(projectDir)
+        val cooked = cookedInputs(projectInputs + engineInputs, cookTextures, disk)
         val inputs = projectInputs + engineInputs + importSidecars + cooked + gameStringInputs(projectDir, projectInputs) + PackedGuids.input(guids) +
             cookedScripts(projectDir, projectInputs) + module
         val result = PackBuilder.build(project.name, inputs, compress, project.graphicsBackend)
@@ -459,5 +492,34 @@ class AssetsPacker(
         }
 
         fun defaultOutputDir(project: Project): File = File(File(project.projectPath).parentFile, BUILDS_DIR)
+
+        private val IMPORT_CACHES = HashMap<File, ImportCache>()
+
+        /** One instance per project in the process, so its index is not written by two instances. */
+        fun sharedImportCache(projectDir: File): ImportCache =
+            projectDir.canonicalFile.let { dir ->
+                synchronized(IMPORT_CACHES) { IMPORT_CACHES.getOrPut(dir) { ImportCache(dir) } }
+            }
     }
+}
+
+/** The GUID only names the index row; the key comes from the bytes and [settings]. */
+private fun importSource(file: File, settings: Map<String, String>) =
+    ImportCache.Source(file, settings, AssetMeta.read(file)?.guid)
+
+/**
+ * The single-file entry of [file] from this disk tier, [validate]d on a hit, or [cook]ed and written on a miss.
+ * Without a disk tier, always [cook]s.
+ */
+private fun ImportCache?.cached(
+    kind: ImportCache.Kind,
+    file: File,
+    settings: Map<String, String>,
+    validate: (ByteArray) -> Unit,
+    cook: () -> ByteArray?,
+): ByteArray? {
+    if (this == null) return cook()
+    return getOrCookAll(kind, importSource(file, settings), { _, bytes -> validate(bytes) }) {
+        cook()?.let { mapOf(kind.suffix to it) }
+    }?.get(kind.suffix)
 }
