@@ -32,6 +32,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.components.WaterPreset
+import com.pafoid.skate.engine.ecs.replay.ReplayIgnored
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skateboard
 import com.pafoid.skate.engine.gameplay.skate.prefabs.SkateparkShapes
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
@@ -125,7 +126,8 @@ class PrefabsGenerator(
             PrefabType.BARREL -> spawnBarrel(pos, surface)
             PrefabType.BENCH -> spawnStatic("Bench", type, pos, surface, PropShapes.benchHulls(), friction = 0.6f)
             PrefabType.TRIGGER_VOLUME -> spawnTrigger(pos)
-            PrefabType.SPAWN_POINT -> GameObject("SpawnPoint").addComponent(Transform(pos)).also { it.tag = SPAWN_POINT_TAG }
+            PrefabType.SPAWN_POINT -> GameObject("SpawnPoint").addComponent(Transform(pos))
+                .addComponent(ReplayIgnored()).also { it.tag = SPAWN_POINT_TAG }
             else -> {
                 val shape = requireNotNull(PrefabCatalog.shape(type)) { "no generated shape for $type" }
                 spawnStatic(pascalName(type), type, pos, surface, shape.hulls, friction = if (type.isRail()) 0.05f else 0.5f)
@@ -266,7 +268,8 @@ class PrefabsGenerator(
         "Transition" to Vector3f(18f, 4.5f, 6f),
         "Bowl" to Vector3f(16f, 4f, -16f),
     ).map { (zone, position) ->
-        GameObject("CameraSpot_$zone").addComponent(Transform(position)).also { it.tag = CAMERA_SPOT_TAG }
+        GameObject("CameraSpot_$zone").addComponent(Transform(position)).addComponent(ReplayIgnored())
+            .also { it.tag = CAMERA_SPOT_TAG }
     }
 
     /** Obstacles face +Z (the way the skater starts) unless turned to be ridden up toward +Z. */

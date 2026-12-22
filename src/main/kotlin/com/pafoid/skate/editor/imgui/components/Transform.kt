@@ -1,20 +1,20 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.TransformAction
 import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.Transform
 import imgui.ImGui
 
 /** Groups inspector edits into undo entries; the inspector shows one Transform at a time. */
 private val editTracker = TransformEditTracker()
 
-fun Transform.imgui(engine: Engine) {
+fun Transform.imgui() {
     editTracker.beforeDraw(this)
     drawControls()
     val go = gameObject ?: return
     val interacting = ImGui.isAnyItemActive() || ImGui.isMouseDown(0)
-    editTracker.afterDraw(go, this, interacting).forEach { engine.eventSystem.publish(TransformAction.Edited(it, MultiEdit.mirrorTransform(it))) }
+    editTracker.afterDraw(go, this, interacting).forEach {
+        TransformEdits.record(listOf(it) + MultiEdit.mirrorTransform(it))
+    }
 }
 
 private fun Transform.drawControls() {

@@ -345,10 +345,15 @@ class FootIkSystemTest {
         assertTrue(footIk.legStates.all { it.deckWeight == 0f })
     }
 
-    /** The board rides 0.15 m up on ground 0.1 m high. */
+    /** The board rides 0.15 m up on ground 0.1 m high. The back foot pushes, on a cycle that starts at the clip's 0. */
     private fun pushingOnABoard(): Transform {
         leftGround = 0.1f
         rightGround = 0.1f
+        footIk.pushWithFrontFoot = false
+        footIk.pushStart = 0f
+        footIk.pushLiftEnd = 0.2f
+        footIk.pushPlantEnd = 0.55f
+        footIk.pushReturnEnd = 0.8f
         return mountedOnABoard().also { it.worldMatrix.translation(0f, 0.15f, 0f) }
     }
 
@@ -425,7 +430,7 @@ class FootIkSystemTest {
     @Test
     fun Pushing_FollowsTheAnimatorsPushClip_WithoutGameplay() {
         pushingOnABoard()
-        val animator = character.getComponent<Animator>()!!
+        val animator = requireNotNull(character.getComponent<Animator>()) { "the character has an Animator" }
         animator.currentAnimation = Animation("skater_push", emptyList(), 1f, "push.glb")
         animator.currentTime = 0.3f
         frames(4)
@@ -437,6 +442,56 @@ class FootIkSystemTest {
         frames(4)
         assertEquals(-1f, footIk.pushCycle)
         assertNear(deckSpot(0f, -footIk.deckBackFoot), positions().getValue("RightFoot"), 0.02f, "riding: on the deck")
+    }
+
+    @Test
+    fun PushingWithTheFrontFoot_FrontFootPlantsBesideTheBoard_BackFootSlidesToTheFrontSpot() {
+        pushingOnABoard()
+        footIk.pushWithFrontFoot = true
+        footIk.pushPhase = 0.9f
+        frames(4)
+        assertNear(deckSpot(0f, footIk.deckFrontFoot), positions().getValue("LeftFoot"), 0.02f, "front foot")
+        assertNear(deckSpot(0f, -footIk.deckBackFoot), positions().getValue("RightFoot"), 0.02f, "back foot")
+
+        footIk.pushPhase = 0.3f
+        frames(4)
+        assertEquals(PushStride.Phase.PLANTED, footIk.pushStepPhase)
+        val leftGroundSpot = Vector3f(footIk.pushPlantSide, 0.1f + ankle, footIk.pushPlantAlong)
+        assertNear(leftGroundSpot, positions().getValue("LeftFoot"), 0.02f, "front foot planted on the ground")
+        assertNear(deckSpot(0f, footIk.deckFrontFoot), positions().getValue("RightFoot"), 0.02f, "back foot in front")
+    }
+
+    @Test
+    fun Pushing_ClipCycleCountsFromWhenTheFootLeavesTheDeck() {
+        pushingOnABoard()
+        footIk.pushStart = 0.17f
+        val animator = requireNotNull(character.getComponent<Animator>()) { "the character has an Animator" }
+        animator.currentAnimation = Animation("skater_push", emptyList(), 1f, "push.glb")
+        animator.currentTime = 0.3f
+        frames(1)
+        assertEquals(0.13f, footIk.pushCycle, 1e-4f)
+        animator.currentTime = 0.1f
+        frames(1)
+        assertEquals(0.93f, footIk.pushCycle, 1e-4f, "before the clip's foot leaves, the cycle wraps")
+        footIk.pushPhase = 0.4f
+        frames(1)
+        assertEquals(0.4f, footIk.pushCycle, 1e-4f, "a gameplay phase is not shifted")
+    }
+
+    @Test
+    fun Mounted_DeckLiftRaisesBothFeet_FlickMovesTheFrontFootToTheToeSide() {
+        mountedOnABoard()
+        footIk.deckLift = 0.2f
+        footIk.frontFootFlick = 0.1f
+        frames(4)
+        val lifted = footIk.deckHeight + ankle + 0.2f
+        assertNear(Vector3f(-0.1f, lifted, footIk.deckFrontFoot), positions().getValue("LeftFoot"), 0.02f, "front foot")
+        assertNear(Vector3f(0f, lifted, -footIk.deckBackFoot), positions().getValue("RightFoot"), 0.02f, "back foot")
+        footIk.deckLift = 0f
+        footIk.frontFootFlick = 0f
+        frames(4)
+        val onDeck = deckSpot(0f, footIk.deckFrontFoot).sub(0f, 0.15f, 0f)
+        assertNear(onDeck, positions().getValue("LeftFoot"), 0.02f, "caught: back on the deck")
     }
 
     @Test

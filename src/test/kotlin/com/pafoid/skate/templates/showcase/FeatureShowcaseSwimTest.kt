@@ -125,6 +125,42 @@ class FeatureShowcaseSwimTest {
     }
 
     @Test
+    fun `a deck flush with the floor closes round the basin's walls up to the floor's near edge`() {
+        val (north, northHi) = bounds(obj(FeatureShowcase.SWIM_DECK_NORTH))
+        val (west, westHi) = bounds(obj(FeatureShowcase.SWIM_DECK_WEST))
+        val (south, southHi) = bounds(obj(FeatureShowcase.SWIM_DECK_SOUTH))
+        val floorBottom = FeatureShowcase.FLOOR_CENTER.y - FeatureShowcase.FLOOR_HALF.y
+        listOf(north to northHi, west to westHi, south to southHi).forEach { (lo, hi) ->
+            assertEquals(floorTop, hi.y, 1e-4f, "the deck is flush with the floor's top")
+            assertEquals(floorBottom, lo.y, 1e-4f, "as thick as the floor")
+        }
+        val (wallLo, _) = bounds(obj("[Swim] North wall"))
+        val (_, southWallHi) = bounds(obj("[Swim] South wall"))
+        val (westWallLo, _) = bounds(obj("[Swim] West wall"))
+        assertEquals(wallLo.z, northHi.z, 1e-4f, "the north deck meets the north wall")
+        assertEquals(southWallHi.z, south.z, 1e-4f, "the south deck meets the south wall")
+        assertEquals(westWallLo.x, westHi.x, 1e-4f, "the west deck meets the west wall")
+        assertEquals(northHi.z, west.z, 1e-4f); assertEquals(south.z, westHi.z, 1e-4f)
+        listOf(northHi, southHi).forEach {
+            assertEquals(FeatureShowcase.SWIM_MAX_X, it.x, 1e-4f, "it reaches the floor's edge")
+        }
+        val nearEdge = FeatureShowcase.FLOOR_CENTER.z + FeatureShowcase.FLOOR_HALF.z
+        assertEquals(nearEdge, southHi.z, 1e-4f, "up to the near edge")
+        val deck = FeatureShowcase.SWIM_DECK - 1e-4f
+        assertTrue(northHi.z - north.z >= deck && westHi.x - west.x >= deck, "the deck is narrower than 3 m")
+        val swim = ShowcaseLayout.footprint("swim")
+        listOf(north, northHi, west, westHi, south, southHi).forEach {
+            assertTrue(swim.contains(it), "deck corner $it outside Swim")
+        }
+        FeatureShowcase.ZONE_FLOORS.forEach { (zone, f) ->
+            listOf(north to northHi, west to westHi, south to southHi).forEach { (lo, hi) ->
+                val box = ShowcaseLayout.Footprint(lo.x, hi.x, lo.z, hi.z)
+                assertTrue(f.gapTo(box) >= 0f, "the deck overlaps ${zone.key}")
+            }
+        }
+    }
+
+    @Test
     fun `the Surfaces skater swims`() {
         assertEquals(WaterResponse.SWIM, skater.getComponent<PlayerController>()!!.waterResponse)
         assertNotNull(skater.getComponent<SwimComponent>())

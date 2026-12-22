@@ -2,10 +2,10 @@ package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.InputSettingsActionHandler
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.InputProvider
@@ -15,6 +15,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
@@ -22,7 +23,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 
 class RumbleProfilePanelRenderTest {
-    private val events = EventSystem()
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
+
     private val mappings = InputMappings()
     private var hasProject = true
     private val commands = ArrayList<Command>()
@@ -39,13 +42,14 @@ class RumbleProfilePanelRenderTest {
         every { strings.getString(any()) } answers { firstArg() }
         every { strings.getString(any(), *anyVararg()) } answers { firstArg() }
         every { projects.currentProject?.gameplaySettings?.inputMappings } answers { mappings.takeIf { hasProject } }
+        every { projects.hasProject() } answers { hasProject }
         val undo = mockk<UndoRedoManager>(relaxed = true)
         val command = slot<Command>()
         every { undo.executeCommand(capture(command)) } answers { commands += command.captured; command.captured.execute() }
-        InputSettingsActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), projects, undo))
+        EditorViews.session = EditorSession(mockk(relaxed = true), projects, undo)
         val rumble = RumbleManager()
         panel = InputTestPanel(
-            strings, events, mockk<InputProvider>(relaxed = true), { null }, { null }, { rumble },
+            strings, mockk<InputProvider>(relaxed = true), { null }, { null }, { rumble },
             { mappings.rumbleProfiles.takeIf { hasProject } },
         )
         frames()

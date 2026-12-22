@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor
 
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.Screen
 import com.pafoid.skate.engine.core.Window
@@ -19,7 +19,7 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
         script = launch.script
         if (startLaunchProject(launch)) return
         if (startLoadingLastProject()) return
-        engine.eventSystem.publish(WindowAction.Show("window.project_wizard"))
+        EditorViews.windows.show("window.project_wizard")
         startScript()
     }
 
@@ -55,14 +55,14 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
             pending = false
             showWindowsAfterStartupLoad(event.opened)
         }
-        engine.eventSystem.publish(ProjectEvent.LoadLastProjectRequested)
+        EditorViews.project.openAtStartup()
         return true
     }
 
     private fun showWindowsAfterStartupLoad(opened: Boolean) {
         when {
-            !opened -> engine.eventSystem.publish(WindowAction.Show("window.project_wizard"))
-            !editor.imGuiLayer.restoreWindowState() -> engine.eventSystem.publish(WindowAction.ShowDefault)
+            !opened -> EditorViews.windows.show("window.project_wizard")
+            !editor.imGuiLayer.restoreWindowState() -> EditorViews.windows.showDefault()
         }
         startScript()
     }

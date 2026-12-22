@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.commands.terrain
 
-import com.pafoid.skate.editor.events.TerrainAction
+import com.pafoid.skate.editor.imgui.components.TerrainEdits
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.terrain.TerrainBrush
 import com.pafoid.skate.editor.terrain.TerrainEditRecorder
 import com.pafoid.skate.editor.terrain.TerrainTool
-import com.pafoid.skate.editor.ui.handlers.TerrainActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetStore
 import com.pafoid.skate.engine.core.EventSystem
@@ -101,16 +101,20 @@ class RerollTerrainCommandTest {
         val events = EventSystem()
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         val undo = UndoRedoManager(events, logger)
-        TerrainActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), mockk(relaxed = true), mockk(relaxed = true), logger)
-        val t = TerrainComponent()
-        val offset = t.seedOffset
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
+        try {
+            val t = TerrainComponent()
+            val offset = t.seedOffset
 
-        events.publish(TerrainAction.Reroll(t, discardEdits = false))
-        assertEquals(offset + 1, t.seedOffset)
-        events.publish(TerrainAction.Reroll(t, discardEdits = true))
-        assertEquals(offset + 2, t.seedOffset)
-        assertTrue(undo.undo())
-        assertTrue(undo.undo())
-        assertEquals(offset, t.seedOffset)
+            TerrainEdits.reroll(t, discardEdits = false)
+            assertEquals(offset + 1, t.seedOffset)
+            TerrainEdits.reroll(t, discardEdits = true)
+            assertEquals(offset + 2, t.seedOffset)
+            assertTrue(undo.undo())
+            assertTrue(undo.undo())
+            assertEquals(offset, t.seedOffset)
+        } finally {
+            EditorViews.reset()
+        }
     }
 }

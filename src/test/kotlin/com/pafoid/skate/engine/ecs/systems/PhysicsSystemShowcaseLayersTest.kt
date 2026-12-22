@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
@@ -19,6 +20,7 @@ import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.math.abs
 
 class PhysicsSystemShowcaseLayersTest {
     private val assetsManager = blankAssets()
@@ -31,9 +33,11 @@ class PhysicsSystemShowcaseLayersTest {
 
     private fun floorAndBall(): Scene {
         val showcase = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" })
-        val floor = showcase.children.single { it.name == "Floor" }
-        val ball = showcase.findFirstByName(BALL)!!
-        ball.getComponent<RigidBody3D>()!!.collisionLayer = 0b10
+        val ball = requireNotNull(showcase.findFirstByName(BALL))
+        val at = requireNotNull(ball.getComponent<Transform>()).translation
+        val floor = showcase.children.single { it.name.startsWith("Floor") && it.covers(at.x, at.z) }
+        floor.name = FLOOR
+        requireNotNull(ball.getComponent<RigidBody3D>()).collisionLayer = 0b10
         return Scene("Layers").apply {
             addComponent(ScenePhysicsComponent())
             addChild(floor)
@@ -51,9 +55,10 @@ class PhysicsSystemShowcaseLayersTest {
         scene.isRunning = true
         try {
             repeat(180) { systems.update(1f / 60f) }
-            val floor = scene.children.single { it.name == "Floor" }.getComponent<Transform>()!!
+            val floor = requireNotNull(scene.children.single { it.name == FLOOR }.getComponent<Transform>())
             val floorTop = floor.translation.y + floor.scale.y
-            return scene.children.single { it.name == BALL }.getComponent<Transform>()!!.translation.y to floorTop
+            val ball = requireNotNull(scene.children.single { it.name == BALL }.getComponent<Transform>())
+            return ball.translation.y to floorTop
         } finally {
             systems.destroy()
         }
@@ -71,7 +76,13 @@ class PhysicsSystemShowcaseLayersTest {
         assertTrue(y < floorTop - 2f, "ball did not fall through: y=$y, floor top=$floorTop")
     }
 
+    private fun GameObject.covers(x: Float, z: Float): Boolean {
+        val t = getComponent<Transform>() ?: return false
+        return abs(x - t.translation.x) <= t.scale.x && abs(z - t.translation.z) <= t.scale.z
+    }
+
     private companion object {
         const val BALL = "[Physics] Ball"
+        const val FLOOR = "Floor under the ball"
     }
 }

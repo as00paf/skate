@@ -1,11 +1,12 @@
 package com.pafoid.skate.editor.commands
 
 import com.pafoid.skate.editor.commands.objects.TransformCommand
-import com.pafoid.skate.editor.events.TransformAction
 import com.pafoid.skate.editor.gizmos.Gizmo
 import com.pafoid.skate.editor.imgui.components.TransformEditTracker
+import com.pafoid.skate.editor.imgui.components.TransformEdits
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.TransformActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
@@ -15,11 +16,14 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import io.mockk.mockk
 import org.joml.Vector3f
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Test
 
 class TransformCommandTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
 
     private val manager = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
 
@@ -97,12 +101,11 @@ class TransformCommandTest {
 
     @Test
     fun inspectorEditEventIsRecordedAndRoundTrips() {
-        val events = EventSystem()
-        TransformActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), manager))
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), manager)
         val go = obj("Box")
         val start = TransformCommand.snapshot(go.t())
         go.t().scale.set(3f, 3f, 3f) // inspector edited the live vectors
-        events.publish(TransformAction.Edited(TransformCommand.Entry(go, start, go.t())))
+        TransformEdits.record(listOf(TransformCommand.Entry(go, start, go.t())))
 
         assertEquals(1, manager.getUndoCount())
         assertEquals(Vector3f(3f, 3f, 3f), go.t().scale)
@@ -129,13 +132,12 @@ class TransformCommandTest {
         loadedVisual.t().rotation.set(0f, 45f, 0f)
         manager.pushCommand(TransformCommand(Gizmo.changedEntries(snapshots)))
 
-        val events = EventSystem()
-        TransformActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), manager))
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), manager)
         val tracker = TransformEditTracker()
         tracker.beforeDraw(loadedVisual.t())
         loadedVisual.t().scale.set(0.5f, 0.5f, 0.5f)
         tracker.afterDraw(loadedVisual.t().gameObject!!, loadedVisual.t(), interacting = false)
-            .forEach { events.publish(TransformAction.Edited(it)) }
+            .let(TransformEdits::record)
 
         assertEquals(2, manager.getUndoCount())
         manager.undo()

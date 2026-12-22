@@ -2,11 +2,11 @@ package com.pafoid.skate.editor.ui.menus
 
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.EditorEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.WINDOW_BTN_SIZE
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -28,7 +28,7 @@ object WindowControlsModel {
 
     fun exportTooltipKey(hasProject: Boolean): String = if (hasProject) "tooltip.export" else "tooltip.export.no_project"
 
-    fun exportAction(): WindowAction = WindowAction.Show(ExportWizardWindow.NAME)
+    const val EXPORT_WINDOW = ExportWizardWindow.NAME
 }
 
 class WindowControlsRenderer(
@@ -75,7 +75,7 @@ class WindowControlsRenderer(
         val clicked = ImGui.button("${Icons.EXPORT}##top_export", WINDOW_BTN_SIZE, WINDOW_BTN_SIZE)
         ImGui.endDisabled()
         if (stringManager.tippedWith(clicked, WindowControlsModel.exportTooltipKey(project))) {
-            eventSystem.publish(WindowControlsModel.exportAction())
+            EditorViews.windows.show(WindowControlsModel.EXPORT_WINDOW)
         }
     }
 
@@ -88,10 +88,10 @@ class WindowControlsRenderer(
     private fun renderSettingsPopup() {
         if (ImGui.beginPopup(SETTINGS_POPUP)) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.GEAR} ${stringManager.getString("window.editor_settings")}"), "window.editor_settings")) {
-                eventSystem.publish(WindowAction.Show("window.editor_settings"))
+                EditorViews.windows.show("window.editor_settings")
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.SLIDERS} ${stringManager.getString("window.project_settings")}"), "window.project_settings")) {
-                eventSystem.publish(WindowAction.Show("window.project_settings"))
+                EditorViews.windows.show("window.project_settings")
             }
             ImGui.endPopup()
         }
@@ -99,7 +99,7 @@ class WindowControlsRenderer(
 
     private fun renderSearchButton() {
         if (stringManager.tippedWith(ImGui.button(Icons.SEARCH, WINDOW_BTN_SIZE, WINDOW_BTN_SIZE), "tooltip.search_everywhere_shortcut", EditorShortcuts.SEARCH)) {
-            eventSystem.publish(WindowAction.Show("window.search"))
+            EditorViews.windows.show("window.search")
         }
     }
 

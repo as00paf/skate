@@ -1,10 +1,8 @@
 package com.pafoid.skate.editor.gizmos
 
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.renderer.Renderer
@@ -15,7 +13,6 @@ class SelectionGizmo(
     undoRedoManager: UndoRedoManager,
     engine: Engine,
 ) : Gizmo(engine, undoRedoManager) {
-    private val eventSystem: EventSystem = engine.eventSystem
     private val renderer: Renderer = engine.renderer
 
     /** The object a click at normalized ([x], [y]) would select; see [PickResolver] for the child/prefab convention. */
@@ -48,13 +45,14 @@ class SelectionGizmo(
                 val ctrl = io.keyCtrl
                 val shift = io.keyShift
                 when {
-                    hovered != null && (ctrl || shift) -> eventSystem.publish(
-                        ViewportAction.MultiSelectionChanged(SelectionLogic.viewportClick(scene.selectedGameObjects, hovered, ctrl, shift)),
-                    )
-                    hovered != null -> eventSystem.publish(ViewportAction.GameObjectSelected(hovered))
+                    hovered != null && (ctrl || shift) -> {
+                        val picked = SelectionLogic.viewportClick(scene.selectedGameObjects, hovered, ctrl, shift)
+                        scene.setSelection(picked)
+                    }
+                    hovered != null -> scene.selectedGameObject = hovered
                     ctrl || shift -> Unit
                     !ImGui.isPopupOpen("add_component_popup", ImGuiPopupFlags.AnyPopupId) ->
-                        eventSystem.publish(ViewportAction.SelectionCleared)
+                        scene.selectedGameObject = null
                 }
             }
         } else {

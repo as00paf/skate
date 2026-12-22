@@ -1,0 +1,9 @@
+// EDT-263 (d): press on a console line and drag down selects every line between; a right-click inside the selection keeps it for Copy Selected.
+{"op":"wait","seconds":2}
+{"op":"tab","window":"window.console"}
+{"op":"click","path":"window.console/tab.console.engine"}
+{"op":"wait","seconds":1}
+{"op":"drag","path":"window.console/row.8","dx":0,"dy":45,"frames":20}
+{"op":"wait","seconds":3}
+{"op":"click","path":"window.console/row.9","button":"right"}
+{"op":"wait","seconds":4}

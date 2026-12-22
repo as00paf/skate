@@ -1,9 +1,8 @@
 package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.editor.events.FractureAction
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.physics3d.destruction.FractureGenerator
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -18,8 +17,7 @@ class FractureGeneratorModalTest {
     lateinit var dir: File
 
     private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
-    private val events = EventSystem()
-    private val published = mutableListOf<FractureAction.Generate>().also { list -> events.subscribe<FractureAction.Generate> { list += it } }
+    private val published = mutableListOf<Pair<File, FractureGenerator.Settings>>()
 
     private fun box(name: String, open: Boolean = false): File = File(dir, "$name.obj").apply {
         writeText(
@@ -29,20 +27,20 @@ class FractureGeneratorModalTest {
     }
 
     @Test
-    fun Generate_ClosedModel_PublishesAndCloses() {
-        val modal = FractureGeneratorModal(events, strings)
+    fun Generate_ClosedModel_GeneratesAndCloses() {
+        val modal = FractureGeneratorModal(strings, { file, settings -> published += file to settings })
         val crate = box("crate")
         modal.show(crate)
 
         assertTrue(modal.generate())
-        assertEquals(crate, published.single().model)
+        assertEquals(crate, published.single().first)
         assertFalse(modal.generate(), "once generated, a second click does nothing")
         assertEquals(1, published.size)
     }
 
     @Test
     fun Generate_ModelTheGeneratorRefuses_StaysOpenAndSaysWhy() {
-        val modal = FractureGeneratorModal(events, strings)
+        val modal = FractureGeneratorModal(strings, { file, settings -> published += file to settings })
         modal.show(box("bucket", open = true))
         assertNull(modal.shownSummary)
 

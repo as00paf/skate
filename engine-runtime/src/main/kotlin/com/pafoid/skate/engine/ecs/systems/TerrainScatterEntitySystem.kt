@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
 import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.ScatterInstance
 import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
@@ -79,7 +78,11 @@ class TerrainScatterEntitySystem(
     private val resolver: ScatterPrefabResolver,
     private val spawnsPerFrame: Int = DEFAULT_SCATTER_SPAWNS_PER_FRAME,
     private val cameraPosition: () -> Vector3f? = { null },
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter = listOf(TerrainSystem::class)
     override val runsWhilePaused: Boolean get() = true
 

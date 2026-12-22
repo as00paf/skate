@@ -68,4 +68,12 @@ class PushStrideTest {
         PushStride.hold(held, Vector3f(0f, 0f, 0.8f), 0.5f)
         assertEquals(0.3f, held.z, 1e-5f, "dragged along at the stride limit")
     }
+
+    @Test
+    fun Shift_RestartsTheCycleWhenTheFootLeavesTheDeck() {
+        assertEquals(0f, PushStride.shift(0.17f, 0.17f), 1e-6f)
+        assertEquals(0.33f, PushStride.shift(0.5f, 0.17f), 1e-5f)
+        assertEquals(0.93f, PushStride.shift(0.1f, 0.17f), 1e-5f, "before the start: the end of the last cycle")
+        assertEquals(-1f, PushStride.shift(-1f, 0.17f), "not pushing stays not pushing")
+    }
 }

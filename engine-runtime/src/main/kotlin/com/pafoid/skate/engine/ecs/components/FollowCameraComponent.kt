@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.gameplay.camera.CameraSettings
 import com.pafoid.skate.engine.gameplay.camera.CameraShake
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -89,4 +90,10 @@ class FollowCameraState {
     var minPitch = 0f
     var maxPitch = 0f
     var waterLift = 0f
+
+    /** The player's settings the last update used: a change jumps to the new distance and height. */
+    var cameraSettings: CameraSettings? = null
+
+    /** The camera object's authored field of view, kept while a player's FOV setting overrides it; NaN = not read. */
+    var authoredFov = Float.NaN
 }

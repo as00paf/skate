@@ -1,9 +1,12 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.ReverbZoneSettings
-import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.operations.AudioOps
+import com.pafoid.skate.editor.operations.ComponentEdit
+import com.pafoid.skate.editor.operations.Ref
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.audio.ReverbPreset
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.ReverbZone
@@ -26,7 +29,7 @@ fun ReverbZone.imgui(engine: Engine) {
     val presetChosen = MImGui.field(s("preset"), "preset") {
         ImGui.combo("##value", index, presets, presets.size).also { Tooltips.showIfPresent(strings, "component.ReverbZone.preset.tooltip") }
     }
-    if (presetChosen) engine.eventSystem.publish(AudioAction.EditReverbZone(this, draft.copy(preset = ReverbPreset.entries[index.get()])))
+    if (presetChosen) edit(draft.copy(preset = ReverbPreset.entries[index.get()]))
 
     val radius = floatArrayOf(draft.radius)
     MImGui.field(s("radius"), "radius") {
@@ -55,7 +58,7 @@ fun ReverbZone.imgui(engine: Engine) {
 
     if (commit) {
         working.remove(this)
-        engine.eventSystem.publish(AudioAction.EditReverbZone(this, draft))
+        edit(draft)
     } else if (changed) {
         working[this] = draft
     } else if (!ImGui.isAnyItemActive()) {
@@ -63,3 +66,6 @@ fun ReverbZone.imgui(engine: Engine) {
     }
     ImGui.popID()
 }
+
+internal fun ReverbZone.edit(settings: ReverbZoneSettings) =
+    EditorViews.run(AudioOps.editReverbZone, ComponentEdit(Ref.live(this)) { _, _ -> settings })

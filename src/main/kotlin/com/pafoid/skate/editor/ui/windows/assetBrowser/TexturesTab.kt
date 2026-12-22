@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.automation.UiProbe
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -100,7 +100,7 @@ class TexturesTab(
             return
         }
 
-        engine.eventSystem.publish(ViewportAction.DropTexture(texturePath, selectedObject))
+        EditorViews.objects.dropTexture(texturePath, selectedObject)
         engine.logger.logEditor("Applied texture $texturePath to ${selectedObject.name}")
     }
 

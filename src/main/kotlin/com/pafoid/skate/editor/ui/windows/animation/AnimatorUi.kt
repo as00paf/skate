@@ -107,10 +107,10 @@ class AnimatorUi(private val strings: StringManager) {
 
     fun dataCheckbox(id: String, text: String, value: Boolean, tooltipKey: String): Boolean {
         val clicked = ImGui.checkbox("###$id", value)
-        Tooltips.always(strings.getString(tooltipKey))
+        Tooltips.text(strings.getString(tooltipKey))
         ImGui.sameLine(0f, ImGui.getStyle().itemInnerSpacingX)
         textWrapped(text)
-        Tooltips.always(strings.getString(tooltipKey))
+        Tooltips.text(strings.getString(tooltipKey))
         if (ImGui.isItemClicked()) return true
         return clicked
     }

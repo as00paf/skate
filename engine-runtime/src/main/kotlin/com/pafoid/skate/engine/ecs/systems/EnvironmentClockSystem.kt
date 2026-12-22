@@ -1,12 +1,13 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import kotlin.reflect.KClass
 
 /** Before physics, so buoyancy and rendering read the same time. Freezes while paused (fixed steps do not run). */
-class EnvironmentClockSystem : System(priority = ExecutionPriority.DEFAULT) {
+class EnvironmentClockSystem : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val phase: SystemPhase get() = SystemPhase.FIXED_UPDATE
     override val runsBefore: List<KClass<out System>> get() = listOf(PhysicsSystem::class)
 

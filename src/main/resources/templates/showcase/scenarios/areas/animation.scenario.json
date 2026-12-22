@@ -7,42 +7,42 @@
     "positions": {
       "[Animation] Area/[Animation] Character": {
         "at": [
-          13.5,
+          -70.0,
           0,
-          14.5
+          3.0
         ],
         "within": 0.02
       },
       "[Animation] Area/[Animation] Root motion (walks on the spot)": {
         "at": [
-          18.9,
+          -64.6,
           0,
-          17
+          5.5
         ],
         "within": 0.05
       },
       "[Animation] Area/[Animation] Root motion moves the object (Play: walks forward)": {
         "min": [
-          19.5,
+          -64.0,
           -0.1,
-          21
+          9.5
         ],
         "max": [
-          21.5,
+          -62.0,
           0.1,
-          28
+          16.5
         ]
       },
       "[Animation] Area/[Animation] Motion warp (Play: first step lands on the marker)": {
         "min": [
-          22,
+          -61.5,
           -0.1,
-          20
+          8.5
         ],
         "max": [
-          27,
+          -56.5,
           0.1,
-          28
+          16.5
         ]
       }
     }

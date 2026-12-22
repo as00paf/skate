@@ -1,0 +1,4 @@
+{"t": 0.3, "action": "instructions.toggle", "tap": true}
+{"t": 1.0, "action": "moveY", "value": 1}
+{"t": 1.0, "action": "sprint", "press": true}
+{"t": 1.85, "action": "jump", "tap": true}

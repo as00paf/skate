@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetStore
 
+import com.pafoid.skate.editor.assetstore.AssetStoreImports
 import com.pafoid.skate.editor.assetstore.AssetStoreRegistry
 import com.pafoid.skate.editor.assetstore.AssetStoreService
 import com.pafoid.skate.editor.assetstore.JdkStoreHttp
@@ -67,10 +68,16 @@ class AssetStoreWindow(
                 CatalogPackProvider.load("/assetstore/quaternius.catalog.json", "assetstore.provider.quaternius", "assetstore.provider.quaternius.powered_by"),
                 SimReadyProvider(http, usdConverter()),
             )),
-            http, jobs, engine.eventSystem::publish,
+            http, jobs, { request -> AssetStoreImports.active?.import(request) },
             projectDir = { projectManager.getProjectDirectory()?.absoluteFile },
-        ).also { it.refreshLedger() }
+        ).also {
+            it.tr = ::storeMessage
+            it.refreshLedger()
+        }
     }
+
+    @Suppress("SpreadOperator")
+    private fun storeMessage(key: String, args: List<Any>): String = strings.getString(key, *args.toTypedArray())
 
     private fun usdConverter(): BlenderUsdConverter {
         val runner = JdkProcessRunner()
@@ -373,7 +380,7 @@ class AssetStoreWindow(
             LicenseBadge.RESTRICTED, null -> Triple(1f, 0.4f, 0.4f)
         }
         ImGui.textColored(r, g, b, 1f, Icons.STAR)
-        Tooltips.always(strings.getString((badge ?: LicenseBadge.RESTRICTED).key))
+        Tooltips.text(strings.getString((badge ?: LicenseBadge.RESTRICTED).key))
     }
 
     private fun browse(url: String) {

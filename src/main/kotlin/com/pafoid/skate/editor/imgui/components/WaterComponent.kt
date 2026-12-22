@@ -1,8 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.WaterWaveSettings
-import com.pafoid.skate.editor.events.ComponentFieldAction
-import com.pafoid.skate.editor.events.WaterAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
@@ -11,6 +9,10 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.operations.LookOps
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.assetBrowser.FileListTab
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.audio.WaterAudioConfig
@@ -30,10 +32,6 @@ import imgui.flag.ImGuiTreeNodeFlags
 import java.io.File
 import java.util.IdentityHashMap
 
-/**
- * Open per-wave gestures, free of ImGui so it can be tested: the water's waves, flow and material from before the first
- * change of a drag, kept until the drag ends and becomes one [WaterAction.EditWaves].
- */
 internal class WaterWaveGestures {
     private val open = IdentityHashMap<WaterComponent, WaterWaveSettings>()
 
@@ -43,8 +41,20 @@ internal class WaterWaveGestures {
 
     fun isOpen(water: WaterComponent): Boolean = water in open
 
-    fun finish(water: WaterComponent): WaterAction.EditWaves? =
-        open.remove(water)?.let { WaterAction.EditWaves(water, it, WaterWaveSettings.of(water)) }
+    fun finish(water: WaterComponent): WaterWaveEdit? =
+        open.remove(water)?.let { WaterWaveEdit(water, it, WaterWaveSettings.of(water)) }
+}
+
+internal data class WaterWaveEdit(
+    val water: WaterComponent,
+    val before: WaterWaveSettings,
+    val after: WaterWaveSettings,
+) {
+    fun run(): OpResult? {
+        val scene = EditorViews.session?.engine?.sceneManager?.currentScene
+        val args = LookOps.Waves(water = water, before = before, after = after, scene = scene)
+        return EditorViews.run(LookOps.editWaterWaves, args)
+    }
 }
 
 private const val KEY = "component.WaterComponent"
@@ -61,7 +71,6 @@ internal fun newWave() = GerstnerWave(directionDeg = 45f, wavelength = 4f, ampli
  */
 fun WaterComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
-    val events = engine.eventSystem
     val gestures = waveGestures
     ImGui.pushID(System.identityHashCode(this))
 
@@ -85,7 +94,7 @@ fun WaterComponent.imgui(engine: Engine) {
     audioSection(engine)
 
     // A drag that ended without a deactivation (inspector collapsed, selection changed) still becomes one edit
-    if (gestures.isOpen(this) && !ImGui.isAnyItemActive()) gestures.finish(this)?.let(events::publish)
+    if (gestures.isOpen(this) && !ImGui.isAnyItemActive()) gestures.finish(this)?.run()
     ImGui.popID()
 }
 
@@ -105,7 +114,7 @@ internal fun WaterComponent.presetCombo(engine: Engine) {
         if (ImGui.beginCombo("##water.preset", preview)) {
             presets.forEachIndexed { i, preset ->
                 if (ImGui.selectable(labels[i], i == current)) {
-                    engine.eventSystem.publish(WaterAction.EditWaves(this, settings, presetSettings(preset)))
+                    WaterWaveEdit(this, settings, presetSettings(preset)).run()
                 }
             }
             ImGui.endCombo()
@@ -132,7 +141,7 @@ internal fun freezeTime(engine: Engine) {
     val frozen = !environment.animateInEditor
     inspectorRow(strings, "water.freezeTime", "$KEY.freezeTime") {
         if (ImGui.checkbox("##water.freezeTime", frozen)) {
-            engine.eventSystem.publish(ComponentFieldAction.Set(environment, ANIMATE_IN_EDITOR, frozen))
+            ComponentEdits.set(environment, ANIMATE_IN_EDITOR, frozen)
         }
     }
 }
@@ -157,12 +166,12 @@ internal fun WaterComponent.waveList(engine: Engine, gestures: WaterWaveGestures
     }
     if (removeAt >= 0) {
         val after = start.copy(waves = start.waves.filterIndexed { i, _ -> i != removeAt })
-        engine.eventSystem.publish(WaterAction.EditWaves(this, start, after))
+        WaterWaveEdit(this, start, after).run()
     }
     val full = waves.size >= WaterWaves.MAX_WAVES
     if (full) ImGui.beginDisabled()
     if (strings.tipped(MImGui.fitButton(strings.label("$KEY.wave.add", "${Icons.PLUS} ")), "$KEY.wave.add")) {
-        engine.eventSystem.publish(WaterAction.EditWaves(this, start, start.copy(waves = start.waves + newWave())))
+        WaterWaveEdit(this, start, start.copy(waves = start.waves + newWave())).run()
     }
     if (full) ImGui.endDisabled()
 }
@@ -186,7 +195,7 @@ private inline fun WaterComponent.waveField(
             gestures.changed(this, start)
             write(buffer[0].coerceIn(min, max))
         }
-        if (ImGui.isItemDeactivatedAfterEdit()) gestures.finish(this)?.let(engine.eventSystem::publish)
+        if (ImGui.isItemDeactivatedAfterEdit()) gestures.finish(this)?.run()
     }
 }
 
@@ -199,14 +208,14 @@ internal fun WaterComponent.materialPicker(engine: Engine) {
     inspectorRow(strings, "water.material", "$KEY.material") {
         if (ImGui.beginCombo("##water.material", preview)) {
             bundled.forEachIndexed { i, reference ->
-                if (ImGui.selectable(names[i], i == current) && reference != material) setMaterial(engine, reference)
+                if (ImGui.selectable(names[i], i == current) && reference != material) setMaterial(reference)
             }
             ImGui.endCombo()
         }
         // A water.skmat dragged from the Asset Browser
         if (ImGui.beginDragDropTarget()) {
             ImGui.acceptDragDropPayload<String>(FileListTab.PAYLOAD)?.let { path ->
-                if (isWaterMaterialPath(path) && path != material) setMaterial(engine, path)
+                if (isWaterMaterialPath(path) && path != material) setMaterial(path)
             }
             ImGui.endDragDropTarget()
         }
@@ -217,10 +226,9 @@ internal fun WaterComponent.materialPicker(engine: Engine) {
 /** Only `.skmat` files can be water materials (their schema is checked when the renderer loads them). */
 internal fun isWaterMaterialPath(path: String): Boolean = path.endsWith(".skmat", ignoreCase = true)
 
-private fun WaterComponent.setMaterial(engine: Engine, reference: String) {
-    engine.eventSystem.publish(ComponentFieldAction.Set(this, MATERIAL, reference))
+private fun WaterComponent.setMaterial(reference: String) {
+    ComponentEdits.set(this, MATERIAL, reference)
 }
-
 
 /** One nullable float of the water's sounds: null uses the engine default ([WaterAudioConfig]). */
 internal enum class WaterAudioValue(val fieldName: String, val step: Float) {

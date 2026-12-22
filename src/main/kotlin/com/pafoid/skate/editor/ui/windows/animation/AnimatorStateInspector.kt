@@ -39,7 +39,7 @@ class AnimatorStateInspector(
         ImGui.pushID("state:${state.name}")
         ui.section(strings.getString("lbl.animator_window.state"))
         ui.textCommit("state_name:${state.name}", ui.labeled("lbl.animator_window.name"), state.name)?.let { controller.renameState(state.name, it) }
-        Tooltips.always(strings.getString("lbl.animator_window.name.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.name.tooltip"))
         if (ui.labeledCheckbox("lbl.animator_window.is_default", state.name == asset.defaultState) && state.name != asset.defaultState) controller.setDefault(state.name)
 
         val options = controller.clipOptions()
@@ -70,7 +70,7 @@ class AnimatorStateInspector(
                 }
             }
         }
-        Tooltips.always(strings.getString("lbl.animator_window.clip.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.clip.tooltip"))
         if (clipRow != null && editPath != null) {
             clipRow.first.next()
             if (strings.tippedWith(ui.iconButton(Icons.EDIT), "btn.animator_window.edit_clip.tooltip")) {
@@ -89,7 +89,7 @@ class AnimatorStateInspector(
 
         ui.floatCommit("state_speed:${state.name}", ui.labeled("lbl.animator_window.speed"), state.speed, 0.01f, -10f, 10f, "%.2f")
             ?.let { v -> controller.updateState(state.name) { it.copy(speed = v) } }
-        Tooltips.always(strings.getString("lbl.animator_window.speed.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.speed.tooltip"))
         if (ui.labeledCheckbox("lbl.animator_window.loop", state.loop)) controller.updateState(state.name) { it.copy(loop = !it.loop) }
 
         if (tree != null) blendTreeInspector(state, state.motion, tree)
@@ -100,11 +100,11 @@ class AnimatorStateInspector(
             ImGui.setNextItemWidth(AnimatorLayout.share(ImGui.getContentRegionAvailX(), ui.em(AnimatorLayout.MIN_VALUE_EMS)))
             ui.floatCommit("event_time:${state.name}:$i", "##event_time", e.time * 100f, 0.5f, 0f, 100f, "%.0f %%")
                 ?.let { controller.updateEvent(state.name, i, e.copy(time = it / 100f)) }
-            Tooltips.always(strings.getString("lbl.animator_window.event_time.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.event_time.tooltip"))
             ui.flow(ui.em(TrailingButtons.MIN_FIELD_EMS) + ui.iconButtonWidth() + ImGui.getStyle().itemSpacingX)
             val row = ui.trailing(listOf(ui.iconButtonWidth()))
             ui.textCommit("event_name:${state.name}:$i", "##event_name", e.name)?.let { controller.updateEvent(state.name, i, e.copy(name = it)) }
-            Tooltips.always(strings.getString("lbl.animator_window.event_name.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.event_name.tooltip"))
             row.next()
             if (strings.tippedWith(ui.iconButton(Icons.TRASH), "btn.animator_window.remove_event.tooltip")) controller.removeEvent(state.name, i)
             ImGui.popID()
@@ -134,11 +134,11 @@ class AnimatorStateInspector(
             ImGui.setNextItemWidth(AnimatorLayout.share(ImGui.getContentRegionAvailX(), ui.em(AnimatorLayout.MIN_VALUE_EMS)))
             ui.floatCommit("ik_weight:${state.name}:$chain", "##ik_weight", weight, 0.01f, 0f, 1f, "%.2f")
                 ?.let { controller.ikWeights.set(state.name, chain, it) }
-            Tooltips.always(strings.getString("lbl.animator_window.ik_weight.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.ik_weight.tooltip"))
             ui.flow(ui.em(TrailingButtons.MIN_FIELD_EMS) + ui.iconButtonWidth() + ImGui.getStyle().itemSpacingX)
             val row = ui.trailing(listOf(ui.iconButtonWidth()))
             ui.textCommit("ik_chain:${state.name}:$i", "##ik_chain", chain)?.let { controller.ikWeights.rename(state.name, chain, it) }
-            Tooltips.always(strings.getString("lbl.animator_window.ik_chain.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.ik_chain.tooltip"))
             row.next()
             if (strings.tippedWith(ui.iconButton(Icons.TRASH), "btn.animator_window.remove_ik_weight.tooltip")) controller.ikWeights.remove(state.name, chain)
             if (controller.ikWeights.isKnown(chain) == false) ui.wrapped { MImGui.warningText(strings.getString("lbl.animator_window.ik_unknown_chain", chain)) }
@@ -153,7 +153,7 @@ class AnimatorStateInspector(
                     if (MImGui.comboItem("$o###ik_add:$o", false)) controller.ikWeights.add(state.name, o)
                 }
             }
-            Tooltips.always(strings.getString("btn.animator_window.add_ik_weight.tooltip"))
+            Tooltips.text(strings.getString("btn.animator_window.add_ik_weight.tooltip"))
         } else if (strings.tipped(ui.iconLabelButton("${Icons.PLUS} ${strings.getString("btn.animator_window.add_ik_weight")}"), "btn.animator_window.add_ik_weight")) {
             controller.ikWeights.add(state.name)
         }
@@ -163,7 +163,7 @@ class AnimatorStateInspector(
         ImGui.pushID("blend:$key")
         ui.section(strings.getString(if (def is Blend2DDef) "lbl.animator_window.blend_2d" else "lbl.animator_window.blend_1d"))
         ui.textCommit("blend_name:$key", ui.labeled("lbl.animator_window.blend_name"), key)?.let { controller.blendTrees.rename(key, it) }
-        Tooltips.always(strings.getString("lbl.animator_window.blend_name.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.blend_name.tooltip"))
         when (def) {
             is Blend1DDef -> parameterCombo("lbl.animator_window.blend_parameter", def.parameter) { controller.blendTrees.setParameter(key, 0, it) }
             is Blend2DDef -> {
@@ -192,7 +192,7 @@ class AnimatorStateInspector(
                 for (o in options) if (ImGui.selectable("${o.name}###blend_clip:${o.source}:${o.name}", o.name == current)) controller.blendTrees.setMotionClip(key, i, o)
                 ImGui.endCombo()
             }
-            Tooltips.always(strings.getString("lbl.animator_window.blend_clip.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.blend_clip.tooltip"))
             row.next()
             ImGui.beginDisabled(children.size <= 1)
             if (strings.tippedWith(ui.iconButton(Icons.TRASH), "btn.animator_window.remove_blend_motion.tooltip")) controller.blendTrees.removeMotion(key, i)
@@ -203,17 +203,17 @@ class AnimatorStateInspector(
                     ImGui.setNextItemWidth(share)
                     ui.floatCommit("blend_t:$key:$i", "##threshold", def.children[i].threshold, 0.01f, -1000f, 1000f, "%.2f")
                         ?.let { controller.blendTrees.setThreshold(key, i, it) }
-                    Tooltips.always(strings.getString("lbl.animator_window.blend_threshold.tooltip", def.parameter))
+                    Tooltips.text(strings.getString("lbl.animator_window.blend_threshold.tooltip", def.parameter))
                 }
                 is Blend2DDef -> {
                     val c = def.children[i]
                     ImGui.setNextItemWidth(share)
                     ui.floatCommit("blend_x:$key:$i", "##x", c.x, 0.01f, -1000f, 1000f, "%.2f")?.let { controller.blendTrees.setPosition(key, i, it, c.y) }
-                    Tooltips.always(strings.getString("lbl.animator_window.blend_position.tooltip", def.parameterX))
+                    Tooltips.text(strings.getString("lbl.animator_window.blend_position.tooltip", def.parameterX))
                     ui.flow(share)
                     ImGui.setNextItemWidth(share)
                     ui.floatCommit("blend_y:$key:$i", "##y", c.y, 0.01f, -1000f, 1000f, "%.2f")?.let { controller.blendTrees.setPosition(key, i, c.x, it) }
-                    Tooltips.always(strings.getString("lbl.animator_window.blend_position.tooltip", def.parameterY))
+                    Tooltips.text(strings.getString("lbl.animator_window.blend_position.tooltip", def.parameterY))
                 }
                 is ClipRef -> Unit
             }
@@ -221,7 +221,7 @@ class AnimatorStateInspector(
                 val text = strings.getString("lbl.animator_window.blend_weight", Math.round(w * 100f))
                 ui.flow(ImGui.calcTextSize(text).x)
                 if (w > 0f) MImGui.successText(text) else MImGui.textDisabled(text)
-                Tooltips.always(strings.getString("lbl.animator_window.blend_weight.tooltip"))
+                Tooltips.text(strings.getString("lbl.animator_window.blend_weight.tooltip"))
             }
             ImGui.popID()
         }
@@ -244,7 +244,7 @@ class AnimatorStateInspector(
             if (floats.isEmpty()) MImGui.textDisabled(strings.getString("lbl.animator_window.blend_no_floats"))
             for (p in floats) if (MImGui.comboItem("$p###blend_param:$p", p == current)) pick(p)
         }
-        Tooltips.always(strings.getString("$key.tooltip"))
+        Tooltips.text(strings.getString("$key.tooltip"))
     }
 
     /**
@@ -267,7 +267,7 @@ class AnimatorStateInspector(
         val ox = ImGui.getCursorScreenPosX()
         val oy = ImGui.getCursorScreenPosY()
         ImGui.invisibleButton("##blend_preview", w, h)
-        Tooltips.always(strings.getString("lbl.animator_window.blend_preview.tooltip"))
+        Tooltips.text(strings.getString("lbl.animator_window.blend_preview.tooltip"))
         val bx = BlendPlot.bounds(xs + px)
         val by = if (twoD) BlendPlot.bounds(ys + py) else -1f to 1f
         val pad = ui.em(0.8f)

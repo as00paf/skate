@@ -26,6 +26,12 @@ data class Material(
     var doubleSided: Boolean = false,
     var alphaMode: AlphaMode = AlphaMode.OPAQUE,
     var alphaCutoff: Float = 0.5f,
+    /**
+     * Glass, with [AlphaMode.BLEND]: the share of light passing through (0..1) where it is not reflected. Its opacity
+     * then follows the Fresnel reflection (clearer face-on, mirror-like at grazing angles) and the base colour's
+     * alpha is unused.
+     */
+    var transmission: Float = 0f,
     /** Null draws with the schema's shader. */
     var shader: String? = null,
     var surface: String = DEFAULT_MATERIAL_SURFACE,
@@ -44,6 +50,7 @@ data class Material(
             Param.EMISSIVE_FACTOR -> { out[offset] = emissiveFactor.x; out[offset + 1] = emissiveFactor.y; out[offset + 2] = emissiveFactor.z }
             Param.ALPHA_MODE -> out[offset] = alphaMode.ordinal.toFloat()
             Param.ALPHA_CUTOFF -> out[offset] = alphaCutoff
+            Param.TRANSMISSION -> out[offset] = transmission
             else -> throw IllegalArgumentException("Unknown material param '$name'")
         }
     }

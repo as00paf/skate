@@ -43,7 +43,8 @@ class CreateTemplatesTest {
         val dir = Files.createTempDirectory("skate-templates").toFile()
         try {
             val project = TestProjects.create("Blank", dir)
-            assertEquals(listOf("MainScene.scene"), File(project.parentFile, "Scenes").list()!!.toList())
+            val scenes = File(project.parentFile, "Scenes").list()!!.sorted()
+            assertEquals(listOf("MainScene.scene", "MainScene.scene.meta"), scenes)
             assertFalse(File(project.parentFile, "Scenes/FeatureShowcase.scene").exists())
         } finally {
             dir.deleteRecursively()

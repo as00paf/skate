@@ -17,7 +17,9 @@ enum class FileKind(val currentSchema: Int, val savesGuids: Boolean = false) {
 
     /** 3: project models are saved by GUID. */
     PREFAB(3, savesGuids = true),
-    PROJECT(1),
+
+    /** 2: the default scene, scene list, icon and splash are saved by GUID (AssetPaths.projectReferenceJson). */
+    PROJECT(2),
 
     /** The binary `.skmodel` (CookedModelFormat.VERSION), checked by its own header, not a JSON `schema` field. */
     COOKED_MODEL(2),

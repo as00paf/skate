@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.assets.serialization
 import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessParam
@@ -52,10 +53,7 @@ class PostProcessComponentSerializationTest {
 
     @Test
     fun EverySerializableSceneComponent_IsRegistered() {
-        // ComponentRegistrationGuardTest only scans `: Component()` declarations; scene components extend
-        // SceneComponent, which is how PostProcessComponent was missed.
-        val registry = MainSources.path("engine/assets/serialization/Serializer.kt").readText()
-        val registered = Regex("""subclass\(([\w.]+)::class\)""").findAll(registry).map { it.groupValues[1].substringAfterLast('.') }.toSet()
+        val registered = ComponentRegistry.builtIn.map { it.type.java.simpleName }.toSet()
         val declaration = Regex("""@Serializable\s+(?:data\s+)?class\s+(\w+)[^{@]*?\)\s*:\s*SceneComponent\(\)""")
         val sceneComponents = MainSources.paths("engine")
             .flatMap { declaration.findAll(it.readText()).map { m -> m.groupValues[1] }.toList() }

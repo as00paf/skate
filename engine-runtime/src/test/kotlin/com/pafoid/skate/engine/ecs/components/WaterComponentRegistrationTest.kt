@@ -28,10 +28,10 @@ class WaterComponentRegistrationTest {
 
     @Test
     fun ComponentRegistry_WaterInstantiatesAndMapsBack() {
-        val water = ComponentType.WATER.instantiate()
+        val water = requireNotNull(ComponentRegistry.entry(WaterComponent::class)?.create?.invoke())
 
         assertTrue(water is WaterComponent)
-        assertEquals(ComponentType.WATER, water!!.type)
+        assertTrue(ComponentRegistry.isRegistered(WaterComponent::class))
     }
 
     @Test
@@ -40,7 +40,7 @@ class WaterComponentRegistrationTest {
         val water = WaterComponent()
         go.addComponent(water)
 
-        assertSame(water, go.components.single { it.type == ComponentType.WATER })
+        assertSame(water, go.components.single { it is WaterComponent })
     }
 
     @Test
@@ -67,13 +67,14 @@ class WaterComponentRegistrationTest {
 
     @Test
     fun ComponentRegistry_EveryAddableTypeIsFoundByTypeAndSerializable() {
-        ComponentType.entries.forEach { type ->
-            val component = type.instantiate() ?: return@forEach
+        ComponentRegistry.builtIn.forEach { entry ->
+            val type = entry.type
+            val component = entry.create?.invoke() ?: return@forEach
             val go = GameObject("Holder")
             go.attachComponent(component)
 
-            assertEquals(type, component.type, "${component.javaClass.simpleName}.type")
-            assertSame(component, go.components.single { it.type == type }, "no component of type $type found for ${component.javaClass.simpleName}")
+            assertEquals(type, component::class, "${type.simpleName} factory")
+            assertSame(component, go.components.single { type.isInstance(it) }, "no component of type $type found")
             val decoded = serializer.decode<Component>(serializer.encode<Component>(component))
             assertEquals(component.javaClass, decoded.javaClass, "$type does not round-trip as a Component")
         }

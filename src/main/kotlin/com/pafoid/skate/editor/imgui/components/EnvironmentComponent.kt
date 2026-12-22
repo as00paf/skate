@@ -1,10 +1,12 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.render.WeatherLook
-import com.pafoid.skate.editor.events.ComponentFieldAction
-import com.pafoid.skate.editor.events.environment.EnvironmentAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.operations.ComponentOps
+import com.pafoid.skate.editor.operations.LookOps
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
@@ -36,12 +38,12 @@ private val SKY_TEXTURE = EnvironmentComponent::class.java.getDeclaredField("sky
 
 internal fun EnvironmentComponent.skyTextureRow(engine: Engine) {
     textureRefRow(engine, "environment.skyTexture", "$KEY.skyTexture", skyTexture, engine.assetsManager::getTexture) { texture ->
-        skyTextureEdit(texture)?.let(engine.eventSystem::publish)
+        skyTextureEdit(texture)?.let { EditorViews.run(ComponentOps.set, it) }
     }
 }
 
-internal fun EnvironmentComponent.skyTextureEdit(texture: Texture?): ComponentFieldAction.Set? =
-    if (texture === skyTexture) null else ComponentFieldAction.Set(this, SKY_TEXTURE, texture)
+internal fun EnvironmentComponent.skyTextureEdit(texture: Texture?): ComponentOps.SetValue? =
+    if (texture === skyTexture) null else ComponentOps.SetValue(this, SKY_TEXTURE, texture)
 
 /**
  * Environment inspector: a weather preset combo, then the generic rows, with the wind gathered in a Wind section that
@@ -70,7 +72,7 @@ internal fun EnvironmentComponent.windPresetRow(engine: Engine) {
         if (ImGui.beginCombo("##environment.windPreset", preview)) {
             WindPreset.entries.forEach { preset ->
                 if (ImGui.selectable(EnumLabels.of(strings, preset), preset == active) && preset != active) {
-                    engine.eventSystem.publish(ComponentFieldAction.Set(this, WIND_SPEED, preset.speed))
+                    ComponentEdits.set(this, WIND_SPEED, preset.speed)
                 }
             }
             ImGui.endCombo()
@@ -87,7 +89,7 @@ internal fun EnvironmentComponent.weatherPresetRow(engine: Engine) {
         if (ImGui.beginCombo("##environment.weatherPreset", preview)) {
             EnvironmentPreset.entries.forEach { preset ->
                 if (ImGui.selectable(EnumLabels.of(strings, preset), preset == active)) {
-                    weatherPresetRequest(preset)?.let(engine.eventSystem::publish)
+                    weatherPresetArgs(preset)?.let { EditorViews.run(LookOps.applyEnvironmentPreset, it) }
                 }
             }
             ImGui.endCombo()
@@ -95,6 +97,6 @@ internal fun EnvironmentComponent.weatherPresetRow(engine: Engine) {
     }
 }
 
-/** The request for [preset], or null when the environment already matches it. */
-internal fun EnvironmentComponent.weatherPresetRequest(preset: EnvironmentPreset): EnvironmentAction.ApplyPresetRequested? =
-    if (WeatherLook.activePreset(this) == preset) null else EnvironmentAction.ApplyPresetRequested(this, preset)
+/** The `look.applyEnvironmentPreset` arguments for [preset], or null when the environment already matches it. */
+internal fun EnvironmentComponent.weatherPresetArgs(preset: EnvironmentPreset): LookOps.WeatherPreset? =
+    if (WeatherLook.activePreset(this) == preset) null else LookOps.WeatherPreset(preset, target = this)

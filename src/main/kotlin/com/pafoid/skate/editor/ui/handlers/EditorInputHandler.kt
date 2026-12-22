@@ -6,32 +6,19 @@ import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.data.EditorInputState
 import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.editor.data.EditorShortcuts
-import com.pafoid.skate.editor.data.ToolWindowBinding
 import com.pafoid.skate.editor.data.ViewportCameraGate
 import com.pafoid.skate.editor.data.ViewportFocusReport
-import com.pafoid.skate.editor.events.EditorEvent
-import com.pafoid.skate.editor.events.PlayModeAction
-import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.ViewportAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.gizmos.GizmoTool
 import com.pafoid.skate.editor.systems.EditorSettingsManager
-import com.pafoid.skate.editor.systems.PlayModeGuards
-import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.vcs.VcsWindows
+import com.pafoid.skate.editor.ui.actions.ActionContext
+import com.pafoid.skate.editor.ui.actions.ActionFailure
+import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.systems.InputSystem
-import com.pafoid.skate.engine.events.SceneAction
-import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.MouseButtons
-import com.pafoid.skate.engine.input.UiNavigationActions
-import com.pafoid.skate.engine.ui.UiActions
 import org.joml.Vector2f
 import org.lwjgl.glfw.GLFW
 
 class EditorInputHandler(
-    private val undoRedoManager: UndoRedoManager,
     private val editorInputState: EditorInputState,
     private val engine: Engine,
     private val settingsManager: EditorSettingsManager,
@@ -40,7 +27,6 @@ class EditorInputHandler(
     private val textInputActive: () -> Boolean = { false },
 ) {
     private val logger = engine.logger
-    private val eventSystem = engine.eventSystem
     private val inputProvider = engine.inputProvider
 
     /** Read live: settings load after start-up and a rebinding replaces the object. */
@@ -58,11 +44,9 @@ class EditorInputHandler(
         return inputProvider.keyBeginPress(combo.key).also { if (it) UiKeyTrace.shortcutFired() }
     }
 
-    /** Shortcuts that also work while the game runs (Play/Stop). Called every frame. */
+    /** Shortcuts that also work while the game runs (Play/Stop, full screen). Called every frame. */
     fun updateAlways() {
-        if (pressed(EditorShortcuts.FULLSCREEN)) eventSystem.publish(ViewportAction.ToggleFullScreen)
-        if (engine.sceneManager.currentScene == null || !pressed(EditorShortcuts.PLAY_TOGGLE)) return
-        eventSystem.publish(PlayModeAction.TogglePlay)
+        runShortcuts(inPlay = true)
     }
 
     /** Edit-mode shortcuts and camera input; not called while the game runs. */
@@ -70,11 +54,26 @@ class EditorInputHandler(
         editorInputState.reset()
 
         pollEditorInput()
-        handleProjectShortcuts()
-        val scene = engine.sceneManager.currentScene ?: return
-        handleSceneShortcuts(scene)
-        handleSelectionShortcuts(scene)
-        handleClipboardAndUndo(scene)
+        runShortcuts(inPlay = false)
+    }
+
+    /**
+     * Runs the [EditorActions] whose shortcut is pressed this frame, in table order: the first enabled one per key.
+     * [inPlay] picks the actions that also work while the game runs; the others run only in edit mode.
+     */
+    private fun runShortcuts(inPlay: Boolean) {
+        val ctx = ActionContext(textInputActive = textInputActive(), viewportFocused = viewportFocused)
+        val fired = mutableSetOf<EditorShortcut>()
+        EditorActions.withShortcuts.filter { it.inPlay == inPlay }.forEach { action ->
+            val shortcut = action.shortcuts.firstOrNull { it !in fired && pressed(it) } ?: return@forEach
+            fired += shortcut
+            if (!action.enabled(ctx)) return@forEach
+            try {
+                action.run(ctx)
+            } catch (e: ActionFailure) {
+                logger.logEditor("${action.id}: ${e.message}")
+            }
+        }
     }
 
     private var viewportFocused = false
@@ -122,66 +121,6 @@ class EditorInputHandler(
         if (pressed(EditorShortcuts.CAMERA_RESET)) editorInputState.resetPressed = true
         if (!rightHeld) {
             editorInputState.toolKey = GizmoTool.pressed(inputMappings, inputProvider.isControlKeyDown(), inputProvider::isKeyPressed)
-        }
-    }
-
-    private fun handleProjectShortcuts() {
-        if (pressed(EditorShortcuts.SEARCH)) eventSystem.publish(EditorEvent.OpenSearch)
-        if (pressed(EditorShortcuts.OPEN_PROJECT)) eventSystem.publish(ProjectEvent.OpenProjectFileRequested)
-        if (pressed(EditorShortcuts.VCS_COMMIT)) eventSystem.publish(WindowAction.Show(VcsWindows.COMMIT))
-        if (ViewportCameraGate.maximizeShortcutAllowed(viewportFocused, textInputActive()) &&
-            pressed(EditorShortcuts.MAXIMIZE_WINDOW)
-        ) {
-            eventSystem.publish(WindowAction.ToggleMaximizeFocused)
-        }
-        // F1 opens the focused window's help; not while typing (a text field may use the key).
-        if (!textInputActive() && pressed(EditorShortcuts.HELP)) eventSystem.publish(WindowAction.HelpForFocused)
-        // Alt+<key> opens, focuses or closes a tool window, like its side-bar button; not while typing.
-        if (!textInputActive()) {
-            EditorShortcuts.TOOL_WINDOWS.firstOrNull { pressed(it) }?.let { shortcut ->
-                eventSystem.publish(WindowAction.ToggleToolWindow((shortcut.binding as ToolWindowBinding).window))
-            }
-        }
-    }
-
-    private fun handleSceneShortcuts(scene: Scene) {
-        if (pressed(EditorShortcuts.SAVE_SCENE)) eventSystem.publish(SceneAction.SaveRequested(scene))
-        if (pressed(EditorShortcuts.SAVE_SCENE_AS)) eventSystem.publish(SceneAction.SaveAsRequested(scene))
-        if (pressed(EditorShortcuts.NEW_SCENE)) eventSystem.publish(SceneAction.CreateRequested)
-        if (pressed(EditorShortcuts.CREATE_EMPTY)) eventSystem.publish(ViewportAction.CreateEmpty(scene))
-        if (pressed(EditorShortcuts.FRAME_ALL)) eventSystem.publish(ViewportAction.FrameAll)
-    }
-
-    private fun handleSelectionShortcuts(scene: Scene) {
-        val selected = scene.selectedGameObject ?: return
-        when {
-            pressed(EditorShortcuts.DUPLICATE) -> eventSystem.publish(ViewportAction.Duplicate(selected))
-            pressed(EditorShortcuts.DELETE) -> eventSystem.publish(ViewportAction.Delete(selected, scene))
-            pressed(EditorShortcuts.RENAME) -> eventSystem.publish(ViewportAction.StartRename(selected))
-            pressed(EditorShortcuts.FOCUS) -> eventSystem.publish(ViewportAction.FocusSelected)
-            pressed(EditorShortcuts.TOGGLE_VISIBILITY) -> eventSystem.publish(ViewportAction.ToggleVisibility(selected, !selected.isVisible))
-            pressed(EditorShortcuts.TOGGLE_LOCK) -> eventSystem.publish(ViewportAction.ToggleLock(selected, !selected.isLocked))
-            pressed(EditorShortcuts.DESELECT) &&
-                !PlayModeGuards.deselectClaimedByGame(engine.runtimePlaying, inputMappings.deselectAll.keyboardKey, gameEscapeBindings()) ->
-                eventSystem.publish(ViewportAction.SelectionCleared)
-        }
-    }
-
-    /** The game's UI cancel and pause bindings: in Play, their keys belong to the game. */
-    private fun gameEscapeBindings(): List<ActionBinding> {
-        val actions = engine.systemManager.getSystem<InputSystem>()?.actionMap ?: return emptyList()
-        return actions.bindings(UiNavigationActions.CANCEL) + actions.bindings(UiActions.PAUSE)
-    }
-
-    private fun handleClipboardAndUndo(scene: Scene) {
-        val selected = scene.selectedGameObject
-        when {
-            // Copy and Cut take the whole selection (ViewportActionHandler).
-            pressed(EditorShortcuts.COPY) -> selected?.let { eventSystem.publish(ViewportAction.CopyClipboard(it)) }
-            pressed(EditorShortcuts.CUT) -> selected?.let { eventSystem.publish(ViewportAction.CutClipboard(it)) }
-            pressed(EditorShortcuts.PASTE) -> eventSystem.publish(ViewportAction.PasteClipboard())
-            pressed(EditorShortcuts.UNDO) -> undoRedoManager.undo()
-            pressed(EditorShortcuts.REDO) || pressed(EditorShortcuts.REDO_ALT) -> undoRedoManager.redo()
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.DefaultDockLayout.Zone
+import com.pafoid.skate.editor.ui.windows.scripting.ScriptEditorWindow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -27,7 +28,8 @@ class DefaultDockLayoutTest {
         // The centre node has no tab bar, so the script editor must not dock there.
         assertEquals(Zone.BOTTOM, DefaultDockLayout.zoneOf("window.script_editor"))
         val src = File("src/main/kotlin/com/pafoid/skate/editor/ui/windows/scripting/ScriptEditorWindow.kt").readText()
-        assertTrue(src.contains("EditorWindow(\"window.script_editor\", true)"))
+        assertEquals("window.script_editor", ScriptEditorWindow.NAME)
+        assertTrue(src.contains("EditorWindow(NAME, true)"), "open by default")
     }
 
     @Test

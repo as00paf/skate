@@ -225,7 +225,7 @@ object MImGui {
                 ImGui.sameLine()
                 val icon = if (uniformScaling) Icons.LINK else Icons.UNLOCK
                 if (ImGui.smallButton("$icon###uniform_scaling")) uniformScaling = !uniformScaling
-                Tooltips.always(tr("lbl.transform.uniform", "Uniform"))
+                Tooltips.text(tr("lbl.transform.uniform", "Uniform"))
             }
         }
         drawRow(head, axesWidth(3)) {
@@ -552,7 +552,7 @@ object MImGui {
     }
 
     fun propertyRowReadOnly(label: String, value: String, helpTooltip: String? = null) {
-        row(label, labelExtra = { if (helpTooltip != null) Tooltips.always(helpTooltip) }) {
+        row(label, labelExtra = { if (helpTooltip != null) Tooltips.text(helpTooltip) }) {
             ImGui.pushTextWrapPos(0f)
             textDisabled(value)
             ImGui.popTextWrapPos()

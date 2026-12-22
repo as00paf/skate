@@ -7,9 +7,9 @@
     "positions": {
       "[Joints] Area/[Joints] SliderBlock": {
         "at": [
-          -7,
+          36,
           1.5,
-          4
+          54
         ],
         "within": [
           0.05,
@@ -19,26 +19,26 @@
       },
       "[Joints] Area/[Joints] HingePendulum": {
         "min": [
-          -5,
+          38,
           1.5,
-          1
+          51
         ],
         "max": [
-          -1,
+          42,
           5,
-          3
+          53
         ]
       },
       "[Joints] Area/[Joints] ConeTwistLamp": {
         "min": [
-          -12,
+          31,
           1.8,
-          -1
+          49
         ],
         "max": [
-          -8,
+          35,
           5,
-          3
+          53
         ]
       }
     }

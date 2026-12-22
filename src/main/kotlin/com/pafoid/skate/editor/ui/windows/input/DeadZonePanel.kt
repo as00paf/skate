@@ -1,11 +1,11 @@
 package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.commands.input.snapshot
-import com.pafoid.skate.editor.events.InputSettingsAction
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.operations.InputSettingsOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.DeadZoneMode
 import com.pafoid.skate.engine.input.DeadZoneSettings
@@ -19,10 +19,13 @@ import org.lwjgl.glfw.GLFW
 
 /**
  * One dead-zone edit gesture becomes one undoable, saved change: [begin] snapshots the settings when a slider is
- * grabbed, [end] publishes [InputSettingsAction.SetDeadZones] (the handler runs the command and saves the project) only
- * if the value was edited.
+ * grabbed, [end] runs `input.setDeadZones` (one undo step, saved to the project at once) only if the value was edited.
  */
-class DeadZoneEditSession(private val publish: (InputSettingsAction.SetDeadZones) -> Unit) {
+class DeadZoneEditSession(
+    private val run: (InputSettingsOps.DeadZones) -> Unit = {
+        if (EditorViews.session?.projects?.hasProject() == true) EditorViews.run(InputSettingsOps.setDeadZones, it)
+    },
+) {
     private var before: DeadZoneSettings? = null
 
     val editing: Boolean get() = before != null
@@ -38,7 +41,7 @@ class DeadZoneEditSession(private val publish: (InputSettingsAction.SetDeadZones
     }
 
     fun commit(before: DeadZoneSettings, zones: DeadZoneSettings, label: String) =
-        publish(InputSettingsAction.SetDeadZones(before, zones.snapshot(), label))
+        run(InputSettingsOps.DeadZones(zones.snapshot(), label, before))
 }
 
 /**
@@ -47,17 +50,16 @@ class DeadZoneEditSession(private val publish: (InputSettingsAction.SetDeadZones
  */
 class DeadZonePanel(
     private val strings: StringManager,
-    private val events: EventSystem,
     private val input: InputProvider,
     private val zones: () -> DeadZoneSettings?,
 ) {
     private var selectedPad = 0
-    private val session = DeadZoneEditSession { events.publish(it) }
+    private val session = DeadZoneEditSession()
 
     private fun s(key: String) = strings.getString(key)
 
     private fun tip(key: String) {
-        Tooltips.always(s(key))
+        Tooltips.text(s(key))
     }
 
     fun render() {

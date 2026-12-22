@@ -1,7 +1,5 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.PlayModeAction
-import com.pafoid.skate.editor.events.PrefabAction
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
@@ -11,8 +9,9 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.editor.ui.handlers.PlayModeHandler
-import com.pafoid.skate.editor.ui.handlers.PrefabActionHandler
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
@@ -52,6 +51,9 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class PrefabOverridesShowcaseTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
+
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("prefab-overrides").toFile()
     private val serializer = Serializer()
@@ -134,10 +136,10 @@ class PrefabOverridesShowcaseTest {
             "inspector.prefab.apply_all", "inspector.prefab.revert_all").all { it in requested }, "$requested")
 
         val history = UndoRedoManager(events, logger)
-        PrefabActionHandler(events, EditorSession(engine, mockk(relaxed = true), history))
+        EditorViews.session = EditorSession(engine, mockk(relaxed = true), history)
         val placed = Vector4f(instance.color())
         val loadsBefore = modelLoads
-        events.publish(PrefabAction.RevertOverride(instance, materialKey, state.asset!!))
+        PrefabOverrideEdits.revert(instance, listOf(materialKey), state.asset!!)
         assertNotEquals(FeatureShowcase.PREFAB_OVERRIDE_COLOR, instance.color())
         assertEquals(Vector4f(0.55f, 0.55f, 0.55f, 1f), instance.color())
         assertEquals(FeatureShowcase.PREFAB_INSTANCE, instance.name)
@@ -158,11 +160,11 @@ class PrefabOverridesShowcaseTest {
         val prefabFile = File(dir, "Stage/Assets/${FeatureShowcase.PREFAB_FILE}")
         val store = PrefabStore(serializer)
         val history = UndoRedoManager(events, logger)
-        PrefabActionHandler(events, EditorSession(engine, mockk(relaxed = true), history))
+        EditorViews.session = EditorSession(engine, mockk(relaxed = true), history)
         val view = PrefabOverridesView()
         val asset = view.state(serializer, instance, marker).asset!!
 
-        events.publish(PrefabAction.ApplyOverrides(instance, listOf(materialKey), asset))
+        PrefabOverrideEdits.apply(instance, listOf(materialKey), asset)
         val applied = PrefabService(serializer).instantiate(store.load(prefabFile))
         assertEquals(FeatureShowcase.PREFAB_OVERRIDE_COLOR, applied.color(), "the prefab file did not take the colour")
         assertEquals(FeatureShowcase.PREFAB_OVERRIDE_COLOR, instance.color())
@@ -174,16 +176,16 @@ class PrefabOverridesShowcaseTest {
         assertEquals(FeatureShowcase.PREFAB_OVERRIDE_COLOR, instance.color())
         assertEquals(setOf(nameKey, materialKey, translationKey), view.state(serializer, instance, marker).rows.map { it.key }.toSet())
 
-        events.publish(PrefabAction.OpenEditScene(prefabFile))
+        sceneManager.openPrefab(prefabFile)
         val stage = sceneManager.currentScene!!
         assertEquals(prefabFile.nameWithoutExtension + PrefabStage.SUFFIX, stage.name)
-        events.publish(PrefabAction.OpenEditScene(prefabFile))
+        sceneManager.openPrefab(prefabFile)
         assertEquals(1, sceneManager.openScenes.count { it.prefabSource != null })
 
         val playMode = PlayModeHandler(engine, history).also { it.init() }
         val started = mutableListOf<EngineAction.SetRuntimePlaying>()
         events.subscribe<EngineAction.SetRuntimePlaying> { started += it }
-        events.publish(PlayModeAction.Play)
+        playMode.request(PlayRequest.Play)
         playMode.update()
         assertTrue(started.isEmpty(), "Play started on a prefab stage")
 

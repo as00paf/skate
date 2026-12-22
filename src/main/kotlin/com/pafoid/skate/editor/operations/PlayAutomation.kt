@@ -1,9 +1,8 @@
 package com.pafoid.skate.editor.operations
 
-import com.pafoid.skate.engine.input.InputTimeline
-import com.pafoid.skate.engine.input.TimelineAt
-import com.pafoid.skate.engine.input.TimelineEvent
-import com.pafoid.skate.engine.input.TimelineInput
+import com.pafoid.skate.engine.assets.serialization.double
+import com.pafoid.skate.engine.assets.serialization.string
+import com.pafoid.skate.engine.launcher.GameAutomationConfig
 import com.pafoid.skate.engine.render.capture.RunCapture
 import com.pafoid.skate.engine.utils.ProjectExporter
 import kotlinx.serialization.json.Json
@@ -12,101 +11,29 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 import java.io.File
 import java.util.Locale
 
 /**
- * The automation file `project.play` writes and the game player reads (docs/design/CLI-5.md, "project.play"). The
- * player finds it through the environment variable [ENV]; without it the player behaves exactly as an exported game.
- *
- * JSON, version [VERSION]:
- * ```
- * {
- *   "version": 1,
- *   "seconds": 30.0,              // quit cleanly (as the pause menu's Quit) this long after the first frame
- *   "scene": "Level1" | null,     // start scene by name (a packed scene's file name without extension); null: the default scene
- *   "window": "visible" | "hidden",
- *   "width": 1280 | null,         // windowed size; null keeps the project's (then never fullscreen when set)
- *   "height": 720 | null,
- *   "input": [ ... ],             // an InputTimeline JSON array, every event keyed by "t" (seconds since the first frame)
- *   "logFile": "<absolute path>", // created at start; one JSON object per log entry (see PlayLog)
- *   "frameTimesFile": "<absolute path>", // one line per frame: its dt in milliseconds
- *   "track": ["Player", "Level/Ball"],  // optional: entity paths whose world positions the game writes when the time is up
- *   "trackFile": "<absolute path>",     // with track: {"t": seconds since the first frame, "tracked": {"<path>": [x, y, z] | null}}
- *   "savesDir": "<absolute path>"       // optional: the game's save folder instead of the player's
- * }
- * ```
- * Screenshots and video frames do not go through this file: the player's [RunCapture] reads its own environment
- * variables ([captureEnvironment]).
+ * The player's capture files for `project.play`. The automation file itself (seconds, scene, window, input, log and
+ * frame-time files, tracked paths, save folder) is the game's [GameAutomationConfig], written with its `toJson` and
+ * found through [GameAutomationConfig.ENV]. Screenshots and video frames do not go through that file: the player's
+ * [RunCapture] reads its own environment variables ([captureEnvironment]).
  */
-data class PlayAutomation(
-    val seconds: Double,
-    val scene: String?,
-    val hidden: Boolean,
-    val width: Int?,
-    val height: Int?,
-    val input: InputTimeline?,
-    val logFile: File,
-    val frameTimesFile: File,
-    val track: List<String> = emptyList(),
-    val trackFile: File? = null,
-    /** The game saves here instead of in the player's save folder; null: the player's. */
-    val savesDir: File? = null,
-) {
-    fun toJson(): String = pretty.encodeToString(JsonObject.serializer(), buildJsonObject {
-        put("version", VERSION)
-        put("seconds", seconds)
-        put("scene", scene?.let(::JsonPrimitive) ?: JsonNull)
-        put("window", if (hidden) "hidden" else "visible")
-        put("width", width?.let(::JsonPrimitive) ?: JsonNull)
-        put("height", height?.let(::JsonPrimitive) ?: JsonNull)
-        putJsonArray("input") { input?.events?.forEach { add(timelineEvent(it)) } }
-        put("logFile", logFile.absolutePath)
-        put("frameTimesFile", frameTimesFile.absolutePath)
-        if (track.isNotEmpty() && trackFile != null) {
-            putJsonArray("track") { track.forEach { add(JsonPrimitive(it)) } }
-            put("trackFile", trackFile.absolutePath)
-        }
-        savesDir?.let { put("savesDir", it.absolutePath) }
-    })
-
-    companion object {
-        const val VERSION = 1
-        const val ENV = "SKATE_PLAY_AUTOMATION"
-        private val pretty = Json { prettyPrint = true }
-
-        private fun timelineEvent(e: TimelineEvent) = buildJsonObject {
-            when (val at = e.at) {
-                is TimelineAt.Seconds -> put("t", at.seconds)
-                is TimelineAt.Frame -> put("frame", at.frame)
-            }
-            put("action", e.action)
-            when (val input = e.input) {
-                is TimelineInput.Value -> put("value", input.value)
-                is TimelineInput.Press -> put("press", input.down)
-                TimelineInput.Tap -> put("tap", true)
-            }
-        }
-
-        /** The player's [RunCapture] variables: shots at [shots] seconds, video frames at [fps] (0: none) into [dir]. */
-        fun captureEnvironment(dir: File, shots: List<Double>, fps: Int): Map<String, String> = buildMap {
-            put(RunCapture.ENV_DIR, dir.absolutePath)
-            if (shots.isNotEmpty()) put(RunCapture.ENV_SHOTS, shots.joinToString(",") { RunCapture.label(it) })
-            if (fps > 0) put(RunCapture.ENV_FPS, fps.toString())
-        }
-
-        /** Where [RunCapture] writes the shot at [seconds]. */
-        fun shotFile(dir: File, seconds: Double): File = File(dir, "shot-${RunCapture.label(seconds)}s.png")
-
-        /** Where [RunCapture] writes video frames (`frame-<ms>.jpg`). */
-        fun framesDir(dir: File): File = File(dir, "frames")
+object PlayAutomation {
+    /** The player's [RunCapture] variables: shots at [shots] seconds, video frames at [fps] (0: none) into [dir]. */
+    fun captureEnvironment(dir: File, shots: List<Double>, fps: Int): Map<String, String> = buildMap {
+        put(RunCapture.ENV_DIR, dir.absolutePath)
+        if (shots.isNotEmpty()) put(RunCapture.ENV_SHOTS, shots.joinToString(",") { RunCapture.label(it) })
+        if (fps > 0) put(RunCapture.ENV_FPS, fps.toString())
     }
+
+    /** Where [RunCapture] writes the shot at [seconds]. */
+    fun shotFile(dir: File, seconds: Double): File = File(dir, "shot-${RunCapture.label(seconds)}s.png")
+
+    /** Where [RunCapture] writes video frames (`frame-<ms>.jpg`). */
+    fun framesDir(dir: File): File = File(dir, "frames")
 }
 
 /** One entry of the player's log file: `{"t": seconds, "level": "INFO|ACTION|WARN|ERROR", "source", "message", "stack"?}`. */
@@ -126,11 +53,11 @@ object PlayLogs {
         runCatching {
             val obj = Json.parseToJsonElement(line) as JsonObject
             PlayLogEntry(
-                seconds = obj["t"]?.jsonPrimitive?.doubleOrNull,
-                level = obj["level"]?.jsonPrimitive?.contentOrNull?.uppercase() ?: "INFO",
-                source = obj["source"]?.jsonPrimitive?.contentOrNull ?: "game",
-                message = obj["message"]?.jsonPrimitive?.contentOrNull ?: "",
-                stack = obj["stack"]?.jsonPrimitive?.contentOrNull,
+                seconds = obj.double("t"),
+                level = obj.string("level")?.uppercase() ?: "INFO",
+                source = obj.string("source") ?: "game",
+                message = obj.string("message") ?: "",
+                stack = obj.string("stack"),
             )
         }.getOrElse { PlayLogEntry(null, "INFO", "game", line, null) }
     }.toList()
@@ -251,7 +178,7 @@ object PlayCaptures {
     private fun round3(v: Double) = Math.round(v * 1000) / 1000.0
 }
 
-/** The tracked positions the game wrote ([PlayAutomation.trackFile]) when its play time was up. */
+/** The tracked positions the game wrote ([GameAutomationConfig.trackFile]) when its play time was up. */
 object PlayTracks {
     /** [seconds] since the first frame (null: the game wrote no file) and each tracked path's `[x, y, z]` or null. */
     data class Tracked(val seconds: Double?, val positions: Map<String, JsonElement>)
@@ -267,7 +194,7 @@ object PlayTracks {
             val xyz = p?.mapNotNull { (it as? JsonPrimitive)?.takeUnless { v -> v.isString }?.doubleOrNull }
             if (xyz != null && xyz.size == 3) JsonArray(xyz.map { JsonPrimitive(it) }) else JsonNull
         }
-        return Tracked(obj?.get("t")?.let { (it as? JsonPrimitive)?.doubleOrNull }, positions)
+        return Tracked(obj?.double("t"), positions)
     }
 }
 

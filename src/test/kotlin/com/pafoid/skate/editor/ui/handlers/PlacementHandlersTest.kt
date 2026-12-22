@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.commands.scene.ArrayStep
-import com.pafoid.skate.editor.events.PlacementAction
-import com.pafoid.skate.editor.events.ViewportAction.Duplicate
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.windows.scene.PlacementTools
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.MeshPart
@@ -25,7 +25,7 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Ctrl+D repeat and the Placement window's requests, through the editor's handlers. */
+/** Ctrl+D repeat through the viewport handler, and the Placement window's tools on the editor's session. */
 class PlacementHandlersTest {
     private val scene = Scene("Course")
     private val events = EventSystem()
@@ -51,19 +51,19 @@ class PlacementHandlersTest {
 
     @Test
     fun CtrlD_AfterMovingTheCopy_RepeatsTheMove() {
-        ViewportActionHandler(engine, undo, relaxed(), relaxed(), relaxed(), relaxed(), session).init()
+        val objects = SceneObjects(session, relaxed(), { null })
         val gate = obj("Gate", Vector3f())
 
-        events.publish(Duplicate(gate))
+        objects.duplicate(gate)
         val first = scene.selectedGameObject!!
         assertEquals(Vector3f(1f, 0f, 0f), first.t().translation, "a plain duplicate")
         first.t().translation.set(0f, 0f, 8f)
 
-        events.publish(Duplicate(first))
+        objects.duplicate(first)
         val second = scene.selectedGameObject!!
         assertEquals(Vector3f(0f, 0f, 16f), second.t().translation)
 
-        events.publish(Duplicate(second))
+        objects.duplicate(second)
         assertEquals(Vector3f(0f, 0f, 24f), scene.selectedGameObject!!.t().translation)
         assertEquals(4, scene.children.size)
 
@@ -72,8 +72,8 @@ class PlacementHandlersTest {
     }
 
     @Test
-    fun PlacementEvents_ArrayThenDrop_AreTwoUndoSteps() {
-        PlacementActionHandler(events, session)
+    fun PlacementTools_ArrayThenDrop_AreTwoUndoSteps() {
+        val tools = PlacementTools(session)
         val slope = `3dModel`(
             mesh = listOf(
                 MeshPart(
@@ -86,12 +86,12 @@ class PlacementHandlersTest {
         val gateModel = `3dModel`(mesh = listOf(MeshPart(vertices = floatArrayOf(-1f, 0f, -0.1f, 1f, 2f, 0.1f))))
         val gate = obj("Gate", Vector3f(0f, 30f, 0f), gateModel)
 
-        events.publish(PlacementAction.Array(listOf(gate), ArrayStep(3, Vector3f(4f, 0f, 0f))))
+        tools.array(listOf(gate), ArrayStep(3, Vector3f(4f, 0f, 0f)))
         val gates = scene.selectedGameObjects
         assertEquals(4, gates.size)
         gates.drop(1).forEach { copy -> verify { scenes.resolveReferences(copy) } } // the copies' meshes are loaded
 
-        events.publish(PlacementAction.DropToSurface(gates))
+        tools.dropToSurface(gates)
         // The slope is y = x / 2; each gate's bottom (its pivot) rests on it.
         assertEquals(listOf(0f, 2f, 4f, 6f), gates.map { it.t().translation.y })
         assertEquals(2, undo.getUndoCount())
@@ -103,12 +103,12 @@ class PlacementHandlersTest {
     }
 
     @Test
-    fun PlacementEvents_AlignAlongPath() {
-        PlacementActionHandler(events, session)
+    fun PlacementTools_AlignAlongPath() {
+        val tools = PlacementTools(session)
         val posts = (0 until 3).map { obj("Post $it", Vector3f()) }
 
         val path = listOf(Vector3f(0f, 0f, 0f), Vector3f(0f, 0f, 10f))
-        events.publish(PlacementAction.AlignAlongPath(posts, path, faceAlong = false))
+        tools.alignAlongPath(posts, path, faceAlong = false)
 
         assertEquals(listOf(0f, 5f, 10f), posts.map { it.t().translation.z })
         assertEquals(1, undo.getUndoCount())

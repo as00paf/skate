@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.getComponent
  * order they were published. Hits on a dead target are ignored.
  */
 class HealthSystem(private val events: EventSystem, private val items: ItemDatabase = ItemDatabase()) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     init {
         events.subscribe<HitEvent> { apply(it) }

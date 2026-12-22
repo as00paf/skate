@@ -1,11 +1,11 @@
 package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.events.InputSettingsAction
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.InputSettingsOps
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.InputSettingsActionHandler
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.RumblePattern
 import com.pafoid.skate.engine.input.RumbleProfile
@@ -14,6 +14,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -21,7 +22,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class RumbleProfileEditorTest {
-    private val published = mutableListOf<InputSettingsAction.SetRumbleProfiles>()
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
+
+    private val published = mutableListOf<InputSettingsOps.Rumble>()
     private val settings = RumbleTestSettings()
     private val editor = RumbleProfileEditor(settings) { published += it }
     private val hit = RumbleProfile("hit", strong = 1f, weak = 0.2f, duration = 0.15f, pattern = RumblePattern.PULSE)
@@ -89,17 +93,18 @@ class RumbleProfileEditorTest {
     }
 
     @Test
-    fun RumbleProfileSave_HandlerAppliesUndoablyAndSavesTheProject() {
-        val events = EventSystem()
+    fun RumbleProfileSave_RunsTheOperation_UndoablyAndSavesTheProject() {
         val mappings = InputMappings(rumbleProfiles = listOf(hit))
         val projects = mockk<ProjectManager>(relaxed = true)
         every { projects.currentProject?.gameplaySettings?.inputMappings } returns mappings
+        every { projects.hasProject() } returns true
         val undo = mockk<UndoRedoManager>(relaxed = true)
         val command = slot<Command>()
         every { undo.executeCommand(capture(command)) } answers { command.captured.execute() }
-        InputSettingsActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), projects, undo))
+        val session = EditorSession(mockk(relaxed = true), projects, undo)
+        EditorViews.session = session
 
-        val live = RumbleProfileEditor(RumbleTestSettings()) { events.publish(it) }
+        val live = RumbleProfileEditor(RumbleTestSettings())
         live.name = "land"
         assertTrue(live.save(mappings.rumbleProfiles))
 
@@ -108,7 +113,8 @@ class RumbleProfileEditorTest {
         command.captured.undo()
         assertEquals(listOf(hit), mappings.rumbleProfiles)
 
-        events.publish(InputSettingsAction.SetRumbleProfiles(listOf(hit), listOf(hit), "command.rumble_profiles.save"))
+        val unchanged = InputSettingsOps.Rumble(listOf(hit), "command.rumble_profiles.save", listOf(hit))
+        session.run(InputSettingsOps.setRumbleProfiles, unchanged)
         verify(exactly = 1) { projects.saveProject() }
     }
 }

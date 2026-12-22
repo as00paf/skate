@@ -3,14 +3,13 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.animation.AnimatorControls
 import com.pafoid.skate.editor.animation.controllereditor.OpenAnimatorController
-import com.pafoid.skate.editor.events.AnimatorAction
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.graph.MaskPreset
@@ -63,7 +62,7 @@ fun Animator.imgui(engine: Engine) {
         val newAnimation = ImGui.acceptDragDropPayload<Animation>("ANIMATION", ImGuiDragDropFlags.None)
         // Through the same undoable command as a drop in the viewport.
         val target = gameObject
-        if (newAnimation != null && target != null) engine.eventSystem.publish(ViewportAction.ApplyAnimation(newAnimation, target))
+        if (newAnimation != null && target != null) EditorViews.objects.applyAnimation(newAnimation, target)
         ImGui.endDragDropTarget()
     }
 
@@ -98,7 +97,7 @@ internal object AnimatorSetup {
     fun card(animator: Animator, engine: Engine) {
         val events = engine.eventSystem
         val choices = controllers.map { (key, path) ->
-            SetupCard.Choice(key) { events.publish(AnimatorAction.SetController(animator, path)) }
+            SetupCard.Choice(key) { AnimatorEdits.setController(animator, path) }
         } + SetupCard.Choice(OWN_KEY) { events.publish(OpenAnimatorController(null, animator)) }
         SetupCard.draw(engine.stringManager, CARD, HELP_TOPIC, choices)
     }
@@ -163,11 +162,11 @@ private fun Animator.controllerSection(engine: Engine) {
     val row = TrailingButtons.begin(editLabel, refreshLabel, fieldLabel = comboLabel)
     if (ImGui.beginCombo(comboLabel, preview)) {
         if (ImGui.selectable("$none###controller_none", controllerPath == null)) {
-            engine.eventSystem.publish(AnimatorAction.SetController(this, null))
+            AnimatorEdits.setController(this, null)
         }
         for (path in catalog.options(controllerPath)) {
             if (ImGui.selectable("${AnimatorControllerCatalog.displayName(path)}###controller:$path", path == controllerPath)) {
-                engine.eventSystem.publish(AnimatorAction.SetController(this, path))
+                AnimatorEdits.setController(this, path)
             }
             Tooltips.always(path)
         }
@@ -176,7 +175,7 @@ private fun Animator.controllerSection(engine: Engine) {
     if (ImGui.beginDragDropTarget()) {
         val dropped = ImGui.acceptDragDropPayload<String>("FILE_PATH", ImGuiDragDropFlags.None)
         if (dropped != null && AnimatorControllerCatalog.isController(dropped)) {
-            engine.eventSystem.publish(AnimatorAction.SetController(this, File(dropped).absolutePath))
+            AnimatorEdits.setController(this, File(dropped).absolutePath)
         }
         ImGui.endDragDropTarget()
     }
@@ -211,7 +210,7 @@ private fun Animator.maskSection(engine: Engine, skeletonComponent: SkeletonComp
         if (ImGui.beginCombo("##value", presetName(mask.preset))) {
             for (preset in MaskPreset.entries) {
                 if (ImGui.selectable("${presetName(preset)}###mask:${preset.name}", preset == mask.preset)) {
-                    engine.eventSystem.publish(AnimatorAction.SetMask(this, mask.copy(preset = preset)))
+                    AnimatorEdits.setMask(this, mask.copy(preset = preset))
                 }
             }
             ImGui.endCombo()
@@ -225,7 +224,7 @@ private fun Animator.maskSection(engine: Engine, skeletonComponent: SkeletonComp
         if (ImGui.beginCombo("##value", preview)) {
             for (bone in bones) {
                 if (ImGui.selectable("$bone###mask_bone:$bone", bone == mask.rootBone)) {
-                    engine.eventSystem.publish(AnimatorAction.SetMask(this, mask.copy(rootBone = bone)))
+                    AnimatorEdits.setMask(this, mask.copy(rootBone = bone))
                 }
             }
             ImGui.endCombo()
@@ -240,7 +239,7 @@ private fun Animator.rootMotionSection(engine: Engine, skeletonComponent: Skelet
     Tooltips.showIfPresent(strings, "lbl.animator.rootMotion.tooltip")
     if (!open) return
     val settings = rootMotion
-    fun set(next: RootMotionSettings) = engine.eventSystem.publish(AnimatorAction.SetRootMotion(this, next))
+    fun set(next: RootMotionSettings) = AnimatorEdits.setRootMotion(this, next)
     fun box(key: String, value: Boolean, apply: (Boolean) -> RootMotionSettings) {
         if (MImGui.checkbox(strings.getString("lbl.animator.rootMotion.$key"), value, "lbl.animator.rootMotion.$key")) set(apply(!value))
     }
@@ -301,7 +300,7 @@ private fun Animator.lodSection(engine: Engine) {
 
     if (commit) {
         lodDrafts.remove(this)
-        engine.eventSystem.publish(AnimatorAction.SetLod(this, draft))
+        AnimatorEdits.setLod(this, draft)
     } else if (changed) {
         lodDrafts[this] = draft
     } else if (!ImGui.isAnyItemActive()) {

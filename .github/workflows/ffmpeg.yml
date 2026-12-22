@@ -1,0 +1,74 @@
+name: FFmpeg
+
+# The minimal LGPL FFmpeg that video export ships next to a game (tools/ffmpeg/build-ffmpeg.sh). Runs only when the
+# build script, its notice or this workflow changes, and on demand. Each job uploads ffmpeg-<platform> (the binary,
+# its LGPL text, the notice and BUILDINFO.txt) and writes the binary's size to the run summary.
+on:
+  push:
+    branches: [main, master]
+    paths: ["tools/ffmpeg/**", ".github/workflows/ffmpeg.yml"]
+  pull_request:
+    paths: ["tools/ffmpeg/**", ".github/workflows/ffmpeg.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ffmpeg-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: win64
+            os: ubuntu-24.04
+            packages: mingw-w64 pkg-config make
+          - platform: linux64
+            os: ubuntu-22.04
+            packages: libva-dev pkg-config make
+          - platform: macos
+            os: macos-15
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ${{ matrix.packages }}
+
+      - name: Install build tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew list pkg-config >/dev/null 2>&1 || brew install pkg-config
+
+      - uses: actions/cache@v4
+        with:
+          path: build/ffmpeg-work/downloads
+          key: ffmpeg-downloads-${{ hashFiles('tools/ffmpeg/build-ffmpeg.sh') }}
+
+      - name: Build
+        run: bash tools/ffmpeg/build-ffmpeg.sh ${{ matrix.platform }} --out build/libs/ffmpeg
+
+      - name: Check
+        shell: bash
+        run: |
+          dir=build/libs/ffmpeg/${{ matrix.platform }}
+          exe=$dir/ffmpeg; [ "${{ matrix.platform }}" != win64 ] || exe=$dir/ffmpeg.exe
+          test -s "$dir/FFMPEG-COPYING.LGPLv2.1" && test -s "$dir/FFMPEG-NOTICE.txt"
+          if [ "${{ matrix.platform }}" != win64 ]; then
+            "$exe" -hide_banner -L | head -3
+            "$exe" -hide_banner -encoders | grep -E ' (aac|libvpx-vp9|libopus|h264_[a-z]+|aac_[a-z]+) '
+            "$exe" -hide_banner -L | grep -q 'Lesser General Public' || { echo "not LGPL"; exit 1; }
+            "$exe" -hide_banner -f lavfi -i color=c=black:s=64x64:d=0.1 -f lavfi -i anullsrc=r=48000:cl=stereo \
+              -shortest -c:v libvpx-vp9 -c:a libopus -f webm -y "$RUNNER_TEMP/probe.webm"
+          fi
+          size=$(wc -c < "$exe")
+          echo "### ffmpeg ${{ matrix.platform }}: $size bytes ($(awk -v b="$size" 'BEGIN { printf "%.2f", b / 1048576 }') MiB)" >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' "$dir/BUILDINFO.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-${{ matrix.platform }}
+          path: build/libs/ffmpeg/${{ matrix.platform }}
+          retention-days: 90

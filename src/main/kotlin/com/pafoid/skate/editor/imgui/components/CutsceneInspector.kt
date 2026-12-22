@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.animation.cutscene.Cutscene
 import com.pafoid.skate.engine.animation.cutscene.CutsceneKey
 import com.pafoid.skate.engine.core.Engine
@@ -46,13 +46,13 @@ fun CutsceneComponent.imgui(engine: Engine) {
     if (strings.tippedWith(ImGui.button(strings.getString("$CUTSCENE.skip") + "##skip"), "$CUTSCENE.skip.tooltip")) {
         skip()
     }
-    edited?.let { publish(engine, it) }
+    edited?.let { publish(it) }
     reflectedImgui(engine, skip = setOf("cutscene"))
 }
 
-private fun CutsceneComponent.publish(engine: Engine, edited: Cutscene) {
+private fun CutsceneComponent.publish(edited: Cutscene) {
     val field = CutsceneComponent::class.java.getDeclaredField("cutscene")
-    engine.eventSystem.publish(ComponentFieldAction.Set(this, field, edited))
+    ComponentEdits.set(this, field, edited)
 }
 
 private fun CutsceneComponent.headerFields(engine: Engine): Cutscene? {

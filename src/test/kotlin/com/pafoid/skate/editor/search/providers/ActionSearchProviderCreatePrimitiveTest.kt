@@ -1,37 +1,59 @@
 package com.pafoid.skate.editor.search.providers
 
-import com.pafoid.skate.editor.data.PrimitiveType
-import com.pafoid.skate.editor.events.ViewportAction
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
-import org.joml.Vector3f
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ActionSearchProviderCreatePrimitiveTest {
+    private val events = EventSystem()
+    private val log = mockk<LoggerService>(relaxed = true)
+    private val scene = Scene("Main")
+    private val undo = UndoRedoManager(events, log)
+    private val engine = mockk<Engine>(relaxed = true) {
+        every { logger } returns log
+        every { eventSystem } returns events
+        every { sceneManager } returns mockk<SceneManager>(relaxed = true) { every { currentScene } returns scene }
+        every { gameObjectManager } returns GameObjectManager().also { it.init(scene) }
+        every { stringManager } returns StringManager(log, "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
+    }
+
+    @AfterEach
+    fun tearDown() = EditorViews.reset()
 
     @Test
-    fun CreatePrimitiveAction_PublishesAUnitCube() = runBlocking {
-        val eventSystem = EventSystem()
-        val logger = mockk<LoggerService>(relaxed = true)
-        val engine = mockk<Engine>()
-        every { engine.sceneManager } returns mockk<SceneManager>(relaxed = true)
-        every { engine.logger } returns logger
-        every { engine.eventSystem } returns eventSystem
-        every { engine.stringManager } returns StringManager(logger, "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
-        val received = mutableListOf<ViewportAction.CreatePrimitive>()
-        eventSystem.subscribe<ViewportAction.CreatePrimitive> { received += it }
+    fun ThePalette_ListsTheRegistry() = runBlocking {
+        val provider = ActionSearchProvider(engine)
+        val found = provider.search("fetch").map { it.metadata["actionId"] }
+        assertTrue(EditorActions.VCS_FETCH in found, "$found")
+        val all = provider.search("e").map { it.metadata["actionId"] }.toSet()
+        assertTrue(all.all { id -> EditorActions.searchable.any { it.id == id } }, "only registry actions: $all")
+    }
+
+    @Test
+    fun CreatePrimitive_CreatesAUnitCube_WithOneUndoEntry() = runBlocking {
+        EditorViews.engine = engine
+        EditorViews.session = EditorSession(engine, mockk(relaxed = true), undo)
         val provider = ActionSearchProvider(engine)
 
-        provider.navigate(provider.search("primitive").first { it.metadata["actionId"] == "create_primitive" })
+        provider.navigate(provider.search("primitive").first { it.metadata["actionId"] == "create.3d.cube" })
 
-        assertEquals(listOf(ViewportAction.CreatePrimitive("Cube", PrimitiveType.CUBE, Vector3f(0.5f, 0.5f, 0.5f))), received)
+        assertEquals(listOf("Cube"), scene.children.map { it.name })
+        assertEquals(1, undo.getUndoCount())
     }
 }

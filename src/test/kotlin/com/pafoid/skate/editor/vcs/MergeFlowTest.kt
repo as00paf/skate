@@ -1,13 +1,15 @@
 package com.pafoid.skate.editor.vcs
 
 import com.pafoid.skate.editor.events.EditorError
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.VcsAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.RecordingProject
 import com.pafoid.skate.editor.ui.handlers.VcsActionHandler
 import com.pafoid.skate.editor.vcs.BranchPopupModel.Action
 import com.pafoid.skate.engine.core.EventSystem
 import io.mockk.mockk
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -17,6 +19,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class MergeFlowTest {
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
+
     @TempDir
     lateinit var dir: File
 
@@ -77,14 +82,15 @@ class MergeFlowTest {
     private var unsaved = false
     private val toasts = mutableListOf<String>()
     private val errors = mutableListOf<String>()
-    private val reloads = mutableListOf<String>()
+    private val recorder = RecordingProject()
+    private val reloads = recorder.opened
     private val author = VcsAuthor("T", "t@example.com")
 
     private fun write(path: String, text: String) = File(dir, path).apply { parentFile.mkdirs(); writeText(text) }
 
     private fun handler() {
         events.subscribe<EditorError> { errors += it.messageKey.orEmpty() }
-        events.subscribe<ProjectEvent.OpenProjectRequested> { reloads += it.projectPath }
+        recorder.install()
         VcsActionHandler(events, undo, session, { playing }, { unsaved }, { "C:/p/Game.skateproject" }) { key, args -> toasts += "$key$args" }
     }
 

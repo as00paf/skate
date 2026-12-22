@@ -6,7 +6,8 @@ import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-interface IPhysics3D {
+@Suppress("TooManyFunctions") // one physics world facade; the backends implement all of it
+interface IPhysics3D : ScenePhysicsQueries {
     var debugEnabled: Boolean
     fun getGravity(): Vector3f
     fun setGravity(gravity: Vector3f)
@@ -31,30 +32,6 @@ interface IPhysics3D {
     /** Fraction of the closest ray hit, or null. Triggers are ignored. */
     fun raycastClosest(from: Vector3f, to: Vector3f, excludeBody: IPhysicsBody3D? = null): Float? =
         raycast(from, to, ALL_LAYERS, excludeBody)?.fraction
-
-    /** Closest hit along the ray against bodies whose layer matches [layerMask]; triggers are ignored. */
-    fun raycast(from: Vector3f, to: Vector3f, layerMask: Int = ALL_LAYERS, excludeBody: IPhysicsBody3D? = null): PhysicsHit?
-
-    /** All hits along the ray, sorted from nearest to farthest. */
-    fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int = ALL_LAYERS, excludeBody: IPhysicsBody3D? = null): List<PhysicsHit>
-
-    /** The hit point is the shape's centre at impact; [shape] must be convex (box, capsule, cylinder or hull). */
-    fun shapeCast(
-        shape: ColliderShape,
-        from: Vector3f,
-        to: Vector3f,
-        layerMask: Int = ALL_LAYERS,
-        excludeBody: IPhysicsBody3D? = null,
-    ): PhysicsHit?
-
-    /** Nearest first; skips triggers, [excludeBody] and object-less bodies. Not for meshes or heightfields. */
-    fun overlap(
-        shape: ColliderShape,
-        position: Vector3f,
-        rotation: Quaternionf = Quaternionf(),
-        layerMask: Int = ALL_LAYERS,
-        excludeBody: IPhysicsBody3D? = null,
-    ): List<GameObject>
 
     fun add(go: GameObject)
 

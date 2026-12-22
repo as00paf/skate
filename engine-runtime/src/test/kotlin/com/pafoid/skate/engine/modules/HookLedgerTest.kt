@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.modules
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.GameComponents
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.events.Event
@@ -49,7 +49,7 @@ class HookLedgerTest {
     @AfterEach
     fun cleanUp() {
         ledger.owners.forEach { ledger.release(it) }
-        GameComponents.unregister(HookLedgerProbe::class)
+        ComponentRegistry.unregister(HookLedgerProbe::class)
         listOf("test.preset", "test.engine").forEach(ActionPresets::unregister)
         ItemSets.unregister("test.items")
         PredictionModels.unregister("test.model")
@@ -73,7 +73,7 @@ class HookLedgerTest {
         }
 
         assertTrue(result.isSuccess, "$result")
-        assertTrue(GameComponents.isRegistered(HookLedgerProbe::class))
+        assertTrue(ComponentRegistry.isRegistered(HookLedgerProbe::class))
         assertTrue("test.preset" in ActionPresets.ids)
         assertTrue("test.items" in ItemSets.ids)
         assertEquals(ProbeModel, PredictionModels["test.model"])
@@ -98,7 +98,7 @@ class HookLedgerTest {
 
         assertEquals(7, ledger.release("a"))
 
-        assertFalse(GameComponents.isRegistered(HookLedgerProbe::class))
+        assertFalse(ComponentRegistry.isRegistered(HookLedgerProbe::class))
         assertFalse("test.preset" in ActionPresets.ids)
         assertFalse("test.items" in ItemSets.ids)
         assertNull(PredictionModels["test.model"])
@@ -178,7 +178,7 @@ class HookLedgerTest {
         }
 
         assertEquals(boom, result.exceptionOrNull())
-        assertFalse(GameComponents.isRegistered(HookLedgerProbe::class))
+        assertFalse(ComponentRegistry.isRegistered(HookLedgerProbe::class))
         assertNull(PredictionModels["test.model"])
         assertTrue(systems.systems.none { it is ProbeSystem })
         assertTrue("test.items" in ItemSets.ids, "the earlier register call is kept")

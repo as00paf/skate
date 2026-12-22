@@ -7,25 +7,25 @@
     "positions": {
       "[Shadows] Area/[Shadows] Caster": {
         "at": [
-          -10,
+          -51,
           1,
-          -12
+          52
         ],
         "within": 0.02
       },
       "[Shadows] Area/[Shadows] NoCaster": {
         "at": [
-          -3.5,
+          -44.5,
           0.6,
-          -10
+          54
         ],
         "within": 0.02
       },
       "[Shadows] Area/[Shadows] Group": {
         "at": [
-          -11.5,
+          -52.5,
           0,
-          -9
+          55
         ],
         "within": 0.02
       }

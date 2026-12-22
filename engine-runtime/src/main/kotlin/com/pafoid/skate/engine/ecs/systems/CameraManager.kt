@@ -13,7 +13,8 @@ import org.joml.Vector3f
 
 class CameraManager(
     eventSystem: EventSystem,
-) : System(priority = SystemManager.ExecutionPriority.EARLY) {
+) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsAfter = listOf(TransformSystem::class)

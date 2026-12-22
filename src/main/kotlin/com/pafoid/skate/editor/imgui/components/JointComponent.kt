@@ -1,10 +1,13 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.JointSettings
-import com.pafoid.skate.editor.events.JointAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.operations.ComponentEdit
+import com.pafoid.skate.editor.operations.PhysicsOps
+import com.pafoid.skate.editor.operations.Ref
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -73,7 +76,7 @@ fun JointComponent.imgui(engine: Engine) {
     if (typePicked) {
         next = draft.copy(jointType = JointType.entries[typeIndex.get()])
         working.remove(this)
-        engine.eventSystem.publish(JointAction.Edit(this, next))
+        edit(next)
         ImGui.popID()
         return
     }
@@ -98,7 +101,7 @@ fun JointComponent.imgui(engine: Engine) {
     if (bodyPicked || droppedGuid != null) {
         val guid = droppedGuid ?: if (connected.get() == 0) "" else candidates[connected.get() - 1].guid
         working.remove(this)
-        engine.eventSystem.publish(JointAction.Edit(this, draft.copy(connectedBodyGuid = guid)))
+        edit(draft.copy(connectedBodyGuid = guid))
         ImGui.popID()
         return
     }
@@ -131,7 +134,10 @@ fun JointComponent.imgui(engine: Engine) {
     } else if (!commit && !ImGui.isAnyItemActive()) working.remove(this)
     if (commit) {
         working.remove(this)
-        engine.eventSystem.publish(JointAction.Edit(this, next))
+        edit(next)
     }
     ImGui.popID()
 }
+
+internal fun JointComponent.edit(settings: JointSettings) =
+    EditorViews.run(PhysicsOps.editJoint, ComponentEdit(Ref.live(this)) { _, _ -> settings })

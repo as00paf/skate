@@ -3,7 +3,9 @@
 //   - starts the clock when "Runner" leaves the start, stops it on the "Goal" pad and keeps the best time;
 //   - shows a hint for the obstacle ahead ("HintText") and the time ("TimeText", "BestText");
 //   - puts the runner back at the start on the parkour.restart action (Project Settings > Input), or when it falls
-//     off the course (below FALL_HEIGHT).
+//     off the course (below FALL_HEIGHT);
+//   - puts the runner back before the station when it falls into one of the pits past the pool (below PIT_HEIGHT),
+//     the clock still running.
 // The course runs along -Z; the hints change at the Z positions in HINTS.
 
 import org.joml.Vector3f
@@ -13,6 +15,9 @@ val RESTART = "parkour.restart"
 val START_RADIUS = 1.5f
 val GOAL_HALF = 1.5f
 val FALL_HEIGHT = -5f
+val PIT_HEIGHT = -2f
+/** The pits start past the pool, whose water is deeper than PIT_HEIGHT. */
+val PITS_FROM = -131f
 /** Hint keys by the Z the runner has passed (the course's stations, from the start). */
 val HINTS = listOf(
     -3f to "parkour.hint.vault",
@@ -25,7 +30,14 @@ val HINTS = listOf(
     -87f to "parkour.hint.climb",
     -99f to "parkour.hint.ladder",
     -111f to "parkour.hint.pool",
-    -133f to "parkour.hint.goal",
+    -131f to "parkour.hint.slide",
+    -143f to "parkour.hint.crawl",
+    -158f to "parkour.hint.balance",
+    -173f to "parkour.hint.pole",
+    -185f to "parkour.hint.bars",
+    -201f to "parkour.hint.swing",
+    -215f to "parkour.hint.sidewall",
+    -235f to "parkour.hint.goal",
 )
 
 var start = Vector3f()
@@ -49,6 +61,12 @@ fun reset(ctx: ScriptContext) {
     ctx.scene.find("Runner")?.getComponent(ScriptRigidBody::class)?.teleport(Vector3f(start), Vector3f(startRotation))
 }
 
+/** Back on the floor where the hint of the station it fell at showed. */
+fun respawn(ctx: ScriptContext, z: Float) {
+    val at = HINTS.lastOrNull { z < it.first }?.first ?: return reset(ctx)
+    ctx.scene.find("Runner")?.getComponent(ScriptRigidBody::class)?.teleport(Vector3f(0f, start.y, at), Vector3f(startRotation))
+}
+
 onCreate { ctx ->
     ctx.scene.find("Runner")?.let {
         start = Vector3f(it.transform.position)
@@ -64,6 +82,10 @@ onUpdate { ctx, dt ->
     val p = runner.transform.position
     if (ctx.input.wasActionPressed(RESTART) || p.y < FALL_HEIGHT) {
         reset(ctx)
+        return@onUpdate
+    }
+    if (p.y < PIT_HEIGHT && p.z < PITS_FROM) {
+        respawn(ctx, p.z)
         return@onUpdate
     }
     if (!running && !finished && Vector3f(p.x, start.y, p.z).distance(start) > START_RADIUS) running = true

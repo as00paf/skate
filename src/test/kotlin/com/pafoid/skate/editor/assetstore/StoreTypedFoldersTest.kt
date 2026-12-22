@@ -5,14 +5,12 @@ import com.pafoid.skate.editor.assetstore.convert.UsdConverter
 import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider
 import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
 import com.pafoid.skate.editor.assetstore.providers.simready.SimReadyProvider
-import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.ProjectLayout
-import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import io.mockk.every
@@ -145,11 +143,11 @@ class StoreTypedFoldersTest {
     private val quaternius = CatalogPackProvider.load("/assetstore/quaternius.catalog.json", "assetstore.provider.quaternius", null)
 
     private fun importPack(provider: CatalogPackProvider, ref: StoreAssetRef?, zip: File): StoreImportRequest {
-        val events = mutableListOf<Event>()
+        val events = mutableListOf<StoreImportRequest>()
         val service = AssetStoreService(AssetStoreRegistry(listOf(kenney, quaternius)), FakeStoreHttp(), InlineJobs, { events += it }, { project }, File(tmp, "cache"))
         service.selectProvider(provider.id)
         service.importPack(ref?.let { provider.details(it) }, zip)
-        return (events.single() as AssetStoreEvent.ImportRequested).request.also { importer.import(it) }
+        return events.single().also { importer.import(it) }
     }
 
     @Test

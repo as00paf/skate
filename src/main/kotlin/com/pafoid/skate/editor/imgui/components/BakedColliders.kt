@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.Component
@@ -96,7 +96,7 @@ private fun Engine.generateButton(component: Component, labelKey: String, genera
         if (changes == null) generateFailed[component] = Unit
         else {
             generateFailed.remove(component)
-            eventSystem.publish(ComponentFieldAction.Edited(component, changes))
+            ComponentEdits.edit(component, changes)
         }
     }
     if (component in generateFailed) wrappedHint(strings.getString("component.Collider3D.generate.empty"))
@@ -130,7 +130,7 @@ fun MeshCollider3D.imgui(engine: Engine) {
     if (model != null) {
         val bake = strings.tipped(ImGui.button(strings.label("component.MeshCollider3D.bake")), "component.MeshCollider3D.bake")
         if (bake) {
-            engine.eventSystem.publish(ComponentFieldAction.Edited(this, BakedColliders.bakeChanges(this, model)))
+            ComponentEdits.edit(this, BakedColliders.bakeChanges(this, model))
         }
     }
     engine.generateButton(this, "component.MeshCollider3D.generate") { BakedColliders.generateMesh(this, it) }

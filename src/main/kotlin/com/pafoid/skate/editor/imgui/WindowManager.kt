@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorFocus
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.components.InspectorDrafts
 import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.engine.core.EventSystem
@@ -15,19 +14,19 @@ class WindowManager(
     private val stringManager: StringManager,
     private val windowRegistry: WindowRegistry,
     private val eventSystem: EventSystem,
+    deleteConfirmation: DeleteObjectsConfirmation = DeleteObjectsConfirmation(),
 ) {
-    fun init() {
-        eventSystem.subscribe<WindowAction.Show> { event ->
-            // Key Bindings › Test has its own target (Test Input).
-            if (event.name == KeyBindingsWindow.TEST_TAB) {
-                windowRegistry.windows.filterIsInstance<KeyBindingsWindow>().firstOrNull()?.openTestTab()
-            } else {
-                windowRegistry.getWindow(event.name)?.isOpen?.set(true)
-            }
+    fun show(name: String) {
+        // Key Bindings › Test has its own target (Test Input).
+        if (name == KeyBindingsWindow.TEST_TAB) {
+            windowRegistry.windows.filterIsInstance<KeyBindingsWindow>().firstOrNull()?.openTestTab()
+        } else {
+            windowRegistry.getWindow(name)?.isOpen?.set(true)
         }
-        eventSystem.subscribe<WindowAction.Hide> { event -> windowRegistry.getWindow(event.name)?.isOpen?.set(false) }
-        eventSystem.subscribe<WindowAction.ShowDefault> { windowRegistry.showDefaultWindows() }
-        eventSystem.subscribe<WindowAction.HideAll> { windowRegistry.hideAllWindows() }
+    }
+
+    fun hide(name: String) {
+        windowRegistry.getWindow(name)?.isOpen?.set(false)
     }
 
     fun dockWindows(mainBodyId: ImInt, leftId: Int, rightId: Int, rightLowerId: Int, bottomId: Int) {
@@ -56,9 +55,9 @@ class WindowManager(
     /** Long operations; before the error dialog, so an error from a failed load shows on top. */
     private val loadingScreen = LoadingScreen(eventSystem, stringManager)
 
-    private val deleteDialog = DeleteObjectsDialog(eventSystem, stringManager)
+    private val deleteDialog = DeleteObjectsDialog(stringManager, deleteConfirmation)
 
-    private val fractureGenerator = FractureGeneratorModal(eventSystem, stringManager)
+    private val fractureGenerator = FractureGeneratorModal(stringManager)
 
     fun update() {
         val full = MaximizeSession.model?.fullEditorWindow
@@ -76,7 +75,7 @@ class WindowManager(
                 .forEach { ImGui.setWindowFocus(it.title(stringManager)) }
         }
         closeTracker.update(windowRegistry.windows)
-        InspectorDrafts.endFrame(eventSystem, ImGui.getFrameCount(), ImGui.isAnyItemActive())
+        InspectorDrafts.endFrame(ImGui.getFrameCount(), ImGui.isAnyItemActive())
         windowRegistry.menuBar.render()
         windowRegistry.statusBar.render()
         deleteDialog.render()

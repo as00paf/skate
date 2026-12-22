@@ -1,8 +1,8 @@
 package com.pafoid.skate.architecture
 
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.KeyedSetValueCommand
-import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.EditBindingsCommand
 import com.pafoid.skate.editor.commands.input.SetDeadZonesCommand
@@ -79,7 +79,13 @@ class EditorStringKeysTest {
 
         assertEquals("Raccourcis Clavier", CommandNames.targetName(commands[1], fr))
         assertEquals("Paramètres d'entrée", CommandNames.targetName(commands[4], fr))
-        assertEquals("Vue du jeu", CommandNames.targetName(TogglePhysicsDebugCommand(mockk(relaxed = true)), fr))
+        val onViewport = object : Command {
+            override fun execute() = Unit
+            override fun undo() = Unit
+            override fun getDisplayName() = "View edit"
+            override fun getTargetName() = "window.game_viewport"
+        }
+        assertEquals("Vue du jeu", CommandNames.targetName(onViewport, fr))
     }
 
     @Test

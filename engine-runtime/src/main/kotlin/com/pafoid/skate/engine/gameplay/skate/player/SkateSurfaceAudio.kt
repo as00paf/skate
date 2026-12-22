@@ -24,7 +24,7 @@ import kotlin.reflect.KClass
 
 object BoardSurfaceEvents {
 
-    /** A grind slides on its trucks; the air has no contact. */
+    /** A grind slides on its trucks ([grind]); the air has no contact. */
     private val ROLLING = setOf(SkateState.IDLE, SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL)
 
     fun rolling(state: SkateState, grounded: Boolean): Boolean = grounded && state in ROLLING
@@ -51,6 +51,22 @@ object BoardSurfaceEvents {
         )
     }
 
+    /**
+     * A grind on the rail, ledge or coping under the board: [SurfaceContact.grindSpeed] is the board's speed along it,
+     * with no roll or slide. Not grounded when nothing is under the board.
+     */
+    fun grind(board: GameObject, hit: PhysicsHit?, origin: Vector3f, velocity: Vector3f): SurfaceContact {
+        val grounded = hit != null
+        return SurfaceContact(
+            body = board,
+            point = Vector3f(hit?.point ?: origin),
+            rollSpeed = 0f,
+            grounded = grounded,
+            surface = surfaceOf(hit),
+            grindSpeed = if (grounded) velocity.length() else 0f,
+        )
+    }
+
     fun landed(board: GameObject, hit: PhysicsHit?, origin: Vector3f, impactSpeed: Float): SurfaceLanded =
         SurfaceLanded(board, Vector3f(hit?.point ?: origin), impactSpeed, surfaceOf(hit))
 }
@@ -72,7 +88,6 @@ class SkateSurfaceAudioSystem(
     private val last = IdentityHashMap<GameObject, Pair<SkateState, GameObject>>()
 
     override fun fixedUpdate(fixedDt: Float) {
-        if (!scene.isRunning) return
         val riding = Collections.newSetFromMap(IdentityHashMap<GameObject, Boolean>())
         skaters.forEach { go ->
             val skater = SkateCharacter.of(go)?.takeIf { it.skate.enabled && it.mounted } ?: return@forEach
@@ -80,13 +95,22 @@ class SkateSurfaceAudioSystem(
             val board = findMountObject(scene, skater.rider.mountTargetName, go) ?: return@forEach
             val origin = board.worldPosition
             riding += go
-            val hit = queries.raycast(Vector3f(origin).add(0f, PROBE_UP, 0f), Vector3f(origin).sub(0f, PROBE_DOWN, 0f), body.collisionMask, body)
+            val from = Vector3f(origin).add(0f, PROBE_UP, 0f)
+            val to = Vector3f(origin).sub(0f, PROBE_DOWN, 0f)
             val state = skater.skate.state
+            val grinding = state == SkateState.GRIND
+            val hit = queries.raycast(from, to, body.collisionMask, body)
+                ?: if (grinding) queries.sphereCast(GRIND_PROBE_RADIUS, from, to, body.collisionMask, body) else null
             if (last[go]?.first == SkateState.AIR && state != SkateState.AIR) {
                 events.publish(BoardSurfaceEvents.landed(board, hit, origin, skater.skate.landingImpact))
             }
-            val rolling = BoardSurfaceEvents.rolling(state, skater.skate.grounded)
-            events.publish(BoardSurfaceEvents.contact(board, hit, origin, body.linearVelocity, body.getRotation(), rolling))
+            val contact = if (grinding) {
+                BoardSurfaceEvents.grind(board, hit, origin, body.linearVelocity)
+            } else {
+                val rolling = BoardSurfaceEvents.rolling(state, skater.skate.grounded)
+                BoardSurfaceEvents.contact(board, hit, origin, body.linearVelocity, body.getRotation(), rolling)
+            }
+            events.publish(contact)
             last[go] = state to board
         }
         last.entries.removeIf { (go, entry) ->
@@ -100,5 +124,8 @@ class SkateSurfaceAudioSystem(
         /** Metres above and below the board's centre. */
         const val PROBE_UP = 0.3f
         const val PROBE_DOWN = 0.6f
+
+        /** Metres: about half a board's width, so a grind on a thin rail off the board's centre line still finds it. */
+        const val GRIND_PROBE_RADIUS = 0.12f
     }
 }

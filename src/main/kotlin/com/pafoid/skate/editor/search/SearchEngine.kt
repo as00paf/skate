@@ -1,13 +1,13 @@
 package com.pafoid.skate.editor.search
 
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.search.data.SearchCategory
 import com.pafoid.skate.editor.search.data.SearchResult
 import com.pafoid.skate.editor.search.providers.ActionSearchProvider
 import com.pafoid.skate.editor.search.providers.AssetSearchProvider
 import com.pafoid.skate.editor.search.providers.ComponentSearchProvider
 import com.pafoid.skate.editor.search.providers.GameObjectSearchProvider
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
@@ -27,7 +27,7 @@ class SearchEngine(
         registerProvider(GameObjectSearchProvider(engine.sceneManager, engine.gameObjectManager, stringManager))
         registerProvider(
             AssetSearchProvider(engine.logger, projectDirectory) { path ->
-                engine.eventSystem.publish(WindowAction.Show("window.project"))
+                EditorViews.windows.show("window.project")
                 engine.eventSystem.publish(FileSystemEvent.RevealInProject(path))
             },
         )

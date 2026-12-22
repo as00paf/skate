@@ -1,13 +1,16 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.events.ProjectEvent.OpenProjectRequested
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.WorkerStepExecutor
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.project.ProjectLifecycle
+import com.pafoid.skate.editor.project.SceneTabs
 import com.pafoid.skate.editor.systems.DecodedScenes
 import com.pafoid.skate.editor.systems.PreparedProject
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
@@ -27,7 +30,6 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
@@ -42,6 +44,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class OpenAssetPrefetchTest {
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
+
     @TempDir
     lateinit var project: File
 
@@ -93,7 +98,8 @@ class OpenAssetPrefetchTest {
             every { it.camera } returns CameraComponent()
             every { it.transform } returns Transform()
         }
-        SceneActionHandler(engine, mockk<ProjectManager>(relaxed = true), undo, editorCamera, loading, mockk(relaxed = true))
+        val projects = mockk<ProjectManager>(relaxed = true)
+        SceneTabs(engine, projects, editorCamera, EditorSession(engine, projects, undo), loading).start()
     }
 
     private fun projectHandler(projectFile: File, scenes: List<Scene>, opens: Boolean = true) {
@@ -105,7 +111,10 @@ class OpenAssetPrefetchTest {
                 opens
             }
         }
-        ProjectActionHandler(engine, projectManager, mockk(relaxed = true), undo, mockk(relaxed = true), loading, session = com.pafoid.skate.editor.operations.EditorSession(engine, projectManager, undo))
+        ProjectLifecycle(
+            engine, projectManager, mockk(relaxed = true), mockk(relaxed = true), loading,
+            session = EditorSession(engine, projectManager, undo),
+        ).also { it.start() }
     }
 
     @Test
@@ -113,7 +122,7 @@ class OpenAssetPrefetchTest {
         sceneHandler()
         val file = File(project, "Scenes/Level.scene").apply { parentFile.mkdirs(); writeText(serializer.encodeFile(FileKind.SCENE, level())) }
 
-        events.publish(SceneAction.OpenSceneFile(file))
+        EditorViews.scenes.openFile(file)
         executor.runAll()
 
         assertDecodedOffMainAndUploadedOnMain(textures = 2, models = 1)
@@ -128,7 +137,7 @@ class OpenAssetPrefetchTest {
         val projectFile = File(project, "Game.skateproject").apply { writeText("{}") }
         projectHandler(projectFile, listOf(level(), level("Assets/Textures/night.png").apply { name = "Night" }))
 
-        events.publish(OpenProjectRequested(projectFile.absolutePath))
+        EditorViews.project.open(projectFile.absolutePath)
         executor.runAll()
 
         // sky_hdri, night, james.png (shared) and james.glb (shared)
@@ -143,7 +152,7 @@ class OpenAssetPrefetchTest {
         val projectFile = File(project, "Game.skateproject").apply { writeText("{}") }
         projectHandler(projectFile, listOf(level("Assets/Textures/broken.png")), opens = false)
 
-        events.publish(OpenProjectRequested(projectFile.absolutePath))
+        EditorViews.project.open(projectFile.absolutePath)
         executor.runAll()
 
         assertTrue(sceneManager.openScenes.isEmpty())

@@ -1,15 +1,15 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.automation.UiProbe
-import com.pafoid.skate.editor.events.CityImportAction
-import com.pafoid.skate.editor.events.FractureAction
-import com.pafoid.skate.editor.events.WindowAction
+import com.pafoid.skate.editor.imgui.FractureBakes
+import com.pafoid.skate.editor.imgui.FractureGeneratorModal
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
+import com.pafoid.skate.editor.ui.windows.osm.CityImports
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.FileType
@@ -58,12 +58,12 @@ class FileListTab(
             if (eventSystem != null && offersFracture(type, entry) &&
                 stringManager.tipped(ImGui.menuItem("${Icons.CUBES} ${stringManager.getString("context.asset_browser.create_fracture")}"), "context.asset_browser.create_fracture")
             ) {
-                eventSystem.publish(FractureAction.CreateFromModel(file))
+                FractureBakes.editor?.create(file)
             }
             if (eventSystem != null && offersFracture(type, entry) &&
                 stringManager.tipped(ImGui.menuItem("${Icons.CUBES} ${stringManager.getString("context.asset_browser.generate_fracture")}"), "context.asset_browser.generate_fracture")
             ) {
-                eventSystem.publish(FractureAction.OpenGenerator(file))
+                FractureGeneratorModal.shown?.show(file)
             }
             if (city != null && eventSystem != null) {
                 ImGui.separator()
@@ -71,7 +71,7 @@ class FileListTab(
                     open(file)
                 }
                 if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.asset_browser.city.regenerate")}"), "context.asset_browser.city.regenerate")) {
-                    eventSystem.publish(CityImportAction.Regenerate(file))
+                    CityImports.active?.regenerate(file)
                 }
             }
             EngineCopyMenu.items(stringManager, eventSystem, entry)
@@ -107,9 +107,7 @@ class FileListTab(
     }
 
     private fun open(snapshot: File) {
-        val events = eventSystem ?: return
-        events.publish(WindowAction.Show(CityImportWindow.NAME))
-        events.publish(CityImportAction.Open(snapshot))
+        if (eventSystem != null) CityImportWindow.open(snapshot)
     }
 
     companion object {

@@ -1,0 +1,118 @@
+package com.pafoid.skate.engine.gameplay.traversal
+
+import com.pafoid.skate.engine.ecs.components.ClimbKind
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import org.joml.Vector3f
+
+internal fun TraversalStep.probeOf(input: TraversalInput) = Probe(queries, input.layerMask, input.exclude)
+
+/** A pole ahead, monkey bars or a swing bar in reach, or a wall beside to run along; null when none is in reach. */
+internal fun TraversalStep.caughtInAir(
+    c: TraversalComponent,
+    body: TraversalBody,
+    input: TraversalInput,
+): TraversalEvent? {
+    val probe = probeOf(input)
+    val feet = body.feet
+    val pole = if (c.climb) {
+        ClimbPlanner.find(feet, input.forward, c.climbTuning, queries, input.layerMask, input.exclude)
+    } else {
+        null
+    }
+    val bar = if (c.climb) OverheadPlanner.find(feet, input.forward, input.speed, c.overheadTuning, probe) else null
+    val run = if (c.wallRun) SideWallRunPlanner.find(feet, input.forward, input.speed, c.sideWallRun, probe) else null
+    return when {
+        pole?.kind == ClimbKind.POLE -> startClimb(c, body, pole)
+        bar != null -> startOverhead(c, body, bar)
+        run != null -> startSideRun(c, body, run)
+        else -> null
+    }
+}
+
+internal fun TraversalStep.startSideRun(c: TraversalComponent, body: TraversalBody, run: SideRun): TraversalEvent {
+    c.sideRun = run
+    c.state = TraversalState.WALL_RUN_SIDE
+    c.pose = if (run.leftSide) TraversalComponent.WALL_RUN_SIDE_LEFT else ""
+    c.time = 0f
+    body.kinematic = true
+    body.face(run.yaw)
+    return TraversalEvent.STARTED
+}
+
+internal fun TraversalStep.startOverhead(c: TraversalComponent, body: TraversalBody, hold: BarHold): TraversalEvent {
+    c.barHold = hold
+    c.state = if (hold.kind == ClimbKind.SWING) TraversalState.SWING else TraversalState.BARS
+    c.pose = ""
+    c.time = 0f
+    body.kinematic = true
+    body.face(hold.yaw)
+    body.place(hold.feet(c.overheadTuning.handReach), Vector3f())
+    return TraversalEvent.STARTED
+}
+
+/** The stick moves the hands along the bars while the bars go on; crouch or jump lets go. */
+internal fun TraversalStep.onBars(
+    c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float,
+): TraversalEvent {
+    val hold = c.barHold ?: return finish(c, body, null, null)
+    val t = c.overheadTuning
+    val stick = Vector3f(input.move).setComponent(1, 0f)
+    val moving = stick.length() >= c.ledgeTuning.stickThreshold
+    val next = Vector3f(hold.hands).fma(t.barsSpeed * dt, if (moving) stick.normalize() else stick)
+    val bar = if (moving) OverheadPlanner.barsAt(next, probeOf(input)) else null
+    return when {
+        input.dropPressed || input.jumpPressed -> finish(c, body, hold.feet(t.handReach), Vector3f())
+        bar == null -> {
+            body.place(hold.feet(t.handReach), Vector3f())
+            TraversalEvent.MOVING
+        }
+        else -> {
+            hold.hands.set(bar)
+            hold.along.set(stick)
+            body.face(hold.yaw)
+            moveTo(body, hold.feet(t.handReach), dt)
+            TraversalEvent.MOVING
+        }
+    }
+}
+
+/** A pendulum about the bar: the stick along the swing pumps it, jump lets go with its speed, crouch drops. */
+internal fun TraversalStep.swinging(
+    c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float,
+): TraversalEvent {
+    val hold = c.barHold ?: return finish(c, body, null, null)
+    val t = c.overheadTuning
+    return when {
+        input.jumpPressed -> finish(c, body, hold.feet(t.handReach), OverheadPlanner.release(hold, t))
+        input.dropPressed -> finish(c, body, hold.feet(t.handReach), hold.swingVelocity(t.handReach))
+        else -> {
+            OverheadPlanner.swing(hold, input.move.dot(hold.along), t, dt)
+            c.time += dt
+            moveTo(body, hold.feet(t.handReach), dt)
+            TraversalEvent.MOVING
+        }
+    }
+}
+
+/** Hanging from monkey bars, swinging from a bar or running along a wall. */
+internal fun TraversalStep.airHold(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float) =
+    when (c.state) {
+        TraversalState.BARS -> onBars(c, body, input, dt)
+        TraversalState.SWING -> swinging(c, body, input, dt)
+        else -> sideRunning(c, body, input, dt)
+    }
+
+/** Along the wall until it ends, the run tires or jump kicks off it. */
+internal fun TraversalStep.sideRunning(
+    c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float,
+): TraversalEvent {
+    val run = c.sideRun ?: return finish(c, body, null, null)
+    c.time += dt
+    return when (val step = SideWallRunPlanner.advance(run, body.feet, input, dt, probeOf(input))) {
+        is SideWallRunPlanner.Step.End -> finish(c, body, step.feet, step.velocity)
+        is SideWallRunPlanner.Step.Run -> {
+            moveTo(body, step.feet, dt)
+            TraversalEvent.MOVING
+        }
+    }
+}

@@ -86,6 +86,7 @@ object Gl {
     const val TEXTURE_COMPARE_FUNC = 0x884D
     const val COMPARE_REF_TO_TEXTURE = 0x884E
     const val TEXTURE_2D = 0x0DE1
+    const val TEXTURE_3D = 0x806F
     const val TEXTURE_2D_ARRAY = 0x8C1A
     const val TEXTURE_CUBE_MAP = 0x8513
     const val TEXTURE_CUBE_MAP_POSITIVE_X = 0x8515

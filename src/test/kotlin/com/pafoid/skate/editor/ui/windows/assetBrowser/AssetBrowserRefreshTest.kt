@@ -26,7 +26,7 @@ class AssetBrowserRefreshTest {
         var refreshes = 0
         AssetBrowserRefresh.subscribe(events) { refreshes++ }
 
-        events.publish(ProjectEvent.OpenProjectFileRequested)
+        events.publish(ProjectEvent.LoadLastProjectFinished(opened = false))
 
         assertEquals(0, refreshes)
     }

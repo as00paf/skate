@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollMotorTargets
@@ -23,7 +22,7 @@ import java.util.IdentityHashMap
  * Animated: bodies follow bones. Ragdolled: bones follow bodies, and bones without one ride with their parent, so the
  * skin never stretches. Powered: as ragdolled, plus motor targets from the animation pose.
  */
-class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
+class RagdollSystem : System() {
     override val runsAfter = listOf(AnimationSystem::class)
 
     private val tempVec = Vector3f()
@@ -58,7 +57,6 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
     }
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         ragdolls.forEach { go ->
             val ragdoll = go.getComponent<RagdollComponent>() ?: return@forEach
             val skeletonComp = go.getComponent<SkeletonComponent>() ?: return@forEach

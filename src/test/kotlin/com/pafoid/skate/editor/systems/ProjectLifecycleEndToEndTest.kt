@@ -4,8 +4,9 @@ import com.pafoid.skate.editor.commands.project.LoadLastProjectCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.project.ExportWizard
+import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.project.SharedEngineDefaults
-import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.SoundBuffer
@@ -147,7 +148,10 @@ class ProjectLifecycleEndToEndTest {
         ).forEach { systems.addSystem(it) }
         systems.start()
         settings.loadSettings() // first launch: creates the settings file
-        mockk<com.pafoid.skate.editor.systems.UndoRedoManager>(relaxed = true).let { undo -> ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo)) }
+        mockk<com.pafoid.skate.editor.systems.UndoRedoManager>(relaxed = true).let { undo ->
+            val session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo)
+            ProjectLifecycle(engine, projects, settings, mockk(relaxed = true), session = session).also { it.start() }
+        }
         events.subscribe<ProjectEvent.ExportProgressed> { wizard.onProgress(it.progress) }
         events.subscribe<ProjectEvent.ExportFinished> { wizard.onFinished(it.result) }
         logger.clearLogs()
@@ -155,6 +159,7 @@ class ProjectLifecycleEndToEndTest {
 
     @AfterAll
     fun cleanup() {
+        EditorViews.reset()
         runCatching { systems.destroy() }
         runCatching { world.destroy() }
         runCatching { jobs.destroy() }
@@ -291,7 +296,6 @@ class ProjectLifecycleEndToEndTest {
         repeat(120) {
             systems.update(DT)
             showcase.isRunning = true
-            showcase.update(DT)
         }
         assertNotNull(box.getComponent<RigidBody3D>()!!.rawBody, "physics body not created in Play")
         assertTrue(box.getComponent<Transform>()!!.translation.y < startY - 0.05f, "physics did not run in Play")
@@ -325,7 +329,7 @@ class ProjectLifecycleEndToEndTest {
         assertTrue(wizard.canStart(project, gameJar = null), "wizard issues: ${wizard.issues(project, null)}")
         wizard.start()
         try {
-            events.publish(ProjectEvent.ExportRequested(wizard.options(project)))
+            EditorViews.project.export(wizard.options(project))
             awaitExport()
             assertEquals(ExportWizard.Phase.SUCCEEDED, wizard.phase, "export failed: ${wizard.result}")
             assertTrue(File(output, "game.bin").isFile)

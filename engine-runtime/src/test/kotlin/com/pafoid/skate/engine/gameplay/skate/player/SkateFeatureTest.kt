@@ -5,8 +5,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
-import com.pafoid.skate.engine.ecs.components.GameComponents
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
@@ -65,20 +64,16 @@ class SkateFeatureTest {
 
     @Test
     fun SkateComponents_AreEngineTypesLikeSwim_SavedUnderTheirClassName() {
-        val expected = mapOf<Component, ComponentType>(
-            SkateStateComponent() to ComponentType.SKATE_STATE,
-            SkateComboComponent() to ComponentType.SKATE_COMBO,
-            SkateTrickInputComponent() to ComponentType.SKATE_TRICK_INPUT,
-        )
         val serializer = Serializer()
-        for ((component, type) in expected) {
+        for (component in listOf<Component>(SkateStateComponent(), SkateComboComponent(), SkateTrickInputComponent())) {
             val name = component::class.qualifiedName
-            assertEquals(type, component.type, "$name")
-            assertEquals(component::class, type.instantiate()!!::class, "$name")
-            assertTrue(type.addable, "$name is offered in Add Component")
+            val entry = ComponentRegistry.builtIn.firstOrNull { it.type == component::class }
+            requireNotNull(entry) { "$name is built in" }
+            assertEquals(component::class, entry.create?.invoke()?.let { it::class }, "$name")
+            assertTrue(entry.addable, "$name is offered in Add Component")
             assertFalse(
-                GameComponents.isRegistered(component::class),
-                "$name goes through the Serializer module, not GameComponents",
+                ComponentRegistry.games.any { it.type == component::class },
+                "$name is an engine component, not a game registration",
             )
             // Scenes saved before the move name the class the same way: they load unchanged.
             val text = serializer.encode<Component>(component)

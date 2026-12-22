@@ -9,17 +9,16 @@ import com.pafoid.skate.editor.operations.OperationSearch
 import com.pafoid.skate.editor.operations.QueryOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.editor.operations.headlessEditorSession
+import com.pafoid.skate.engine.assets.serialization.array
+import com.pafoid.skate.engine.assets.serialization.bool
+import com.pafoid.skate.engine.assets.serialization.string
+import com.pafoid.skate.engine.assets.serialization.strings
+import com.pafoid.skate.engine.assets.serialization.textOrNull
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.File
 
@@ -73,11 +72,10 @@ class OperationRunner(
                     return 1
                 }
             }
-            fun lines(key: String) = report[key]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
-            lines("warnings").forEach { out("warning: $it") }
-            lines("errors").forEach { err("error: $it") }
-            val valid = report["valid"]?.jsonPrimitive?.booleanOrNull == true
-            out(if (valid) "Project is valid (${report["sceneCount"]?.jsonPrimitive?.contentOrNull} scenes)" else "Project is invalid")
+            report.strings("warnings").forEach { out("warning: $it") }
+            report.strings("errors").forEach { err("error: $it") }
+            val valid = report.bool("valid") == true
+            out(if (valid) "Project is valid (${report.string("sceneCount")} scenes)" else "Project is invalid")
             return if (valid) 0 else 1
         } finally {
             session.close()
@@ -92,7 +90,7 @@ class OperationRunner(
         val calls = file.readLines().withIndex().filter { (_, l) -> l.isNotBlank() && !l.trimStart().startsWith("#") }.map { (i, line) ->
             try {
                 val call = Json.parseToJsonElement(line).jsonObject
-                val id = call["op"]?.jsonPrimitive?.contentOrNull ?: throw OpFailure("no \"op\"")
+                val id = call.string("op") ?: throw OpFailure("no \"op\"")
                 id to (call["args"]?.jsonObject ?: JsonObject(emptyMap()))
             } catch (e: Exception) {
                 err("skate: ${file.name}:${i + 1}: ${e.message?.lineSequence()?.firstOrNull()}")
@@ -105,10 +103,10 @@ class OperationRunner(
     }
 
     private fun errorLines(data: JsonElement): List<String> =
-        ((data as? JsonObject)?.get("errors") as? JsonArray).orEmpty().map { e ->
-            val o = e as? JsonObject ?: return@map (e as? JsonPrimitive)?.contentOrNull ?: e.toString()
-            fun part(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull
-            listOfNotNull(part("path"), part("line"), part("column")).joinToString(":") + ": " + part("message").orEmpty()
+        ((data as? JsonObject)?.array("errors")).orEmpty().map { e ->
+            val o = e as? JsonObject ?: return@map e.textOrNull() ?: e.toString()
+            val where = listOfNotNull(o.string("path"), o.string("line"), o.string("column")).joinToString(":")
+            "$where: ${o.string("message").orEmpty()}"
         }
 
     private fun invoke(session: EditorSession, id: String, args: JsonObject): Boolean {

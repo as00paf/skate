@@ -2,13 +2,13 @@ package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
-import com.pafoid.skate.editor.events.ProjectEvent.CreateProjectRequested
+import com.pafoid.skate.editor.project.NewProject
 import com.pafoid.skate.editor.systems.PreparedProject
 import com.pafoid.skate.editor.systems.ProjectManager
 import java.io.File
 
 class CreateProjectCommand(
-    private val event: CreateProjectRequested,
+    private val event: NewProject,
     private val projectManager: ProjectManager,
     /** Folder made and filled off the main thread by the loading screen; null does it here. */
     private val preparedDir: File? = null,

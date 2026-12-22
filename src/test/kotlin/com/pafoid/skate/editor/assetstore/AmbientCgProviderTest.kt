@@ -1,10 +1,8 @@
 package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.assetstore.providers.ambientcg.AmbientCgProvider
-import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
-import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -126,7 +124,7 @@ class AmbientCgProviderTest {
     fun AmbientCg_EndToEnd_DownloadStageAndImportMaterial() {
         val project = File(tmp, "project").apply { mkdirs() }
         http.route("https://ambientcg.com/get?file=Bricks059_1K-JPG.zip", materialZip(metal = true))
-        val events = mutableListOf<Event>()
+        val events = mutableListOf<StoreImportRequest>()
         val details = provider.details(StoreAssetRef("ambientcg", "Bricks059"))
         // The recorded size is the real zip's; the test zip is smaller, so drop the size check for this variant.
         val variant = details.variants.first()
@@ -137,7 +135,7 @@ class AmbientCgProviderTest {
         val svc = AssetStoreService(AssetStoreRegistry(listOf(sizeless)), http, InlineJobs, { events += it }, { project }, File(tmp, "cache"))
         svc.import(details, variant)
         assertNull(svc.downloadError)
-        val request = (events.single() as AssetStoreEvent.ImportRequested).request
+        val request = events.single()
         StoreImporter(project, AssetRegistry(project)).import(request)
         val dir = File(project, "Assets/Textures/bricks059")
         assertEquals(setOf("Bricks059_1K-JPG_Color.png", "Bricks059_1K-JPG_NormalGL.png", "Bricks059_1K-JPG_ORM.png"),

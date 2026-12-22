@@ -9,9 +9,7 @@ import com.pafoid.skate.engine.net.PublishedJoinCode
 import com.pafoid.skate.engine.net.ResolvedJoinCode
 import com.pafoid.skate.engine.net.joinCandidates
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.IOException
-import java.net.URLEncoder
 
 /** Request and response bodies of the code routes. Golden copies: services/online/src/test/resources/api. */
 @Serializable
@@ -45,31 +43,31 @@ class ServiceJoinCodeResolver(
     private val gameId: String,
     private val token: suspend () -> String? = { null },
 ) : JoinCodeResolver {
-    private val base get() = "/games/${segment(gameId)}/codes"
+    private val base get() = "/games/${pathSegment(gameId)}/codes"
 
     override suspend fun publish(request: JoinCodeRequest): JoinCodeResult<PublishedJoinCode> {
         val bearer = token() ?: return noIdentity()
-        val body = json.encodeToString(CodeRegisterBody.serializer(),
+        val body = serviceJson.encodeToString(CodeRegisterBody.serializer(),
             CodeRegisterBody(request.port, request.protocol, request.lanAddresses, request.preferredCode))
         return call(OnlineRequest("POST", base, body, bearer), code = null) { text ->
-            val r = json.decodeFromString(CodeRegisteredBody.serializer(), text)
+            val r = serviceJson.decodeFromString(CodeRegisteredBody.serializer(), text)
             PublishedJoinCode(r.code, r.publicAddress, r.ttlS)
         }
     }
 
     override suspend fun heartbeat(code: String): JoinCodeResult<Unit> {
         val bearer = token() ?: return noIdentity()
-        return call(OnlineRequest("PUT", "$base/${segment(code)}", bearer = bearer), code) { }
+        return call(OnlineRequest("PUT", "$base/${pathSegment(code)}", bearer = bearer), code) { }
     }
 
     override suspend fun unpublish(code: String): JoinCodeResult<Unit> {
         val bearer = token() ?: return noIdentity()
-        return call(OnlineRequest("DELETE", "$base/${segment(code)}", bearer = bearer), code) { }
+        return call(OnlineRequest("DELETE", "$base/${pathSegment(code)}", bearer = bearer), code) { }
     }
 
     override suspend fun resolve(code: String): JoinCodeResult<ResolvedJoinCode> =
-        call(OnlineRequest("GET", "$base/${segment(code)}"), code) { text ->
-            val r = json.decodeFromString(CodeLookupBody.serializer(), text)
+        call(OnlineRequest("GET", "$base/${pathSegment(code)}"), code) { text ->
+            val r = serviceJson.decodeFromString(CodeLookupBody.serializer(), text)
             val candidates = joinCandidates(r.publicAddress, r.lanAddresses, r.yourAddress, r.port)
             ResolvedJoinCode(code, r.protocol, r.port, candidates)
         }
@@ -105,8 +103,5 @@ class ServiceJoinCodeResolver(
     private companion object {
         const val UNREACHABLE = "The online service is unreachable"
         const val DEFAULT_RETRY_S = 60
-        val json = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
-
-        fun segment(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
     }
 }

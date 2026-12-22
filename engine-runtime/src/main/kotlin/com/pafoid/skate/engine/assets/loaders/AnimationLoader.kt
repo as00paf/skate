@@ -6,8 +6,10 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationChannel
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
-import org.joml.Quaternionf
+import org.joml.Matrix3f
+import org.joml.Vector3f
 import org.lwjgl.assimp.AIAnimation
+import org.lwjgl.assimp.AINode
 import org.lwjgl.assimp.AINodeAnim
 import org.lwjgl.assimp.AIScene
 import org.lwjgl.assimp.Assimp.AI_DOUBLE
@@ -41,7 +43,7 @@ class AnimationLoader {
         val scene = AssimpLoader.importFromMemory(data, path, ANIMATION_IMPORT_FLAGS)
             ?: throw RuntimeException("Error loading animations $path: " + aiGetErrorString())
 
-        return loadAnimations(scene, path)
+        return try { fromScene(scene, path) } finally { aiReleaseImport(scene) }
     }
 
     fun loadAnimations(path: String): List<Animation> {
@@ -51,144 +53,123 @@ class AnimationLoader {
         val scene = aiImportFile(path, ANIMATION_IMPORT_FLAGS)
             ?: throw RuntimeException("Error loading animations: " + aiGetErrorString())
 
-        return loadAnimations(scene, path)
+        return try { fromScene(scene, path) } finally { aiReleaseImport(scene) }
     }
 
-    private fun loadAnimations(scene: AIScene, path: String): List<Animation> {
+    /** Every clip of [scene], which stays the caller's to release; throws when it has none. */
+    fun fromScene(scene: AIScene, path: String): List<Animation> {
         val name = clipName(path)
         val animations = mutableListOf<Animation>()
         val sceneAnimations = scene.mAnimations() ?: throw Error("No animation found in animation file")
 
-        val aiAnimInfo =
-            getAnimInfo(AIAnimation.create(sceneAnimations.get(0)))
-
         val metres = metresPerUnit(scene, path)
         for (i in 0 until scene.mNumAnimations()) {
             val aiAnim = AIAnimation.create(sceneAnimations.get(i))
-            animations.add(processAnimation(path, name, aiAnim, aiAnimInfo, metres))
+            animations.add(processAnimation(path, name, aiAnim, HipsRest.of(scene, aiAnim), metres))
         }
 
-        aiReleaseImport(scene)
         return animations
     }
-
-    private fun getAnimInfo(aiAnim: AIAnimation): AiAnimationInfo {
-        var isRoot = false
-        var i = 0
-        var aiChannel: AINodeAnim? = null
-        while (!isRoot && i < aiAnim.mNumChannels()) {
-            val animationChannels = aiAnim.mChannels() ?: continue
-            // Clips may list the hips on any channel, not only the first.
-            aiChannel = AINodeAnim.create(animationChannels.get(i))
-            val originalName = aiChannel.mNodeName().dataString()
-            val nodeName = BoneNameMapper.map(originalName)
-            isRoot = nodeName.equals("Hips", ignoreCase = true)
-
-            i++
-        }
-
-        if (aiChannel == null || !isRoot) throw Error("Could not get anim info")
-
-        val firstPosY = aiChannel.mPositionKeys()?.get(0)?.mValue()?.y() ?: 0f
-
-        return AiAnimationInfo(
-            0f,
-            firstPosY,
-        )
-    }
-
-    data class AiAnimationInfo(
-        val scale: Float = 1.0f,
-        val hipsOffset: Float = 0f,
-    )
 
     fun processAnimation(
         filePath: String,
         name: String,
         aiAnim: AIAnimation,
-        info: AiAnimationInfo,
+        hipsRest: HipsRest = HipsRest.NONE,
         metresPerUnit: Float = 1f,
     ): Animation {
-        val duration = aiAnim.mDuration().toFloat()
         val ticksPerSecond = if (aiAnim.mTicksPerSecond() != 0.0) aiAnim.mTicksPerSecond().toFloat() else 60f
-        val durationInSeconds = duration / ticksPerSecond
-
         val channels = mutableListOf<AnimationChannel>()
         var rootOffsets: AnimationSampler? = null
         var rootOffsetsBone = ""
-        for (i in 0 until aiAnim.mNumChannels()) {
-            val animationChannels = aiAnim.mChannels() ?: continue
-            val aiChannel = AINodeAnim.create(animationChannels.get(i))
-            val originalName = aiChannel.mNodeName().dataString()
-            val nodeName = BoneNameMapper.map(originalName)
+        val animationChannels = aiAnim.mChannels()
+        for (i in 0 until (if (animationChannels == null) 0 else aiAnim.mNumChannels())) {
+            val aiChannel = AINodeAnim.create(requireNotNull(animationChannels).get(i))
+            val nodeName = BoneNameMapper.map(aiChannel.mNodeName().dataString())
             val isRoot = nodeName.equals("Hips", ignoreCase = true)
 
-            // Root bones keep only their vertical translation so clips play in place.
             if (aiChannel.mNumPositionKeys() > 0) {
-                val times = FloatArray(aiChannel.mNumPositionKeys())
-                val values = FloatArray(aiChannel.mNumPositionKeys() * 3)
-
-                for (k in 0 until aiChannel.mNumPositionKeys()) {
-                    val key = aiChannel.mPositionKeys()?.get(k) ?: continue
-                    times[k] = key.mTime().toFloat() / ticksPerSecond
-
-                    values[k * 3] = if (isRoot) 0f else key.mValue().x() * info.scale
-                    values[k * 3 + 1] =
-                        if (isRoot) (key.mValue().y() * info.scale) - (info.hipsOffset * info.scale) else 0f
-                    values[k * 3 + 2] = if (isRoot) 0f else key.mValue().z() * info.scale
+                val firstY = aiChannel.mPositionKeys()?.get(0)?.mValue()?.y() ?: 0f
+                val rest = if (isRoot) hipsRest.resolve(firstY) else null
+                val sampler = translations(aiChannel, ticksPerSecond, rest, metresPerUnit)
+                channels += AnimationChannel(sampler, nodeName, AnimationPath.TRANSLATION)
+                val offsets = if (isRoot) rootOffsets(aiChannel, ticksPerSecond, metresPerUnit) else null
+                if (offsets != null) {
+                    rootOffsets = offsets
+                    rootOffsetsBone = nodeName
                 }
-                // The authored hips movement, kept aside for root motion while the pose stays in place.
-                if (isRoot) rootOffsets(aiChannel, ticksPerSecond, metresPerUnit)?.let { rootOffsets = it; rootOffsetsBone = nodeName }
-
-                channels.add(
-                    AnimationChannel(
-                        AnimationSampler(times, values, InterpolationType.LINEAR, 3),
-                        nodeName,
-                        AnimationPath.TRANSLATION
-                    )
-                )
             }
-
             if (aiChannel.mNumRotationKeys() > 0) {
-                val times = FloatArray(aiChannel.mNumRotationKeys())
-                val values = FloatArray(aiChannel.mNumRotationKeys() * 4)
-                for (k in 0 until aiChannel.mNumRotationKeys()) {
-                    val keys = aiChannel.mRotationKeys() ?: continue
-                    val key = keys.get(k)
-                    times[k] = key.mTime().toFloat() / ticksPerSecond
-
-                    val q = Quaternionf(key.mValue().x(), key.mValue().y(), key.mValue().z(), key.mValue().w())
-
-                    values[k * 4] = q.x
-                    values[k * 4 + 1] = q.y
-                    values[k * 4 + 2] = q.z
-                    values[k * 4 + 3] = q.w
-                }
-                val sampler = AnimationSampler(times, values, InterpolationType.LINEAR, 4)
-                channels.add(
-                    AnimationChannel(
-                        sampler, nodeName, AnimationPath.ROTATION,
-                    )
-                )
+                channels += AnimationChannel(rotations(aiChannel, ticksPerSecond), nodeName, AnimationPath.ROTATION)
             }
-
             if (aiChannel.mNumScalingKeys() > 0) {
-                val times = FloatArray(aiChannel.mNumScalingKeys())
-                val values = FloatArray(aiChannel.mNumScalingKeys() * 3)
-                for (k in 0 until aiChannel.mNumScalingKeys()) {
-                    val keys = aiChannel.mScalingKeys() ?: continue
-                    val key = keys.get(k)
-                    times[k] = key.mTime().toFloat() / ticksPerSecond
-                    values[k * 3] = key.mValue().x()
-                    values[k * 3 + 1] = key.mValue().y()
-                    values[k * 3 + 2] = key.mValue().z()
-                }
-                val sampler = AnimationSampler(times, values, InterpolationType.LINEAR, 3)
-                channels.add(AnimationChannel(sampler, nodeName, AnimationPath.SCALE))
+                channels += AnimationChannel(scales(aiChannel, ticksPerSecond), nodeName, AnimationPath.SCALE)
             }
         }
 
-        return Animation(name, channels, durationInSeconds, filePath, rootOffsets = rootOffsets, rootOffsetsBone = rootOffsetsBone)
+        val seconds = aiAnim.mDuration().toFloat() / ticksPerSecond
+        return Animation(
+            name, channels, seconds, filePath, rootOffsets = rootOffsets, rootOffsetsBone = rootOffsetsBone,
+        )
+    }
+
+    /**
+     * Other bones keep their bind offsets (zero). The hips ([hips] set) keep their height in metres over the bind pose
+     * (crouch, bob, jump); their sideways movement goes to `rootOffsets`, so the clip plays in place.
+     */
+    private fun translations(
+        channel: AINodeAnim,
+        ticksPerSecond: Float,
+        hips: HipsRest?,
+        metres: Float,
+    ): AnimationSampler {
+        val count = channel.mNumPositionKeys()
+        val keys = channel.mPositionKeys()
+        val times = FloatArray(count)
+        val values = FloatArray(count * 3)
+        val v = Vector3f()
+        for (k in 0 until if (keys == null) 0 else count) {
+            val key = requireNotNull(keys).get(k)
+            times[k] = key.mTime().toFloat() / ticksPerSecond
+            if (hips == null) continue
+            hips.channel(key.mValue().y(), metres, v)
+            values[k * 3] = v.x
+            values[k * 3 + 1] = v.y
+            values[k * 3 + 2] = v.z
+        }
+        return AnimationSampler(times, values, InterpolationType.LINEAR, 3)
+    }
+
+    private fun rotations(channel: AINodeAnim, ticksPerSecond: Float): AnimationSampler {
+        val count = channel.mNumRotationKeys()
+        val keys = channel.mRotationKeys()
+        val times = FloatArray(count)
+        val values = FloatArray(count * 4)
+        for (k in 0 until if (keys == null) 0 else count) {
+            val key = requireNotNull(keys).get(k)
+            times[k] = key.mTime().toFloat() / ticksPerSecond
+            val q = key.mValue()
+            values[k * 4] = q.x()
+            values[k * 4 + 1] = q.y()
+            values[k * 4 + 2] = q.z()
+            values[k * 4 + 3] = q.w()
+        }
+        return AnimationSampler(times, values, InterpolationType.LINEAR, 4)
+    }
+
+    private fun scales(channel: AINodeAnim, ticksPerSecond: Float): AnimationSampler {
+        val count = channel.mNumScalingKeys()
+        val keys = channel.mScalingKeys()
+        val times = FloatArray(count)
+        val values = FloatArray(count * 3)
+        for (k in 0 until if (keys == null) 0 else count) {
+            val key = requireNotNull(keys).get(k)
+            times[k] = key.mTime().toFloat() / ticksPerSecond
+            values[k * 3] = key.mValue().x()
+            values[k * 3 + 1] = key.mValue().y()
+            values[k * 3 + 2] = key.mValue().z()
+        }
+        return AnimationSampler(times, values, InterpolationType.LINEAR, 3)
     }
 
     /** The FBX `UnitScaleFactor` (centimetres per unit) over 100. Without it, FBX is taken as centimetres (Mixamo), others as metres. */
@@ -229,5 +210,43 @@ class AnimationLoader {
             if (values[k * 3] != 0f || values[k * 3 + 1] != 0f || values[k * 3 + 2] != 0f) moves = true
         }
         return if (moves) AnimationSampler(times, values, InterpolationType.LINEAR, 3) else null
+    }
+
+    /**
+     * The hips' rest height in their parent and the parent-to-hips turn, from the clip file's own node tree. A clip's
+     * hips height is `key - rest`, so a clip that crouches plays crouched on a skeleton whose bind pose stands.
+     */
+    class HipsRest(private val restY: Float?, private val toLocal: Matrix3f) {
+        /** Without a rest node, the first key is the rest: the hips keep their movement, not their height. */
+        fun resolve(firstKeyY: Float): HipsRest = if (restY != null) this else HipsRest(firstKeyY, toLocal)
+
+        /** The channel value (bone frame, metres) for a key at [keyY] in the parent's units. */
+        fun channel(keyY: Float, metresPerUnit: Float, out: Vector3f): Vector3f =
+            toLocal.transform(out.set(0f, (keyY - (restY ?: keyY)) * metresPerUnit, 0f))
+
+        companion object {
+            val NONE = HipsRest(null, Matrix3f())
+
+            fun of(scene: AIScene, aiAnim: AIAnimation): HipsRest {
+                val channels = aiAnim.mChannels()
+                val names = (0 until if (channels == null) 0 else aiAnim.mNumChannels())
+                    .map { AINodeAnim.create(requireNotNull(channels).get(it)).mNodeName().dataString() }
+                val hips = names.firstOrNull { BoneNameMapper.map(it).equals("Hips", ignoreCase = true) }
+                val node = hips?.let { name -> scene.mRootNode()?.let { find(it, name) } }
+                val t = node?.mTransformation()
+                val basis = t?.let {
+                    Matrix3f(it.a1(), it.b1(), it.c1(), it.a2(), it.b2(), it.c2(), it.a3(), it.b3(), it.c3())
+                }
+                val invertible = t != null && basis != null && basis.determinant() != 0f
+                return if (invertible) HipsRest(requireNotNull(t).b4(), requireNotNull(basis).invert()) else NONE
+            }
+
+            private fun find(node: AINode, name: String): AINode? {
+                val children = node.mChildren()
+                if (node.mName().dataString() == name) return node
+                return (0 until if (children == null) 0 else node.mNumChildren())
+                    .firstNotNullOfOrNull { find(AINode.create(requireNotNull(children).get(it)), name) }
+            }
+        }
     }
 }

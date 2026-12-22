@@ -100,6 +100,15 @@ class SkateCharacter(
         rotation.mul(flickRotation)
     }
 
+    /** The feet clear the board turning through the trick and come back down to catch it. */
+    private fun trickFeet() {
+        val ik = footIk ?: return
+        val t = trick
+        val progress = t?.let(::trickProgress) ?: 0f
+        ik.deckLift = TrickFeet.lift(t, progress, skate.tricks)
+        ik.frontFootFlick = TrickFeet.frontFlick(t, progress, skate.tricks)
+    }
+
     private val flickOffset = Vector3f()
     private val flickRotation = Quaternionf()
 
@@ -152,6 +161,7 @@ class SkateCharacter(
         if (!mounted) skate.popFlick.stop()
         rider.mountSpin = mountSpin
         boardFlick(rider.mountFlickOffset, rider.mountFlickRotation)
+        trickFeet()
         return motion.copy(mount = request)
     }
 

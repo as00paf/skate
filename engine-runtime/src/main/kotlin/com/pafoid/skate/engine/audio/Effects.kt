@@ -72,7 +72,10 @@ class EffectsManager(private val api: EffectsApi) : AutoCloseable {
         private set
     private var slot = 0
     private var effect = 0
-    private var reverb: ReverbParams? = null
+
+    /** The active reverb, null when none is. */
+    var reverb: ReverbParams? = null
+        private set
     private val sources = HashMap<Int, SourceFx>()
 
     fun init(): Boolean {
@@ -128,6 +131,12 @@ class EffectsManager(private val api: EffectsApi) : AutoCloseable {
         fx.lastHF = hf
         fx.lastSend = send
     }
+
+    /** The low-pass last applied to [sourceId] (1 = none). */
+    fun lowPassOf(sourceId: Int): Float = sources[sourceId]?.lastHF ?: 1f
+
+    /** The reverb send last applied to [sourceId] (0 = none). */
+    fun sendOf(sourceId: Int): Float = sources[sourceId]?.lastSend?.coerceAtLeast(0f) ?: 0f
 
     fun release(sourceId: Int) {
         val fx = sources.remove(sourceId) ?: return

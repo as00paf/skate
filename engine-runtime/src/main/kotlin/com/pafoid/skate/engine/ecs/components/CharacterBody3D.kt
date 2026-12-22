@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.LayerMask
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.utils.WORLD_UP
-import com.pafoid.skate.engine.utils.toRadiansF
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Quaternionf
@@ -128,7 +127,7 @@ data class CharacterBody3D(
         rawCharacter?.getPosition(Vector3f()) ?: Vector3f(gameObject?.getComponent<Transform>()?.translation ?: Vector3f())
 
     private fun transformRotation(): Quaternionf {
-        val r = gameObject?.getComponent<Transform>()?.rotation ?: return Quaternionf()
-        return Quaternionf().rotationXYZ(r.x.toRadiansF(), r.y.toRadiansF(), r.z.toRadiansF())
+        val t = gameObject?.getComponent<Transform>() ?: return Quaternionf()
+        return Quaternionf(t.orientation)
     }
 }

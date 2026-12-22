@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.input
 
-import com.pafoid.skate.editor.events.InputSettingsAction
+import com.pafoid.skate.editor.operations.InputSettingsOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.input.RumbleProfile
 import com.pafoid.skate.engine.input.RumbleProfileProblem
 import com.pafoid.skate.engine.input.profile
@@ -10,12 +11,13 @@ import com.pafoid.skate.engine.input.withoutProfile
 
 /**
  * Key Bindings › Test › Rumble profiles: which saved profile is loaded into the tester's [settings], the id typed for
- * it, and the [InputSettingsAction.SetRumbleProfiles] that Save and Delete publish (the handler runs an undoable
- * command and saves the project).
+ * it, and Save and Delete, which run `input.setRumbleProfiles` (one undo step, saved to the project at once).
  */
 class RumbleProfileEditor(
     private val settings: RumbleTestSettings,
-    private val publish: (InputSettingsAction.SetRumbleProfiles) -> Unit,
+    private val run: (InputSettingsOps.Rumble) -> Unit = {
+        if (EditorViews.session?.projects?.hasProject() == true) EditorViews.run(InputSettingsOps.setRumbleProfiles, it)
+    },
 ) {
     var selected: String? = null
         private set
@@ -49,7 +51,7 @@ class RumbleProfileEditor(
         val id = name.trim()
         val after = profiles.withProfile(settings.toProfile(id), replacing = selected)
         val key = if (selected == null) "command.rumble_profiles.add" else "command.rumble_profiles.save"
-        publish(InputSettingsAction.SetRumbleProfiles(profiles, after, key))
+        run(InputSettingsOps.Rumble(after, key, profiles))
         selected = id
         name = id
         return true
@@ -57,7 +59,7 @@ class RumbleProfileEditor(
 
     fun delete(profiles: List<RumbleProfile>): Boolean {
         val id = selected ?: return false
-        publish(InputSettingsAction.SetRumbleProfiles(profiles, profiles.withoutProfile(id), "command.rumble_profiles.delete"))
+        run(InputSettingsOps.Rumble(profiles.withoutProfile(id), "command.rumble_profiles.delete", profiles))
         selected = null
         name = ""
         return true

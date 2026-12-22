@@ -46,13 +46,13 @@ object LocomotionMath {
 
     /** In the air it keeps the walk or run speed it asks for. */
     fun targetSpeed(
-        state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false, crouched: Boolean = false,
+        state: LocomotionState, magnitude: Float, sprint: Boolean, c: LocomotionComponent, digital: Boolean = false,
     ): Float = when (state) {
         LocomotionState.RUN -> c.runSpeed
         LocomotionState.WALK -> c.walkSpeed * walkShare(magnitude, c, digital)
         LocomotionState.TAKEOFF, LocomotionState.AIR -> if (runs(magnitude, sprint, c, digital)) c.runSpeed else c.walkSpeed
         LocomotionState.IDLE -> 0f
-    } * c.speedScale.coerceAtLeast(0f) * (if (crouched) c.crouchSpeedScale.coerceIn(0f, 1f) else 1f)
+    } * c.speedScale.coerceAtLeast(0f)
 
     fun acceleration(grounded: Boolean, c: LocomotionComponent): Float = c.acceleration * if (grounded) 1f else c.airControl
 
@@ -118,8 +118,20 @@ class LocomotionStep {
         c.previousState = machine.previous
         if (changed && current == LocomotionState.TAKEOFF) c.jumpBuffer = 0f
         val verticalVelocity = verticalVelocity(c, input, changed, current)
+        PostureSteps.updateFall(c, input, changed, current, machine.previous)
+        PostureSteps.updatePosture(c, input, current, dt)
+        val special = PostureSteps.landed(c, current, verticalVelocity, dt)
+            ?: if (c.posture == Posture.SLIDE) PostureSteps.slide(c, input, current, verticalVelocity, dt) else null
+        return special ?: walk(c, input, current, verticalVelocity, dt)
+    }
 
-        val target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove, input.crouched)
+    private fun walk(
+        c: LocomotionComponent, input: CharacterInput, current: LocomotionState, verticalVelocity: Float, dt: Float,
+    ): CharacterMotion {
+        c.balancing = PostureMath.balances(input.grounded, c.posture, input.groundWidth, c.postureTuning)
+        val scale = PostureSteps.postureScale(c, input)
+        var target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove) * scale
+        if (c.balancing) target = minOf(target, c.postureTuning.balanceSpeed)
         val accel = LocomotionMath.acceleration(input.grounded, c)
         val controllable = LocomotionMath.hasInput(context.magnitude, c) && accel > 0f && current != LocomotionState.IDLE
 
@@ -146,15 +158,17 @@ class LocomotionStep {
 
         // A first-person aim turns the body to the look at once, moving or not: it strafes.
         val aimed = !input.faceYaw.isNaN()
+        val state = PostureSteps.stateName(c, current, input)
         return CharacterMotion(
-            state = current.name,
+            state = state,
             horizontalVelocity = velocity,
             targetYaw = if (aimed) input.faceYaw else targetYaw,
             yawRate = c.rotationSpeed,
             snapYaw = aimed,
-            animation = c.animations[current.name],
+            animation = c.animations[state],
             verticalVelocity = verticalVelocity,
-            animationRate = LocomotionMath.animationRate(current, c.speed, c),
+            crouch = c.posture != Posture.STAND,
+            animationRate = if (state == current.name) LocomotionMath.animationRate(current, c.speed, c) else 1f,
         )
     }
 
