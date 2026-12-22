@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.input
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
@@ -138,12 +139,12 @@ class InputActionRecorderTest {
 
         recording.start(listOf("Jump"))
         recording.frame(1f / 60f, reader)
-        assertEquals(listOf("Jump"), recording.stop()!!.toTimeline().events.map { it.action })
+        assertEquals(listOf("Jump"), recording.stop().orFail().toTimeline().events.map { it.action })
 
         recording.start()
         actionMap.define(button("Late", Keys.ESCAPE))
         recording.frame(1f / 60f, reader)
-        assertEquals(listOf("Jump", "Pause", "Late"), recording.stop()!!.toTimeline().events.map { it.action })
+        assertEquals(listOf("Jump", "Pause", "Late"), recording.stop().orFail().toTimeline().events.map { it.action })
         assertFalse(recording.isRecording)
     }
 

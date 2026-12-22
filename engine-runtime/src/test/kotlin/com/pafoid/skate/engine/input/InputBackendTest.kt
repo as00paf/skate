@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.input
 
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -18,17 +19,17 @@ class InputBackendTest {
     @Test
     fun Attach_HandsTheListenersToTheBackend_WhoseEventsReachTheProvider() {
         input.attach()
-        backend.keys!!.keyCallback(0L, Keys.W, 0, KeyAction.PRESS, 0)
-        backend.keys!!.charCallback(0L, 'é'.code)
-        backend.mouse!!.mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.PRESS, 0)
-        backend.mouse!!.mouseScrollCallback(0L, 0.0, 2.0)
+        backend.keys.orFail().keyCallback(0L, Keys.W, 0, KeyAction.PRESS, 0)
+        backend.keys.orFail().charCallback(0L, 'é'.code)
+        backend.mouse.orFail().mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.PRESS, 0)
+        backend.mouse.orFail().mouseScrollCallback(0L, 0.0, 2.0)
         assertTrue(input.isKeyPressed(Keys.W))
         assertTrue(input.keyBeginPress(Keys.W))
         assertEquals("é", input.consumeTypedText())
         assertTrue(input.leftMouseButtonBeginPress())
         assertEquals(2f, input.getMouseScrollY())
 
-        backend.keys!!.keyCallback(0L, Keys.W, 0, KeyAction.RELEASE, 0)
+        backend.keys.orFail().keyCallback(0L, Keys.W, 0, KeyAction.RELEASE, 0)
         assertFalse(input.isKeyPressed(Keys.W))
     }
 
@@ -88,7 +89,7 @@ class InputBackendTest {
         val pad = FakeInputBackend.Pad("Queued").apply { buttons[GamepadConstants.BUTTON_A] = true }
         backend.onPoll = {
             backend.plug(0, pad)
-            backend.mouse!!.mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.PRESS, 0)
+            backend.mouse.orFail().mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.PRESS, 0)
             backend.onPoll = {}
         }
         input.refreshGamepadState()
