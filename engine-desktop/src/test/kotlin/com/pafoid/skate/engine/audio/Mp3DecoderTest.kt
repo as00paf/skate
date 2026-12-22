@@ -1,7 +1,8 @@
 package com.pafoid.skate.engine.audio
 
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.SoundSource
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -34,7 +35,7 @@ class Mp3DecoderTest {
 
     @Test
     fun Mp3_BundledMusicTrackDecodesAsStereo44kWithAudibleContent() {
-        Mp3Decoder(File(Assets.Sounds.MUSIC)).use { mp3 ->
+        Mp3Decoder(File(AssetPaths().localPath(EngineDefaults.Sounds.MUSIC))).use { mp3 ->
             assertEquals(2, mp3.channels)
             assertEquals(44100, mp3.sampleRate)
             // The first 5 s are real music, not silence.
