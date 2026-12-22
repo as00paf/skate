@@ -2,9 +2,9 @@ package com.pafoid.skate.mcp
 
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OperationDocs
+import com.pafoid.skate.engine.assets.serialization.string
 import com.pafoid.skate.templates.AiKit
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -60,7 +60,7 @@ object McpDocs {
         SESSION_TOOLS.forEach { name ->
             val tool = listed.getValue(name)
             val props = tool["inputSchema"]!!.jsonObject["properties"]!!.jsonObject.keys
-            val description = tool["description"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val description = tool.string("description").orEmpty()
             appendLine("| `$name` | ${cell(description)} | ${props.joinToString { "`$it`" }} |")
         }
         appendLine()
