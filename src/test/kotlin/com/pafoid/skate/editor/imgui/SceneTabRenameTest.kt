@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.editor.events.EditorEvent
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
@@ -23,15 +23,15 @@ class SceneTabRenameTest {
     lateinit var projectDir: File
 
     private val rig = EditorSceneRig()
-    private val events = rig.events
     private val sceneManager = rig.sceneManager
     private val undo = rig.undo
-    private val tabBar = EditorScenesTabBar(events, mockk(relaxed = true))
+    private val tabBar = EditorScenesTabBar(mockk(relaxed = true))
     private val main = Scene("Main")
 
     @AfterEach
     fun waitForSceneWrites() {
         sceneManager.flushSaves()
+        EditorViews.reset()
     }
 
     private fun setUp() {
@@ -49,7 +49,7 @@ class SceneTabRenameTest {
     fun tabMenuRename_RenamesTheSceneToTheEnteredName_AndUndoRestoresIt() {
         setUp()
 
-        events.publish(EditorEvent.RenameScenePrompt(main))
+        EditorViews.sceneRename.prompt(main)
         assertSame(main, tabBar.renameModal.target, "the prompt opens for the tab's scene")
         assertTrue(tabBar.renameModal.submit("  Level  "))
 
@@ -64,7 +64,7 @@ class SceneTabRenameTest {
     @Test
     fun tabMenuRename_WithBlankOrUnchangedName_SendsNothing() {
         setUp()
-        events.publish(EditorEvent.RenameScenePrompt(main))
+        EditorViews.sceneRename.prompt(main)
 
         assertFalse(tabBar.renameModal.submit("   "))
         assertFalse(tabBar.renameModal.submit("Main"))

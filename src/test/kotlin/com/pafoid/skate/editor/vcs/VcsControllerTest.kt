@@ -1,25 +1,22 @@
-package com.pafoid.skate.editor.ui.handlers
+package com.pafoid.skate.editor.vcs
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.vcs.CommitChangesCommand
 import com.pafoid.skate.editor.commands.vcs.SwitchBranchCommand
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.events.VcsAction
+import com.pafoid.skate.editor.events.VcsAuthenticationFailed
 import com.pafoid.skate.editor.events.VcsCommitted
-import com.pafoid.skate.editor.events.VcsSignInRequested
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.RecordingProject
-import com.pafoid.skate.editor.vcs.VcsAuthor
-import com.pafoid.skate.editor.vcs.VcsException
-import com.pafoid.skate.editor.vcs.VcsRunner
-import com.pafoid.skate.editor.vcs.VcsService
-import com.pafoid.skate.editor.vcs.VcsSession
+import com.pafoid.skate.editor.ui.actions.VcsControls
+import com.pafoid.skate.editor.vcs.auth.CredentialStore
 import com.pafoid.skate.editor.vcs.auth.GitCredential
 import com.pafoid.skate.editor.vcs.auth.GitCredentials
 import com.pafoid.skate.editor.vcs.auth.SessionCredentialStore
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -27,12 +24,13 @@ import io.mockk.verify
 import org.eclipse.jgit.api.Git
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-class VcsActionHandlerTest {
+class VcsControllerTest {
     @AfterEach
     fun resetViews() = EditorViews.reset()
 
@@ -48,9 +46,13 @@ class VcsActionHandlerTest {
     private val toasts = mutableListOf<String>()
     private val errors = mutableListOf<EditorError>()
 
-    private fun handler(): VcsActionHandler {
+    private fun handler(): VcsController {
         events.subscribe<EditorError> { errors += it }
-        return VcsActionHandler(events, undo, session, { playing }, { unsaved }, { "C:/p/Game.skateproject" }) { key, args -> toasts += "$key$args" }
+        return VcsController(
+            events, undo, session, { playing }, { unsaved }, { "C:/p/Game.skateproject" }, LoggerService(),
+        ) { key, args ->
+            toasts += "$key$args"
+        }.also { it.start() }
     }
 
     private fun repo() {
@@ -65,7 +67,7 @@ class VcsActionHandlerTest {
         handler()
         repo()
         File(dir, "Scenes/A.scene").writeText("{\"a\":1}\n")
-        events.publish(VcsAction.Commit("Edit A", listOf("Scenes/A.scene")))
+        EditorViews.vcs.commit("Edit A", listOf("Scenes/A.scene"))
         assertEquals(listOf("Edit A", "first"), session.state.history.map { it.message })
         assertTrue(session.state.changes.isEmpty())
         val id = session.state.history.first().id
@@ -79,7 +81,7 @@ class VcsActionHandlerTest {
         val committed = mutableListOf<String>()
         events.subscribe<VcsCommitted> { committed += it.commitId }
         File(dir, "Scenes/A.scene").writeText("{\"a\":1}\n")
-        events.publish(VcsAction.Commit("Edit A", listOf("Scenes/A.scene")))
+        EditorViews.vcs.commit("Edit A", listOf("Scenes/A.scene"))
         assertEquals(listOf(session.state.history.first().id), committed)
     }
 
@@ -87,7 +89,7 @@ class VcsActionHandlerTest {
     fun CreateBranch_FromAnotherBranchWithoutCheckout() {
         handler()
         repo()
-        events.publish(VcsAction.CreateBranch("side", from = "main", checkout = false))
+        EditorViews.vcs.createBranch("side", from = "main", checkout = false)
         assertEquals("main", session.state.branches?.current)
         assertTrue("side" in session.state.branches?.local.orEmpty())
         assertEquals("vcs.toast.branch_created[side]", toasts.last())
@@ -97,9 +99,9 @@ class VcsActionHandlerTest {
     fun AFailedAction_ShowsAnEditorError() {
         handler()
         repo()
-        events.publish(VcsAction.DeleteBranch("main"))
+        EditorViews.vcs.deleteBranch("main")
         val error = errors.single()
-        assertEquals(VcsActionHandler.ERROR_TITLE, error.titleKey)
+        assertEquals(VCS_ERROR_TITLE, error.titleKey)
         assertEquals("vcs.error.delete_current", error.messageKey)
         assertEquals(listOf<Any>("main"), error.messageArgs)
     }
@@ -108,7 +110,7 @@ class VcsActionHandlerTest {
     fun SavesAndFileChanges_RequestARefresh() {
         var now = 0L
         val s = VcsSession({ dir }, VcsRunner.Immediate, clock = { now })
-        VcsActionHandler(events, undo, s, { false }, { false }, { null })
+        VcsController(events, undo, s, { false }, { false }, { null }, LoggerService()).also { it.start() }
         s.followProject()
         val v = s.state.version
         events.publish(FileSystemEvent.FileSystemChangedEvent(null))
@@ -123,7 +125,7 @@ class VcsActionHandlerTest {
         repo()
         playing = true
         File(dir, "Scenes/A.scene").writeText("{\"a\":1}\n")
-        events.publish(VcsAction.Commit("Edit A", listOf("Scenes/A.scene")))
+        EditorViews.vcs.commit("Edit A", listOf("Scenes/A.scene"))
         assertEquals("vcs.error.playing", errors.single().messageKey)
         assertEquals(1, session.state.history.size)
     }
@@ -132,15 +134,15 @@ class VcsActionHandlerTest {
     fun SwitchBranch_WaitsForUnsavedScenesThenReloadsTheProject() {
         handler()
         repo()
-        events.publish(VcsAction.CreateBranch("other"))
+        EditorViews.vcs.createBranch("other")
         assertEquals("other", session.state.branches?.current)
         val reloads = RecordingProject().install().opened
         unsaved = true
-        events.publish(VcsAction.SwitchBranch("main"))
+        EditorViews.vcs.switchBranch("main")
         assertEquals("vcs.error.unsaved_scenes", errors.single().messageKey)
         assertEquals("other", session.state.branches?.current)
         unsaved = false
-        events.publish(VcsAction.SwitchBranch("main"))
+        EditorViews.vcs.switchBranch("main")
         assertEquals("main", session.state.branches?.current)
         assertEquals(listOf("C:/p/Game.skateproject"), reloads)
         assertEquals("vcs.toast.switched[main]", toasts.last())
@@ -151,36 +153,37 @@ class VcsActionHandlerTest {
         val manager = mockk<UndoRedoManager>(relaxed = true)
         val captured = slot<Command>()
         every { manager.executeCommand(capture(captured)) } returns Unit
-        VcsActionHandler(events, manager, session, { false }, { false }, { null })
-        events.publish(VcsAction.Commit("m", listOf("a")))
+        VcsController(events, manager, session, { false }, { false }, { null }, LoggerService()).also { it.start() }
+        EditorViews.vcs.commit("m", listOf("a"))
         assertTrue(captured.captured is CommitChangesCommand)
-        events.publish(VcsAction.SwitchBranch("main"))
+        EditorViews.vcs.switchBranch("main")
         assertTrue(captured.captured is SwitchBranchCommand)
         verify(exactly = 2) { manager.executeCommand(any()) }
     }
-
 
     @Test
     fun SetRemote_MovesUrlCredentialsToTheStoreAndWritesNoSecretUnderTheProject() {
         handler()
         repo()
-        events.publish(VcsAction.SetRemote("https://me:ghp_SECRET@github.com/me/game.git"))
+        EditorViews.vcs.setRemote("https://me:ghp_SECRET@github.com/me/game.git")
         assertEquals("https://github.com/me/game.git", session.state.origin?.url)
         assertEquals(GitCredential("me", "ghp_SECRET"), session.credentials.forUrl("https://github.com/me/game.git"))
         assertEquals("vcs.toast.remote_set_credentials_moved[https://github.com/me/game.git]", toasts.last())
-        val leaks = dir.walkTopDown().filter { it.isFile && it.readBytes().toString(Charsets.ISO_8859_1).contains("ghp_SECRET") }.toList()
+        val leaks = dir.walkTopDown()
+            .filter { it.isFile && it.readBytes().toString(Charsets.ISO_8859_1).contains("ghp_SECRET") }
+            .toList()
         assertEquals(emptyList<File>(), leaks)
     }
 
     @Test
     fun SignIn_StoresTheTokenAndSignOutRemovesIt() {
         handler()
-        events.publish(VcsAction.SignIn("github.com", " ", " tok "))
+        EditorViews.vcs.signIn("github.com", " ", " tok ")
         assertEquals(GitCredential("git", "tok"), session.credentials.forUrl("https://github.com/x.git"))
         assertEquals("vcs.toast.signed_in_session[github.com]", toasts.last())
-        events.publish(VcsAction.SignIn("github.com", "me", "  "))
+        EditorViews.vcs.signIn("github.com", "me", "  ")
         assertEquals("vcs.signin.token_required", errors.last().messageKey)
-        events.publish(VcsAction.SignOut("github.com"))
+        EditorViews.vcs.signOut("github.com")
         assertEquals(null, session.credentials.forUrl("https://github.com/x.git"))
     }
 
@@ -192,15 +195,15 @@ class VcsActionHandlerTest {
         Git.init().setBare(true).setDirectory(bare).setInitialBranch("main").call().close()
         try {
             val reloads = RecordingProject().install().opened
-            events.publish(VcsAction.SetRemote(bare.toURI().toString()))
-            events.publish(VcsAction.Push)
+            EditorViews.vcs.setRemote(bare.toURI().toString())
+            EditorViews.vcs.push()
             assertEquals("vcs.toast.pushed[]", toasts.last())
             assertEquals(0, session.state.branches?.tracking?.ahead)
-            events.publish(VcsAction.Pull)
+            EditorViews.vcs.pull()
             assertEquals("vcs.toast.up_to_date[]", toasts.last())
             assertEquals(emptyList<String>(), reloads)
             unsaved = true
-            events.publish(VcsAction.Pull)
+            EditorViews.vcs.pull()
             assertEquals("vcs.error.unsaved_scenes", errors.last().messageKey)
         } finally {
             bare.deleteRecursively()
@@ -212,14 +215,38 @@ class VcsActionHandlerTest {
         val vcs = mockk<VcsService>(relaxed = true)
         every { vcs.isRepository() } returns true
         every { vcs.push(any()) } throws VcsException("vcs.error.auth_required", "github.com")
-        val authSession = VcsSession({ dir }, VcsRunner.Immediate, factory = { vcs }, credentials = GitCredentials(SessionCredentialStore()))
-        VcsActionHandler(events, undo, authSession, { false }, { false }, { null })
+        val authSession = VcsSession(
+            { dir }, VcsRunner.Immediate, factory = { vcs },
+            credentials = GitCredentials(SessionCredentialStore()),
+        )
+        VcsController(events, undo, authSession, { false }, { false }, { null }, LoggerService()).also { it.start() }
         events.subscribe<EditorError> { errors += it }
         val asked = mutableListOf<String>()
-        events.subscribe<VcsSignInRequested> { asked += it.host }
+        events.subscribe<VcsAuthenticationFailed> { asked += it.host }
         authSession.followProject()
-        events.publish(VcsAction.Push)
+        EditorViews.vcs.push()
         assertEquals(listOf("github.com"), asked)
+        assertTrue(errors.isEmpty())
+    }
+
+    @Test
+    fun AFailingCredentialStore_IsLogged_AndNeverReachesTheWindow() {
+        val store = mockk<CredentialStore>(relaxed = true)
+        every { store.put(any(), any()) } throws IllegalStateException("CredWriteW failed")
+        val broken = VcsSession({ dir }, VcsRunner.Immediate, credentials = GitCredentials(store))
+        val logger = LoggerService().apply { consoleSink = { _, _ -> } }
+        VcsController(events, undo, broken, { false }, { false }, { null }, logger).start()
+        EditorViews.vcs.signIn("github.com", "me", "tok")
+        assertEquals(1, logger.logs.count { it.level == LoggerService.LogLevel.ERROR })
+        assertTrue(errors.isEmpty())
+    }
+
+    @Test
+    fun Close_StopsListening_AndTakesItsControlsBack() {
+        val controller = handler()
+        controller.close()
+        assertSame(VcsControls.None, EditorViews.vcs)
+        session.onActionFailed(VcsException("vcs.error.playing"))
         assertTrue(errors.isEmpty())
     }
 }

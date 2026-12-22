@@ -11,5 +11,5 @@
    Browse, Start), the **Audio Inspector** mixer (volume, mute, low-pass), the Animator inspector (Play/Pause,
    Mask), and **Editor Settings > Interface > Theme**.
 5. Switch to **French** (Settings > Language): the same tooltips are in French. Controls whose action is not built
-   yet (e.g. Reimport, Import Scene) say "Pas encore disponible."
+   yet (e.g. Reimport) say "Pas encore disponible."
 6. Edit > now lists a single **Cut** (the duplicate entry with the paste icon is gone).

@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.animation.AnimatorControls
-import com.pafoid.skate.editor.animation.controllereditor.OpenAnimatorController
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
@@ -95,10 +94,9 @@ internal object AnimatorSetup {
     const val OWN_KEY = "$CARD.own"
 
     fun card(animator: Animator, engine: Engine) {
-        val events = engine.eventSystem
         val choices = controllers.map { (key, path) ->
             SetupCard.Choice(key) { AnimatorEdits.setController(animator, path) }
-        } + SetupCard.Choice(OWN_KEY) { events.publish(OpenAnimatorController(null, animator)) }
+        } + SetupCard.Choice(OWN_KEY) { EditorViews.animatorWindow.open(null, animator) }
         SetupCard.draw(engine.stringManager, CARD, HELP_TOPIC, choices)
     }
 }
@@ -182,7 +180,7 @@ private fun Animator.controllerSection(engine: Engine) {
     row.next()
     if (strings.tipped(ImGui.button(editLabel), "btn.animator.edit_controller")) {
         // Opens the Animator window on this controller, previewing this object.
-        engine.eventSystem.publish(OpenAnimatorController(controllerPath, this))
+        EditorViews.animatorWindow.open(controllerPath, this)
     }
     row.next()
     if (ImGui.button(refreshLabel)) catalog.refresh()

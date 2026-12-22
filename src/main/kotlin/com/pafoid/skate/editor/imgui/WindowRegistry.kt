@@ -120,7 +120,7 @@ class WindowRegistry(
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
         AudioInspectorWindow(engine, projectManager),
-        ProjectWindow(engine, projectManager),
+        ProjectWindow(engine, projectManager, reimportBlend = editor.blenderSync::reimport),
         ScriptEditorWindow(engine, projectManager, editor.settingsManager).also { EditorViews.scripts = it.controls },
         ShellWindow(engine, projectManager),
         VersionControlWindow(engine, projectManager, editor.vcsSession, vcsModals),
@@ -155,7 +155,7 @@ class WindowRegistry(
     val statusBar = EditorStatusBar(
         engine,
         BranchStatusButton(
-            engine.stringManager, engine.eventSystem, editor.vcsSession, vcsModals,
+            engine.stringManager, editor.vcsSession, vcsModals,
             hasProject = projectManager::hasProject,
             playing = { engine.runtimePlaying },
             unsavedScenes = { engine.sceneManager.openScenes.any { it.isDirty } },

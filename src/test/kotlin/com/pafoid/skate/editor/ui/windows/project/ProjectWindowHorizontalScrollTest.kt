@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -48,6 +49,9 @@ class ProjectWindowHorizontalScrollTest {
         frames()
     }
 
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
+
     private fun frames(n: Int = 3, width: Float = 220f) = repeat(n) {
         ImGuiTestHarness.frame {
             ImGui.setNextWindowPos(20f, 20f)
@@ -60,7 +64,7 @@ class ProjectWindowHorizontalScrollTest {
     fun DeepFile_CanBeReachedByHorizontalScroll_AndRevealScrollsToIt() {
         assertEquals(0f, window.treeScrollXLastFrame.second, "closed folders fit")
 
-        events.publish(FileSystemEvent.RevealInProject(deep.path))
+        EditorViews.projectFiles.reveal(deep.path)
         frames(4)
         val (scroll, max) = window.treeScrollXLastFrame
         assertTrue(max > 0f, "the open deep tree is wider than the dock: it scrolls sideways")

@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.search
 
-import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.search.data.SearchCategory
 import com.pafoid.skate.editor.search.data.SearchResult
 import com.pafoid.skate.editor.search.providers.ActionSearchProvider
@@ -28,7 +27,7 @@ class SearchEngine(
         registerProvider(
             AssetSearchProvider(engine.logger, projectDirectory) { path ->
                 EditorViews.windows.show("window.project")
-                engine.eventSystem.publish(FileSystemEvent.RevealInProject(path))
+                EditorViews.projectFiles.reveal(path)
             },
         )
         registerProvider(ComponentSearchProvider(engine.sceneManager, engine.gameObjectManager, stringManager))

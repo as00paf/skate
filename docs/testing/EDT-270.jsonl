@@ -1,0 +1,23 @@
+// Save, Play, Stop, no dead File entries, Close Project, Quit. Run: --project <a copy of a sample> --seconds 45 --shot 9 --shot 16
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.file/save_scene"}
+{"op":"click","path":"menu/menu.file/save_project"}
+{"op":"log","text":"saved"}
+{"op":"click","path":"menu/menu.play/play_pause"}
+{"op":"wait","seconds":5}
+{"op":"log","text":"playing"}
+{"op":"click","path":"menu/menu.play/stop"}
+{"op":"wait","seconds":2}
+{"op":"log","text":"stopped"}
+{"op":"click","path":"tooltip.window_controls.restore"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"tooltip.window_controls.maximize"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"menu/menu.file"}
+{"op":"expect","path":"menu/menu.file/save_project"}
+{"op":"expect","path":"menu/menu.file/save_project_as","visible":false}
+{"op":"expect","path":"menu/menu.file/import_scene","visible":false}
+{"op":"click","path":"menu/menu.file/close_project"}
+{"op":"wait","seconds":3}
+{"op":"log","text":"project closed"}
+{"op":"wait","seconds":3}

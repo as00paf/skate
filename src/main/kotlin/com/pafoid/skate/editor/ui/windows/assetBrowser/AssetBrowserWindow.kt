@@ -57,7 +57,7 @@ class AssetBrowserWindow(
 
     init {
         val newShader = {
-            engine.assetsManager.paths.projectRoot?.let { ProjectShaders.requestNewShader(it, engine.eventSystem) }
+            engine.assetsManager.paths.projectRoot?.let { ProjectShaders.requestNewShader(it) }
             Unit
         }
         tabs.values.forEach {

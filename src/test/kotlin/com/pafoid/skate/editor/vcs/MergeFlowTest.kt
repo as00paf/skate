@@ -1,13 +1,12 @@
 package com.pafoid.skate.editor.vcs
 
 import com.pafoid.skate.editor.events.EditorError
-import com.pafoid.skate.editor.events.VcsAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.RecordingProject
-import com.pafoid.skate.editor.ui.handlers.VcsActionHandler
 import com.pafoid.skate.editor.vcs.BranchPopupModel.Action
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -91,7 +90,11 @@ class MergeFlowTest {
     private fun handler() {
         events.subscribe<EditorError> { errors += it.messageKey.orEmpty() }
         recorder.install()
-        VcsActionHandler(events, undo, session, { playing }, { unsaved }, { "C:/p/Game.skateproject" }) { key, args -> toasts += "$key$args" }
+        VcsController(
+            events, undo, session, { playing }, { unsaved }, { "C:/p/Game.skateproject" }, LoggerService(),
+        ) { key, args ->
+            toasts += "$key$args"
+        }.also { it.start() }
     }
 
     private fun repo(conflicting: Boolean) {
@@ -127,7 +130,7 @@ class MergeFlowTest {
     fun aCleanMerge_FromTheHandler_ToastsAndReloads() {
         handler()
         repo(conflicting = false)
-        events.publish(VcsAction.Merge("feature"))
+        EditorViews.vcs.merge("feature")
         val head = session.state.branches!!.head!!.take(7)
         assertEquals("vcs.toast.merged[feature, main, $head]", toasts.last())
         assertEquals(1, reloads.size)
@@ -135,7 +138,7 @@ class MergeFlowTest {
         assertNull(session.state.merging)
         assertEquals(0, undo.getUndoCount(), "execute-only: Git history is not undone with Ctrl+Z")
 
-        events.publish(VcsAction.Merge("feature"))
+        EditorViews.vcs.merge("feature")
         assertEquals("vcs.toast.merge_up_to_date[main, feature]", toasts.last())
         assertEquals(1, reloads.size, "nothing changed, no reload")
     }
@@ -144,13 +147,13 @@ class MergeFlowTest {
     fun aConflictingMerge_ThenAbort_FromTheHandler() {
         handler()
         repo(conflicting = true)
-        events.publish(VcsAction.Merge("feature"))
+        EditorViews.vcs.merge("feature")
         assertEquals("vcs.toast.merge_conflicts[1]", toasts.last())
         assertEquals("feature", session.state.merging?.theirs)
         assertEquals(listOf("Scenes/A.scene"), session.state.conflicts)
         assertEquals(1, reloads.size)
 
-        events.publish(VcsAction.AbortMerge)
+        EditorViews.vcs.abortMerge()
         assertEquals("vcs.toast.merge_aborted[]", toasts.last())
         assertNull(session.state.merging)
         assertTrue(session.state.changes.isEmpty())
@@ -165,18 +168,18 @@ class MergeFlowTest {
         repo(conflicting = false)
         val head = session.state.branches!!.head
         unsaved = true
-        events.publish(VcsAction.Merge("feature"))
+        EditorViews.vcs.merge("feature")
         assertEquals("vcs.error.unsaved_scenes", errors.last())
         unsaved = false
         playing = true
-        events.publish(VcsAction.Merge("feature"))
+        EditorViews.vcs.merge("feature")
         assertEquals("vcs.error.playing", errors.last())
         playing = false
         write("Scenes/A.scene", "{\"a\":9}\n")
         session.refresh()
-        events.publish(VcsAction.Merge("feature"))
+        EditorViews.vcs.merge("feature")
         assertEquals("vcs.error.uncommitted_changes_merge", errors.last())
-        events.publish(VcsAction.AbortMerge)
+        EditorViews.vcs.abortMerge()
         assertEquals("vcs.error.not_merging", errors.last())
         assertEquals(head, session.state.branches!!.head)
         assertTrue(reloads.isEmpty())

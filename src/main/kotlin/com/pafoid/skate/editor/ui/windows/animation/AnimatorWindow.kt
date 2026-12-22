@@ -44,7 +44,7 @@ class AnimatorWindow(
 
     private val ui = AnimatorUi(strings)
     private val canvas = AnimatorCanvas(controller, strings, projectManager, ui)
-    private val inspector = AnimatorInspector(engine, projectManager, controller, strings, ui)
+    private val inspector = AnimatorInspector(projectManager, controller, strings, ui)
 
     override fun imgui() {
         // The window scrolls vertically (its scrollbar) when a small window cannot hold the panels; the wheel stays

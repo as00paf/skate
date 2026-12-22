@@ -28,8 +28,8 @@ class HamburgerMenuModelTest {
     fun File_ProjectThenSceneThenExportThenQuit() {
         assertEquals(
             listOf(
-                "new_project", "open_project", "recent>", "save_project", "save_project_as", "close_project", "update_ai_files", "-",
-                "new_scene", "save_scene", "save_scene_as", "import_scene", "import_city", "-", "export", "-", "quit",
+                "new_project", "open_project", "recent>", "save_project", "close_project", "update_ai_files", "-",
+                "new_scene", "save_scene", "save_scene_as", "import_city", "-", "export", "-", "quit",
             ),
             shape(HamburgerMenuModel.FILE.entries),
         )

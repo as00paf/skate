@@ -1,14 +1,12 @@
 package com.pafoid.skate.editor.ui.menus
 
 import com.pafoid.skate.editor.data.EditorShortcuts
-import com.pafoid.skate.editor.events.EditorEvent
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.WINDOW_BTN_SIZE
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiCol
@@ -32,7 +30,6 @@ object WindowControlsModel {
 }
 
 class WindowControlsRenderer(
-    private val eventSystem: EventSystem,
     private val stringManager: StringManager,
     private val hasProject: () -> Boolean = { false },
 ) {
@@ -105,7 +102,7 @@ class WindowControlsRenderer(
 
     private fun renderMinimizeButton() {
         if (stringManager.tippedWith(ImGui.button(Icons.WINDOW_MINIMIZE, WINDOW_BTN_SIZE, WINDOW_BTN_SIZE), "tooltip.window_controls.minimize")) {
-            eventSystem.publish(EditorEvent.Minimize)
+            EditorViews.app.minimize()
         }
     }
 
@@ -117,7 +114,7 @@ class WindowControlsRenderer(
         }
         val tooltipKey = if (isMaximized) "tooltip.window_controls.restore" else "tooltip.window_controls.maximize"
         if (stringManager.tippedWith(ImGui.button(maxRestoreIcon, WINDOW_BTN_SIZE, WINDOW_BTN_SIZE), tooltipKey)) {
-            eventSystem.publish(EditorEvent.ToggleMaximize)
+            EditorViews.app.toggleMaximize()
         }
     }
 
@@ -125,7 +122,7 @@ class WindowControlsRenderer(
         pushStyleColor(ImGuiCol.ButtonHovered, 0.83f, 0.13f, 0.17f, 1f)
         pushStyleColor(ImGuiCol.ButtonActive, 0.93f, 0.23f, 0.27f, 1f)
         if (stringManager.tippedWith(ImGui.button(Icons.WINDOW_CLOSE, WINDOW_BTN_SIZE, WINDOW_BTN_SIZE), "tooltip.window_controls.close")) {
-            eventSystem.publish(EditorEvent.Exit)
+            EditorViews.app.quit()
         }
         popStyleColor(2)
     }

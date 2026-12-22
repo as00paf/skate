@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.ProjectControls
+import com.pafoid.skate.editor.ui.actions.ProjectFilesControls
 import com.pafoid.skate.editor.ui.actions.RecordingProject
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.EventSystem
@@ -95,7 +96,11 @@ class DamageTypeFileInspectorTest {
         RecordingProject { path, _, content ->
             File(path).apply { parentFile.mkdirs() }.writeText(content.orEmpty())
         }.install()
-        events.subscribe<FileSystemEvent.RevealInProject> { shown += "reveal ${File(it.path).name}" }
+        EditorViews.projectFiles = object : ProjectFilesControls {
+            override fun reveal(path: String) {
+                shown += "reveal ${File(path).name}"
+            }
+        }
         events.subscribe<FileSystemEvent.FileSelected> { shown += "select ${File(it.path).name}" }
 
         val item = NewGameplayAsset.ITEM.request(project, events)!!

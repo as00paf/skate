@@ -5,19 +5,17 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
 class AnimatorInspector(
-    engine: Engine,
     projectManager: ProjectManager,
     private val controller: AnimatorWindowController,
     private val strings: StringManager,
     private val ui: AnimatorUi,
 ) {
     private val transitions = AnimatorTransitionInspector(controller, strings, ui)
-    private val states = AnimatorStateInspector(engine, projectManager, controller, strings, ui, transitions)
+    private val states = AnimatorStateInspector(projectManager, controller, strings, ui, transitions)
 
     fun render() {
         val doc = controller.document ?: return

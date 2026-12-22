@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.animation
 
-import com.pafoid.skate.editor.animation.clipeditor.OpenAnimationClip
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorLayout
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowController
 import com.pafoid.skate.editor.animation.controllereditor.BlendKind
@@ -14,19 +13,18 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.animation.graph.Blend1DDef
 import com.pafoid.skate.engine.animation.graph.Blend2DDef
 import com.pafoid.skate.engine.animation.graph.ClipRef
 import com.pafoid.skate.engine.animation.graph.MotionDef
 import com.pafoid.skate.engine.animation.graph.StateDef
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import java.io.File
 
 class AnimatorStateInspector(
-    private val engine: Engine,
     private val projectManager: ProjectManager,
     private val controller: AnimatorWindowController,
     private val strings: StringManager,
@@ -75,7 +73,7 @@ class AnimatorStateInspector(
             clipRow.first.next()
             if (strings.tippedWith(ui.iconButton(Icons.EDIT), "btn.animator_window.edit_clip.tooltip")) {
                 val file = projectManager.getProjectDirectory()?.let { File(it, editPath) }?.takeIf { it.isFile } ?: File(editPath)
-                engine.eventSystem.publish(OpenAnimationClip(file.absolutePath))
+                EditorViews.animationClips.open(file.absolutePath)
             }
         }
         if (state.motion.isEmpty()) ui.wrapped { MImGui.warningText(strings.getString("lbl.animator_window.no_clip_warning")) }

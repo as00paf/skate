@@ -17,6 +17,7 @@ import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.loading.uploadPrefetched
 import com.pafoid.skate.editor.operations.EditorService
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.EventListeners
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.operations.SaveOps
@@ -29,12 +30,10 @@ import com.pafoid.skate.editor.ui.actions.SceneControls
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.events.SceneAction
 import org.lwjgl.system.MemoryUtil
 import org.lwjgl.util.tinyfd.TinyFileDialogs
 import java.io.File
-import kotlin.reflect.KClass
 
 @Suppress("TooManyFunctions") // one verb per scene command, and the notifications that move the editor camera
 class SceneTabs(
@@ -51,7 +50,7 @@ class SceneTabs(
     private val serializer = engine.serializer
     private val undoRedoManager get() = session.undoRedo
     private val prefetch = ScenePrefetch({ engine.assetsManager })
-    private val listeners = mutableListOf<Pair<KClass<out Event>, (Event) -> Unit>>()
+    private val listeners = EventListeners(eventSystem)
 
     val cameraMemory = EditorCameraMemory(
         camera = { editorCamera.camera },
@@ -60,35 +59,27 @@ class SceneTabs(
         warn = { logger.logEditor(it, LogLevel.WARN) },
     )
 
-    private inline fun <reified T : Event> listen(noinline listener: (T) -> Unit) {
-        @Suppress("UNCHECKED_CAST")
-        val any = listener as (Event) -> Unit
-        listeners += T::class to any
-        eventSystem.subscribe(T::class, listener)
-    }
-
     override fun start() {
-        listen<SceneAction.Created> { onCreated(it.scene) }
-        listen<SceneAction.Opened> { onOpened(it.scene) }
-        listen<SceneAction.OpenCancelled> { logger.logEditor("Scene open cancelled") }
-        listen<SceneAction.SaveFailed> { eventSystem.publish(EditorError("error.save_scene.title", it.reason)) }
-        listen<SceneAction.OpenFailed> { onOpenFailed(it.reason) }
-        listen<SceneAction.Changed> { event ->
+        listeners.listen<SceneAction.Created> { onCreated(it.scene) }
+        listeners.listen<SceneAction.Opened> { onOpened(it.scene) }
+        listeners.listen<SceneAction.SaveFailed> {
+            eventSystem.publish(EditorError("error.save_scene.title", it.reason))
+        }
+        listeners.listen<SceneAction.OpenFailed> { onOpenFailed(it.reason) }
+        listeners.listen<SceneAction.Changed> { event ->
             if (!engine.runtimePlaying) {
                 engine.cameraManager.camera = editorCamera.camera
                 engine.cameraManager.transform = editorCamera.transform
             }
             cameraMemory.switchTo(event.scene.name) { frameAllOnOpen(event.scene) }
         }
-        listen<SceneAction.Closing> { cameraMemory.onClosing(it.scene.name) }
-        listen<ProjectEvent.Closed> { cameraMemory.reset() }
+        listeners.listen<SceneAction.Closing> { cameraMemory.onClosing(it.scene.name) }
+        listeners.listen<ProjectEvent.Closed> { cameraMemory.reset() }
         EditorViews.scenes = this
     }
 
     override fun close() {
-        @Suppress("UNCHECKED_CAST")
-        listeners.forEach { (type, listener) -> eventSystem.unsubscribe(type as KClass<Event>, listener) }
-        listeners.clear()
+        listeners.close()
         if (EditorViews.scenes === this) EditorViews.scenes = SceneControls.None
     }
 

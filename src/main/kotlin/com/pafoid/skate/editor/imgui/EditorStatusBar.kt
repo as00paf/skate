@@ -150,7 +150,7 @@ class EditorStatusBar(
                 ImGui.popStyleColor()
                 if (stringManager.tippedWith(clicked, "lbl.status_bar.code.errors.tooltip")) {
                     EditorViews.windows.show(CONSOLE_WINDOW)
-                    eventSystem.publish(CodeEvent.ShowErrors)
+                    EditorViews.console.showCodeErrors()
                 }
             }
             status.key == CodeStatusText.COMPILING -> ImGui.textColored(0.95f, 0.8f, 0.35f, 1f, text)

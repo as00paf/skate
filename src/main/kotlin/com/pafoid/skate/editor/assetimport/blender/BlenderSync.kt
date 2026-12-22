@@ -43,13 +43,6 @@ class BlenderSync(
     var availability: BlenderAvailability = BlenderAvailability.Unknown
         private set
 
-    init {
-        engine.eventSystem.subscribe<FileSystemEvent.ReimportRequested> { event ->
-            val file = File(event.path)
-            if (BlenderOutputs.isBlend(file)) reimport(file)
-        }
-    }
-
     fun update(nowNanos: Long = System.nanoTime()) {
         if (settings().blenderPath != lastBlenderPath) {
             lastBlenderPath = settings().blenderPath
