@@ -1,6 +1,6 @@
 id: AST-98
 title: Dedup (AST): legacy Assets.kt Models/Textures constants to EngineDefaults (verify against the engine-defaults design first); shared VersionedCache for FoliageAssets and GuidAssetCache
-status: doing
+status: done
 priority: P3
 assignee: skate-assets
 deps: 
