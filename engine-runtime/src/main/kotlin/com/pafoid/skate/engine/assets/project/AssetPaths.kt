@@ -198,11 +198,13 @@ class AssetPaths {
         private val loadedGuids = ConcurrentHashMap<String, AssetId>()
 
         /**
-         * Saved as a GUID. Script sources (`ScriptComponent.path`): Kotlin (`.kts`, `.kt`), Lua, TypeScript and
-         * JavaScript; listed here, not taken from `ScriptLanguage`, as assets do not depend on scripting.
+         * Saved as a GUID: models, textures, fonts and script sources (`ScriptComponent.path`): Kotlin (`.kts`, `.kt`),
+         * Lua, TypeScript and JavaScript; listed here, not taken from `ScriptLanguage`, as assets do not depend on
+         * scripting.
          */
         private val GUID_REFERENCED =
-            FileType.MODEL_3D.extensions.toSet() + FileType.SCRIPT_KOTLIN.extensions + setOf("lua", "ts", "js")
+            FileType.MODEL_3D.extensions.toSet() + FileType.TEXTURE.extensions + FileType.FONT.extensions +
+                FileType.SCRIPT_KOTLIN.extensions + setOf("lua", "ts", "js")
 
         fun isGuidReferenced(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
 
