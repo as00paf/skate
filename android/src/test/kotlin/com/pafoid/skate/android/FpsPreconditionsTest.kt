@@ -153,15 +153,17 @@ class FpsPreconditionsTest {
 
     @Test
     fun pinnedPackages_readsTasksInPinnedMode() {
+        val shown = "visible=true visibleRequested=true"
         val dumpsys = """
             Display #0 (activities from top to bottom):
-              * Task{ddbca42 #51047 type=standard A=10209:$OTHER U=0 visible=true visibleRequested=true mode=pinned translucent=false sz=1}
-              * Task{9f1c2 #42 type=standard A=10234:$OWN U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+              * Task{ddbca42 #51047 type=standard A=10209:$OTHER U=0 $shown mode=pinned translucent=false sz=1}
+              * Task{9f1c2 #42 type=standard A=10234:$OWN U=0 $shown mode=fullscreen translucent=false sz=1}
               topResumedActivity=ActivityRecord{1a2b3c u0 $OWN/.PlayerActivity t42}
         """.trimIndent()
         assertEquals(listOf(OTHER), FpsPreconditions.pinnedPackages(dumpsys))
         assertEquals(OWN, FpsPreconditions.foregroundPackage(dumpsys))
-        assertEquals(emptyList<String>(), FpsPreconditions.pinnedPackages(dumpsys.replace("mode=pinned", "mode=fullscreen")))
+        val unpinned = dumpsys.replace("mode=pinned", "mode=fullscreen")
+        assertEquals(emptyList<String>(), FpsPreconditions.pinnedPackages(unpinned))
     }
 
     private class Clock {
