@@ -30,7 +30,6 @@ class SkateBailCraterSystem : System() {
     }
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         skaters.forEach { go ->
             val skate = go.getComponent<SkateStateComponent>()?.takeIf { it.enabled } ?: return@forEach
             val before = last.put(go, skate.state)

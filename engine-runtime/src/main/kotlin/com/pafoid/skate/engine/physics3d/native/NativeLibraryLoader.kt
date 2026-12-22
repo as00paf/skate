@@ -105,7 +105,6 @@ class NativeLibraryLoader(
             failures -= spec.name
             true
         } catch (e: Throwable) {
-            // Missing natives (unsupported platform, stripped export) must not crash the app: callers fall back
             val reason = "${e::class.simpleName}: ${e.message}"
             failures[spec.name] = reason
             System.err.println("Warning: Could not load native physics library ${spec.name}: $reason")

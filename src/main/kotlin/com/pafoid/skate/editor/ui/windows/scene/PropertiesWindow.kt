@@ -1,13 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
 import com.pafoid.skate.editor.automation.UiProbe
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.events.ViewportAction.AddComponent
-import com.pafoid.skate.editor.events.ViewportAction.RemoveComponent
-import com.pafoid.skate.editor.events.ViewportAction.RenameGameObject
-import com.pafoid.skate.editor.events.ViewportAction.SetComponentEnabled
-import com.pafoid.skate.editor.events.ViewportAction.SetGameObjectEnabled
 import com.pafoid.skate.editor.imgui.EditorModal
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -23,6 +17,8 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.ComponentClipboard
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.assets.FileInspector
 import com.pafoid.skate.editor.ui.windows.assets.InspectedFile
 import com.pafoid.skate.engine.core.Engine
@@ -30,6 +26,7 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
@@ -115,7 +112,7 @@ class PropertiesWindow(
         when {
             go != null -> {}
             hasProject() -> EmptyState.noScene(stringManager)
-            else -> EmptyState.noProject(stringManager, eventSystem)
+            else -> EmptyState.noProject(stringManager)
         }
         go?.let { go ->
             if (go !is Scene) {
@@ -178,7 +175,7 @@ class PropertiesWindow(
      * the fields under it are reported in its scope: `window.properties/Transform/translation/X`.
      */
     private fun headerTitle(component: Component): String {
-        val key = AddableComponent.nameKey(component::class)
+        val key = ComponentRegistry.nameKey(component::class)
         return if (stringManager.hasString(key)) stringManager.getString(key) else component.name
     }
 
@@ -191,7 +188,7 @@ class PropertiesWindow(
                 val checkbox = ImGui.checkbox("##cmp_enabled_$type${component.uId}", isEnabled)
                 stringManager.tippedWith(checkbox, "tooltip.properties.component_enabled")
             }
-            if (toggled) eventSystem.publish(SetComponentEnabled(component, isEnabled.get()))
+            if (toggled) EditorViews.objects.setComponentEnabled(component, isEnabled.get())
             ImGui.sameLine()
         }
         val title = headerTitle(component)
@@ -224,14 +221,15 @@ class PropertiesWindow(
     private fun componentMenu(component: Component) {
         if (ImGui.beginPopupContextItem("${component.javaClass.simpleName}_context")) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"), "context.properties.reset_to_default")) {
-                eventSystem.publish(ComponentFieldAction.Reset(component))
+                ComponentEdits.reset(component)
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.COPY} ${stringManager.getString("context.properties.copy_component")}"), "context.properties.copy_component")) {
                 if (!clipboard.copy(component)) engine.logger.logEditor("Could not copy ${component.javaClass.simpleName}: it cannot be saved", LogLevel.WARN)
             }
             val pasteValues = ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.properties.paste_component_values")}", null, false, clipboard.canPasteValues(component))
             if (stringManager.tipped(pasteValues, "context.properties.paste_component_values")) {
-                clipboard.valueChanges(component)?.takeIf { it.isNotEmpty() }?.let { eventSystem.publish(ComponentFieldAction.Edited(component, it)) }
+                clipboard.valueChanges(component)?.takeIf { it.isNotEmpty() }
+                    ?.let { ComponentEdits.edit(component, it) }
             }
             ImGui.separator()
             if (stringManager.tipped(ImGui.menuItem("${Icons.TRASH} ${stringManager.getString("context.properties.remove_component")}"), "context.properties.remove_component")) {
@@ -244,7 +242,7 @@ class PropertiesWindow(
     private fun enabledCheckbox(go: GameObject) {
         val isEnabled = ImBoolean(go.isEnabled)
         if (ImGui.checkbox("##enabled_checkbox" + go.uId, isEnabled)) {
-            eventSystem.publish(SetGameObjectEnabled(go, isEnabled.get()))
+            EditorViews.objects.setEnabled(go, isEnabled.get())
         }
 
         ImGui.sameLine()
@@ -259,7 +257,7 @@ class PropertiesWindow(
         val name = ImString(go.name, 128)
         val flags = ImGuiInputTextFlags.EnterReturnsTrue or ImGuiInputTextFlags.AutoSelectAll
         if (ImGui.inputText("##name_input" + go.uId, name, flags)) {
-            eventSystem.publish(RenameGameObject(go, name.get()))
+            EditorViews.objects.rename(go, name.get())
         }
         UiProbe.item("lbl.name", stringManager.getString("lbl.name"), value = go.name)
         ImGui.popItemWidth()
@@ -291,7 +289,7 @@ class PropertiesWindow(
             // The copied component as a new one (when the object has none of that class), undoable.
             val pasteNew = ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.properties.paste_component_new")}", null, false, clipboard.canPasteAsNew(go))
             if (stringManager.tipped(pasteNew, "context.properties.paste_component_new")) {
-                clipboard.instance()?.let { pasted -> eventSystem.publish(AddComponent(go, { pasted })) }
+                clipboard.instance()?.let { pasted -> EditorViews.objects.addComponentTo(go) { pasted } }
             }
             ImGui.endPopup()
         }
@@ -335,7 +333,7 @@ class PropertiesWindow(
             lastAddMenu[entry.type.java.simpleName] = MenuRow(name, itemRect())
             UiProbe.popupItem(name, entry.type.java.simpleName)
             if (clicked) {
-                eventSystem.publish(AddComponent(go, entry.create))
+                EditorViews.objects.addComponentTo(go, entry.create)
                 ImGui.closeCurrentPopup()
             }
         }
@@ -369,7 +367,7 @@ class PropertiesWindow(
         override fun buttons() = listOf(
             FooterButton("btn.cancel", FooterButton.Role.CANCEL) { removal.cancel() },
             FooterButton("context.properties.remove_component", FooterButton.Role.DANGER) {
-                removal.confirm(inspected)?.let { eventSystem.publish(RemoveComponent(it)) }
+                removal.confirm(inspected)?.let { EditorViews.objects.deleteComponent(it) }
             },
         )
     }

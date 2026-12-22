@@ -58,6 +58,8 @@ class AppearanceSystem(
     private val readTattoo: (String) -> TattooDef? = { Tattoos.load(it) },
     private val loadModel: (String) -> `3dModel`?,
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     private val logger = Logger.getLogger("AppearanceSystem")
 
     /** What this system did to each wearer, so it undoes only its own changes. */

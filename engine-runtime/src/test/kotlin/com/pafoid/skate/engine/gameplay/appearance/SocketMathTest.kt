@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import org.joml.Matrix4f
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -31,7 +32,9 @@ class SocketMathTest {
         val m = SocketMath.attachment(bone, socket, Vector3f(), Vector3f(0f, 0f, 5f), Vector3f(0.08f, 0.02f, 0.01f))
 
         val transform = Transform()
-        SocketMath.decompose(m, transform.translation, transform.rotation, transform.scale)
+        val rotation = Quaternionf()
+        SocketMath.decompose(m, transform.translation, rotation, transform.scale)
+        transform.setOrientation(rotation)
         GameObject("Glasses").addComponent(transform)
         TransformSystem().updateTransform(transform)
 
@@ -44,10 +47,10 @@ class SocketMathTest {
         for (yDeg in listOf(-45f, 90f, -90f)) {
             val m = SocketMath.trs(Vector3f(1f, 2f, 3f), Vector3f(20f, yDeg, 30f), Vector3f(0.5f, 2f, 1f), Matrix4f())
             val t = Vector3f()
-            val r = Vector3f()
+            val r = Quaternionf()
             val sc = Vector3f()
             SocketMath.decompose(m, t, r, sc)
-            val back = SocketMath.trs(t, r, sc, Matrix4f())
+            val back = Matrix4f().translationRotateScale(t, r, sc)
             val probe = Vector3f(0.3f, -1f, 2f)
             assertVec(m.transformPosition(Vector3f(probe)), back.transformPosition(Vector3f(probe)), 1e-3f)
         }

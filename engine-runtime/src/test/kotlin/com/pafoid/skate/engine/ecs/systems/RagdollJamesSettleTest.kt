@@ -92,7 +92,6 @@ class RagdollJamesSettleTest {
         val ragdoll = rig.ragdoll
         assertEquals(13, ragdoll.boneBodies.size, "humanoid bodies: ${ragdoll.boneBodies.keys}")
         assertEquals(12, ragdoll.joints.size)
-        // Each joint's two pivots meet at the child bone's origin at rest
         ragdoll.joints.filterIsInstance<ConeTwistConstraint3D>().forEach { joint ->
             val a = bodyMatrix(ragdoll, ragdoll.boneBodies.entries.first { it.value === joint.bodyA }.key).transformPosition(Vector3f(joint.pivotA))
             val b = bodyMatrix(ragdoll, ragdoll.boneBodies.entries.first { it.value === joint.bodyB }.key).transformPosition(Vector3f(joint.pivotB))
@@ -110,7 +109,6 @@ class RagdollJamesSettleTest {
         val ragdoll = rig.ragdoll
         assertEquals(RagdollState.RAGDOLL, ragdoll.state)
 
-        // Bodies: on the floor, near the hips, and every joint still holding its two bodies together
         val hips = ragdoll.boneBodies.getValue("Hips").getLocation(Vector3f())
         ragdoll.boneBodies.forEach { (name, body) ->
             val p = body.getLocation(Vector3f())
@@ -125,7 +123,6 @@ class RagdollJamesSettleTest {
             assertTrue(a.distance(b) < 0.05f, "joint $nameA-$nameB pulled apart by ${a.distance(b)} m")
         }
 
-        // Skin: every bone stays its bind length from its parent bone (no spikes)
         val pose = rig.pose
         fun check(bone: Bone, parent: Bone?) {
             if (parent != null && parent.index >= 0 && bone.index >= 0) {

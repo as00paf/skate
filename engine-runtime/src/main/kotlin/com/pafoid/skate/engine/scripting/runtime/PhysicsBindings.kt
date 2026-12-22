@@ -80,10 +80,7 @@ internal class VehicleFacade(
 
     override val forward: Vector3f
         get() {
-            val rotation = if (body?.rawBody != null) body.getRotation()
-            else transform?.rotation?.let {
-                Quaternionf().rotationXYZ(Math.toRadians(it.x.toDouble()).toFloat(), Math.toRadians(it.y.toDouble()).toFloat(), Math.toRadians(it.z.toDouble()).toFloat())
-            } ?: Quaternionf()
+            val rotation = if (body?.rawBody != null) body.getRotation() else transform?.orientation ?: Quaternionf()
             return Vector3f(0f, 0f, 1f).rotate(rotation)
         }
 
@@ -107,6 +104,8 @@ private class WheelSnapshot(state: WheelState?) : ScriptWheel {
     override val load = state?.load ?: 0f
     override val longitudinalSlip = state?.longitudinalSlip ?: 0f
     override val lateralSlip = state?.lateralSlip ?: 0f
+    override val contactPoint = state?.takeIf { it.grounded }?.contactPoint?.let(::Vector3f)
+    override val contactSurface = state?.takeIf { it.grounded }?.contactSurface
 }
 
 internal fun vehicleFacadeOf(go: GameObject): VehicleFacade? =

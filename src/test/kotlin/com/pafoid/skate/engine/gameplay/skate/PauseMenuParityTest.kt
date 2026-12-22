@@ -1,8 +1,9 @@
 package com.pafoid.skate.engine.gameplay.skate
-import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.systems.EditorPauseActions
 import com.pafoid.skate.editor.systems.GameSettingsBinding
+import com.pafoid.skate.editor.ui.actions.PlayControls
+import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.pack.PackedStrings
@@ -121,10 +122,15 @@ class PauseMenuParityTest {
         engine.gameStrings.addStrings(Assets.Strings.GAME_STRINGS)
         GameSettingsBinding.install(engine.eventSystem, engine.gameLocale, engine.logger)
         engine.eventSystem.publish(ProjectEvent.Opened(project))
-        EditorPauseActions.install(engine.pauseActions, engine.eventSystem)
         // The editor restarts with Reset then Play, and quits with Stop.
-        engine.eventSystem.subscribe(PlayModeAction.Reset::class) { hostActions += "restart" }
-        engine.eventSystem.subscribe(PlayModeAction.Stop::class) { hostActions += "quit" }
+        EditorPauseActions.install(engine.pauseActions) {
+            object : PlayControls by PlayControls.None {
+                override fun request(request: PlayRequest) {
+                    if (request == PlayRequest.Reset) hostActions += "restart"
+                    if (request == PlayRequest.Stop) hostActions += "quit"
+                }
+            }
+        }
     }
 
     /** As an export of [project] then GameMain. */

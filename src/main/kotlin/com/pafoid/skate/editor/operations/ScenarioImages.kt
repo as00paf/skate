@@ -2,12 +2,11 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.capture.CaptureImages
 import com.pafoid.skate.editor.capture.ImageCompare
-import kotlinx.serialization.json.JsonArray
+import com.pafoid.skate.engine.assets.serialization.array
+import com.pafoid.skate.engine.assets.serialization.int
+import com.pafoid.skate.engine.assets.serialization.string
+import com.pafoid.skate.engine.assets.serialization.strings
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.util.Locale
 
@@ -88,13 +87,13 @@ internal object ScenarioImages {
         }
         val projectDir = session.projectFile.parentFile
         return Written(
-            (data["shots"] as? JsonArray).orEmpty().mapNotNull { s ->
+            data.array("shots").orEmpty().mapNotNull { s ->
                 val shot = s as? JsonObject ?: return@mapNotNull null
-                val frame = shot["frame"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
-                val path = (shot["path"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+                val frame = shot.int("frame") ?: return@mapNotNull null
+                val path = shot.string("path") ?: return@mapNotNull null
                 frame to File(path).let { if (it.isAbsolute) it else File(projectDir, path) }
             }.toMap(),
-            (data["errors"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+            data.strings("errors"),
         )
     }
 

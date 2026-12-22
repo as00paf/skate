@@ -542,6 +542,7 @@ private fun imageViewType(type: TextureType) = when (type) {
     TextureType.TEXTURE_2D -> VK_IMAGE_VIEW_TYPE_2D
     TextureType.TEXTURE_2D_ARRAY -> VK_IMAGE_VIEW_TYPE_2D_ARRAY
     TextureType.CUBE -> VK_IMAGE_VIEW_TYPE_CUBE
+    TextureType.TEXTURE_3D -> throw UnsupportedOperationException("Vulkan devices create no 3D textures yet")
 }
 
 internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: RenderTargetDesc) : RhiRenderTarget {

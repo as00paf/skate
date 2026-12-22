@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetTransportMode
@@ -25,7 +25,6 @@ import imgui.type.ImString
 
 class SteamSettingsPanel(
     private val strings: StringManager,
-    private val eventSystem: EventSystem,
     private val settings: () -> Pair<SteamSettings, NetConfig>?,
 ) {
     private val appIdBuffer = ImString("", APP_ID_CAPACITY)
@@ -54,7 +53,7 @@ class SteamSettingsPanel(
         renderIssues(current)
     }
 
-    private fun publish(next: SteamSettings) = eventSystem.publish(ProjectEvent.SetSteamSettingsRequested(next))
+    private fun publish(next: SteamSettings) = EditorViews.project.edit(ProjectSettingsOps.setSteamSettings, next)
 
     private fun renderApp(current: SteamSettings) {
         val enabledKey = "settings.project.steam.enabled"

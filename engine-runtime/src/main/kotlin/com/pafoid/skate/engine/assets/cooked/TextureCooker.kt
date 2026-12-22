@@ -14,6 +14,9 @@ import java.nio.ByteBuffer
 object TextureCooker {
     const val EXTENSION = "ktx2"
 
+    /** Bump when a code change alters what [cook] writes for the same image and settings (as a schema bump). */
+    const val VERSION = 1
+
     enum class Format(val suffix: String) {
         ASTC(".$EXTENSION"),
         ETC2(".etc2.$EXTENSION"),

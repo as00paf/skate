@@ -1,19 +1,16 @@
 package com.pafoid.skate.editor.ui.menus
 
 import com.pafoid.skate.editor.automation.UiProbe
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.HamburgerMenuRenderer
 import com.pafoid.skate.editor.imgui.MenuAction
 import com.pafoid.skate.editor.imgui.WindowCategory
 import com.pafoid.skate.editor.imgui.WindowRegistry
 import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
 class ViewMenuBuilder(
     private val stringManager: StringManager,
-    private val eventSystem: EventSystem,
     private val windowRegistry: WindowRegistry,
     private val toolBarsShown: () -> Boolean = { true },
     private val setToolBarsShown: (Boolean) -> Unit = {},
@@ -25,7 +22,6 @@ class ViewMenuBuilder(
     private fun action(id: String): MenuAction? = when (id) {
         "open_all" -> MenuAction { dockable().values.flatten().forEach { it.isOpen.set(true) } }
         "close_all" -> MenuAction { dockable().values.flatten().forEach { it.isOpen.set(false) } }
-        "reset_layout" -> MenuAction { eventSystem.publish(WindowAction.ResetLayout) }
         "tool_window_bars" -> toolBarsShown().let { shown -> MenuAction(checked = shown) { setToolBarsShown(!shown) } }
         else -> null
     }

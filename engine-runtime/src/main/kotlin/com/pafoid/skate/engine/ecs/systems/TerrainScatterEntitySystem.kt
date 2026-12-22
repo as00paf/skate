@@ -9,14 +9,12 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
 import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.ScatterInstance
 import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
 import com.pafoid.skate.engine.terrain.scatter.ScatterRecordKind
 import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
 import com.pafoid.skate.engine.utils.WORLD_UP
-import com.pafoid.skate.engine.utils.toDegreesF
 import kotlinx.serialization.json.Json
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -80,7 +78,11 @@ class TerrainScatterEntitySystem(
     private val resolver: ScatterPrefabResolver,
     private val spawnsPerFrame: Int = DEFAULT_SCATTER_SPAWNS_PER_FRAME,
     private val cameraPosition: () -> Vector3f? = { null },
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter = listOf(TerrainSystem::class)
     override val runsWhilePaused: Boolean get() = true
 
@@ -313,12 +315,12 @@ class TerrainScatterEntitySystem(
         }
         val layout = terrain.runtime.layout ?: return Captured.NOTHING
         val t = spawned.go.getComponent<Transform>() ?: return Captured.NOTHING
-        val q = Quaternionf().rotationXYZ(
-            Math.toRadians(t.rotation.x.toDouble()).toFloat(),
-            Math.toRadians(t.rotation.y.toDouble()).toFloat(),
-            Math.toRadians(t.rotation.z.toDouble()).toFloat(),
+        val q = t.orientation
+        val transform = floatArrayOf(
+            t.translation.x, t.translation.y, t.translation.z,
+            q.x(), q.y(), q.z(), q.w(),
+            t.scale.x, t.scale.y, t.scale.z,
         )
-        val transform = floatArrayOf(t.translation.x, t.translation.y, t.translation.z, q.x, q.y, q.z, q.w, t.scale.x, t.scale.y, t.scale.z)
         store.move(
             itemKey, key.prefab, item.originX, item.originZ,
             layout.chunkX(t.translation.x), layout.chunkZ(t.translation.z), transform, overrides, terrain.runtime.stateTime,
@@ -393,8 +395,7 @@ class TerrainScatterEntitySystem(
         /** Quaternion is xyzw. */
         fun applyRecordedTransform(t: Transform, f: FloatArray) {
             t.translation.set(f[0], f[1], f[2])
-            val euler = Quaternionf(f[3], f[4], f[5], f[6]).getEulerAnglesXYZ(Vector3f())
-            t.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())
+            t.setOrientation(Quaternionf(f[3], f[4], f[5], f[6]))
             t.scale.set(f[7], f[8], f[9])
         }
     }
@@ -408,7 +409,6 @@ internal fun placeScatterEntity(entity: GameObject, item: ScatterInstance, align
     t.translation.set(item.x, item.y, item.z)
     val tilt = Quaternionf().rotationTo(WORLD_UP, Vector3f(item.nx, item.ny, item.nz).normalize())
     val q = Quaternionf().slerp(tilt, alignToNormal.coerceIn(0f, 1f)).rotateY(item.yaw)
-    val euler = q.getEulerAnglesXYZ(Vector3f())
-    t.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())
+    t.setOrientation(q)
     t.scale.set(baseScale).mul(item.scale)
 }

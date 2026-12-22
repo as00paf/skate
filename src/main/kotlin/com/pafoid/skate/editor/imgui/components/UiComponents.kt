@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ui.UICanvasComponent
@@ -50,7 +50,9 @@ private fun Component.requirementHint(engine: Engine) {
     ImGui.pushTextWrapPos(0f) // Wraps in a narrow inspector
     ImGui.textColored(1f, 0.75f, 0.2f, 1f, message)
     ImGui.popTextWrapPos()
-    if (strings.tipped(MImGui.fitButton(strings.getString("ui.hint.fix")), "ui.hint.fix")) engine.eventSystem.publish(ViewportAction.AddComponent(go, fix))
+    if (strings.tipped(MImGui.fitButton(strings.getString("ui.hint.fix")), "ui.hint.fix")) {
+        EditorViews.objects.addComponentTo(go, fix)
+    }
 }
 
 private fun UIElementComponent.anchorPresetCombo(engine: Engine) {

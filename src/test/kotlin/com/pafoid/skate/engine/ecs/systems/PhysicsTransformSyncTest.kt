@@ -75,7 +75,6 @@ class PhysicsTransformSyncTest {
     @Test
     fun editMode_ScaleChange_RebuildsCollider() {
         val oldHandle = body.rawBody
-        // Ray straight down at x=0.8: misses the unit box (half extent 0.5), hits it once scaled by 2
         val from = Vector3f(0.8f, 5f, 0f)
         val to = Vector3f(0.8f, -5f, 0f)
         assertNull(world.raycast(from, to))
@@ -92,7 +91,6 @@ class PhysicsTransformSyncTest {
 
     @Test
     fun undoRedo_TransformCommand_MovesBodyBackAndForth() {
-        // Deep snapshots, as the editor builds them (Transform.copy would share the live vectors)
         val before = Transform().apply { copyFrom(transform) }
         val after = Transform().apply { copyFrom(transform); translation.set(5f, 1f, 0f) }
         val command = TransformCommand(box, before, after)
@@ -155,7 +153,6 @@ class PhysicsTransformSyncTest {
         scene.start()
         repeat(3) { physics.fixedUpdate(dt) }
 
-        // Added as a game spawns it: no cache invalidation, no edit-mode frame
         val crate = boxObject("Crate", Vector3f(4f, 10f, 0f))
         scene.addChild(crate)
         physics.fixedUpdate(dt)
@@ -167,7 +164,6 @@ class PhysicsTransformSyncTest {
         assertTrue(crateBody.rawBody!!.getLocation(Vector3f()).y < 10f, "the spawned body is simulated")
     }
 
-    /** Steps skip reading static bodies back; a teleport still moves one, and dynamic bodies still follow. */
     @Test
     fun running_AStaticBodyTeleportedInPlay_KeepsItsNewPose_WhileDynamicBodiesStillMove() {
         val ledge = GameObject("Ledge").apply {

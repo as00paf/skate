@@ -3,12 +3,12 @@ package com.pafoid.skate.mcp
 import com.pafoid.skate.editor.capture.CaptureImages
 import com.pafoid.skate.editor.operations.GameBuilds
 import com.pafoid.skate.editor.operations.GamePlayer
-import com.pafoid.skate.editor.operations.PlayAutomation
 import com.pafoid.skate.editor.operations.PlayEnd
 import com.pafoid.skate.editor.operations.PlayRequest
 import com.pafoid.skate.editor.operations.SheetCell
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.editor.operations.headlessEditorSession
+import com.pafoid.skate.engine.launcher.GameAutomationConfig
 import com.pafoid.skate.engine.render.capture.CapturedFrame
 import com.pafoid.skate.engine.render.capture.RunCapture
 import kotlinx.serialization.json.Json
@@ -28,7 +28,8 @@ class PlayToolTest {
 
     private val player = object : GamePlayer {
         override fun play(request: PlayRequest): PlayEnd {
-            val automation = Json.parseToJsonElement(File(request.environment.getValue(PlayAutomation.ENV)).readText()).jsonObject
+            val automationFile = File(request.environment.getValue(GameAutomationConfig.ENV))
+            val automation = Json.parseToJsonElement(automationFile.readText()).jsonObject
             val log = if (crash) """{"level": "ERROR", "source": "crash", "message": "boom"}""" else ""
             File(automation["logFile"]!!.jsonPrimitive.content).writeText(log)
             val frame = CapturedFrame(4, 2, ByteArray(4 * 2 * 4) { 0x22 })

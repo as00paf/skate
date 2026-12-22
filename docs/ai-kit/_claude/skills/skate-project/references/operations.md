@@ -99,6 +99,16 @@ Writes a texture's import settings into its .meta sidecar and reimports it
 | `--path` | path | yes | The texture file, relative to the project |
 | `--settings` | json | yes | The .meta keys to change, e.g. texture.srgb; the others are kept |
 
+## cache
+
+### `cache.clear` (file)
+
+Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone, not even with --dry-run
+
+### `cache.stats` (query)
+
+Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget
+
 ## file
 
 ### `file.create` (file)

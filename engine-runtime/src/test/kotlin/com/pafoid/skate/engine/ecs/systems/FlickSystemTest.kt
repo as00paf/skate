@@ -2,15 +2,17 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.FlickComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.FlickProfile
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.math.abs
 
 class FlickSystemTest {
 
@@ -65,6 +67,26 @@ class FlickSystemTest {
     }
 
     @Test
+    fun Flick_TurnsTheQuaternionAndRestoresItExactlyNearGimbalLock() {
+        val flick = FlickComponent(profile = FlickProfile(durationSec = 0.2f, peak = 0.5f, lift = 0.1f, rollDeg = 10f))
+        val transform = Transform(rotation = Vector3f(20f, 89.9f, 0f))
+        transform.setOrientation(Quaternionf().rotationXYZ(0.3f, 1.5689f, 0.1f))
+        val base = Quaternionf(transform.orientation)
+        val baseEuler = Vector3f(transform.rotation)
+        step(flick, "WALK", frames = 3)
+
+        system.apply(flick, transform)
+        val turned = Quaternionf(transform.orientation)
+        assertTrue(abs(turned.dot(base)) < 1f - 1e-6f, "the roll turned it")
+        val drift = abs(transform.rotation.y - baseEuler.y)
+        assertTrue(drift < 15f, "the Euler view moves continuously, no 180° flip: ${transform.rotation}")
+
+        restoreFlick(flick, transform)
+        assertEquals(base, Quaternionf(transform.orientation), "restored exactly, not rebuilt from Euler")
+        assertEquals(baseEuler, transform.rotation)
+    }
+
+    @Test
     fun Flick_RestoreKeepsAPoseAnotherSystemWrote() {
         val flick = FlickComponent(profile = FlickProfile(durationSec = 0.2f, peak = 0.5f, lift = 0.1f))
         val transform = Transform(Vector3f(0f, 1f, 0f))
@@ -91,6 +113,6 @@ class FlickSystemTest {
         assertEquals(listOf("RUN"), back.states)
         assertEquals(c.profile, back.profile)
         assertFalse("applied" in text || "playback" in text, text)
-        assertEquals(ComponentType.FLICK, ComponentType.FLICK.instantiate()!!.type)
+        assertTrue(ComponentRegistry.isRegistered(FlickComponent::class))
     }
 }

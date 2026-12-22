@@ -1,15 +1,6 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
-import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.loaders.AnimationLoader
-import com.pafoid.skate.engine.assets.loaders.AssimpLoader
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -35,6 +26,7 @@ import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.templates.DiskSceneRig
+import com.pafoid.skate.templates.RepoSkaterAssets
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Matrix4f
@@ -63,32 +55,9 @@ class MainSceneFootIkPoseTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    private fun engineFile(path: String) = File(path.replace("engine:", "assets/"))
-
-    private val james by lazy { AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb") }
-    private val clips = HashMap<String, Animation>()
-
-    /** The engine's assets from the repository: the real James model, clips and controllers; stand-ins for the rest. */
-    private fun assets(): AssetsManager = mockk<AssetsManager>(relaxed = true).also {
-        every { it.loadModel(any()) } answers {
-            val path: String = firstArg()
-            if (path.endsWith("james.glb")) james else `3dModel`(path, skeleton = Skeleton(Bone(0, "root"), 1))
-        }
-        every { it.loadAnimationSync(any()) } answers {
-            val path: String = firstArg()
-            clips.getOrPut(path) {
-                engineFile(path).takeIf { f -> f.isFile }?.let { f -> AnimationLoader().loadAnimations(f.path).firstOrNull() }
-                    ?: Animation("clip", emptyList(), 1f, path)
-            }
-        }
-        val paths = mockk<AssetPaths>(relaxed = true).also { p -> every { p.localPath(any()) } answers { engineFile(firstArg()).path } }
-        every { it.paths } returns paths
-        every { it.readText(any()) } answers { engineFile(firstArg()).takeIf { f -> f.isFile }?.readText() ?: "" }
-        every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-    }
-
     private fun openMainScene(physics: PhysicsSystem): Scene {
-        return DiskSceneRig(dir, assets()).load(running = listOf(GameObjectManager(), TransformSystem(), physics))
+        val running = listOf(GameObjectManager(), TransformSystem(), physics)
+        return DiskSceneRig(dir, RepoSkaterAssets().manager()).load(running = running)
     }
 
     private val sides = listOf("Left", "Right")

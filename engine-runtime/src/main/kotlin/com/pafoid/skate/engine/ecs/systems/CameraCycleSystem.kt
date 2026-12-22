@@ -28,6 +28,7 @@ class CameraCycleSystem(
     private val activeCamera: () -> CameraComponent?,
     private val switchTo: (CameraComponent, Transform?) -> Unit,
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsAfter = listOf(MountFollowSystem::class)
@@ -41,7 +42,7 @@ class CameraCycleSystem(
     override fun update(dt: Float) {
         bindButtons()
         val running = scene.isRunning
-        val paused = running && scene.isPaused
+        val paused = running && (scene.isPaused || scene.replay != null)
         if (!running) cycles.forEach { it.getComponent<CameraCycleComponent>()?.pendingClicks = 0 }
         else if (!paused) switchCameras()
         firstPerson.forEach { go ->

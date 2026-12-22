@@ -15,7 +15,4 @@ sealed class CodeEvent(eventName: String) : Event(eventName) {
 
     /** Shows the console's Code tab (the status bar's error count was clicked). */
     data object ShowErrors : CodeEvent("code.show_errors")
-
-    /** Recompiles `Code/` now (the watcher does it on every save). */
-    data object Rebuild : CodeEvent("code.rebuild")
 }

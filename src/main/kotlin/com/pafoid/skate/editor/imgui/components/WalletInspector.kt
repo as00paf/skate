@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.WalletComponent
 import imgui.ImGui
@@ -38,6 +38,6 @@ fun WalletComponent.imgui(engine: Engine) {
     }
     edited?.let { map ->
         val field = WalletComponent::class.java.getDeclaredField("balances")
-        engine.eventSystem.publish(ComponentFieldAction.Set(this, field, map.toMutableMap()))
+        ComponentEdits.set(this, field, map.toMutableMap())
     }
 }

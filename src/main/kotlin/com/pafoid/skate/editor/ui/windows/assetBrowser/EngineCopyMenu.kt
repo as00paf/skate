@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
-import com.pafoid.skate.editor.events.EngineAssetAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
@@ -34,7 +33,7 @@ object EngineCopyMenu {
             Offer.COPY -> {
                 ImGui.separator()
                 if (strings.tipped(ImGui.menuItem("${Icons.COPY} ${strings.getString("context.asset_browser.copy_into_project")}"), "context.asset_browser.copy_into_project")) {
-                    eventSystem.publish(EngineAssetAction.CopyIntoProject(entry.reference!!))
+                    entry.reference?.let { EngineAssets.active?.copyIntoProject(it) }
                 }
             }
             Offer.REPLACE -> {
@@ -42,7 +41,7 @@ object EngineCopyMenu {
                 // A modified copy says what is lost (until undo): the user's edits
                 val tooltip = if (EngineBadge.MODIFIED in entry.badges) "context.asset_browser.replace_with_engine.modified_tooltip" else "context.asset_browser.replace_with_engine.tooltip"
                 if (strings.tippedWith(ImGui.menuItem("${Icons.UNDO} ${strings.getString("context.asset_browser.replace_with_engine")}"), tooltip)) {
-                    eventSystem.publish(EngineAssetAction.ReplaceWithEngine(listOf(entry.file)))
+                    EngineAssets.active?.replace(listOf(entry.file))
                 }
             }
         }

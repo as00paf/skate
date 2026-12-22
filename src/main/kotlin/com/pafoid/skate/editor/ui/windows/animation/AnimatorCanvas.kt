@@ -115,7 +115,7 @@ class AnimatorCanvas(
         draw(ox, oy, positions, arrows, hoverArrow, cx, cy)
         hoverArrow?.let { Tooltips.always(it.indices.joinToString("\n") { i -> ui.sentence(asset.transitions[i]) }) }
         if (hoverArrow == null && hoverNode == null && hovered && controller.transitions.connectFrom == null) {
-            Tooltips.always(strings.getString("lbl.animator_window.canvas.tooltip"))
+            Tooltips.text(strings.getString("lbl.animator_window.canvas.tooltip"))
         }
         contextMenu()
         renamePopup()
@@ -286,7 +286,7 @@ class AnimatorCanvas(
                     for (s in asset.states) if (s.name != node && ImGui.menuItem("${s.name}###req:${s.name}")) controller.transitions.addRequest(node, s.name)
                     ImGui.endMenu()
                 }
-                Tooltips.always(strings.getString("menu.animator_window.request_transition.tooltip"))
+                Tooltips.text(strings.getString("menu.animator_window.request_transition.tooltip"))
                 if (node != ANY_STATE_NODE) {
                     ImGui.separator()
                     if (menu("menu.animator_window.set_default")) controller.setDefault(node)
@@ -310,7 +310,7 @@ class AnimatorCanvas(
                     for (s in asset.states) if (ImGui.menuItem("${s.name}###anyreq:${s.name}")) controller.transitions.addRequest(ANY_STATE_NODE, s.name)
                     ImGui.endMenu()
                 }
-                Tooltips.always(strings.getString("menu.animator_window.any_state_transition.tooltip"))
+                Tooltips.text(strings.getString("menu.animator_window.any_state_transition.tooltip"))
             }
         }
         ImGui.endDisabled()

@@ -477,6 +477,43 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: review on agents/scripting at e727cec21 (do not merge): ParticleRuntime.pendingBurst in ParticleSimulator.kt.
   - Done when: review in the status line; fixes reported to the lead.
   - Deps: SCR-44
+- [x] **REN-126** `P2` Water reflection
+  - Do: planar or screen-space reflections on water surfaces, with quality setting.
+  - Done when: water in the Showcase reflects sky and nearby objects.
+- [x] **REN-124** `P2` Glass for building windows in the city, see-through with reflections
+  - Do: check the material system supports transparent glass (refraction/reflection, no depth-sort artefacts); add glass if missing, used for City windows.
+  - Done when: city windows look like glass in the Showcase.
+- [x] **REN-125** `P3` Volumetric clouds that scatter sunlight
+  - Do: design note then implementation: volumetric cloud layer lit by the sun with light scattering, editor controls.
+  - Done when: clouds visible in the Showcase environment, quality settings.
+  - Design approved by the lead 2026-12-21 (Q1 A flat on Android, Q2 A TEXTURE_3D, Q3 A SSR only). Slices: REN-136 (a+b), REN-137, REN-138, REN-139 (e+f), EDT-281, CLI-59, SMP-59, AND-40, VK-23.
+- [x] **REN-127** `P3` Dedup (REN): one FullscreenQuad mesh factory for SplashRenderer and PostProcessPass
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3: one FullscreenQuad mesh factory for SplashRenderer and PostProcessPass.
+  - Done when: duplicates gone, owner tests green.
+- [x] **REN-128** `P2` Render graph orders and validates passes from declared reads and writes
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.4 (human 2026-12-21: a real graph): finish REN-01 §2.2 without aliasing: order and validate passes from their declared inputs/outputs, skip passes whose outputs nobody reads; transient-target aliasing waits for Android.
+  - Done when: pass order comes from the graph, a missing producer fails validation, unused passes are skipped, GPU tests green.
+- [x] **REN-129** `P2` ECS-69 REN: capture and thumbnail rigs use orientation
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for REN: CaptureCameraRig, ThumbnailRenderer.
+  - Done when: those sites use orientation, no Euler round trip, owner tests green.
+  - Deps: ECS-77
+- [x] **REN-130** `P2` Replay video export: design note
+  - Do: docs/design/GPL-106.md (agents/animation 05550238f): design note for exporting a replay to a video file from the game: replay playback, offscreen frame capture, encoding (library choice and licence), with AST for the file output; slices with owners.
+  - Done when: design approved, slices filed.
+  - Approved 2026-12-21 (human: own minimal LGPL FFmpeg as a separate program, opt-in export; lead took the recommended answers for Q1 ring buffer, Q4 Videos folder, Q5 no .skreplay yet, Q6 1080p30). Slices: a ECS-79, b ANI-78, c REN-133, d AUD-38, e AND-39, f AST-107, g TLG-156, h REN-134, i GPL-115, j GUI-59, k EDT-280, l CLI-58, m SCR-67, n VK-22, o REN-135, p SMP-58.
+- [x] **REN-131** `P2` Asset GUID references slice 2: materialPath
+  - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 2: materialPath, Texture.filePath (material textures, sky), ParticleEmitter.texturePath, texture paths inside .skmat files. Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
+  - Done when: renaming such a file keeps the scene (or project) working, with a test.
+  - Lead 2026-12-21: GUI-58 (agents/gameui 30dc629a5) already widened GUID_REFERENCED with texture and font extensions; when integrated, keep one widening (merge 30dc629a5 if you touch that list) and still check the .skmat texture readers.
+  - Deps: AST-99
+- [x] **REN-132** `P1` Fix: REN-124 comments fail the rule-13 comment guard
+  - Do: REN-124 (agents/render ecbc25f40) added non-KDoc comments in CityBuilder.kt, CityGenerator.kt, CityGeometry.kt, CityGeometryTest.kt, CityGlassWindowsGpuTest.kt and TransparentPassTest.kt that fail CommentRulesGuardTest (found by skate-cli in CLI-57). Delete them (rule 13); no behaviour change.
+  - Done when: build.sh guards --changed green on agents/render for those files.
+  - Deps: REN-124
+- [x] **REN-136** `P3` Clouds A+B: TEXTURE_3D in the RHI, CloudNoise, CloudLayerComponent and flat 2D layer
+  - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125a+125b.
+  - Done when: flat clouds visible on every backend; RHI 3D texture test and composite GPU test green
+  - Deps: REN-125
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -835,6 +872,48 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-95** `P2` Export writes .meta files beside non-asset files (docs/*.md, game.settings.json)
   - Do: (CB-3) project.export leaves .meta beside docs/*.md and game.settings.json in the project (Scenarios/ is fixed by AST-94): scan only asset folders/types.
   - Done when: a test exports a project with docs/ and game.settings.json and git status shows no new .meta.
+- [x] **AST-96** `P2` Asset store: filter by asset type and offer fonts
+  - Do: plan then implement: asset-type filters in the store window and font assets (browse, download, import, use in game UI).
+  - Done when: user can filter by type and import a font into a project.
+- [x] **AST-97** `P2` Dedup: shared JSON helpers (lenientJson, prettyJson, JsonAccess)
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice AST-1: add lenientJson, prettyJson and public JsonObject accessors (from ProviderJson) in engine/assets/serialization (EngineJson.kt, new JsonAccess.kt); migrate own users (GltfReferences, AiProfile, AttributionLedger, AssetsPacker, PackedGuids, PackedGameModule, PrefabStore, SchemaMigrations, MissingComponent).
+  - Done when: helpers exist with tests, own files migrated, green.
+- [x] **AST-99** `P2` Scene asset references store GUIDs: design and first slice
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.2 (human 2026-12-21: GUIDs) and §8.2: @AssetRef fields (model, material, texture, script) store the asset GUID and the inspector shows the path, finishing AST-01 §4.1. Start with a repro test of the rename-breaks-scene suspicion (§8.2), then a short design note listing the fields and owners, then the serialization change. Rule 8: no migration of old scenes.
+  - Done when: renaming a model used in the Feature Showcase keeps the scene working, with a test; remaining slices filed.
+  - Result: slice 1 done (models). Slices 2-10: REN-131 SCR-66 AUD-37 ANI-76 GUI-58 PHY-86 GPL-114 EDT-276 AST-101. Lead approves the root-engine-tests.txt allowlist line for ModelRenameShowcaseTest (needs root templates).
+- [x] **AST-100** `P2` Editor import cache: design note
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.6 (human 2026-12-21: design the cache now): design an editor import cache (.skmodel and KTX2 next to the project, reused across sessions, invalidated by source hash and importer version), with cold/warm timings of opening the Feature Showcase today as the baseline, and slices with owners.
+  - Done when: design approved by the lead, slices filed.
+  - Result: approved 2026-12-21 (all recommended). Slices: 1=AST-102 3=AST-103 2=AST-104 4=EDT-277 5=CLI-57 6=AST-105.
+- [x] **AST-102** `P2` Import cache 1: ImportCache core
+  - Do: docs/design/AST-100.md (agents/assets 91f8c1c74; approved 2026-12-21: editor decodes textures from source, export first, per-project .skate/cache/import, 2 GiB LRU) slice 1: ImportCache core in engine/assets/cooked (key, entry layout, index.json v1, size/mtime fast path, atomic writes, 2 GiB LRU budget and orphan sweep).
+  - Done when: slice 1's unit tests green (hit, source edit, settings edit, version bump, rename keeps hit, corrupt entry miss, eviction order).
+- [x] **AST-103** `P2` Import cache 3: export reads and writes through the cache
+  - Do: docs/design/AST-100.md (agents/assets 91f8c1c74; approved 2026-12-21: editor decodes textures from source, export first, per-project .skate/cache/import, 2 GiB LRU) slice 3: AssetsPacker reads/writes textures, models and fonts through ImportCache behind CookCache; desktop and Android export output unchanged.
+  - Done when: byte-equal pack test green; re-export of the Showcase measurably faster (numbers in the result).
+  - Deps: AST-102
+- [x] **AST-106** `P1` Fix: SampleExportTest fails after AST-99 (scene model GUIDs missing from the pack)
+  - Do: found by skate-cli in CLI-57 (agents/cli merges 530dddfa8): tools:cli SampleExportTest reports the models scenes now reference by GUID (AST-99 slice 1, 530dddfa8) as missing from the exported pack. Make the packer resolve GUID references (ReferenceResolver) when it collects a scene's assets, so exports include them.
+  - Done when: SampleExportTest green on agents/assets with 530dddfa8; a pack test covers a GUID-referenced model.
+  - Deps: AST-99
+- [x] **AST-101** `P2` Asset GUID references slice 10: project file defaultScene
+  - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 10: project file defaultScene, scenesPath, iconPath, splashPath survive a scene rename. Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
+  - Done when: renaming such a file keeps the scene (or project) working, with a test.
+  - Also (from AUD-37): update docs/testing/AST-99.md, which still says sounds are saved as paths (sounds, scripts, UI, materials now save GUIDs).
+  - Deps: AST-99
+- [x] **AST-104** `P2` Import cache 2: editor and CLI read models and clips from the cache
+  - Do: docs/design/AST-100.md (agents/assets 91f8c1c74; approved 2026-12-21: editor decodes textures from source, export first, per-project .skate/cache/import, 2 GiB LRU) slice 2: LoaderAssetCodec, AssetsManager.referenceModel, CookedCollisionMeshReader through ImportCache; write on miss; hot reload. Textures stay decoded from source in the editor.
+  - Done when: second decode reads no Assimp (fake codec test); A/B of the §1 prefetch numbers in the result.
+  - Deps: AST-102, AST-103
+- [x] **AST-105** `P3` Import cache 6: user docs
+  - Do: docs/design/AST-100.md (agents/assets 91f8c1c74; approved 2026-12-21: editor decodes textures from source, export first, per-project .skate/cache/import, 2 GiB LRU) slice 6: user docs on .skate/cache/import (safe to delete, budget), AI kit notes if they list .skate/.
+  - Done when: docs merged.
+  - Deps: AST-104, AST-103
+- [x] **AST-108** `P2` Import cache: run the LRU sweep after a project opens
+  - Do: from AST-105: ImportCache.shared(projectDir).sweep() never runs, so the 2 GiB limit is not applied. Call it on a JobSystem worker after a project opens in the editor and the CLI (rule 4: small edits in the project-open code are fine), with maxBytes defaulting to 2 GiB; EDT-277 later feeds its Editor Settings value.
+  - Done when: opening a project over the limit trims it to 80 %, with a test; no main-thread work.
+  - Deps: AST-102
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1070,6 +1149,44 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-67** `P0` Scene mutation off the main thread: find and fix the worker-thread addComponent/addChild on MainScene
   - Do: console shows '[ERROR] Scene mutation (addComponent/addChild on MainScene) must run on the main thread (was DefaultDispatcher-worker-1)'. Find the code path that mutates the scene from a coroutine worker (editor load, import, project open) and move it to the main thread (or the sanctioned queue).
   - Done when: the errors no longer appear when opening a project and pressing Play; a regression test covers the path.
+- [x] **ECS-69** `P2` Transform rotation stored as a quaternion: design note
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.1 (human 2026-12-21: store a quaternion): design note docs/design/<ID>.md: Transform stores a quaternion, inspector shows and edits Euler degrees, scene files may keep degrees (ECS-09), list every PHY/ANI/GPL/EDT reader that converts to Euler today and the migration slices with owners.
+  - Done when: design approved by the lead, slices filed.
+  - Result: approved 2026-12-21 (keep both rotation and orientation). Slices: ECS-77 ECS-78 PHY-82 ANI-71 GPL-110 EDT-273 SCR-65 NET-38 REN-129 QA-82
+- [x] **ECS-77** `P2` ECS-69a: Transform orientation quaternion, EulerMath, TransformSystem
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice ECS-69a: Transform.orientation/setOrientation/rotate/rotateWorld/setEulerDegrees with sync, EulerMath (closestEulerDegrees), TransformSystem, GameObject world-pose API, lookAt, CameraManager.
+  - Done when: the slice's tests (round trip, last write wins, continuity through ±90° pitch, gimbal lock, copyFrom/reset exactness, scene JSON golden unchanged) green.
+- [x] **ECS-78** `P2` ECS-69b: ECS readers and writers use orientation
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for ECS: Flick, Mount*, Ai, NavAgent, TerrainScatter, ScatterItem.
+  - Done when: those sites use orientation, no Euler round trip, owner tests green.
+  - Lead: also remove the 1 new !! in ECS-77's TransformOrientationTest.kt (QA-78 guard).
+  - Deps: ECS-77
+- [x] **ECS-70** `P2` System.runsInEditMode: SystemManager skips play-only systems outside Play
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.3 (human 2026-12-21): add System.runsInEditMode (default false); SystemManager runs only opted-in systems in edit mode; opt in the systems that must run in the editor today (find them from their missing scene.isRunning checks).
+  - Done when: API and SystemManager behaviour tested; edit-mode behaviour unchanged for the editor (tests green).
+- [x] **ECS-71** `P2` Delete the per-system scene.isRunning checks after runsInEditMode
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.3: delete the ~60 hand-written scene.isRunning edit-mode checks across domains (allowed: the change is about ECS, human 2026-12-21), one commit per domain.
+  - Done when: no system checks scene.isRunning only to skip edit mode; domain tests green.
+  - Deps: ECS-70
+- [x] **ECS-72** `P2` ECS cleanup: remove Component.update / GameObject.update
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.5 (human 2026-12-21) and ECS-01 §3.1: remove Component.update and GameObject.update (only NativeScriptComponent.onUpdate, unset in main code); rule 8.
+  - Done when: removed, tests green.
+- [x] **ECS-73** `P2` ECS cleanup: merge ExecutionPriority into SystemPhase
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.5 and ECS-01 §3.5: merge the ExecutionPriority enum into phase ordering.
+  - Done when: one ordering concept, tests green.
+  - Deps: ECS-72
+- [x] **ECS-74** `P2` ECS cleanup: ComponentRegistry with a completeness test
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.5: replace the three hand-kept component registrations with one ComponentRegistry and a test that every Component subclass is registered.
+  - Done when: one registry, completeness test green.
+  - Lead: also merge origin/master and fix the !! that ECS-79 added in ReplayTestScenes.kt and SystemManagerReplayTest.kt (found by AUD-38; your branch lacked the QA-78 ratchet when you ran guards).
+  - Deps: ECS-73
+- [x] **ECS-76** `P2` Repro: destroyed nested child stays in its parent's children
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §8.1: repro test: add a child to a cube, destroy() the child in Play, check cube.children after a frame; same in edit mode followed by a save. Fix if it reproduces (GameObjectManager.update sweeps only scene.children).
+  - Done when: test proves it either way; fixed if it reproduced.
+- [x] **ECS-79** `P2` Replay A: ReplayRecorder, ring buffer, tracks API, replay mode
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130a: ReplayRecorder, ring buffer, ReplayTrack API, Transform and Lifecycle tracks, replay mode in SystemManager (runsInReplay, save/restore live state), ReplayPlayback (time, speed, scrub), memory stat in EngineStats.
+  - Done when: ring buffer, interpolation and replay-mode tests green; 60 s of the Skate MainScene under 64 MB
+  - Deps: REN-130
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1371,6 +1488,35 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-79** `P0` Showcase Destruction scenario fails on master (crates land off by 0.04-0.35 on x)
   - Do: master CI (since the 60b-73 merge, also PR #251) fails scenarios Scenarios/areas/destruction.scenario.json: medium crate at x=23.647 (expected 23.1-23.3), strong crate at x=24.537 (expected 24.3-24.5), deterministic across reruns. Bisect between master before 60b-73 (917ff23fb era, CI green) and now (git log, tools/herdr/build.sh) to find what moved the crates (physics step, crate placement in the showcase Destruction area, a StatsSystem/currency system ordering change, or the scenario bounds) and fix the cause; only widen bounds if the new landing is the correct behaviour. Run the scenario via the skate CLI 'skate test' locally.
   - Done when: Scenarios/areas/destruction.scenario.json passes locally and on CI; the cause is named in the commit message.
+- [x] **PHY-80** `P2` AUD-32e: WheelState contact point and surface
+  - Do: docs/design/AUD-32.md slice AUD-32e: WheelState.contactPoint and contactSurface (mesh material surface, terrain via contactSurfaces, null when airborne) on Raycast, Bullet and Jolt.
+  - Done when: all three backends fill both fields, parity tests green.
+- [x] **PHY-81** `P3` Dedup (PHY): RagdollProfile.kt engineJson; DestructionSystem lenientJson (exact, saves unchanged); IPhysics3D
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice PHY-1/2: RagdollProfile.kt engineJson; DestructionSystem lenientJson (exact, saves unchanged); IPhysics3D : ScenePhysicsQueries, drop re-declared signatures.
+  - Done when: duplicates gone, owner tests green.
+  - Deps: AST-97
+- [x] **PHY-82** `P2` ECS-69 PHY: physics writes orientation
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for PHY: PhysicsSystem write-back, WorldPose, CharacterSync, wheel visuals, RigidBody3D/CharacterBody3D, Destruction/Debris/RuntimeBreaker; test: a body pitched 89-91° keeps a continuous pose.
+  - Done when: those sites use orientation, no Euler round trip, owner tests green.
+  - Merge agents/tooling 1820db685 (TLG-151 deleted the comments in PHY files) before starting.
+  - Deps: ECS-77
+- [x] **PHY-83** `P2` Cloth for character clothing (speed and wind): design note
+  - Do: docs/design/GPL-106.md (agents/animation 05550238f): design note for cloth simulation on clothing that moves with speed and wind (backend support in Bullet/Jolt or a simple verlet solver), how ANI binds it to the skeleton; slices with owners.
+  - Done when: design approved, slices filed.
+  - Result: approved 2026-12-21 (all recommended). Slices: S1=PHY-84 S2=ANI-75 S3=PHY-85 S4=GPL-113 S5=EDT-275 S6=SMP-55.
+- [x] **PHY-84** `P2` Cloth S1: ClothProfile and XPBD ClothSolver
+  - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S1: engine/physics3d/cloth ClothProfile and ClothSolver (XPBD, max distance, capsules, aero with WindField, fixed sub-steps, interpolation, reset); benchmark numbers into §4.
+  - Done when: S1's unit tests green (rest length, wind vs speed, max distance, capsules, 30 vs 144 fps, teleport reset).
+  - Lead: after this task, also fix PHY-80 (bddfc5842) for the new guards on agents/qa (QA-78 !!, QA-77 comments): JoltVehicle.kt comments 3 vs baseline 2, WheelContactSurfaceTest.kt comments 2 and !! 2, PhysicsSystemSurfaceTest.kt !! 7 vs 6.
+  - Lead 2026-12-21: ignore the PHY-80 guard-fix note above; the integrator fixed it on master (970ce220b, PR #256).
+- [x] **PHY-85** `P2` Cloth S3: ClothComponent and ClothSystem
+  - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S3: ClothComponent, ClothSystem (LATE_UPDATE after FootIkSystem, environment wind, LOD with halved iterations at graphicsQuality LOW, edit-mode rest, flag/plane mode).
+  - Done when: S3 system tests green.
+  - Deps: PHY-84
+- [x] **PHY-86** `P2` Asset GUID references slice 7: MeshCollider3D.meshRef and DestructibleComponent.brokenPrefab
+  - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 7: MeshCollider3D.meshRef and DestructibleComponent.brokenPrefab. Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
+  - Done when: renaming such a file keeps the scene (or project) working, with a test.
+  - Deps: AST-99
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1625,6 +1771,24 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-68** `P1` Characters glide when the joystick is only slightly moved (animation not playing while the model moves)
   - Do: in all templates the locomotion blend must play walk at low speed: blend by actual speed with a minimum walk threshold and speed-matched playback; no foot sliding.
   - Done when: slight joystick shows a slow walk in Parkour, FPS and Skate characters; test covers the blend.
+- [x] **ANI-69** `P1` Fix Mixamo jump animation (not in place) in templates; tell the human if a fresh download is needed
+  - Do: the jump animation drifts as if exported without Mixamo 'In Place'. Fix by stripping root motion on import if possible; otherwise tell the lead which clips to re-download.
+  - Done when: jump is in place across templates, or the lead has a list of clips to re-download.
+- [x] **ANI-71** `P2` ECS-69 ANI: animation uses orientation
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for ANI: root-motion yaw, SocketMath decompose to quaternion, IK target placement.
+  - Done when: those sites use orientation, no Euler round trip, owner tests green.
+  - Deps: ECS-77
+- [x] **ANI-73** `P1` AnimationLoader drops the hips translation of every FBX clip
+  - Do: found in GPL-106: AnimationLoader drops the hips translation of every FBX clip (AiAnimationInfo.scale = 0). Find why, keep hips translation (root motion and in-place clips both still right, ANI-69's In Place jump test stays green), check the skate, parkour and showcase clips.
+  - Done when: FBX clips keep their hips translation, with a loader test.
+- [x] **ANI-74** `P1` Parkour clips for the new GPL-104 moves
+  - Do: from GPL-104 (agents/gameplay): clips for crouch idle/walk, slide, crawl, balance, pole climb and pole slide, monkey bars, and side wall run (left and right), from Mixamo or retargeted, In Place where the move drives the body. Map them in the locomotion and traversal default animations and remove them from TraversalComponent.UNCLIPPED (a small GPL-side edit is fine, it is about animation). If a clip must be downloaded by the human, list exactly which in the status line.
+  - Done when: each of those moves plays a clip in the Parkour template; UNCLIPPED empty for them.
+  - Human 2026-12-21: use 'Run And Swing' for monkey bars; skip pole climb/slide until the human finds clips (ANI-77).
+- [x] **ANI-78** `P2` Replay B: pose track
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130b: Pose track (final local pose after IK) applied in replay mode without the animator.
+  - Done when: pose track round-trip test green
+  - Deps: ECS-79
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1740,6 +1904,34 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Design: docs/design/ECS-65.md (on agents/ecs until merged); migrate the systems your domain owns in its System table (AUD row): cached ComponentQuery with ALL nesting and world positions; listener is the first enabled in pre-order.
   - Done when: emitters and listener nested one group deep work; test.
   - Deps: ECS-66
+- [x] **AUD-32** `P2` Surface-material footsteps, tyre and wheel sounds: material-to-sound mapping (design note first)
+  - Do: associate sounds with ground material types: footsteps (Parkour), tyres (Racing), skate wheels (Skate). Design note also assesses a sound-map texture (blend asphalt/puddle/broken glass) vs material zones, with a recommendation.
+  - Done when: design approved, then a first slice playing material-based footsteps in Parkour.
+  - Result: approved 2026-12-21 (zones, LAYER, stride fallback). Slices: 32a=GPL-107, 32b=AUD-33, 32c=SMP-52, 32d=AUD-34, 32e=PHY-80, 32f=AUD-35, 32g=SMP-53, 32h=GPL-108+AUD-36. Out of scope: vehicle engine sound.
+- [x] **AUD-33** `P2` AUD-32b: Parkour footsteps by stride and landing sounds, per surface
+  - Do: docs/design/AUD-32.md slice AUD-32b: FootstepCadence per character with GroundStateComponent and a body; marker footsteps take groundSurface; without markers within markerTimeout a step every strideLength metres (human 2026-12-21: stride fallback now); volume by speed; LAND on landing by impact speed; settings in SurfaceAudioConfig.
+  - Done when: Parkour runner makes material-based footsteps and landings; cadence and surface-choice unit tests green.
+  - Deps: GPL-107
+- [x] **AUD-34** `P2` AUD-32d: SurfaceZone volumes (layer and replace)
+  - Do: docs/design/AUD-32.md slice AUD-32d (human 2026-12-21: material zones, LAYER on top by default): SurfaceZone component (surface, mode REPLACE|LAYER, falloff, priority), inspector strings, serialization, resolution in AudioSystem for footsteps, landings and loops; puddle and glass_shards built-in surfaces with placeholder WAVs. NEEDS AST/ECS if registration is not generic. Demo in the Feature Showcase (rule 12).
+  - Done when: a puddle zone on asphalt layers a splash over the step, with tests and a Showcase demo.
+  - Deps: AUD-33
+- [x] **AUD-35** `P2` AUD-32f: vehicle tyre roll and skid loops per surface
+  - Do: docs/design/AUD-32.md slice AUD-32f: kinds tyre and skid, one loop each per VehicleComponent (load-weighted surface of grounded wheels, mean speed, max slip), placeholder sets for asphalt, concrete, dirt, gravel, grass, sand, snow, water.
+  - Done when: a car makes tyre and skid sounds that change with surface; aggregation tests green.
+  - Deps: PHY-80
+- [x] **AUD-36** `P2` AUD-32h (AUD): grind sound kind
+  - Do: docs/design/AUD-32.md slice AUD-32h, AUD part: GRIND kind (fallback slide), placeholder coping and metal sets.
+  - Done when: grinding a rail in MainScene plays a grind sound.
+  - Deps: GPL-108
+- [x] **AUD-37** `P2` Asset GUID references slice 4: AudioComponent.soundFilePath and clips
+  - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 4: AudioComponent.soundFilePath and clips, WaterComponent.ambienceClip and splashClips. Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
+  - Done when: renaming such a file keeps the scene (or project) working, with a test.
+  - Deps: AST-99
+- [x] **AUD-38** `P2` Replay D: audio track and offline loopback mix
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130d: audio event and music track, desktop SOFT loopback rendering, pass-1 audio to WAV, live device muted during export.
+  - Done when: exported audio length matches video within one frame; tests green
+  - Deps: ECS-79
 
 ## Input — `INP` (`skate-input`)
 
@@ -1871,6 +2063,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: a test toggles fullscreen with each key and reads the saved setting back; docs/testing names the keys.
   - Assigned to skate-tooling (owner of engine/launcher/**) by the lead 2026-12-18.
   - Deps: ECS-63
+- [x] **INP-39** `P3` Dedup (INP): ActionMap.kt
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice INP-1/2: ActionMap.kt: JsonAccess accessors.
+  - Done when: duplicates gone, owner tests green.
+  - Deps: AST-97
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -2256,6 +2452,46 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-103** `P1` Character movement feel: fast, fluid, momentum with weight (commercial standard)
   - Do: movement should feel high-energy and responsive: quick wall climb and vaults, joystick-controlled momentum, weight and consequence. Shared by Parkour and FPS.
   - Done when: tuned, with tests and a recorded tuning note; the human approves feel.
+- [x] **GPL-104** `P1` Parkour template overhaul and full move set
+  - Do: reference: the Instagram reel in new_engine_goals_3.txt (sluggish to fast and fluid). Must work and be tested: IK foot plant, crouch, jump, hang, swim, slide, crawl, vault, wall scaling, wall shimmy, wall run, pole climb and slide down, ladder, swing and monkey bars, balance walking, roll on high fall, IK look and auto-rotation.
+  - Done when: each move works in the Parkour template with a test course.
+  - Note (ANI-69): if the runner plays MixamoParkourClips.SPECS, turn on its root motion (Animator.rootMotion = RootMotionSettings(enabled = true, vertical = true), as the Showcase walker does), or the clips drift off the capsule. The bundled jump.fbx is already In Place.
+- [x] **GPL-106** `P1` Skate template: push animation and trick IK overhaul, verification list
+  - Do: push animation and trick animations are bad. Must work and be tested in the Skate template: trick IK animations, in-game camera settings, in-game UI, clothing floating in wind, exporting video replays from the game, character customization, skateboard customization.
+  - Done when: each works in MainScene; push and tricks look good.
+  - Result: push and tricks done (05550238f). Remaining items filed: camera GPL-111, customization GPL-112, screens GUI-57, replay video REN-130, cloth PHY-83; loader bug ANI-73.
+- [x] **GPL-107** `P2` AUD-32a: GroundStateComponent.groundSurface from the ground probe
+  - Do: docs/design/AUD-32.md slice AUD-32a: GroundProbeSystem fills GroundStateComponent.groundSurface: String? from its sphere-cast (SurfaceQueries.surfaceOfMesh for a mesh, null for terrain, as BoardSurfaceEvents.surfaceOf).
+  - Done when: field filled, unit test green.
+- [x] **GPL-108** `P2` AUD-32h (GPL): grinds send a SurfaceContact
+  - Do: docs/design/AUD-32.md slice AUD-32h, GPL part: while in GRIND, SkateSurfaceAudioSystem sends a SurfaceContact with the grind speed and the rail's surface.
+  - Done when: grind contacts are sent, unit test green.
+- [x] **GPL-109** `P2` Dedup: definition sets use engineJson/lenientJson, one definitionSetOperation
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice GPL-1: engineJson instead of 6 private copies (Achievement/Currency/Quest/WeaponDefinition, ShopService, CharacterConfigs, DamageTypes); lenientJson instead of 4 setJson; one definitionSetOperation in new editor/operations/DefinitionSetOps.kt for the 4 define ops.
+  - Done when: copies gone, tests green.
+  - Deps: AST-97
+- [x] **GPL-110** `P2` ECS-69 GPL: gameplay uses orientation
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for GPL: skater prediction yaw, FollowCameraSystem, retire MotionMath.eulerXYZ.
+  - Done when: those sites use orientation, no Euler round trip, owner tests green.
+  - Lead (from NET-38, agents/online): integrate NET-38 only with this GPL fix: SkaterPredictionStep.kt:74 reads the yaw snapped to the replication grid (Quantize.toFloat(Quantize.toInt(rotation.y, ROT_SCALE), ROT_SCALE)); SkaterPredictionStepTest.WritesOnlyValuesOnTheReplicationGrid compares schema.capture(copy) with state instead of Euler rotation; give the yaw grid its own GPL constant instead of TransformReplicator.ROT_SCALE. Merge agents/online NET-38 to test.
+  - Deps: ECS-77
+- [x] **GPL-111** `P2` Skate: in-game camera settings (follow distance, height, FOV, invert)
+  - Do: docs/design/GPL-106.md (agents/animation 05550238f): camera settings model and saved settings for the skate follow camera (follow distance, height, field of view, invert), applied live.
+  - Done when: settings change the camera in MainScene and persist, with tests.
+  - Lead 2026-12-21: after GPL-111, merge origin/master (QA-78 !! ratchet) into agents/gameplay and fix GPL-104's !! (e.g. ParkourTemplateTest 19) found by skate-animation.
+- [x] **GPL-112** `P2` Skate: character and board customization model
+  - Do: docs/design/GPL-106.md (agents/animation 05550238f): character customization on the existing equipment component, and board customization slots (deck art, trucks, wheels) with saved choices.
+  - Done when: choices apply in MainScene and persist, with tests.
+- [x] **GPL-114** `P2` Asset GUID references slice 8: SkateTrickInputComponent.controlsPath
+  - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 8: SkateTrickInputComponent.controlsPath. Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
+  - Done when: renaming such a file keeps the scene (or project) working, with a test.
+  - Deps: AST-99
+- [x] **GPL-115** `P2` Replay I: replay cameras and Skate buffer setup
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130i: replay cameras (Game, Follow, Orbit, Free), Skate template buffer defaults and ignored helpers.
+  - Done when: camera mode tests green; replay plays in MainScene
+  - Lead (from AUD-38): the game's replay recorder setup must include audioSystem.replayTrack in its tracks (agents/audio 024f6080e).
+  - Lead (from ANI-78): pass replayTracksWithPose(settings) to addReplay so character poses are recorded (agents/animation 3b8e967fd); include audioSystem.replayTrack too (AUD-38).
+  - Deps: ECS-79
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2457,6 +2693,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: runtime-UI AmmoWidget (magazine/reserve, weapon name, reload progress) and a crosshair with spread feedback, game/hud strings EN+FR (docs/design/GPL-90.md 3.6).
   - Done when: widgets render from WeaponHolderComponent state, strings tests pass.
   - Deps: GPL-90
+- [x] **GUI-58** `P2` Asset GUID references slice 6: UIImageComponent.texturePath
+  - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 6: UIImageComponent.texturePath, UITextComponent.fontPath. Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
+  - Done when: renaming such a file keeps the scene (or project) working, with a test.
+  - Deps: AST-99
+- [x] **GUI-56** `P3` Dedup (GUI): GameSettings.kt engineJson; UiModal.panel builder for ContainerScreen/InventoryScreen/PauseMenu; shared ToastOverlay for AchievementToast/QuestUi
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice GUI-1/2: GameSettings.kt engineJson; UiModal.panel builder for ContainerScreen/InventoryScreen/PauseMenu; shared ToastOverlay for AchievementToast/QuestUi.
+  - Done when: duplicates gone, owner tests green.
+  - Deps: AST-97
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -2691,6 +2935,25 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: ctx.weapons give/fire/reload/ammo/onFired/onHit (docs/design/GPL-90.md 3.7).
   - Done when: script tests cover each call.
   - Deps: GPL-90
+- [x] **SCR-62** `P2` Script host files in one package
+  - Do: move all script-host classes (kts host, hot reload, compilation, errors) into a single package; update imports, docs and architecture guards.
+  - Done when: one package, build and script tests green.
+- [x] **SCR-66** `P2` Asset GUID references slice 3: ScriptComponent.path (.kts
+  - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 3: ScriptComponent.path (.kts, .lua, .kt). Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
+  - Done when: renaming such a file keeps the scene (or project) working, with a test.
+  - Deps: AST-99
+- [x] **SCR-63** `P3` Dedup (SCR): PrecompiledScripts.kt, TypeScriptHost.kt, ProjectModuleHost.kt
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice SCR-1/2: PrecompiledScripts.kt, TypeScriptHost.kt, ProjectModuleHost.kt: Json; accessors.
+  - Done when: duplicates gone, owner tests green.
+  - Deps: AST-97
+- [x] **SCR-64** `P3` Scripts read wheel contactPoint and contactSurface
+  - Do: add contactPoint and contactSurface (PHY-80) to WheelSnapshot/ScriptWheel in PhysicsBindings.kt and docs/scripting-api.md.
+  - Done when: a script reads both, with a test.
+  - Deps: PHY-80
+- [x] **SCR-65** `P2` ECS-69 SCR: ScriptTransform.orientation
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for SCR: ScriptTransform.orientation (Kotlin, Lua, API index), ScriptSpawning, PhysicsBindings.
+  - Done when: those sites use orientation, no Euler round trip, owner tests green.
+  - Deps: ECS-77
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -2835,6 +3098,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (phase 61, docs/plans/phase-61.md) exporting a multiplayer game also exports a server build; support peer-to-peer games joined with a code. Design note first.
   - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
   - Deps: CB-3
+- [x] **NET-37** `P3` Dedup (NET): OnlineServiceClient.kt, ServiceJoinCodeResolver.kt
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3: OnlineServiceClient.kt, ServiceJoinCodeResolver.kt: one serviceJson for both.
+  - Done when: duplicates gone, owner tests green.
+- [x] **NET-38** `P2` ECS-69 NET: quaternion replication
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for NET: smallest-three quaternion replication, slerp, protocol bump, NetBodies, exact snapshots.
+  - Done when: those sites use orientation, no Euler round trip, owner tests green.
+  - Deps: ECS-77
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -3794,6 +4064,36 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-262** `P0` Fullscreen viewport in Play: F12 cannot restore it, and the mouse uses the non-fullscreen coordinates
   - Do: when Play is pressed and the viewport is fullscreen, F12 must restore the layout and viewport mouse coordinates must follow the fullscreen rect.
   - Done when: F12 restores, picking/mouse input are correct in fullscreen; test covers the coordinate mapping.
+- [x] **EDT-264** `P1` Consolidate commands, operations, actions, events: design note
+  - Do: human 2026-12-20: Command, EditorOperation/EditorOperations, EditorAction(Handler), EditorEvents overlap. Write docs/design/EDT-consolidation.md mapping each concept, overlaps and dead code (EditorActionHandler has dead code because handlers are not standardized), and a target model with the fewest concepts, plus migration slices with owners (EDT, CLI).
+  - Done when: design approved by the lead; slices filed.
+  - Result: approved 2026-12-21 (all four recommended answers). Slices: EDT-a=EDT-265, CLI-a=CLI-53, EDT-c=EDT-266, EDT-b1=EDT-267, EDT-b2=EDT-268, EDT-b3=EDT-269, EDT-d=EDT-270, CLI-b=CLI-54, QA-a=QA-81.
+- [x] **EDT-263** `P1` Editor polish bugs: missing strings, misaligned button icons, Show tooltips toggle, console line selection
+  - Do: (a) find editor strings still missing or hardcoded (StringTables/EditorStringKeys audit of rendered windows); (b) misaligned icons in buttons, incl. the project wizard dialog buttons; (c) the hamburger 'Show tooltips' option must really toggle tooltip visibility everywhere; (d) console log lines must be easy to select and copy.
+  - Done when: each of the four fixed with a test or UiProbe screenshot evidence.
+- [x] **EDT-265** `P1` EDT-264 slice a: delete dead editor action code
+  - Do: docs/design/EDT-consolidation.md §3 and slice EDT-a: delete the EditorActionHandler fields (keep construction in a list until EDT-c), the 14 unpublished request types and their subscribers, TextureApplied, and the test-only project outcome events (or wire them to a toast). Rerun the publish/subscribe survey.
+  - Done when: the §3 dead code is gone, editor tests green.
+- [x] **EDT-266** `P1` EDT-264 slice c: EditorActions registry, editor.action and editor.actions
+  - Do: docs/design/EDT-consolidation.md slice EDT-c: EditorActions replaces MenuEntries, ActionSearchProvider.actions and shortcut-to-event wiring. WindowAction, PlayModeAction, UndoRedoAction and the view-only part of ViewportAction become actions calling the view's own service (human 2026-12-21: view verbs leave the bus). editor.menu becomes editor.action <id> plus editor.actions to list them (human 2026-12-21; replaces CLI-48); ask CLI to review the op params. Debug toggles (TogglePhysicsDebug, ToggleIkDebug, SetRenderPassEnabled, ClearLogs) stop being commands: view state, no Undo entry (human 2026-12-21).
+  - Done when: menus, search, shortcuts and editor.action read one registry, with tests; debug toggles add no Undo entry.
+  - Also (EDT-265 survey): VcsAction.Fetch is subscribed but never published; give the VCS window a Fetch action through the registry (standard VCS verb) rather than deleting it.
+  - Deps: CLI-53
+- [x] **EDT-267** `P2` EDT-264 slice b1: pure-routing areas call session.run
+  - Do: docs/design/EDT-consolidation.md slice EDT-b1: Achievement, Quest, Currency/Shop, Weapon, Placement, Prefab, Transform, InputSettings, Water, Ocean, PostProcess, Joint, Vehicle, Audio, Environment preset, KeyBindings, AiFiles, ScriptEditor windows call session.run; delete the 18 handlers and their *Action files, shrink the allowlist.
+  - Done when: those handlers and request types are gone, area tests rewritten as session.run tests, green.
+  - Deps: CLI-53
+- [x] **EDT-268** `P2` EDT-264 slice b2: async/IO areas call session.run
+  - Do: docs/design/EDT-consolidation.md slice EDT-b2: Material, Terrain (keeps TerrainEditing), CityImport, EngineAsset, AssetStore, Fracture: dialogs and IO hand-off into the window or a small service, data edits through session.run. Missing ops: NEEDS <area>.
+  - Done when: those handlers are gone, allowlist shrunk, tests green.
+  - Deps: CLI-53
+- [x] **EDT-269** `P2` EDT-264 slice b3: Scene, Project, Viewport handlers split
+  - Do: docs/design/EDT-consolidation.md slice EDT-b3: the three large handlers: data verbs to session.run, view verbs to EditorActions, lifecycle to EditorServices. ComponentField's CompositeCommand and ApplyTextureCommand go through component.set or an op.
+  - Done when: the three handlers are gone, allowlist shrunk, tests green.
+  - Deps: CLI-53, EDT-266
+- [x] **EDT-274** `P1` Editor Play: scene switch from a script leaves the 3D viewport grey
+  - Do: in editor Play, a script scene switch (ctx.scene.load) leaves the viewport grey; likely the camera is not updated after SceneManager.switchScene. Repro: Tetris sample (agents/samples dfafb9209), Play on Menu, press Enter. Also update template.tetris.description in editor/strings/tooling.properties (EN, FR) to mention the start menu, saved best score and touch controls.
+  - Done when: the switched scene renders in Play, with a test; description updated.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4388,6 +4688,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-153** `P1` Build hygiene: address all build warnings and move kts dependencies onto the version catalog
   - Do: (a) fix every compiler/Gradle warning in every module (-Werror afterward if feasible); (b) every dependency and plugin version in *.kts must come from gradle/libs.versions.toml.
   - Done when: clean build prints no warnings; grep finds no literal dependency versions in kts files; a check guards both.
+- [x] **TLG-154** `P2` Dedup: GameAutomationConfig.toJson, GameSceneRestart AutoCloseable
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice TLG-1: GameAutomationConfig.toJson() with a round-trip test; GameSceneRestart implements AutoCloseable (keeps handlers, unsubscribes, clears snapshots).
+  - Done when: both exist with tests, green.
+- [x] **TLG-155** `P1` dispatch.sh warns when a task's deps or target files are not on master
+  - Do: review observations 0089/0209 (3 instances): before sending, dispatch.sh (or issues ready --on-master) finds the task ID in the prompt, reads its deps, and warns when a dep's task commit (git log --all --grep '^<DEP>:') is not an ancestor of master; and when the prompt or the task's Do names a repo file that git show master:<file> cannot find. A warning, not a refusal; --no-check skips it. Test it in dispatch.test.sh.
+  - Done when: replaying the TLG-64 case (dep done only on agents/gameui) prints the warning; dispatch.test.sh green.
+- [x] **TLG-156** `P2` Replay G: minimal LGPL FFmpeg build and opt-in export option
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130g: pinned FFmpeg source with SHA-256, LGPL configure flags (no --enable-gpl/nonfree) written down, CI artifacts win64/linux64/macOS, opt-in Build Settings option copies it, THIRD_PARTY_NOTICES.
+  - Done when: CI produces the three binaries; an export with the option on ships ffmpeg and the notice, off ships neither
+  - Done 2026-12-21 at agents/tooling 94642aa0e; the per-platform FFmpeg sizes come from the workflow's first CI run (integrator: report them in the round's PR).
+  - Deps: REN-130
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -4659,6 +4970,23 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-77** `P1` Guard: comments are KDoc on public API in engine modules only (tighten rule 13)
   - Do: human 2026-12-20: the only acceptable comments are KDoc on public APIs in the engine modules (engine-runtime public API). Update GameEngine.md rule 13 and copilot-instructions Key conventions, extend the comment guard to fail on inline // comments elsewhere (ratchet with a baseline listing today's offenders so it can only shrink).
   - Done when: guard fails on new inline comments; rule documented in both files; baseline file in place.
+- [x] **QA-78** `P1` Guard: ban non-null assertions (!!) in Kotlin, with a ratchet baseline
+  - Do: human 2026-12-20: !! is a code smell. Add the rule to GameEngine.md and copilot-instructions, enable detekt UnsafeCallOnNullableType/ExclamationOnNullable or a guard test with a baseline of today's occurrences.
+  - Done when: new !! fails the build; rule written.
+- [x] **QA-79** `P2` Duplicated code audit (e.g. json handling found in 17 files) and extraction plan
+  - Do: find duplicated utilities (json parsing/serialization first) via graphify and a clone detector; propose shared helpers in the owning module; file slices per owner.
+  - Done when: report in docs/audit/duplication.md with slices filed.
+- [x] **QA-80** `P2` Audit: deviations from standard game-engine norms
+  - Do: identify where and why our engine deviates from industry norms (ECS model, scene/prefab model, asset pipeline, render graph, input, physics stepping, editor conventions); list each with the norm, our choice and whether it looks intentional, in docs/audit/engine-norms.md so the human can confirm or correct.
+  - Done when: document delivered.
+- [x] **QA-81** `P2` EDT-264 slice QA-a: guards for the editor action model
+  - Do: docs/design/EDT-consolidation.md slice QA-a: source-only guards in guards/: no *ActionHandler outside the allowlist, no request type in editor/events, Command constructed only in editor/operations (outside the parity guard's exempt list).
+  - Done when: each guard fails on a planted violation and passes on master.
+  - Deps: CLI-53
+- [x] **QA-82** `P3` ECS-69 guard: no getEulerAngles* in engine outside EulerMath and Transform
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) QA slice: source guard banning getEulerAngles* in engine/** outside EulerMath and Transform (allowlist Bvh import, JointMotors.servoAngles), as a ratchet until the domain slices land.
+  - Done when: guard fails on a planted use, passes on master.
+  - Deps: ECS-77
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -4903,6 +5231,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: an Android test shows the letterbox rect and bar clear for a FIXED 16:9 project.
   - Also (TLG-144): docs/android.md 'Device scenario runs (AND-30)': replace the 'is the builder's part (TLG)' sentence with the usage line for build.sh android device --scenario <file>.
   - Deps: TLG-141
+- [x] **AND-37** `P3` Dedup (AND): shared ExportZip.rewriteZip for AabAssembler and ApkAssembler
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3: shared ExportZip.rewriteZip for AabAssembler and ApkAssembler.
+  - Done when: duplicates gone, owner tests green.
+- [x] **AND-38** `P1` Verify the new Tetris (SMP-40) on the Android device
+  - Do: merge agents/samples dfafb9209 (SMP-40: start menu, saved best score, touch pad, new look); build and run the Tetris sample on the Pixel 8 Pro through the device lane; check the menu, touch controls, best score surviving a restart, and frame rate (log device state: idle, not charging, thermal). Fix Android-side problems; report sample-side ones as NEEDS SMP.
+  - Done when: Tetris runs on the device with menu, touch and saved score working, screenshots and fps in docs/testing/SMP-40.md or the result.
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
@@ -5100,6 +5434,21 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice 90f of docs/design/GPL-90.md: CLI/MCP operations weapon.list, weapon.give, weapon.ammo.set (rule 15 parity).
   - Done when: operations work headless and over MCP with tests.
   - Deps: GPL-90
+- [x] **CLI-53** `P1` EDT-264 slice CLI-a: EditorSession.run entry point, EditorService, action handler allowlist
+  - Do: docs/design/EDT-consolidation.md slice CLI-a: EditorSession.run(op, args) (moves runInEditor from SaveOps into the framework; one failure report: log + toast, dialog for errorTitleKey), EditorService (start/close). Extend CliMcpParityGuardTest with ActionHandlerAllowlist (frozen list of remaining *ActionHandler classes and *Action request types, each with its slice task).
+  - Done when: session.run exists with tests, the allowlist guard fails on a new handler or request type.
+- [x] **CLI-55** `P2` Dedup: CLI/MCP JSON and play ops reuse GameAutomationConfig and GameSceneRestart
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice CLI-1: SkateMcp, McpDocs, OperationRunner, OpTargets, ScenarioOps, ScenarioImages, LookOps use lenientJson and accessors; PlayAutomation writes GameAutomationConfig and drops its copy; ScenePlayer uses GameSceneRestart and PlaySceneRestart is deleted.
+  - Done when: copies deleted, tools:cli and tools:mcp tests green.
+  - Deps: AST-97, TLG-154
+- [x] **CLI-56** `P2` material.edit sets glass transmission
+  - Do: rule 15 parity for REN-124 (agents/render ecbc25f40): add transmission (0..1, only with alphaMode BLEND) to material.edit --values keys, docs/cli.md and the ai-kit operations reference.
+  - Done when: glass can be authored from CLI and MCP, with an op test.
+  - Deps: REN-124
+- [x] **CLI-57** `P3` Import cache 5: skate cache stats/clear and MCP op
+  - Do: docs/design/AST-100.md (agents/assets 91f8c1c74; approved 2026-12-21: editor decodes textures from source, export first, per-project .skate/cache/import, 2 GiB LRU) slice 5: skate cache stats and clear, MCP op (rule 15).
+  - Done when: op tests in tools:cli and tools:mcp green.
+  - Deps: AST-102
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -5252,6 +5601,40 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-43** `P1` Feature Showcase declutter: propose a new layout (design note, human review)
   - Do: write docs/design/SMP-showcase-layout.md: group areas so features do not compete (zones, spacing, minimap, pad positions), list tests that depend on positions, and a migration plan. No code moves before the lead approves.
   - Done when: the note is approved by the lead/human; implementation slices filed.
+- [x] **SMP-40** `P1` Tetris: professional look, start menu, persistent best score; the Android test template
+  - Do: rework visuals to a polished commercial look, add a start menu and a persistent best score. This is the only template used for Android tests.
+  - Done when: Tetris looks polished, menu and saved best score work, runs on the Android player.
+- [x] **SMP-44** `P2` Showcase layout table
+  - Do: Add ShowcaseLayout with today's coordinates, Area.center reading it, footprint and no-overlap tests with known-violation list. Design: docs/design/SMP-showcase-layout.md (on agents/samples 742dff108; merge before starting).
+  - Done when: table drives centers, tests exist. Tests green; position-dependent tests updated.
+- [x] **SMP-45** `P2` Showcase footprints and focus frames
+  - Do: Per-area footprints; focusTarget uses them to fix cropped focus frames. Design: docs/design/SMP-showcase-layout.md (on agents/samples 742dff108; merge before starting).
+  - Done when: no cropped focus frames. Tests green; position-dependent tests updated.
+  - Deps: SMP-44
+- [x] **SMP-46** `P2` Showcase Systems zone
+  - Do: Co-op, Quests, Achievements, Currency, Stats, Online, Ratios, Netcode, Audio pads, tests, docs. Design: docs/design/SMP-showcase-layout.md (on agents/samples 742dff108; merge before starting).
+  - Done when: zone laid out per note. Tests green; position-dependent tests updated.
+  - Deps: SMP-45
+- [x] **SMP-47** `P2` Showcase Characters zone
+  - Do: Animation, AI, Prefabs, Weapons pads, tests, docs. Design: docs/design/SMP-showcase-layout.md (on agents/samples 742dff108; merge before starting).
+  - Done when: zone laid out per note. Tests green; position-dependent tests updated.
+  - Deps: SMP-45
+- [x] **SMP-48** `P2` Showcase Physics and Rendering zones
+  - Do: Physics, Joints, Vehicle, Destruction, Surfaces; Lights, Shadows, Materials, Particles, Fog, PostFX. Design: docs/design/SMP-showcase-layout.md (on agents/samples 742dff108; merge before starting).
+  - Done when: zone laid out per note. Tests green; position-dependent tests updated.
+  - Deps: SMP-45
+- [x] **SMP-49** `P2` Showcase World zone
+  - Do: Nature, Terrain, Swim, Items, City pad; floor to ~110x80 m, CITY_CENTER fixed, city focus camera uses it only. Design: docs/design/SMP-showcase-layout.md (on agents/samples 742dff108; merge before starting).
+  - Done when: zone laid out per note. Tests green; position-dependent tests updated.
+  - Deps: SMP-45
+- [x] **SMP-52** `P2` AUD-32c: Parkour blocks get surfaces, testing steps
+  - Do: docs/design/AUD-32.md slice AUD-32c: give the Parkour blocks surfaces (metal roofs, wooden crates, concrete ledges, a gravel patch), docs/testing/AUD-32.md steps, refresh the shot if the look changes.
+  - Done when: walking the Parkour course plays distinct footsteps per material.
+  - Deps: AUD-33
+- [x] **SMP-57** `P2` Showcase: place AUD-34's SurfaceZone demo in AUDIO_PUDDLE_SLOT and refresh the surfaces shot baseline
+  - Do: merge agents/audio cb08d9cfa (AUD-34 SurfaceZone demo: asphalt strip, puddle and glass zone patches) into your branch, which has SMP-46's Systems zone and ShowcaseLayout.AUDIO_PUDDLE_SLOT (world x 55..63, z 23..31). Move the demo into that slot (or keep it where the layout note puts surface demos) so it clashes with nothing, then re-take shots/surfaces.baselines/frame-0040.png (and overview if it changed) with a CLI built from the merged branch.
+  - Done when: demo inside its slot, known-clash lists do not grow, showcase scenarios and shot tests green, new baselines named in the DONE line for lead sign-off.
+  - Deps: AUD-34, SMP-46
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

@@ -13,22 +13,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.zip.ZipFile
 
-/**
- * The boundary between the engine and the editor, its templates and the samples. The engine is the `engine-runtime`
- * and `engine-desktop` modules: what exported games run.
- *
- * 1. Engine code uses no `com.pafoid.skate.editor` or `com.pafoid.skate.templates` class.
- * 2. No source file, main or test, in any module, declares package `com.pafoid.skate.game` (skate becomes an engine
- *    feature, the launcher becomes `engine.launcher`); until then, `engine.*` code uses no `game` class.
- * 3. The engine holds no sample or template content: no `Showcase` name and no `samples/` or `templates/` path in its
- *    code, and no such resource.
- * 4. A project's `Code/` module (its game code) compiles against `:engine-runtime` and its `api` libraries
- *    only: no class of the editor, the templates, `:engine-desktop` or a backend library (LWJGL, Bullet, Jolt, ImGui,
- *    LuaJ) is on its classpath, and a module that imports one fails to build.
- *
- * Today's offenders are allowlisted per rule, by repo-relative path. The lists may only shrink: a new offender fails,
- * and so does an entry that no longer offends (delete it). Comments may name anything.
- */
 class EngineGameBoundaryGuardTest {
 
     @Test
@@ -198,26 +182,21 @@ class EngineGameBoundaryGuardTest {
         private val EDITOR_OR_TEMPLATES_NEEDLES = arrayOf("com.pafoid.skate.editor", "com.pafoid.skate.templates")
         private val GAME = Regex("""\bcom\.pafoid\.skate\.game\b(?!\w)""")
         private val GAME_PACKAGE = Regex("""^\s*package\s+com\.pafoid\.skate\.game(\.|\s|$)""", RegexOption.MULTILINE)
-        /** `com/pafoid/skate/templates/` is the templates package's internal name (rule 4 refuses it), not a template path. */
         private val SAMPLE_CONTENT = Regex("""Showcase|\bsamples/|(?<!com/pafoid/skate/)\btemplates/""")
 
-        /** Repo-relative path of [file], with `/` separators. */
         private fun rel(file: File): String = file.absoluteFile.relativeTo(repo).invariantSeparatorsPath
 
         private fun kotlinFilesUnder(dir: File): List<File> =
             SourceIndex.kotlinFiles(dir)
 
-        /** Every Kotlin file of the engine modules' main sources, repo-relative. */
         fun engineKotlinFiles(): List<String> =
             ENGINE_MODULES.flatMap { kotlinFilesUnder(File(repo, "$it/src/main/kotlin")) }.map(::rel).sorted()
 
-        /** Every Kotlin file of every module's source sets (main, test, testGpu, android test, ...), repo-relative. */
         fun sourceFiles(): List<String> = MODULES.flatMap { module ->
             File(repo, SourceModules.path(module, "src")).listFiles().orEmpty().filter { it.isDirectory }
                 .flatMap { set -> listOf("kotlin", "java").flatMap { kotlinFilesUnder(File(set, it)) } }
         }.map(::rel).distinct().sorted()
 
-        /** [text] with its comments blanked: code and string literals stay, at their lines. */
         private fun withoutComments(text: String, comments: String = scanKotlinSource(text).comments): String {
             return String(CharArray(text.length) { i -> if (comments[i].isWhitespace()) text[i] else ' ' })
         }
@@ -238,7 +217,6 @@ class EngineGameBoundaryGuardTest {
             return segments.dropLast(1).any { it == "samples" || it == "templates" } || "Showcase" in segments.last()
         }
 
-        /** [codeOf] matches [pattern]; [needles] are substrings a match needs, checked first on the raw text. */
         private fun codeMatches(path: String, pattern: Regex, vararg needles: String): Boolean =
             needles.any { it in SourceIndex.text(File(repo, path)) } && pattern.containsMatchIn(codeOf(path))
 
@@ -272,7 +250,6 @@ class EngineGameBoundaryGuardTest {
         private const val TEMPLATES_CLASS = "com.pafoid.skate.templates.AiKit"
         private const val DESKTOP_CLASS = "com.pafoid.skate.engine.core.DesktopPlatformHost"
 
-        /** One class per backend library game code must not reach: LWJGL, Bullet, Jolt, ImGui, LuaJ. */
         private val BACKEND_CLASSES = listOf(
             "org.lwjgl.glfw.GLFW",
             "com.jme3.bullet.PhysicsSpace",
@@ -283,11 +260,9 @@ class EngineGameBoundaryGuardTest {
 
         private const val FIXTURE_PATH = "Code/Game.kt"
 
-        /** Where the running JVM loaded [className] from: a jar or a classes folder. */
         fun locationOf(className: String): File =
             File(Class.forName(className, false, EngineGameBoundaryGuardTest::class.java.classLoader).protectionDomain.codeSource.location.toURI()).absoluteFile
 
-        /** Class files in [entry] (a jar or a classes folder) under a [FORBIDDEN_MODULE_PACKAGES] prefix. */
         fun forbiddenClassesIn(entry: File): List<String> {
             val classes = if (entry.isDirectory) {
                 entry.walkTopDown().filter { it.isFile }.map { it.relativeTo(entry).invariantSeparatorsPath }.toList()
@@ -297,7 +272,6 @@ class EngineGameBoundaryGuardTest {
             return classes.filter { name -> name.endsWith(".class") && FORBIDDEN_MODULE_PACKAGES.any { name.startsWith(it) } }
         }
 
-        /** A one-file `Code/` module whose entry class is a [Script] (`GameModule` does not exist yet), [imports] on line 3. */
         fun writeModule(project: File, imports: String, body: String) {
             File(project, FIXTURE_PATH).apply { parentFile.mkdirs() }.writeText(
                 "package game\n\n$imports\nimport com.pafoid.skate.engine.scripting.api.Script\n\nobject Game : Script {\n    $body\n}\n",
@@ -306,16 +280,12 @@ class EngineGameBoundaryGuardTest {
 
         fun moduleCompiler() = ProjectCodeCompiler(entryType = Script::class.java.name)
 
-        /** Rule 1: empty, and it stays empty. */
         val NO_EDITOR_ALLOWED: Set<String> = emptySet()
 
-        /** Rule 2: empty since skate moved into the engine, and it stays empty (`ModuleLayoutGuardTest` reads it). */
         val GAME_PACKAGE_ALLOWED: Set<String> = SourceModules.GAME_PACKAGE_ALLOWED
 
-        /** Rule 2, engine side: empty since the prefab catalog left the `game` package, and it stays empty. */
         val ENGINE_TO_GAME_ALLOWED: Set<String> = emptySet()
 
-        /** Rule 3: empty since the Feature Showcase moved to the editor's templates (SMP-5), and it stays empty. */
         val SAMPLE_CONTENT_ALLOWED: Set<String> = emptySet()
     }
 }

@@ -3,8 +3,6 @@ package com.pafoid.skate.editor.ui.handlers
 import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.ScriptEditorAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Ref
@@ -12,6 +10,7 @@ import com.pafoid.skate.editor.operations.ScriptOps
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.scripting.code.CodeModuleService
 import com.pafoid.skate.editor.scripting.code.CodeTemplates
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -46,7 +45,6 @@ class CodeActionHandler(private val session: EditorSession) {
         eventSystem.subscribe<EngineAction.SetRuntimePlaying> { event ->
             if (event.playing) service.startPlay(engine) else service.stopPlay()
         }
-        eventSystem.subscribe<CodeEvent.Rebuild> { service.requestCompile() }
         eventSystem.subscribe<CodeEvent.NewFile> { event -> create(event) }
     }
 
@@ -65,8 +63,7 @@ class CodeActionHandler(private val session: EditorSession) {
                     ScriptOps.save.runInEditor(session, ScriptOps.Save(Ref.live(file), text)) is OpResult.Ok
                 }
                 if (!written) return
-                eventSystem.publish(ScriptEditorAction.Open(plan.files.last().first))
-                eventSystem.publish(WindowAction.Show(ScriptEditorActionHandler.WINDOW))
+                EditorViews.scripts.open(plan.files.last().first)
                 // The watcher would see it too; this skips its debounce.
                 service.requestCompile()
             }

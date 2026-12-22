@@ -71,6 +71,29 @@ class TypeScriptHostTest {
     }
 
     @Test
+    fun TypeScriptHost_ReadsAndSetsOrientation_AndWritesRotationInPlace() {
+        val f = Fixture(
+            "turn.js",
+            """
+            function onUpdate(ctx, dt) {
+                const t = ctx.entity.transform;
+                t.rotation.y += 90;
+                const q = t.orientation;
+                ctx.log.info("q " + q.y.toFixed(4) + " " + q.w.toFixed(4));
+                t.orientation = { x: 0, y: 0, z: 0.7071068, w: 0.7071068 };
+            }
+            """.trimIndent(),
+        )
+
+        f.tick()
+
+        assertEquals(emptyList(), f.errors)
+        assertTrue(f.logs.any { it.contains("q 0.7071 0.7071") }, "logs: ${f.logs}")
+        assertEquals(90f, f.transform.rotation.z, 1e-3f)
+        assertEquals(0f, f.transform.rotation.y, 1e-3f)
+    }
+
+    @Test
     fun TypeScriptHost_SyntaxErrorHasFileAndLine() {
         val result = host.load(ScriptSource("bad.ts", "let a = 1;\nlet = = 2;"))
 

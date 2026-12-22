@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.items
 
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import java.io.File
 import java.util.logging.Logger
@@ -27,7 +28,7 @@ class ItemDatabase {
 
     /** Null (with a warning) when invalid. */
     fun load(path: String, text: String): ItemDef? = try {
-        CharacterConfigs.json.decodeFromString(ItemDef.serializer(), text).also(::register)
+        engineJson.decodeFromString(ItemDef.serializer(), text).also(::register)
     } catch (e: Exception) {
         warn("Invalid item file '$path': ${e.message}")
         null

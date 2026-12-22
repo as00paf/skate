@@ -1,13 +1,13 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.project.AndroidExport
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.project.AndroidSettings
@@ -21,7 +21,6 @@ import javax.swing.UIManager
 /** Project Settings > Android: the APK's package id, and the keystore and key alias it is signed with. */
 class AndroidSettingsPanel(
     private val strings: StringManager,
-    private val eventSystem: EventSystem,
     private val logger: LoggerService,
     private val project: () -> Project?,
 ) {
@@ -79,7 +78,7 @@ class AndroidSettingsPanel(
 
     private fun publish(next: AndroidSettings) {
         val current = project()?.android ?: return
-        if (next != current) eventSystem.publish(ProjectEvent.SetAndroidSettingsRequested(next))
+        if (next != current) EditorViews.project.edit(ProjectSettingsOps.setAndroidSettings, next)
     }
 
     private fun textField(field: String, buffer: ImString, shown: String, hint: String, tooltipKey: String, commit: (String) -> Unit) {

@@ -6,7 +6,6 @@ import com.pafoid.skate.editor.commands.CommandCategory
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.events.EditorError
-import com.pafoid.skate.editor.events.UndoRedoAction
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import kotlinx.coroutines.Job
@@ -23,14 +22,6 @@ class UndoRedoManager(
     private val historyLock = Any()
     private var historyEpoch = 0L
     private val appliedListeners = CopyOnWriteArrayList<(Command) -> Unit>()
-
-    init {
-        eventSystem.subscribe<UndoRedoAction.Undo> { undo() }
-        eventSystem.subscribe<UndoRedoAction.Redo> { redo() }
-        eventSystem.subscribe<UndoRedoAction.UndoTo> { event -> undoTo(event.targetSize) }
-        eventSystem.subscribe<UndoRedoAction.RedoTo> { event -> redoTo(event.targetSize) }
-        eventSystem.subscribe<UndoRedoAction.ClearHistory> { clear() }
-    }
 
     /** [listener] sees each synchronous command after it executes, undoes or redoes. */
     fun addAppliedListener(listener: (Command) -> Unit) {

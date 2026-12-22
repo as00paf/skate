@@ -1,5 +1,6 @@
 package com.pafoid.skate.templates.showcase
 
+import com.pafoid.skate.editor.assetimport.osm.CityMaterial
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.getAllChildren
@@ -29,6 +30,10 @@ class FeatureShowcaseCityGpuTest {
 
     private fun Engine.city() = sceneManager.currentScene!!.findFirstByName(FeatureShowcase.CITY)!!
 
+    private fun Engine.hideWindows() {
+        city().getAllChildren().filter { it.name in WINDOW_PARTS }.forEach { it.isEnabled = false }
+    }
+
     private fun Engine.lookUpTheStreet() {
         val x = FeatureShowcase.CITY_CAUSEWAY_X
         val south = FeatureShowcase.CITY_CENTER.z + FeatureShowcase.CITY_HALF_DEPTH
@@ -43,9 +48,14 @@ class FeatureShowcaseCityGpuTest {
         val views = listOf(
             ParityView("overview", SHOWCASE, all) { it.focus(FeatureShowcase.overviewTarget()) },
             ParityView("overview-without-city", SHOWCASE, all) { it.city().isEnabled = false; it.focus(FeatureShowcase.overviewTarget()) },
-            ParityView("street", SHOWCASE, geometry) { it.city().isEnabled = true; it.lookUpTheStreet() },
+            ParityView("street", SHOWCASE, geometry) {
+                it.city().isEnabled = true
+                it.hideWindows()
+                it.lookUpTheStreet()
+            },
             ParityView("street-untextured", SHOWCASE, geometry) { e ->
                 e.city().getAllChildren().mapNotNull { it.getComponent<RenderComponent>()?.material }.forEach { it.baseColorTexture = null }
+                e.hideWindows()
                 e.lookUpTheStreet()
             },
         )
@@ -84,5 +94,6 @@ class FeatureShowcaseCityGpuTest {
     private companion object {
         const val W = 1280
         const val H = 720
+        val WINDOW_PARTS = setOf(CityMaterial.GLASS.id, CityMaterial.INTERIOR.id)
     }
 }

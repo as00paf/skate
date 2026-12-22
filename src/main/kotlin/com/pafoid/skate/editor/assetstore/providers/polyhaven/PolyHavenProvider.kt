@@ -159,6 +159,7 @@ class PolyHavenProvider(
             StoreAssetKind.MODEL -> "models"
             StoreAssetKind.TEXTURE_SET -> "textures"
             StoreAssetKind.HDRI -> "hdris"
+            StoreAssetKind.FONT -> throw IllegalArgumentException("Poly Haven has no fonts")
         }
 
         /** `type` in `/info`: 0 HDRI, 1 texture, 2 model. */

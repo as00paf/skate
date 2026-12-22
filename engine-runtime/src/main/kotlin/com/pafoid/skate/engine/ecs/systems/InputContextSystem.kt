@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.InputContextComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.InputContextLeases
 import com.pafoid.skate.engine.gameplay.InputContextRequest
 import com.pafoid.skate.engine.getComponent
@@ -20,7 +19,10 @@ class InputContextSystem(
     stack: InputContextStack,
     /** Null: built-in priority and blocking. */
     private val projectContext: (String) -> ProjectContext? = { null },
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
 
     override val runsAfter get() = listOf(InputSystem::class)
 

@@ -18,6 +18,9 @@ class UiPass(
 ) : BaseRenderPass() {
 
     override val name: String = "UiPass"
+
+    /** Drawn on top of the scene. */
+    override val inputs: Set<String> = setOf(RenderResourceIds.SCENE_COLOR)
     override val outputs: Set<String> = setOf(RenderResourceIds.SCENE_COLOR)
     override val description: String = "Renders the runtime UI on top of the post-processed scene and debug visuals"
 

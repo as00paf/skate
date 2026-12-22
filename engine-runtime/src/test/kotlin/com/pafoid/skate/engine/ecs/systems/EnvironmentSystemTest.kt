@@ -25,12 +25,8 @@ class EnvironmentSystemTest {
     }
 
     @Test
-    fun `EnvironmentSystem has EARLY execution priority`() {
-        val system = EnvironmentSystem()
-
-        val priority = system.priority
-
-        assertEquals(SystemManager.ExecutionPriority.EARLY, priority, "System should run EARLY")
+    fun `EnvironmentSystem runs in the PRE_UPDATE phase`() {
+        assertEquals(SystemPhase.PRE_UPDATE, EnvironmentSystem().phase)
     }
 
     @Test

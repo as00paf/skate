@@ -6,7 +6,7 @@
 - **Gamepad tuning** (active gamepad selectable): per stick the raw (orange) and processed (green) value, dead-zone shape (axial/radial), inner and outer dead zone, response curve and sensitivity; per trigger the raw/processed value, inner/outer dead zone, curve and press threshold; and the axis/button map of the standard GLFW gamepad layout.
 - **Event log**: recent key, mouse and gamepad button events with pause, clear and copy.
 
-Edits change the project's live `InputMappings.deadZones` immediately, so they apply in-game at once. When a drag or choice ends, one undoable `SetDeadZonesCommand` is dispatched via `InputSettingsAction.SetDeadZones` and the project is saved (dead zones persist in the project file; see INP-02). Sensitivity is `StickDeadZone.sensitivity` (default 1.0, range 0.1-5), applied after the dead zone and curve.
+Edits change the project's live `InputMappings.deadZones` immediately, so they apply in-game at once. When a drag or choice ends, the panel runs the `input.setDeadZones` operation (one undoable `SetDeadZonesCommand`) and the project is saved (dead zones persist in the project file; see INP-02). Sensitivity is `StickDeadZone.sensitivity` (default 1.0, range 0.1-5), applied after the dead zone and curve.
 
 The Key Bindings window no longer hosts gamepad dead-zone settings.
 

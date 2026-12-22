@@ -1,8 +1,8 @@
 package com.pafoid.skate.architecture
 
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.KeyedSetValueCommand
-import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.EditBindingsCommand
 import com.pafoid.skate.editor.commands.input.SetDeadZonesCommand
@@ -27,10 +27,6 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
 
-/**
- * Every string key the editor references exists in the English editor tables, so no `!!key!!` placeholder reaches the
- * screen; `StringTablesTest` enforces French parity.
- */
 class EditorStringKeysTest {
 
     private val root: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
@@ -83,7 +79,13 @@ class EditorStringKeysTest {
 
         assertEquals("Raccourcis Clavier", CommandNames.targetName(commands[1], fr))
         assertEquals("Paramètres d'entrée", CommandNames.targetName(commands[4], fr))
-        assertEquals("Vue du jeu", CommandNames.targetName(TogglePhysicsDebugCommand(mockk(relaxed = true)), fr))
+        val onViewport = object : Command {
+            override fun execute() = Unit
+            override fun undo() = Unit
+            override fun getDisplayName() = "View edit"
+            override fun getTargetName() = "window.game_viewport"
+        }
+        assertEquals("Vue du jeu", CommandNames.targetName(onViewport, fr))
     }
 
     @Test
@@ -169,7 +171,6 @@ class EditorStringKeysTest {
             return out.distinct()
         }
 
-        // A helper that hands `key` to another helper inherits that helper's prefixes.
         private fun helperPrefixes(source: String): Map<String, Set<String>> {
             val bodies = HELPER.findAll(source).associate { m ->
                 val next = HELPER.find(source, m.range.last)?.range?.first ?: source.length

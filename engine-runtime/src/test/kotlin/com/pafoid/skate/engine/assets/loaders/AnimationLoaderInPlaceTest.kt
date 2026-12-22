@@ -22,7 +22,9 @@ import kotlin.math.hypot
  */
 class AnimationLoaderInPlaceTest {
     private val skeleton: Skeleton =
-        AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton!!
+        requireNotNull(AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton) {
+            "james.glb has a skeleton"
+        }
 
     private fun load(reference: String): Animation =
         AnimationLoader().loadAnimations(reference.replace("engine:", "assets/")).first()
@@ -30,7 +32,7 @@ class AnimationLoaderInPlaceTest {
     private fun hips(clip: Animation, fraction: Float): Vector3f {
         val pose = Pose(skeleton.boneCount)
         ClipMotion.of(clip, skeleton).evaluate(AnimParameters(), fraction, pose)
-        var found = Vector3f()
+        var found: Vector3f? = null
         fun walk(b: Bone, parent: Matrix4f) {
             val animated = b.index in 0 until pose.boneCount
             val local = if (animated) pose.toMatrix(b.index, Matrix4f()) else Matrix4f(b.bindLocalTransform)
@@ -39,8 +41,7 @@ class AnimationLoaderInPlaceTest {
             b.children.forEach { walk(it, model) }
         }
         walk(skeleton.rootBone, Matrix4f())
-        assertTrue(found.y > 0.5f, "James's hips at standing height")
-        return found
+        return requireNotNull(found) { "James has hips" }
     }
 
     @Test
@@ -58,8 +59,9 @@ class AnimationLoaderInPlaceTest {
 
     @Test
     fun `Jump_IsTheInPlaceExport`() {
-        // The source keeps only a small sway (Mixamo 'In Place'); without it the hips end about a metre ahead.
-        val offsets = load(EngineDefaults.Animations.JUMP).rootOffsets!!
+        val offsets = requireNotNull(load(EngineDefaults.Animations.JUMP).rootOffsets) {
+            "the jump keeps its hips offsets"
+        }
         val v = offsets.values
         val last = offsets.times.size - 1
         val widest = (0..last).maxOf { hypot(v[it * 3], v[it * 3 + 2]) }

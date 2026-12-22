@@ -3,14 +3,18 @@ package com.pafoid.skate.engine.animation.ik
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.ecs.components.IkChainDef
 import com.pafoid.skate.engine.ecs.components.IkChainKind
+import com.pafoid.skate.engine.utils.EulerMath
 import com.pafoid.skate.engine.utils.SkeletonMath
-import com.pafoid.skate.engine.utils.toDegreesF
 import org.joml.Matrix4f
 import org.joml.Quaternionf
+import org.joml.Quaternionfc
 import org.joml.Vector3f
 
-/** Character's local space; [rotationDegrees] as a Transform's X, Y, Z. */
-data class IkTargetPlacement(val translation: Vector3f, val rotationDegrees: Vector3f)
+/** Character's local space; [rotation] goes to `Transform.setOrientation`. */
+data class IkTargetPlacement(val translation: Vector3f, val rotation: Quaternionfc) {
+    /** The Euler view of [rotation], as a Transform's X, Y, Z degrees. */
+    val rotationDegrees: Vector3f get() = EulerMath.eulerDegrees(rotation)
+}
 
 /** Metres. */
 const val LOOK_TARGET_DISTANCE = 1f
@@ -31,6 +35,5 @@ fun placeIkTarget(def: IkChainDef, pose: SkeletonPose): IkTargetPlacement? {
         val axis = IkChains.lookAxisOnBone(def, pose.skeleton, end.index).normalize()
         position.add(rotation.transform(axis).mul(LOOK_TARGET_DISTANCE))
     }
-    val euler = rotation.getEulerAnglesXYZ(Vector3f())
-    return IkTargetPlacement(position, Vector3f(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF()))
+    return IkTargetPlacement(position, rotation)
 }

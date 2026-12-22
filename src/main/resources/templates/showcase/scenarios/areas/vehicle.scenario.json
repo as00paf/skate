@@ -7,9 +7,9 @@
     "positions": {
       "[Vehicle] Area/[Vehicle] Car": {
         "at": [
-          8,
+          56,
           0.53,
-          0.5
+          50.5
         ],
         "within": [
           0.05,

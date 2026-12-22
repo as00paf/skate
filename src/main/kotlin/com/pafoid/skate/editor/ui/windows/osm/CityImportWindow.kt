@@ -6,7 +6,6 @@ import com.pafoid.skate.editor.assetimport.osm.OsmSamples
 import com.pafoid.skate.editor.assetimport.osm.SimplifyLevel
 import com.pafoid.skate.editor.assetimport.osm.map.OsmMapServices
 import com.pafoid.skate.editor.assetimport.osm.map.TileSource
-import com.pafoid.skate.editor.events.CityImportAction
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.MImGui
@@ -19,6 +18,7 @@ import com.pafoid.skate.editor.imgui.map.MapWidget
 import com.pafoid.skate.editor.imgui.map.TilePixels
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
@@ -58,7 +58,7 @@ class CityImportWindow(
         readSample = { sample -> EngineDefaultResolver().resolve(sample.reference)?.takeIf(File::isFile)?.readText() },
         io = { block -> jobs.runIO { block() } },
         main = { block -> jobs.runOnMain { block() } },
-        onGenerated = { result -> engine.eventSystem.publish(CityImportAction.AddToScene(result)) },
+        onGenerated = { result -> CityImports.active?.add(result) },
     )
 
     private val tiles = MapTileTextures<TilePixels, RhiTexture>(
@@ -80,13 +80,6 @@ class CityImportWindow(
 
     /** Cities to regenerate are listed once per opening (a backend change happens while the dialog is closed). */
     private var outdatedChecked = false
-
-    /** A city's snapshot to open, from the Asset Browser; opened on the next frame, when the map has its size. */
-    private var pendingOpen: File? = null
-
-    init {
-        engine.eventSystem.subscribe<CityImportAction.Open> { pendingOpen = it.snapshot }
-    }
 
     override fun onClosed() {
         model.cancel()
@@ -267,6 +260,14 @@ class CityImportWindow(
 
     companion object {
         const val NAME = "window.city_import"
+
+        @Volatile
+        private var pendingOpen: File? = null
+
+        fun open(snapshot: File) {
+            pendingOpen = snapshot
+            EditorViews.windows.show(NAME)
+        }
         private const val MIN_MAP_H = 220f
         private const val MAX_MAP_H = 440f
 

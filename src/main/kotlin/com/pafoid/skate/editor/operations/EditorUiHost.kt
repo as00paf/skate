@@ -1,10 +1,23 @@
 package com.pafoid.skate.editor.operations
 
-/** What the running editor window gives the editor operations: its own Play and its menus. */
+import kotlinx.serialization.json.JsonObject
+
 interface EditorUiHost {
-    /** Plays the current scene for [frames] steps of [dt] seconds and stops; [OpFailure] when Play cannot start. */
     fun play(frames: Int, dt: Float)
 
-    /** Clicks the menu item [path] (`menu/item`); fails with [OpFailure] naming the known items when there is none. */
-    fun menu(path: String)
+    fun action(id: String, args: JsonObject)
+
+    fun actions(): List<UiAction>
 }
+
+data class UiAction(
+    val id: String,
+    val label: String,
+    val enabled: Boolean?,
+    val shortcut: String? = null,
+    val params: Map<String, String> = emptyMap(),
+    val operation: String? = null,
+    val labelKey: String = "",
+    val icon: String = "",
+    val keywords: List<String> = emptyList(),
+)

@@ -6,11 +6,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * GameEngine.md rule 15: every editor command is reachable from the CLI and MCP through an operation
- * (`editor/operations`), or is exempt with a reason, or is pending with the task that routes it. `pending` only
- * shrinks: a routed command still listed, or a listed command that no longer exists, fails too.
- */
 class CliMcpParityGuardTest {
     private val operationsDir = EditorActionModel.operationsDir
 
@@ -26,10 +21,6 @@ class CliMcpParityGuardTest {
 
     private val commands: Set<String> get() = EditorActionModel.commands
 
-    /**
-     * Commands that only group others: an operation may build one around routed parts (one undo step), and the editor
-     * keeps building its own, so they never count as routed.
-     */
     private val grouping = setOf("CompositeCommand")
 
     private val routed: Set<String> by lazy {
@@ -47,10 +38,6 @@ class CliMcpParityGuardTest {
         assertEquals(emptySet<String>(), exempt.keys.intersect(pending.keys), "Both exempt and pending")
     }
 
-    /**
-     * Editor features with no editor command of their own (the `Code/` module compiles on a watcher), whose
-     * design names the operations that give the CLI and MCP the same reach: the design note.
-     */
     private val designedOperations: Map<String, String> = mapOf(
         "code.build" to "TLG-93",
         "code.status" to "TLG-93",

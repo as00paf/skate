@@ -17,7 +17,7 @@ interface BuiltInFeature {
 }
 
 /**
- * The [BuiltInFeature]s. The registries they fill ([com.pafoid.skate.engine.ecs.components.GameComponents],
+ * The [BuiltInFeature]s. The registries they fill ([com.pafoid.skate.engine.ecs.components.ComponentRegistry],
  * [ActionPresets], [com.pafoid.skate.engine.gameplay.items.ItemSets], [com.pafoid.skate.engine.net.PredictionModels])
  * call [register] before they are read, and [Engine] calls it when it is built, so no entry point has to.
  */

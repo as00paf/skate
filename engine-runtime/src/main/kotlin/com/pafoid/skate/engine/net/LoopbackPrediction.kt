@@ -152,6 +152,8 @@ class LoopbackPredictionComponent(
 class LoopbackPredictionSystem(
     private val viewerPosition: () -> Vector3fc? = { null },
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val phase: SystemPhase get() = SystemPhase.FIXED_UPDATE
 
     private val demos = query(LoopbackPredictionComponent::class, Transform::class)
@@ -208,7 +210,7 @@ class LoopbackPredictionSystem(
         if (name.isEmpty()) return
         val target = scene.findFirstByName(name)?.getComponent<Transform>() ?: return
         target.translation.set(from.translation).add(origin)
-        target.rotation.set(from.rotation)
+        target.setOrientation(from.orientation)
     }
 
     override fun destroy() {

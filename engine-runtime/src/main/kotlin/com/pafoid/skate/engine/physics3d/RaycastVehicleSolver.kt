@@ -114,7 +114,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         groundSurface(hit, w)
         groundVelocity(w)
 
-        // Wheel basis: steering turns the forward axis about the chassis's up axis (GetWheelLocalBasis)
         val c = cos(w.steerAngle)
         val s = sin(w.steerAngle)
         val forward = tmp.set(s, 0f, c).rotate(rot)
@@ -196,7 +195,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         state.engineRpm = VehicleDrivetrainModel.dampedRpm(engine, state.engineRpm, dt)
         val engineTorque = VehicleDrivetrainModel.engineTorque(engine, state.engineRpm, forwardInput)
 
-        // Driven differentials and the limited-slip split between them
         val differentials = vehicle.effectiveDifferentials().filter { d ->
             (d.leftWheel in vehicle.wheels.indices || d.rightWheel in vehicle.wheels.indices)
         }
@@ -224,7 +222,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             for (k in diffRatio.indices) diffRatio[k] = (1f - alpha) * diffRatio[k] + alpha * factor[k] / sum
         }
 
-        // Driven wheels: clutch-to-wheel gear ratio and torque share
         val ratio = state.transmission.ratio(transmission)
         val drivenWheels = ArrayList<WheelSim>()
         val drivenConfig = ArrayList<WheelConfig>()
@@ -261,7 +258,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         val canShiftUp = !slipping && state.engineRpm >= oldRpm
         state.transmission.update(transmission, dt, state.engineRpm, throttle, canShiftUp)
 
-        // Brakes: lock the wheel when the torque is enough to stop it this step, the rest goes to the ground
         for (i in vehicle.wheels.indices) {
             val config = vehicle.wheels[i]
             val w = state.wheels[i]
@@ -311,12 +307,10 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         val slipDegrees = Math.toDegrees(w.lateralSlip.toDouble()).toFloat()
         val lateralCurve = max(0f, LinearCurves.value(config.lateralFriction, slipDegrees))
         if (config.runner) {
-            // A runner slides like a body: Coulomb friction along it, the lateral curve times the ground's across it
             w.longitudinalFriction = groundFriction
             w.lateralFriction = lateralCurve * groundFriction
             return
         }
-        // Jolt's default friction combine: the geometric mean of the tyre's and the ground's friction
         w.longitudinalFriction = sqrt(max(0f, LinearCurves.value(config.longitudinalFriction, w.longitudinalSlip)) * groundFriction)
         w.lateralFriction = sqrt(lateralCurve * groundFriction)
     }
@@ -358,7 +352,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
                 val sign = if (w.angularVelocity != 0f) Math.signum(w.angularVelocity) else if (ratio < 0f) -1f else 1f
                 dtTw = sign * dt * brakeTorque
             }
-            // The longitudinal impulse still holds last step's total here: it is reset when the constraints warm start
             if (w.contact) dtTw += impulseScale * w.longitudinalLambda * config.radius
             estimated[i] = dtTw
             b[i] = w.angularVelocity - dtTw / config.inertia
@@ -374,7 +367,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
 
     private fun solveVelocities(vehicle: VehicleComponent, state: VehicleSimState, handle: IRigidBodyHandle, invMass: Float, dt: Float) {
         physics.getGravity().let { gravity.set(it) }
-        // Jolt solves after gravity is integrated; the backend adds it after this impulse, which comes to the same
         linear.fma(dt, gravity)
         totalLinear.zero()
         totalAngular.zero()
@@ -389,8 +381,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             }
             w.r.set(w.contactPos).sub(pos)
             val axis = tmp.set(w.contactNormal).negate()
-            // Suspension spring: stiffness and damping from frequency and damping ratio, with the chassis's effective
-            // mass at the mid-travel mount point (so it does not depend on the vehicle's motion)
             if (config.suspensionMaxLength > config.suspensionMinLength) {
                 val forcePoint = tmp2.set(config.offset).fma(-0.5f * (config.suspensionMinLength + config.suspensionMaxLength), Y).rotate(rot)
                 forcePoint.cross(down)
@@ -420,7 +410,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             w.longitudinalMass = 1f / inverseEffectiveMass(w.r, tmp.set(w.longitudinal).negate(), invMass)
             w.lateralMass = 1f / inverseEffectiveMass(w.r, tmp.set(w.lateral).negate(), invMass)
 
-            // Warm start from the last step, except the drive / brake impulse
             val ratio = if (state.previousSolveDt > 0f) dt / state.previousSolveDt else 1f
             w.suspensionLambda *= ratio
             w.bumpStopLambda *= ratio
@@ -498,7 +487,6 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         val maxAngle = vehicle.maxPitchRollAngle
         val cosAngle = up.y.coerceIn(-1f, 1f)
         if (maxAngle >= PI_F || cosAngle >= cos(maxAngle)) return
-        // Jolt's world up is +Y (JoltVehicle sets it); upside down the cross product vanishes, so use the right axis
         pitchRollAxis.set(Y).cross(up)
         if (pitchRollAxis.lengthSquared() > 1e-12f) {
             pitchRollAxis.normalize()

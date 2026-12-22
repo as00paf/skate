@@ -18,10 +18,12 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.getCachedFields
 import com.pafoid.skate.engine.ecs.config.FogMode
+import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
 import io.mockk.every
@@ -93,9 +95,9 @@ class NarrowDockGuardTest {
         return problems
     }
 
-    private fun components(): List<Component> = ComponentType.entries.mapNotNull { type ->
-        runCatching { type.instantiate() }.getOrNull()?.also { c -> GameObject("probe").addComponent(c) }
-    }
+    private fun components(): List<Component> = ComponentRegistry.builtIn.filter { it.type != PrefabInstance::class }
+        .mapNotNull { entry -> runCatching { entry.create?.invoke() }.getOrNull() }
+        .onEach { c -> GameObject("probe").addComponent(c) }
 
     private fun sweep(scale: Float): List<String> {
         ImGuiStyleManager.uiScale = { scale }
@@ -116,7 +118,7 @@ class NarrowDockGuardTest {
         ImGuiStyleManager.sync("dark")
         val width = narrowestRightDock()
         assertTrue(width in 150f..200f, "the right dock at 1024 px is about 170 px: $width")
-        val transform = ComponentType.TRANSFORM.instantiate()!!
+        val transform = Transform()
         check(transform, width)
         assertEquals(9, fields.count { it.id.startsWith("axis_") }, "translation, rotation and scale: 3 axes each")
     }

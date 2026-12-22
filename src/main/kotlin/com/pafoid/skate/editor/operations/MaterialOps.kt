@@ -66,7 +66,8 @@ object MaterialOps {
             OpParam(
                 "values", OpParamType.JSON, required = true,
                 doc = "Any of baseColor [r,g,b,a], baseColorFactor, metallic, roughness, emissive [r,g,b], doubleSided, " +
-                    "alphaMode (${AlphaMode.entries.joinToString("|")}), alphaCutoff, shader, surface, and the texture paths " +
+                    "alphaMode (${AlphaMode.entries.joinToString("|")}), alphaCutoff, " +
+                    "transmission (glass, 0..1, alphaMode BLEND only), shader, surface, and the texture paths " +
                     "baseColorTexture, normalMap, metallicRoughnessTexture, aoTexture, emissiveTexture (null clears)",
             ),
         ),
@@ -207,7 +208,7 @@ object MaterialOps {
             val scene = args.scene ?: args.ref?.let { session.scene(it.scene) }
             val gameObject = args.gameObject ?: args.ref?.let { session.entity(scene!!, it.path) } ?: throw OpFailure("No entity given")
             if (gameObject.getComponent<RenderComponent>() == null) throw OpFailure("'${gameObject.name}' has no RenderComponent")
-            session.execute(ApplyTextureCommand(gameObject, args.texture, session.engine.assetsManager, session.engine.eventSystem))
+            session.execute(ApplyTextureCommand(gameObject, args.texture, session.engine.assetsManager))
             scene?.isDirty = true
             return edited(true)
         }
@@ -259,6 +260,9 @@ object MaterialOps {
                 "alphaMode" -> s.copy(alphaMode = text(key, value)?.let { m -> AlphaMode.entries.firstOrNull { it.name.equals(m, true) } }
                     ?: throw OpFailure("'$key' must be one of ${AlphaMode.entries.joinToString()}"))
                 "alphaCutoff" -> s.copy(alphaCutoff = number(key, value))
+                "transmission" -> s.copy(transmission = number(key, value).also {
+                    if (it !in 0f..1f) throw OpFailure("'$key' must be between 0 and 1")
+                })
                 "shader" -> s.copy(shader = text(key, value))
                 "surface" -> s.copy(surface = text(key, value) ?: throw OpFailure("'$key' must be a surface name"))
                 "baseColorTexture" -> s.copy(baseColorTexture = text(key, value)?.let(texture))
@@ -268,6 +272,11 @@ object MaterialOps {
                 "emissiveTexture" -> s.copy(emissiveTexture = text(key, value)?.let(texture))
                 else -> throw OpFailure("Unknown material value '$key'")
             }
+        }
+        if ("transmission" in values && s.transmission > 0f && s.alphaMode != AlphaMode.BLEND) {
+            throw OpFailure(
+                "'transmission' needs alphaMode BLEND (it is ${s.alphaMode}): add \"alphaMode\": \"BLEND\"",
+            )
         }
         return s
     }

@@ -140,7 +140,6 @@ class ScatterCollider3DTest {
                 setAngularFactor(Vector3f())
             }
             repeat(150) {
-                // Walk towards the item at 3 m/s, like a controller driving the body
                 character.linearVelocity = character.linearVelocity.also { it.x = -3f; it.z = 0f }
                 physics.step(dt)
             }
@@ -263,11 +262,8 @@ class ScatterCollider3DTest {
         physics.step(dt)
 
         assertEquals(2, collider.bodyCount, "$backend: the capsule tree and the model tree only")
-        // Capsule 4 m tall standing on the ground, scaled by the item: its top at 6 m, 0.45 m wide
         assertEquals(6f, hitY(-14f, -14f)!!, 0.05f, backend.name)
-        // SimplePhysics3D tests non-box shapes as their bounding sphere
         if (backend != PhysicsBackend.SIMPLE) assertNull(hitY(-14f + 0.6f, -14f), "$backend: outside the capsule's radius")
-        // FROM_MODEL: the trunk box of the type's first LOD, the full 5 m tall
         assertEquals(5f, hitY(-10f, -14f)!!, 0.05f, backend.name)
         assertNull(hitY(-6f, -14f), "$backend: a NONE type ignores the rule's model")
         assertNull(hitY(-2f, -14f), "$backend: grass never collides")

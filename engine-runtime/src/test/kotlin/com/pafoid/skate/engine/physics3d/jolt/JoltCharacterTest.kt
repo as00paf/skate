@@ -70,7 +70,6 @@ class JoltCharacterTest {
 
     @Test
     fun JoltCharacter_SixtyDegreeSlope_IsSteepGround() {
-        // Max slope 50 degrees (the default)
         world.box(Vector3f(), Vector3f(5f, 0.5f, 2f), rotationZ = 60f, name = "Slope")
         val ch = world.character(characterObject(Vector3f(0f, 1.5f, 0f)))
         val seen = HashSet<CharacterGround>()
@@ -84,7 +83,6 @@ class JoltCharacterTest {
     fun JoltCharacter_UnderOneMetreCeiling_StaysCrouched() {
         world.ground()
         world.box(Vector3f(0f, 1.5f, 0f), Vector3f(2f, 0.5f, 2f), name = "Ceiling")
-        // Crouched it is 0.2 + 2 * 0.3 = 0.8 m tall, standing 1.8 m
         val ch = world.character(characterObject(Vector3f(6f, 0f, 0f), CharacterBody3D(crouchHeight = 0.2f)))
         world.walk(ch, 0f, 0f, 10)
         assertTrue(ch.setCrouching(true))
@@ -111,7 +109,6 @@ class JoltCharacterTest {
         assertNotNull(hit)
         assertSame(go, hit!!.gameObject)
         assertEquals(0.3f, hit.point.x, 0.05f)
-        // Excluding the character's body skips it (gameplay probes exclude their own character)
         val past = world.raycast(Vector3f(5f, 1f, 0f), Vector3f(-5f, 1f, 0f), ALL_LAYERS, go.getComponent<CharacterBody3D>())
         assertTrue(past == null || past.gameObject !== go)
     }

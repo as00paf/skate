@@ -90,6 +90,38 @@ Order: AUD-32a → 32b → 32c finishes the task's "Done when". The rest are fol
 
 Out of scope: vehicle engine sound (RPM, gears), which belongs in its own AUD task next to GPL-102; skate pop and taps; and physics reading `SurfaceZone`.
 
+## 5.1 AUD-32d as built (AUD-34)
+
+- `SurfaceZone` lives in `engine/audio` (with `SurfaceZoneMode`, `SurfaceZoneShape`); registration is one line each in
+  `ComponentType`, `Component.type`, `Serializer` and the editor's `ComponentCategory`. The generic inspector draws it,
+  and the CLI/MCP edit it with `component.add` / `component.set`.
+- `puddle` and `glass_shards` are **zone-only** surfaces (`OverlaySurfaces`, AUD), not new `SurfaceTypes` built-ins:
+  physics, the surface pickers and the debug view never see them, so REN's lists, strings and saved terrain codes stay
+  unchanged. Lookups go `SurfaceTypes.find(id)` (project `.sksurface` first) then `OverlaySurfaces`, then concrete; a
+  producer may also name them (a `SurfaceLanded` with `surface = "puddle"`).
+- Resolution per contact: at most one `REPLACE` and one `LAYER` zone (highest priority, then largest weight). A box's
+  falloff is measured from its sides only, so a flat puddle does not fade with height. Loops: the replace surface takes
+  `weight` of every target (cross-fade), the layer adds `level * weight`. One-shots are not cross-faded: the replace
+  surface is heard from weight 0.5, and the layer plays a second one-shot at `volume * weight` (it counts against
+  `maxOneShotsPerFrame`). Zones are only checked for contacts within `maxDistance` of the listener.
+
+## 5.2 AUD-32f as built (AUD-35)
+
+- Kinds `TYRE` and `SKID` (`SurfaceSoundKind`), sets `surface.<audio>.tyre|skid`. Placeholders (one loop each) for
+  asphalt, concrete, dirt, gravel, grass, sand, snow and water (`TyreSounds.PLACEHOLDERS`, made by
+  `tools/scripts/tyre_surface_sounds.py`); every other surface is silent for both kinds unless the game names clips in
+  `SurfaceAudioConfig.clips`. Water's only surface files are its tyre spray and skid.
+- `TyreAudio.aggregate` (pure) sums a vehicle's `WheelState`s: the grounded wheels' surfaces weighted by load (a wheel
+  reporting no load counts 1 N), the two strongest through `SurfaceLoopMix`, the mean wheel surface speed
+  (|spin| × radius), the largest **slip speed**, and the load-weighted contact centre as the sound's position. The
+  slip speed is the tyre's speed over the ground, from the chassis speed, the spin and the slip angle:
+  `WheelState.longitudinalSlip` is a ratio that blows up at a standstill, so it is not used.
+- `AudioSystem` keeps one tyre and one skid loop per enabled `VehicleComponent` (cached query). Tyre: gain by mean
+  speed (`fullTyreSpeed`), pitch `minTyrePitch..maxTyrePitch`. Skid: silent below `minSkidSlip` (1.5 m/s, a normal
+  turn), full at `fullSkidSlip` (6 m/s). Heard to `vehicleMaxDistance` (60 m). `SurfaceZone`s apply as for the board.
+- Demo: the Racing template's `Ground` is asphalt and its -X straight carries seven 8 m patches (concrete, dirt, gravel,
+  grass, sand, snow, water) 5 mm above it, with the track's grip (sound only), ahead of SMP's AUD-32g layout.
+
 ## 6. Assumptions
 - Footsteps stay one sound per step: no left/right variation, and the position is the character root.
 - A stride-based fallback is acceptable for Parkour. Adding `footstep` markers to the built-in Mixamo clips is better, but it is ANI/AST content work, and the fallback is needed anyway for user clips without markers.

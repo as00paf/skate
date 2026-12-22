@@ -3,9 +3,9 @@ package com.pafoid.skate.editor.animation.clipeditor
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.mocap.AnimationClipCreated
 import com.pafoid.skate.editor.animation.mocap.VideoToAnimationWiring
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.systems.UnsavedAsset
 import com.pafoid.skate.editor.systems.UnsavedKind
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.events.Event
@@ -24,7 +24,7 @@ object AnimationEditorWiring {
         )
         fun openAndShow(path: String) {
             controller.open(File(path))
-            engine.eventSystem.publish(WindowAction.Show(WINDOW))
+            EditorViews.windows.show(WINDOW)
         }
         // Unsaved clips are listed by the editor's close prompt.
         editor.unsavedAssets.register {

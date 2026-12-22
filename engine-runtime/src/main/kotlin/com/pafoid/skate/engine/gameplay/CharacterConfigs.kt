@@ -2,9 +2,9 @@ package com.pafoid.skate.engine.gameplay
 
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -24,12 +24,6 @@ object CharacterConfigs {
 
     private val engineDefaults by lazy { EngineDefaultResolver() }
 
-    val json = Json {
-        prettyPrint = true
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
-
     private val logger = Logger.getLogger("CharacterConfigs")
 
     fun readText(path: String): String? {
@@ -46,7 +40,7 @@ object CharacterConfigs {
     inline fun <reified T> decode(path: String, text: String?, default: () -> T): T {
         if (text == null) return default()
         return try {
-            json.decodeFromString<T>(text)
+            engineJson.decodeFromString<T>(text)
         } catch (e: Exception) {
             report("Invalid controller config '$path', using defaults: ${e.message}")
             default()
@@ -54,7 +48,7 @@ object CharacterConfigs {
     }
 
     inline fun <reified T> save(path: String, config: T) {
-        File(path).apply { parentFile?.mkdirs() }.writeText(json.encodeToString(config))
+        File(path).apply { parentFile?.mkdirs() }.writeText(engineJson.encodeToString(config))
     }
 
     fun report(message: String) = logger.warning(message)

@@ -8,8 +8,6 @@ import com.pafoid.skate.engine.gameplay.currency.CurrencyDefinition
 import com.pafoid.skate.engine.gameplay.currency.CurrencyService
 import com.pafoid.skate.engine.gameplay.currency.CurrencySet
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -29,8 +27,6 @@ object CurrencyOps {
         OpParam("amount", OpParamType.STRING, required = true, doc = "Whole amount, in minor units")
 
     data class AmountArgs(val currency: String, val amount: Long)
-
-    private val setJson = Json { ignoreUnknownKeys = true }
 
     internal fun dataFile(session: EditorSession, name: String): File =
         File(ProjectLayout.assetsDir(session.project.getProjectDirectory()), "${AssetFolder.DATA.dirName}/$name")
@@ -96,24 +92,14 @@ object CurrencyOps {
         }
     }
 
-    val define = object : Operation<JsonElement>(
+    val define = definitionSetOperation(
         "currency.define",
         "Replaces the game's currency definitions with a whole set ({\"currencies\": [...]}, as the .currencies " +
             "file holds it) and writes the file; refused when invalid; one undo step",
-        OpKind.EDIT,
-        listOf(OpParam("set", OpParamType.JSON, required = true, doc = "The whole currency set")),
-    ) {
-        override fun parse(args: OpArgs) = args.json("set") ?: throw OpFailure("Missing 'set'")
-
-        override fun run(session: EditorSession, args: JsonElement): OpResult {
-            val set = try {
-                setJson.decodeFromJsonElement(CurrencySet.serializer(), args)
-            } catch (e: IllegalArgumentException) {
-                throw OpFailure("'set' is not a valid currency set: ${e.message}").apply { initCause(e) }
-            }
-            return replaceCurrencies(session, set)
-        }
-    }
+        "currency set",
+        CurrencySet.serializer(),
+        CurrencyOps::replaceCurrencies,
+    )
 
     /** One edit of the definitions; the window calls it through [define]. */
     fun replaceCurrencies(session: EditorSession, set: CurrencySet): OpResult {

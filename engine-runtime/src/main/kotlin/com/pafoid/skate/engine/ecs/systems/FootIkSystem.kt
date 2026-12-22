@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.gameplay.ik.DeckFeet
 import com.pafoid.skate.engine.gameplay.ik.FootIkBinder
@@ -35,7 +34,7 @@ import kotlin.reflect.KClass
  * Reads the animated (pre-IK) feet after the frame's animation and sets the leg goals, which [AnimationSystem] solves
  * on the next frame. The targets are offsets added to the animated feet, so a walk cycle keeps its stride.
  */
-class FootIkSystem(private val queries: GroundQueries) : System(priority = ExecutionPriority.DEFAULT) {
+class FootIkSystem(private val queries: GroundQueries) : System() {
     override val phase = SystemPhase.LATE_UPDATE
     override val runsAfter: List<KClass<out System>> get() = listOf(TransformSystem::class)
 
@@ -59,7 +58,6 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
     private val lastPosition = IdentityHashMap<FootIkComponent, Vector3f>()
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         val seen = Collections.newSetFromMap(IdentityHashMap<FootIkComponent, Boolean>())
         characters.forEach { go ->
             val ik = go.getComponent<FootIkComponent>() ?: return@forEach
@@ -128,31 +126,56 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
         val motion = lastPosition[ik]?.let { Vector3f(position).sub(it) }?.takeIf { frame != null } ?: Vector3f()
         lastPosition.getOrPut(ik) { Vector3f() }.set(position)
         val worldToModel = tmpWorldToModel.set(world).invert()
+        val frontLeg = ik.legStates.filterIndexed { i, leg -> isFrontFoot(ik, leg, i) }.firstOrNull()
+        val frontAnkle = frontLeg?.ankleHeight ?: 0f
+        val vacated = if (frame != null && ik.pushWithFrontFoot && ik.pushCycle >= 0f) {
+            deckGoal(mount, frame, front = true, ik, frontAnkle * scale)
+        } else {
+            null
+        }
+        val riderForward = world.transformDirection(Vector3f(0f, 0f, 1f)).normalize()
+        val toeSide = DeckFeet.toeSide(riderForward, boardFrame.transform(Vector3f(1f, 0f, 0f)), ik.leftFootForward)
         ik.legStates.forEachIndexed { i, leg ->
             val constraint = binder.deck.getOrNull(i) ?: return@forEachIndexed
             val front = isFrontFoot(ik, leg, i)
             val gameplay = if (front) ik.frontFootDeckWeight else ik.backFootDeckWeight
             leg.deckWeight = FootPlacement.weightStep(leg.deckWeight, if (frame != null) ik.deckLockWeight.coerceIn(0f, 1f) * gameplay.coerceIn(0f, 1f) else 0f, dt, ik.rampSeconds)
             if (frame != null) {
-                val socket = mount?.let { socketPosition(it, if (front) DeckFeet.FRONT_FOOT_SOCKET else DeckFeet.BACK_FOOT_SOCKET) }
-                if (socket != null) {
-                    DeckFeet.socketGoal(board, frame, socket, leg.ankleHeight * scale, leg.deckGoal)
-                } else {
-                    val along = if (front) ik.deckFrontFoot else -ik.deckBackFoot
-                    DeckFeet.footGoal(board, frame, along, ik.deckHeight, leg.ankleHeight * scale, leg.deckGoal)
+                leg.deckGoal.set(deckGoal(mount, frame, front, ik, leg.ankleHeight * scale))
+                val pushing = front == ik.pushWithFrontFoot
+                if (!pushing && vacated != null) {
+                    leg.deckGoal.lerp(vacated, PushStride.groundBlend(ik.pushCycle, ik.pushTiming))
                 }
+                DeckFeet.lift(frame, ik.deckLift, if (front) ik.frontFootFlick * toeSide else 0f, leg.deckGoal)
                 constraint.target.set(leg.deckGoal)
                 val deckNormal = frame.transform(Vector3f(WORLD_UP))
                 constraint.endNormal = deckNormal
                 constraint.endNormalWeight = ik.footRoll.coerceIn(0f, 1f)
                 constraint.maxRollDegrees = DECK_MAX_ROLL
-                if (!front) pushStep(go, ik, leg, i, board, frame, world, leg.ankleHeight * scale, motion, constraint.target, deckNormal)
+                if (pushing) {
+                    val ankle = leg.ankleHeight * scale
+                    pushStep(go, ik, leg, i, board, frame, world, ankle, motion, constraint.target, deckNormal)
+                }
                 worldToModel.transformPosition(constraint.target)
                 worldToModel.transformDirection(deckNormal).normalize()
             } else {
                 leg.pushHeld = false
             }
             constraint.weight = leg.deckWeight
+        }
+    }
+
+    private fun deckGoal(
+        mount: GameObject, frame: Quaternionf, front: Boolean, ik: FootIkComponent, ankle: Float,
+    ): Vector3f {
+        val out = Vector3f()
+        val board = checkNotNull(mount.getComponent<Transform>()) { "a deck mount has a Transform" }.worldMatrix
+        val socket = socketPosition(mount, if (front) DeckFeet.FRONT_FOOT_SOCKET else DeckFeet.BACK_FOOT_SOCKET)
+        return if (socket != null) {
+            DeckFeet.socketGoal(board, frame, socket, ankle, out)
+        } else {
+            val along = if (front) ik.deckFrontFoot else -ik.deckBackFoot
+            DeckFeet.footGoal(board, frame, along, ik.deckHeight, ankle, out)
         }
     }
 
@@ -167,16 +190,18 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
         return find(mount)?.getComponent<Transform>()?.worldMatrix?.getTranslation(tmpSocket)
     }
 
-    /** -1 when not pushing. */
+    /** -1 when not pushing. The animator's cycle is shifted so it starts when the clip's foot leaves the deck. */
     private fun pushCycle(ik: FootIkComponent, animator: Animator?): Float {
+        if (ik.pushPhase >= 0f) return ik.pushPhase
         val machine = animator?.stateMachine
         val clip = animator?.currentAnimation?.name
-        return when {
+        val clipCycle = when {
             machine != null -> PushStride.cycle(machine.currentState, machine.normalizedTime, ik.pushState, ik.pushPhase)
             clip != null && ik.pushState.isNotEmpty() && clip.contains(ik.pushState, ignoreCase = true) ->
                 PushStride.cycle(ik.pushState, animator.normalizedTime, ik.pushState, ik.pushPhase)
-            else -> PushStride.cycle(null, 0f, ik.pushState, ik.pushPhase)
+            else -> -1f
         }
+        return PushStride.shift(clipCycle, ik.pushStart)
     }
 
     /**

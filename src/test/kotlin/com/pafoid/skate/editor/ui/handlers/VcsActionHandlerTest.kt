@@ -5,11 +5,12 @@ import com.pafoid.skate.editor.commands.vcs.CommitChangesCommand
 import com.pafoid.skate.editor.commands.vcs.SwitchBranchCommand
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.VcsAction
 import com.pafoid.skate.editor.events.VcsCommitted
 import com.pafoid.skate.editor.events.VcsSignInRequested
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.RecordingProject
 import com.pafoid.skate.editor.vcs.VcsAuthor
 import com.pafoid.skate.editor.vcs.VcsException
 import com.pafoid.skate.editor.vcs.VcsRunner
@@ -24,6 +25,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.eclipse.jgit.api.Git
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -31,6 +33,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class VcsActionHandlerTest {
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
+
     @TempDir
     lateinit var dir: File
 
@@ -129,8 +134,7 @@ class VcsActionHandlerTest {
         repo()
         events.publish(VcsAction.CreateBranch("other"))
         assertEquals("other", session.state.branches?.current)
-        val reloads = mutableListOf<String>()
-        events.subscribe<ProjectEvent.OpenProjectRequested> { reloads += it.projectPath }
+        val reloads = RecordingProject().install().opened
         unsaved = true
         events.publish(VcsAction.SwitchBranch("main"))
         assertEquals("vcs.error.unsaved_scenes", errors.single().messageKey)
@@ -187,8 +191,7 @@ class VcsActionHandlerTest {
         val bare = File(dir.parentFile, "${dir.name}-remote.git")
         Git.init().setBare(true).setDirectory(bare).setInitialBranch("main").call().close()
         try {
-            val reloads = mutableListOf<String>()
-            events.subscribe<ProjectEvent.OpenProjectRequested> { reloads += it.projectPath }
+            val reloads = RecordingProject().install().opened
             events.publish(VcsAction.SetRemote(bare.toURI().toString()))
             events.publish(VcsAction.Push)
             assertEquals("vcs.toast.pushed[]", toasts.last())

@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.gameplay.FlickPlayback
 import com.pafoid.skate.engine.gameplay.FlickProfile
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
@@ -28,6 +29,9 @@ class FlickComponent(
 
     @Transient
     internal val baseRotation = Vector3f()
+
+    @Transient
+    internal val baseOrientation = Quaternionf()
 
     @Transient
     internal val flickedTranslation = Vector3f()

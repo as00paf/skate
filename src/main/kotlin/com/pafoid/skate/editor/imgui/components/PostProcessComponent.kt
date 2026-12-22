@@ -1,9 +1,10 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.PostProcessAction
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.LookOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
@@ -119,13 +120,12 @@ internal fun postProcessSceneEditor(
     config: PostProcessConfig = PostProcessConfig.shared,
 ) {
     val strings = engine.stringManager
-    val events = engine.eventSystem
     val component = scene.components.firstOrNull { it is PostProcessComponent } as PostProcessComponent?
     if (component == null) {
         gesture.cancel()
         wrappedHint(strings.getString("$POST_PROCESS_KEY.no_override"))
         if (strings.tipped(ImGui.button(strings.label("$POST_PROCESS_KEY.add_override")), "$POST_PROCESS_KEY.add_override")) {
-            events.publish(PostProcessAction.SetScene(scene, null, PostProcessOverrides()))
+            setScenePostProcess(scene, null, PostProcessOverrides())
         }
         return
     }
@@ -141,27 +141,27 @@ internal fun postProcessSceneEditor(
         }
 
         override fun end() {
-            gesture.finish()?.let { events.publish(PostProcessAction.SetScene(scene, it, component.state())) }
+            gesture.finish()?.let { setScenePostProcess(scene, it, component.state()) }
         }
 
         override fun override(param: PostProcessParam, on: Boolean) {
             val before = gesture.finish() ?: component.state()
             component.setOverride(param, on, defaults)
-            events.publish(PostProcessAction.SetScene(scene, before, component.state()))
+            setScenePostProcess(scene, before, component.state())
         }
     })
     // A drag that ended without a deactivation (window closed, scene switched) still becomes one edit
     if (gesture.isOpen && !ImGui.isAnyItemActive()) {
-        gesture.finish()?.let { events.publish(PostProcessAction.SetScene(scene, it, component.state())) }
+        gesture.finish()?.let { setScenePostProcess(scene, it, component.state()) }
     }
 
     ImGui.spacing()
     if (strings.tipped(ImGui.button(strings.label("$POST_PROCESS_KEY.clear_overrides")), "$POST_PROCESS_KEY.clear_overrides")) {
-        events.publish(PostProcessAction.SetScene(scene, component.state(), component.state().copy(overrides = emptySet())))
+        setScenePostProcess(scene, component.state(), component.state().copy(overrides = emptySet()))
     }
     ImGui.sameLine()
     if (strings.tipped(ImGui.button(strings.label("$POST_PROCESS_KEY.remove_override")), "$POST_PROCESS_KEY.remove_override")) {
-        events.publish(PostProcessAction.SetScene(scene, component.state(), null))
+        setScenePostProcess(scene, component.state(), null)
     }
 }
 
@@ -173,3 +173,9 @@ fun PostProcessComponent.imgui(engine: Engine) {
     postProcessSceneEditor(engine, scene, INSPECTOR_GESTURE)
     ImGui.popID()
 }
+
+internal fun setScenePostProcess(scene: Scene, before: PostProcessOverrides?, after: PostProcessOverrides?) =
+    EditorViews.run(
+        LookOps.setScenePostProcess,
+        LookOps.SceneOverrides(after, scene = scene, before = before, hasBefore = true),
+    )

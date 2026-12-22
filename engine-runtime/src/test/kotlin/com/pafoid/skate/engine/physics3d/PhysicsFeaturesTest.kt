@@ -171,7 +171,6 @@ class PhysicsFeaturesTest {
     @ParameterizedTest
     @MethodSource(CORE)
     fun collisionLayerMatrix_PairDisabled_BodiesPassThrough(backend: PhysicsBackend) {
-        // Layer 0 (ground) and layer 1 (box) no longer collide, though both masks accept everything
         Physics3DFactory.collisionLayers = CollisionLayerTable().withPair(0, 1, false)
         use(backend)
         ground()
@@ -189,7 +188,6 @@ class PhysicsFeaturesTest {
         ground()
         val box = body("Box", Vector3f(0f, 2f, 0f), Vector3f(0.5f, 0.5f, 0.5f), 1f) { collisionLayer = 2 }
 
-        // What PhysicsSystem does when Project Settings replaces the table
         val table = CollisionLayerTable().withPair(0, 1, false)
         box.getComponent(RigidBody3D::class.java).applyCollisionMask(table)
         steps(120)
@@ -300,7 +298,6 @@ class PhysicsFeaturesTest {
         steps(120)
 
         assertEquals(0f, recorder.points.single().y, 0.1f)
-        // Bullet reports 0 (its impulse is solved after the event); Jolt an estimate, see JoltPhysics3DTest
         assertTrue(recorder.impulses.single() >= 0f, "impulse ${recorder.impulses.single()}")
     }
 
@@ -435,7 +432,6 @@ class PhysicsFeaturesTest {
         use(backend)
         physics.setGravity(Vector3f())
         body("Wall", Vector3f(20f, 0f, 0f), Vector3f(0.05f, 5f, 5f), 0f)
-        // Same proportions as the Skateboard prefab: a 0.0017 scale on a collider 500x larger than the real size
         val board = body("Board", Vector3f(0f, 0f, 0f), Vector3f(200f, 10f, 50f), 1.8f, scale = 0.0017f) { useCCD = true }
         board.getComponent(RigidBody3D::class.java).linearVelocity = Vector3f(60f, 0f, 0f)
 

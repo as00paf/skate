@@ -4,9 +4,9 @@ import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OperationDocs
 import com.pafoid.skate.editor.systems.EditorResources
-import com.pafoid.skate.editor.ui.windows.scene.ComponentCategory
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentCategory
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.procedural.NoiseSettings
 import com.pafoid.skate.engine.scripting.completion.ApiIndex
@@ -72,8 +72,8 @@ object AiKitReferences {
 
     /** The engine's components that Add Component and `component.add` create; components a game registers are not the engine's. */
     val catalog: List<CatalogEntry> by lazy {
-        ComponentType.entries.filter { it.addable }.mapNotNull { type ->
-            type.instantiate()?.let { sample -> CatalogEntry(sample.javaClass, ComponentCategory.of(type)) { type.instantiate()!! } }
+        ComponentRegistry.builtIn.mapNotNull { entry ->
+            entry.create?.takeIf { entry.addable }?.let { CatalogEntry(entry.type.java, entry.category, it) }
         }.sortedBy { it.type.simpleName }
     }
 

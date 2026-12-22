@@ -1,18 +1,23 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.editor.events.ScriptEditorAction
+import com.pafoid.skate.editor.operations.Ref
+import com.pafoid.skate.editor.operations.ScriptOps
 import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import org.junit.jupiter.api.AfterEach
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SetScriptPathCommandTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
+
     @Test
     fun SetScriptPath_ExecuteAndUndo() {
         val component = ScriptComponent("Scripts/a.kts")
@@ -30,11 +35,11 @@ class SetScriptPathCommandTest {
         val events = EventSystem()
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         val undo = UndoRedoManager(events, logger)
-        ScriptEditorActionHandler(events, mockEditorSession(undo, logger))
+        EditorViews.session = mockEditorSession(undo, logger)
         val component = ScriptComponent("Scripts/a.kts")
 
-        events.publish(ScriptEditorAction.SetPath(component, "Scripts/b.kts"))
-        events.publish(ScriptEditorAction.SetPath(component, "Scripts/b.kts"))
+        EditorViews.run(ScriptOps.setPath, ScriptOps.SetPath(Ref.live(component), "Scripts/b.kts"))
+        EditorViews.run(ScriptOps.setPath, ScriptOps.SetPath(Ref.live(component), "Scripts/b.kts"))
         assertEquals("Scripts/b.kts", component.path)
         assertEquals(1, undo.getUndoCount(), "the same path again records nothing")
 

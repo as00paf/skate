@@ -14,6 +14,8 @@ class NetSessionSystem(
     val session: NetSession,
     private val clockMs: () -> Long = { JSystem.nanoTime() / NANOS_PER_MS },
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val phase: SystemPhase get() = SystemPhase.FIXED_UPDATE
     override val runsAfter: List<KClass<out System>> get() = listOf(PhysicsSystem::class)
 
@@ -27,6 +29,8 @@ class NetSessionSystem(
 
 /** Writes what a client received, interpolated, before the transform and animation systems run. */
 class NetSessionFrameSystem(val session: NetSession) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
 
     override fun update(dt: Float) = session.frame(dt)

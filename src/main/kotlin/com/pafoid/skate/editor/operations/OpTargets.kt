@@ -47,9 +47,7 @@ internal object OpTargets {
         }
     }
 
-    private val json = Json { ignoreUnknownKeys = false }
-
-    fun <T> decode(value: JsonElement, name: String, serializer: KSerializer<T>, with: Json = json): T = try {
+    fun <T> decode(value: JsonElement, name: String, serializer: KSerializer<T>, with: Json = Json): T = try {
         with.decodeFromJsonElement(serializer, value)
     } catch (e: IllegalArgumentException) {
         throw OpFailure("'$name' is not valid: ${e.message}")

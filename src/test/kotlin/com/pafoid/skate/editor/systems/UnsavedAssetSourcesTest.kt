@@ -4,8 +4,8 @@ import com.pafoid.skate.editor.animation.clipeditor.AnimationEditorController
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowController
 import com.pafoid.skate.editor.animation.controllereditor.ResolvedController
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
+import com.pafoid.skate.editor.project.ProjectLifecycle
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkKey
@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -26,6 +27,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class UnsavedAssetSourcesTest {
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
+
     @TempDir lateinit var dir: File
 
     private val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
@@ -92,20 +96,23 @@ class UnsavedAssetSourcesTest {
             r.register { if (dirty) listOf(UnsavedAsset(UnsavedKind.SCENE, "scene:Main", "Main", save = { dirty = false })) else emptyList() }
         }
         val guard = CloseGuard(registry)
-        ProjectActionHandler(engine, projects, mockk<EditorSettingsManager>(relaxed = true), undoManager, mockk(relaxed = true), closeGuard = guard, session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undoManager))
+        ProjectLifecycle(
+            engine, projects, mockk<EditorSettingsManager>(relaxed = true), mockk(relaxed = true), closeGuard = guard,
+            session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undoManager),
+        ).also { it.start() }
 
-        events.publish(ProjectEvent.CloseProjectRequested)
+        EditorViews.project.closeProject()
         assertTrue(executed.isEmpty(), "the project stays open while the prompt is up")
         assertEquals(CloseTarget.PROJECT, guard.pending)
         guard.cancel()
         assertTrue(executed.isEmpty())
 
-        events.publish(ProjectEvent.CloseProjectRequested)
+        EditorViews.project.closeProject()
         assertTrue(guard.saveAll())
         assertEquals("CloseProjectCommand", executed.single().javaClass.simpleName, "closes after Save all")
 
         executed.clear()
-        events.publish(ProjectEvent.CloseProjectRequested)
+        EditorViews.project.closeProject()
         assertEquals(1, executed.size, "nothing unsaved: closes at once")
         verify(exactly = 0) { projects.closeProject() } // the command (mocked here) does the closing
     }

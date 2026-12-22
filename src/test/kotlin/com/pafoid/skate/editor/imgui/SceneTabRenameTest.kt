@@ -78,7 +78,7 @@ class SceneTabRenameTest {
     fun renameRequest_IsNullForAPrefabStage() {
         val stage = Scene("Crate").also { it.prefabSource = PrefabSource(File(projectDir, "Crate.prefab"), "crate") }
 
-        assertNull(sceneRenameRequest(stage, "Barrel"))
-        assertEquals("Level", sceneRenameRequest(main, " Level ")?.newName)
+        assertNull(sceneRename(stage, "Barrel"))
+        assertEquals("Level", sceneRename(main, " Level "))
     }
 }

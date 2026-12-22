@@ -2,6 +2,8 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.commands.render.WeatherLook
+import com.pafoid.skate.engine.assets.data.models.AlphaMode
+import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -106,13 +108,13 @@ class LookOpsTest {
     @Test
     fun MaterialOverride_EditSaveUnlinkLoadRemove_EachUndoable() {
         val (scene, path, go) = first<RenderComponent>()
-        val rc = go.getComponent<RenderComponent>()!!
+        val rc = go.required<RenderComponent>()
         val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
         if (rc.material != null) ok(MaterialOps.assign, """{$target, "kind": "removeOverride"}""")
         assertTrue(failed(MaterialOps.edit, """{$target, "values": {"metallic": 0.9}}""").contains("override"))
 
         assertTrue(ok(MaterialOps.assign, """{$target, "kind": "override"}""").changed)
-        val override = rc.material!!
+        val override = rc.requiredMaterial
         assertTrue(ok(MaterialOps.edit, """{$target, "values": {"metallic": 0.9, "baseColor": [1, 0, 0, 1], "alphaMode": "mask"}}""").changed)
         assertEquals(0.9f, override.metallicFactor)
         assertEquals(Vector4f(1f, 0f, 0f, 1f), override.baseColor)
@@ -133,7 +135,7 @@ class LookOpsTest {
         assertSame(override, rc.material, "unlink keeps the values")
         assertTrue(ok(MaterialOps.assign, """{$target, "kind": "load", "path": "Assets/Materials/Red.skmat"}""").changed)
         assertNotSame(override, rc.material)
-        assertEquals(0.9f, rc.material!!.metallicFactor)
+        assertEquals(0.9f, rc.requiredMaterial.metallicFactor)
         assertTrue(failed(MaterialOps.assign, """{$target, "kind": "load", "path": "Assets/Materials/Missing.skmat"}""").contains("Missing.skmat"))
 
         assertTrue(ok(MaterialOps.assign, """{$target, "kind": "removeOverride"}""").changed)
@@ -141,6 +143,31 @@ class LookOpsTest {
         assertTrue(session.undo())
         assertNotNull(rc.material)
         assertTrue(failed(MaterialOps.assign, """{$target, "kind": "paint"}""").contains("kind"))
+    }
+
+    @Test
+    fun MaterialEdit_Transmission_AuthorsGlassOnlyWithBlend() {
+        val (scene, path, go) = first<RenderComponent>()
+        val rc = go.required<RenderComponent>()
+        val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
+        if (rc.material == null) ok(MaterialOps.assign, """{$target, "kind": "override"}""")
+        ok(MaterialOps.edit, """{$target, "values": {"alphaMode": "opaque", "transmission": 0}}""")
+
+        val notBlend = failed(MaterialOps.edit, """{$target, "values": {"transmission": 0.8}}""")
+        assertTrue(notBlend.contains("BLEND"), notBlend)
+        assertEquals(0f, rc.requiredMaterial.transmission, "a refused edit changes nothing")
+        val outOfRange = failed(MaterialOps.edit, """{$target, "values": {"alphaMode": "blend", "transmission": 2}}""")
+        assertTrue(outOfRange.contains("between 0 and 1"), outOfRange)
+
+        assertTrue(ok(MaterialOps.edit, """{$target, "values": {"alphaMode": "blend", "transmission": 0.8}}""").changed)
+        assertEquals(AlphaMode.BLEND, rc.requiredMaterial.alphaMode)
+        assertEquals(0.8f, rc.requiredMaterial.transmission)
+        assertTrue(session.undo())
+        assertEquals(0f, rc.requiredMaterial.transmission, "undo restores it")
+        assertTrue(session.redo())
+        ok(MaterialOps.save, """{$target, "path": "Assets/Materials/Glass.skmat"}""")
+        val saved = MaterialAsset.load(File(projectFile.parentFile, "Assets/Materials/Glass.skmat"))
+        assertEquals(0.8f, saved.params["transmission"]?.single())
     }
 
     @Test
@@ -159,11 +186,12 @@ class LookOpsTest {
     @Test
     fun ApplyTexture_ReplacesTheRenderComponent_UndoBringsItBack() {
         val (scene, path, go) = first<RenderComponent>()
-        val before = go.getComponent<RenderComponent>()!!
+        val before = go.required<RenderComponent>()
         ok(MaterialOps.applyTexture, """{"scene": ${quote(scene.name)}, "entity": ${quote(path)}, "texture": "Assets/Textures/rock.png"}""")
-        val after = go.getComponent<RenderComponent>()!!
+        val after = go.required<RenderComponent>()
         assertNotSame(before, after)
-        assertTrue(after.model!!.mesh.single().material.baseColorTexture != null)
+        val model = checkNotNull(after.model) { "no model after applyTexture" }
+        assertTrue(model.mesh.single().material.baseColorTexture != null)
         assertTrue(session.undo())
         assertSame(before, go.getComponent<RenderComponent>())
         assertTrue(failed(MaterialOps.applyTexture, """{"scene": ${quote(scene.name)}, "entity": "No/Such", "texture": "t.png"}""").contains("not found"))
@@ -172,7 +200,7 @@ class LookOpsTest {
     @Test
     fun SetModel_SameModelIsANoOp_UnknownEntityFails() {
         val (scene, path, go) = firstWhere("a model file") { it.getComponent<RenderComponent>()?.model?.path != null }
-        val model = go.getComponent<RenderComponent>()!!.model!!.path!!
+        val model = checkNotNull(go.required<RenderComponent>().model?.path) { "$path has no model file" }
         assertFalse(ok(MaterialOps.setModel, """{"scene": ${quote(scene.name)}, "entity": ${quote(path)}, "model": ${quote(model)}}""").changed)
         failed(MaterialOps.setModel, """{"scene": ${quote(scene.name)}, "entity": "Nobody", "model": ${quote(model)}}""")
     }
@@ -229,7 +257,7 @@ class LookOpsTest {
         val name = quote(scene.name)
         val had = scene.getComponent<PostProcessComponent>()?.state()
         assertTrue(ok(LookOps.setScenePostProcess, """{"scene": $name, "overrides": {"overrides": ["${PostProcessParam.SSAO_ENABLED.name}"], "values": {}}}""").changed)
-        assertEquals(setOf(PostProcessParam.SSAO_ENABLED), scene.getComponent<PostProcessComponent>()!!.overrides)
+        assertEquals(setOf(PostProcessParam.SSAO_ENABLED), scene.required<PostProcessComponent>().overrides)
         assertTrue(ok(LookOps.setScenePostProcess, """{"scene": $name, "overrides": null}""").changed)
         assertNull(scene.getComponent<PostProcessComponent>())
         assertTrue(session.undo()); assertTrue(session.undo())
@@ -246,7 +274,7 @@ class LookOpsTest {
     @Test
     fun WaterWaves_FlowAndWaves_UndoRestores() {
         val (scene, path, go) = first<WaterComponent>()
-        val water = go.getComponent<WaterComponent>()!!
+        val water = go.required<WaterComponent>()
         val flow = Vector3f(water.flowVelocity.x, water.flowVelocity.y, 0f)
         val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
         assertTrue(ok(LookOps.editWaterWaves, """{$target, "flow": [2.5, -1], "waves": []}""").changed)
@@ -260,7 +288,7 @@ class LookOpsTest {
     @Test
     fun RaiseFarPlane_LiftsALowSceneCamera_UndoLowersIt() {
         val scene = session.scenes.first { it.getAllComponents<CameraComponent>().isNotEmpty() }
-        val camera = DrawDistance.sceneCamera(scene)!!
+        val camera = checkNotNull(DrawDistance.sceneCamera(scene)) { "${scene.name} has no scene camera" }
         val before = camera.farPlane
         camera.farPlane = 900f
         assertTrue(ok(LookOps.raiseFarPlane, """{"scene": ${quote(scene.name)}}""").changed)
@@ -271,3 +299,9 @@ class LookOpsTest {
         camera.farPlane = before
     }
 }
+
+private inline fun <reified T : Component> GameObject.required(): T =
+    requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }
+
+private val RenderComponent.requiredMaterial: Material
+    get() = checkNotNull(material) { "the RenderComponent has no material override" }

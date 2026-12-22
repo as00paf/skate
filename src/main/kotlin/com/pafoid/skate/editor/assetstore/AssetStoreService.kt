@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.assetstore
 import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider.Companion.PACK_MAX_ENTRIES
 import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
-import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.io.IOException
@@ -28,10 +27,12 @@ class AssetStoreService(
     val registry: AssetStoreRegistry,
     private val http: StoreHttp,
     private val jobs: StoreJobs,
-    private val publish: (Event) -> Unit,
+    private val import: (StoreImportRequest) -> Unit,
     private val projectDir: () -> File?,
     private val cacheDir: File = StorePaths.userCacheDir(),
 ) {
+    var tr: (key: String, args: List<Any>) -> String = { key, args -> (listOf(key) + args).joinToString(" ") }
+
     var providerId: String = registry.providers.first().id
         private set
     var query: StoreQuery = StoreQuery()
@@ -82,6 +83,18 @@ class AssetStoreService(
         if (id == providerId || registry.get(id) == null) return
         providerId = id
         val kind = query.kind.takeIf { it in provider.kinds } ?: provider.kinds.first()
+        search(query.copy(kind = kind))
+    }
+
+    val kinds: List<StoreAssetKind> =
+        StoreAssetKind.entries.filter { kind -> registry.providers.any { kind in it.kinds } }
+
+    fun providersFor(kind: StoreAssetKind): List<AssetStoreProvider> = registry.providers.filter { kind in it.kinds }
+
+    fun selectKind(kind: StoreAssetKind) {
+        if (kind == query.kind) return
+        val target = provider.takeIf { kind in it.kinds } ?: providersFor(kind).firstOrNull() ?: return
+        providerId = target.id
         search(query.copy(kind = kind))
     }
 
@@ -137,7 +150,7 @@ class AssetStoreService(
 
     fun import(target: StoreAssetDetails, variant: StoreVariant) {
         if (download != null) return
-        val project = projectDir() ?: run { downloadError = "No project is open"; return }
+        val project = projectDir() ?: run { downloadError = tr("assetstore.error.no_project", emptyList()); return }
         val ref = target.summary.ref
         val p = registry.get(ref.providerId) ?: return
         val job = StoreDownload(target.summary.title, CancelToken())
@@ -166,7 +179,7 @@ class AssetStoreService(
                 download = null
                 result.onSuccess { (request, warnings) ->
                     importWarnings = warnings
-                    publish(AssetStoreEvent.ImportRequested(request))
+                    import(request)
                 }.onFailure { if (it !is StoreCancelledException) downloadError = it.message ?: it.javaClass.simpleName }
             }
         }
@@ -178,16 +191,17 @@ class AssetStoreService(
      */
     fun importPack(target: StoreAssetDetails?, zip: File) {
         if (download != null) return
-        val project = projectDir() ?: run { downloadError = "No project is open"; return }
+        val project = projectDir() ?: run { downloadError = tr("assetstore.error.no_project", emptyList()); return }
         val p = target?.let { registry.get(it.summary.ref.providerId) } ?: provider
         if (!p.manualDownload) return
         val matched = p.matchPack(zip.name)
         if (target != null && matched != null && matched != target.summary.ref) {
-            downloadError = "${zip.name} looks like the '${matched.sourceId}' pack, not '${target.summary.ref.sourceId}'"
+            val args = listOf(zip.name, matched.sourceId, target.summary.ref.sourceId)
+            downloadError = tr("assetstore.error.wrong_pack", args)
             return
         }
         val ref = target?.summary?.ref ?: matched ?: run {
-            downloadError = "Cannot tell which pack ${zip.name} is: select the pack in the list first"
+            downloadError = tr("assetstore.error.unknown_pack", listOf(zip.name))
             return
         }
         val job = StoreDownload(target?.summary?.title ?: ref.sourceId, CancelToken())
@@ -208,7 +222,7 @@ class AssetStoreService(
             }
             jobs.main {
                 download = null
-                result.onSuccess { publish(AssetStoreEvent.ImportRequested(it)) }
+                result.onSuccess { import(it) }
                     .onFailure { if (it !is StoreCancelledException) downloadError = it.message ?: it.javaClass.simpleName }
             }
         }

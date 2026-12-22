@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -189,8 +189,8 @@ class SwimSystemTest {
 
     @Test
     fun SwimComponent_IsRegisteredAndSerializable() {
-        assertTrue(ComponentType.SWIM.instantiate() is SwimComponent)
-        assertEquals(ComponentType.SWIM, SwimComponent().type)
+        assertTrue(ComponentRegistry.entry(SwimComponent::class)?.create?.invoke() is SwimComponent)
+        assertTrue(ComponentRegistry.isRegistered(SwimComponent::class))
         assertEquals("swim_under_idle", SwimComponent().animationOf(SwimState.UNDER_IDLE))
         assertNull(SwimComponent().animationOf(SwimState.NONE))
     }

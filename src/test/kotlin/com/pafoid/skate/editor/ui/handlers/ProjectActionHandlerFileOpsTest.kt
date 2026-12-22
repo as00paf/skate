@@ -2,16 +2,16 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.events.ProjectEvent.CreateFileRequested
-import com.pafoid.skate.editor.events.ProjectEvent.DeleteFileRequested
-import com.pafoid.skate.editor.events.ProjectEvent.RenameFileRequested
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
@@ -19,6 +19,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class ProjectActionHandlerFileOpsTest {
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
 
     @TempDir
     lateinit var tempDir: File
@@ -37,7 +39,10 @@ class ProjectActionHandlerFileOpsTest {
         every { undoRedoManager.getUndoCount() } returns 0
         val projects = mockk<ProjectManager>(relaxed = true)
 
-        ProjectActionHandler(engine, projects, mockk(relaxed = true), undoRedoManager, mockk(relaxed = true), session = EditorSession(engine, projects, undoRedoManager))
+        ProjectLifecycle(
+            engine, projects, mockk(relaxed = true), mockk(relaxed = true),
+            session = EditorSession(engine, projects, undoRedoManager),
+        ).also { it.start() }
         eventSystem.subscribe<FileSystemEvent.FileSystemChangedEvent> { changed++ }
         eventSystem.subscribe<FileSystemEvent.FileSystemOperationFailed> { failed = it }
     }
@@ -45,7 +50,7 @@ class ProjectActionHandlerFileOpsTest {
     @Test
     fun `create file publishes file system changed event when command succeeds`() {
         setup()
-        eventSystem.publish(CreateFileRequested(File(tempDir, "created.txt").absolutePath, false))
+        EditorViews.project.createFile(File(tempDir, "created.txt").absolutePath, false)
 
         assertEquals(1, changed)
         assertEquals(null, failed)
@@ -55,7 +60,7 @@ class ProjectActionHandlerFileOpsTest {
     fun `create file writes the requested content (EDT-80 New Shader)`() {
         setup()
         val file = File(tempDir, "Assets/Shaders/NewShader.glsl")
-        eventSystem.publish(CreateFileRequested(file.absolutePath, false, "#type vertex"))
+        EditorViews.project.createFile(file.absolutePath, false, "#type vertex")
 
         assertEquals(1, changed)
         assertEquals("#type vertex", file.readText())
@@ -66,7 +71,7 @@ class ProjectActionHandlerFileOpsTest {
         setup()
         val existing = File(tempDir, "existing.txt").apply { writeText("content") }
 
-        eventSystem.publish(CreateFileRequested(existing.absolutePath, false))
+        EditorViews.project.createFile(existing.absolutePath, false)
 
         assertEquals(0, changed)
         assertEquals("create", failed?.operation)
@@ -79,7 +84,7 @@ class ProjectActionHandlerFileOpsTest {
         val source = File(tempDir, "source.txt").apply { writeText("source") }
         val target = File(tempDir, "target.txt").apply { writeText("target") }
 
-        eventSystem.publish(RenameFileRequested(source.absolutePath, target.name))
+        EditorViews.project.renameFile(source.absolutePath, target.name)
 
         assertEquals(0, changed)
         assertEquals("rename", failed?.operation)
@@ -91,7 +96,7 @@ class ProjectActionHandlerFileOpsTest {
         setup()
         val missing = File(tempDir, "missing.txt")
 
-        eventSystem.publish(DeleteFileRequested(missing.absolutePath))
+        EditorViews.project.deleteFile(missing.absolutePath)
 
         assertEquals(0, changed)
         assertEquals("delete", failed?.operation)

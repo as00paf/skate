@@ -1,8 +1,10 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.ActionContext
+import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -26,6 +28,7 @@ import com.pafoid.skate.engine.ui.UiScreenSize
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -48,12 +51,16 @@ class CreateUiMapTest {
             every { this@mockk.sceneManager } returns sceneManager
             every { gameObjectManager } returns GameObjectManager().also { it.init(scene) }
         }
-        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo)).init()
+        EditorViews.engine = engine
+        EditorViews.session = EditorSession(engine, mockk(relaxed = true), undo)
     }
+
+    @AfterEach
+    fun tearDown() = EditorViews.reset()
 
     private fun menu(kind: UiKind, selected: GameObject? = null): GameObject {
         scene.selectedGameObject = selected
-        events.publish(ViewportAction.CreateUi(kind, selected))
+        EditorActions.run("${EditorActions.GROUP_UI}.${kind.name.lowercase()}", ActionContext())
         return scene.selectedGameObject!!
     }
 

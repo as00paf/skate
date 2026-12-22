@@ -1,7 +1,8 @@
 package com.pafoid.skate.engine.physics3d
 
-import com.pafoid.skate.engine.assets.cooked.CookedModels
+import com.pafoid.skate.engine.assets.cooked.ImportCache
 import com.pafoid.skate.engine.assets.cooked.ModelData
+import com.pafoid.skate.engine.assets.loaders.CachedModelReader
 import org.joml.Vector3f
 
 /**
@@ -9,9 +10,14 @@ import org.joml.Vector3f
  * transforms.
  */
 object CookedCollisionMeshReader {
-    /** The triangles of the cooked companion of the model at [path], or null when it has none (or it is stale). */
+    private val cooked = CachedModelReader(cacheFor = ImportCache::forFile)
+
+    /**
+     * The triangles of the cooked model at [path]: its `.skmodel` beside it, or its entry in the import cache of the
+     * project holding it (cooked on a miss). Null when it has neither, or the sibling is stale outside a project.
+     */
     fun read(path: String): ColliderShape.TriangleMesh? =
-        CookedModels.readFile(path)?.let { triangles(CookedModels.model(it, path)) }
+        cooked.read(path)?.model?.let(::triangles)
 
     /** Faces without area (a point, a line, a repeated corner) are dropped. */
     fun triangles(model: ModelData): ColliderShape.TriangleMesh {

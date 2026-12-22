@@ -1,12 +1,13 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.commands.project.CreateProjectCommand
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.project.NewProject
+import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.project.ProjectWizard
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.handlers.InlineSteps
-import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -26,6 +27,9 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class EngineDefaultsChoiceTest {
+    @AfterEach
+    fun resetViews() = EditorViews.reset()
+
     // Not @TempDir: copied assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-defaults-choice").toFile()
 
@@ -44,10 +48,9 @@ class EngineDefaultsChoiceTest {
     init {
         UndoRedoManager(events, mockk(relaxed = true)).let { undo ->
             val session = EditorSession(engine, projects, undo)
-            ProjectActionHandler(
-                engine, projects, settings, undo, mockk(relaxed = true),
-                LoadingRunner(events, InlineSteps), session = session,
-            )
+            ProjectLifecycle(
+                engine, projects, settings, mockk(relaxed = true),
+                LoadingRunner(events, InlineSteps), session = session).also { it.start() }
         }
     }
 
@@ -58,7 +61,7 @@ class EngineDefaultsChoiceTest {
     }
 
     private fun create(name: String, copy: Boolean): File {
-        events.publish(ProjectEvent.CreateProjectRequested(name, dir.absolutePath, NewProjectSettings(copyEngineDefaults = copy)))
+        EditorViews.project.create(NewProject(name, dir.absolutePath, NewProjectSettings(copyEngineDefaults = copy)))
         projects.closeProject()
         return File(dir, name)
     }
@@ -71,7 +74,7 @@ class EngineDefaultsChoiceTest {
     @Test
     fun TheWizard_CopiesByDefault() {
         assertTrue(ProjectWizard().copyEngineDefaults)
-        assertTrue(ProjectEvent.CreateProjectRequested("P", "x").settings.copyEngineDefaults)
+        assertTrue(NewProject("P", "x").settings.copyEngineDefaults)
     }
 
     @Test
@@ -102,7 +105,8 @@ class EngineDefaultsChoiceTest {
 
     @Test
     fun TheCommand_HonoursTheChoice_WhenItPreparesTheFolderItself() {
-        val command = CreateProjectCommand(ProjectEvent.CreateProjectRequested("Retry", dir.absolutePath, NewProjectSettings(copyEngineDefaults = false)), projects)
+        val retry = NewProject("Retry", dir.absolutePath, NewProjectSettings(copyEngineDefaults = false))
+        val command = CreateProjectCommand(retry, projects)
         command.execute()
         assertTrue(command.wasSuccessful(), command.getFailureReason())
         assertFalse(file(File(dir, "Retry"), EngineDefaults.Models.JAMES).exists())

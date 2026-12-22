@@ -26,6 +26,10 @@ class GroundStateComponent(
     @Transient
     var groundTag: String? = null
 
+    /** The surface id of the mesh underfoot; null for terrain (read at the point) or nothing underfoot. */
+    @Transient
+    var groundSurface: String? = null
+
     @Transient
     var stepAhead: Float? = null
 
@@ -58,6 +62,7 @@ class GroundStateComponent(
     override fun reset() {
         ground = GroundInfo()
         groundTag = null
+        groundSurface = null
         stepAhead = null
         wasGrounded = false
     }

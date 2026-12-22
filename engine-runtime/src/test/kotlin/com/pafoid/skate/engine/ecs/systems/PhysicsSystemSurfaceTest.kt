@@ -120,7 +120,6 @@ class PhysicsSystemSurfaceTest {
                 layers[0] = layers[0].copy(surface = "ice")
                 layers[2] = layers[2].copy(surface = "rock")
                 runtime.ensureBuilt(key(1L), parallel = false)
-                // Chunks 0 and 1 along x cover local x -32..0: paint every sample there on layer 2
                 for (cz in 0 until 4) for (cx in 0 until 2) {
                     val splat = runtime.chunk(cx, cz)!!.splat!!
                     for (o in splat.indices step TerrainWeights.LAYERS) {
@@ -176,7 +175,7 @@ class PhysicsSystemSurfaceTest {
         repeat(90) { w.manager.update(1f / 60f) }
 
         for ((car, surface) in listOf(onIce to "ice", onDeck to "metal")) {
-            val states = car.getComponent<VehicleComponent>()!!.wheelStates
+            val states = requireNotNull(car.getComponent<VehicleComponent>()) { "${car.name}: vehicle" }.wheelStates
             assertEquals(4, states.size, "$backend")
             states.forEachIndexed { i, s ->
                 assertTrue(s.grounded, "$backend: ${car.name} wheel $i grounded at ${s.contactPoint}")

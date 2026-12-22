@@ -79,7 +79,7 @@ class WeaponSystem(
     }
 
     override fun update(dt: Float) {
-        if (!scene.isRunning || scene.isPaused) return
+        if (scene.isPaused) return
         pendingSave?.let {
             pendingSave = null
             applySave(it)

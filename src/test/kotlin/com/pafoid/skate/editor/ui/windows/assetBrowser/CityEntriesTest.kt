@@ -4,23 +4,24 @@ import com.pafoid.skate.editor.assetimport.osm.CityGenerator
 import com.pafoid.skate.editor.assetimport.osm.CityOptions
 import com.pafoid.skate.editor.assetimport.osm.CityRequest
 import com.pafoid.skate.editor.assetimport.osm.OsmDataTest
-import com.pafoid.skate.editor.events.CityImportAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.AssetFolders
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.CityImportActionHandler
+import com.pafoid.skate.editor.ui.windows.osm.CityImports
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -104,15 +105,22 @@ class CityEntriesTest {
         val registered = ArrayList<File>()
         val reports = ArrayList<Pair<String, Boolean>>()
         var hasProject = true
-        CityImportActionHandler(
-            events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), UndoRedoManager(events, logger)), serializer, manager, { scene }, { registered += it }, {},
+        val citySerializer = serializer
+        val engine = mockk<Engine>(relaxed = true) {
+            every { sceneManager.currentScene } returns scene
+            every { gameObjectManager } returns manager
+            every { serializer } returns citySerializer
+        }
+        val cities = CityImports(
+            EditorSession(engine, mockk(relaxed = true), UndoRedoManager(events, logger)),
+            { registered += it },
             generator = { if (hasProject) generator() else null },
             backend = { PhysicsBackend.SIMPLE },
             report = { key, _, error -> reports += key to error },
         )
         assertTrue(CityEntries { PhysicsBackend.SIMPLE }.isOutdated(snapshot))
 
-        events.publish(CityImportAction.Regenerate(snapshot))
+        cities.regenerate(snapshot)
         assertEquals(listOf("city.msg.regenerated" to false), reports)
         assertEquals(PhysicsBackend.SIMPLE, CityGenerator.builtFor(snapshot))
         assertFalse(CityEntries { PhysicsBackend.SIMPLE }.isOutdated(snapshot))
@@ -121,11 +129,11 @@ class CityEntriesTest {
         assertTrue(scene.children.isEmpty(), "nothing added to the scene: scenes using it follow the prefab")
 
         reports.clear()
-        events.publish(CityImportAction.Regenerate(File(snapshot.parentFile, "gone.osm.json")))
+        cities.regenerate(File(snapshot.parentFile, "gone.osm.json"))
         assertEquals(listOf("city.msg.generate_failed" to true), reports)
         reports.clear()
         hasProject = false
-        events.publish(CityImportAction.Regenerate(snapshot))
+        cities.regenerate(snapshot)
         assertEquals(listOf("city.msg.no_project" to true), reports)
     }
 

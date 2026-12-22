@@ -7,25 +7,25 @@
     "positions": {
       "[Materials] Area/[Materials] Mirror": {
         "at": [
-          3,
+          -33,
           0.95,
-          -14
+          50
         ],
         "within": 0.02
       },
       "[Materials] Area/[Materials] Emissive": {
         "at": [
-          5,
+          -31,
           0.7,
-          -14
+          50
         ],
         "within": 0.02
       },
       "[Materials] Area/[Materials] Asset": {
         "at": [
-          13,
+          -23,
           0.8,
-          -14
+          50
         ],
         "within": 0.02
       }
