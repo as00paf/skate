@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
@@ -70,7 +71,7 @@ object MixamoClipBuild {
         val start = if (spec.fromApex) apexTime(clip) else spec.keep.start * baked.duration
         val end = spec.keep.endInclusive * baked.duration
         val kept = if (start == 0f && spec.keep.endInclusive == 1f) baked else ClipEditing.trim(baked, start, end)
-        val base = Reduction.reduce(kept)
+        val base = Reduction.reduce(if (spec.flatHips) flatHips(kept) else kept)
         val d = base.duration
         return base.copy(
             name = MixamoParkourClips.clipName(spec),
@@ -97,6 +98,15 @@ object MixamoClipBuild {
         }
     }
 
+    /** The hips translation keeps the first key's height. */
+    fun flatHips(clip: SkClip): SkClip {
+        val hips = clip.track(HIPS, AnimationPath.TRANSLATION)?.takeIf { it.keys.isNotEmpty() } ?: return clip
+        val y = hips.keys.first().value[1]
+        val flat = hips.keys.map { k -> k.copy(value = listOf(k.value[0], y, k.value[2])) }
+        return clip.withTrack(hips.copy(keys = flat))
+    }
+
+    private const val HIPS = "Hips"
     private val FEET = listOf("LeftFoot", "RightFoot")
 
     private fun describe(spec: MixamoParkourClips.Spec, clip: Animation): String {

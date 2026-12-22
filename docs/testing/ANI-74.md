@@ -19,23 +19,56 @@
    no sliding.
 4. Release **Left Ctrl**. Check: he stands up and walks normally.
 
+## What changed (part 2: slide, crawl, balance, side wall run)
+
+- Five Mixamo clips from the human's downloads (`~/mixamo/parkour/`), built by `tools/scripts/mixamo_parkour.sh`
+  (`MixamoParkourClips`), all played in place (gameplay moves the body):
+  - `parkour_run_slide` (`Running Slide.fbx`, the run-in cut): a low knee slide with one hand down, then up again.
+  - `parkour_crawl` (`crawl.fbx`, loop): on hands and knees, low to the floor.
+  - `parkour_balance` (`Walking_balanced.fbx`, loop): a careful walk with the arms out.
+  - `parkour_wall_run_right` (`Wall Run.fbx`) and `parkour_wall_run_left` (`Wall Run_left.fbx`): onto the wall, two
+    steps along it, off. Their hips keep one height, because gameplay already lifts the body.
+- On-foot locomotion maps `SLIDE` to `run_slide`, `CRAWL` to `crawl` and `BALANCE` to `balance` by default
+  (`LocomotionConfig.DEFAULT_ANIMATIONS`, and the bundled `skater.character.json`).
+- Traversal maps `WALL_RUN_SIDE` (the wall on the right) to `wall_run_right` and `WALL_RUN_SIDE_LEFT` to
+  `wall_run_left`; both are out of `TraversalComponent.UNCLIPPED`. The Parkour runner carries the five clips.
+- The re-downloaded `Rope Swinging`, `Run And Swing` and `Climbing Ladder` (`(NewAnimations4)`) have the same motion
+  and root path as the shipped ones; neither version is In Place, so the shipped clips stay. `Texting While Standing`
+  is not used: a phone idle does not suit the runner.
+
+## Steps (part 2)
+
+Use a **new** Parkour project (step 1 above) and press **Play**. Press **H** to hide the instructions if they cover the
+runner.
+
+5. **Slide (purple bar after the pool).** Hold **Left Shift** and **W** to run at the bar, and press **Left Ctrl** about
+   3 m before it. Check: the runner drops into a low knee slide with one hand on the floor, passes under the bar, and
+   gets up running. The camera may dip under the bar for a moment; that is the follow camera, not the clip.
+6. **Crawl (low purple tunnel).** Hold **Left Ctrl** and **W** into the tunnel. Check: at the entrance the runner goes
+   down onto hands and knees and crawls, low to the floor. The camera loses sight of him inside the tunnel and finds
+   him again at the exit.
+7. **Balance (brown beam over the first pit).** Release **Left Ctrl** and walk (**W** without Shift) onto the beam.
+   Check: he walks carefully with his arms out, and walks normally again past the beam.
+8. **Side wall run, wall on the right (red wall at the last pit).** From about 8 m before the pit, keep half a metre
+   left of the wall's line, run (**Shift** + **W**) and press **Space** at the pit's edge. Check: his feet go to the
+   wall on his right and his body leans away from it (left) while he runs along it; no jump in height when he lands on
+   the wall.
+9. **Side wall run, wall on the left.** The course has no wall on the left. To see it, select the **Side wall** object
+   in Edit mode, negate its **Position X** (1.45 to -1.45), press Play and repeat step 8 on the other side. Check: his
+   feet go to the wall on his left and he leans right. Undo the change after.
+
 ## Not done yet: clips the human must download from Mixamo
 
-Slide, crawl, balance, pole climb, pole slide, monkey bars and the side wall run (left and right) need Mixamo clips.
-None of the free libraries in the repo or on this machine have them. Download each on mixamo.com with **FBX Binary,
-Without Skin, 30 fps, In Place checked** (when the clip offers it), on the default Mixamo character (James is on that
-rig). Save them into `~/mixamo/parkour/` under these file names:
+Pole climb, pole slide and monkey bars are still in `TraversalComponent.UNCLIPPED` (they keep the current clip). The
+swing bar plays the template's `rope_swing` clip, which is not In Place. Download each on mixamo.com with **FBX Binary,
+Without Skin, 30 fps, In Place checked** (when the clip offers it), on the default Mixamo character, into
+`~/mixamo/parkour/`:
 
 | Move | Search Mixamo for | Save as |
 |---|---|---|
-| Slide (run into Ctrl) | "running slide" / "slide" | `Running Slide.fbx` |
-| Crawl | "crawl" (a forward crawl on hands and knees) | `Crawling.fbx` |
-| Balance (narrow beam) | "balance" / "walking on beam" | `Balance Walk.fbx` |
 | Pole climb | "climbing rope" / "pole climb" | `Pole Climb.fbx` |
 | Pole slide (down a pole) | "sliding down pole" / "climbing down rope" | `Pole Slide.fbx` |
 | Monkey bars | "monkey bars" / "hanging" (hand over hand) | `Monkey Bars.fbx` |
-| Side wall run, wall on the right | "wall run" | `Wall Run Right.fbx` |
-| Side wall run, wall on the left | "wall run", or the same clip with **Mirror** checked | `Wall Run Left.fbx` |
 
 Then tell the lead; skate-animation adds the specs, runs `tools/scripts/mixamo_parkour.sh` and maps the moves.
 
@@ -47,3 +80,19 @@ Then tell the lead; skate-animation adds the specs, runs `tools/scripts/mixamo_p
 - Run lane, a new Parkour project, input `docs/testing/ANI-74-crouch.jsonl` (crouch from frame 30, forward from frame
   300; job `20261221-172125-animation-33c3`): at 18 s the runner stands crouched in place, at 30 s he walks crouched
   with his feet on the floor.
+
+## Run by the agent (2026-12-21, part 2)
+
+- Headless: `MixamoParkourClipsTest` (the five clips ship, play in place, the wall runs keep one hips height, each
+  traversal state finds its own clip), `ParkourTemplateTest` (the runner's slide, crawl, balance and both side wall
+  run requests find their clips), `TraversalClimbTest` (UNCLIPPED states have no clip, the others do), `PostureTest`.
+- Run lane, a new Parkour project with the runner placed before each station (`build/ani74b/`, git-ignored), input
+  timelines `docs/testing/ANI-74-{slide,crawl,balance,side-wall}.jsonl`, frames read from each job's `video.avi`:
+  - slide (job `20261221-191431-animation-3c4a`): low knee slide with a hand down under the bar, then up and running.
+  - crawl (`20261221-191859-animation-da69`, tunnel roof hidden in that copy): down on hands and knees at the
+    entrance; the follow camera loses him inside the tunnel.
+  - balance (`20261221-192102-animation-f161`): arms out on the beam, a normal walk past it.
+  - side wall run right (`20261221-190343-animation-48e6`): feet on the wall at his right, leaning left.
+  - side wall run left (`20261221-190854-animation-5e04`, the wall moved to x -1.45): feet on the wall at his left,
+    leaning right.
+- Not run: a gamepad.

@@ -107,6 +107,23 @@ class MixamoParkourClipsTest {
         assertEquals(0.35f * 2.167f, shipped(MixamoParkourClips.SKATE_SPECS.first { it.name == "ollie" }).duration, 0.05f)
     }
 
+    /** Locomotion and the side wall run move the body; the wall runs keep the hips at one height (gameplay lifts). */
+    @Test
+    fun PostureAndSideWallRunClips_PlayInPlace_TheWallRunsWithFlatHips() {
+        val sources =
+            listOf("Running Slide.fbx", "crawl.fbx", "Walking_balanced.fbx", "Wall Run.fbx", "Wall Run_left.fbx")
+        for (source in sources) {
+            val move = rootMove(spec(source)).translation
+            assertTrue(Vector2f(move.x, move.z).length() < 0.05f, "$source stays put: $move")
+        }
+        for (source in listOf("Wall Run.fbx", "Wall Run_left.fbx")) {
+            val hips = requireNotNull(shipped(spec(source)).track("Hips", AnimationPath.TRANSLATION))
+            val heights = hips.keys.map { it.value[1] }
+            assertTrue(heights.max() - heights.min() < 1e-4f, "$source: $heights")
+        }
+        assertEquals(listOf(true, true), listOf("crawl.fbx", "Walking_balanced.fbx").map { shipped(spec(it)).loop })
+    }
+
     @Test
     fun SkaterController_PlaysTheShippedPushAndOllieClips_InsteadOfThePoses() {
         val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")

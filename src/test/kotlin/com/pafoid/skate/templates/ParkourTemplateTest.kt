@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.gameplay.LandingMath
 import com.pafoid.skate.engine.gameplay.LandingTuning
+import com.pafoid.skate.engine.gameplay.Posture
 import com.pafoid.skate.engine.gameplay.PostureMath
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.traversal.BoxWorld
@@ -304,8 +305,8 @@ class ParkourTemplateTest {
         assertEquals(IkPreset.PARKOUR.chains, ik.chains, "hands, feet and the look chain on gameplay goals")
         assertTrue(ik.chains.any { it.goal == TraversalGoals.LOOK })
         val clips = runner.getComponent<Animator>()!!.animations.map { it.path }
-        assertEquals(MixamoParkourClips.STATE_CLIPS.size + 2, ParkourTemplate.RUNNER_PARKOUR_CLIPS.size,
-            "the state clips, the roll and the swing")
+        assertEquals(MixamoParkourClips.STATE_CLIPS.size + 5, ParkourTemplate.RUNNER_PARKOUR_CLIPS.size,
+            "the state clips, the roll, the swing, the slide, the crawl and the balance")
         ParkourTemplate.RUNNER_PARKOUR_CLIPS.forEach { spec ->
             assertTrue(clips.any { it.contains(MixamoParkourClips.clipName(spec)) },
                 "${spec.file} is on the runner: $clips")
@@ -318,7 +319,7 @@ class ParkourTemplateTest {
     }
 
     @Test
-    fun Runner_CrouchRequestsPlayTheCrouchClips_IdleStillPlaysTheStandingIdle() {
+    fun Runner_PostureAndSideRunRequests_PlayTheirClips_IdleStillPlaysTheStandingIdle() {
         val runner = scene().children.single { it.name == ParkourTemplate.RUNNER }
         val names = requireNotNull(runner.getComponent<Animator>()).animations
             .map { it.path.substringAfterLast('/').substringBeforeLast('.') }
@@ -328,6 +329,14 @@ class ParkourTemplateTest {
         assertEquals(CrouchClips.IDLE, played(PostureMath.CROUCH_IDLE), "$names")
         assertEquals(CrouchClips.WALK, played(PostureMath.CROUCH_WALK))
         assertEquals("idle_0", played("IDLE"), "$names")
+        assertEquals("parkour_run_slide", played(Posture.SLIDE.name))
+        assertEquals("parkour_crawl", played(Posture.CRAWL.name))
+        assertEquals("parkour_balance", played(PostureMath.BALANCE))
+        val traversal = requireNotNull(runner.getComponent<TraversalComponent>())
+        fun moved(key: String) =
+            names.firstOrNull { it.contains(requireNotNull(traversal.animationOf(key)), ignoreCase = true) }
+        assertEquals("parkour_wall_run_right", moved(TraversalState.WALL_RUN_SIDE.name))
+        assertEquals("parkour_wall_run_left", moved(TraversalComponent.WALL_RUN_SIDE_LEFT))
     }
 
     @Test

@@ -143,6 +143,8 @@ class TraversalComponent(
             WALL_CLIMB_DOWN to "wall_down",
             TraversalState.LADDER.name to "ladder",
             TraversalState.WALL_RUN.name to "wall_run_climb",
+            TraversalState.WALL_RUN_SIDE.name to "wall_run_right",
+            WALL_RUN_SIDE_LEFT to "wall_run_left",
         )
 
         const val SHIMMY_LEFT = "SHIMMY_LEFT"
@@ -153,7 +155,6 @@ class TraversalComponent(
         /** No engine clip yet. */
         val UNCLIPPED: Set<String> = setOf(
             TraversalState.POLE.name, POLE_SLIDE, TraversalState.BARS.name, TraversalState.SWING.name,
-            TraversalState.WALL_RUN_SIDE.name, WALL_RUN_SIDE_LEFT,
         )
     }
 }

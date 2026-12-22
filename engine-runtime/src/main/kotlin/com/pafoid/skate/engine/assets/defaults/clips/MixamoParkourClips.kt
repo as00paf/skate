@@ -31,6 +31,8 @@ object MixamoParkourClips {
         val rootMotion: Boolean = true,
         /** In place: the hips are lowered so the feet of the kept first frame stand on the model's floor. */
         val groundFeet: Boolean = false,
+        /** In place: the hips keep the first frame's height all along. */
+        val flatHips: Boolean = false,
         val dir: String = DIR,
         /** Fractions of the source clip: cuts a lead-in or tail. */
         val keep: ClosedFloatingPointRange<Float> = 0f..1f,
@@ -125,6 +127,24 @@ object MixamoParkourClips {
             "Sprint To Wall Climb.fbx", "parkour_wall_run_climb.skanim", state = "WALL_RUN",
             windows = listOf(SkWarpWindow(LEDGE, 0.1f, 0.45f, vertical = true), SkWarpWindow(TOP, 0.45f, 0.9f, vertical = true)),
             curves = mapOf(LEFT_HAND to keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 0.7f to 1f, 0.8f to 0f), RIGHT_HAND to keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 0.7f to 1f, 0.8f to 0f)),
+        ),
+        // On-foot postures, in place (locomotion moves the body). A run into a slide and up again (1.5 s, the run-in
+        // cut); a crawl on hands and knees (2.3 s cycle); a walk with the arms out, for a beam (1.7 s cycle).
+        Spec(
+            "Running Slide.fbx", "parkour_run_slide.skanim", rootMotion = false, groundFeet = true,
+            keep = 0.1f..1f,
+        ),
+        Spec("crawl.fbx", "parkour_crawl.skanim", loop = true, rootMotion = false, groundFeet = true),
+        Spec("Walking_balanced.fbx", "parkour_balance.skanim", loop = true, rootMotion = false, groundFeet = true),
+        // Along a wall beside the body (0.9 s: onto the wall, two steps, off). Gameplay lifts the body, so the hips
+        // keep the first frame's height.
+        Spec(
+            "Wall Run.fbx", "parkour_wall_run_right.skanim", state = "WALL_RUN_SIDE", rootMotion = false,
+            flatHips = true,
+        ),
+        Spec(
+            "Wall Run_left.fbx", "parkour_wall_run_left.skanim", state = "WALL_RUN_SIDE_LEFT", rootMotion = false,
+            flatHips = true,
         ),
     )
 

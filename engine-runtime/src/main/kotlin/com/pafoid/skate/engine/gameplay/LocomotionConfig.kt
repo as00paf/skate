@@ -39,6 +39,9 @@ data class LocomotionConfig(
             "AIR" to "falling idle",
             PostureMath.CROUCH_IDLE to "crouch_idle",
             PostureMath.CROUCH_WALK to "crouch_walk",
+            Posture.SLIDE.name to "run_slide",
+            Posture.CRAWL.name to "crawl",
+            PostureMath.BALANCE to "balance",
         )
     }
 }
