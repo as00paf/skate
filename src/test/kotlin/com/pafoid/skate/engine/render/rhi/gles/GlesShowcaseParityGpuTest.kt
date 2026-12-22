@@ -74,7 +74,8 @@ class GlesShowcaseParityGpuTest {
         val es = gles(harness, views, es30 = true) { device = it }
         val features = checkNotNull(device).features
         assertTrue(!features.es32 && !features.colorBufferHalfFloat && !features.depthClamp && !features.astc, "not the bare 3.0 path: $features")
-        val (report, failures) = harness.compare("GL ES 3.0 path full-frame parity (every pass)", views, gl, es) { EXACT }
+        val title = "GL ES 3.0 path full-frame parity (every pass)"
+        val (report, failures) = harness.compare(title, views, gl, es) { EXACT }
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         assertTrue(!uncapped.getValue(LIGHTS_VIEW).contentEquals(es.getValue(LIGHTS_VIEW)), "the light limit decides nothing in $LIGHTS_VIEW")
         assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
