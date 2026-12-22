@@ -7,6 +7,7 @@ import org.lwjgl.openal.ALC
 import org.lwjgl.openal.ALC10
 import org.lwjgl.openal.EXTEfx
 import org.lwjgl.openal.SOFTLoopPoints
+import org.lwjgl.openal.SOFTLoopback
 import java.nio.ByteBuffer
 import java.nio.IntBuffer
 import java.nio.ShortBuffer
@@ -33,6 +34,32 @@ class LwjglAudioDevice : AudioDevice {
     override fun disableDistanceModel() = AL10.alDistanceModel(AL10.AL_NONE)
     override fun setDopplerFactor(factor: Float) = AL10.alDopplerFactor(factor)
     override fun setSpeedOfSound(speed: Float) = AL11.alSpeedOfSound(speed)
+    override fun setGain(gain: Float) = AL10.alListenerf(AL10.AL_GAIN, gain)
+
+    override fun isLoopbackSupported(): Boolean =
+        runCatching { ALC10.alcIsExtensionPresent(0L, "ALC_SOFT_loopback") }.getOrDefault(false)
+
+    override fun openLoopbackDevice(): Long =
+        if (isLoopbackSupported()) SOFTLoopback.alcLoopbackOpenDeviceSOFT(null as CharSequence?) else 0L
+
+    override fun createLoopbackContext(device: Long, sampleRate: Int): Long {
+        val stereo = SOFTLoopback.ALC_STEREO_SOFT
+        val float = SOFTLoopback.ALC_FLOAT_SOFT
+        val supported = device != 0L && SOFTLoopback.alcIsRenderFormatSupportedSOFT(device, sampleRate, stereo, float)
+        if (!supported) return 0L
+        val attributes = intArrayOf(
+            ALC10.ALC_FREQUENCY, sampleRate,
+            SOFTLoopback.ALC_FORMAT_CHANNELS_SOFT, stereo,
+            SOFTLoopback.ALC_FORMAT_TYPE_SOFT, float,
+            0,
+        )
+        return ALC10.alcCreateContext(device, attributes)
+    }
+
+    override fun renderSamples(device: Long, out: FloatArray, frames: Int) {
+        require(out.size >= frames * 2) { "out holds ${out.size / 2} stereo frames, $frames asked" }
+        SOFTLoopback.alcRenderSamplesSOFT(device, out, frames)
+    }
 
     override fun genSource() = AL10.alGenSources()
     override fun deleteSource(id: Int) = AL10.alDeleteSources(id)

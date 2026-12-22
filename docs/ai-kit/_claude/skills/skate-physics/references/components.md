@@ -44,6 +44,17 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"CharacterBody3D"` |  |
 
+### `ClothComponent` (Cloth)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `profile` | ClothProfile |  | Grid size, stiffness, wind response and limits of the simulated cloth. |
+| `width` | Float | `1.5` | Width of the flag or banner in metres, along the object's X axis. Unused when equipment drives the cloth. |
+| `height` | Float | `1` | Length of the flag or banner in metres, hanging down the object's -Y axis from its pinned top edge. |
+| `simulateInEditor` | Boolean | `false` | Runs the cloth in edit mode, with the scene's wind, so it can be tuned without Play. Off: the editor shows the rest pose. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"ClothComponent"` |  |
+
 ### `CompoundHullCollider3D` (Compound Hull Collider)
 
 | Field | Type | Default | Description |

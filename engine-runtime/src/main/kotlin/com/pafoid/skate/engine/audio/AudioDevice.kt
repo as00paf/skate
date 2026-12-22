@@ -11,7 +11,7 @@ import java.util.ServiceLoader
  *
  * The parts stay separate interfaces so tests can fake one of them (the tests' `AudioBackend` puts them back together).
  */
-interface AudioDevice : AlcApi, ListenerApi, SourceApi, EffectsApi, BufferApi
+interface AudioDevice : AlcApi, ListenerApi, SourceApi, EffectsApi, BufferApi, LoopbackApi
 
 /**
  * The platform's [AudioDevice], chosen once at first use: the first one registered as a `java.util.ServiceLoader`

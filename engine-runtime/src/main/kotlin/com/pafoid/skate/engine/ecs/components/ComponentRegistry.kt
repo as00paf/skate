@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.audio.SurfaceZone
 import com.pafoid.skate.engine.ecs.components.ComponentCategory.ANIMATION
 import com.pafoid.skate.engine.ecs.components.ComponentCategory.AUDIO
 import com.pafoid.skate.engine.ecs.components.ComponentCategory.CAMERA
@@ -112,6 +113,7 @@ object ComponentRegistry {
         component<CharacterBody3D>(PHYSICS) { CharacterBody3D() },
         component<JointComponent>(PHYSICS) { JointComponent() },
         component<RagdollComponent>(PHYSICS) { RagdollComponent() },
+        component<ClothComponent>(PHYSICS) { ClothComponent() },
         component<DestructibleComponent>(PHYSICS) { DestructibleComponent() },
         component<VehicleComponent>(PHYSICS) { VehicleComponent() },
         component<VehicleWheelComponent>(PHYSICS) { VehicleWheelComponent() },
@@ -129,6 +131,7 @@ object ComponentRegistry {
         component<AudioComponent>(AUDIO) { AudioComponent() },
         component<AudioListener>(AUDIO) { AudioListener() },
         component<ReverbZone>(AUDIO) { ReverbZone() },
+        component<SurfaceZone>(AUDIO) { SurfaceZone() },
 
         component<InputContextComponent>(INPUT) { InputContextComponent() },
         component<InputStateComponent>(INPUT, addable = false) { InputStateComponent() },
