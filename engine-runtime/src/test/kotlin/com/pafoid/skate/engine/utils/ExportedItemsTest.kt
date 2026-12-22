@@ -70,7 +70,13 @@ class ExportedItemsTest {
     @Test
     fun Export_PacksBundledItemsTheirModelsAndProjectItems() {
         val (_, packed) = export()
-        val expected = EngineDefaults.Items.ALL + listOf("engine:Models/cylinder.obj", "engine:Models/cube.obj", "Assets/Items/crown.item.json", "Assets/Models/crown.obj")
+        val expected = EngineDefaults.Items.ALL + listOf(
+            "engine:Models/skate_cap.glb",
+            "engine:Models/skate_glasses.glb",
+            "engine:Models/skate_jacket.glb",
+            "Assets/Items/crown.item.json",
+            "Assets/Models/crown.obj",
+        )
         expected.forEach { assertTrue(it in packed, "$it missing from $packed") }
     }
 

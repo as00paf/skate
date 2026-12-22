@@ -27,7 +27,7 @@ data class Blend1DChild(val threshold: Float, val motion: MotionDef)
 @Serializable
 @SerialName("blend1d")
 data class Blend1DDef(val parameter: String, val children: List<Blend1DChild>) : MotionDef {
-    init { require(children.isNotEmpty()) { "Blend tree '$parameter' needs at least one child" } }
+    init { requireController(children.isNotEmpty(), ControllerProblem.BLEND_TREE_EMPTY, parameter) }
 
     override fun clipNames() = children.flatMapTo(mutableSetOf()) { it.motion.clipNames() }
     override fun build(clip: (String) -> Motion?): Motion =
@@ -47,7 +47,7 @@ data class Blend2DChild(val x: Float, val y: Float, val motion: MotionDef)
 @Serializable
 @SerialName("blend2d")
 data class Blend2DDef(val parameterX: String, val parameterY: String, val children: List<Blend2DChild>) : MotionDef {
-    init { require(children.isNotEmpty()) { "Blend tree '$parameterX/$parameterY' needs at least one child" } }
+    init { requireController(children.isNotEmpty(), ControllerProblem.BLEND_TREE_EMPTY, "$parameterX/$parameterY") }
 
     override fun clipNames() = children.flatMapTo(mutableSetOf()) { it.motion.clipNames() }
     override fun build(clip: (String) -> Motion?): Motion =

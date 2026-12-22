@@ -242,6 +242,28 @@ class FakeGlesApi(
         framebufferBytes?.let { data.put(data.position(), it, 0, minOf(it.size, data.remaining())) }
     }
 
+    /** Buffer reads copy [framebufferBytes] into the bound pack buffer. */
+    override fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, offset: Long) {
+        lastRead = format to type
+        val buffer = boundBuffer.getValue(Gl.PIXEL_PACK_BUFFER)
+        use("buffer", buffer)
+        framebufferBytes?.let { it.copyInto(buffers.getValue(buffer), offset.toInt()) }
+    }
+    override fun mapBufferRead(target: Int, offset: Long, size: Long): ByteBuffer? =
+        ByteBuffer.wrap(buffers.getValue(boundBuffer.getValue(target)), offset.toInt(), size.toInt()).slice()
+    override fun unmapBuffer(target: Int) = true
+
+    /** Fences that [clientWaitSync] still answers with a timeout, unless it waits. */
+    var gpuBusy = false
+    val fences = HashSet<Long>()
+    override fun fenceSync() = create("sync").toLong().also { fences += it }
+    override fun clientWaitSync(sync: Long, flags: Int, timeoutNanos: Long) =
+        if (gpuBusy && timeoutNanos == 0L) Gl.TIMEOUT_EXPIRED else Gl.CONDITION_SATISFIED
+    override fun deleteSync(sync: Long) {
+        fences -= sync
+        delete("sync", sync.toInt())
+    }
+
     override fun createShader(type: Int) = create("shader")
     override fun shaderSource(shader: Int, source: String) { use("shader", shader); sources[shader] = source }
     override fun compileShader(shader: Int) {}

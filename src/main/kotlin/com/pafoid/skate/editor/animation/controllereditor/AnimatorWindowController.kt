@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.animation.graph.AnimEventDef
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimationStateMachine
 import com.pafoid.skate.engine.animation.graph.ControllerEditor
+import com.pafoid.skate.engine.animation.graph.ControllerException
 import com.pafoid.skate.engine.animation.graph.ControllerParameters
 import com.pafoid.skate.engine.animation.graph.NodePos
 import com.pafoid.skate.engine.animation.graph.ParameterDef
@@ -86,6 +87,12 @@ class AnimatorWindowController(
         return false
     }
 
+    private fun fail(e: ControllerException): Boolean {
+        message = e.problem.messageKey
+        messageArgs = e.args
+        return false
+    }
+
     private var clipboard: CopiedStates? = null
     val canPaste: Boolean get() = clipboard?.states?.isNotEmpty() == true
 
@@ -97,6 +104,8 @@ class AnimatorWindowController(
         val doc = documents[key] ?: try {
             ControllerDocument(resolved.path, resolved.file?.absoluteFile, animationControllerFromJson(resolved.text))
                 .also { documents[key] = it }
+        } catch (e: ControllerException) {
+            return fail(e)
         } catch (e: Exception) {
             message = e.message ?: e.javaClass.simpleName
             return false
@@ -303,9 +312,8 @@ class AnimatorWindowController(
         if (doc.readOnly) { message = READ_ONLY_MESSAGE; return false }
         val next = try {
             change(doc.asset)
-        } catch (e: IllegalArgumentException) {
-            message = e.message
-            return false
+        } catch (e: ControllerException) {
+            return fail(e)
         }
         message = null
         if (next == doc.asset) return false

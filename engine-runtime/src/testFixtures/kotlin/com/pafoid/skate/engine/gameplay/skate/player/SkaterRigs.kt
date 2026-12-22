@@ -66,6 +66,7 @@ internal fun SkateStateComponent.toConfig(base: SkateControllerConfig = SkateCon
     input = input.copy(), push = push.copy(), ride = ride.copy(), air = air.copy(), grind = grind.copy(),
     manual = manual.copy(), bail = bail.copy(), tricks = tricks.deepCopy(), preferredStance = preferredStance,
     spotCamera = spotCamera.copy(), prediction = prediction.copy(), skeletonConfig = skeletonConfig,
+    lookPreview = lookPreview.copy(),
     animations = animations, surfaceResponse = surfaceResponse.copy(),
 )
 
