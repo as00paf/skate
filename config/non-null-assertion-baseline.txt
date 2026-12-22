@@ -76,7 +76,6 @@ engine-desktop/src/test/kotlin/com/pafoid/skate/engine/utils/PackedImportSetting
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/utils/TextureCookCacheExportTest.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/edit/KeyEditing.kt 2
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/ik/IkChains.kt 4
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/mocap/Landmarks.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/mocap/PoseSolver.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/EngineDefaults.kt 5
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/clips/MixamoParkourClips.kt 1
@@ -156,7 +155,6 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/graph/BoneTiltT
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/graph/ClimbOutControllerTest.kt 5
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/graph/ClipIkWeightCurvesTest.kt 7
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/graph/CombatControllerTest.kt 3
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/graph/ControllerFormatTest.kt 3
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/graph/ControllerPersistenceTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/graph/SkateRidingClipTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/graph/SwimControllerTest.kt 7
@@ -166,7 +164,6 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/ik/IkPresetsOnD
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/ik/IkPresetsTest.kt 4
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/ik/IkSetupTest.kt 3
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/mocap/BvhTest.kt 5
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/mocap/MediaPipeJsonTest.kt 3
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/mocap/PoseSolverTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/procedural/SkaterControllerTest.kt 5
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/retarget/RestPoseRetargetTest.kt 3

@@ -1,11 +1,12 @@
 package com.pafoid.skate.engine.animation.mocap
 
-import kotlinx.serialization.json.Json
+import com.pafoid.skate.engine.assets.serialization.int
+import com.pafoid.skate.engine.assets.serialization.lenientJson
+import com.pafoid.skate.engine.assets.serialization.string
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -51,7 +52,11 @@ object PoseLandmark {
  * down). All null when no person was detected.
  */
 class LandmarkFrame(val time: Float, val world: FloatArray?, val visibility: FloatArray?, val image: FloatArray?) {
-    fun point(i: Int, out: Vector3f = Vector3f()): Vector3f = out.set(world!![i * 3], world[i * 3 + 1], world[i * 3 + 2])
+    fun point(i: Int, out: Vector3f = Vector3f()): Vector3f {
+        val points = checkNotNull(world) { "No person detected at ${time}s" }
+        return out.set(points[i * 3], points[i * 3 + 1], points[i * 3 + 2])
+    }
+
     val detected: Boolean get() = world != null
 }
 
@@ -72,15 +77,14 @@ class LandmarkSequence(
  */
 object MediaPipeJson {
     const val FORMAT_VERSION = 1
-    private val json = Json { ignoreUnknownKeys = true }
 
     fun parse(text: String, flipFacing: Boolean = false): LandmarkSequence {
         val root = try {
-            json.parseToJsonElement(text).jsonObject
+            lenientJson.parseToJsonElement(text).jsonObject
         } catch (e: Exception) {
             throw IllegalArgumentException("Landmark file is not valid JSON: ${e.message}", e)
         }
-        val version = root["version"]?.jsonPrimitive?.int ?: 0
+        val version = root.int("version") ?: 0
         require(version == FORMAT_VERSION) { "Unsupported landmark file version $version (expected $FORMAT_VERSION)" }
         val fps = root["fps"]?.jsonPrimitive?.float?.takeIf { it > 0f } ?: 30f
         val frames = root["frames"]?.jsonArray ?: JsonArray(emptyList())
@@ -89,7 +93,7 @@ object MediaPipeJson {
             width = root["width"]?.jsonPrimitive?.int ?: 0,
             height = root["height"]?.jsonPrimitive?.int ?: 0,
             frames = frames.mapIndexed { i, f -> frame(f.jsonObject, i / fps, flipFacing) },
-            source = (root["source"] as? JsonPrimitive)?.content ?: "",
+            source = root.string("source") ?: "",
         )
     }
 

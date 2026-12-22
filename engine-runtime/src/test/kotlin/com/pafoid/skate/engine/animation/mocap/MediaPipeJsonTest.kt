@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.animation.mocap
 
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -17,9 +18,8 @@ class MediaPipeJsonTest {
         val seq = MediaPipeJson.parse(doc(leftHandRaisedTowardCamera))
         assertEquals(25f, seq.fps); assertEquals(1280, seq.width); assertEquals(2, seq.frames.size)
         val wrist = seq.frames[0].point(PoseLandmark.LEFT_WRIST)
-        // Image right (the subject's left) stays +X; MediaPipe's y-down becomes up; toward the camera becomes +Z (facing).
         assertEquals(0.3f, wrist.x, 1e-6f); assertEquals(0.5f, wrist.y, 1e-6f); assertEquals(0.2f, wrist.z, 1e-6f)
-        assertEquals(0.8f, seq.frames[0].visibility!![PoseLandmark.LEFT_WRIST])
+        assertEquals(0.8f, seq.frames[0].visibility?.get(PoseLandmark.LEFT_WRIST))
         assertFalse(seq.frames[1].detected)
         assertNull(seq.frames[1].image)
         assertEquals(1, seq.detectedFrames)
@@ -42,6 +42,38 @@ class MediaPipeJsonTest {
     fun `MediaPipeJson_RoundTripsTheSyntheticWriter`() {
         val seq = SyntheticPose.sequence(30f, List(2) { SyntheticPose.landmarks(SyntheticPose.samplePose) })
         val back = MediaPipeJson.parse(SyntheticPose.json(seq))
-        for (i in 0 until PoseLandmark.COUNT * 3) assertEquals(seq.frames[1].world!![i], back.frames[1].world!![i], 1e-5f)
+        assertArrayEquals(seq.frames[1].world, back.frames[1].world, 1e-5f)
+    }
+
+    @Test
+    fun MediaPipeJson_MissingHeaderFieldsTakeTheirDefaults() {
+        val seq = MediaPipeJson.parse("""{"version":1,"added later":{},"frames":[{},{"world":null}]}""")
+        assertEquals(30f, seq.fps)
+        assertEquals(0, seq.width)
+        assertEquals(0, seq.height)
+        assertEquals("", seq.source)
+        assertEquals(1 / 30f, seq.frames[1].time)
+        assertEquals("mediapipe 0.10", MediaPipeJson.parse("""{"version":1,"source":"mediapipe 0.10"}""").source)
+    }
+
+    @Test
+    fun MediaPipeJson_RejectsMistypedValuesInsteadOfGuessing() {
+        for (version in listOf("null", "\"one\"", "1.5", "{}")) {
+            assertThrows<IllegalArgumentException>(version) { MediaPipeJson.parse("""{"version":$version}""") }
+        }
+        val mistyped = listOf(
+            """"fps":"fast"""", """"fps":null""", """"width":12.5""", """"height":[]""", """"frames":{}""",
+        )
+        for (field in mistyped) {
+            assertThrows<IllegalArgumentException>(field) { MediaPipeJson.parse("""{"version":1,$field}""") }
+        }
+        assertThrows<IllegalArgumentException> { MediaPipeJson.parse("""{"version":1,"frames":[{"t":"late"}]}""") }
+    }
+
+    @Test
+    fun LandmarkFrame_PointWithoutAPersonSaysWhen() {
+        val empty = LandmarkFrame(1.5f, null, null, null)
+        val error = assertThrows<IllegalStateException> { empty.point(PoseLandmark.NOSE) }
+        assertEquals("No person detected at 1.5s", error.message)
     }
 }

@@ -238,7 +238,6 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/ik/IkPresetsOnA
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/ik/IkSetupTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/ik/IkTest.kt 4
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/mocap/BvhTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/mocap/MediaPipeJsonTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/mocap/PoseSolverTest.kt 1
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/procedural/HumanoidPoseTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/animation/procedural/SkaterControllerTest.kt 2
