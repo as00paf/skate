@@ -1,6 +1,6 @@
 id: ANI-72
 title: Translatable failure reasons from animator controller editing
-status: doing
+status: done
 priority: P3
 assignee: skate-animation
 deps: 
