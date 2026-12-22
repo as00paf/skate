@@ -107,7 +107,10 @@ Lint (TLG-104): before you report `DONE`, also run `tools/herdr/build.sh lint --
 Kotlin your branch changed (`git diff --name-only master...HEAD`: `src/` is `root`, then `engine-runtime`,
 `engine-desktop`, `tools:cli`, `tools:mcp`). CI fails the PR on any finding the module's `detekt-baseline.xml` does not
 hold. Fix the findings in your code; never run `lint --baseline` to make them pass (rewriting baselines is a QA
-decision). Report it in the DONE line: `lint: <modules linted>`, or `lint: n/a` when none of those modules changed.
+decision). For a quick check outside the queue, run `tools/herdr/build.sh lint --local` (your changed files only) after
+the first compile, and again right after you change a signature or move a file: the baseline matches code text, so
+that brings old findings back as new. They are yours to fix (human, 2026-12-22); do not shape an API or keep a bad
+line to stay under the baseline. Keep `tipped(...)` and its widget call on one line (`TooltipGuardTest` reads text). Report it in the DONE line: `lint: <modules linted>`, or `lint: n/a` when none of those modules changed.
 
 Guards (TLG-133): run them before every `DONE` as their own job,
 `tools/herdr/build.sh guards --changed`, not as `--tests "com.pafoid.skate.architecture.*"` beside a package run.
