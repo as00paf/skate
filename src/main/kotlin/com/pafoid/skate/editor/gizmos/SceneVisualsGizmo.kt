@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.gizmos
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.CameraFov
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
@@ -40,6 +41,21 @@ class SceneVisualsGizmo(private val debugRenderer: DebugRenderer) {
     private fun position(go: GameObject): Vector3f =
         go.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f()
 
+    private fun frustumInFrame(
+        cam: CameraComponent,
+        frameAspect: Float,
+        position: Vector3f,
+        rotation: Quaternionf,
+        length: Float,
+    ): List<EditorVisuals.Segment> {
+        val fov = CameraFov.verticalFov(cam.fov * cam.zoom, cam.fovAxis, frameAspect, cam.referenceAspect)
+        val halfHeight = CameraFov.orthoHalfHeight(cam.orthoSize, cam.fovAxis, frameAspect, cam.referenceAspect) * cam.zoom
+        return EditorVisuals.cameraFrustum(
+            position, rotation, cam.isOrthographic, fov, frameAspect,
+            2f * halfHeight, cam.nearPlane, cam.farPlane, length,
+        )
+    }
+
     fun pickRadius(iconSize: Float) = iconSize * 0.9f
 
     fun draw(
@@ -70,10 +86,7 @@ class SceneVisualsGizmo(private val debugRenderer: DebugRenderer) {
                 draw(icon, color(cameraColor))
                 if (isSelected || cam.isDefault) {
                     draw(
-                        EditorVisuals.cameraFrustum(
-                            pos, rotation, cam.isOrthographic, cam.verticalFovDegrees, cam.aspectRatio,
-                            2f * cam.orthoHalfHeight, cam.nearPlane, cam.farPlane, maxOf(size * 8f, cam.nearPlane * 2f),
-                        ),
+                        frustumInFrame(cam, camera.aspectRatio, pos, rotation, maxOf(size * 8f, cam.nearPlane * 2f)),
                         color(cameraColor),
                     )
                 }
