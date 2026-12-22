@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The listener (the camera) under water muffles every bus but UI, and surfacing clears it. */
 class AudioUnderwaterListenerTest {
 
     private val logger = mockk<LoggerService>(relaxed = true)
@@ -95,7 +94,6 @@ class AudioUnderwaterListenerTest {
     }
 }
 
-/** Headless: the Showcase camera (its listener) under the real pool is muffled. */
 class AudioUnderwaterShowcaseTest {
 
     @Test
@@ -110,7 +108,6 @@ class AudioUnderwaterShowcaseTest {
         val pool = scene.getAllChildren().first { it.name == FeatureShowcase.POOL }
         val surface = pool.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
 
-        // The Showcase's listener: its free-fly "Camera" (an AudioListener), flown into the pool in Play
         val camera = scene.getAllChildren().first { it.getComponent<AudioListener>() != null }.getComponent<Transform>()!!
         val system = AudioSystem(AudioEngine(logger, FakeAudioBackend().backend), logger, assets, mockk(relaxed = true)).also { it.init(scene) }
         fun frames(y: Float) = repeat(13) {
