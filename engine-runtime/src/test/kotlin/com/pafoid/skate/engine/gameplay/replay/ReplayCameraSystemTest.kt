@@ -45,7 +45,7 @@ class ReplayCameraSystemTest {
         addChild(helper)
     }
     private val manager = SystemManager()
-    private val recording = SceneReplaySystem { camera }
+    private val recording = SceneReplaySystem(activeCamera = { camera })
     private val cameras = ReplayCameraSystem({ out ->
         out.mouseLook.set(input.mouseLook)
         out.move.set(input.move)

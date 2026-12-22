@@ -1,10 +1,11 @@
 package com.pafoid.skate.engine.gameplay.replay
 
+import com.pafoid.skate.engine.animation.replay.replayTracksWithPose
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.replay.ReplayPlayback
 import com.pafoid.skate.engine.ecs.replay.ReplayRecorder
-import com.pafoid.skate.engine.ecs.replay.defaultReplayTracks
+import com.pafoid.skate.engine.ecs.replay.ReplayTrack
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
@@ -12,11 +13,15 @@ import com.pafoid.skate.engine.getComponent
 import kotlin.reflect.KClass
 
 /**
- * Records a scene that has an enabled [ReplayComponent], with the engine's tracks and a [CameraTrack] of the
+ * Records a scene that has an enabled [ReplayComponent]: transforms, spawns and character poses
+ * ([replayTracksWithPose]), the [extraTracks] (the audio system's, so sounds replay) and a [CameraTrack] of the
  * [activeCamera]. The buffer is sized from the component when a scene loads, and kept across loads while the size
  * does not change. A scene without the component records nothing and holds no buffer.
  */
-class SceneReplaySystem(private val activeCamera: () -> GameObject?) : System() {
+class SceneReplaySystem(
+    private val activeCamera: () -> GameObject?,
+    private val extraTracks: () -> List<ReplayTrack> = { emptyList() },
+) : System() {
     override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
     override val runsAfter: List<KClass<out System>> get() = listOf(TransformSystem::class)
     override val runsInReplay: Boolean get() = false
@@ -34,8 +39,9 @@ class SceneReplaySystem(private val activeCamera: () -> GameObject?) : System() 
             return
         }
         val settings = config.settings()
+        val tracks = { replayTracksWithPose(settings) + extraTracks() + CameraTrack(activeCamera) }
         val current = recorder?.takeIf { it.settings == settings }
-            ?: ReplayRecorder(settings, defaultReplayTracks(settings) + CameraTrack(activeCamera)).also {
+            ?: ReplayRecorder(settings, tracks()).also {
                 recorder?.destroy()
                 recorder = it
             }

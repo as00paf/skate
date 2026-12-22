@@ -1,11 +1,18 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.vcs.VcsAuthor
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.data.models.animations.Bone
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.audio.replay.AudioReplaySource
+import com.pafoid.skate.engine.audio.replay.AudioReplayTrack
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.replay.ReplayPlayer
 import com.pafoid.skate.engine.ecs.replay.isReplayIgnored
@@ -18,12 +25,16 @@ import com.pafoid.skate.engine.gameplay.replay.ReplayComponent
 import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.utils.SkeletonMath
+import org.joml.Matrix4f
+import org.joml.Quaternionf
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MainSceneReplayTest {
@@ -34,6 +45,70 @@ class MainSceneReplayTest {
     @AfterTest
     fun cleanUp() {
         dir.deleteRecursively()
+    }
+
+    private class Ride(private val skater: GameObject, private val skin: SkeletonComponent) : System() {
+        var frame = 0
+        val ollieSounding: Boolean get() = frame in OLLIE_FRAMES
+
+        override fun update(dt: Float) {
+            frame++
+            skater.transform.translation.z += 0.1f
+            skin.pose.localTransforms[1].translation(0f, 1f, 0f).rotateY(frame * SPINE_TURN)
+            SkeletonMath.buildSkinMatrices(skin.pose, skin.matrixPalette)
+        }
+    }
+
+    private fun skeleton(skater: GameObject): SkeletonComponent {
+        val root = Bone(0, "root", Matrix4f())
+        root.addChild(Bone(1, "spine", Matrix4f().translation(0f, 1f, 0f)))
+        skater.components.removeIf { it is SkeletonComponent }
+        return SkeletonComponent(SkeletonPose(Skeleton(root, 2))).also { skater.addComponent(it) }
+    }
+
+    private fun spineYaw(skin: SkeletonComponent): Float =
+        skin.pose.localTransforms[1].getNormalizedRotation(Quaternionf()).angle()
+
+    @Test
+    fun mainScene_ReplayMovesTheSkatersBones_AndReplaysTheOllieSound() {
+        val scene = mainScene()
+        val skater = assertNotNull(scene.findFirstByName(SkateGameTemplate.SKATER_NAME))
+        val camera = assertNotNull(scene.findFirstByName(PrefabsGenerator.CAMERA_THIRD_PERSON))
+        val skin = skeleton(skater)
+        val ride = Ride(skater, skin)
+        val audio = AudioReplayTrack(AudioReplaySource { frame, entityIndex ->
+            if (ride.ollieSounding) frame.add()?.apply { id = 7; clip = OLLIE_CLIP; entity = entityIndex(skater) }
+        }, maxVoices = 8)
+        val recording = SceneReplaySystem({ camera }, { listOf(audio) })
+        val manager = SystemManager()
+        listOf(ride, TransformSystem(), recording, ReplayPlayer()).forEach(manager::addSystem)
+        manager.start()
+        manager.loadScene(scene)
+        repeat(60) { manager.update(1f / 60f) }
+        val liveYaw = spineYaw(skin)
+
+        manager.paused = true
+        val playback = assertNotNull(recording.playback())
+        scene.replay = playback
+        manager.update(0f)
+        playback.seek(0.1)
+        manager.update(0f)
+        assertEquals(6 * SPINE_TURN, spineYaw(skin), 0.06f, "the spine replays its early pose, not the live $liveYaw")
+        assertNull(audio.current.find(7), "no ollie sound yet")
+
+        playback.seek(0.4)
+        manager.update(0f)
+        val ollie = assertNotNull(audio.current.find(7), "the ollie sound replays")
+        assertEquals(OLLIE_CLIP, ollie.clip)
+        assertEquals(recording.recorder?.buffer?.entities?.find(skater.guid), ollie.entity)
+
+        playback.seek(0.7)
+        manager.update(0f)
+        assertNull(audio.current.find(7), "the ollie sound ended")
+
+        scene.replay = null
+        manager.update(0f)
+        assertEquals(liveYaw, spineYaw(skin), 1e-4f)
     }
 
     private class Push(private val skater: GameObject) : System() {
@@ -76,7 +151,7 @@ class MainSceneReplayTest {
         val scene = mainScene()
         val skater = assertNotNull(scene.findFirstByName(SkateGameTemplate.SKATER_NAME))
         val camera = assertNotNull(scene.findFirstByName(PrefabsGenerator.CAMERA_THIRD_PERSON))
-        val recording = SceneReplaySystem { camera }
+        val recording = SceneReplaySystem(activeCamera = { camera })
         val cameras = ReplayCameraSystem()
         val manager = SystemManager()
         listOf(Push(skater), TransformSystem(), recording, ReplayPlayer(), cameras).forEach(manager::addSystem)
@@ -107,6 +182,10 @@ class MainSceneReplayTest {
         assertEquals(liveCamera.translation, camera.transform.translation)
     }
 }
+
+private const val SPINE_TURN = 0.05f
+private const val OLLIE_CLIP = "Sounds/Skate/ollie_01.wav"
+private val OLLIE_FRAMES = 20..29
 
 private val GameObject.transform: Transform
     get() = requireNotNull(getComponent<Transform>()) { "$name has no Transform" }

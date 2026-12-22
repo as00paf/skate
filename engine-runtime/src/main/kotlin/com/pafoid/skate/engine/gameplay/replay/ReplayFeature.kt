@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.replay
 
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.replay.ReplayPlayer
+import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.gameplay.BuiltInFeature
 import com.pafoid.skate.engine.input.ActionInputReader
@@ -18,7 +19,10 @@ class ReplayFeature : BuiltInFeature {
         val reader = systems.getSystem<InputSystem>()?.reader
         (reader as? ActionInputReader)?.actions?.let(ReplayActions::bindDefaults)
         val recording = systems.getSystem<SceneReplaySystem>()
-            ?: SceneReplaySystem { engine.cameraManager.camera.gameObject }.also(systems::addSystem)
+            ?: SceneReplaySystem(
+                activeCamera = { engine.cameraManager.camera.gameObject },
+                extraTracks = { listOfNotNull(systems.getSystem<AudioSystem>()?.replayTrack) },
+            ).also(systems::addSystem)
         if (systems.getSystem<ReplayPlayer>() == null) systems.addSystem(ReplayPlayer())
         if (systems.getSystem<ReplayCameraSystem>() == null) {
             systems.addSystem(ReplayCameraSystem(reader?.let(::ReaderReplayCameraInput), recording::playback))
