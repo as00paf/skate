@@ -1,6 +1,6 @@
 id: GUI-57
 title: Skate: camera settings and customization screens
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: GPL-111, GPL-112
