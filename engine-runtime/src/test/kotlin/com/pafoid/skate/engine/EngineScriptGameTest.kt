@@ -3,6 +3,7 @@ package com.pafoid.skate.engine
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
+import com.pafoid.skate.engine.scripting.runtime.GameScriptGame
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptInput
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptPhysics
 import com.pafoid.skate.engine.ui.GameSettingsStore
@@ -23,16 +24,37 @@ class EngineScriptGameTest {
 
     private val engine = Engine()
     private val services = engine.scriptServices(NoOpScriptInput, NoOpScriptPhysics)
+    private val scriptGame = GameScriptGame(services.game) {}
 
     @Test
     fun Volume_IsTheAudioSystemsMasterVolume() {
         val audio = engine.createAudioSystem(mockk<PhysicsSystem>(relaxed = true))
         engine.systemManager.addSystem(audio)
 
-        services.game.setMasterVolume.orFail()(0.3f)
+        scriptGame.masterVolume = 0.3f
 
         assertEquals(0.3f, audio.masterVolume)
-        assertEquals(0.3f, services.game.masterVolume())
+        assertEquals(0.3f, scriptGame.masterVolume)
+    }
+
+    @Test
+    fun PlayerSettings_AreThePauseMenus_AndAreKeptForTheNextRun_WithoutAudio() {
+        val file = File(dir, "game.settings.json")
+        engine.gameLocale.attach(GameSettingsStore(file, engine.logger))
+        assertSame(engine.playerSettings, services.game.player)
+        assertSame(engine.playerSettings, engine.createPauseMenu().player)
+
+        scriptGame.masterVolume = 0.3f
+        scriptGame.frameRate = "120"
+        scriptGame.fullscreen = true
+
+        assertEquals(0.3f, scriptGame.masterVolume)
+        val nextEngine = Engine()
+        nextEngine.gameLocale.attach(GameSettingsStore(file, nextEngine.logger))
+        val nextRun = GameScriptGame(nextEngine.scriptServices(NoOpScriptInput, NoOpScriptPhysics).game) {}
+        assertEquals(0.3f, nextRun.masterVolume)
+        assertEquals("120", nextRun.frameRate)
+        assertTrue(nextRun.fullscreen)
     }
 
     @Test

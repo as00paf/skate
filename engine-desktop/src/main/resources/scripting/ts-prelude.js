@@ -434,6 +434,11 @@ globalThis.__skateHandler = function (name) {
             game: {
                 get masterVolume() { return game.getMasterVolume(); },
                 set masterVolume(v) { game.setMasterVolume(v); },
+                get frameRate() { return game.getFrameRate(); },
+                set frameRate(v) { game.setFrameRate(String(v)); },
+                get frameRates() { return Array.from(game.getFrameRates()); },
+                get fullscreen() { return game.getFullscreen(); },
+                set fullscreen(v) { game.setFullscreen(Boolean(v)); },
                 get language() { return game.getLanguage(); },
                 setLanguage: (language) => game.setLanguage(String(language)),
                 get paused() { return game.getPaused(); },

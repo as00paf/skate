@@ -87,9 +87,26 @@ interface ScriptContext {
 interface ScriptGame {
     /**
      * Volume of everything the game plays, 0 (silent) to 1, as the pause menu's slider. Values are clamped to [0, 1];
-     * NaN or infinite values are ignored.
+     * NaN or infinite values are ignored. Saved with the player's settings, so the next start keeps it.
      */
     var masterVolume: Float
+
+    /**
+     * The player's frame rate limit, as the pause menu's Frame rate row: one of [frameRates], where `project` keeps the
+     * project's own limit and `uncapped` removes it. Applied at once and saved for the next run; other values are
+     * ignored.
+     */
+    var frameRate: String
+
+    /** The values [frameRate] takes, in the pause menu's order: `project`, `30`, `60`, `120`, `144`, `uncapped`. */
+    val frameRates: List<String>
+
+    /**
+     * True for fullscreen, false for a window, as the pause menu's Display row and F11. Saved for the next run; an
+     * exported game switches at once. Editor Play and headless runs have no game window: they only keep the choice, and
+     * read false until there is one.
+     */
+    var fullscreen: Boolean
 
     /** Language of the game's UI text, e.g. `en` or `fr`. */
     val language: String
@@ -118,6 +135,13 @@ interface ScriptGame {
 object NoScriptGame : ScriptGame {
     override var masterVolume: Float
         get() = 1f
+        set(value) = Unit
+    override var frameRate: String
+        get() = "project"
+        set(value) = Unit
+    override val frameRates: List<String> get() = emptyList()
+    override var fullscreen: Boolean
+        get() = false
         set(value) = Unit
     override val language: String get() = "en"
     override fun setLanguage(language: String) = false

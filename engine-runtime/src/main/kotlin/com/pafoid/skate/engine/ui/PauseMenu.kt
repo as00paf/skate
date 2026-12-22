@@ -158,6 +158,9 @@ class PauseMenuSystem(
     private val settings: () -> GameSettingsStore? = { null },
     private val inputContexts: () -> InputContextStack? = { null },
 ) : System() {
+    /** The engine puts its own here, shared with the scripts' `ctx.game`. */
+    var player = PlayerSettings(options, settings, volume, setVolume)
+
     override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
@@ -207,7 +210,7 @@ class PauseMenuSystem(
         button(PauseMenu.LANGUAGE)?.onClick = { toggleLanguage() }
         button(PauseMenu.SAVE)?.onClick = { save() }
         button(PauseMenu.LOAD)?.onClick = { load() }
-        slider()?.onValueChanged = { changeVolume(it) }
+        slider()?.onValueChanged = { player.masterVolume = it }
     }
 
     private fun button(name: String) = row(name)?.getComponent<UIButtonComponent>()
@@ -253,8 +256,6 @@ class PauseMenuSystem(
         row(PauseMenu.LOAD)?.getComponent<UIElementComponent>()?.interactable = available && actions.load != null
     }
 
-    private val chosen = HashMap<String, String>()
-
     /** What the option rows were last built from; rows are rebuilt when it changes. */
     private data class BuiltRows(
         val revision: Int,
@@ -279,9 +280,7 @@ class PauseMenuSystem(
 
     private fun hiddenEntries(): Set<String> = settings()?.settings?.hiddenEntries.orEmpty()
 
-    /** The current value of [option]: saved in the settings, else chosen this session, else its default. */
-    fun valueOf(option: GameOption): String =
-        option.valid(settings()?.settings?.options?.get(option.id) ?: chosen[option.id])
+    fun valueOf(option: GameOption): String = player.valueOf(option)
 
     fun cycle(option: GameOption) = choose(mapOf(option to option.next(valueOf(option))))
 
@@ -295,13 +294,8 @@ class PauseMenuSystem(
     fun resetGroup(group: String) = choose(shownRows().filter { it.group == group }.associateWith { it.default })
 
     private fun choose(values: Map<GameOption, String>) {
-        val byId = values.mapKeys { it.key.id }
-        chosen += byId
-        settings()?.update { it.copy(options = it.options + byId) }
-        values.forEach { (option, value) ->
-            option.apply(value)
-            optionButton(option)?.labelKey = option.labelKey(value)
-        }
+        player.choose(values)
+        values.forEach { (option, value) -> optionButton(option)?.labelKey = option.labelKey(value) }
     }
 
     private fun optionButton(option: GameOption) =
@@ -314,18 +308,7 @@ class PauseMenuSystem(
     fun settingsChanged() {
         applyOptions()
         relabelOptions()
-        applySavedVolume()
-    }
-
-    /** The slider's choice, kept in the store like the language so the next run starts at it. */
-    private fun changeVolume(value: Float) {
-        setVolume(value)
-        val store = settings() ?: return
-        if (store.settings.masterVolume != value) store.update { it.copy(masterVolume = value) }
-    }
-
-    private fun applySavedVolume() {
-        settings()?.settings?.masterVolume?.let { setVolume(it.coerceIn(0f, 1f)) }
+        player.applySavedVolume()
     }
 
     /**
@@ -434,7 +417,7 @@ class PauseMenuSystem(
         super.init(scene)
         follow()
         if (!syncOptions(scan = true)) applyOptions()
-        applySavedVolume()
+        player.applySavedVolume()
     }
 
     fun open() {
@@ -444,7 +427,7 @@ class PauseMenuSystem(
         syncOptions(scan = true)
         relabelOptions()
         syncSaveRow()
-        slider()?.let { it.value = volume().coerceIn(it.min, it.max) }
+        slider()?.let { it.value = player.masterVolume.coerceIn(it.min, it.max) }
         canvas.visible = true
         setFrozen(true)
         if (modalInput == null) {

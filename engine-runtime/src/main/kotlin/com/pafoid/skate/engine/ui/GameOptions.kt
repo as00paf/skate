@@ -66,6 +66,8 @@ class GameOptions {
 
     operator fun contains(id: String): Boolean = id in options
 
+    operator fun get(id: String): GameOption? = options[id]
+
     val all: List<GameOption> get() = options.values.toList()
 
     /**
