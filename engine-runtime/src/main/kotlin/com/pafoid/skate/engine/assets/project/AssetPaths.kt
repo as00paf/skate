@@ -25,7 +25,8 @@ import java.util.concurrent.ConcurrentHashMap
  * [PATH_KEYS] are rewritten in saved JSON; a guard test keeps that list in sync.
  *
  * Scenes and prefabs save a project model or script as its GUID ([referenceJson]), so a rename or move in the Project
- * window keeps them working; [absoluteJson] turns the GUID back into the file's current path.
+ * window keeps them working; [absoluteJson] turns the GUID back into the file's current path. The project file
+ * saves its scenes, icon and splash the same way ([projectReferenceJson], [absoluteProjectJson]).
  */
 class AssetPaths {
     /** Null with no project, and in an exported game. */
@@ -77,6 +78,26 @@ class AssetPaths {
     fun referenceJson(element: JsonElement): JsonElement {
         val root = projectRoot ?: return element
         return rewrite(element) { value -> relativize(value).let { modelGuidOf(value, it, root) ?: it } }
+    }
+
+    /**
+     * The project file as saved ([com.pafoid.skate.engine.assets.serialization.FileKind.PROJECT]): each project file
+     * under [PROJECT_GUID_KEYS] (scenes, icon, splash) becomes its GUID, then [relativizeJson]. [absoluteProjectJson]
+     * reads it back.
+     */
+    fun projectReferenceJson(element: JsonElement): JsonElement {
+        val root = projectRoot ?: return element
+        val guids = rewriteProjectKeys(element) { value ->
+            relativize(value).let { projectGuidOf(value, it, root) ?: it }
+        }
+        return relativizeJson(guids)
+    }
+
+    private fun projectGuidOf(original: String, relative: String, root: File): String? {
+        if (relative.isBlank() || EngineDefaults.isReference(relative) || isAbsolute(relative)) return null
+        val file = File(root, relative)
+        val inMemory = if (isAbsolute(original)) original else file.path
+        return if (file.isFile) guidOf(file).value else loadedGuids[key(inMemory)]?.value
     }
 
     private fun modelGuidOf(original: String, relative: String, root: File): String? {
@@ -211,6 +232,37 @@ class AssetPaths {
                 FileType.SCRIPT_KOTLIN.extensions + setOf("lua", "ts", "js")
 
         fun isGuidReferenced(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
+        /** Top-level keys of the project file saved as GUIDs ([projectReferenceJson]), whatever the file's kind. */
+        val PROJECT_GUID_KEYS = setOf("defaultScene", "scenesPath", "iconPath", "splashPath")
+
+        /** One per project folder: the editor reads the project file again for its recent-projects lists. */
+        private val projectResolvers = ConcurrentHashMap<String, ReferenceResolver>()
+
+        private fun projectResolver(root: File): ReferenceResolver {
+            val dir = root.absoluteFile.normalize()
+            return projectResolvers.getOrPut(dir.path) { ReferenceResolver(AssetPaths().apply { projectRoot = dir }) }
+        }
+
+        /** The project-relative path of the file a project-file GUID names; [value] when it is no GUID or unknown. */
+        fun resolveProjectReference(value: String, root: File): String {
+            val id = AssetId.parseOrNull(value) ?: return value
+            val path = projectResolver(root).resolve(id.value)?.takeIf { AssetId.parseOrNull(it) == null }
+            if (path != null && !EngineDefaults.isReference(path)) {
+                loadedGuids[File(root, path).absoluteFile.normalize().path] = id
+            }
+            return path ?: value
+        }
+
+        /** The project file as the editor reads it: GUIDs under [PROJECT_GUID_KEYS] become paths, all under [root]. */
+        fun absoluteProjectJson(element: JsonElement, root: File): JsonElement =
+            rewrite(rewriteProjectKeys(element) { resolveProjectReference(it, root) }) { absolute(it, root) }
+
+        private fun rewriteProjectKeys(element: JsonElement, map: (String) -> String): JsonElement {
+            if (element !is JsonObject) return element
+            return JsonObject(element.mapValues { (key, value) ->
+                if (key in PROJECT_GUID_KEYS) rewriteValue(value, map) else value
+            })
+        }
 
         private val WINDOWS_ABSOLUTE = Regex("^[A-Za-z]:[\\\\/]")
 

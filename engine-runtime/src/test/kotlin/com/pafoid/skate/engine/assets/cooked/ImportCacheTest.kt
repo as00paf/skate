@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.assets.meta.ModelUpAxis
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.OutdatedSchemaException
+import com.pafoid.skate.engine.core.JobSystem
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -268,6 +270,23 @@ class ImportCacheTest {
         cache(maxBytes = 100).sweep()
         assertTrue(cache().entryFile(kind, a).isFile)
         assertFalse(cache().entryFile(kind, b).isFile)
+    }
+
+    @Test
+    fun SweepAsync_RunsOnAJobSystemWorker_WithTheGivenBudget() {
+        val callers = mutableSetOf<Thread>()
+        val cache = ImportCache(project) { callers += Thread.currentThread(); now }
+        (1..3).forEach { i -> now = i * 1000L; cache.write(kind, "%064x".format(i), ByteArray(40)) }
+        val jobs = JobSystem()
+        callers.clear()
+        try {
+            runBlocking { cache.sweepAsync(jobs, maxBytes = 100).join() }
+        } finally {
+            jobs.destroy()
+        }
+        assertEquals(80, cache.sizeOnDisk, "trimmed to 80 % of the budget passed in, not the 2 GiB default")
+        assertFalse(cache.entryFile(kind, "%064x".format(1)).isFile, "the least recently used entry goes first")
+        assertTrue(callers.isNotEmpty() && Thread.currentThread() !in callers, "the sweep never runs on the caller")
     }
 
     @Test
