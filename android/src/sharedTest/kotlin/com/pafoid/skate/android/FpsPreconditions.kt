@@ -5,6 +5,7 @@ data class DeviceConditions(
     val powerSave: Boolean,
     val charging: Boolean,
     val foreground: String? = null,
+    val pinned: List<String> = emptyList(),
 )
 
 class FpsPreconditions(private val ownPackage: String) {
@@ -17,6 +18,7 @@ class FpsPreconditions(private val ownPackage: String) {
             NOTHING_RESUMED -> add("no activity in front (expected $ownPackage)")
             else -> add("$front in front instead of $ownPackage")
         }
+        conditions.pinned.forEach { add("$it in picture-in-picture over $ownPackage") }
     }
 
     fun awaitReady(
@@ -50,6 +52,11 @@ class FpsPreconditions(private val ownPackage: String) {
             Regex("""topResumedActivity=ActivityRecord\{\S+ \S+ ([\w.]+)/"""),
             Regex("""ResumedActivity: ActivityRecord\{\S+ \S+ ([\w.]+)/"""),
         )
+
+        private val PINNED_TASK = Regex("""\bTask\{[^}]*\bA=\d+:([\w.]+)[^}]*\bmode=pinned\b""")
+
+        fun pinnedPackages(dumpsys: String): List<String> =
+            PINNED_TASK.findAll(dumpsys).map { it.groupValues[1] }.distinct().toList()
 
         fun foregroundPackage(dumpsys: String): String =
             RESUMED.firstNotNullOfOrNull { it.find(dumpsys)?.groupValues?.get(1) } ?: NOTHING_RESUMED

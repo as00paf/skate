@@ -14,15 +14,13 @@ object DeviceState {
         val context = instrumentation.targetContext
         val power = context.getSystemService(PowerManager::class.java)
         val battery = context.getSystemService(BatteryManager::class.java)
+        val activities = if (withForeground) shell("dumpsys activity activities") else null
         return DeviceConditions(
             thermalStatus = power.currentThermalStatus,
             powerSave = power.isPowerSaveMode,
             charging = battery.isCharging,
-            foreground = if (withForeground) {
-                FpsPreconditions.foregroundPackage(shell("dumpsys activity activities"))
-            } else {
-                null
-            },
+            foreground = activities?.let(FpsPreconditions::foregroundPackage),
+            pinned = activities?.let(FpsPreconditions::pinnedPackages).orEmpty(),
         )
     }
 

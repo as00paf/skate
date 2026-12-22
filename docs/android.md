@@ -536,6 +536,21 @@ systems together), while the CPU clocks sampled at each round jumped (big cores 
 2.6 GHz). AND-29's 36.1 ms update and REN-109's 28.3 ms both sit inside that spread. A single 15 s record cannot tell
 a 20% change from this scheduling noise: compare builds in alternating rounds in one session.
 
+### Tetris on the device (AND-38)
+
+`TetrisDeviceTest` (device lane) plays the Tetris sample (SMP-40) in the test APK by touch, as a player would. The
+build packs it beside the showcase (`tetrisPack`: `skate sample tetris`, `skate pack`, scripts dexed) under the test
+APK's `tetris/` assets. The test clears the `tetris` save slot, launches the player, waits for the menu and the end of
+the splash, then taps by real touch events (`UiAutomation.injectInputEvent`) at the centre of each button's laid-out
+rect: TOUCH CONTROLS (it must read ON), PLAY, then records 15 s of the game with `FrameRateProbe`, taps PAUSE twice,
+LEFT, RIGHT, ROTATE, DOWN and DROP (the score must rise) and DROP until the game is over. It taps MAIN MENU (the menu's
+best must be the game's score), closes the activity and launches it again (a new engine reading the save from disk):
+the best score and the touch setting must survive, with no engine error. Each step logs a `[tetris-device]` line;
+screenshots go to logcat as `[tetris-shot] <name> <i>/<n> <base64 JPEG>` lines (the lane keeps one screenshot only).
+
+`FpsPreconditions` also counts another app in picture-in-picture (`mode=pinned` in `dumpsys activity activities`) as
+"fps not valid": a video in a PiP window over the game was still "app in front" before AND-38.
+
 ### Closing the player (AND-19)
 
 Android keeps the process after `PlayerActivity` finishes, so the next launch runs in the same heap (576 MB on the
