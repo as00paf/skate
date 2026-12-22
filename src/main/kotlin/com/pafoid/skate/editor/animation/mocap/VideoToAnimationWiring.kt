@@ -6,7 +6,7 @@ import com.pafoid.skate.editor.operations.AnimationOps
 import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
-import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
@@ -45,7 +45,7 @@ object VideoToAnimationWiring {
     }
 
     internal fun skeletonFor(engine: Engine, rig: TargetRig) = when (rig) {
-        TargetRig.SKATER -> (engine.assetsManager.getModel(Assets.Models.JAMES) ?: engine.assetsManager.loadModel(Assets.Models.JAMES)).skeleton
+        TargetRig.SKATER -> engine.assetsManager.loadModel(EngineDefaults.Models.JAMES).skeleton
         TargetRig.SELECTED -> engine.sceneManager.currentScene?.selectedGameObject?.getComponent<SkeletonComponent>()?.pose?.skeleton
     }
 }

@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.gameplay.skate.items
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoneAttachment
@@ -38,7 +38,7 @@ class SkaterJacketTest {
         }
     }
     private val loader = AssimpLoader(mockk(relaxed = true), vao)
-    private val james = loader.loadModel(Assets.Models.JAMES)
+    private val james = loader.loadModel(AssetPaths().localPath(EngineDefaults.Models.JAMES))
     private val jacket = loader.loadModel("assets/Models/skate_jacket.glb")
 
     @Test

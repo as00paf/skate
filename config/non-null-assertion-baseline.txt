@@ -80,7 +80,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/mocap/Landmarks
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/animation/mocap/PoseSolver.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/EngineDefaults.kt 5
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/clips/MixamoParkourClips.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabCatalog.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/components/ScriptDataComponent.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/prefab/PrefabService.kt 1

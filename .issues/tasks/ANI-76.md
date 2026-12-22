@@ -1,6 +1,6 @@
 id: ANI-76
 title: Asset GUID references slice 5: Animator.controllerPath and Animation.path for .skanim clips
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: AST-99
