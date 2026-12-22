@@ -2,7 +2,7 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OpKind
-import com.pafoid.skate.editor.ui.windows.scene.ComponentCategory
+import com.pafoid.skate.engine.ecs.components.ComponentCategory
 
 /** A generated file in a skill's `references/` folder: [placeholder] rendered under [title]. */
 data class AiReference(val file: String, val title: String, val placeholder: String)

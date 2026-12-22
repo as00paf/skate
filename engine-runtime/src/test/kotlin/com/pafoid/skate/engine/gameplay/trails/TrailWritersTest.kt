@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.gameplay.trails
 
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
 import org.joml.Matrix4f
@@ -171,8 +171,8 @@ class TrailWritersTest {
 
     @Test
     fun `the component is in Add Component, with EN and FR labels and tooltips for every setting`() {
-        assertTrue(ComponentType.TRAIL_WRITER.instantiate() is TrailWriterComponent)
-        assertEquals(ComponentType.TRAIL_WRITER, TrailWriterComponent().type)
+        assertTrue(ComponentRegistry.entry(TrailWriterComponent::class)?.create?.invoke() is TrailWriterComponent)
+        assertTrue(ComponentRegistry.isRegistered(TrailWriterComponent::class))
         fun table(name: String) = Properties().also { p -> File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use(p::load) }
         val en = table("ecs.properties").apply { putAll(table("components.properties")) }
         val fr = table("ecs_fr.properties").apply { putAll(table("components_fr.properties")) }

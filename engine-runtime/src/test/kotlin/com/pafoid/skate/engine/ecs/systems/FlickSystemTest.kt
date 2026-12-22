@@ -2,7 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.FlickComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.FlickProfile
@@ -113,6 +113,6 @@ class FlickSystemTest {
         assertEquals(listOf("RUN"), back.states)
         assertEquals(c.profile, back.profile)
         assertFalse("applied" in text || "playback" in text, text)
-        assertEquals(ComponentType.FLICK, ComponentType.FLICK.instantiate()!!.type)
+        assertTrue(ComponentRegistry.isRegistered(FlickComponent::class))
     }
 }

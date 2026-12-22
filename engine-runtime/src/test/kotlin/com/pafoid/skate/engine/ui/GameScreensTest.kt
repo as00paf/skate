@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.systems.System
@@ -132,8 +132,8 @@ class GameScreensTest {
 
     @Test
     fun theMarkers_AreComponentTypes() {
-        listOf(ComponentType.PAUSE_MENU, ComponentType.INVENTORY_SCREEN, ComponentType.CONTAINER_SCREEN).forEach {
-            assertEquals(it, it.instantiate()!!.type)
+        listOf(PauseMenuComponent::class, InventoryScreenComponent::class, ContainerScreenComponent::class).forEach {
+            assertEquals(it, ComponentRegistry.entry(it)?.create?.invoke()?.let { c -> c::class })
         }
     }
 }
