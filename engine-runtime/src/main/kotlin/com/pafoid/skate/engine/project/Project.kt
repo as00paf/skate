@@ -76,6 +76,8 @@ data class Project(
     var postProcess: PostProcessProfile = PostProcessProfile(),
     /** Scene files of [scenesPath] flagged as test scenes: the export wizard leaves them out by default. */
     var testScenes: List<String> = emptyList(),
+    /** Build Settings › Include video export: desktop exports ship the LGPL FFmpeg program and its notices. */
+    var includeVideoExport: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_SPLASH_SECONDS = 2f
