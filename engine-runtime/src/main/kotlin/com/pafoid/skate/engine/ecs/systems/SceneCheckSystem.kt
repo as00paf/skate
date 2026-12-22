@@ -4,10 +4,13 @@ import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneChecks
 import com.pafoid.skate.engine.ecs.components.OceanComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 
 /** Each warning is reported once while it stays; fixing it and making the mistake again reports it again. */
-class SceneCheckSystem(private val warn: (String) -> Unit) : System(priority = ExecutionPriority.LATE) {
+class SceneCheckSystem(private val warn: (String) -> Unit) : System() {
+    override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
+
     override val runsWhilePaused: Boolean get() = true
 
     /** Objects with an Ocean (disabled ones too): the full check only runs when there could be two. */

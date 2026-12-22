@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.settings.GameUiView
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.ui.UiDrawList
@@ -78,7 +77,9 @@ class GameUiViewSystem(
     private val playing: () -> Boolean,
     private val systems: SystemManager,
     private val drawList: () -> UiDrawList?,
-) : System(ExecutionPriority.LATE) {
+) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val phase = SystemPhase.RENDER
     override val runsBefore: List<KClass<out System>> get() = listOf(UiRenderSystem::class)
 

@@ -38,8 +38,9 @@ class SpotCameraSystemTest {
     @Test
     fun editMode_LeavesTheCameraAlone() {
         val system = system()
+        val manager = SystemManager().apply { addSystem(system); start(); loadScene(scene) }
 
-        system.update(dt)
+        manager.update(dt)
 
         assertEquals(Vector3f(0f, 5f, 5f), cameraPosition)
         assertNull(system.spot)

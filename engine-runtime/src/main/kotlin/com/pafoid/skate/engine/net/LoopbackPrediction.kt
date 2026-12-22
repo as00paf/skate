@@ -152,6 +152,8 @@ class LoopbackPredictionComponent(
 class LoopbackPredictionSystem(
     private val viewerPosition: () -> Vector3fc? = { null },
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val phase: SystemPhase get() = SystemPhase.FIXED_UPDATE
 
     private val demos = query(LoopbackPredictionComponent::class, Transform::class)

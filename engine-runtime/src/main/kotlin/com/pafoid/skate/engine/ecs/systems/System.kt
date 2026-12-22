@@ -6,13 +6,14 @@ import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ecs.random.RandomStream
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import kotlin.reflect.KClass
 
-abstract class System(
-    val priority: ExecutionPriority = ExecutionPriority.DEFAULT
-) {
-    open val phase: SystemPhase get() = priority.phase
+abstract class System {
+    /**
+     * The frame phase this system runs in. Within a phase, [runsAfter] and [runsBefore] order systems, and
+     * registration order breaks ties ([SystemOrdering]).
+     */
+    open val phase: SystemPhase get() = SystemPhase.UPDATE
 
     open val runsAfter: List<KClass<out System>> get() = emptyList()
 
@@ -23,6 +24,21 @@ abstract class System(
      * derived state such as transforms and the camera. Simulation (physics, animation, scripts, particles) freezes.
      */
     open val runsWhilePaused: Boolean get() = false
+
+    /**
+     * True for systems that also update while the loaded scene is not in Play (the editor's edit mode), like Unity's
+     * `[ExecuteAlways]` or Godot's `@tool`: transforms, rendering prep, animation preview, terrain, physics debug.
+     * The default, false, is a play-only system: [SystemManager] skips its update, fixed and render calls in edit
+     * mode. With no scene loaded every system runs.
+     */
+    open val runsInEditMode: Boolean get() = false
+
+    /**
+     * True for systems that keep running in replay mode (a [Scene.replay] is set): the
+     * replay player, derived state, the camera, UI and rendering. Physics, gameplay and scripts are paused then, even
+     * while the game is paused. Defaults to [runsWhilePaused] or the render phase.
+     */
+    open val runsInReplay: Boolean get() = runsWhilePaused || phase == SystemPhase.RENDER
 
     /** Progress between the last two fixed steps in [0, 1]; set by [SystemManager] before the variable-rate phases. */
     var fixedStepAlpha = 0f

@@ -49,7 +49,7 @@ class SystemManagerErrorHookTest {
     private fun manager(vararg systems: System, handler: SystemErrorHandler? = disable) = SystemManager().apply {
         systems.forEach { addSystem(it, onError = handler) }
         start()
-        loadScene(Scene("S"))
+        loadScene(Scene("S").apply { isRunning = true })
     }
 
     @Test

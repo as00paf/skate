@@ -2,12 +2,14 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.config.FogCycle
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.environment.WindCycle
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 
-class EnvironmentSystem : System(priority = ExecutionPriority.EARLY) {
+class EnvironmentSystem : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
 
     fun getEnvironmentComponent(): EnvironmentComponent? {
         return scene.getComponent<EnvironmentComponent>()
@@ -16,7 +18,6 @@ class EnvironmentSystem : System(priority = ExecutionPriority.EARLY) {
     private val buttons = query(UIButtonComponent::class)
 
     override fun update(dt: Float) {
-        getEnvironmentComponent()?.update(dt)
         bindFogCycleButton()
         bindWindCycleButton()
     }

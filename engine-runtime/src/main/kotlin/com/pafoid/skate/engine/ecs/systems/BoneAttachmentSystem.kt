@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoneAttachment
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.appearance.SocketMath
 import com.pafoid.skate.engine.getComponent
@@ -14,7 +13,10 @@ import org.joml.Matrix4f
  * After animation and before world matrices are built, so `TransformSystem` composes it with the character's. Runs
  * while paused and in edit mode, so accessories stay on the head in the editor too.
  */
-class BoneAttachmentSystem : System(priority = ExecutionPriority.LATE) {
+class BoneAttachmentSystem : System() {
+    override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
 
     override val runsBefore = listOf(TransformSystem::class)
     override val runsWhilePaused get() = true

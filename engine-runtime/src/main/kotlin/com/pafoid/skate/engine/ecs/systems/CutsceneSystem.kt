@@ -26,6 +26,7 @@ class CutsceneSystem(
     private val activeCamera: () -> CameraComponent?,
     private val switchTo: (CameraComponent, Transform?) -> Unit,
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsBefore = listOf(TransformSystem::class)

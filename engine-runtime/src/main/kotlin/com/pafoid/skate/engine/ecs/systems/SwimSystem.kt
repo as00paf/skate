@@ -18,7 +18,6 @@ import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.environment.Submersion
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.environment.WaterSample
@@ -56,7 +55,7 @@ class SwimSystem(
     private val events: EventSystem? = null,
     private val outOfBreath: ((GameObject) -> Unit)? = null,
     private val splash: ((Vector3f) -> Unit)? = null,
-) : System(priority = ExecutionPriority.DEFAULT) {
+) : System() {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, InputSampleSystem::class, TraversalSystem::class)
     override val runsBefore: List<KClass<out System>> get() =
@@ -73,7 +72,6 @@ class SwimSystem(
     private val center = Vector3f()
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         val queries = waterQueries()
         val t = waveTime?.invoke() ?: scene.getComponent<EnvironmentComponent>()?.runtime?.animationTime ?: 0f
         swimmers.forEach { go ->

@@ -52,7 +52,6 @@ class TrailStampSystem(
     }
 
     override fun fixedUpdate(fixedDt: Float) {
-        if (!scene.isRunning) return
         time += fixedDt
         writers.forEach { go ->
             val c = go.getComponent<TrailWriterComponent>()?.takeIf { it.enabled } ?: return@forEach

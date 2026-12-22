@@ -52,6 +52,7 @@ class FollowCameraSystem(
     private val waterQueries: (() -> WaterQueries?)? = null,
     private val playerSettings: () -> CameraSettings = { FollowCameraSettings.current },
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsAfter = listOf(MountFollowSystem::class)

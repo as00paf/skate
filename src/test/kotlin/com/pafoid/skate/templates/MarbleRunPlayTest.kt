@@ -117,7 +117,6 @@ class MarbleRunPlayTest {
     private fun step(target: Scene) {
         systems.update(DT)
         target.isRunning = true
-        target.update(DT)
     }
 
     /** [keys] held this frame; [press] held for this frame only. */

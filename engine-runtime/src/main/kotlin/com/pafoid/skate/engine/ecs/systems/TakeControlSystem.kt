@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
@@ -27,7 +26,10 @@ class TakeControlSystem(
     private val reader: InputReader?,
     private val activeCamera: () -> CameraComponent?,
     private val switchTo: (CameraComponent, Transform?) -> Unit,
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
 
     override val runsAfter: List<KClass<out System>> get() = listOf(InputSystem::class)
     override val runsBefore: List<KClass<out System>> get() = listOf(InputSampleSystem::class)

@@ -36,7 +36,6 @@ class SkateSurfaceSystem(
     private val to = Vector3f()
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         skaters.forEach { go ->
             val skater = SkateCharacter.of(go)?.takeIf { it.skate.enabled } ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach

@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.TerrainKey
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
@@ -25,7 +24,11 @@ class TerrainSystem(
     private val report: (String) -> Unit = {},
     /** Debounce for an already built terrain. */
     private val debounceSeconds: Float = TERRAIN_DEBOUNCE_SECONDS,
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
+
     override val runsWhilePaused: Boolean get() = true
 
     private val terrains = query(TerrainComponent::class)

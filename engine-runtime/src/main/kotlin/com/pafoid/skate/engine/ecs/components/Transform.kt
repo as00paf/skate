@@ -69,10 +69,19 @@ data class Transform(
     @Transient
     internal var cachedParentVersion: Long = -1L
 
-    /** Sets [orientation] to [rotation] normalized, and [rotation] to its Euler degrees closest to the current ones. */
-    fun setOrientation(rotation: Quaternionfc): Transform {
+    /**
+     * Sets [orientation] to [rotation] normalized, and [Transform.rotation] to its Euler degrees closest to the current
+     * ones. With [eulerHint], restores a pose saved together instead: [Transform.rotation] = [eulerHint] exactly, with
+     * no Euler conversion either way; [eulerHint] must be the value [Transform.rotation] had when [orientation] was
+     * [rotation].
+     */
+    fun setOrientation(rotation: Quaternionfc, eulerHint: Vector3fc? = null): Transform {
         q.set(rotation).normalize()
-        EulerMath.closestEulerDegrees(q, this.rotation, this.rotation)
+        if (eulerHint == null) {
+            EulerMath.closestEulerDegrees(q, this.rotation, this.rotation)
+        } else {
+            this.rotation.set(eulerHint)
+        }
         syncedEuler.set(this.rotation)
         return this
     }

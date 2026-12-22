@@ -33,6 +33,18 @@ class TransformOrientationTest {
     }
 
     @Test
+    fun SetOrientationWithHint_RestoresBothExactlyWithNoRebuild() {
+        val saved = Transform(rotation = Vector3f(10f, 370f, -20f))
+        val q = Quaternionf(saved.orientation)
+        val hint = Vector3f(saved.rotation)
+        val t = Transform().setOrientation(Quaternionf().rotationX(1f))
+
+        t.setOrientation(q, hint)
+        assertEquals(hint, t.rotation, "the Euler view is the saved one, not a decomposition")
+        assertEquals(q, Quaternionf(t.orientation), "the quaternion is not rebuilt from the Euler view")
+    }
+
+    @Test
     fun SetOrientation_DerivesRotationThatRoundTrips() {
         val q = Quaternionf().rotationAxis(1.2f, Vector3f(1f, 2f, -0.5f).normalize())
         val t = Transform().setOrientation(q)
