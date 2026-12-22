@@ -493,13 +493,8 @@ class AssetsPacker(
 
         fun defaultOutputDir(project: Project): File = File(File(project.projectPath).parentFile, BUILDS_DIR)
 
-        private val IMPORT_CACHES = HashMap<File, ImportCache>()
-
-        /** One instance per project in the process, so its index is not written by two instances. */
-        fun sharedImportCache(projectDir: File): ImportCache =
-            projectDir.canonicalFile.let { dir ->
-                synchronized(IMPORT_CACHES) { IMPORT_CACHES.getOrPut(dir) { ImportCache(dir) } }
-            }
+        /** [ImportCache.shared]: the editor and export use one instance per project. */
+        fun sharedImportCache(projectDir: File): ImportCache = ImportCache.shared(projectDir)
     }
 }
 

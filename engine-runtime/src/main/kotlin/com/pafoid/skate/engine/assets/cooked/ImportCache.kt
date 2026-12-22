@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.assets.serialization.OutdatedSchemaException
 import com.pafoid.skate.engine.assets.serialization.writeAtomically
 import java.io.File
 import java.security.MessageDigest
+import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Cooked imports that survive the session, in the project's `.skate/cache/import/`. An entry holds the bytes the pack
@@ -213,6 +215,29 @@ class ImportCache(
          */
         fun contentKey(kind: Kind, source: File, settings: Map<String, String> = emptyMap()): String? =
             CookCache.contentKey(kind.name, source, settings + importerSettings(kind))?.substringAfter(':')
+
+        private val SHARED = HashMap<File, ImportCache>()
+        private val PROJECT_ROOTS = ConcurrentHashMap<File, Optional<File>>()
+
+        /** One instance per project in the process, so its index is not written by two instances. */
+        fun shared(projectDir: File): ImportCache =
+            projectDir.canonicalFile.let { dir -> synchronized(SHARED) { SHARED.getOrPut(dir) { ImportCache(dir) } } }
+
+        /**
+         * The [shared] cache of the project holding [file]: the nearest folder above it with a `.skateproject` file.
+         * Null outside a project (an exported game's extracted files, a loose file).
+         */
+        fun forFile(file: File): ImportCache? = projectRootOf(file.absoluteFile.parentFile)?.let(::shared)
+
+        private fun projectRootOf(dir: File?): File? {
+            if (dir == null) return null
+            return PROJECT_ROOTS.getOrPut(dir) {
+                val isRoot = dir.listFiles { f -> f.isFile && f.name.endsWith(PROJECT_EXTENSION) }.orEmpty().any()
+                Optional.ofNullable(if (isRoot) dir else projectRootOf(dir.parentFile))
+            }.orElse(null)
+        }
+
+        private const val PROJECT_EXTENSION = ".skateproject"
 
         private fun importerSettings(kind: Kind) = mapOf(KIND_SETTING to kind.name, VERSION_SETTING to kind.version)
 
