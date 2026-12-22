@@ -80,7 +80,9 @@ check "a refused sync generates nothing" '[[ ! -e "$fake/.claude/agents/skate-re
 herd="$work/herd/skate"
 stub="$work/herdr-stub"
 mkdir -p "$herd/tools/herdr" "$herd/.claude/agents" "$herd/.github/agents" "$stub/bin" "$work/home"
-cp "$here/herd.sh" "$here/herd.conf" "$herd/tools/herdr/"
+cp "$here/herd.sh" "$herd/tools/herdr/"
+# Its own herd.conf: the shipped one is a setting the human changes. Both values differ from herd.sh's built-in defaults.
+printf 'kind=claude\nworktrees=1\n' >"$herd/tools/herdr/herd.conf"
 for s in sync-agents.sh install-hooks.sh build.sh graph.sh; do printf '#!/usr/bin/env bash\nexit 0\n' >"$herd/tools/herdr/$s"; done
 touch "$herd/.claude/agents/skate-render.md" "$herd/.github/agents/skate-render.agent.md"
 git -C "$herd" init -q
@@ -126,6 +128,8 @@ check "herd.sh says where kind and mode came from" '[[ $out == *"kind=claude (ru
 
 out=$(run_herd "$(agent_json)" --no-lead qa)
 check "no herd running: herd.conf decides" '[[ $out == *"kind=claude (herd.conf), worktrees=1 (herd.conf)"* && $(started skate-qa) == *"--kind claude "* ]]'
+check "the shipped herd.conf sets a kind and worktree mode herd.sh accepts" \
+  'grep -Eqx "kind=(copilot|opencode|claude|kiro|agy)" "$here/herd.conf" && grep -Eqx "worktrees=[01]" "$here/herd.conf"'
 check "no herd running: still a worktree" 'grep -q "^worktree create .*--branch agents/qa " "$stub/calls"'
 
 out=$(run_herd "$herd_up" --kind copilot --no-worktrees qa)

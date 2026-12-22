@@ -4,8 +4,8 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.utils.UNIT_X
 import com.pafoid.skate.engine.utils.UNIT_Z
 import com.pafoid.skate.engine.utils.WORLD_UP
-import org.joml.Matrix3f
-import org.joml.Quaternionf
+import org.joml.Matrix4f
+import org.joml.Quaternionfc
 import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -16,10 +16,6 @@ object GizmoMath {
     fun screenSpaceScale(distance: Float, fovRadians: Float, screenFraction: Float = 0.15f): Float =
         2f * distance.coerceAtLeast(0.001f) * tan(fovRadians / 2f) * screenFraction
 
-    /**
-     * Gizmo world size for a camera: perspective cameras use the effective vertical fov (fov * zoom, as the
-     * projection does), orthographic cameras use the visible height (viewportHeight * zoom) regardless of distance.
-     */
     fun gizmoSize(
         orthographic: Boolean, distance: Float, fovDegrees: Float, zoom: Float, viewportHeight: Int,
         screenFraction: Float = 0.15f,
@@ -30,10 +26,6 @@ object GizmoMath {
             screenSpaceScale(distance, Math.toRadians((fovDegrees * zoom).toDouble()).toFloat(), screenFraction)
         }
 
-    /**
-     * Gizmo world size for [camera] as its projection frames it (`CameraFov`): the vertical fov at its aspect for
-     * perspective, the visible height for orthographic.
-     */
     fun gizmoSize(camera: CameraComponent, distance: Float, screenFraction: Float = 0.15f): Float =
         if (camera.isOrthographic) {
             2f * camera.orthoHalfHeight * screenFraction
@@ -41,31 +33,18 @@ object GizmoMath {
             screenSpaceScale(distance, camera.verticalFovRadians, screenFraction)
         }
 
-    /** Copies of [axes] flipped so each points toward the viewer ([viewDir] runs from camera to gizmo). */
     fun facingViewer(axes: Array<Vector3f>, viewDir: Vector3f): Array<Vector3f> =
         Array(axes.size) { i -> if (axes[i].dot(viewDir) > 0f) Vector3f(axes[i]).negate() else Vector3f(axes[i]) }
 
-    /** Converts a world-space translation delta into the local space of a parent with [parentWorld] (null = root). */
-    fun toParentSpace(delta: Vector3f, parentWorld: org.joml.Matrix4f?): Vector3f {
+    fun toParentSpace(delta: Vector3f, parentWorld: Matrix4f?): Vector3f {
         if (parentWorld == null) return Vector3f(delta)
-        return org.joml.Matrix4f(parentWorld).invert().transformDirection(Vector3f(delta))
+        return Matrix4f(parentWorld).invert().transformDirection(Vector3f(delta))
     }
 
-    fun axes(rotationDegrees: Vector3f, local: Boolean): Array<Vector3f> {
-        val m = Matrix3f()
-        if (local) {
-            m.rotateXYZ(
-                Math.toRadians(rotationDegrees.x.toDouble()).toFloat(),
-                Math.toRadians(rotationDegrees.y.toDouble()).toFloat(),
-                Math.toRadians(rotationDegrees.z.toDouble()).toFloat(),
-            )
-        }
-        return arrayOf(
-            m.transform(UNIT_X, Vector3f()).normalize(),
-            m.transform(WORLD_UP, Vector3f()).normalize(),
-            m.transform(UNIT_Z, Vector3f()).normalize(),
-        )
-    }
+    fun worldAxes(): Array<Vector3f> = arrayOf(Vector3f(UNIT_X), Vector3f(WORLD_UP), Vector3f(UNIT_Z))
+
+    fun axes(orientation: Quaternionfc, local: Boolean): Array<Vector3f> =
+        worldAxes().also { axes -> if (local) axes.forEach { orientation.transform(it).normalize() } }
 
     fun closestAxisParam(rayOrigin: Vector3f, rayDir: Vector3f, axisOrigin: Vector3f, axisDir: Vector3f): Float? {
         val w = Vector3f(axisOrigin).sub(rayOrigin)
@@ -77,7 +56,6 @@ object GizmoMath {
         return (b * e - d) / denom
     }
 
-    /** Distance between the ray (forward only) and the segment from [a] to [b]. */
     fun rayToSegmentDistance(rayOrigin: Vector3f, rayDir: Vector3f, a: Vector3f, b: Vector3f): Float {
         val seg = Vector3f(b).sub(a)
         val len = seg.length()
@@ -110,7 +88,6 @@ object GizmoMath {
         return best
     }
 
-    /** Rounds [value] to the nearest multiple of [step]; a non-positive step disables snapping. */
     fun snap(value: Float, step: Float): Float = if (step <= 0f) value else round(value / step) * step
 
     fun rayPlaneHit(rayOrigin: Vector3f, rayDir: Vector3f, planePoint: Vector3f, normal: Vector3f): Vector3f? {
@@ -121,7 +98,6 @@ object GizmoMath {
         return Vector3f(rayOrigin).add(Vector3f(rayDir).mul(t))
     }
 
-    /** Distance from the ray/plane hit point to the circle of [radius] around [center]; MAX_VALUE if no hit. */
     fun distanceToCircle(rayOrigin: Vector3f, rayDir: Vector3f, center: Vector3f, normal: Vector3f, radius: Float): Float {
         val hit = rayPlaneHit(rayOrigin, rayDir, center, normal) ?: return Float.MAX_VALUE
         return abs(hit.distance(center) - radius)
@@ -143,7 +119,6 @@ object GizmoMath {
         return best
     }
 
-    /** Signed angle in radians from [from] to [to] around [axis]. */
     fun signedAngle(from: Vector3f, to: Vector3f, axis: Vector3f): Float =
         atan2(axis.dot(Vector3f(from).cross(to)), from.dot(to))
 
@@ -166,7 +141,6 @@ object GizmoMath {
         return best
     }
 
-    /** True when the ray passes within [radius] of [center]: the centre (free move) handle. */
     fun pickCentre(rayOrigin: Vector3f, rayDir: Vector3f, center: Vector3f, radius: Float): Boolean {
         val t = Vector3f(center).sub(rayOrigin).dot(rayDir)
         if (t < 0f) return false
@@ -182,23 +156,4 @@ object GizmoMath {
         points.forEach { c.add(it) }
         return c.div(points.size.toFloat())
     }
-
-    fun quaternionOf(rotationDegrees: Vector3f): Quaternionf = Quaternionf().rotationXYZ(
-        Math.toRadians(rotationDegrees.x.toDouble()).toFloat(),
-        Math.toRadians(rotationDegrees.y.toDouble()).toFloat(),
-        Math.toRadians(rotationDegrees.z.toDouble()).toFloat(),
-    )
-
-    fun eulerDegrees(q: Quaternionf): Vector3f {
-        val e = q.getEulerAnglesXYZ(Vector3f())
-        return Vector3f(
-            Math.toDegrees(e.x.toDouble()).toFloat(),
-            Math.toDegrees(e.y.toDouble()).toFloat(),
-            Math.toDegrees(e.z.toDouble()).toFloat(),
-        )
-    }
-
-    /** Rotates [rotationDegrees] by [angleRadians] around the world-space [axis]. */
-    fun rotateEuler(rotationDegrees: Vector3f, axis: Vector3f, angleRadians: Float): Vector3f =
-        eulerDegrees(Quaternionf().rotationAxis(angleRadians, axis).mul(quaternionOf(rotationDegrees)))
 }

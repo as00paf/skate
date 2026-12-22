@@ -552,7 +552,6 @@ src/main/kotlin/com/pafoid/skate/editor/commands/objects/WeaponCommands.kt 1
 src/main/kotlin/com/pafoid/skate/editor/commands/scene/AlignAlongPathCommand.kt 1
 src/main/kotlin/com/pafoid/skate/editor/commands/scene/ArrayCommand.kt 1
 src/main/kotlin/com/pafoid/skate/editor/commands/scene/DropToSurfaceCommand.kt 1
-src/main/kotlin/com/pafoid/skate/editor/commands/scene/placement/ArrayPreview.kt 1
 src/main/kotlin/com/pafoid/skate/editor/commands/terrain/RerollTerrainCommand.kt 1
 src/main/kotlin/com/pafoid/skate/editor/gizmos/UiRectGizmo.kt 4
 src/main/kotlin/com/pafoid/skate/editor/gizmos/ViewportFraming.kt 1
@@ -648,7 +647,6 @@ src/test/kotlin/com/pafoid/skate/editor/commands/OpenSceneFileCommandTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/commands/TransformCommandTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/commands/UndoCoverageCommandsTest.kt 4
 src/test/kotlin/com/pafoid/skate/editor/commands/objects/ApplyPrefabOverridesCommandTest.kt 5
-src/test/kotlin/com/pafoid/skate/editor/commands/objects/CreateIkTargetCommandTest.kt 4
 src/test/kotlin/com/pafoid/skate/editor/commands/objects/KeepPlayChangesCommandTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/commands/objects/PrefabUndoByGuidTest.kt 3
 src/test/kotlin/com/pafoid/skate/editor/commands/objects/RevertPrefabOverrideCommandTest.kt 1
@@ -660,7 +658,6 @@ src/test/kotlin/com/pafoid/skate/editor/commands/terrain/TerrainCommandsTest.kt 
 src/test/kotlin/com/pafoid/skate/editor/data/EditorShortcutsTest.kt 3
 src/test/kotlin/com/pafoid/skate/editor/data/ToolWindowShortcutsTest.kt 12
 src/test/kotlin/com/pafoid/skate/editor/gizmos/EditorCameraMemoryTest.kt 1
-src/test/kotlin/com/pafoid/skate/editor/gizmos/GizmoMathTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/gizmos/IkTargetGizmoTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/gizmos/SceneVisualsGizmoTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/gizmos/UiViewportPickTest.kt 7

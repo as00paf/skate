@@ -454,7 +454,6 @@ src/main/kotlin/com/pafoid/skate/editor/assetstore/providers/catalog/CatalogPack
 src/main/kotlin/com/pafoid/skate/editor/assetstore/providers/polyhaven/PolyHavenProvider.kt 1
 src/main/kotlin/com/pafoid/skate/editor/assetstore/providers/simready/SimReadyProvider.kt 13
 src/main/kotlin/com/pafoid/skate/editor/automation/EditorScript.kt 4
-src/main/kotlin/com/pafoid/skate/editor/automation/ScriptableImGuiGlfw.kt 6
 src/main/kotlin/com/pafoid/skate/editor/automation/UiKeyTrace.kt 1
 src/main/kotlin/com/pafoid/skate/editor/automation/UiKeys.kt 3
 src/main/kotlin/com/pafoid/skate/editor/automation/UiPath.kt 23
@@ -482,7 +481,6 @@ src/main/kotlin/com/pafoid/skate/editor/commands/objects/AnimatorSettingCommands
 src/main/kotlin/com/pafoid/skate/editor/commands/objects/ApplyPrefabOverridesCommand.kt 2
 src/main/kotlin/com/pafoid/skate/editor/commands/objects/ApplyTextureCommand.kt 3
 src/main/kotlin/com/pafoid/skate/editor/commands/objects/ComponentValues.kt 8
-src/main/kotlin/com/pafoid/skate/editor/commands/objects/CreateIkTargetCommand.kt 4
 src/main/kotlin/com/pafoid/skate/editor/commands/objects/EditComponentFieldsCommand.kt 2
 src/main/kotlin/com/pafoid/skate/editor/commands/objects/EditJointCommand.kt 1
 src/main/kotlin/com/pafoid/skate/editor/commands/objects/EditWaterWavesCommand.kt 4
@@ -535,7 +533,6 @@ src/main/kotlin/com/pafoid/skate/editor/commands/scene/DeleteGameObjectCommand.k
 src/main/kotlin/com/pafoid/skate/editor/commands/scene/DropToSurfaceCommand.kt 13
 src/main/kotlin/com/pafoid/skate/editor/commands/scene/DuplicateGameObjectCommand.kt 6
 src/main/kotlin/com/pafoid/skate/editor/commands/scene/SpawnPrefabCommand.kt 1
-src/main/kotlin/com/pafoid/skate/editor/commands/scene/placement/ArrayPreview.kt 3
 src/main/kotlin/com/pafoid/skate/editor/commands/scene/placement/PathSpread.kt 6
 src/main/kotlin/com/pafoid/skate/editor/commands/scene/placement/PlacementSpace.kt 12
 src/main/kotlin/com/pafoid/skate/editor/commands/scene/placement/SurfaceProbe.kt 11
@@ -560,17 +557,13 @@ src/main/kotlin/com/pafoid/skate/editor/gizmos/EditorCameraMemory.kt 4
 src/main/kotlin/com/pafoid/skate/editor/gizmos/EditorCameraMotion.kt 8
 src/main/kotlin/com/pafoid/skate/editor/gizmos/EditorVisuals.kt 11
 src/main/kotlin/com/pafoid/skate/editor/gizmos/Gizmo.kt 1
-src/main/kotlin/com/pafoid/skate/editor/gizmos/GizmoMath.kt 16
 src/main/kotlin/com/pafoid/skate/editor/gizmos/GizmoTool.kt 1
 src/main/kotlin/com/pafoid/skate/editor/gizmos/IkTargetGizmo.kt 8
 src/main/kotlin/com/pafoid/skate/editor/gizmos/MeasureTool.kt 1
 src/main/kotlin/com/pafoid/skate/editor/gizmos/PickResolver.kt 6
-src/main/kotlin/com/pafoid/skate/editor/gizmos/RotationGizmo.kt 1
-src/main/kotlin/com/pafoid/skate/editor/gizmos/ScaleGizmo.kt 1
 src/main/kotlin/com/pafoid/skate/editor/gizmos/SceneVisualsGizmo.kt 5
 src/main/kotlin/com/pafoid/skate/editor/gizmos/SelectionGizmo.kt 3
 src/main/kotlin/com/pafoid/skate/editor/gizmos/TerrainBrushTool.kt 20
-src/main/kotlin/com/pafoid/skate/editor/gizmos/TranslateGizmo.kt 1
 src/main/kotlin/com/pafoid/skate/editor/gizmos/UiRectGizmo.kt 10
 src/main/kotlin/com/pafoid/skate/editor/gizmos/UiViewportPick.kt 14
 src/main/kotlin/com/pafoid/skate/editor/gizmos/ViewportFraming.kt 23
@@ -999,7 +992,6 @@ src/main/kotlin/com/pafoid/skate/templates/TemplateRegistry.kt 2
 src/main/kotlin/com/pafoid/skate/templates/TemplateScenarios.kt 7
 src/main/kotlin/com/pafoid/skate/templates/TemplateScreens.kt 2
 src/main/kotlin/com/pafoid/skate/templates/TemplateTones.kt 1
-src/main/kotlin/com/pafoid/skate/templates/TetrisTemplate.kt 10
 src/main/kotlin/com/pafoid/skate/templates/WeaponSamples.kt 8
 src/main/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcase.kt 337
 src/test/kotlin/com/pafoid/skate/editor/EditorLaunchStartupTest.kt 4
@@ -1028,7 +1020,6 @@ src/test/kotlin/com/pafoid/skate/editor/commands/scene/placement/PlacementMathTe
 src/test/kotlin/com/pafoid/skate/editor/gizmos/ColliderGizmoTest.kt 3
 src/test/kotlin/com/pafoid/skate/editor/gizmos/EditorCameraMotionTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/gizmos/EditorIconBillboardTest.kt 4
-src/test/kotlin/com/pafoid/skate/editor/gizmos/GizmoMathTest.kt 3
 src/test/kotlin/com/pafoid/skate/editor/gizmos/SceneVisualsGizmoTest.kt 7
 src/test/kotlin/com/pafoid/skate/editor/gizmos/UiViewportPickTest.kt 6
 src/test/kotlin/com/pafoid/skate/editor/gizmos/ViewportFramingTest.kt 4

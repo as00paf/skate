@@ -4,16 +4,16 @@
 #   comment-scan.sh <PREFIX>        per-file counts for one domain (REN, EDT, ...), worst first
 #   comment-scan.sh <PREFIX> -v     also print every task-id, banner and commented-out-code line
 # Kinds: taskid (comment naming a task such as REN-12, or a design section such as §4.2), banner (// --- or // ===),
-# code (commented-out code), kdoc (/** ... */ lines), line (other // or /* comments). Kotlin sources only (src/main,
-# engine-runtime/src/main, engine-desktop/src/main, the three modules' src/test, guards, tools, android).
-# Patterns: tools/herdr/comment_rules.py, shared with the pre-commit hook (hooks/pre-commit).
+# code (commented-out code), kdoc (/** ... */ lines), line (other // or /* comments). "refused" counts the lines the
+# guard's ratchet counts (config/comment-baseline.txt): all but KDoc in the engine modules.
+# Files and rules: tools/herdr/comment_rules.py, shared with comment-guard.py and hooks/pre-commit.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 exec python3 -I -B - "$@" <<'EOF'
 import os, re, sys, collections
 
 sys.path.insert(0, "tools/herdr")
-from comment_rules import FORBIDDEN, KINDS, classify
+from comment_rules import FORBIDDEN, KINDS, classify, disallowed, sources, split_lines
 
 PKG = "com/pafoid/skate/"
 KEYWORDS = [
@@ -67,49 +67,45 @@ def owner(rel):
         return "ECS"
     return "QA"
 
-def sources():
-    for base in ("src/main/kotlin", "engine-runtime/src/main/kotlin", "engine-desktop/src/main/kotlin", "src/test/kotlin",
-                 "engine-runtime/src/test/kotlin", "engine-desktop/src/test/kotlin", "guards", "tools", "android"):
-        for dp, dns, fs in os.walk(base):
-            dns[:] = [d for d in dns if d not in ("build", ".gradle")]
-            for f in fs:
-                if f.endswith((".kt", ".kts")):
-                    yield os.path.join(dp, f)
-
 def scan(path):
     c = collections.Counter(); hits = []
-    with open(path, encoding="utf-8", errors="ignore") as f:
-        for i, kind, s in classify(f):
-            c[kind] += 1
-            if kind in FORBIDDEN:
-                hits.append((i, kind, s[:140]))
+    with open(path, encoding="utf-8", errors="ignore", newline="") as f:
+        lines = split_lines(f.read())
+    for i, kind, s, _ in classify(lines):
+        c[kind] += 1
+        if kind in FORBIDDEN:
+            hits.append((i, kind, s[:140]))
+    c["refused"] = len(disallowed(path, lines))
     return c, hits
+
+def total(c):
+    return sum(c[k] for k in KINDS)
 
 args = sys.argv[1:]
 want = args[0].upper() if args else None
 verbose = "-v" in args
 per_domain = collections.defaultdict(collections.Counter)
 per_file = []
-for path in sources():
+for path in sources("."):
     d = owner(path)
     c, hits = scan(path)
     per_domain[d].update(c)
-    if want == d and sum(c.values()):
+    if want == d and total(c):
         per_file.append((path, c, hits))
 
 if not want:
-    print(f"{'domain':6} " + " ".join(f"{k:>7}" for k in KINDS) + "   total")
+    print(f"{'domain':6} " + " ".join(f"{k:>7}" for k in KINDS) + "   total refused")
     tot = collections.Counter()
     for d in sorted(per_domain):
         c = per_domain[d]; tot.update(c)
-        print(f"{d:6} " + " ".join(f"{c[k]:7}" for k in KINDS) + f" {sum(c.values()):7}")
-    print(f"{'all':6} " + " ".join(f"{tot[k]:7}" for k in KINDS) + f" {sum(tot.values()):7}")
+        print(f"{d:6} " + " ".join(f"{c[k]:7}" for k in KINDS) + f" {total(c):7} {c['refused']:7}")
+    print(f"{'all':6} " + " ".join(f"{tot[k]:7}" for k in KINDS) + f" {total(tot):7} {tot['refused']:7}")
 else:
-    per_file.sort(key=lambda t: -sum(t[1].values()))
+    per_file.sort(key=lambda t: -total(t[1]))
     c = per_domain[want]
-    print(f"{want}: " + " ".join(f"{k}={c[k]}" for k in KINDS) + f" total={sum(c.values())} files={len(per_file)}")
+    print(f"{want}: " + " ".join(f"{k}={c[k]}" for k in KINDS) + f" total={total(c)} refused={c['refused']} files={len(per_file)}")
     for path, fc, hits in per_file:
-        print(f"{sum(fc.values()):5}  " + " ".join(f"{k}={fc[k]}" for k in KINDS if fc[k]) + f"  {path}")
+        print(f"{total(fc):5}  " + " ".join(f"{k}={fc[k]}" for k in KINDS if fc[k]) + f"  {path}")
         if verbose:
             for i, k, s in hits:
                 print(f"         {i}: [{k}] {s}")

@@ -1,6 +1,6 @@
 id: CB-7
 title: CrashBang home menu
-status: doing
+status: done
 priority: P2
 assignee: skate-gamedev
 deps: 
