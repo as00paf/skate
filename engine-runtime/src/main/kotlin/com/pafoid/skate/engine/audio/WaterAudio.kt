@@ -86,7 +86,6 @@ object WaterAudio {
         val s = sin(yaw)
         val dx = listener.x - center.x
         val dz = listener.z - center.z
-        // Into the water's frame (inverse yaw), clamp to the rectangle, then back to world
         val lx = (dx * c - dz * s).coerceIn(-abs(sizeX) / 2f, abs(sizeX) / 2f)
         val lz = (dx * s + dz * c).coerceIn(-abs(sizeZ) / 2f, abs(sizeZ) / 2f)
         return out.set(center.x + lx * c + lz * s, center.y, center.z - lx * s + lz * c)

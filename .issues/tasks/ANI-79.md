@@ -1,6 +1,6 @@
 id: ANI-79
 title: Fix flaky PoseTrack_RecordingDoesNotAllocate
-status: doing
+status: done
 priority: P1
 assignee: skate-animation
 deps: 

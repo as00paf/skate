@@ -61,7 +61,6 @@ class AudioSwimSoundsTest {
         it.waterAudio = WaterAudioConfig(enabled = false)
         it.swimAudio = SwimAudioConfig(
             strokeClips = listOf(stroke), underwaterAmbienceClip = ambience, gaspClips = listOf(gasp), heartbeatClip = heartbeat,
-            // Full volume everywhere in the test
             strokeMinDistance = 100f, strokeMaxDistance = 200f, breathMinDistance = 100f, breathMaxDistance = 200f,
         )
         it.init(scene)

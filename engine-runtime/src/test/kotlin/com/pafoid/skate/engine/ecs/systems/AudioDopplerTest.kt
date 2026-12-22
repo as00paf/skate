@@ -50,9 +50,11 @@ class AudioDopplerTest {
         dir.deleteRecursively()
     }
 
-    /** A body moving at [velocity] (a stand-in for a live physics body). */
+    /**
+     * A body moving at [velocity] (a stand-in for a live physics body). The velocity is an override, not a stub:
+     * stubbing a JOML return type makes mockk retransform JOML, which fails verification.
+     */
     private fun body(velocity: Vector3f) = RigidBody3D(1f).apply {
-        // An override, not every{}: stubbing a JOML return type makes mockk retransform JOML, which fails verification
         rawBody = object : IRigidBodyHandle by mockk(relaxed = true) { override var linearVelocity = Vector3f(velocity) }
     }
 
@@ -73,7 +75,6 @@ class AudioDopplerTest {
 
     @Test
     fun SfxOnAMovingPhysicsBodyStillDopplerShifts() {
-        // 30 m/s straight at the listener at the origin: higher pitch.
         val car = source("car", Vector3f(0f, 0f, -20f), body = body(Vector3f(0f, 0f, 30f)))
         frame()
         frame()

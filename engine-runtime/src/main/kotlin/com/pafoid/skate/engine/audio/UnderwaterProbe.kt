@@ -18,17 +18,13 @@ class UnderwaterProbe {
     fun isUnderwater(root: GameObject, x: Float, y: Float, z: Float, t: Float, environment: EnvironmentComponent?): Boolean {
         found.clear()
         collect(root)
-        // The ocean comes last; its runtime is shared with the renderer and physics, so refreshing it is cheap
         waters.refresh(found, environment, root)
         found.clear()
         for (volume in waters.volumes) {
             if (!volume.containsXZ(x, z)) continue
             val surface = volume.surfaceY(x, z, t)
             when (volume) {
-                // A bounded water is under its surface down to its floor; a bounded water that cuts the ocean is
-                // outside the ocean's containsXZ, so there only that water counts
                 is WaterQueries.Bounded -> if (y < surface && y > volume.bottomY) return true
-                // The ocean has no floor for the listener, as for the underwater view: below the surface is under
                 is WaterQueries.Ocean -> if (!surface.isNaN() && y < surface) return true
             }
         }

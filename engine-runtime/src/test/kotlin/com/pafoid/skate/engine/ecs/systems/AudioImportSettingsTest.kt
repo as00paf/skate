@@ -107,7 +107,6 @@ class AudioImportSettingsTest {
 
     @Test
     fun `on AUTO the import stream mode decides`() {
-        // A music-bus OGG would stream on AUTO; the import setting loads it into memory instead.
         settings = SoundImportSettings(streamMode = StreamMode.NEVER)
         emitter(streamMode = StreamMode.AUTO, bus = BusId.MUSIC)
         system.update(1f / 60f)

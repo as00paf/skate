@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.removeComponent
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -108,7 +109,7 @@ class SceneManagerPrepareTest {
         manager.openScenes(listOf(loaded))
         assertEquals(listOf(loaderThread), initThreads, "opening does not set them up again")
 
-        loaded.children.single { it.name == "Parent" }.children.single().components.removeAll { it is NativeScriptComponent }
+        loaded.children.single { it.name == "Parent" }.children.single().removeComponent<NativeScriptComponent>()
         assertEquals(serializer.encodeFile(FileKind.SCENE, direct), serializer.encodeFile(FileKind.SCENE, loaded))
         assertEquals(Vector3f(0.5f), loaded.lid().getComponent<Transform>()!!.scale, "the instance follows its edited prefab")
         assertEquals(direct.isDirty, loaded.isDirty)
