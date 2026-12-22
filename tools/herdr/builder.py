@@ -103,6 +103,10 @@ no slot at all, so the granted one can make one job more than SKATE_BUILDER_SLOT
 GPU jobs of one worktree that wait in the queue together (same test environment, no --profile) run as one Gradle job
 (TLG-165): their --tests are put together, each keeps its id and gets its own result (joined_verdict).
 
+History (TLG-165): every finished job adds a line to <spool>/history/<day>.jsonl (lane, times, a hash of the request and
+of the tree). `build.sh summary [YYYY-MM-DD]` prints that day's jobs, run and wait time per lane and the runs repeated on
+an unchanged tree; `build.sh status` shows each lane's queue and today's waits. Nothing removes these files.
+
 Scenario lane (TLG-131): `build.sh scenario <project> [<scenario>...] [--windowed] [--update-baselines]` runs
 `skate test` (CLI-18, docs/scenarios.md) from the worktree's dist install through `builder.py scenario-run`: no Gradle,
 no tree snapshot, no host-failure retry. The client refuses it until build.sh dist installed a CLI for the worktree.
@@ -218,6 +222,7 @@ RESTART_MARKER = "restart"  # in the spool: drain and re-exec (TLG-126)
 # hands its sha and the restart count to the new one in this variable; each re-exec also appends a line to RESTART_LOG.
 RESTART_ENV = "SKATE_BUILDER_RESTARTED"
 RESTART_LOG = "restarts.log"
+HISTORY_DIR = "history"  # in the spool: one JSON line per finished job and day (TLG-165)
 MAX_ATTEMPTS = 2
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2, 69, 70, 75
@@ -1337,6 +1342,17 @@ def junit_results(worktree: str, since: float) -> tuple[dict, list[dict]]:
     return totals, failed
 
 
+def history_entry(result: dict, job: dict, tree: str) -> dict:
+    """A finished job's line in the history. A joined job (TLG-165) ran in another one's time: only its wait counts."""
+    alone = not result.get("joined_to")
+    key = hashlib.sha1(json.dumps(request_key(job), sort_keys=True).encode()).hexdigest()[:16]
+    return {"id": result["id"], "requester": result["requester"], "lane": result["lane"], "status": result["status"],
+            "queued_s": result["queued_s"], "gate_wait_s": result["gate_wait_s"] if alone else 0,
+            "run_s": result["run_s"] if alone else 0, "gpu_s": result["gpu_s"] if alone else 0,
+            "finished": round(time.time()), "request": key, "joined_to": result.get("joined_to", ""),
+            "tree": "" if result["tree_changed"] else tree}
+
+
 def junit_classes(worktree: str, since: float) -> set[str]:
     """The test classes that ran in testGpu after [since], from the same files as junit_results()."""
     names: set[str] = set()
@@ -1912,22 +1928,37 @@ class Server:
             if report:
                 result["scenario"] = report
         if joined:
-            self.finish_joined(result, [job, *joined], failed, junit_classes(wt, started) if exists else set(), log_text)
+            self.finish_joined(result, [job, *joined], failed, junit_classes(wt, started) if exists else set(), log_text,
+                               tree_start)
             return
         write_json(self.job_dir(job["id"]) / "result.json", result)
+        self.keep_history(result, job, tree_start)
         self.log(f"done   {job['id']}: {status}" + (f" ({note})" if note else ""))
 
-    def finish_joined(self, result: dict, jobs: list[dict], failed: list[dict], classes: set[str], log_text: str) -> None:
+    def keep_history(self, result: dict, job: dict, tree: str) -> None:
+        """Adds the job to its day's history; one append per line, so the worker threads' lines never mix."""
+        try:
+            day = self.root / HISTORY_DIR / f"{time.strftime('%Y-%m-%d')}.jsonl"
+            day.parent.mkdir(exist_ok=True)
+            with open(day, "ab", buffering=0) as f:
+                f.write((json.dumps(history_entry(result, job, tree)) + "\n").encode())
+        except (OSError, KeyError, TypeError) as e:
+            self.log(f"history {result.get('id')}: not kept ({e!r})")  # the result matters more
+
+    def finish_joined(self, result: dict, jobs: list[dict], failed: list[dict], classes: set[str], log_text: str,
+                      tree: str) -> None:
         """One result per job of a joined run: its own tests decide it; times, totals and log are the whole run's."""
         for job in jobs:
             status, own, why = joined_verdict(job, result["status"], failed, classes, log_text)
             others = ", ".join(j["id"] for j in jobs if j is not job)
             note = "; ".join(n for n in (result["note"], why, f"ran in one Gradle job with {others} (times, totals and "
                                                               "log cover all of them)") if n)
-            write_json(self.job_dir(job["id"]) / "result.json", {
+            res = {
                 **result, "id": job["id"], "tasks": job["tasks"], "tests": job["tests"], "status": status,
                 "exit": STATUS_EXIT[status], "queued_s": job.get("queued_s", 0), "failed": own[:50], "note": note,
-                "joined_to": "" if job is jobs[0] else jobs[0]["id"]})
+                "joined_to": "" if job is jobs[0] else jobs[0]["id"]}
+            write_json(self.job_dir(job["id"]) / "result.json", res)
+            self.keep_history(res, job, tree)
             self.log(f"done   {job['id']}: {status} ({note})")
 
     def handle_cancels(self) -> None:
@@ -1968,7 +1999,8 @@ class Server:
                          "attempt": r.job["attempts"], "running_s": round(now - r.started),
                          "gate": r.gate or ("hold" if r.holds_gpu() else "")}
                         for r in self.running.values()],
-            "queue": [{"id": j["id"], "requester": j["requester"], "lane": j["lane"]} for j in self.queued()],
+            "queue": [{"id": j["id"], "requester": j["requester"], "lane": j["lane"],
+                       "submitted": j.get("submitted", now)} for j in self.queued()],
         }
         with self.state_lock:
             self.state = state
@@ -2340,9 +2372,116 @@ def print_status(root: Path, job_id: str | None, out=print, master_sha: str = ""
             + GATE_STAGE.get(r.get("gate") or "", ""))
     for i, j in enumerate(state["queue"], 1):
         out(f"  queued  #{i} {j['id']} {j['requester']} {j['lane']}")
+    for line in lane_lines(state, read_history(root, time.strftime("%Y-%m-%d")), time.time()):
+        out(line)
     drift = server_drift(state, master_sha)
     if drift:
         out(drift)
+    return EXIT_OK
+
+
+def span(seconds: float) -> str:
+    return f"{seconds:.0f} s" if seconds < 90 else f"{seconds / 60:.0f} min" if seconds < 5400 else f"{seconds / 3600:.1f} h"
+
+
+def read_history(root: Path, day: str) -> list[dict]:
+    """The jobs that finished on [day] (YYYY-MM-DD), from the history."""
+    jobs: dict[str, dict] = {}
+    try:
+        lines = (root / HISTORY_DIR / f"{day}.jsonl").read_text().splitlines()
+    except OSError:
+        lines = []
+    for line in lines:
+        try:
+            entry = json.loads(line)
+            jobs[entry["id"]] = entry
+        except (ValueError, KeyError, TypeError):
+            continue
+    return list(jobs.values())
+
+
+def older_results(root: Path, day: str, known: set[str]) -> list[dict]:
+    """The [day]'s results still on disk that the history does not hold; their tree and request are unknown."""
+    found = []
+    for f in (root / "jobs").glob("*/result.json"):
+        try:
+            finished = f.stat().st_mtime
+        except OSError:
+            continue
+        if f.parent.name in known or time.strftime("%Y-%m-%d", time.localtime(finished)) != day:
+            continue
+        res = read_json(f)
+        if res:
+            found.append({"gate_wait_s": 0, "gpu_s": 0, **{k: res[k] for k in ("id", "requester", "lane", "status", "queued_s",
+                                                                           "run_s", "gate_wait_s", "gpu_s") if k in res},
+                          "finished": finished, "tree": "", "request": "", "joined_to": res.get("joined_to", "")})
+    return found
+
+
+def job_wait(entry: dict) -> float:
+    return entry.get("queued_s", 0) + entry.get("gate_wait_s", 0)
+
+
+def repeats(entries: list[dict]) -> list[dict]:
+    """The runs of a request on the tree an earlier run of the same request already gave a verdict for."""
+    seen, again = set(), []
+    for e in sorted(entries, key=lambda e: e["finished"]):
+        if not e.get("tree") or e.get("joined_to") or e["status"] not in ("passed", "failed"):
+            continue
+        key = (e["request"], e["tree"])
+        if key in seen:
+            again.append(e)
+        seen.add(key)
+    return again
+
+
+def lane_lines(state: dict, history: list[dict], now: float) -> list[str]:
+    """`status`: per lane, what waits now and how long, and today's average and longest wait."""
+    lines = []
+    for lane in LANES:
+        queue = [now - j.get("submitted", now) for j in state["queue"] if j["lane"] == lane]  # an older builder: no time
+        running = [r for r in state["running"] if r["lane"] == lane]
+        done = [job_wait(e) for e in history if e["lane"] == lane]
+        if not (queue or running or done):
+            continue
+        inline = sum(r.get("gate") == "ready" for r in running)
+        lines.append(f"  lane {lane}: {len(running)} running" + (f" ({inline} in line for the GPU)" if inline else "")
+                     + f", {len(queue)} queued" + (f" (longest {span(max(queue))})" if queue else "")
+                     + (f"; today {len(done)} jobs, waited {span(sum(done) / len(done))} on average, "
+                        f"{span(max(done))} at most" if done else ""))
+    return lines
+
+
+def print_summary(root: Path, day: str, out=print) -> int:
+    """`build.sh summary [day]` (TLG-165): jobs, run and wait time per lane, and repeats on an unchanged tree."""
+    entries = read_history(root, day)
+    older = older_results(root, day, {e["id"] for e in entries})
+    entries += older
+    if not entries:
+        out(f"no finished jobs on {day}")
+        return EXIT_OK
+    again = repeats(entries)
+    out(f"skate-builder {day}: {len(entries)} jobs")
+    out(f"  {'lane':<9}{'jobs':>5}{'passed':>8}{'failed':>8}{'run':>10}{'wait':>10}{'avg wait':>10}{'longest':>10}"
+        f"{'GPU held':>10}{'repeats':>9}")
+    for lane in [*[ln for ln in LANES if any(e["lane"] == ln for e in entries)], "total"]:
+        mine = [e for e in entries if lane in (e["lane"], "total")]
+        waits = [job_wait(e) for e in mine]
+        out(f"  {lane:<9}{len(mine):>5}{sum(e['status'] == 'passed' for e in mine):>8}"
+            f"{sum(e['status'] == 'failed' for e in mine):>8}{span(sum(e['run_s'] for e in mine)):>10}"
+            f"{span(sum(waits)):>10}{span(sum(waits) / len(mine)):>10}{span(max(waits)):>10}"
+            f"{span(sum(e.get('gpu_s', 0) for e in mine)):>10}{sum(lane in (e['lane'], 'total') for e in again):>9}")
+    who: dict[str, list[float]] = {}
+    for e in again:
+        who.setdefault(e["requester"], []).append(e["run_s"])
+    if who:
+        out(f"  repeats on an unchanged tree: {len(again)} jobs, {span(sum(e['run_s'] for e in again))}: " + ", ".join(
+            f"{w.removeprefix('skate-')} {len(t)} ({span(sum(t))})" for w, t in sorted(who.items(), key=lambda i: -sum(i[1]))))
+    joined = sum(bool(e.get("joined_to")) for e in entries)
+    if joined:
+        out(f"  {joined} GPU job(s) ran inside another one's Gradle job")
+    if older:
+        out(f"  {len(older)} of these jobs ended before the builder kept a history: their repeats and GPU time are unknown")
     return EXIT_OK
 
 
@@ -3447,6 +3586,8 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       path:line: message. Own lane beside the Gradle jobs; GPU-serial only when a scenario renders (expect.images, or
       a windowed one with --windowed); warns when the install is older than the worktree's HEAD
   wait ID | status [ID] | log ID [--failed] | cancel ID | ping
+  summary [YYYY-MM-DD]                                                   (TLG-165) the day's jobs, run and wait time
+      per lane, and the runs repeated on an unchanged tree (default: today)
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)
 test environment (test, gpu, full): --rhi vulkan|gl (SKATE_RHI), --ci (CI=true)
   --profile (test, gpu): JFR recording of every test JVM into <worktree>/build/jfr/<job id>/; implies --rerun
@@ -3553,6 +3694,12 @@ def client(argv: list[str], out=print) -> int:
     if verb == "status":
         job = positional[0] if positional else None
         return print_status(root, job, out, master_sha="" if job else master_code_sha(Path.cwd()))
+    if verb == "summary":
+        day = positional[0] if positional else time.strftime("%Y-%m-%d")
+        if len(positional) > 1 or not re.fullmatch(r"\d{4}-\d\d-\d\d", day):
+            out("summary takes one day, YYYY-MM-DD (default: today)")
+            return EXIT_USAGE
+        return print_summary(root, day, out)
     if verb in ("wait", "log", "cancel"):
         if len(positional) != 1:
             out(f"{verb} takes one job id")

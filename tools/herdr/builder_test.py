@@ -2512,6 +2512,59 @@ class BuilderTest(unittest.TestCase):
         self.assertTrue(builder.gated(builder.build_request("gpu", wt, tests=["a.B"])))
         self.assertFalse(builder.gated(builder.build_request("full", wt)))
 
+    # ---- waits per lane and the daily summary (TLG-165)
+    def test_summary_counts_run_and_wait_per_lane_and_repeats_on_an_unchanged_tree(self):
+        first = self.submit("a", tests=["a.B"])
+        self.run_all(first)
+        self.run_all(self.submit("a", tests=["a.B"]))      # same request, same tree: a repeat
+        self.run_all(self.submit("a", tests=["a.C"]))      # another request
+        (self.trees / "a" / "tracked.txt").write_text("v2\n")
+        self.run_all(self.submit("a", tests=["a.B"]))      # another tree
+        one = self.submit("a", "gpu", plan=["sleep 0.4"], tests=["a.One"])
+        two = self.submit("a", "gpu", tests=["a.Two"])
+        self.run_all(one, two)
+        today = time.strftime("%Y-%m-%d")
+        entries = {e["id"]: e for e in builder.read_history(self.spool, today)}
+        self.assertEqual(6, len(entries))
+        self.assertEqual((one, 0, 0), (entries[two]["joined_to"], entries[two]["run_s"], entries[two]["gpu_s"]))
+        self.assertGreater(entries[one]["gpu_s"], 0)
+        self.assertEqual(1, len(builder.repeats(list(entries.values()))))
+        lines = []
+        self.assertEqual(0, builder.client(["summary"], out=lines.append))
+        text = "\n".join(lines)
+        self.assertIn(f"skate-builder {today}: 6 jobs", text)
+        self.assertRegex(text, r"\n  unit +4 +4 +0 .* 1\n  gpu +2 +2 +0 .* 0\n  total +6 +6 +0 ")
+        self.assertIn("repeats on an unchanged tree: 1 jobs", text)
+        self.assertIn("1 GPU job(s) ran inside another one's Gradle job", text)
+
+    def test_summary_reads_results_from_before_the_history_and_refuses_a_bad_day(self):
+        job = self.submit("a")
+        self.run_all(job)
+        shutil.rmtree(self.spool / builder.HISTORY_DIR)
+        lines = []
+        builder.client(["summary"], out=lines.append)
+        self.assertIn("1 of these jobs ended before the builder kept a history", lines[-1])
+        self.assertEqual(2, builder.client(["summary", "yesterday"], out=lines.append))
+        lines.clear()
+        self.assertEqual(0, builder.client(["summary", "2020-01-01"], out=lines.append))
+        self.assertEqual(["no finished jobs on 2020-01-01"], lines)
+
+    def test_repeats_need_an_earlier_verdict_on_the_same_tree(self):
+        def run(finished, **kw):
+            return {"id": str(finished), "finished": finished, "request": "r", "tree": "t", "status": "passed", **kw}
+        self.assertEqual([], builder.repeats([run(1, status="infra_failed"), run(2)]))
+        self.assertEqual([], builder.repeats([run(1, tree=""), run(2, tree="")]))
+        self.assertEqual(["2", "3"], [e["id"] for e in builder.repeats([run(3), run(1, status="failed"), run(2)])])
+
+    def test_status_shows_the_queue_and_todays_wait_of_each_lane(self):
+        now = 10_000.0
+        state = {"running": [{"lane": "gpu", "gate": "hold"}, {"lane": "gpu", "gate": "ready"}],
+                 "queue": [{"lane": "gpu", "submitted": now - 300}, {"lane": "unit", "submitted": now - 5}]}
+        history = [{"lane": "gpu", "queued_s": 60, "gate_wait_s": 20}, {"lane": "gpu", "queued_s": 0, "gate_wait_s": 0}]
+        self.assertEqual(["  lane unit: 0 running, 1 queued (longest 5 s)",
+                          "  lane gpu: 2 running (1 in line for the GPU), 1 queued (longest 5 min); today 2 jobs, "
+                          "waited 40 s on average, 80 s at most"], builder.lane_lines(state, history, now))
+
     # ---- queued GPU jobs of one worktree run together (TLG-165)
     def test_queued_gpu_jobs_of_a_worktree_run_in_one_gradle_job_with_their_own_results(self):
         one = self.submit("a", "gpu", plan=["gpu-xml a.OneGpuTest a.TwoGpuTest!"], tests=["a.OneGpuTest"])

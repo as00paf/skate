@@ -122,6 +122,7 @@ tools/herdr/build.sh guards [--changed]                                # every a
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android, and :online (TLG-95, TLG-111, TLG-140)
 tools/herdr/build.sh lint --local | --fix [--module M] [--base B]     # detekt CLI on your changed files, no queue (TLG-129, TLG-108)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
+tools/herdr/build.sh summary [YYYY-MM-DD]                             # a day's jobs, run and wait time per lane (TLG-165)
 tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
 tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
 tools/herdr/build.sh android compile | test | clean | assemble | template | device        # the :android module (AND-1)
@@ -363,6 +364,11 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   and `--ci`, no `--profile`) run in the same Gradle job. Each keeps its id and gets its own result: another job's
   failing test does not fail it, a pattern that matched no test does, and a compile error or a dead test JVM fails all
   of them. Times, totals and the log are the whole run's (the note says so).
+- Waits and the daily summary (TLG-165): `status` ends with a line per lane (running, in line for the GPU, queued and the
+  longest wait, today's average and longest wait). `build.sh summary [YYYY-MM-DD]` prints a day's jobs, run and wait
+  time and GPU time per lane, and the repeats: runs of a request on a tree that an earlier run of it already gave a
+  verdict for. The builder keeps a line per finished job in `history/<day>.jsonl` in the spool and never removes them;
+  for jobs that ended before this landed, the summary reads the results still on disk.
 - Host failures (`stop command received`, compile OOM, broken compiler daemon, locked test results, stale classes,
   unreachable daemon, a Smart App Control native-load block) are retried once with the matching fix (a compile OOM
   or a broken compiler: in-process Kotlin, away from the shared Kotlin daemon; stale classes: `clean` and
@@ -378,7 +384,7 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   the slot is free while the end snapshot and the result are written, so one job's snapshots never stall another's
   start or result. The job's next run in the same worktree waits for that result.
 - Spool: `~/.skate-builder` (`SKATE_BUILDER_HOME`): `queue/`, `running/`, `jobs/<id>/log.txt` and `result.json`
-  (kept 24 h), `state.json`.
+  (kept 24 h), `history/<day>.jsonl` (kept), `state.json`.
 - No verb launches the editor or the game: agents never run them on the human's machine.
 - Test: `tools/herdr/builder.test.sh`.
 
