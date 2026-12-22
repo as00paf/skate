@@ -16,6 +16,9 @@ class EnvironmentClock {
     var fixedDt = 0f
         private set
 
+    /** While a replay plays: the recorded [renderTime] shown instead of the live one; NaN otherwise. */
+    var replayTime = Float.NaN
+
     private var wasRunning = false
     private var frozen = false
 
@@ -39,7 +42,11 @@ class EnvironmentClock {
     }
 
     /** The last step plus the interpolated part of the next. */
-    fun renderTime(): Float = if (frozen || fixedDt == 0f) animationTime else animationTime + stepAlpha().coerceIn(0f, 1f) * fixedDt
+    fun renderTime(): Float = when {
+        !replayTime.isNaN() -> replayTime
+        frozen || fixedDt == 0f -> animationTime
+        else -> animationTime + stepAlpha().coerceIn(0f, 1f) * fixedDt
+    }
 
     fun reset() {
         ticks = 0

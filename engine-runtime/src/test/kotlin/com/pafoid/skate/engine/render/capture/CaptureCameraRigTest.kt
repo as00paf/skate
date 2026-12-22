@@ -53,6 +53,21 @@ class CaptureCameraRigTest {
     }
 
     @Test
+    fun Replay_FilmsFromTheRecordedCamera_OrKeepsTheGames() {
+        val turn = Quaternionf().rotationXYZ(0.2f, 0.9f, 0f)
+        val recorded = ReplayCameraSource { lens, position, rotation ->
+            lens.fov = 35f
+            position.set(1f, 2f, 3f)
+            rotation.set(turn)
+            true
+        }
+        assertTrue(rig.aim(CaptureCamera.Replay(recorded), 640, 480))
+        assertEquals(35f, rig.camera.fov)
+        assertMatrix(Matrix4f().rotation(turn).translate(-1f, -2f, -3f), rig.camera.view, "view")
+        assertFalse(rig.aim(CaptureCamera.Replay { _, _, _ -> false }, 640, 480))
+    }
+
+    @Test
     fun Entity_LeavesTheEntitysOwnCameraUntouched() {
         val lens = CameraComponent(fov = 50f)
         val go = GameObject("Cam").addComponent(lens).addComponent(Transform())

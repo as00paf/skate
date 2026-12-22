@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiPipeline
+import com.pafoid.skate.engine.render.rhi.RhiReadback
 import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.RhiShader
 import com.pafoid.skate.engine.render.rhi.RhiTexture
@@ -27,11 +28,14 @@ import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import com.pafoid.skate.engine.render.rhi.glcommon.GlApi
 import com.pafoid.skate.engine.render.rhi.glcommon.GlApiStateOps
 import com.pafoid.skate.engine.render.rhi.glcommon.GlPassOps
+import com.pafoid.skate.engine.render.rhi.glcommon.GlPixelRead
 import com.pafoid.skate.engine.render.rhi.glcommon.GlProgramTracker
+import com.pafoid.skate.engine.render.rhi.glcommon.GlReadbackPool
 import com.pafoid.skate.engine.render.rhi.glcommon.GlStateCache
 import com.pafoid.skate.engine.render.rhi.glcommon.GlTimer
 import com.pafoid.skate.engine.render.rhi.glcommon.GpuTimerRing
 import com.pafoid.skate.engine.render.rhi.glcommon.NoTimer
+import com.pafoid.skate.engine.render.rhi.glcommon.readbackBytes
 import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL13.GL_MULTISAMPLE
 import org.lwjgl.opengl.GL32.GL_TEXTURE_CUBE_MAP_SEAMLESS
@@ -96,7 +100,9 @@ class OpenGlDevice internal constructor(
 
     override fun readPixels(target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat, out: ByteBuffer) {
         require(!format.isDepth) { "readPixels reads color attachments" }
-        require(out.remaining() >= rect.width * rect.height * format.bytesPerPixel) { "Readback of $rect as $format overflows the buffer" }
+        require(out.remaining() >= rect.width * rect.height * format.readbackBytes) {
+            "Readback of $rect as $format overflows the buffer"
+        }
         val fbo = (target as GlRenderTarget?)?.fbo ?: 0
         api.bindFramebuffer(Gl.READ_FRAMEBUFFER, fbo)
         if (fbo != 0) api.readBuffer(Gl.COLOR_ATTACHMENT0 + attachment)
@@ -106,11 +112,23 @@ class OpenGlDevice internal constructor(
         api.bindFramebuffer(Gl.READ_FRAMEBUFFER, 0)
     }
 
+    private val readbacks = GlReadbackPool(api)
+
+    override fun readPixelsAsync(
+        target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat,
+    ): RhiReadback {
+        require(!format.isDepth) { "readPixelsAsync reads color attachments" }
+        val (_, glFormat, glType) = GlFormats.texture(format)
+        val pixels = GlPixelRead(glFormat, glType, format.readbackBytes, format.readbackBytes)
+        return readbacks.start((target as GlRenderTarget?)?.fbo ?: 0, attachment, rect) { pixels }
+    }
+
     override fun commandList(): RhiCommandList = commands
 
     /** The context itself belongs to the window. */
     override fun close() {
         isClosed = true
+        readbacks.close()
         if (RhiContext.device === this) RhiContext.device = null
     }
 
@@ -122,7 +140,11 @@ class OpenGlDevice internal constructor(
          * @param shaderLimits [RhiCaps.shaderLimits]: the CPU side fills no more than another device's arrays, while
          * the GL shaders keep their sizes (a parity reference for the GL ES 3.0 path)
          */
-        fun create(debugOutput: PrintStream? = null, shaderLimits: Map<String, Int> = emptyMap()): OpenGlDevice {
+        fun create(
+            debugOutput: PrintStream? = null,
+            shaderLimits: Map<String, Int> = emptyMap(),
+            allowBlockCompression: Boolean = true,
+        ): OpenGlDevice {
             val capabilities = GL.createCapabilities()
             debugOutput?.let { GLUtil.setupDebugMessageCallback(it) }
 
@@ -143,9 +165,11 @@ class OpenGlDevice internal constructor(
                 maxAnisotropy = if (anisotropic) api.getFloat(Gl.MAX_TEXTURE_MAX_ANISOTROPY) else 1f,
                 timerQueries = capabilities.OpenGL33 || capabilities.GL_ARB_timer_query,
                 // BC3 RGBA comes from S3TC, its sRGB variant from EXT_texture_sRGB: both or neither
-                blockCompression = capabilities.GL_EXT_texture_compression_s3tc && capabilities.GL_EXT_texture_sRGB,
+                blockCompression = allowBlockCompression &&
+                    capabilities.GL_EXT_texture_compression_s3tc && capabilities.GL_EXT_texture_sRGB,
                 shaderLimits = shaderLimits,
                 texture3D = true,
+                asyncReadback = true,
             )
             return OpenGlDevice(api, caps).also { RhiContext.device = it }
         }

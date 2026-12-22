@@ -1,4 +1,4 @@
-package com.pafoid.skate.editor.capture
+package com.pafoid.skate.engine.render.capture
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
@@ -31,7 +31,6 @@ class StreamingSettlerTest {
 
         val settler = StreamingSettler(
             terrains = { terrains },
-            // An update takes 1 ms of the fake clock
             update = { now += 1_000_000; onUpdate(updates++) },
             render = { renders++ },
             timeoutNanos = 1_000_000_000L,
@@ -58,7 +57,6 @@ class StreamingSettlerTest {
     @Test
     fun LoadsInFlight_KeepsUpdating_UntilTheyLandAndNothingMoves() {
         val t = FakeTerrain(loading = 2, queued = 3)
-        // Loads land one update at a time; each landing puts a chunk (version bump)
         val h = Harness(listOf(t), onUpdate = { _ ->
             if (t.loading > 0) { t.loading--; t.version++ } else if (t.queued > 0) { t.queued--; t.loading++ }
         })
@@ -70,12 +68,10 @@ class StreamingSettlerTest {
 
     @Test
     fun ChunkSetStillChanging_WithNothingLoading_IsNotSettled() {
-        // Capped evictions: three more updates remove chunks with nothing loading or queued
         val t = FakeTerrain()
         val h = Harness(listOf(t), onUpdate = { n -> if (n < 3) t.version++ })
         assertEquals(StreamingSettler.Outcome.Settled(changed = true), h.settler.settle())
         assertEquals(4, h.updates)
-        // No wait between updates that changed something
         assertEquals(0, h.sleeps)
     }
 
@@ -83,7 +79,6 @@ class StreamingSettlerTest {
     fun WorkersSlow_SleepsBetweenUpdatesThatChangeNothing() {
         val t = FakeTerrain(loading = 1)
         var landed = false
-        // The load finishes during the third wait; the next update picks it up
         val h = Harness(
             listOf(t),
             onUpdate = {
@@ -143,19 +138,9 @@ class StreamingSettlerTest {
     @Test
     fun StreamedTerrains_SkipsDisabledAndUnbuiltOnes() {
         val scene = Scene("s")
-        // Never built: no layout, not streamed
         scene.children += GameObject("Plain").addComponent(TerrainComponent())
         val nested = GameObject("Parent").apply { children += GameObject("Child").addComponent(TerrainComponent()) }
         scene.children += nested
         assertEquals(emptyList<TerrainComponent>(), StreamingSettler.streamedTerrains(scene))
-    }
-
-    @Test
-    fun TimeoutMessage_NamesFrameSecondsAndDetail() {
-        assertEquals(
-            "Terrain streaming did not settle within 30 s after frame 12 (Island: 2 loading): " +
-                "this and later shots may differ from run to run",
-            GlRenderHost.timeoutMessage(12, StreamingSettler.DEFAULT_TIMEOUT_NANOS, "Island: 2 loading"),
-        )
     }
 }

@@ -465,7 +465,6 @@ src/main/kotlin/com/pafoid/skate/editor/capture/CaptureImages.kt 18
 src/main/kotlin/com/pafoid/skate/editor/capture/GlRenderHost.kt 35
 src/main/kotlin/com/pafoid/skate/editor/capture/ImageCompare.kt 25
 src/main/kotlin/com/pafoid/skate/editor/capture/ProcessGamePlayer.kt 8
-src/main/kotlin/com/pafoid/skate/editor/capture/StreamingSettler.kt 24
 src/main/kotlin/com/pafoid/skate/editor/commands/CompositeCommand.kt 5
 src/main/kotlin/com/pafoid/skate/editor/commands/EditsComponentFields.kt 2
 src/main/kotlin/com/pafoid/skate/editor/commands/KeyedCommand.kt 4
@@ -1022,7 +1021,6 @@ src/test/kotlin/com/pafoid/skate/editor/capture/ProcessGamePlayerTest.kt 3
 src/test/kotlin/com/pafoid/skate/editor/capture/ScenarioImagesGpuTest.kt 7
 src/test/kotlin/com/pafoid/skate/editor/capture/SceneCaptureOpGpuTest.kt 12
 src/test/kotlin/com/pafoid/skate/editor/capture/StreamedTerrainCaptureGpuTest.kt 14
-src/test/kotlin/com/pafoid/skate/editor/capture/StreamingSettlerTest.kt 7
 src/test/kotlin/com/pafoid/skate/editor/commands/CommandNamesTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/commands/SceneTargetingCommandsTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/commands/scene/PlacementCommandsTest.kt 8
