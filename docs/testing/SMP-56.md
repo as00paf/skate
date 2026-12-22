@@ -30,10 +30,6 @@ Create a fresh sample (an older project keeps its old scenes and scripts): **Fil
 2. On a phone (or with **Project Settings > resolution** at 2244 x 1008 and an exported game), tap PLAY: the BEST card
    does not touch the well's right wall.
 
-Known engine issue, reported to the lead: after a scene switch the new scene's camera keeps a 16:9 picture on a screen
-of another ratio, so on a phone the well and the blocks look about 25% too wide after PLAY. The card is clear of the
-wall with and without that stretch.
-
 ## Automated
 
 - `TetrisPhoneLayoutTest` (`com.pafoid.skate.templates`): the wall's projected edge against the BEST and SCORE cards at
