@@ -4068,6 +4068,32 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: human 2026-12-20: Command, EditorOperation/EditorOperations, EditorAction(Handler), EditorEvents overlap. Write docs/design/EDT-consolidation.md mapping each concept, overlaps and dead code (EditorActionHandler has dead code because handlers are not standardized), and a target model with the fewest concepts, plus migration slices with owners (EDT, CLI).
   - Done when: design approved by the lead; slices filed.
   - Result: approved 2026-12-21 (all four recommended answers). Slices: EDT-a=EDT-265, CLI-a=CLI-53, EDT-c=EDT-266, EDT-b1=EDT-267, EDT-b2=EDT-268, EDT-b3=EDT-269, EDT-d=EDT-270, CLI-b=CLI-54, QA-a=QA-81.
+- [x] **EDT-263** `P1` Editor polish bugs: missing strings, misaligned button icons, Show tooltips toggle, console line selection
+  - Do: (a) find editor strings still missing or hardcoded (StringTables/EditorStringKeys audit of rendered windows); (b) misaligned icons in buttons, incl. the project wizard dialog buttons; (c) the hamburger 'Show tooltips' option must really toggle tooltip visibility everywhere; (d) console log lines must be easy to select and copy.
+  - Done when: each of the four fixed with a test or UiProbe screenshot evidence.
+- [x] **EDT-265** `P1` EDT-264 slice a: delete dead editor action code
+  - Do: docs/design/EDT-consolidation.md §3 and slice EDT-a: delete the EditorActionHandler fields (keep construction in a list until EDT-c), the 14 unpublished request types and their subscribers, TextureApplied, and the test-only project outcome events (or wire them to a toast). Rerun the publish/subscribe survey.
+  - Done when: the §3 dead code is gone, editor tests green.
+- [x] **EDT-266** `P1` EDT-264 slice c: EditorActions registry, editor.action and editor.actions
+  - Do: docs/design/EDT-consolidation.md slice EDT-c: EditorActions replaces MenuEntries, ActionSearchProvider.actions and shortcut-to-event wiring. WindowAction, PlayModeAction, UndoRedoAction and the view-only part of ViewportAction become actions calling the view's own service (human 2026-12-21: view verbs leave the bus). editor.menu becomes editor.action <id> plus editor.actions to list them (human 2026-12-21; replaces CLI-48); ask CLI to review the op params. Debug toggles (TogglePhysicsDebug, ToggleIkDebug, SetRenderPassEnabled, ClearLogs) stop being commands: view state, no Undo entry (human 2026-12-21).
+  - Done when: menus, search, shortcuts and editor.action read one registry, with tests; debug toggles add no Undo entry.
+  - Also (EDT-265 survey): VcsAction.Fetch is subscribed but never published; give the VCS window a Fetch action through the registry (standard VCS verb) rather than deleting it.
+  - Deps: CLI-53
+- [x] **EDT-267** `P2` EDT-264 slice b1: pure-routing areas call session.run
+  - Do: docs/design/EDT-consolidation.md slice EDT-b1: Achievement, Quest, Currency/Shop, Weapon, Placement, Prefab, Transform, InputSettings, Water, Ocean, PostProcess, Joint, Vehicle, Audio, Environment preset, KeyBindings, AiFiles, ScriptEditor windows call session.run; delete the 18 handlers and their *Action files, shrink the allowlist.
+  - Done when: those handlers and request types are gone, area tests rewritten as session.run tests, green.
+  - Deps: CLI-53
+- [x] **EDT-268** `P2` EDT-264 slice b2: async/IO areas call session.run
+  - Do: docs/design/EDT-consolidation.md slice EDT-b2: Material, Terrain (keeps TerrainEditing), CityImport, EngineAsset, AssetStore, Fracture: dialogs and IO hand-off into the window or a small service, data edits through session.run. Missing ops: NEEDS <area>.
+  - Done when: those handlers are gone, allowlist shrunk, tests green.
+  - Deps: CLI-53
+- [x] **EDT-269** `P2` EDT-264 slice b3: Scene, Project, Viewport handlers split
+  - Do: docs/design/EDT-consolidation.md slice EDT-b3: the three large handlers: data verbs to session.run, view verbs to EditorActions, lifecycle to EditorServices. ComponentField's CompositeCommand and ApplyTextureCommand go through component.set or an op.
+  - Done when: the three handlers are gone, allowlist shrunk, tests green.
+  - Deps: CLI-53, EDT-266
+- [x] **EDT-274** `P1` Editor Play: scene switch from a script leaves the 3D viewport grey
+  - Do: in editor Play, a script scene switch (ctx.scene.load) leaves the viewport grey; likely the camera is not updated after SceneManager.switchScene. Repro: Tetris sample (agents/samples dfafb9209), Play on Menu, press Enter. Also update template.tetris.description in editor/strings/tooling.properties (EN, FR) to mention the start menu, saved best score and touch controls.
+  - Done when: the switched scene renders in Play, with a test; description updated.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
