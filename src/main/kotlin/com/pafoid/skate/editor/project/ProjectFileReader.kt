@@ -12,7 +12,7 @@ object ProjectFileReader {
         val element = serializer.json.parseToJsonElement(file.readText())
         val upgraded = if (element is JsonObject) serializer.migrations.upgrade(FileKind.PROJECT, element) else element
         val root = file.absoluteFile.parentFile
-        val absolute = AssetPaths.rewrite(upgraded) { AssetPaths.absolute(it, root) }
+        val absolute = AssetPaths.absoluteProjectJson(upgraded, root)
         val project = serializer.json.decodeFromJsonElement(Project.serializer(), absolute)
         project.projectPath = file.absolutePath
         return project

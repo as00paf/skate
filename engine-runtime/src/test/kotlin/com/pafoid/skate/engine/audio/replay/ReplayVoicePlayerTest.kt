@@ -33,7 +33,12 @@ class ReplayVoicePlayerTest {
         assertTrue(engine.init())
     }
 
-    private fun add(id: Int, clip: String = "a.ogg", offset: Double = 0.0, gain: Float = 0.5f) = checkNotNull(frame.add()).apply {
+    private fun add(
+        id: Int,
+        clip: String = "a.ogg",
+        offset: Double = 0.0,
+        gain: Float = 0.5f,
+    ) = checkNotNull(frame.add()).apply {
         this.id = id
         this.clip = clip
         this.offset = offset

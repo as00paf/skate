@@ -15,13 +15,13 @@ class InventoryComponentRegistrationTest {
 
     @Test
     fun ComponentRegistry_InventoryAndEquipmentInstantiateAndMapBack() {
-        assertTrue(ComponentType.INVENTORY.instantiate() is InventoryComponent)
-        assertTrue(ComponentType.EQUIPMENT.instantiate() is EquipmentComponent)
-        assertEquals(ComponentType.INVENTORY, InventoryComponent().type)
-        assertEquals(ComponentType.EQUIPMENT, EquipmentComponent().type)
+        assertTrue(ComponentRegistry.entry(InventoryComponent::class)?.create?.invoke() is InventoryComponent)
+        assertTrue(ComponentRegistry.entry(EquipmentComponent::class)?.create?.invoke() is EquipmentComponent)
+        assertTrue(ComponentRegistry.isRegistered(InventoryComponent::class))
+        assertTrue(ComponentRegistry.isRegistered(EquipmentComponent::class))
         val inventory = InventoryComponent()
         val go = GameObject("Chest").addComponent(inventory)
-        assertSame(inventory, go.components.single { it.type == ComponentType.INVENTORY })
+        assertSame(inventory, go.components.single { it is InventoryComponent })
     }
 
     @Test

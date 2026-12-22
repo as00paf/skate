@@ -105,7 +105,7 @@ class ProjectCreatorTest {
     fun ProjectCreator_SkateGameHasOnlyTheSkateScene() {
         create("Skate", NewProjectSettings(SkateGameTemplate.ID, copyEngineDefaults = false))
         val projectDir = File(dir, "Skate")
-        assertEquals(listOf("MainScene.scene"), File(projectDir, "Scenes").list()!!.sorted())
+        assertEquals(listOf("MainScene.scene", "MainScene.scene.meta"), File(projectDir, "Scenes").list()!!.sorted())
         val scene = Serializer(AssetPaths().apply { projectRoot = projectDir })
             .decodeFile<Scene>(FileKind.SCENE, File(projectDir, "Scenes/MainScene.scene").readText())
         assertTrue(scene.children.any { it.name == "Skater" }, scene.children.map { it.name }.toString())

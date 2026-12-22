@@ -12,9 +12,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
@@ -57,8 +55,9 @@ class ModelRenameShowcaseTest {
     }
 
     private fun Scene.statuePath(): String =
-        requireNotNull(requireNotNull(findFirstByName(FeatureShowcase.DESTRUCTION_STATUE)) { "no statue" }
-            .requireComponent<RenderComponent>().model) { "no model" }.path
+        requireNotNull(findFirstByName(FeatureShowcase.DESTRUCTION_STATUE)?.getComponent<RenderComponent>()?.model) {
+            "no statue model in $name"
+        }.path
 
     private fun statueModelPath(sceneFile: File): String =
         serializer().decodeFile<Scene>(FileKind.SCENE, sceneFile.readText()).statuePath()
@@ -80,7 +79,7 @@ class ModelRenameShowcaseTest {
     fun SavedScene_StoresTheModelGuid_NotItsPath_AndLoadsTheAbsolutePath() {
         val sceneFile = saveShowcase()
         val text = sceneFile.readText()
-        val guid = requireNotNull(AssetMeta.read(statue)) { "no meta" }.guid.value
+        val guid = requireNotNull(AssetMeta.read(statue)) { "no .meta for $statue" }.guid.value
 
         assertTrue(text.contains("\"$guid\""), "the statue's model is saved as its GUID")
         assertFalse(text.contains(FeatureShowcase.DESTRUCTION_STATUE_NAME), "no path to the statue is saved")
@@ -123,6 +122,3 @@ class ModelRenameShowcaseTest {
 
     private fun EditorSession.closing(block: (EditorSession) -> Unit) = try { block(this) } finally { close() }
 }
-
-private inline fun <reified T : Component> GameObject.requireComponent(): T =
-    requireNotNull(getComponent<T>()) { "$name has no ${T::class.simpleName}" }

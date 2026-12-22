@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.ComponentCategory
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import org.junit.jupiter.api.Assertions.assertEquals

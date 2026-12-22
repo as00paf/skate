@@ -9,31 +9,31 @@ class ComponentRegistrationGuardTest {
     @Test
     fun Serialization_EveryConcreteSerializableComponentIsRegistered() {
         val engine = MainSources.texts("engine").map { it.second }
-        val serializer = MainSources.path("engine/assets/serialization/Serializer.kt")
-        val registered = registeredNames(SourceIndex.text(serializer))
+        val registry = MainSources.path("engine/ecs/components/ComponentRegistry.kt")
+        val registered = registeredNames(SourceIndex.text(registry))
         val declared = engine.flatMap { serializableComponents(it) }
 
         assertTrue("DayNightCycleComponent" in declared && "ScenePhysicsComponent" in declared, "scene components not found by the scan: $declared")
         val missing = declared.filter { it !in registered }
-        assertTrue(missing.isEmpty(), "Components missing from Serializer polymorphic module: $missing")
+        assertTrue(missing.isEmpty(), "Components missing from ComponentRegistry.builtIn: $missing")
     }
 
     @Test
-    fun Serialization_EngineRegistersNoComponentThroughGameComponents() {
+    fun Serialization_EngineRegistersNoComponentAsAGameComponent() {
         val offenders = MainSources.texts("engine").filter { factoryRegistrations(it.second) > 0 }
             .map { MainSources.relative(it.first) }
         assertTrue(
             offenders.isEmpty(),
-            "engine components belong in the Serializer module and ComponentType, not GameComponents: $offenders",
+            "engine components belong in ComponentRegistry.builtIn, not ComponentRegistry.register: $offenders",
         )
     }
 
     @Test
     fun Scan_CountsFactoryRegistrations_NotTheModuleHookCall() {
         val source = """
-            GameComponents.register { SkateStateComponent() }
-            GameComponents.register<SkateComboComponent>  { SkateComboComponent() }
-            GameComponents.register(type, serializer, create)
+            ComponentRegistry.register { SkateStateComponent() }
+            ComponentRegistry.register<SkateComboComponent>  { SkateComboComponent() }
+            ComponentRegistry.register(type, serializer, create)
         """.trimIndent()
 
         assertEquals(2, factoryRegistrations(source))
@@ -50,7 +50,7 @@ class ComponentRegistrationGuardTest {
                 fun f() = Unit
             }
         """.trimIndent()
-        val registry = "polymorphic(Component::class) { subclass(Transform::class) }"
+        val registry = "listOf(component<Transform>(GENERAL) { Transform() })"
 
         assertEquals(listOf("FogVolume"), serializableComponents(source).filter { it !in registeredNames(registry) })
     }
@@ -79,21 +79,24 @@ class ComponentRegistrationGuardTest {
     @Test
     fun Registry_AcceptsSimpleAndFullyQualifiedNames() {
         val registry = """
-            subclass(Transform::class)
-            subclass(com.pafoid.skate.engine.ecs.components.DestructibleComponent::class)
+            component<Transform>(GENERAL) { Transform() },
+            component<com.pafoid.skate.engine.ecs.components.DestructibleComponent>(PHYSICS) { DestructibleComponent() },
+            Entry(ScriptDataComponent::class, ScriptDataComponentSerializer, SCRIPTING, addable = false) { ScriptDataComponent() },
         """.trimIndent()
 
-        assertEquals(setOf("Transform", "DestructibleComponent"), registeredNames(registry))
+        assertEquals(setOf("Transform", "DestructibleComponent", "ScriptDataComponent"), registeredNames(registry))
     }
 
     companion object {
-        private val FACTORY_REGISTRATION = Regex("""GameComponents\.register\s*(<[^>]*>\s*)?\{""")
-        private val SUBCLASS = Regex("""subclass\(\s*([\w.]+)::class\s*\)""")
+        private val FACTORY_REGISTRATION = Regex("""ComponentRegistry\.register\s*(<[^>]*>\s*)?\{""")
+        private val REGISTERED = Regex("""component<\s*([\w.]+)\s*>\(|Entry\(\s*([\w.]+)::class""")
         private val CLASS_HEADER = Regex("""@Serializable\b((?:\s*@\w+(?:\([^)]*\))?)*)\s*((?:\w+\s+)*)class\s+(\w+)(\s*<[^>{(]*>)?""")
         private val SUPERTYPE = Regex("""^\s*:\s*(?:Scene)?Component\(\)""")
 
         fun registeredNames(registry: String): Set<String> =
-            SUBCLASS.findAll(registry).map { it.groupValues[1].substringAfterLast('.') }.toSet()
+            REGISTERED.findAll(registry)
+                .map { m -> m.groupValues.drop(1).first { it.isNotEmpty() }.substringAfterLast('.') }
+                .toSet()
 
         fun factoryRegistrations(source: String): Int = FACTORY_REGISTRATION.findAll(source).count()
 

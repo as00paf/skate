@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.physics3d.components
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.physics3d.CharacterDescription
 import com.pafoid.skate.engine.physics3d.CharacterScenes.characterObject
@@ -31,8 +31,8 @@ class CharacterBody3DTest {
 
     @Test
     fun CharacterBody3D_ComponentType_IsRegistered() {
-        assertEquals(ComponentType.CHARACTER_BODY_3D, CharacterBody3D().type)
-        assertTrue(ComponentType.CHARACTER_BODY_3D.instantiate() is CharacterBody3D)
+        assertTrue(ComponentRegistry.isRegistered(CharacterBody3D::class))
+        assertTrue(ComponentRegistry.entry(CharacterBody3D::class)?.create?.invoke() is CharacterBody3D)
     }
 
     @Test

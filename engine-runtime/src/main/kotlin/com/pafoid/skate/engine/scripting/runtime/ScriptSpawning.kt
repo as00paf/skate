@@ -16,11 +16,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.ScatterPrefabResolver
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
-import com.pafoid.skate.engine.utils.UNIT_X
-import com.pafoid.skate.engine.utils.UNIT_Z
-import com.pafoid.skate.engine.utils.WORLD_UP
-import com.pafoid.skate.engine.utils.toDegreesF
-import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -105,13 +100,8 @@ internal object ScriptHierarchy {
     /** The scene [go] is in; null when it is detached. */
     fun sceneOf(go: GameObject): Scene? = generateSequence(go) { it.parent }.lastOrNull() as? Scene
 
-    /** [go]'s local matrix, as the TransformSystem builds it (translate, rotate X, Y, Z, scale). */
-    private fun local(t: Transform): Matrix4f = Matrix4f()
-        .translate(t.translation)
-        .rotate(t.rotation.x.toRadiansF(), UNIT_X)
-        .rotate(t.rotation.y.toRadiansF(), WORLD_UP)
-        .rotate(t.rotation.z.toRadiansF(), UNIT_Z)
-        .scale(t.scale)
+    /** [go]'s local matrix, as the TransformSystem builds it (translate, rotate, scale). */
+    private fun local(t: Transform): Matrix4f = Matrix4f().translationRotateScale(t.translation, t.orientation, t.scale)
 
     /** World matrix of [go] (identity for a scene or an object without a Transform). */
     fun world(go: GameObject?): Matrix4f {
@@ -126,8 +116,7 @@ internal object ScriptHierarchy {
         val m = Matrix4f(parentWorld).invert().mul(world)
         m.getTranslation(t.translation)
         m.getScale(t.scale)
-        val euler = Quaternionf().setFromUnnormalized(m).normalize().getEulerAnglesXYZ(Vector3f())
-        t.rotation.set(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF())
+        t.setOrientation(Quaternionf().setFromUnnormalized(m))
     }
 
     /** Puts [go] at the world [position] when it will hang under [parent]; its rotation and scale stay local. */

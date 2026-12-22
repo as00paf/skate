@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.engine.ecs.components.ActionValue
-import com.pafoid.skate.engine.ecs.components.CODE_ONLY_COMPONENT_TYPES
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -12,9 +12,8 @@ import org.junit.jupiter.api.Test
 class InputStateInspectorTest {
     @Test
     fun InputStateInspector_IsNotAddable() {
-        assertFalse(ComponentType.INPUT_STATE.addable)
-        assertTrue(ComponentType.TRANSFORM.addable)
-        assertEquals(emptyList<ComponentType>(), ComponentType.entries.filter { it.addable }.filter { it in CODE_ONLY_COMPONENT_TYPES })
+        assertFalse(ComponentRegistry.entry(InputStateComponent::class)?.addable == true)
+        assertTrue(ComponentRegistry.entry(Transform::class)?.addable == true)
     }
 
     @Test

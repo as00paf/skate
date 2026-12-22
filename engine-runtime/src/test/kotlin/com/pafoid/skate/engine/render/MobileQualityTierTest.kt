@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.render
 
+import com.pafoid.skate.engine.render.clouds.CloudSettings
+import com.pafoid.skate.engine.render.clouds.CloudTier
 import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessQualityCap
@@ -41,6 +43,14 @@ class MobileQualityTierTest {
         TerrainStreamingSettings.rings = savedRings
         ShadowSettings.budget = savedBudget
         LodSettings.reset()
+        CloudSettings.maxTier = CloudTier.VOLUMETRIC
+    }
+
+    @Test
+    fun Apply_CapsCloudsAtTheFlatLayer() {
+        MobileQualityTier.apply(tier.resolve(PostProcessQuality.ULTRA, ShadowQualityLevel.HIGH, 0), PostProcessConfig())
+
+        assertEquals(CloudTier.FLAT, CloudSettings.maxTier)
     }
 
     @Test

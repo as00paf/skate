@@ -43,7 +43,7 @@ class AnimationLoader {
         val scene = AssimpLoader.importFromMemory(data, path, ANIMATION_IMPORT_FLAGS)
             ?: throw RuntimeException("Error loading animations $path: " + aiGetErrorString())
 
-        return loadAnimations(scene, path)
+        return try { fromScene(scene, path) } finally { aiReleaseImport(scene) }
     }
 
     fun loadAnimations(path: String): List<Animation> {
@@ -53,10 +53,11 @@ class AnimationLoader {
         val scene = aiImportFile(path, ANIMATION_IMPORT_FLAGS)
             ?: throw RuntimeException("Error loading animations: " + aiGetErrorString())
 
-        return loadAnimations(scene, path)
+        return try { fromScene(scene, path) } finally { aiReleaseImport(scene) }
     }
 
-    private fun loadAnimations(scene: AIScene, path: String): List<Animation> {
+    /** Every clip of [scene], which stays the caller's to release; throws when it has none. */
+    fun fromScene(scene: AIScene, path: String): List<Animation> {
         val name = clipName(path)
         val animations = mutableListOf<Animation>()
         val sceneAnimations = scene.mAnimations() ?: throw Error("No animation found in animation file")
@@ -67,7 +68,6 @@ class AnimationLoader {
             animations.add(processAnimation(path, name, aiAnim, HipsRest.of(scene, aiAnim), metres))
         }
 
-        aiReleaseImport(scene)
         return animations
     }
 

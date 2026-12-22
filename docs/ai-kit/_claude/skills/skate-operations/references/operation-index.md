@@ -31,6 +31,8 @@
 | `audio.editBuses` | edit | skate-audio | The project's mixer buses (volumes, mutes); written to the project at once |
 | `audio.editComponent` | edit | skate-audio | An Audio Source's settings (clips, bus, volume, looping, 3D attenuation...) |
 | `audio.editReverbZone` | edit | skate-audio | A Reverb Zone's preset, radius, priority and levels |
+| `cache.clear` | file | skate-project | Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again |
+| `cache.stats` | query | skate-project | Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget |
 | `code.build` | file | skate-scripting | Compiles the game module (Code/**/*.kt) now and loads it; returns ok, key, entry, errors (path, line, column, message) and millis |
 | `code.status` | query | skate-scripting | The state of Code/: ok, the loaded game module (key, entry, last build errors, errors and failed systems of the last run), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts (.kts, .lua, .ts) with their state (loaded or failed), errors and registrations |
 | `component.add` | edit | skate-scenes | Adds a component (and the components it requires) to an entity or a scene |

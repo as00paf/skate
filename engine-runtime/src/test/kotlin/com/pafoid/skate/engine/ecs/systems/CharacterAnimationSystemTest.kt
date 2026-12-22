@@ -17,7 +17,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.DEFAULT_CLIP_BLEND
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.gameplay.CharacterMotion
@@ -202,8 +202,9 @@ class CharacterAnimationSystemTest {
         assertEquals("", back.requestedState)
         assertTrue(back.floats.isEmpty())
 
-        assertEquals(ComponentType.CHARACTER_ANIMATION, animation.type)
-        assertTrue(ComponentType.CHARACTER_ANIMATION.instantiate() is CharacterAnimationComponent)
+        assertTrue(ComponentRegistry.isRegistered(CharacterAnimationComponent::class))
+        val created = ComponentRegistry.entry(CharacterAnimationComponent::class)?.create?.invoke()
+        assertTrue(created is CharacterAnimationComponent)
     }
 
     @Test

@@ -95,6 +95,8 @@ import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.ui.UITextInputComponent
 import com.pafoid.skate.engine.ui.UiTextEditing
+import org.joml.Quaternionf
+import org.joml.Quaternionfc
 import org.joml.Vector3f
 import org.joml.Vector4f
 import kotlin.reflect.KClass
@@ -430,10 +432,15 @@ private class ScatterItemFacade(private val item: ScatterItem) : ScriptScatterIt
     override fun detach(): Boolean = item.detach()
 }
 
-private class TransformFacade(transform: Transform) : ScriptTransform {
+private class TransformFacade(private val transform: Transform) : ScriptTransform {
     override val position: Vector3f = transform.translation
     override val rotation: Vector3f = transform.rotation
     override val scale: Vector3f = transform.scale
+    override val orientation: Quaternionfc get() = Quaternionf(transform.orientation)
+
+    override fun setOrientation(orientation: Quaternionfc) {
+        if (orientation.isFinite && orientation.lengthSquared() > 0f) transform.setOrientation(orientation)
+    }
 }
 
 class ScriptEntityImpl(val gameObject: GameObject, private val env: ScriptFacadeEnv = NoFacadeEnv) : ScriptEntity {

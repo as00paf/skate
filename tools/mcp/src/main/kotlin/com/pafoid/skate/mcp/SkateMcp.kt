@@ -12,18 +12,17 @@ import com.pafoid.skate.editor.operations.QueryOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.editor.operations.findProjectFile
 import com.pafoid.skate.editor.operations.headlessEditorSession
-import kotlinx.serialization.json.Json
+import com.pafoid.skate.engine.assets.serialization.bool
+import com.pafoid.skate.engine.assets.serialization.lenientJson
+import com.pafoid.skate.engine.assets.serialization.string
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -48,7 +47,6 @@ class SkateMcpServer(
     private val openSession: (File) -> EditorSession = { headlessEditorSession(it) },
     private val newSession: () -> EditorSession = { emptyHeadlessEditorSession() },
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
     private var session: EditorSession? = null
 
     private class Tool(
@@ -79,7 +77,7 @@ class SkateMcpServer(
             (PROJECT_ARG to prop("string", "$PROJECT; opened first when it is not the open project")),
         op.params.filter { it.required }.map { it.name },
     ) { a ->
-        val current = a.optStr(PROJECT_ARG)?.let(::sessionFor) ?: session ?: newSession().also { session = it }
+        val current = a.string(PROJECT_ARG)?.let(::sessionFor) ?: session ?: newSession().also { session = it }
         when (val r = op.invoke(current, JsonObject(a - PROJECT_ARG))) {
             is OpResult.Ok -> ToolOutput(r.data, r.attachments, r.hasErrors)
             is OpResult.Failed -> throw ToolException(r.message)
@@ -95,7 +93,7 @@ class SkateMcpServer(
         jsonTool("project_close", "Close the open project; unsaved edits are refused unless discard is true",
             mapOf("discard" to prop("boolean", "Close even with unsaved edits")), emptyList()) { a ->
             val current = session?.takeIf { it.projects.hasProject() } ?: throw ToolException("No project is open")
-            if (current.hasChanges && a["discard"]?.jsonPrimitive?.booleanOrNull != true) {
+            if (current.hasChanges && a.bool("discard") != true) {
                 throw ToolException("Unsaved edits: call save, or project_close with discard true")
             }
             val file = current.projectFile
@@ -142,17 +140,16 @@ class SkateMcpServer(
         put("redoCount", undoRedo.getRedoCount())
     }
 
-    private fun JsonObject.optStr(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
-    private fun JsonObject.str(key: String): String = optStr(key) ?: throw ToolException("Missing argument '$key'")
+    private fun JsonObject.str(key: String): String = string(key) ?: throw ToolException("Missing argument '$key'")
 
     fun handle(line: String): String? {
         val request = try {
-            json.parseToJsonElement(line).jsonObject
+            lenientJson.parseToJsonElement(line).jsonObject
         } catch (e: Exception) {
             return error(JsonNull, -32700, "Parse error")
         }
         val id = request["id"]
-        val method = request["method"]?.jsonPrimitive?.contentOrNull ?: return error(id ?: JsonNull, -32600, "Invalid request")
+        val method = request.string("method") ?: return error(id ?: JsonNull, -32600, "Invalid request")
         if (id == null) return null
         val params = request["params"] as? JsonObject ?: JsonObject(emptyMap())
         return try {
@@ -187,12 +184,12 @@ class SkateMcpServer(
     }
 
     private fun callTool(params: JsonObject): JsonElement {
-        val name = params["name"]?.jsonPrimitive?.contentOrNull ?: throw ToolException("Missing tool name")
+        val name = params.string("name") ?: throw ToolException("Missing tool name")
         val tool = tools.firstOrNull { it.name == name } ?: throw ToolException("Unknown tool '$name'")
         val args = params["arguments"] as? JsonObject ?: JsonObject(emptyMap())
         return try {
             val output = tool.call(args)
-            toolResult(json.encodeToString(JsonElement.serializer(), output.data), output.isError, output.images)
+            toolResult(lenientJson.encodeToString(JsonElement.serializer(), output.data), output.isError, output.images)
         } catch (e: ToolException) {
             toolResult(e.message.orEmpty(), isError = true)
         } catch (e: OpFailure) {
@@ -218,10 +215,10 @@ class SkateMcpServer(
         put("mimeType", image.mimeType)
     }
 
-    private fun result(id: JsonElement, result: JsonElement) = json.encodeToString(JsonElement.serializer(),
+    private fun result(id: JsonElement, result: JsonElement) = lenientJson.encodeToString(JsonElement.serializer(),
         buildJsonObject { put("jsonrpc", "2.0"); put("id", id); put("result", result) })
 
-    private fun error(id: JsonElement, code: Int, message: String) = json.encodeToString(JsonElement.serializer(),
+    private fun error(id: JsonElement, code: Int, message: String) = lenientJson.encodeToString(JsonElement.serializer(),
         buildJsonObject {
             put("jsonrpc", "2.0"); put("id", id)
             putJsonObject("error") { put("code", code); put("message", message) }

@@ -46,7 +46,8 @@ class PoseTrackTest {
         return go
     }
 
-    private val GameObject.skin: SkeletonComponent get() = checkNotNull(getComponent<SkeletonComponent>()) { "$name has no skin" }
+    private val GameObject.skin: SkeletonComponent
+        get() = checkNotNull(getComponent<SkeletonComponent>()) { "$name has no skin" }
 
     /** What an animator would leave: local transforms, then the globals and the palette from them. */
     private fun pose(go: GameObject, x: Float, spineYaw: Float, headScale: Float = 1f) {

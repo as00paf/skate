@@ -51,7 +51,6 @@ import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
-import com.pafoid.skate.engine.utils.toDegreesF
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.Collections
@@ -210,13 +209,14 @@ class PhysicsSystem(
     }
 
     private val tempPos = Vector3f()
-    private val tempEuler = Vector3f()
     private val blendedRot = Quaternionf()
     private val parentPose = WorldPose()
     private val appliedGravity = Vector3f(0f, -9.81f, 0f)
 
     /** The gravity the world currently uses (a copy); scripts read it as `ctx.physics.gravity`. */
     val gravity: Vector3f get() = Vector3f(appliedGravity)
+
+    fun gravity(out: Vector3f): Vector3f = out.set(appliedGravity)
 
     /** The two most recent simulated poses of a body, blended per frame so motion stays smooth at any frame rate. */
     private class BodyState(val go: GameObject) {
@@ -293,8 +293,7 @@ class PhysicsSystem(
                 WorldPose.writeLocal(transform, WorldPose.parentOf(state.go, parentPose), tempPos, blendedRot)
             } else {
                 transform.translation.set(tempPos)
-                blendedRot.getEulerAnglesXYZ(tempEuler)
-                transform.rotation.set(tempEuler.x.toDegreesF(), tempEuler.y.toDegreesF(), tempEuler.z.toDegreesF())
+                transform.setOrientation(blendedRot)
             }
             state.markSynced()
         }
