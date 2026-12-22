@@ -10,7 +10,7 @@ export left. Design: `docs/design/REN-130.md`, section 5.
 ```bash
 tools/ffmpeg/build-ffmpeg.sh win64     # on Linux, with mingw-w64 (a cross build)
 tools/ffmpeg/build-ffmpeg.sh linux64   # on Linux, with libva-dev (VA-API)
-tools/ffmpeg/build-ffmpeg.sh macos     # on macOS, for the host's architecture (CI: arm64, macOS 11+)
+tools/ffmpeg/build-ffmpeg.sh macos     # on macOS, for the host's architecture (CI: macos-15, arm64; runs on macOS 11+)
 ```
 
 Each writes `build/libs/ffmpeg/<platform>/` (`--out` to change): the program, its LGPL text, the notice (with the
