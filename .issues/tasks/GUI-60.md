@@ -1,6 +1,6 @@
 id: GUI-60
 title: Text in the 3D world: a component that draws a string key at an object's Transform
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 
