@@ -26,8 +26,7 @@ import java.util.Locale
 
 /**
  * The automation file `project.play` (the CLI and MCP) hands the game through [ENV] (docs/design/CLI-5.md,
- * "project.play"; the editor side writes it in `editor/operations/PlayAutomation.kt`). Without the variable the game
- * runs exactly as exported.
+ * "project.play"). Without the variable the game runs exactly as exported.
  */
 data class GameAutomationConfig(
     val seconds: Double,

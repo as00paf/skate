@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.commands.render.WeatherLook
+import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -141,6 +142,31 @@ class LookOpsTest {
         assertTrue(session.undo())
         assertNotNull(rc.material)
         assertTrue(failed(MaterialOps.assign, """{$target, "kind": "paint"}""").contains("kind"))
+    }
+
+    @Test
+    fun MaterialEdit_Transmission_AuthorsGlassOnlyWithBlend() {
+        val (scene, path, go) = first<RenderComponent>()
+        val rc = go.getComponent<RenderComponent>()!!
+        val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
+        if (rc.material == null) ok(MaterialOps.assign, """{$target, "kind": "override"}""")
+        ok(MaterialOps.edit, """{$target, "values": {"alphaMode": "opaque", "transmission": 0}}""")
+
+        val notBlend = failed(MaterialOps.edit, """{$target, "values": {"transmission": 0.8}}""")
+        assertTrue(notBlend.contains("BLEND"), notBlend)
+        assertEquals(0f, rc.material!!.transmission, "a refused edit changes nothing")
+        val outOfRange = failed(MaterialOps.edit, """{$target, "values": {"alphaMode": "blend", "transmission": 2}}""")
+        assertTrue(outOfRange.contains("between 0 and 1"), outOfRange)
+
+        assertTrue(ok(MaterialOps.edit, """{$target, "values": {"alphaMode": "blend", "transmission": 0.8}}""").changed)
+        assertEquals(AlphaMode.BLEND, rc.material!!.alphaMode)
+        assertEquals(0.8f, rc.material!!.transmission)
+        assertTrue(session.undo())
+        assertEquals(0f, rc.material!!.transmission, "undo restores it")
+        assertTrue(session.redo())
+        ok(MaterialOps.save, """{$target, "path": "Assets/Materials/Glass.skmat"}""")
+        val saved = MaterialAsset.load(File(projectFile.parentFile, "Assets/Materials/Glass.skmat"))
+        assertEquals(0.8f, saved.params["transmission"]?.single())
     }
 
     @Test

@@ -49,10 +49,10 @@ class AchievementToastTest {
         service.unlock("a")
         service.unlock("b")
         system.update(0.1f)
-        val canvas = system.overlay.getComponent<UICanvasComponent>()!!
+        val canvas = requireNotNull(system.overlay.getComponent<UICanvasComponent>())
         assertTrue(canvas.visible)
         val panel = system.overlay.children.first()
-        val title = panel.children.first { it.name == "Title" }.getComponent<UITextComponent>()!!
+        val title = requireNotNull(panel.children.first { it.name == "Title" }.getComponent<UITextComponent>())
         assertEquals("a.title", title.key)
         system.update(4f)
         assertEquals("b.title", title.key)

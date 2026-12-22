@@ -29,11 +29,21 @@ data class RhiCaps(
      * written. The code that fills those arrays reads [shaderLimit].
      */
     val shaderLimits: Map<String, Int> = emptyMap(),
+    /** Whether [TextureType.TEXTURE_3D] textures can be created (and sampled as `sampler3D`). */
+    val texture3D: Boolean = false,
 ) {
     /** [default] (the size the shaders declare), or less on this device. */
     fun shaderLimit(name: String, default: Int): Int = minOf(default, shaderLimits[name] ?: default)
 
-    /** Every [RhiDevice.createTexture] calls it first: a [TextureDesc.blocks] format this device does not store is refused. */
+    /** Every [RhiDevice.createTexture] calls it first: a type or block format this device does not have is refused. */
+    fun requireSupported(desc: TextureDesc) {
+        require(desc.type != TextureType.TEXTURE_3D || texture3D) {
+            "$backend has no 3D textures ($renderer): check RhiCaps.texture3D first"
+        }
+        requireBlocks(desc)
+    }
+
+    /** A [TextureDesc.blocks] format this device does not store is refused. */
     fun requireBlocks(desc: TextureDesc) {
         val blocks = desc.blocks ?: return
         require(blocks in blockFormats) { "$backend does not store $blocks blocks ($renderer): check RhiCaps.blockFormats first" }

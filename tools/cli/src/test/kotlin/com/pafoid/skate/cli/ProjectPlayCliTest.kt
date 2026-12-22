@@ -2,11 +2,11 @@ package com.pafoid.skate.cli
 
 import com.pafoid.skate.editor.operations.GameBuilds
 import com.pafoid.skate.editor.operations.GamePlayer
-import com.pafoid.skate.editor.operations.PlayAutomation
 import com.pafoid.skate.editor.operations.PlayEnd
 import com.pafoid.skate.editor.operations.PlayRequest
 import com.pafoid.skate.editor.operations.SheetCell
 import com.pafoid.skate.editor.operations.headlessEditorSession
+import com.pafoid.skate.engine.launcher.GameAutomationConfig
 import com.pafoid.skate.engine.render.capture.RunCapture
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -29,7 +29,8 @@ class ProjectPlayCliTest {
     private val player = object : GamePlayer {
         override fun play(request: PlayRequest): PlayEnd {
             requests += request
-            val automation = Json.parseToJsonElement(File(request.environment.getValue(PlayAutomation.ENV)).readText()).jsonObject
+            val automationFile = File(request.environment.getValue(GameAutomationConfig.ENV))
+            val automation = Json.parseToJsonElement(automationFile.readText()).jsonObject
             val log = if (crash) """{"level": "ERROR", "source": "crash", "message": "boom", "stack": "at Game"}""" else """{"level": "INFO", "source": "game", "message": "hi"}"""
             File(automation["logFile"]!!.jsonPrimitive.content).writeText(log)
             request.environment[RunCapture.ENV_SHOTS]?.split(',')?.forEach { File(request.environment[RunCapture.ENV_DIR], "shot-${it}s.png").writeBytes(byteArrayOf(1)) }
@@ -67,7 +68,8 @@ class ProjectPlayCliTest {
         assertEquals(2, result["shots"]!!.jsonArray.size)
         assertTrue(result["sheet"]!!.jsonPrimitive.content.startsWith("Captures/play/"), "$result")
         assertEquals("1,2", requests.single().environment[RunCapture.ENV_SHOTS])
-        val automation = Json.parseToJsonElement(File(requests.single().environment.getValue(PlayAutomation.ENV)).readText()).jsonObject
+        val automationFile = File(requests.single().environment.getValue(GameAutomationConfig.ENV))
+        val automation = Json.parseToJsonElement(automationFile.readText()).jsonObject
         assertEquals("Jump", automation["input"]!!.jsonArray.single().jsonObject["action"]!!.jsonPrimitive.content, "the input file is read relative to the project")
 
         crash = true

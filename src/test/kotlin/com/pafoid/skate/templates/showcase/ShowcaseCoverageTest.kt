@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WalletComponent
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateContext
@@ -32,6 +33,8 @@ private val EXCLUDED = mapOf(
         "swimming needs a basin deeper than the Nature pool (1.5 m): TLG adds it in GPL-29 slice t1",
     WalletComponent::class to "the currency demo room is GPL-89f (SMP): merchants and chests carrying wallets",
     ProjectileComponent::class to "runtime only: the weapon system spawns it with each projectile shot",
+    CloudLayerComponent::class to
+        "the showcase cloud demo is its own slice (SMP-59), after the flat layer lands",
     SpriteRenderer::class to
         "2D sprite pipeline (Renderable2D): the showcase is a 3D scene; no sample uses it yet " +
         "(docs/samples.md, missing)",

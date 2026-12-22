@@ -24,9 +24,10 @@ import java.util.concurrent.ConcurrentHashMap
  * are saved as `engine:<logical path>`, and a load → save round trip keeps them that way. Only values under
  * [PATH_KEYS] are rewritten in saved JSON; a guard test keeps that list in sync.
  *
- * Scenes and prefabs save a project model or script as its GUID ([referenceJson]), so a rename or move in the Project
- * window keeps them working; [absoluteJson] turns the GUID back into the file's current path. The project file
- * saves its scenes, icon and splash the same way ([projectReferenceJson], [absoluteProjectJson]).
+ * Scenes and prefabs save a project model, script, image, font or material as its GUID ([referenceJson]), and a
+ * `.skmat` its textures ([reference]), so a rename or move in the Project window keeps them working; [absoluteJson],
+ * [localPath] and [readBytes] turn the GUID back into the file's current path. The project file saves its scenes,
+ * icon and splash the same way ([projectReferenceJson], [absoluteProjectJson]).
  */
 class AssetPaths {
     /** Null with no project, and in an exported game. */
@@ -67,12 +68,12 @@ class AssetPaths {
     /** Also turns the model and script GUIDs of a saved scene or prefab ([referenceJson]) back into paths. */
     fun absoluteJson(element: JsonElement): JsonElement {
         if (projectRoot == null && pack?.initialized != true) return element
-        return rewrite(element) { absolute(modelPathOf(it)) }
+        return rewrite(element) { absolute(resolveReference(it)) }
     }
 
     /** A scene or prefab read from the [pack]: each saved GUID ([referenceJson]) becomes the packed path it names. */
     fun packedJson(element: JsonElement): JsonElement =
-        if (pack?.initialized == true) rewrite(element, ::modelPathOf) else element
+        if (pack?.initialized == true) rewrite(element, ::resolveReference) else element
 
     /** A scene or prefab as saved: [relativizeJson], then each project model or script file becomes its GUID. */
     fun referenceJson(element: JsonElement): JsonElement {
@@ -106,18 +107,18 @@ class AssetPaths {
         return file?.let { guidOf(it).value } ?: loadedGuids[key(absolute(original))]?.value
     }
 
-    private fun guidOf(file: File): AssetId {
-        AssetMeta.read(file)?.let { return it.guid }
-        val meta = AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(file))
-        AssetMeta.write(file, meta)
-        return meta.guid
-    }
-
-    private fun modelPathOf(value: String): String {
+    /** The GUID of a file saved by GUID becomes its path; anything else, and an unknown GUID, is unchanged. */
+    fun resolveReference(value: String): String {
         val id = AssetId.parseOrNull(value) ?: return value
         val path = referenceResolver().resolve(id.value)?.takeIf(::isGuidReferenced)
         path?.let { loadedGuids[key(absolute(it))] = id }
         return path ?: value
+    }
+
+    /** Any saved GUID becomes the path it names (null when unknown); a path is unchanged. */
+    private fun resolvedPath(value: String): String? {
+        val id = AssetId.parseOrNull(value) ?: return value
+        return referenceResolver().resolve(id.value)?.takeIf { AssetId.parseOrNull(it) == null }?.let(::resolvedPath)
     }
 
     private fun key(path: String): String = File(path).absoluteFile.normalize().path
@@ -134,12 +135,10 @@ class AssetPaths {
     /** The pack wins over the disk. A saved GUID ([referenceJson]) reads the file it names; null when unknown. */
     fun readBytes(path: String): ByteArray? {
         if (path.isBlank()) return null
-        if (AssetId.parseOrNull(path) != null) {
-            return referenceResolver().resolve(path)?.takeIf { AssetId.parseOrNull(it) == null }?.let(::readBytes)
-        }
-        if (packed(path)) return pack?.resolveBytes(path)
-        if (EngineDefaults.isReference(path)) return engineDefaults.resolve(path)?.readBytes()
-        return File(absolute(path)).takeIf { it.isFile }?.readBytes()
+        val resolved = resolvedPath(path) ?: return null
+        if (packed(resolved)) return pack?.resolveBytes(resolved)
+        if (EngineDefaults.isReference(resolved)) return engineDefaults.resolve(resolved)?.readBytes()
+        return File(absolute(resolved)).takeIf { it.isFile }?.readBytes()
     }
 
     /** Reads without loading the rest of the pack. Null when [path] is not packed, is gzipped, or the range is outside it. */
@@ -163,21 +162,26 @@ class AssetPaths {
     /** Packed assets are extracted once to a temporary folder. The result may not exist. */
     fun localPath(path: String): String {
         if (path.isBlank()) return path
+        val resolved = resolvedPath(path) ?: path
         // The packed entry (it may be the project's override) before the engine's own copy.
-        if (EngineDefaults.isReference(path) && !packed(path)) return engineDefaults.resolve(path)?.path ?: path
-        val local = if (EngineDefaults.isReference(path)) "" else absolute(path)
+        val engineDefault = EngineDefaults.isReference(resolved)
+        if (engineDefault && !packed(resolved)) return engineDefaults.resolve(resolved)?.path ?: resolved
+        val local = if (engineDefault) "" else absolute(resolved)
         if (local.isNotEmpty() && File(local).isFile) return local
-        if (!packed(path)) return cookedTextureOnly(path) ?: local
-        val target = extract(path)
+        if (!packed(resolved)) return cookedTextureOnly(resolved) ?: local
+        val target = extract(resolved)
         // Import settings are read from the sidecar next to the file.
-        PackedImportSettings.sidecarPath(path).takeIf(::packed)?.let(::extract)
+        PackedImportSettings.sidecarPath(resolved).takeIf(::packed)?.let(::extract)
         // Read instead of the source: no Assimp in the game.
-        if (CookedModelFormat.isCookable(path)) CookedModelFormat.cookedPath(path).takeIf(::packed)?.let(::extract)
-        CookedFontFormat.cookedPath(path).takeIf(::packed)?.let(::extract)
+        if (CookedModelFormat.isCookable(resolved)) {
+            CookedModelFormat.cookedPath(resolved).takeIf(::packed)?.let(::extract)
+        }
+        CookedFontFormat.cookedPath(resolved).takeIf(::packed)?.let(::extract)
         // Model files load their companions (.mtl, .bin, textures) from the same folder.
-        if (path.substringAfterLast('.').lowercase() in MODEL_EXTENSIONS) siblingsInPack(path).forEach(::extract)
+        val extension = resolved.substringAfterLast('.').lowercase()
+        if (extension in MODEL_EXTENSIONS) siblingsInPack(resolved).forEach(::extract)
         // A .gltf may reference files in subfolders (textures/...): extract exactly those.
-        if (path.substringAfterLast('.').equals("gltf", ignoreCase = true)) gltfReferencesInPack(path, target).forEach(::extract)
+        if (extension == "gltf") gltfReferencesInPack(resolved, target).forEach(::extract)
         return target.path
     }
 
@@ -223,13 +227,13 @@ class AssetPaths {
         private val loadedGuids = ConcurrentHashMap<String, AssetId>()
 
         /**
-         * Saved as a GUID: models, textures, fonts and script sources (`ScriptComponent.path`): Kotlin (`.kts`, `.kt`),
-         * Lua, TypeScript and JavaScript; listed here, not taken from `ScriptLanguage`, as assets do not depend on
-         * scripting.
+         * Saved as a GUID: models, textures, fonts, materials and script sources (`ScriptComponent.path`): Kotlin
+         * (`.kts`, `.kt`), Lua, TypeScript and JavaScript; listed here, not taken from `ScriptLanguage`, as assets do
+         * not depend on scripting.
          */
         private val GUID_REFERENCED =
             FileType.MODEL_3D.extensions.toSet() + FileType.TEXTURE.extensions + FileType.FONT.extensions +
-                FileType.SCRIPT_KOTLIN.extensions + setOf("lua", "ts", "js")
+                FileType.SCRIPT_KOTLIN.extensions + setOf("lua", "ts", "js") + FileType.MATERIAL.extensions
 
         fun isGuidReferenced(path: String): Boolean = path.substringAfterLast('.').lowercase() in GUID_REFERENCED
 
@@ -265,6 +269,12 @@ class AssetPaths {
             })
         }
 
+        /** A project file of a kind saved by GUID becomes its GUID (its sidecar created if missing). */
+        fun reference(path: String, root: File?): String {
+            val relative = relativize(path, root)
+            return projectFileSavedByGuid(relative, root)?.let { guidOf(it).value } ?: relative
+        }
+
         private val WINDOWS_ABSOLUTE = Regex("^[A-Za-z]:[\\\\/]")
 
         /** Whatever OS runs the check. */
@@ -294,11 +304,26 @@ class AssetPaths {
             is JsonArray -> JsonArray(element.map { rewrite(it, map) })
             else -> element
         }
-
-        private fun rewriteValue(value: JsonElement, map: (String) -> String): JsonElement = when {
-            value is JsonPrimitive && value.isString -> JsonPrimitive(map(value.content))
-            value is JsonArray -> JsonArray(value.map { rewriteValue(it, map) })
-            else -> rewrite(value, map)
-        }
     }
+}
+
+private fun projectFileSavedByGuid(relative: String, root: File?): File? = root
+    ?.takeIf {
+        AssetPaths.isGuidReferenced(relative) && !EngineDefaults.isReference(relative) &&
+            !AssetPaths.isAbsolute(relative)
+    }
+    ?.let { File(it, relative) }
+    ?.takeIf { it.isFile }
+
+private fun guidOf(file: File): AssetId {
+    AssetMeta.read(file)?.let { return it.guid }
+    val meta = AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(file))
+    AssetMeta.write(file, meta)
+    return meta.guid
+}
+
+private fun rewriteValue(value: JsonElement, map: (String) -> String): JsonElement = when {
+    value is JsonPrimitive && value.isString -> JsonPrimitive(map(value.content))
+    value is JsonArray -> JsonArray(value.map { rewriteValue(it, map) })
+    else -> AssetPaths.rewrite(value, map)
 }

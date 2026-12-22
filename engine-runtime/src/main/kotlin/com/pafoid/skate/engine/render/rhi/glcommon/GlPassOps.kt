@@ -124,12 +124,14 @@ internal class GlPassOps(private val api: GlApi, private val state: GlStateCache
         const val KIND_2D = 0
         const val KIND_2D_ARRAY = 1
         const val KIND_CUBE = 2
-        private val TEXTURE_TARGETS = intArrayOf(Gl.TEXTURE_2D, Gl.TEXTURE_2D_ARRAY, Gl.TEXTURE_CUBE_MAP)
+        const val KIND_3D = 3
+        private val TEXTURE_TARGETS = intArrayOf(Gl.TEXTURE_2D, Gl.TEXTURE_2D_ARRAY, Gl.TEXTURE_CUBE_MAP, Gl.TEXTURE_3D)
 
         fun textureKind(type: TextureType): Int = when (type) {
             TextureType.TEXTURE_2D -> KIND_2D
             TextureType.TEXTURE_2D_ARRAY -> KIND_2D_ARRAY
             TextureType.CUBE -> KIND_CUBE
+            TextureType.TEXTURE_3D -> KIND_3D
         }
 
         fun blitBits(mask: BlitMask): Int =

@@ -109,6 +109,21 @@ class MaterialSystemTest {
     }
 
     @Test
+    fun MaterialAsset_Glass_StoresTransmission_AndTheBinderUploadsIt() {
+        val glass = Material(alphaMode = AlphaMode.BLEND, transmission = 0.8f)
+        val asset = MaterialAsset.from(glass, "Glass")
+        assertEquals(listOf(0.8f), asset.params[MaterialSchema.Companion.Param.TRANSMISSION])
+        val back = MaterialAsset.fromJson(asset.toJson()).toMaterial { null }
+        assertEquals(0.8f, back.transmission)
+        assertEquals(AlphaMode.BLEND, back.alphaMode)
+        assertEquals(0f, MaterialAsset().toMaterial { null }.transmission, "older files without it are not glass")
+
+        val sink = RecordingSink()
+        binder().bind(back, sink)
+        assertTrue("${Uniforms.TRANSMISSION}=0.8" in sink.calls, sink.calls.toString())
+    }
+
+    @Test
     fun MaterialAsset_RejectsUnknownParamUnknownSchemaAndNewerVersion() {
         assertThrows(IllegalArgumentException::class.java) { MaterialAsset(params = mapOf("nope" to listOf(1f))).toMaterial { null } }
         assertThrows(IllegalArgumentException::class.java) { MaterialAsset(params = mapOf("metallicFactor" to listOf(1f, 2f))).toMaterial { null } }
