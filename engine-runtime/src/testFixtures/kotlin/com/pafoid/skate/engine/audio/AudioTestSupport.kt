@@ -3,8 +3,6 @@ package com.pafoid.skate.engine.audio
 import com.pafoid.skate.engine.assets.data.SourceApi
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 
-// Test-only helpers: nothing in the engine or editor calls them, so they live with the tests.
-
 /**
  * An [AudioDevice] put together from its parts, each [AudioDevices.default]'s unless given: pass fakes to run the real
  * engine and `AudioSystem` without an audio device, e.g. in scene play tests.

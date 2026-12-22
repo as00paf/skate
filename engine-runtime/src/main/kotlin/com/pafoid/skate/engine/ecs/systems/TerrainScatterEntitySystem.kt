@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -342,7 +343,10 @@ class TerrainScatterEntitySystem(
             }
             entity.isRuntimeOnly = true
             val transform = entity.getComponent<Transform>()
-                ?: Transform().also { entity.components.add(0, it); it.init(entity) }
+                ?: Transform().also {
+                    entity.attachComponent(it, index = 0)
+                    it.init(entity)
+                }
             val spawned = Spawned(entity, Vector3f(transform.scale), spawn.transform != null, spawn.overrides)
             val rule = entries?.getOrNull(key.entry)?.rule
             if (spawn.transform != null) applyRecordedTransform(transform, spawn.transform)

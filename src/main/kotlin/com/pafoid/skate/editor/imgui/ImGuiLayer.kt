@@ -301,7 +301,7 @@ class ImGuiLayer(
      * input queue, and the real mouse and keys are ignored until it ends.
      */
     fun runScript(path: String) {
-        val input = ImGuiUiInput(imGuiGlfw, inputProvider.keyListener, glfwWindow)
+        val input = ImGuiUiInput(imGuiGlfw, inputProvider.keyListener, inputProvider.mouseListener, glfwWindow)
         script = EditorScript.load(path, input) { message, error ->
             val level = if (error) LoggerService.LogLevel.ERROR else LoggerService.LogLevel.INFO
             logger.log("${UiScriptRunner.LOG_TAG} $message", level, source = "editor", outputToConsole = true)

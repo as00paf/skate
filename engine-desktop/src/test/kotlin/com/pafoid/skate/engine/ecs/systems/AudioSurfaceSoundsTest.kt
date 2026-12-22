@@ -81,7 +81,6 @@ class AudioSurfaceSoundsTest {
         AudioEngine(logger, al.backend), logger, assets, cameraManager, eventSystem = events, surfaceQueries = queries,
     ).also {
         it.waterAudio = WaterAudioConfig(enabled = false)
-        // Full volume everywhere in the test, so gains compare across positions
         it.surfaceAudio = SurfaceAudioConfig(clips = sets, minDistance = 50f, maxDistance = 100f)
         it.init(scene)
     }
@@ -143,7 +142,6 @@ class AudioSurfaceSoundsTest {
         frame()
         assertEquals(1, playing("surface.rock.footstep").size)
 
-        // One-shots are released once played
         al.sources.values.forEach { it.state = AL_STOPPED }
         frame()
         assertTrue(al.sources.isEmpty())
@@ -160,7 +158,6 @@ class AudioSurfaceSoundsTest {
         val hard = playing("surface.sand.land").maxOf { it.gain }
         assertTrue(hard > soft * 2f, "soft $soft, hard $hard")
 
-        // A coping lip on a ramp mesh: the caller names the surface
         events.publish(SurfaceLanded(walker(Vector3f()), Vector3f(-7f, 0f, -4f), speed = 3f, surface = "coping"))
         frame()
         assertEquals(1, playing("surface.coping.land").size)
@@ -269,7 +266,6 @@ class AudioSurfaceSoundsTest {
         assertTrue(playing("surface.rock.roll").isEmpty())
         val full = sand.gain
 
-        // On the border both loops play, about half each
         repeat(60) { roll(board, -5.5f) }
         assertEquals(1, playing("surface.sand.roll").size, "the same sand voice, not a restart")
         assertTrue(playing("surface.sand.roll").single() === sand)
@@ -277,7 +273,6 @@ class AudioSurfaceSoundsTest {
         assertEquals(full / 2f, sand.gain, full * 0.05f)
         assertEquals(full / 2f, rock.gain, full * 0.05f)
 
-        // Fully on rock: sand fades out and its voice is released
         roll(board, -3f)
         assertTrue(sand.gain > 0f, "fades, does not cut")
         repeat(60) { roll(board, -3f) }

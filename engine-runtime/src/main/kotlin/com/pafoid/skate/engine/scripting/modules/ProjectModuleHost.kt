@@ -3,9 +3,9 @@ package com.pafoid.skate.engine.scripting.modules
 import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.serialization.string
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
-import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.modules.EngineHooks
 import com.pafoid.skate.engine.modules.GameModule
 import com.pafoid.skate.engine.modules.HookConflictException
 import com.pafoid.skate.engine.modules.HookLedger
+import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LazyScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
@@ -422,12 +423,12 @@ class ProjectModuleHost(
             val index = s.owner.components.indexOfFirst { it === s.component }
             if (index < 0) return@forEach
             restored.uId = s.component.uId
-            s.owner.components[index] = restored
+            s.owner.removeComponent(s.component)
+            s.owner.attachComponent(restored, index)
             s.component.gameObject = null
             restored.init(s.owner)
             replaced++
         }
-        if (replaced > 0) EcsChanges.touch()
         return replaced
     }
 

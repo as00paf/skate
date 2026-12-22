@@ -175,6 +175,9 @@ object EngineDefaults {
         /** The skateboarding splash art, for the Skate template to set as its `splashPath`; never a default. */
         const val SPLASH_SKATE = "engine:Textures/splash_screen.png"
 
+        /** The editor's gamepad overlay. Not in [CATALOG]: read from the engine, never copied or packed. */
+        const val XBOX_CONTROLLER = "engine:Textures/xbox_controller.png"
+
         val ALL = listOf(
             ASPHALT, CONCRETE_SIMPLE, METAL, WOOD_BROWN, WOOD_LIGHT, WOOD_TAN, WOOD_DARK, SKY_HDRI,
             APP_ICON, SPLASH_SCREEN, SPLASH_SKATE,

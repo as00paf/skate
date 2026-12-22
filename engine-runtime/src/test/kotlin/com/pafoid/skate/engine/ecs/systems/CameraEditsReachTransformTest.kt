@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -36,7 +37,8 @@ class CameraEditsReachTransformTest {
         val follow = FollowCameraSystem()
 
         init {
-            cam.components.add(camera); camera.init(cam)
+            cam.attachComponent(camera)
+            camera.init(cam)
             listOf(skater, other, cam).forEach(scene::addChild)
             cycle.init(scene); follow.init(scene)
             update()

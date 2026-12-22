@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine
 
-import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
@@ -46,24 +45,20 @@ inline fun <reified T : Component> GameObject.addComponent(component: T): GameOb
 
 fun <T : Component> GameObject.removeComponent(componentClass: KClass<T>) {
     assertSceneMutationOnMainThread("removeComponent")
-    components.removeAll { componentClass.isInstance(it) }
-    EcsChanges.touch()
+    removeComponentsIf { componentClass.isInstance(it) }
 }
 
 inline fun <reified T : Component> GameObject.removeComponent() = removeComponent(T::class)
 
 fun GameObject.removeComponent(cmp: Component): Boolean {
     assertSceneMutationOnMainThread("removeComponent")
-    val removed = components.remove(cmp)
-    if (removed) EcsChanges.touch()
-    return removed
+    return removeComponentsIf { it === cmp }
 }
 
-/** Adds [component] as-is (no replacement, no init) and notifies queries. */
-fun GameObject.attachComponent(component: Component) {
+/** Adds [component] as-is (no replacement, no init) at [index], or last by default, and notifies queries. */
+fun GameObject.attachComponent(component: Component, index: Int = -1) {
     assertSceneMutationOnMainThread("attachComponent")
-    components.add(component)
-    EcsChanges.touch()
+    insertComponent(component, index)
 }
 
 inline fun <reified T> GameObject.hasComponent(): Boolean {
@@ -79,10 +74,9 @@ fun <T : Component> GameObject.addComponent(componentClass: KClass<T>, component
     }
 
     assertSceneMutationOnMainThread("addComponent")
-    components.removeAll { componentClass.isInstance(it) }
+    removeComponentsIf { componentClass.isInstance(it) }
     component.generateId()
-    components.add(component)
-    EcsChanges.touch()
+    insertComponent(component)
     component.init(this)
     return this
 }

@@ -1,7 +1,9 @@
 package com.pafoid.skate.engine.assets
 
 import com.pafoid.skate.engine.assets.data.models.MeshPart
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.renderer.PartOverrides
@@ -21,7 +23,7 @@ class JamesBodyPartsTest {
         every { vao.loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
             MeshPart(vertices = arg(4), indices = arg(3), joints = arg(8), weights = arg(9), material = arg(10))
         }
-        AssimpLoader(mockk(relaxed = true), vao).loadModel(Assets.Models.JAMES)
+        AssimpLoader(mockk(relaxed = true), vao).loadModel(AssetPaths().localPath(EngineDefaults.Models.JAMES))
     }
 
     private val parts = listOf(

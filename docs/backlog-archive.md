@@ -514,6 +514,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125a+125b.
   - Done when: flat clouds visible on every backend; RHI 3D texture test and composite GPU test green
   - Deps: REN-125
+- [x] **REN-140** `P2` GlesShowcaseParityGpuTest (showcase-weapons) fails on master
+  - Do: reported by the integrator (round 63) and skate-render (REN-136): GlesShowcaseParityGpuTest's showcase-weapons case fails on master. Find whether GL ES or the desktop reference is wrong, fix it, and add it to docs/bugs.md while open.
+  - Done when: the test passes on master's GPU run.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -914,6 +917,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from AST-105: ImportCache.shared(projectDir).sweep() never runs, so the 2 GiB limit is not applied. Call it on a JobSystem worker after a project opens in the editor and the CLI (rule 4: small edits in the project-open code are fine), with maxBytes defaulting to 2 GiB; EDT-277 later feeds its Editor Settings value.
   - Done when: opening a project over the limit trims it to 80 %, with a test; no main-thread work.
   - Deps: AST-102
+- [x] **AST-109** `P3` Put skate cache back in the AI kit (CLI-57 is on master)
+  - Do: restore the skate cache line AST-105-fix removed from the AI kit, now that CLI-57 landed.
+  - Done when: the AI kit lists skate cache and its kit test passes.
+- [x] **AST-98** `P3` Dedup (AST): legacy Assets.kt Models/Textures constants to EngineDefaults (verify against the engine-defaults design first); shared VersionedCache for FoliageAssets and GuidAssetCache
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3: legacy Assets.kt Models/Textures constants to EngineDefaults (verify against the engine-defaults design first); shared VersionedCache for FoliageAssets and GuidAssetCache.
+  - Done when: duplicates gone, owner tests green.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1187,6 +1196,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130a: ReplayRecorder, ring buffer, ReplayTrack API, Transform and Lifecycle tracks, replay mode in SystemManager (runsInReplay, save/restore live state), ReplayPlayback (time, speed, scrub), memory stat in EngineStats.
   - Done when: ring buffer, interpolation and replay-mode tests green; 60 s of the Skate MainScene under 64 MB
   - Deps: REN-130
+- [x] **ECS-75** `P2` ECS cleanup: GameObject.components read-only
+  - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.5: make the public mutable components list read-only; mutations go through addComponent/removeComponent.
+  - Done when: list is read-only, tests green.
+  - Deps: ECS-74
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1517,6 +1530,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 7: MeshCollider3D.meshRef and DestructibleComponent.brokenPrefab. Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
   - Done when: renaming such a file keeps the scene (or project) working, with a test.
   - Deps: AST-99
+- [x] **PHY-87** `P2` Fix flaky RuntimeBreakTest Refracture_PiecesBreakAgain_UntilTheDepthLimit
+  - Do: find why the refracture test failed once on PR #265's CI (passed on #266 and locally) and make it deterministic.
+  - Done when: the test passes 20 runs in a row and the cause is named in the commit.
+- [x] **PHY-88** `P2` Cloth: body capsules for SkinnedClothDriver
+  - Do: docs/design/PHY-83.md §6.4 (from ANI-75, agents/animation 4ccecedc7: SkinnedClothDriver has no body capsules yet): capsules from the wearer's RagdollComponent profile, else RagdollProfile.MIXAMO or autoProfile, filtered by ClothProfile.colliderBones, following the animated bones every sub-step. RagdollBuilder's bone and radius resolution is private today: share it, do not copy it.
+  - Done when: headless tests show the jacket's cloth pushed out of the hips and upper legs, on a wearer with and without a RagdollComponent, with no per-frame allocation.
+  - Deps: ANI-75
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1789,6 +1809,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130b: Pose track (final local pose after IK) applied in replay mode without the animator.
   - Done when: pose track round-trip test green
   - Deps: ECS-79
+- [x] **ANI-75** `P2` Cloth S2: ClothRig (proxy, pins on bones, cloth bones palette)
+  - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S2: ClothRig: free region, proxy layout, pins on bones, reweighting, synthetic skeleton and palette writer; JointRemap onto it.
+  - Done when: S2 headless tests on skate_jacket.glb and the James rig green (weights sum 1, max 4 influences, collar unchanged, palette <= 56, bind pose identical).
+  - Deps: PHY-84
+- [x] **ANI-79** `P1` Fix flaky PoseTrack_RecordingDoesNotAllocate
+  - Do: PoseTrackTest.PoseTrack_RecordingDoesNotAllocate failed once in ANI-75's package run and passed on a class re-run. Find whether recording really allocates now and then or the measurement counts something else (JIT, class loading, ring growth), and make the test deterministic without raising the 64-byte limit. Check ReplayBuffer_RecordingDoesNotAllocatePerFrame for the same weakness.
+  - Done when: the cause is named in the commit and the class passes 20 runs in a row, also inside the animation package run.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2492,6 +2519,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Lead (from AUD-38): the game's replay recorder setup must include audioSystem.replayTrack in its tracks (agents/audio 024f6080e).
   - Lead (from ANI-78): pass replayTracksWithPose(settings) to addReplay so character poses are recorded (agents/animation 3b8e967fd); include audioSystem.replayTrack too (AUD-38).
   - Deps: ECS-79
+- [x] **GPL-116** `P2` Follow camera clips under the Parkour slide bar and loses the runner in the crawl tunnel
+  - Do: found in ANI-74 (agents/animation): the skate/parkour follow camera dips under the slide bar and loses the runner inside the crawl tunnel. Add camera collision/occlusion handling for low ceilings (pull in, raise the pivot, or fade occluders) using the GPL-111 camera settings.
+  - Done when: run-lane shots of slide and crawl keep the runner visible; a test covers a low-ceiling case.
+  - Deps: ANI-74
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2701,6 +2732,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice GUI-1/2: GameSettings.kt engineJson; UiModal.panel builder for ContainerScreen/InventoryScreen/PauseMenu; shared ToastOverlay for AchievementToast/QuestUi.
   - Done when: duplicates gone, owner tests green.
   - Deps: AST-97
+- [x] **GUI-57** `P2` Skate: camera settings and customization screens
+  - Do: docs/design/GPL-106.md (agents/animation 05550238f): in-game screens for the camera settings and for character and board customization, gamepad navigable, EN/FR strings, reachable from the pause menu in MainScene.
+  - Done when: a player changes camera, outfit and board from the screens in MainScene.
+  - Deps: GPL-111, GPL-112
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -4094,6 +4129,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-274** `P1` Editor Play: scene switch from a script leaves the 3D viewport grey
   - Do: in editor Play, a script scene switch (ctx.scene.load) leaves the viewport grey; likely the camera is not updated after SceneManager.switchScene. Repro: Tetris sample (agents/samples dfafb9209), Play on Menu, press Enter. Also update template.tetris.description in editor/strings/tooling.properties (EN, FR) to mention the start menu, saved best score and touch controls.
   - Done when: the switched scene renders in Play, with a test; description updated.
+- [x] **EDT-273** `P2` ECS-69 EDT: rotation gizmo through setOrientation
+  - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for EDT: gizmo via setOrientation (closest Euler display), gizmo axes, ArrayPreview, CreateLightCommand degrees bug.
+  - Done when: those sites use orientation, no Euler round trip, owner tests green.
+  - Also (ANI-71 NEEDS EDT): CreateIkTargetCommand builds the target with Transform(translation = placement.translation).setOrientation(placement.rotation) instead of rotation = placement.rotationDegrees.
+  - Deps: ECS-77
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4699,6 +4739,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: CI produces the three binaries; an export with the option on ships ffmpeg and the notice, off ships neither
   - Done 2026-12-21 at agents/tooling 94642aa0e; the per-platform FFmpeg sizes come from the workflow's first CI run (integrator: report them in the round's PR).
   - Deps: REN-130
+- [x] **TLG-157** `P1` Hook: refuse build.sh wrapped in timeout and git merges under the short tool limit
+  - Do: (human 2026-12-22, skill review; observations 0179 0200 0222 0223 0226 0241 0124 0189 0190) a PreToolUse Bash hook beside tools/herdr/pgrep-loop-guard.py, registered in .claude/settings.json. It refuses (a) the shell timeout command around tools/herdr/build.sh, except ping, status and log; the reason names the allowed ways: the Bash tool's own timeout parameter (600000 ms), run_in_background, and exit 75 then build.sh wait <id>; (b) git merge (also git -C <dir> merge) when the call has neither run_in_background nor a tool timeout of 600000 ms, except --abort, --continue and --quit. A parse failure lets the command through.
+  - Done when: an offline test refuses the recorded commands and allows a plain build.sh call, timeout 20 build.sh ping, git merge-base, git merge-tree and a merge with the long timeout; the registration is tested as in pgrep-loop-guard.test.sh.
+- [x] **TLG-158** `P1` Hook: refuse rule 13 comments when an agent writes them, and extend pre-commit to the full rule
+  - Do: (human 2026-12-22, skill review; 29 observations listed in ~/.claude/skill-observations/reviews/2026-12-22-comments-timeouts/REVIEW.md) (1) a PreToolUse hook on Edit and Write for the .kt/.kts files CommentRulesGuardTest scans: apply the edit in memory and refuse it when the file gains a forbidden comment line (task or bug ID, design section, banner, commented-out code, any // or block comment, KDoc outside engine-runtime/engine-desktop) or a KDoc gains a nested /*. (2) tools/herdr/hooks/pre-commit refuses a staged file whose count of disallowed comment lines grows against HEAD; a merge may keep what a merge parent already has, and a renamed file is compared with its old path. (3) Share the counting in tools/herdr/comment_rules.py, kept equal to CommentRulesGuardTest by its drift test (that test is QA's; a small edit there is fine). (4) .github/copilot-instructions.md Lint line asks for a comment beside @Suppress, which rule 13 forbids: say the reason goes in the commit message.
+  - Done when: offline tests show engine KDoc allowed, editor and test KDoc refused, a // line refused everywhere, a raw-string fixture allowed, deleting comments allowed, a new comment refused in a file still under its baseline, and a merge of master allowed.
+- [x] **TLG-161** `P2` herd-setup.test.sh fails one case on master
+  - Do: found in TLG-157: tools/herdr/herd-setup.test.sh has one failing case on master as well. Name the case and its cause; fix the script or the test, whichever is wrong.
+  - Done when: every tools/herdr/*.test.sh passes on master.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -4987,6 +5036,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) QA slice: source guard banning getEulerAngles* in engine/** outside EulerMath and Transform (allowlist Bvh import, JointMotors.servoAngles), as a ratchet until the domain slices land.
   - Done when: guard fails on a planted use, passes on master.
   - Deps: ECS-77
+- [x] **QA-83** `P1` Land the QA-81 and QA-82 guards on current master
+  - Do: QA-81 (d9cfc1e3e, EditorActionModelGuardTest) and QA-82 (a8cb72358, EulerRoundTripGuardTest) were archived as done but only exist on agents/qa. Merge origin/master into agents/qa (CliMcpParityGuardTest conflicts), then shrink the allowlist and the baselines to what master still has after EDT-266..269 and the ECS-69 slices.
+  - Done when: both guards are green on a tree that holds current master, each still fails on a planted violation, and no allowlist or baseline entry is stale.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -5079,7 +5131,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: build.sh android assemble produces the app; build.sh android device reports GL ES 3.2 from the emulator; tests green.
   - From PHY-62: DeviceToolchainTest loads natives through NativeLibraryLoader(spec = BULLET/JOLT).loadNativeLibrary() and JoltRuntime.ensureLoaded(), not System.loadLibrary directly; package the snaploader jar in the APK.
   - Human 2026-12-08: minSdk = 36 (Android 16). No support for older Android versions anywhere; no SDK_INT branches.
-  - 2026-12-09: every AVD on this host (Pixel_8_Pro API 37.2 ps16k, Medium_Phone API 37 google_apis and playstore; host/angle/swiftshader, GLESDynamicVersion) gives GL ES 3.0; only the physical Pixel 8 Pro (37301FDJG004HB) gives 3.2. Device lane: emulator for non-render tests, phone (ANDROID_SERIAL) for GL tests. Finish: merge agents/android in round 59 (after 58), restart skate-builder, ask the human to plug in the phone, run build.sh android device.
+  - 2026-12-09: every AVD on this host (Pixel_8_Pro API 37.2 ps16k, Medium_Phone API 37 google_apis and playstore; host/angle/swiftshader, GLESDynamicVersion) gives GL ES 3.0; only the physical Pixel 8 Pro (<serial>) gives 3.2. Device lane: emulator for non-render tests, phone (ANDROID_SERIAL) for GL tests. Finish: merge agents/android in round 59 (after 58), restart skate-builder, ask the human to plug in the phone, run build.sh android device.
   - Human 2026-12-09 (revises TLG-12 Q2): the GL ES backend also supports GL ES 3.0 with fallbacks so GPU tests run on the emulator (GL ES 3.0 here) without the phone. AND-1's device check now needs GL ES 3.0 or newer on the emulator; the phone stays optional (ANDROID_SERIAL).
   - Deps: TLG-55
 - [x] **AND-2** `P2` GL ES 3.2 RHI backend
@@ -5166,8 +5218,8 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (AND-17 follow-up; lead decision 2026-12-14: the 30 fps target applies to GL ES 3.2 hardware, not the emulator's GL ES 3.0 translator) profile the Showcase on a device and tune MobileQualityTier and systems cost (physics fixed steps, animation) to 30 fps.
   - Done when: build.sh android device on GL ES 3.2 hardware records >=30 fps for the Showcase.
   - Lead 2026-12-14: Pixel 2 XL (Android 11, API 30) tried, can't install (minSdk 36). Waiting for the human's newer phone over wireless adb (USB port broken).
-  - Lead 2026-12-14: Pixel 8 Pro connected over USB (serial 37301FDJG004HB, API 37); REN-96 is done. Pixel 5 (API 34) dropped by the human.
-  - Lead 2026-12-14: Pixel 8 Pro now on Wi-Fi adb, serial 10.0.0.249:34159 (paired).
+  - Lead 2026-12-14: Pixel 8 Pro connected over USB (serial <serial>, API 37); REN-96 is done. Pixel 5 (API 34) dropped by the human.
+  - Lead 2026-12-14: Pixel 8 Pro now on Wi-Fi adb, serial <ip>:<port> (paired).
   - Deps: REN-96
 - [x] **AND-21** `P3` Drop EngineGame's explicit input detach (Engine.destroy does it)
   - Do: (INP-30 NEEDS AND) remove (engine.inputProvider.backend as? AndroidInputBackend)?.detach() from EngineGame.Session.close(); Engine.destroy() now detaches the input backend. Merge agents/input first.
@@ -5175,7 +5227,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Deps: INP-30
 - [x] **AND-22** `P2` Showcase on the Pixel 8 Pro dropped below 30 fps (29.1, 24.8) after round 60b-29
   - Do: (AND-18 finding) find the regression or run-to-run variance since AND-20's 33.9/32.8 fps (suspects: REN-100 now renders local shadows, REN-98 ShadowBlock UBO); tune the mobile tier or ask REN via NEEDS.
-  - Done when: two device runs on 10.0.0.249:34159 record >=30 fps.
+  - Done when: two device runs on <ip>:<port> record >=30 fps.
   - Human (told skate-android directly, 2026-12-14): Android is good enough for now. Debug drawing off on Android; last valid run 26.2 fps (charging, warm). Closed; reopen as a new task when Android perf is picked up again.
 - [x] **AND-23** `P1` TLG-93 S11: Android loads the game module (dex)
   - Do: slice S11 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted) §7: ScriptDexer dexes module.jar, DexModuleLoader, EngineGame loads it; TS project scripts stop the Android export.
@@ -5185,7 +5237,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: the AND rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each AND row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
 - [x] **AND-25** `P2` Device check: ACES default shader links and draws on the GL ES 3.0 tier
-  - Do: (REN-105 NEEDS AND) run build.sh android device (emulator, or the Pixel 8 Pro at 10.0.0.249:34159) to confirm the default 3D shader with ACES links and draws on GL ES.
+  - Do: (REN-105 NEEDS AND) run build.sh android device (emulator, or the Pixel 8 Pro at <ip>:<port>) to confirm the default 3D shader with ACES links and draws on GL ES.
   - Done when: the device lane passes and a screenshot shows the new curve.
   - Deps: REN-105
 - [x] **AND-28** `P1` Android smoke fails on master (runs 49690062125, 49701275966, 49708759729)
@@ -5200,7 +5252,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AND-29** `P2` docs/android.md: mobile shadows and REN-109 fps row; confirmation ShowcasePlayerTest
   - Do: (REN-109 NEEDS AND) docs/android.md says mobile shadows use 6 local layers; now sun shadows only over 30 m (MobileQualityTier.MOBILE_SHADOWS). Add the REN-109 row to the frame-rate record (22.4 -> 34.3 fps). Run ShowcasePlayerTest once on the Pixel 8 Pro with render's 4fed59bea merged, using AND-27's preconditions.
   - Done when: the doc is updated; one valid confirmation run (thermal 0, power-save off, app in front) is recorded.
-  - AND-27: docs/android.md also still gives the short serial 37301FDJG004HB; the device lane needs --serial adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp. AND-27's valid runs (30.4, 28.6 fps) were without REN-109's shadow cut (4fed59bea).
+  - AND-27: docs/android.md also still gives the short serial <serial>; the device lane needs --serial <wireless serial>. AND-27's valid runs (30.4, 28.6 fps) were without REN-109's shadow cut (4fed59bea).
   - Deps: AND-27
 - [x] **AND-31** `P3` REN-107c: GL ES classes use the glcommon helpers
   - Do: slice 107c of docs/design/REN-107.md (approved by the lead 2026-12-16; on agents/render until merged) (REN reviews): GL ES classes switch to the helpers; GlesStateOps and GlesPrograms deleted. AND agrees to the note first.
@@ -5449,6 +5501,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/AST-100.md (agents/assets 91f8c1c74; approved 2026-12-21: editor decodes textures from source, export first, per-project .skate/cache/import, 2 GiB LRU) slice 5: skate cache stats and clear, MCP op (rule 15).
   - Done when: op tests in tools:cli and tools:mcp green.
   - Deps: AST-102
+- [x] **CLI-48** `P3` editor.menu <entry id> runs a menu entry through its command
+  - Do: (CLI-20 split) editor.menu reads EDT-240's table and runs the entry's command (undoable), CLI/MCP parity.
+  - Done when: op test creates an object through editor.menu and undoes it.
+  - Folded into EDT-266 (editor.action <id> replaces editor.menu; human 2026-12-21).
+  - Deps: EDT-240
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -5635,6 +5692,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: merge agents/audio cb08d9cfa (AUD-34 SurfaceZone demo: asphalt strip, puddle and glass zone patches) into your branch, which has SMP-46's Systems zone and ShowcaseLayout.AUDIO_PUDDLE_SLOT (world x 55..63, z 23..31). Move the demo into that slot (or keep it where the layout note puts surface demos) so it clashes with nothing, then re-take shots/surfaces.baselines/frame-0040.png (and overview if it changed) with a CLI built from the merged branch.
   - Done when: demo inside its slot, known-clash lists do not grow, showcase scenarios and shot tests green, new baselines named in the DONE line for lead sign-off.
   - Deps: AUD-34, SMP-46
+- [x] **SMP-56** `P2` Tetris on phones: touch wording and BEST card overlap
+  - Do: from AND-38 on the Pixel 8 Pro: with touch controls on, the hints 'PAUSED (P to resume)', 'Press R to play again' and the How-to-play panel (keys, 'H hides it') are keyboard-only: show touch wording or hide them. At 2244x1008 the in-game BEST card overlaps the well's right wall (tap PLAY, look at the right edge).
+  - Done when: touch players see touch hints; BEST card clear of the well at phone aspect ratios, with a layout test.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

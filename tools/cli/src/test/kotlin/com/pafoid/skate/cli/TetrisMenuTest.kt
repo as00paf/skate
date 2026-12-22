@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.templates.Instructions
 import com.pafoid.skate.templates.TetrisTemplate
 import java.io.File
 import java.nio.file.Files
@@ -233,5 +234,47 @@ class TetrisMenuTest {
         val last = play(TetrisTemplate.SCENE_NAME)
         last.frame()
         assertFalse(padShown(last.scene))
+    }
+
+    private fun canvasShown(scene: Scene, name: String) = find(scene, name).required<UICanvasComponent>().visible
+
+    @Test
+    fun TheHints_NameKeysByDefault_AndTheTouchButtonsWithTouchControlsOn() {
+        val plain = play(TetrisTemplate.MENU_SCENE)
+        plain.frame()
+        assertTrue(canvasShown(plain.scene, Instructions.CANVAS))
+        assertFalse(canvasShown(plain.scene, TetrisTemplate.TOUCH_HELP))
+        val keyboard = play(TetrisTemplate.SCENE_NAME)
+        dropUntilGameOver(keyboard)
+        assertTrue(visible(keyboard.scene, "RestartText"))
+        assertEquals("tetris.paused", text(keyboard.scene, "PausedText").key)
+        val keyboardOver = play(TetrisTemplate.GAME_OVER_SCENE)
+        keyboardOver.frame()
+        assertEquals("tetris.gameover.hint", text(keyboardOver.scene, "Hint").key)
+
+        plain.click("TouchButton")
+        assertFalse(canvasShown(plain.scene, Instructions.CANVAS), "the keyboard help stays with touch controls on")
+        assertTrue(canvasShown(plain.scene, TetrisTemplate.TOUCH_HELP))
+        val again = play(TetrisTemplate.MENU_SCENE)
+        again.frame()
+        assertTrue(canvasShown(again.scene, TetrisTemplate.TOUCH_HELP), "a new run shows the keyboard help")
+
+        logs.clear()
+        val game = play(TetrisTemplate.SCENE_NAME)
+        game.frame()
+        game.click("TouchPause")
+        assertTrue(visible(game.scene, "PausedText"))
+        assertEquals("tetris.paused.touch", text(game.scene, "PausedText").key)
+        game.click("TouchPause")
+        dropUntilGameOver(game)
+        assertTrue(visible(game.scene, "GameOverText"))
+        assertFalse(visible(game.scene, "RestartText"), "the restart key shows with touch controls on")
+        val over = play(TetrisTemplate.GAME_OVER_SCENE)
+        over.frame()
+        assertEquals("tetris.gameover.hint.touch", text(over.scene, "Hint").key)
+
+        again.click("TouchButton")
+        assertTrue(canvasShown(again.scene, Instructions.CANVAS))
+        assertFalse(canvasShown(again.scene, TetrisTemplate.TOUCH_HELP))
     }
 }
