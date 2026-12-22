@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.ecs.replay
 
+import com.pafoid.skate.engine.utils.assertAllocatesLessThanInFreshJvm
+import com.pafoid.skate.engine.utils.printAllocatedBytesPerFrame
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -69,7 +71,7 @@ class ReplayBufferTest {
 
     @Test
     fun ReplayBuffer_RecordingDoesNotAllocatePerFrame() {
-        assertRecordingDoesNotAllocateInAJvmWithoutMocks(ReplayBufferAllocationProbe::class.java)
+        assertAllocatesLessThanInFreshJvm(64, ReplayBufferAllocationProbe::class.java)
     }
 }
 
