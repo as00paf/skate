@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
@@ -18,6 +19,12 @@ data class CaptureView(
     val ui: Boolean = true,
 )
 
+/** Where a replay's recorded camera was at the replayed time ([CaptureCamera.Replay]). */
+fun interface ReplayCameraSource {
+    /** Fills the [lens] settings and the world [position] and [rotation]; false when no camera was recorded. */
+    fun aim(lens: CameraComponent, position: Vector3f, rotation: Quaternionf): Boolean
+}
+
 /** The camera a capture draws from. Angles are in degrees, as on a camera entity's rotation (X pitch, Y yaw). */
 sealed interface CaptureCamera {
 
@@ -30,6 +37,12 @@ sealed interface CaptureCamera {
             require(gameObject.getComponent<CameraComponent>() != null) { "${gameObject.name} has no camera component" }
         }
     }
+
+    /**
+     * The camera recorded in the replay being played (`CameraTrack` is the [source]), whatever camera the Replay screen
+     * shows; the active game camera where nothing was recorded. [Game] films through the Replay screen's camera.
+     */
+    data class Replay(val source: ReplayCameraSource) : CaptureCamera
 
     /**
      * A free camera for overviews. [pitch] above 0 looks down; [yaw] 0 looks along -Z and grows toward +X.

@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.components.CameraFov
 import com.pafoid.skate.engine.ecs.components.FovAxis
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
@@ -16,14 +17,17 @@ internal class CaptureCameraRig {
     val transform = Transform()
 
     private val position = Vector3f()
+    private val rotation = Quaternionf()
 
     /**
-     * Fills [camera] and [transform] for [view] at [width] x [height]. False for [CaptureCamera.Game]: the active
-     * camera is kept, see [fitActive].
+     * Fills [camera] and [transform] for [view] at [width] x [height]. False for [CaptureCamera.Game] and a replay with
+     * no recorded camera: the active camera is kept, see [fitActive].
      */
     fun aim(view: CaptureCamera, width: Int, height: Int): Boolean {
+        val recorded = view is CaptureCamera.Replay && view.source.aim(camera, position, rotation)
+        if (view == CaptureCamera.Game || (view is CaptureCamera.Replay && !recorded)) return false
         when (view) {
-            CaptureCamera.Game -> return false
+            CaptureCamera.Game -> Unit
             is CaptureCamera.Entity -> {
                 val lens = checkNotNull(view.gameObject.getComponent<CameraComponent>()) { "${view.gameObject.name} has no camera component" }
                 val source = checkNotNull(view.gameObject.getComponent<Transform>()) { "${view.gameObject.name} has no transform" }
@@ -38,6 +42,11 @@ internal class CaptureCameraRig {
                 transform.setOrientation(source.orientation)
                 transform.translation.set(source.worldMatrix.getTranslation(position))
                 transform.worldMatrix.set(source.worldMatrix)
+            }
+            is CaptureCamera.Replay -> {
+                transform.setOrientation(rotation)
+                transform.translation.set(position)
+                transform.worldMatrix.translationRotate(position, rotation)
             }
             is CaptureCamera.Free -> {
                 camera.isOrthographic = false
