@@ -110,15 +110,14 @@ class UiTextInputSystemTest {
     fun StartOrTheDoneKey_CloseTheKeyboardAndSubmit() {
         focusField()
         frame(UiInputFrame(confirm = true).withText(gamepad = true))
-        frame(UiInputFrame(confirm = true).withText(gamepad = true)) // A
+        frame(UiInputFrame(confirm = true).withText(gamepad = true))
         frame(UiInputFrame(pause = true).withText(gamepad = true))
         assertFalse(field.keyboardOpen)
         assertEquals(listOf(nameInput to "A"), submits)
 
         frame(UiInputFrame(confirm = true).withText(gamepad = true))
-        // Up wraps to the bottom row: Case, Space, Delete, Done.
         frame(UiInputFrame(navigate = setOf(UiDirection.UP)).withText(gamepad = true))
-        frame(UiInputFrame(navigate = setOf(UiDirection.LEFT)).withText(gamepad = true)) // wraps to Done
+        frame(UiInputFrame(navigate = setOf(UiDirection.LEFT)).withText(gamepad = true))
         frame(UiInputFrame(confirm = true).withText(gamepad = true))
         assertFalse(field.keyboardOpen)
         assertEquals(listOf(nameInput to "A", nameInput to "A"), submits)

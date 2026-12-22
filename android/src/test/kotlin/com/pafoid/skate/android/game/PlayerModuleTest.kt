@@ -21,7 +21,6 @@ import java.io.ByteArrayOutputStream
 import java.util.jar.JarEntry
 import java.util.jar.JarOutputStream
 
-/** A module as a project's `Code/` would make one: it records what the host calls. */
 class RecordingModule : GameModule {
     override fun register(hooks: GameHooks) {
         calls += "register"
@@ -36,10 +35,6 @@ class RecordingModule : GameModule {
     }
 }
 
-/**
- * The player's module boot on the JVM: the same path the device takes, with the JVM jar loader in place of
- * `DexModuleLoader` (ART only). The device runs the dex in `ShowcaseModuleTest`.
- */
 class PlayerModuleTest {
     private val logger = mockk<LoggerService>(relaxed = true)
     private var host: ProjectModuleHost? = null
@@ -88,7 +83,6 @@ class PlayerModuleTest {
         host.startPlay(mockk(relaxed = true))
         assertEquals(listOf("register", "install"), RecordingModule.calls)
         host.close()
-        // A second launch in the same process registers again: the first released its hooks
         RecordingModule.calls.clear()
         assertNotNull(register(mapOf(PackedGameModule.INFO_PATH to info()), assets = mapOf(jarPath to jar())))
         assertEquals(listOf("register"), RecordingModule.calls)

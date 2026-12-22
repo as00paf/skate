@@ -110,7 +110,6 @@ internal class JoltCharacter private constructor(
     override fun setCrouching(crouch: Boolean): Boolean {
         if (crouch == crouching) return true
         val shape = if (crouch) crouchingShape else standingShape
-        // Jolt refuses the larger capsule while it would overlap something (standing up under a ceiling)
         if (!character.setShape(shape, MAX_PENETRATION, broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter, allocator)) {
             return false
         }
@@ -133,7 +132,6 @@ internal class JoltCharacter private constructor(
             character.getGroundVelocity(tempV)
             if (vy - tempV.y < MOVING_AWAY_SPEED) vy = tempV.y
         }
-        // Per-character gravity: the walk's gravity and the stick-to-floor / step-down direction both scale
         val g = gravityScale
         vx += gravity.x * g * dt
         vy += gravity.y * g * dt

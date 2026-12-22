@@ -1,6 +1,6 @@
 id: ECS-73
 title: ECS cleanup: merge ExecutionPriority into SystemPhase
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: ECS-72

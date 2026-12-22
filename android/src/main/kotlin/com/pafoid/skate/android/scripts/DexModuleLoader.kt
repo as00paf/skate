@@ -5,11 +5,6 @@ import com.pafoid.skate.engine.scripting.modules.ModuleLoader
 import dalvik.system.InMemoryDexClassLoader
 import java.nio.ByteBuffer
 
-/**
- * Loads the game module (the project's `Code/`) from the dex the export made of its jar (`ScriptDexer`,
- * `skate/code/module.dex`), in memory, as [DexScriptLoader] loads scripts. Engine classes resolve through the app's
- * loader.
- */
 object DexModuleLoader : ModuleLoader {
     override val extension = "dex"
 

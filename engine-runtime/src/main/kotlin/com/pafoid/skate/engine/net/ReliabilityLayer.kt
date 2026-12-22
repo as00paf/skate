@@ -113,7 +113,6 @@ class ReliabilityLayer(
                     }
                     Channel.UNRELIABLE_SEQUENCED -> {
                         val data = r.readBytes(r.readVarInt())
-                        // same seq = another message of this packet (duplicate packets never get here)
                         if (lastSequencedSeq < 0 || seq == lastSequencedSeq || isNewerSeq(seq, lastSequencedSeq)) {
                             lastSequencedSeq = seq
                             deliver(ch, data)
@@ -123,7 +122,6 @@ class ReliabilityLayer(
                 }
             }
         } catch (_: IllegalArgumentException) {
-            // truncated message: drop the rest of this packet
         } catch (_: BufferUnderflowException) {
         }
     }
@@ -163,7 +161,7 @@ class ReliabilityLayer(
 
     private fun onReliable(id: Int, data: ByteArray, deliver: (Channel, ByteArray) -> Unit) {
         val ahead = (id - expectedMsgId) and 0xFFFF
-        if (ahead >= 0x8000) return // duplicate of an already delivered message
+        if (ahead >= 0x8000) return
         if (ahead > maxPendingReliable) return
         if (ahead > 0) {
             reorder[id] = data

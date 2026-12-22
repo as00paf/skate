@@ -553,7 +553,6 @@ internal class EntityDestroyQueue(private val root: () -> GameObject, private va
         val batch = pending.toList()
         pending.clear()
         batch.forEach { go ->
-            // Already gone with a parent destroyed earlier in this batch.
             if (!inScene(go, sceneRoot)) return@forEach
             go.parent?.removeChild(go)
             destroyTree(go)

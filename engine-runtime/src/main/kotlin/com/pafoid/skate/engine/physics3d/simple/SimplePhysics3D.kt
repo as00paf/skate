@@ -77,7 +77,6 @@ class SimplePhysics3D : IPhysics3D {
         val transform = go.getComponent<Transform>()
         val pose = WorldPose.of(go)
         val scale = pose.scale
-        // Like BodyDescription: unavailable colliders add nothing, and with none available there is no body
         val available = colliders.mapNotNull { c -> c.toShapeOrNull()?.let { it to c } }
         if (colliders.isNotEmpty() && available.isEmpty()) return
         val radius = if (available.isEmpty()) 1f else available.maxOf { (shape, _) -> boundingRadius(shape) }
@@ -157,7 +156,6 @@ class SimplePhysics3D : IPhysics3D {
     private fun unregister(body: SimpleBody) {
         if (!bodies.remove(body)) return
         body.onLayoutChange = null
-        // A body removed during a step stays in this step's pair lists; without an owner it reports nothing more
         body.owner = null
         if (stepping) removedInStep += body else forgetPairs(body)
         layoutDirty = true
@@ -265,7 +263,6 @@ class SimplePhysics3D : IPhysics3D {
             if (isNew) notifyTrigger(a, b, enter = true)
             return
         }
-        // Backend-neutral impulse (ContactImpulse): closing speed before resolving; the normal points from a to b
         val impulse = ContactImpulse.of(
             Vector3f(a.linearVelocity).sub(b.linearVelocity).dot(Vector3f(contact.normal).negate()), a.inverseMass, b.inverseMass,
         )

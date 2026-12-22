@@ -120,7 +120,6 @@ class PhysicsSystemSurfaceTest {
                 layers[0] = layers[0].copy(surface = "ice")
                 layers[2] = layers[2].copy(surface = "rock")
                 runtime.ensureBuilt(key(1L), parallel = false)
-                // Chunks 0 and 1 along x cover local x -32..0: paint every sample there on layer 2
                 for (cz in 0 until 4) for (cx in 0 until 2) {
                     val splat = runtime.chunk(cx, cz)!!.splat!!
                     for (o in splat.indices step TerrainWeights.LAYERS) {

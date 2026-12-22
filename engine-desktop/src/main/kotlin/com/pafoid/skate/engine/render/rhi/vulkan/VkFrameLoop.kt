@@ -139,7 +139,6 @@ internal class VkFrameLoop(
 
     override fun close() {
         if (ring.isOpen) {
-            // Submit so the command buffer is not left in the recording state; nothing is presented
             vk(vkEndCommandBuffer(commandBuffers[ring.slot]), "vkEndCommandBuffer")
             if (acquireWaitPending) submit(commandBuffers[ring.slot], VK_NULL_HANDLE, VK_NULL_HANDLE)
             core.submissions.submit()

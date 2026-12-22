@@ -53,11 +53,9 @@ internal class WindowFullscreen(
         val first = WindowedPlacement.place(workArea, windowedWidth, windowedHeight)
         glfwSetWindowMonitor(glfwWindow, NULL, first.x, first.y, first.width, first.height, GLFW_DONT_CARE)
         glfwSetWindowAttrib(glfwWindow, GLFW_DECORATED, GLFW_TRUE)
-        // The frame is known only once the window is decorated: fit and centre the whole window, frame included
         val frame = frameInsets()
         val placed = WindowedPlacement.place(workArea, windowedWidth, windowedHeight, frame)
         glfwSetWindowSize(glfwWindow, placed.width, placed.height)
-        // The size limits may refuse the size: centre what the window really got
         val (w, h) = windowSize()
         val final = WindowedPlacement.place(workArea, w, h, frame)
         glfwSetWindowPos(glfwWindow, final.x, final.y)

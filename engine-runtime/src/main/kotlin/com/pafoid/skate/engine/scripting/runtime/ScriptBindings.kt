@@ -100,7 +100,7 @@ import org.joml.Vector4f
 import kotlin.reflect.KClass
 
 /** Engine-side providers the runtime needs. Defaults are inert so the runtime works without them. */
-@Suppress("LongParameterList") // One defaulted provider per engine service the script API reaches.
+@Suppress("LongParameterList")
 class ScriptServices(
     val input: ScriptInput = NoOpScriptInput,
     val physics: ScriptPhysics = NoOpScriptPhysics,
@@ -193,7 +193,6 @@ object ScriptFacades {
     init {
         registerWithEnv(ScriptRigidBody::class) { go, env ->
             go.getComponent<RigidBody3D>()?.let { body -> RigidBodyFacade(body, go, env) }
-                // A walking character's body moves and teleports like a rigid body.
                 ?: go.getComponent<CharacterBody3D>()?.let { body -> RigidBodyFacade(body, go, env) }
         }
         registerName("RigidBody", ScriptRigidBody::class)
@@ -489,7 +488,7 @@ class ScriptEntityImpl(val gameObject: GameObject, private val env: ScriptFacade
  * [destroyer] queues an entity of the running scene for removal; false when it cannot be removed. [warn] reports why a
  * spawn failed, in the calling script's console line.
  */
-@Suppress("LongParameterList") // One defaulted provider per engine service the scene API reaches.
+@Suppress("LongParameterList")
 class ScriptSceneImpl(
     private val root: () -> GameObject,
     private val switcher: ScriptSceneSwitcher = NoOpScriptSceneSwitcher,
@@ -609,7 +608,6 @@ class ScriptTimeImpl(
     override var elapsed: Float = 0f,
 ) : ScriptTime
 
-// One parameter per `ctx` member of the script API.
 @Suppress("LongParameterList")
 class ScriptContextImpl(
     override val entity: ScriptEntity,

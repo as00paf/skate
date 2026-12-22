@@ -24,7 +24,6 @@ internal class SteamPeerNetwork(
             if (acceptSession(SteamNativeHandle.getNativeHandle(remote))) networking.acceptP2PSessionWithUser(remote)
         }
 
-        // The transport's connect timeout reports the failure to the game.
         override fun onP2PSessionConnectFail(remote: SteamID, error: SteamNetworking.P2PSessionError) {}
     }
 
@@ -46,7 +45,7 @@ internal class SteamPeerNetwork(
             receiveBuffer.clear()
             val n = networking.readP2PPacket(sender, receiveBuffer, CHANNEL)
             if (n <= 0) break
-            if (sizeOut[0] > MAX_RECEIVE) continue // larger than anything we send: truncated, drop it
+            if (sizeOut[0] > MAX_RECEIVE) continue
             val bytes = ByteArray(n)
             receiveBuffer.position(0); receiveBuffer.get(bytes, 0, n)
             out += PeerPacket(SteamNativeHandle.getNativeHandle(sender), bytes)

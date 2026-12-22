@@ -36,7 +36,6 @@ class PhysicsSystemStreamedTerrainTest {
         val physics = PhysicsSystem(mockk<DebugRenderer>(relaxed = true), physics3d = world)
         val manager = SystemManager().apply { addSystem(physics); start() }
 
-        // 32 m streamed terrain in 2 × 2 chunks; chunk 3 (+x, +z) has not streamed in yet
         val terrain = TerrainComponent(sizeMetres = 32f, sampleSpacing = 1f, heightScaleMetres = 20f, chunkQuads = 16).apply {
             applyPreset(TerrainPreset.ROLLING_HILLS)
             runtime.ensureBuilt(key(projectSeed = 7L).copy(streamed = true), parallel = false)
@@ -73,7 +72,6 @@ class PhysicsSystemStreamedTerrainTest {
         assertEquals(0f, held.distance(start), 1e-3f, "$backend: frozen at $held, started at $start")
         assertTrue(outside.getComponent<RigidBody3D>()!!.rawBody!!.getLocation(Vector3f()).y < 0f, "$backend: outside the bounds it falls")
 
-        // The chunk streams in: its collider is built on a worker and the body resumes
         runtime.putChunk(TerrainChunkBuilder.build(generator, 1, 1))
         var waited = 0
         while (physics.frozenBodyCount > 0 && waited++ < 500) {

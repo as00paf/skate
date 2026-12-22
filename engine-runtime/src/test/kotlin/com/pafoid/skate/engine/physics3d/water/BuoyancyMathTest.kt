@@ -18,7 +18,6 @@ class BuoyancyMathTest {
         assertEquals(0f, BuoyancyMath.sphereCapFraction(-2f, r))
         assertEquals(0.5f, BuoyancyMath.sphereCapFraction(0f, r), 1e-6f)
         assertEquals(1f, BuoyancyMath.sphereCapFraction(r, r))
-        // Half a radius under: (r/2)² (3r − r/2) / 4r³ gives 5/32.
         assertEquals(5f / 32f, BuoyancyMath.sphereCapFraction(-r / 2f, r), 1e-6f)
         var previous = -1f
         for (i in -10..10) {
@@ -97,7 +96,6 @@ class BuoyancyMathTest {
     fun tiltedPlank_GetsARightingTorque() {
         val samples = BuoyancyMath.samples(ColliderShape.Box(Vector3f(1f, 0.2f, 1f)))
         val torque = Vector3f()
-        // Tilted +20° about Z: the righting torque turns it back, about −Z
         displaced(samples, 0f, Quaternionf().rotationZ(Math.toRadians(20.0).toFloat()), torque)
         assertTrue(torque.z < 0f, "righting torque $torque")
     }

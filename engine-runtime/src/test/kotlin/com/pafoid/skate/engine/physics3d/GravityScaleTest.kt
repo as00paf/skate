@@ -55,7 +55,6 @@ class GravityScaleTest {
         assertEquals(10f - 0.5f * 9.81f, falling.y(), 0.3f, "scale 1: falls as before")
         assertEquals(0f, held.rawBody!!.gravityScale, "a new body takes the component's scale")
 
-        // At runtime: the held one starts falling, the falling one coasts at the speed it had
         held.gravityScale = 1f
         falling.gravityScale = 0f
         val coast = falling.vy()

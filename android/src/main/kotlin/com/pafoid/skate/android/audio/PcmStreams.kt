@@ -8,7 +8,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 internal object PcmStreams {
-    /** Reads [stream] to its end as 16-bit PCM in the platform's byte order. */
     fun readAll(stream: PcmStreamDecoder, path: String): DecodedAudio {
         if (stream.channels !in 1..2) throw IOException("'$path': ${stream.channels} channels; only 1 or 2 are supported")
         val chunk = ShortArray(CHUNK - CHUNK % stream.channels)

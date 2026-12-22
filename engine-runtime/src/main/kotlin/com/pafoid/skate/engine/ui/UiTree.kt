@@ -24,7 +24,6 @@ object UiTree {
         if (root == null) {
             collect(canvasGo, canvas, 1f, true, out)
         } else if (root.visible) {
-            // The canvas object's own rect (and widgets on it) is the root of its tree.
             out.add(UiNodeRef(canvasGo, root, canvas, root.opacity, root.interactable))
             collect(canvasGo, canvas, root.opacity, root.interactable, out)
         }
@@ -72,7 +71,6 @@ object UiTree {
         var h = 31 * screenW + screenH
         fun hash(c: GameObject, e: UIElementComponent) {
             h = 31 * h + c.uId
-            // Identity too: a reloaded or restored element starts with an empty rect even when its values match.
             h = 31 * h + System.identityHashCode(e)
             h = 31 * h + e.layout.hashCode()
             for (f in floatArrayOf(

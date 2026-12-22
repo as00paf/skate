@@ -54,7 +54,6 @@ class InputSchemeTracker(
     fun update(raw: RawInput) {
         val before = active
         padConnected = raw.isGamepadConnected()
-        // Keyboard wins a tie so a pad that drifts or a mouse nudge while both report cannot flip-flop each frame.
         when {
             keyboardUsed(raw) -> lastUsed = InputScheme.KEYBOARD_MOUSE
             padConnected && gamepadUsed(raw) -> lastUsed = InputScheme.GAMEPAD

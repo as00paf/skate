@@ -62,7 +62,6 @@ class HeightfieldColliderTest {
     fun heightfieldWireframe_DrawsTheGridLinesWithoutDiagonals() {
         val edges = ShapeWireframe.heightfieldEdges(field(3, 2f) { x, z -> x + z })
         assertEquals(2 * 3 * 2 * 6, edges.size)
-        // First row segment: sample (0, 0) to (1, 0)
         assertEquals(listOf(0f, 0f, 0f, 2f, 2f, 0f), edges.take(6))
     }
 
@@ -88,8 +87,6 @@ class HeightfieldColliderTest {
     @MethodSource("backends")
     fun quads_SplitAlongTheSameDiagonal_OnEveryBackend(backend: PhysicsBackend) {
         use(backend)
-        // Only sample (1, 0) is raised. With the (0,0)–(1,1) diagonal the point (0.2, 0.6) lies in the flat triangle;
-        // with the other diagonal it would read 0.2.
         terrain(ColliderShape.Heightfield(3, 1f, FloatArray(9).also { it[1] = 1f }), Vector3f())
         physics.step(dt)
 
@@ -148,7 +145,6 @@ class HeightfieldColliderTest {
     @MethodSource("backends")
     fun characterCapsule_LandsAndRestsOnTheTerrain(backend: PhysicsBackend) {
         use(backend)
-        // Bumpy away from the landing spot, flat at 1 m around it
         terrain(field(17, 1f) { x, z -> if (x in 6f..10f && z in 6f..10f) 1f else 1f + 0.3f * ((x + z) % 3f) }, Vector3f())
         val character = physics.createRigidBody(ColliderShape.Capsule(0.3f, 1f, 1), 70f).apply {
             setLocation(Vector3f(8f, 4f, 8f))
@@ -173,7 +169,6 @@ class HeightfieldColliderTest {
         terrain(field(5, 2f) { x, _ -> height(x) }, Vector3f(0f, 0f, 0f))
         terrain(field(5, 2f) { x, _ -> height(8f + x) }, Vector3f(8f, 0f, 0f))
         val radius = 0.25f
-        // A capsule lying along Z rolls down the X slope
         val log = physics.createRigidBody(ColliderShape.Capsule(radius, 1f, 2), 1f).apply {
             setLocation(Vector3f(4f, height(4f) + radius + 0.02f, 4f))
             setRotation(Quaternionf())

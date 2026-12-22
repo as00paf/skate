@@ -159,7 +159,6 @@ class JoltPhysics3DTest {
             BoxCollider3D(Vector3f(0.5f), offset = Vector3f(1f, 0f, 0f)),
             mass = 0f,
         )
-        // Hits the right box; nothing between the two boxes
         assertEquals(1f, w.raycast(Vector3f(1f, 5f, 0f), Vector3f(1f, -5f, 0f))!!.point.y, 1e-3f)
         assertEquals(0f, w.raycast(Vector3f(0f, 5f, 0f), Vector3f(0f, -5f, 0f))!!.point.y, 1e-3f)
     }
@@ -218,7 +217,6 @@ class JoltPhysics3DTest {
         val anchor = w.createStaticAnchor(Vector3f(0f, 5f, 0f))
         assertEquals(2, w.rigidBodyCount)
         assertEquals(2f, bone.mass)
-        // Anchors are pivots, invisible to queries
         assertNull(w.raycast(Vector3f(0f, 6f, 0f), Vector3f(0f, 4f, 0f)))
 
         w.removeRigidBody(bone)
@@ -361,7 +359,6 @@ class JoltPhysics3DTest {
             override fun onTriggerExit(trigger: GameObject, other: GameObject) {}
         }
         w.ground()
-        // Falls 2.5 m: about 7 m/s at impact, so about 14 N·s for 2 kg
         w.body(Vector3f(0f, 3f, 0f), BoxCollider3D(Vector3f(0.5f)), mass = 2f)
         w.steps(120)
         assertTrue(impulses.single() in 10f..18f, "impulse ${impulses.single()}")

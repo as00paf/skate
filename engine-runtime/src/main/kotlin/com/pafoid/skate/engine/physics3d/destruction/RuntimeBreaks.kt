@@ -97,7 +97,6 @@ object RuntimeBreakMath {
             if (x * support.x + y * support.y + z * support.z < band) continue
             val dx = x - impact.x; val dy = y - impact.y; val dz = z - impact.z
             val distance = dx * dx + dy * dy + dz * dz
-            // Ties go to the lowest index, so the anchor doesn't depend on anything but the mesh
             if (distance > bestDistance) { bestDistance = distance; best = i }
         }
         return Vector3f(positions[best * 3], positions[best * 3 + 1], positions[best * 3 + 2])
@@ -194,7 +193,6 @@ class RuntimeFractureService(
             try {
                 future?.get(millis, TimeUnit.MILLISECONDS)
             } catch (_: Exception) {
-                // a timeout or a failed job: outcome reports it
             }
         }
     }
@@ -222,7 +220,6 @@ class RuntimeFractureService(
             ticket.future = CompletableFuture.completedFuture(it)
             return ticket
         }
-        // First breaks before re-fractures; otherwise in order
         val at = waiting.indexOfFirst { it.depth > depth }
         if (at < 0) waiting += ticket else waiting.add(at, ticket)
         pump()

@@ -5,10 +5,6 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * Integer PCM WAV files (format 1, or WAVE_FORMAT_EXTENSIBLE with the PCM sub-format) of 1 or 2 channels. 8 and 16 bits
- * are kept; 24 and 32 bits keep their top 16 bits, as DesktopAudioDecoder does. Float WAV is refused.
- */
 internal object WavReader {
     private const val PCM = 1
     private const val EXTENSIBLE = 0xFFFE
@@ -25,7 +21,6 @@ internal object WavReader {
             val id = tag(bytes, position)
             val size = bytes.getInt(position + 4).toLong() and 0xFFFFFFFFL
             val body = position + 8
-            // A streamed WAV may leave the data size unset (0xFFFFFFFF), and a cut file ends early: read to the end
             val length = if (body + size > file.size) file.size - body else size.toInt()
             when (id) {
                 "fmt " -> {
@@ -54,7 +49,6 @@ internal object WavReader {
         val count = length / bytesPerSample
         val out = ByteBuffer.allocate(count * 2).order(ByteOrder.nativeOrder())
         for (i in 0 until count) {
-            // Little-endian: the top 16 bits are the sample's last two bytes
             val at = from + i * bytesPerSample + bytesPerSample - 2
             out.putShort(((file[at + 1].toInt() shl 8) or (file[at].toInt() and 0xFF)).toShort())
         }

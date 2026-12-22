@@ -59,7 +59,6 @@ class AudioDestructionSoundsTest {
     private val scene = Scene("destruction").apply { isRunning = true }
     private val system = AudioSystem(AudioEngine(logger, al.backend), logger, assets, cameraManager, eventSystem = events).also {
         it.waterAudio = WaterAudioConfig(enabled = false)
-        // Full volume everywhere in the test, so gains compare across positions
         it.destructionAudio = DestructionAudioConfig(clips = sets, minDistance = 100f, maxDistance = 200f)
         it.init(scene)
     }

@@ -5,19 +5,8 @@ import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.input.listeners.MouseListener
 
-/** What the primary touch did. */
 enum class TouchKind { DOWN, MOVE, UP, CANCEL }
 
-/**
- * The Android input between the UI thread, where Android delivers it, and the frame thread, which reads it.
- * The UI thread queues events (the producer methods). The frame thread applies them in [poll] once per frame, then
- * reads the pads (`isPresent`, [readGamepad]), so the pads' state is only ever touched by the frame thread.
- *
- * A press and its release in the same frame would cancel out: [poll] stops at a release of something it pressed in
- * the same call and leaves the rest for the next frame, so every tap reads as down for at least one frame.
- *
- * Pads take the first free slot (joystick id) when they connect and keep it until they disconnect.
- */
 class AndroidInputState(val slots: Int = MAX_PADS) {
     private sealed interface Event
     private object Reset : Event
@@ -30,16 +19,13 @@ class AndroidInputState(val slots: Int = MAX_PADS) {
     private val lock = Any()
     private val queue = ArrayDeque<Event>()
 
-    // Frame thread only
     private val deviceOfSlot = IntArray(slots) { NO_DEVICE }
     private val names = arrayOfNulls<String>(slots)
     private val pads = Array(slots) { Pad() }
     private val pressedThisPoll = HashSet<Long>()
 
-    /** Called from [poll] when a pad connects or disconnects: (joystick id, connected). */
     var connectionCallback: ((jid: Int, connected: Boolean) -> Unit)? = null
 
-    /** UI thread, as are the producers below: forgets every pad and touch (a new activity): applied at the next [poll]. */
     fun reset() = offer(Reset)
 
     fun deviceAdded(deviceId: Int, name: String) = offer(Connected(deviceId, name))
@@ -48,14 +34,11 @@ class AndroidInputState(val slots: Int = MAX_PADS) {
 
     fun key(deviceId: Int, keyCode: Int, down: Boolean) = offer(Key(deviceId, keyCode, down))
 
-    /** [raw]: [AndroidGamepadMap.RAW_COUNT] axes ([AndroidGamepadMap.readAxes]); copied. */
     fun motion(deviceId: Int, raw: FloatArray) = synchronized(lock) {
-        // Only the latest axes matter: a motion right after a motion of the same pad replaces it
         val last = queue.lastOrNull()
         if (last is Motion && last.deviceId == deviceId) raw.copyInto(last.raw) else push(Motion(deviceId, raw.copyOf()))
     }
 
-    /** The primary touch, in surface pixels. */
     fun touch(kind: TouchKind, x: Float, y: Float) = synchronized(lock) {
         val last = queue.lastOrNull()
         if (kind == TouchKind.MOVE && last is Touch && last.kind == TouchKind.MOVE) queue.removeLast()
@@ -69,7 +52,6 @@ class AndroidInputState(val slots: Int = MAX_PADS) {
         queue.addLast(event)
     }
 
-    /** Frame thread: applies the queued events: pads' state, connection callbacks, and the touch to [mouse] as its left button. */
     fun poll(mouse: MouseListener?) {
         pressedThisPoll.clear()
         while (true) {
@@ -86,10 +68,8 @@ class AndroidInputState(val slots: Int = MAX_PADS) {
 
     fun name(jid: Int): String? = if (isPresent(jid)) names[jid] else null
 
-    /** The Android device id in slot [jid], or null. */
     fun deviceId(jid: Int): Int? = if (isPresent(jid)) deviceOfSlot[jid] else null
 
-    /** The pad in [jid] in the engine's layout (`InputBackend.readGamepad`); false when no pad is there. */
     fun readGamepad(jid: Int, axes: FloatArray, buttons: BooleanArray): Boolean {
         if (!isPresent(jid)) return false
         pads[jid].read(axes, buttons)
@@ -130,13 +110,11 @@ class AndroidInputState(val slots: Int = MAX_PADS) {
         }
     }
 
-    /** The pad of [deviceId]; a pad that sends input without having been announced connects then. */
     private fun padFor(deviceId: Int): Pad? {
         val slot = slotOf(deviceId).takeIf { it >= 0 } ?: connect(deviceId, UNNAMED)
         return if (slot >= 0) pads[slot] else null
     }
 
-    /** The slot of [deviceId] (already there, or the first free one); -1 when every slot is taken. */
     private fun connect(deviceId: Int, name: String): Int {
         val existing = slotOf(deviceId)
         if (existing >= 0) {
@@ -164,7 +142,6 @@ class AndroidInputState(val slots: Int = MAX_PADS) {
 
     private fun keyId(deviceId: Int, keyCode: Int): Long = (deviceId.toLong() shl 32) or keyCode.toLong()
 
-    /** One pad: the buttons from key events, the raw axes from the last motion event. */
     private class Pad {
         val buttons = BooleanArray(GamepadConstants.BUTTON_COUNT)
         val triggerKeys = BooleanArray(2)
@@ -202,7 +179,6 @@ class AndroidInputState(val slots: Int = MAX_PADS) {
 
         private fun trigger(analog: Float, key: Boolean): Float = if (key) 1f else AndroidGamepadMap.engineTrigger(analog)
 
-        /** A D-pad direction is down from its key or from the hat. */
         private fun isDown(b: Int): Boolean {
             if (b >= buttons.size) return false
             val hatX = raw[AndroidGamepadMap.RAW_HAT_X]
@@ -219,10 +195,8 @@ class AndroidInputState(val slots: Int = MAX_PADS) {
     }
 
     companion object {
-        /** As many as GLFW's joystick slots on desktop. */
         const val MAX_PADS = 16
 
-        /** Past this the oldest events go: only when the frame thread stops reading for a long time. */
         const val MAX_QUEUED = 1024
 
         const val UNNAMED = "Gamepad"

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** A control for a common action (delete, duplicate, save, ...) uses that action's icon everywhere. */
 class ActionIconsGuardTest {
     private val editor = File("src/main/kotlin/com/pafoid/skate/editor").absoluteFile
     private val iconNames: Map<String, String> =
@@ -22,7 +21,6 @@ class ActionIconsGuardTest {
             val lines = SourceIndex.lines(file)
             lines.indices.mapNotNull { i ->
                 val line = lines[i]
-                // Search actions put the key and the icon on nearby lines of one entry.
                 val window = if ("displayNameKey" in line) lines.subList(i, minOf(lines.size, i + 5)).joinToString(" ") else line
                 val icons = iconOnLine.findAll(window).map { it.groupValues[1] }.toSet()
                 val keys = keyOnLine.findAll(window).map { it.groupValues[1] }.filter { !it.endsWith(".tooltip") && !it.endsWith(".desc") }.toList()

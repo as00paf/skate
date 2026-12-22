@@ -66,7 +66,6 @@ class FollowCameraSystemTest {
         assertSame(body, excluded)
     }
 
-    /** A character capsule (the Parkour runner) is the target's own body too, or the arm hits it and jams. */
     @Test
     fun FollowCameraSystem_ProbesWithoutTheTargetsCharacterCapsule() {
         var excluded: IPhysicsBody3D? = null
@@ -158,8 +157,6 @@ class FollowCameraFromDiskTest {
             follow.update(dt())
             assertEquals(cam.state.distance, cam.state.armLength, 1e-3f)
 
-            // Backed up to the quarter pipe with a level camera, the arm stops in front of the ramp instead of
-            // going through it.
             cam.pitch = 0f
             cam.state.initialized = false
             skater.getComponent<Transform>()!!.translation.set(0f, 0.15f, -3.5f)
@@ -171,7 +168,6 @@ class FollowCameraFromDiskTest {
             val eye = camera.getComponent<Transform>()!!.translation
             val pivot = cam.state.pivot
             assertNull(world.raycast(pivot, eye, excludeBody = skater.getComponent<RigidBody3D>()), "camera behind the ramp surface at $eye")
-            // The pivot clears the ramp's 1.5 m top but the probe sphere does not: a ray along the sphere's bottom hits it.
             val low = Vector3f(pivot).sub(0f, cam.probeRadius * 0.9f, 0f)
             val blocker = world.raycast(low, Vector3f(low).add(0f, 0f, -cam.state.distance), excludeBody = skater.getComponent<RigidBody3D>())
             assertEquals(pipe, blocker?.gameObject, "the quarter pipe should be what blocks the arm")

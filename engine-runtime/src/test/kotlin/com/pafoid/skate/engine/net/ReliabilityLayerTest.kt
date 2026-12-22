@@ -21,7 +21,6 @@ class ReliabilityLayerTest {
         var dropped = 0
         repeat(40) {
             now += 20
-            // drop every second datagram in both directions
             for (p in a.layer.flush(now)) if ((dropped++) % 2 == 0) b.receive(p, now)
             for (p in b.layer.flush(now)) if ((dropped++) % 2 == 0) a.receive(p, now)
         }

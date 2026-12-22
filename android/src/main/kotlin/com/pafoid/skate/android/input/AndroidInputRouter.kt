@@ -6,15 +6,10 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 
-/**
- * The activity's side of the input: it turns Android's devices, key, motion and touch events (UI thread) into
- * [state] events, which the engine applies on its frame thread ([AndroidInputBackend]).
- */
 class AndroidInputRouter(private val state: AndroidInputState = AndroidInput.state) : InputManager.InputDeviceListener {
     private val raw = FloatArray(AndroidGamepadMap.RAW_COUNT)
     private var touchPointer = NO_POINTER
 
-    /** Forgets the last activity's pads, then announces the pads already connected and listens for hot-plug. */
     fun start(manager: InputManager, handler: Handler? = null) {
         state.reset()
         manager.registerInputDeviceListener(this, handler)
@@ -30,7 +25,6 @@ class AndroidInputRouter(private val state: AndroidInputState = AndroidInput.sta
 
     override fun onInputDeviceRemoved(deviceId: Int) = state.deviceRemoved(deviceId)
 
-    /** A device that stops being a pad (a mode switch) disconnects; one that becomes a pad connects. */
     override fun onInputDeviceChanged(deviceId: Int) {
         val device = InputDevice.getDevice(deviceId)
         if (device != null && AndroidGamepadMap.isGamepad(device.sources)) {
@@ -40,7 +34,6 @@ class AndroidInputRouter(private val state: AndroidInputState = AndroidInput.sta
         }
     }
 
-    /** True when the key is a pad's: the player takes it, so B is not the system's back. */
     fun onKey(event: KeyEvent): Boolean {
         if (!AndroidGamepadMap.isGamepad(event.source) || !AndroidGamepadMap.isGamepadKey(event.keyCode)) return false
         when (event.action) {
@@ -50,7 +43,6 @@ class AndroidInputRouter(private val state: AndroidInputState = AndroidInput.sta
         return true
     }
 
-    /** True for a pad's sticks, triggers and hat. */
     fun onGenericMotion(event: MotionEvent): Boolean {
         if (!AndroidGamepadMap.isGamepad(event.source) || event.actionMasked != MotionEvent.ACTION_MOVE) return false
         AndroidGamepadMap.readAxes(raw) { event.getAxisValue(it) }
@@ -58,7 +50,6 @@ class AndroidInputRouter(private val state: AndroidInputState = AndroidInput.sta
         return true
     }
 
-    /** The first finger down is the pointer, until it lifts; other fingers are ignored. */
     fun onTouch(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
