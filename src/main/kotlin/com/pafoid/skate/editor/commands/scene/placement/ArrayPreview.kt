@@ -5,12 +5,10 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import java.util.IdentityHashMap
 
-/** A box outline of one array copy: the local box ([center], [half]) placed by [world]. */
 class ArrayOutline(val world: Matrix4f, val center: Vector3f, val half: Vector3f) {
     fun corners(): List<Vector3f> = List(8) { i ->
         val local = Vector3f(
@@ -22,18 +20,15 @@ class ArrayOutline(val world: Matrix4f, val center: Vector3f, val half: Vector3f
     }
 }
 
-/** Where the copies of an Array would land, without creating them. */
 class ArrayPreview {
     private val boxes = IdentityHashMap<Any, Pair<Vector3f, Vector3f>>()
 
     fun outlines(originals: List<GameObject>, step: ArrayStep, limit: Int = MAX_OUTLINES): List<ArrayOutline> {
         val result = ArrayList<ArrayOutline>()
-        val tops = originals.filter { o ->
-            o.ancestors().none { it in originals } && o.getComponent<Transform>() != null
-        }
+        val tops = originals.filter { o -> o.ancestors().none { it in originals } }
         val count = step.count.coerceIn(0, ArrayStep.MAX_COUNT)
         for (original in tops) {
-            val transform = original.getComponent<Transform>()!!
+            val transform = original.getComponent<Transform>() ?: continue
             val parent = PlacementSpace.parentWorld(original)
             val (center, half) = localBox(original)
             for (i in 1..count) {
@@ -66,15 +61,10 @@ class ArrayPreview {
         }
     }
 
-    private fun localMatrix(t: Transform): Matrix4f = Matrix4f()
-        .translate(t.translation)
-        .rotate(t.rotation.x.toRadiansF(), 1f, 0f, 0f)
-        .rotate(t.rotation.y.toRadiansF(), 0f, 1f, 0f)
-        .rotate(t.rotation.z.toRadiansF(), 0f, 0f, 1f)
-        .scale(t.scale)
+    private fun localMatrix(t: Transform): Matrix4f =
+        Matrix4f().translationRotateScale(t.translation, t.orientation, t.scale)
 
     companion object {
-        /** Past this many outlines the preview stops, so a huge count does not stall the frame. */
         const val MAX_OUTLINES = 200
     }
 }
