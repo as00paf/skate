@@ -1,14 +1,17 @@
-# AST-99: Manual test steps (renaming a model keeps the scene working)
+# AST-99: Manual test steps (renaming an asset keeps the scene and the project working)
 
-Scenes and prefabs now save a project model by its GUID (from the model's `.meta` file), not by its path. Renaming or
-moving the model in the Project window no longer breaks the scenes that use it. The inspector still shows the path.
+Scenes and prefabs save a project asset by its GUID (from the asset's `.meta` file), not by its path. Renaming or
+moving the asset in the Project window no longer breaks the scenes that use it. The inspector still shows the path.
 
-This slice covers **models** only (`.obj`, `.glb`, `.gltf`, `.dae`, `.fbx`). Textures, materials, scripts, sounds
-and the other references still store paths; renaming those can still break a scene (later slices, see
-`docs/design/AST-99.md`).
+The GUID is saved for every asset reference a scene or prefab holds: models (`.obj`, `.glb`, `.gltf`, `.dae`,
+`.fbx`, and Animator clips in model files), materials (`.skmat`) and their textures, sounds, scripts, UI images and
+fonts, mesh colliders, prefabs (a destructible's broken prefab) and the trick controls file. The project file saves
+its default scene, its scene list, its icon and its splash image by GUID too (AST-101), so renaming the default scene
+keeps the project opening it and the exported game starting in it. Engine assets stay `engine:` references
+everywhere. Sections 1 to 3 use a model; the other kinds behave the same way. Section 4 covers the project file.
 
-**Scenes and prefabs saved before this change no longer open** (scene format 4, prefab format 3; GameEngine.md
-rule 8). Create a new project for these steps.
+**Scenes, prefabs and project files saved before these changes no longer open** (scene format 4, prefab format 3,
+project format 2; GameEngine.md rule 8). Create a new project for these steps.
 
 ## 1. Rename a model used by the open scene
 
@@ -35,6 +38,20 @@ Open `Scenes/FeatureShowcase.scene` in a text editor. Search for `ShowcaseStatue
 model `path` is a 32-character hex string, the same as the `guid` in `Assets/Models/ShowcaseStatue.obj.meta`. Engine
 models still read `engine:Models/...`.
 
+## 4. Rename the default scene (project file, AST-101)
+
+1. Create a new project from the **Empty** template, named `RenameTest`. Its default scene is `MainScene`.
+2. Add a cube to the scene (so you can recognise it later) and save the scene (**Ctrl+S**).
+3. Close the editor.
+4. In your file explorer, open the project folder, then `Scenes`. Rename `MainScene.scene` to `StartScene.scene`, and
+   `MainScene.scene.meta` to `StartScene.scene.meta` (rename both: the `.meta` carries the GUID).
+5. Start the editor and open `RenameTest`. It opens on the scene with your cube, with no "default scene missing"
+   error. In **Project Settings**, the default scene is `StartScene`.
+6. Optional: open `RenameTest.skateproject` in a text editor. `defaultScene` and `scenesPath` hold the 32-character
+   hex `guid` of `Scenes/StartScene.scene.meta`, not a path; `iconPath` still reads `engine:Textures/app_icon.png`.
+7. **File > Export**, export the game, then run it from the build folder. The game starts in the scene with your cube
+   (no "default scene did not load" error).
+
 ## Covered by tests (no window)
 
 - `ModelRenameShowcaseTest` (root module): the Feature Showcase scene saved, the statue renamed the way the Project
@@ -42,4 +59,9 @@ models still read `engine:Models/...`.
   `scene.save`, reopen) with the scene open during the rename.
 - `AssetPathsTest`: the GUID is saved, a missing `.meta` is created, engine models stay `engine:` references, a stale
   path in memory saves its GUID again, and an exported game resolves the GUID through the pack.
-- `SchemaMigrationsTest`: a scene at format 3 and a prefab at format 2 fail with the "Recreate" message.
+- `ProjectFileReaderRenameTest` (root module, `editor.project`): the project file saves the scenes and the icon by
+  GUID and the engine splash as its reference; the default scene and the icon renamed the way the Project window does
+  it, the project reopened through `ProjectFileReader`; a stale path in memory saves its GUID again; and the exported
+  pack's project names the renamed scene, which the pack holds.
+- `SchemaMigrationsTest`: a scene at format 3, a prefab at format 2 and a project file at format 1 fail with the
+  "Recreate" message.
