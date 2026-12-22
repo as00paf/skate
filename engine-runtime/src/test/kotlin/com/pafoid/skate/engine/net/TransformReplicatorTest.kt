@@ -84,7 +84,7 @@ class TransformReplicatorTest {
         r.capture(objectWith(q), values, 0)
         val target = objectWith(Quaternionf())
         r.apply(target, values, 0)
-        val t = target.getComponent<Transform>()!!
+        val t = requireNotNull(target.getComponent<Transform>()) { "target has no Transform" }
         assertTrue(angleDeg(q, t.orientation) < 0.01, "got ${t.orientation}")
         assertEquals(1f, t.translation.x)
         assertEquals(1f, t.scale.z)
