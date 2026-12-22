@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.ecs.replay.ReplayIgnored
+import com.pafoid.skate.engine.gameplay.replay.ReplayComponent
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
@@ -73,6 +75,8 @@ enum class ComponentType {
     RIGID_BODY_3D,
     REVERB_ZONE,
     RAGDOLL,
+    REPLAY,
+    REPLAY_IGNORED,
     SCENE_PHYSICS,
     SCRIPT,
     SKATE_COMBO,
@@ -184,6 +188,8 @@ enum class ComponentType {
             VEHICLE_WHEEL -> VehicleWheelComponent()
             WATER -> WaterComponent()
             SCENE_PHYSICS -> ScenePhysicsComponent()
+            REPLAY -> ReplayComponent()
+            REPLAY_IGNORED -> ReplayIgnored()
             SCRIPT -> ScriptComponent()
             SKATE_COMBO -> SkateComboComponent()
             SKATE_STATE -> SkateStateComponent()

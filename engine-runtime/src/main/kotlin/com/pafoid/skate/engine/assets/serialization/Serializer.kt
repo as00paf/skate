@@ -87,6 +87,8 @@ import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
+import com.pafoid.skate.engine.ecs.replay.ReplayIgnored
+import com.pafoid.skate.engine.gameplay.replay.ReplayComponent
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
@@ -214,6 +216,8 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
 
             subclass(GridLines::class)
             subclass(ScenePhysicsComponent::class)
+            subclass(ReplayComponent::class)
+            subclass(ReplayIgnored::class)
             subclass(EnvironmentComponent::class)
             subclass(DayNightCycleComponent::class)
             subclass(PostProcessComponent::class)

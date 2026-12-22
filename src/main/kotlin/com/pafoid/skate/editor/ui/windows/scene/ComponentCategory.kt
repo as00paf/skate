@@ -23,7 +23,7 @@ enum class ComponentCategory(val id: String) {
 
     companion object {
         fun of(type: ComponentType): ComponentCategory = when (type) {
-            T.TRANSFORM, T.NON_PICKABLE -> GENERAL
+            T.TRANSFORM, T.NON_PICKABLE, T.REPLAY_IGNORED -> GENERAL
             T.RENDER, T.SPRITE_RENDERER, T.PARTICLE_EMITTER, T.GRID_LINES, T.WATER, T.TERRAIN, T.FOLIAGE, T.OCEAN -> RENDERING
             T.DIRECTIONAL_LIGHT, T.POINT_LIGHT, T.SPOT_LIGHT, T.DAY_NIGHT_CYCLE -> LIGHTING
             T.CAMERA, T.CAMERA_CYCLE, T.CAMERA_FOCUS, T.FIRST_PERSON_CAMERA, T.FOLLOW_CAMERA, T.FREE_FLY_CAMERA -> CAMERA
@@ -44,7 +44,7 @@ enum class ComponentCategory(val id: String) {
         private fun lateCategory(type: ComponentType): ComponentCategory = when (type) {
             T.SCRIPT, T.NATIVE_SCRIPT -> SCRIPTING
             T.NETWORK_IDENTITY, T.NET_STATE, T.LOOPBACK_PREDICTION -> NETWORK
-            T.ENVIRONMENT, T.SCENE_PHYSICS -> SCENE
+            T.ENVIRONMENT, T.SCENE_PHYSICS, T.REPLAY -> SCENE
             else -> ANIMATION
         }
     }

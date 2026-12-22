@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.replay.ReplayComponent
 import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.getComponent
@@ -32,6 +33,7 @@ object SkateGameTemplate : ProjectTemplate {
     private const val PICKUP_PROMPT = "prompt.pickup"
     const val SKATER_NAME = "Skater"
     const val JACKET_SLOT = "TORSO"
+    const val REPLAY_SECONDS = 60f
 
     override val id = ID
     override val category = TemplateCategory.GAME
@@ -74,6 +76,7 @@ object SkateGameTemplate : ProjectTemplate {
             .addComponent(GridLines())
             .addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI)))
             .addComponent(DayNightCycleComponent())
+            .addComponent(ReplayComponent(seconds = REPLAY_SECONDS))
         SceneSun.addDefaults(scene)
         val park = prefabs.spawnDefaultsSync()
         wearJacket(park)

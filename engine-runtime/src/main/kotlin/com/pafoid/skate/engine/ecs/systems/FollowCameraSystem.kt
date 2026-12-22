@@ -69,7 +69,7 @@ class FollowCameraSystem(
 
     override fun update(dt: Float) {
         val running = scene.isRunning
-        val paused = running && scene.isPaused
+        val paused = running && (scene.isPaused || scene.replay != null)
         val water = waterQueries?.invoke()?.let { queries ->
             val t = scene.getComponent<EnvironmentComponent>()?.runtime?.animationTime ?: 0f
             WaterSurface { x, z -> if (queries.sample(x, z, t, sample)) sample.surfaceY else null }

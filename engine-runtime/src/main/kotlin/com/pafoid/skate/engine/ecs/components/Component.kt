@@ -22,6 +22,8 @@ import com.pafoid.skate.engine.ecs.components.ComponentType.SCENE_PHYSICS
 import com.pafoid.skate.engine.ecs.components.ComponentType.SKELETON
 import com.pafoid.skate.engine.ecs.components.ComponentType.SPRITE_RENDERER
 import com.pafoid.skate.engine.ecs.components.ComponentType.TRANSFORM
+import com.pafoid.skate.engine.ecs.replay.ReplayIgnored
+import com.pafoid.skate.engine.gameplay.replay.ReplayComponent
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
@@ -153,6 +155,8 @@ abstract class Component {
                 is FoliageComponent -> ComponentType.FOLIAGE
                 is OceanComponent -> ComponentType.OCEAN
                 is ScenePhysicsComponent -> SCENE_PHYSICS
+                is ReplayComponent -> ComponentType.REPLAY
+                is ReplayIgnored -> ComponentType.REPLAY_IGNORED
                 is ScriptComponent -> ComponentType.SCRIPT
                 is SkateComboComponent -> ComponentType.SKATE_COMBO
                 is SkateStateComponent -> ComponentType.SKATE_STATE
