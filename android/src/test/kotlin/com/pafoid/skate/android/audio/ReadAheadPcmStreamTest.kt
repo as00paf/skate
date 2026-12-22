@@ -117,7 +117,7 @@ class ReadAheadPcmStreamTest {
         ReadAheadPcmStream(source).use { stream ->
             val error = assertThrows(IOException::class.java) { readAll(stream) }
 
-            assertTrue(error.message, error.message!!.contains("bad page"))
+            assertTrue(error.message, error.message.orEmpty().contains("bad page"))
         }
     }
 

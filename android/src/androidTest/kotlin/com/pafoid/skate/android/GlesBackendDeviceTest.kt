@@ -76,12 +76,13 @@ class GlesBackendDeviceTest {
         val device = GlesDevice.create(AndroidGlesApi)
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
         fun read(name: String): String? = runCatching { assets.open("shaders/${name.substringAfterLast('/')}").bufferedReader().readText() }.getOrNull()
-        val files = assets.list("shaders").orEmpty().filter { it.endsWith(".glsl") && read(it)!!.contains("#type") }.sorted()
+        val files = assets.list("shaders").orEmpty()
+            .filter { it.endsWith(".glsl") && read(it).orEmpty().contains("#type") }.sorted()
         assertTrue("found ${files.size} shaders", files.size >= 15)
         val failures = ArrayList<String>()
         fun compile(name: String, defines: Set<String>) {
             runCatching {
-                val stages = stages(read(name)!!)
+                val stages = stages(checkNotNull(read(name)) { "$name is missing" })
                 val resolve = { include: String, _: String -> read(include)?.let { ResolvedSource(include, it) } }
                 fun stage(type: String) = stages.getValue(type).let { (text, line) -> ShaderPreprocessor.process(text, defines, name, line, resolve).text }
                 device.createShader(ShaderDesc(name, stage("vertex"), stage("fragment"))).close()

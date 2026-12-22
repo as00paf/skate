@@ -88,7 +88,8 @@ class AndroidAudioDecoderTest {
         @JvmStatic
         fun copyFixture() {
             val instrumentation = InstrumentationRegistry.getInstrumentation()
-            ogg = File(instrumentation.targetContext.cacheDir, "audio/noise-22050-stereo.ogg").apply { parentFile!!.mkdirs() }
+            val folder = File(instrumentation.targetContext.cacheDir, "audio").apply { mkdirs() }
+            ogg = File(folder, "noise-22050-stereo.ogg")
             instrumentation.context.assets.open("audio/noise-22050-stereo.ogg").use { input -> ogg.outputStream().use { input.copyTo(it) } }
         }
     }

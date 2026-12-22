@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.scripting.host.PrecompiledScripts
 import com.pafoid.skate.engine.utils.AssetInfo
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
@@ -73,7 +74,7 @@ class ScriptDexerTest {
 
         val error = assertFailsWith<IOException> { ScriptDexer(fakeDex).dexScripts(pack::get, dir) }
 
-        assertTrue(error.message!!.contains(PackedGameModule.JAR_PATH), error.message)
+        assertTrue(error.message.orFail().contains(PackedGameModule.JAR_PATH), error.message)
     }
 
     @Test
@@ -98,7 +99,7 @@ class ScriptDexerTest {
     fun DexScripts_IndexedJarMissing_Fails() {
         val pack = scripts(keyA) - PrecompiledScripts.artifactPath(keyA, ScriptDexer.JAR)
         val error = assertFailsWith<IOException> { ScriptDexer(fakeDex).dexScripts(pack::get, dir) }
-        assertTrue(error.message!!.contains("$keyA.jar"), error.message)
+        assertTrue(error.message.orFail().contains("$keyA.jar"), error.message)
     }
 
     @Test
@@ -151,7 +152,7 @@ class ScriptDexerTest {
         val d8 = androidSdkDir()?.let(D8::fromSdk)
         assumeTrue(d8 != null, "no Android SDK with build-tools")
 
-        val dex = d8!!.dex(jarOf(ScriptDexer::class.java))
+        val dex = d8.orFail().dex(jarOf(ScriptDexer::class.java))
 
         assertContentEquals("dex\n".toByteArray(), dex.copyOf(4))
     }

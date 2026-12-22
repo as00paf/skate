@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -121,7 +122,7 @@ class GlslToGlesTest {
         val fragment = "#version 330 core\nuniform sampler2D t[2];\nvoid main() {\n$body\n}\n"
         return assertThrows<IllegalArgumentException> {
             GlslToGles.translate(fragment, glslVersion = GlslToGles.VERSION_300)
-        }.message!!
+        }.message.orFail()
     }
 
     @Test

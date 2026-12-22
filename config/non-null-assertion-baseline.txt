@@ -1,19 +1,4 @@
 # Rule 14(h) ratchet: per file, non-null assertions (!!) in code. Counts may only shrink.
-android/src/androidTest/kotlin/com/pafoid/skate/android/AndroidAudioDecoderTest.kt 1
-android/src/androidTest/kotlin/com/pafoid/skate/android/AndroidInputDeviceTest.kt 1
-android/src/androidTest/kotlin/com/pafoid/skate/android/CookedTextureUploadTest.kt 1
-android/src/androidTest/kotlin/com/pafoid/skate/android/DeviceToolchainTest.kt 1
-android/src/androidTest/kotlin/com/pafoid/skate/android/EglProbe.kt 1
-android/src/androidTest/kotlin/com/pafoid/skate/android/GlesBackendDeviceTest.kt 2
-android/src/androidTest/kotlin/com/pafoid/skate/android/ShowcasePlayerTest.kt 1
-android/src/main/kotlin/com/pafoid/skate/android/audio/MediaCodecPcmStream.kt 3
-android/src/main/kotlin/com/pafoid/skate/android/host/AndroidEgl.kt 1
-android/src/test/kotlin/com/pafoid/skate/android/DeviceScenarioReportTest.kt 5
-android/src/test/kotlin/com/pafoid/skate/android/audio/ReadAheadPcmStreamTest.kt 1
-android/src/test/kotlin/com/pafoid/skate/android/audio/WavReaderTest.kt 2
-android/src/test/kotlin/com/pafoid/skate/android/game/PlayerModuleTest.kt 1
-android/src/test/kotlin/com/pafoid/skate/android/host/AndroidPlatformHostDisplayTest.kt 1
-android/src/test/kotlin/com/pafoid/skate/android/host/AndroidPlatformHostTest.kt 3
 build.gradle.kts 2
 engine-desktop/src/main/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VkCommands.kt 11
 engine-desktop/src/main/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VkDescriptors.kt 1
@@ -33,10 +18,6 @@ engine-desktop/src/test/kotlin/com/pafoid/skate/engine/assets/loaders/AssimpLoad
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/assets/loading/SceneAssetPrefetchTest.kt 3
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/assets/meta/TextureImportSettingsTest.kt 2
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/audio/Mp3DecoderTest.kt 2
-engine-desktop/src/test/kotlin/com/pafoid/skate/engine/export/android/AabAssemblerTest.kt 8
-engine-desktop/src/test/kotlin/com/pafoid/skate/engine/export/android/ApkAssemblerTest.kt 6
-engine-desktop/src/test/kotlin/com/pafoid/skate/engine/export/android/BinaryManifestTest.kt 1
-engine-desktop/src/test/kotlin/com/pafoid/skate/engine/export/android/ScriptDexerTest.kt 3
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/launcher/GameBinTest.kt 7
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/launcher/GameFoliageMasksTest.kt 1
 engine-desktop/src/test/kotlin/com/pafoid/skate/engine/launcher/GameGraphicsTest.kt 1
@@ -73,7 +54,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/renderer/DebugRend
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/renderer/passes/GeometryPass.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/renderer/passes/ParticlePass.kt 2
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/renderer/passes/PostProcessPass.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/rhi/gles/GlesTexture.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/GlslToVulkan.kt 3
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/shader/ShaderLibrary.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/terrain/TerrainRenderer.kt 7
@@ -236,10 +216,6 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/renderer/passes/Sh
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/renderer/passes/WaterPassTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/rhi/RhiTypesTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/rhi/gles/FakeGlesApi.kt 4
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/rhi/gles/GlesDeviceContextLossTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/rhi/gles/GlesFormatsTest.kt 4
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/rhi/gles/GlslToGlesTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/rhi/gles/SwiftShaderLinkGpuTest.kt 5
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/shader/ShaderSourceResolverTest.kt 19
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/shader/UniformBudgetTest.kt 2
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/state/PipelineCacheTest.kt 3

@@ -3,7 +3,7 @@ package com.pafoid.skate.android.host
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UiDisplay
@@ -51,7 +51,7 @@ class AndroidPlatformHostDisplayTest {
         }
         canvas.addChild(corner)
         layout.layoutCanvas(canvas, UiScreenSize(1000, 500, engine.uiDisplay.safeArea))
-        assertEquals(UiRectF(120f, 40f, 200f, 100f), corner.getComponent<UIElementComponent>()!!.rect)
+        assertEquals(UiRectF(120f, 40f, 200f, 100f), corner.requireComponent<UIElementComponent>().rect)
     }
 
     @Test

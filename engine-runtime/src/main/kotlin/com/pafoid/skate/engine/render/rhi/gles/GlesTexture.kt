@@ -74,7 +74,7 @@ internal class GlesTexture(
         val size = blocks.size(levelWidth(level), levelHeight(level))
         require(data.remaining() == size) { "Level $level of $desc needs $size bytes of $blocks, got ${data.remaining()}" }
         if (retainContents) contents[level][0] = ByteArray(size).also { data.duplicate().get(it) }
-        withBound { specifyBlocks(level, direct(data)) }
+        withBound { specifyBlocks(level, GlesFormats.blocks(blocks, desc.format.isSrgb), direct(data)) }
     }
 
     override fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer) {
@@ -136,15 +136,15 @@ internal class GlesTexture(
     private fun respecify(level: Int) {
         if (!allocated[level]) return
         if (blockFormat != null) {
-            contents[level][0]?.let { specifyBlocks(level, staged(it)) }
+            contents[level][0]?.let { specifyBlocks(level, blockFormat, staged(it)) }
             return
         }
         for (layer in 0 until desc.layers) specify(level, layer, contents[level][layer]?.let(::staged), restoring = true)
     }
 
     /** Needs the texture bound. */
-    private fun specifyBlocks(level: Int, data: ByteBuffer) {
-        api.compressedTexImage2D(Gl.TEXTURE_2D, level, blockFormat!!, levelWidth(level), levelHeight(level), data)
+    private fun specifyBlocks(level: Int, format: Int, data: ByteBuffer) {
+        api.compressedTexImage2D(Gl.TEXTURE_2D, level, format, levelWidth(level), levelHeight(level), data)
         allocated[level] = true
     }
 
