@@ -1,6 +1,6 @@
 id: INP-40
 title: Players rebind controls at run time
-status: doing
+status: done
 priority: P2
 assignee: skate-input
 deps: 

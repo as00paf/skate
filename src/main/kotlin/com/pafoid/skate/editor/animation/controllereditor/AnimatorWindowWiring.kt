@@ -24,8 +24,7 @@ object AnimatorWindowWiring {
         val controller = AnimatorWindowController(
             execute = { editor.undoRedoManager.executeCommand(it) },
             resolve = { resolve(it, projectManager.getProjectDirectory()) },
-            animationsDir = { projectManager.getProjectDirectory()?.let { File(it, "Assets${File.separator}Animations") } },
-            projectClips = { clips.clips() },
+            project = AnimatorWindowProject({ clips.clips() }, projectManager::getProjectDirectory),
             onSaved = { doc ->
                 AnimatorControllerCatalog.shared.refresh()
                 doc.file?.let { engine.eventSystem.publish(AnimatorControllerSaved(doc.path, it)) }
@@ -52,10 +51,6 @@ object AnimatorWindowWiring {
         return controller
     }
 
-    /**
-     * Finds the controller Animators call [path]: a file (absolute, or relative to the project, or the project's
-     * override of an `engine:` default), else the engine's own file or a bundled resource, which are read-only.
-     */
     fun resolve(path: String, projectDir: File?): ResolvedController? {
         fileFor(path, projectDir)?.let { return ResolvedController(path, it, it.readText()) }
         if (EngineDefaults.isReference(path)) {

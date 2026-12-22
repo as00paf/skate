@@ -48,7 +48,7 @@ class AnimatorInspector(
         problems()
         if (asset.clips.isNotEmpty()) {
             ui.section(strings.getString("lbl.animator_window.clip_files"))
-            for (c in asset.clips) ui.textWrapped(c)
+            for (c in controller.clipFiles()) ui.textWrapped(c)
         }
         // Blend trees are edited in the state inspector; poses and clip fits stay read-only.
         if (asset.poses.isNotEmpty() || asset.clipFits.isNotEmpty()) {

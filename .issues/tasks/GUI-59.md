@@ -1,8 +1,8 @@
 id: GUI-59
 title: Replay J: pause menu Replay entry and Replay screen
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: ECS-79, REN-133, GPL-115, AST-107
 note: 
 created: 2026-12-21

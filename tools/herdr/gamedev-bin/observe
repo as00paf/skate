@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# observe for skate-gamedev (TLG-160): logs a task observation with the engine checkout's tools/herdr/observe.py.
+set -euo pipefail
+exec python3 "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../observe.py" "$@"

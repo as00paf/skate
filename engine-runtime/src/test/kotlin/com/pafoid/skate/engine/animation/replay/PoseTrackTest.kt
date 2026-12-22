@@ -11,13 +11,13 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.replay.ReplayBuffer
 import com.pafoid.skate.engine.ecs.replay.ReplaySettings
 import com.pafoid.skate.engine.ecs.replay.addReplay
-import com.pafoid.skate.engine.ecs.replay.assertRecordingDoesNotAllocateInAJvmWithoutMocks
-import com.pafoid.skate.engine.ecs.replay.printAllocatedBytesPerFrame
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
+import com.pafoid.skate.engine.utils.assertAllocatesLessThanInFreshJvm
+import com.pafoid.skate.engine.utils.printAllocatedBytesPerFrame
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -156,7 +156,7 @@ class PoseTrackTest {
 
     @Test
     fun PoseTrack_RecordingDoesNotAllocate() {
-        assertRecordingDoesNotAllocateInAJvmWithoutMocks(PoseTrackAllocationProbe::class.java)
+        assertAllocatesLessThanInFreshJvm(64, PoseTrackAllocationProbe::class.java)
     }
 
     @Test

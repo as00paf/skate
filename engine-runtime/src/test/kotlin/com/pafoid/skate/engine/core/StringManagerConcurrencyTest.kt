@@ -1,11 +1,12 @@
 package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.utils.allocatedBytes
+import com.pafoid.skate.engine.utils.assertAllocatesLessThanInFreshJvm
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.lang.management.ManagementFactory
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -73,38 +74,24 @@ class StringManagerConcurrencyTest {
         }
     }
 
-    /**
-     * Measured in a fresh JVM: other tests mock StringManager with mockk, whose inline instrumentation rewrites the
-     * class for the whole test JVM and adds its own allocations to every call.
-     */
     @Test
     fun Lookup_HitPathAllocatesNothing() {
-        val java = java.io.File(System.getProperty("java.home"), "bin/java").path
-        val process = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), StringLookupAllocationProbe::class.java.name)
-            .redirectErrorStream(true).start()
-        val output = process.inputStream.bufferedReader().readText().trim()
-        assertTrue(process.waitFor(60, TimeUnit.SECONDS))
-        val allocated = output.lines().last().toLongOrNull()
-        if (allocated == -1L) return
-        assertTrue(allocated != null && allocated < 64 * 1024, "300k lookups allocated: $output")
+        assertAllocatesLessThanInFreshJvm(64 * 1024, StringLookupAllocationProbe::class.java)
     }
 }
 
 object StringLookupAllocationProbe {
     @JvmStatic
     fun main(args: Array<String>) {
-        val bean = ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean
-        if (bean == null || !bean.isThreadAllocatedMemorySupported) { println(-1); return }
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         val sm = StringManager(logger).apply {
             addStrings(StringSource.memory("probe", mapOf("hud.properties" to "title=Paused\n".toByteArray())))
         }
-        val id = Thread.currentThread().id
         var sink = 0
         repeat(50_000) { sink += sm.getString("title").length + sm.getString("missing.key").length; if (sm.hasString("title")) sink++ }
-        val before = bean.getThreadAllocatedBytes(id)
-        repeat(100_000) { sink += sm.getString("title").length + sm.getString("missing.key").length; if (sm.hasString("title")) sink++ }
-        val allocated = bean.getThreadAllocatedBytes(id) - before
+        val allocated = allocatedBytes {
+            repeat(100_000) { sink += sm.getString("title").length + sm.getString("missing.key").length; if (sm.hasString("title")) sink++ }
+        }
         if (sink == 0) println("unexpected")
         println(allocated)
     }

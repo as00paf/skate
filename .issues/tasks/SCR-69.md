@@ -1,6 +1,6 @@
 id: SCR-69
 title: Player settings from scripts: saved volume, frame rate and display mode
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
