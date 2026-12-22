@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -39,17 +40,11 @@ private fun OpArgs.entityRef() = EntityRef(string("scene"), string("entity"))
 private fun EditorSession.render(ref: EntityRef): RenderComponent =
     entity(scene(ref.scene), ref.path).getComponent<RenderComponent>() ?: throw OpFailure("'${ref.path}' has no RenderComponent")
 
-/** A path as given, or relative to the project folder. */
 private fun EditorSession.projectFileOf(path: String): File =
     File(path).takeIf { it.isAbsolute } ?: File(projects.getProjectDirectory() ?: throw OpFailure("No project is open"), path)
 
-/**
- * Render materials and models of an entity, and `.skmat` files: the inspector's material section and the material
- * file inspector. File dialogs stay in the editor: it picks a path and passes it in.
- */
 object MaterialOps {
 
-    /** The editor passes the material it previews ([material], [before], [after]); tools address the entity's override. */
     data class Edit(
         val ref: EntityRef? = null,
         val values: JsonObject? = null,
@@ -87,10 +82,6 @@ object MaterialOps {
         }
     }
 
-    /**
-     * [kind] OVERRIDE copies the model's first part material, REMOVE_OVERRIDE clears the override, UNLINK keeps the
-     * values but drops the `.skmat` link, LOAD reads [path] and links it, LINK links the current values to [path].
-     */
     data class Assign(
         val kind: AssignMaterialCommand.Kind,
         val ref: EntityRef? = null,
@@ -147,7 +138,6 @@ object MaterialOps {
         }
     }
 
-    /** Writes the override to [path] (or to the file it is linked to); [link] then links it there (Save As). */
     data class Save(
         val ref: EntityRef? = null,
         val path: String? = null,
@@ -175,8 +165,12 @@ object MaterialOps {
         }
     }
 
-    /** The editor passes the model it loaded; tools give its path. */
-    data class Model(val ref: EntityRef? = null, val path: String? = null, val component: RenderComponent? = null, val model: `3dModel`? = null)
+    data class Model(
+        val ref: EntityRef? = null,
+        val path: String? = null,
+        val component: RenderComponent? = null,
+        val model: `3dModel`? = null,
+    )
 
     val setModel = object : Operation<Model>(
         "material.setModel", "Changes the model an entity's RenderComponent draws", OpKind.EDIT,
@@ -206,7 +200,9 @@ object MaterialOps {
 
         override fun run(session: EditorSession, args: TextureDrop): OpResult {
             val scene = args.scene ?: args.ref?.let { session.scene(it.scene) }
-            val gameObject = args.gameObject ?: args.ref?.let { session.entity(scene!!, it.path) } ?: throw OpFailure("No entity given")
+            val gameObject = args.gameObject
+                ?: args.ref?.let { session.entity(scene ?: throw OpFailure("No scene given"), it.path) }
+                ?: throw OpFailure("No entity given")
             if (gameObject.getComponent<RenderComponent>() == null) throw OpFailure("'${gameObject.name}' has no RenderComponent")
             session.execute(ApplyTextureCommand(gameObject, args.texture, session.engine.assetsManager))
             scene?.isDirty = true
@@ -217,10 +213,14 @@ object MaterialOps {
     data class MaterialFile(val file: File, val text: String)
 
     val saveFile = object : Operation<MaterialFile>(
-        "material.saveFile", "Writes a .skmat file and reloads every open object linked to it", OpKind.EDIT,
+        "material.saveFile",
+        "Writes a .skmat file, its project textures as GUIDs, and reloads every open object linked to it", OpKind.EDIT,
         listOf(
             OpParam("file", OpParamType.PATH, required = true, doc = ".skmat file, absolute or relative to the project"),
-            OpParam("material", OpParamType.JSON, required = true, doc = "The whole .skmat content"),
+            OpParam(
+                "material", OpParamType.JSON, required = true,
+                doc = "The whole .skmat content; textures by path or GUID",
+            ),
         ),
     ) {
         override fun parse(args: OpArgs): MaterialFile {
@@ -237,16 +237,24 @@ object MaterialOps {
         override fun run(session: EditorSession, args: MaterialFile): OpResult {
             val file = session.projectFileOf(args.file.path)
             val assets = session.engine.assetsManager
-            session.execute(SaveMaterialFileCommand(file, args.text) {
+            val text = withTextureReferences(args.text, assets.paths)
+            session.execute(SaveMaterialFileCommand(file, text) {
                 reloadLinkedMaterials(session.engine.sceneManager.openScenes, file, assets.paths::absolute, { f -> runCatching { f.readText() }.getOrNull() }, assets::getTexture)
             })
             return OpResult.Ok(buildJsonObject { put("file", file.path) })
         }
     }
 
+    private fun withTextureReferences(text: String, paths: AssetPaths): String {
+        val asset = MaterialAsset.fromJson(text)
+        val textures = asset.textures.mapValues { (_, path) ->
+            AssetPaths.reference(paths.relativize(path), paths.projectRoot)
+        }
+        return if (textures == asset.textures) text else asset.copy(textures = textures).toJson()
+    }
+
     val all: List<Operation<*>> = listOf(edit, assign, save, setModel, applyTexture, saveFile)
 
-    /** [before] with the fields of [values]; texture fields are paths resolved by [texture]. */
     internal fun patch(before: MaterialState, values: JsonObject, texture: (String) -> Texture?): MaterialState {
         var s = before
         for ((key, value) in values) {
@@ -297,10 +305,6 @@ object MaterialOps {
     }
 }
 
-/**
- * Reloads [file] into the material of every RenderComponent of [scenes] linked to it ([absolute] turns a
- * saved `materialPath` into a file path), in place so open undo steps keep their material; returns how many.
- */
 internal fun reloadLinkedMaterials(scenes: List<Scene>, file: File, absolute: (String) -> String, readText: (File) -> String?, resolveTexture: (String) -> Texture?): Int {
     val target = file.absoluteFile.normalize()
     val values by lazy { readText(file)?.let { text -> runCatching { MaterialAsset.fromJson(text).toMaterial(resolveTexture) }.getOrNull() } }
