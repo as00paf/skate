@@ -3,8 +3,10 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.systems.AssetFolders
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserListing
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.navigation.NavFormat
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.components.AssetRef
 import com.pafoid.skate.engine.ecs.components.acceptsName
 import java.io.File
@@ -26,7 +28,6 @@ object AssetRefs {
         return AssetFolders.folderFor(File(name)) == kind
     }
 
-    /** True when the file [path] names can be read: on disk (project-relative or absolute), an engine default, or packed. */
     fun exists(paths: AssetPaths, path: String): Boolean {
         if (path.isBlank()) return true
         if (EngineDefaults.isReference(path)) return paths.engineDefaults.resolve(path) != null || paths.pack?.find(path) != null
@@ -35,9 +36,21 @@ object AssetRefs {
 
     fun dropValue(kind: AssetFolder, payload: String?): String? = payload?.takeIf { accepts(kind, it) }
 
-    /** Picker entries for [kind]: project files, then engine defaults not copied; paths as the Asset Browser drags them. */
     fun candidates(listing: AssetBrowserListing, projectRoot: File?, kind: AssetFolder, accept: (String) -> Boolean = { true }): List<String> =
-        listing.build(projectRoot)[kind].orEmpty().filter { !it.modelTexture }.map { it.path }.filter(accept)
+        listing.build(projectRoot)[kind].orEmpty()
+            .filter { !it.modelTexture }
+            .map { it.path }
+            .plus(bakes(projectRoot, kind))
+            .filter(accept)
+
+    private fun bakes(projectRoot: File?, kind: AssetFolder): List<String> {
+        if (projectRoot == null || kind != AssetFolder.DATA) return emptyList()
+        return ProjectLayout.scenesDir(projectRoot).walkTopDown()
+            .filter { it.isFile && it.extension.equals(NavFormat.EXTENSION, ignoreCase = true) }
+            .map { it.path }
+            .sorted()
+            .toList()
+    }
 
     fun filter(paths: List<String>, filter: String): List<String> =
         if (filter.isBlank()) paths else paths.filter { it.contains(filter.trim(), ignoreCase = true) }

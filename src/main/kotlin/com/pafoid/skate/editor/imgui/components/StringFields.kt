@@ -2,6 +2,8 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.ui.actions.ComponentEdits
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
@@ -22,7 +24,7 @@ object StringFields {
     private const val MIN_SIDE_BY_SIDE_EMS = 16f
 
     /** True when [field] of [type] is a String the scene file saves. */
-    @OptIn(ExperimentalSerializationApi::class) // serializerOrNull(Class) is the only lookup for a runtime Class
+    @OptIn(ExperimentalSerializationApi::class)
     fun isEditable(type: Class<*>, field: Field): Boolean {
         if (field.type != String::class.java) return false
         val names = savedNames.getOrPut(type) {
@@ -46,7 +48,13 @@ object StringFields {
     /** Value to store for [text] typed into a field that held [old]: an emptied nullable (null) field stays null. */
     fun valueFor(old: String?, text: String): String? = if (old == null && text.isEmpty()) null else text
 
-    private class Draft(val field: Field, val text: ImString, var editing: Boolean = false, var frame: Int = -1)
+    private class Draft(
+        val field: Field,
+        val text: ImString,
+        var editing: Boolean = false,
+        var frame: Int = -1,
+        var paths: AssetPaths? = null,
+    )
 
     /** Keyed by identity: many components are data classes whose equals/hashCode change while edited. */
     private val drafts = IdentityHashMap<Component, HashMap<String, Draft>>()
@@ -82,7 +90,7 @@ object StringFields {
 
     private fun commit(component: Component, d: Draft) {
         val old = read(component, d.field)
-        val value = valueFor(old, d.text.get())
+        val value = valueFor(old, GuidAssetValues.stored(d.paths, d.field, d.text.get()))
         if (value != old) ComponentEdits.set(component, d.field, value)
     }
 
@@ -92,13 +100,15 @@ object StringFields {
         val d = draftFor(component, field)
         d.frame = ImGui.getFrameCount()
         val draft = d.text
+        val paths = engine.assetsManager.paths
+        d.paths = paths
+        if (!d.editing) draft.set(GuidAssetValues.shown(paths, field, current.orEmpty()))
         val id = "##string.${field.name}"
         val assetKind = AssetRefs.kindOf(field)
         val isActionRef = InputActionRefs.isInputActionRef(field)
         val isModelRef = PredictionModelRefs.isPredictionModelRef(field)
         val isRef = isGameObjectRef(field) || assetKind != null || isActionRef || isModelRef
 
-        // The label wraps and the field fills the width, so a narrow inspector never clips them.
         ImGui.pushTextWrapPos(0f)
         ImGui.textUnformatted(label)
         ImGui.popTextWrapPos()
@@ -107,12 +117,10 @@ object StringFields {
         ImGui.inputText(id, draft, ImGuiInputTextFlags.None)
         if (ImGui.isItemDeactivatedAfterEdit()) {
             d.editing = false
-            set(component, field, valueFor(current, draft.get()))
+            set(component, field, valueFor(current, GuidAssetValues.stored(paths, field, draft.get())))
         } else {
             d.editing = ImGui.isItemActive()
         }
-        // Follow outside changes (undo, picker, drop) whenever the user is not typing in this field.
-        if (!ImGui.isItemActive()) draft.set((field.get(component) as String?).orEmpty())
         if (!isRef) return
 
         if (isActionRef) {
@@ -132,17 +140,27 @@ object StringFields {
             return
         }
         if (assetKind != null) {
-            val nameFilter = AssetRefs.nameFilterOf(field)
-            AssetRefPicker.dropTarget(assetKind, nameFilter) { set(component, field, it) }
-            Tooltips.text(strings.getString("inspector.asset_ref.drop_hint", assetKind.dirName))
-            if (pickerBeside) ImGui.sameLine()
-            AssetRefPicker.combo(engine, "${System.identityHashCode(component)}.${field.name}", current, assetKind, nameFilter) {
-                set(component, field, valueFor(current, it.orEmpty()))
-            }
-            AssetRefPicker.flag(engine, current, assetKind)
+            assetPicker(engine, component, field, assetKind, pickerBeside)
             return
         }
         objectPicker(engine, field.name, current, pickerBeside) { set(component, field, it) }
+    }
+
+    private fun assetPicker(engine: Engine, component: Component, field: Field, kind: AssetFolder, beside: Boolean) {
+        val paths = engine.assetsManager.paths
+        val current = field.get(component) as String?
+        val nameFilter = AssetRefs.nameFilterOf(field)
+        AssetRefPicker.dropTarget(kind, nameFilter) {
+            set(component, field, GuidAssetValues.stored(paths, field, it))
+        }
+        Tooltips.text(engine.stringManager.getString("inspector.asset_ref.drop_hint", kind.dirName))
+        if (beside) ImGui.sameLine()
+        val picked = current?.let { GuidAssetValues.pickerPath(paths, field, it) }
+        val pickerId = "${System.identityHashCode(component)}.${field.name}"
+        AssetRefPicker.combo(engine, pickerId, picked, kind, nameFilter) {
+            set(component, field, valueFor(current, GuidAssetValues.stored(paths, field, it.orEmpty())))
+        }
+        AssetRefPicker.flag(engine, current, kind)
     }
 
     internal var pickerProbe: ((String, (String?) -> Unit) -> Unit)? = null
@@ -185,7 +203,7 @@ object StringFields {
     }
 
     private fun set(component: Component, field: Field, value: String?) {
-        drafts[component]?.get(field.name)?.text?.set(value.orEmpty())
+        drafts[component]?.get(field.name)?.let { it.text.set(GuidAssetValues.shown(it.paths, field, value.orEmpty())) }
         ComponentEdits.set(component, field, value)
     }
 }

@@ -28,7 +28,8 @@ import java.util.concurrent.ConcurrentHashMap
  * ([referenceJson]), and a `.skmat` its textures ([reference]), so a rename or move in the Project window keeps them
  * working; [absoluteJson], [localPath] and [readBytes] turn the GUID back into the file's current path. The project
  * file saves its scenes, icon and splash the same way ([projectReferenceJson], [absoluteProjectJson]). Values under
- * [GUID_KEYS] are saved as GUIDs too, and stay GUIDs when loaded (their readers resolve GUIDs).
+ * [GUID_KEYS] are saved as GUIDs too, and stay GUIDs when loaded (their readers resolve GUIDs); [pathOf] gives the path
+ * to show for one, [guidReference] the GUID to hold for a picked file.
  */
 class AssetPaths {
     /** Null with no project, and in an exported game. */
@@ -72,6 +73,16 @@ class AssetPaths {
         return rewrite(element) { absolute(resolveReference(it)) }
     }
 
+    /** Component values as a tool shows them: [relativizeJson], and each GUID under [GUID_KEYS] as its file's path. */
+    fun shownJson(element: JsonElement): JsonElement {
+        if (projectRoot == null) return element
+        return rewriteKeys(relativizeJson(element), GUID_KEYS) { pathOf(it) ?: it }
+    }
+
+    /** Component values given by a tool, as a loaded scene holds them: [absoluteJson], and a GUID under [GUID_KEYS]. */
+    fun editedJson(element: JsonElement): JsonElement =
+        rewriteKeys(absoluteJson(element), GUID_KEYS, ::guidReference)
+
     /** A scene or prefab read from the [pack]: each saved GUID ([referenceJson]) becomes the packed path it names. */
     fun packedJson(element: JsonElement): JsonElement =
         if (pack?.initialized == true) rewrite(element, ::resolveReference) else element
@@ -83,14 +94,22 @@ class AssetPaths {
     fun referenceJson(element: JsonElement): JsonElement {
         val root = projectRoot ?: return element
         val saved = rewrite(element) { value -> relativize(value).let { modelGuidOf(value, it, root) ?: it } }
-        return rewriteKeys(saved, GUID_KEYS) { value -> guidKeyValueOf(value, root) ?: value }
+        return rewriteKeys(saved, GUID_KEYS, ::guidReference)
     }
 
-    /** Null for a blank value, a GUID, an `engine:` reference, or anything that is not a file in the project. */
-    private fun guidKeyValueOf(value: String, root: File): String? {
-        if (value.isBlank() || EngineDefaults.isReference(value) || AssetId.parseOrNull(value) != null) return null
-        val relative = relativize(value)
-        return File(root, relative).takeIf { !isAbsolute(relative) && it.isFile }?.let { guidOf(it).value }
+    /**
+     * The GUID of the project file at [path] (its sidecar created if missing), or the `engine:` reference of an engine
+     * default. A GUID, and anything that is not a file in the project, is unchanged.
+     */
+    fun guidReference(path: String): String {
+        val root = projectRoot?.takeUnless { path.isBlank() || AssetId.parseOrNull(path) != null } ?: return path
+        val relative = relativize(path)
+        val file = File(root, relative)
+        return when {
+            EngineDefaults.isReference(relative) -> relative
+            isAbsolute(relative) || !file.isFile -> path
+            else -> guidOf(file).value
+        }
     }
 
     /**
@@ -127,10 +146,13 @@ class AssetPaths {
         return path ?: value
     }
 
-    /** Any saved GUID becomes the path it names (null when unknown); a path is unchanged. */
-    private fun resolvedPath(value: String): String? {
+    /**
+     * The current path of the file a GUID names: project-relative, packed, or an `engine:` reference. Null when no file
+     * has it; a path is unchanged.
+     */
+    fun pathOf(value: String): String? {
         val id = AssetId.parseOrNull(value) ?: return value
-        return referenceResolver().resolve(id.value)?.takeIf { AssetId.parseOrNull(it) == null }?.let(::resolvedPath)
+        return referenceResolver().resolve(id.value)?.takeIf { AssetId.parseOrNull(it) == null }?.let(::pathOf)
     }
 
     private fun key(path: String): String = File(path).absoluteFile.normalize().path
@@ -147,7 +169,7 @@ class AssetPaths {
     /** The pack wins over the disk. A saved GUID ([referenceJson]) reads the file it names; null when unknown. */
     fun readBytes(path: String): ByteArray? {
         if (path.isBlank()) return null
-        val resolved = resolvedPath(path) ?: return null
+        val resolved = pathOf(path) ?: return null
         if (packed(resolved)) return pack?.resolveBytes(resolved)
         if (EngineDefaults.isReference(resolved)) return engineDefaults.resolve(resolved)?.readBytes()
         return File(absolute(resolved)).takeIf { it.isFile }?.readBytes()
@@ -174,7 +196,7 @@ class AssetPaths {
     /** Packed assets are extracted once to a temporary folder. The result may not exist. */
     fun localPath(path: String): String {
         if (path.isBlank()) return path
-        val resolved = resolvedPath(path) ?: path
+        val resolved = pathOf(path) ?: path
         // The packed entry (it may be the project's override) before the engine's own copy.
         val engineDefault = EngineDefaults.isReference(resolved)
         if (engineDefault && !packed(resolved)) return engineDefaults.resolve(resolved)?.path ?: resolved
@@ -238,9 +260,10 @@ class AssetPaths {
 
         /**
          * Saved as the GUID of the project file they name, and loaded as that GUID: their readers take GUIDs
-         * (`MeshCollider3D.meshRef` through `CollisionMeshes`), so they are not [PATH_KEYS].
+         * (`MeshCollider3D.meshRef`, `DestructibleComponent.fracture`, `NavigationComponent.navData` and
+         * `AiComponent.tuningAsset`), so they are not [PATH_KEYS].
          */
-        val GUID_KEYS = setOf("meshRef")
+        val GUID_KEYS = setOf("meshRef", "fracture", "navData", "tuningAsset")
 
         private val MODEL_EXTENSIONS = setOf("obj", "gltf", "dae", "fbx")
 

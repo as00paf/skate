@@ -65,7 +65,7 @@ internal object OpTargets {
         val format = session.engine.serializer.json
         val current = format.encodeToJsonElement(serializer, component).jsonObject
         patch.keys.firstOrNull { it !in current }?.let { throw OpFailure("${component::class.simpleName} has no field '$it'") }
-        val resolved = session.engine.serializer.assetPaths.absoluteJson(patch) as JsonObject
+        val resolved = session.engine.serializer.assetPaths.editedJson(patch) as JsonObject
         return decode(JsonObject(current + resolved), "fields", serializer, format)
     }
 

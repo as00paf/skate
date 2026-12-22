@@ -13,6 +13,7 @@ import com.pafoid.skate.editor.terrain.TerrainTool
 import com.pafoid.skate.editor.terrain.TerrainToolState
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -94,6 +95,7 @@ class TerrainInspectorNarrowDockTest {
             val engine = mockk<Engine>(relaxed = true).also {
                 every { it.stringManager } returns strings
                 every { it.eventSystem } returns EventSystem()
+                every { it.assetsManager.paths } returns AssetPaths()
             }
             ImGuiTestHarness.use(1600f, 1700f, asserts = asserts) {
                 ImGuiStyleManager.uiScale = { scale }

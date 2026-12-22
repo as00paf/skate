@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.navigation.NavBakeJob
 import com.pafoid.skate.editor.navigation.NavBakes
 import com.pafoid.skate.editor.ui.windows.assets.AiProfileFileInspector
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.assets.ai.AiProfiles
@@ -99,7 +100,7 @@ class NavigationAiInspectorTest {
 
     private fun profileFile(name: String, profile: AiProfile): Pair<File, String> {
         val file = File(ProjectLayout.assetsDir(projectDir), "Data/AI/$name.${AiProfile.EXTENSION}").apply { parentFile.mkdirs(); writeText(profile.encode()) }
-        return file to com.pafoid.skate.engine.assets.AssetRegistry(projectDir).register(file).value
+        return file to AssetRegistry(projectDir).register(file).value
     }
 
     @Test
@@ -152,6 +153,17 @@ class NavigationAiInspectorTest {
         }
         assertTrue(InspectorEditTracker.shared.settle(anyItemActive = false).isEmpty())
         assertEquals(6f, ai.tuning.aimError)
+    }
+
+    @Test
+    fun ProfileFile_FollowsARename() {
+        val (file, guid) = profileFile("rusher", AiProfile())
+        val ai = enemy(AiComponent(tuningAsset = guid))
+        assertEquals("Assets/Data/AI/rusher.aiprofile", ai.profileFile(paths)?.path)
+
+        assertTrue(AssetRegistry(projectDir).also { it.scan() }.move(file, File(file.parentFile, "brute.aiprofile")))
+
+        assertEquals("Assets/Data/AI/brute.aiprofile", ai.profileFile(paths)?.path)
     }
 
     @Test
