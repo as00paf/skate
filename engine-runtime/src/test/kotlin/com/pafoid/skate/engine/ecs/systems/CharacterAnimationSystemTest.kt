@@ -161,19 +161,19 @@ class CharacterAnimationSystemTest {
         val animator = animator()
         val animation = CharacterAnimationComponent()
         scene.addChild(GameObject("Walker").addComponent(animator).addComponent(animation))
-        val system = CharacterAnimationSystem().also { it.init(scene) }
+        val manager = SystemManager().apply { addSystem(CharacterAnimationSystem()); start(); loadScene(scene) }
 
         animation.request(CharacterMotion("WALK", animation = "walking"))
-        system.update(1f / 60f)
+        manager.update(1f / 60f)
         assertNull(animator.currentAnimation, "edit mode: not driven")
 
         scene.isRunning = true
         animation.enabled = false
-        system.update(1f / 60f)
+        manager.update(1f / 60f)
         assertNull(animator.currentAnimation, "disabled")
 
         animation.enabled = true
-        system.update(1f / 60f)
+        manager.update(1f / 60f)
         assertEquals("walking", animator.currentAnimation?.name)
     }
 

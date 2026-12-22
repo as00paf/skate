@@ -15,16 +15,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Plays a scenario file (docs/scenarios.md) on the phone: the test APK's FeatureShowcase pack in real time for
- * the scenario's `seconds`, its input timeline on the input system, then its windowed expectations. Beside the frame
- * rate it reports the phone's state (charging, thermal status, battery saver, the app in front), sampled every second
- * and at both ends: a busy phone's fps is "not valid" and its `fpsLow1` check is skipped ([DeviceScenarioReport]).
- * The report is logcat lines prefixed `[device-scenario]`; the test fails when a check fails.
- *
- * Instrumentation arguments: `scenario`, a path on the device (an input file it names is read next to it), default the
- * bundled `scenarios/showcase.scenario.json`; `pack`, a pack among the test APK's assets, default `showcase.bin`.
- */
 @RunWith(AndroidJUnit4::class)
 class DeviceScenarioTest {
     private val record = Record()
@@ -111,7 +101,6 @@ class DeviceScenarioTest {
         return text.takeUnless { it.isEmpty() || it.startsWith("cat: ") }
     }
 
-    /** What the frame thread saw: present times from the first frame, the scene and the engine's log. */
     private class Record {
         val times = LongArray(MAX_FRAMES)
 
@@ -149,7 +138,6 @@ class DeviceScenarioTest {
             if (recording && recorded < MAX_FRAMES) times[recorded++] = System.nanoTime()
         }
 
-        /** The engine's log so far; the queue is thread-safe. */
         fun logs(): List<LogEntry> = engine?.logger?.logs?.toList().orEmpty()
 
         fun release() {
@@ -164,12 +152,10 @@ class DeviceScenarioTest {
         const val DEFAULT_SCENARIO = "showcase.scenario.json"
         const val DEFAULT_PACK = "showcase.bin"
 
-        /** As ShowcasePlayerTest: a cold emulator loads the showcase slowly. */
         const val LOAD_TIMEOUT_MS = 300_000L
         const val STATE_SAMPLE_MS = 1_000L
         const val POLL_MS = 100L
 
-        /** 120 s at 120 fps: [DeviceScenario.MAX_SECONDS] on the fastest phones. */
         const val MAX_FRAMES = 16_384
     }
 }

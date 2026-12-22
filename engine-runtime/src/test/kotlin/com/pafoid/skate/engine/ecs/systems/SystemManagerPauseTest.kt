@@ -33,7 +33,7 @@ class SystemManagerPauseTest {
     private val physics = Physics()
     private val ui = Ui()
     private val draw = Draw()
-    private val scene = Scene("S")
+    private val scene = Scene("S").apply { isRunning = true }
     private val manager = SystemManager().apply {
         listOf(sim, physics, ui, draw).forEach { addSystem(it) }
         start()
@@ -62,7 +62,7 @@ class SystemManagerPauseTest {
     fun Resume_ContinuesWithoutCatchUpSteps() {
         frames(2)
         manager.paused = true
-        frames(120) // 2 s paused must not turn into a burst of fixed steps on resume
+        frames(120)
         val fixedBefore = physics.fixed
         manager.paused = false
         frames(1)
@@ -82,7 +82,7 @@ class SystemManagerPauseTest {
     @Test
     fun SceneSwitch_ClearsPause() {
         manager.paused = true
-        val other = Scene("Other")
+        val other = Scene("Other").apply { isRunning = true }
         manager.loadScene(other)
         assertFalse(manager.paused)
         assertFalse(scene.isPaused, "the previous scene must not stay paused")
@@ -127,11 +127,9 @@ class SystemManagerPauseTest {
             PauseMenuSystem({}),
             AudioSystem(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
             CameraManager(events),
-            // They run to apply camera edits made while paused; they hold the camera still otherwise.
             FollowCameraSystem(),
             CameraCycleSystem(null, { null }) { _, _ -> },
             TransformSystem(),
-            // Only event handlers run (a script's pause screen resumes on game.pause_requested); updates stay frozen.
             ScriptingSystem(),
         )
         frozen.forEach { assertFalse(it.runsWhilePaused, "${it.displayName} must freeze while paused") }

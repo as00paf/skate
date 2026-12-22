@@ -26,6 +26,7 @@ class InventorySystem(
     var slotsOf: (GameObject) -> Set<String>? = { null },
     private val reload: ((ItemDatabase) -> Unit)? = null,
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override fun init(scene: Scene) {
         super.init(scene)
@@ -79,7 +80,6 @@ class InventorySystem(
         val equip = items[stack.itemId]?.equip ?: return refuse(r, InventoryRefusals.NOT_EQUIPPABLE)
         if (slotsOf(r.owner)?.contains(equip.slot) == false) return refuse(r, InventoryRefusals.NO_SLOT)
 
-        // The worn item goes back where the new one was; with a stack left there, it needs a free slot
         val old = equipment.equipped[equip.slot]
         if (old != null && stack.count > 1 && inventory.slots.none { it == null }) return refuse(r, InventoryRefusals.INVENTORY_FULL)
 

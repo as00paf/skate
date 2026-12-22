@@ -102,7 +102,7 @@ class ScriptRaycastDestroyTest {
             override fun onUpdate(ctx: ScriptContext, dt: Float) {
                 val target = ctx.scene.find("Crate") ?: return
                 results += ctx.scene.destroy(target)
-                results += ctx.scene.destroy(target) // a second request in the same frame is harmless
+                results += ctx.scene.destroy(target)
                 seenAfterDestroy += ctx.scene.find("Crate") != null
             }
         }
@@ -162,7 +162,7 @@ class ScriptRaycastDestroyTest {
 
         rt.update(listOf(component), 0.1f)
         assertTrue(crate.isDead)
-        rt.update(emptyList(), 0.1f) // the system's query no longer finds the removed component
+        rt.update(emptyList(), 0.1f)
 
         assertEquals(listOf("update", "destroy"), calls)
     }
@@ -228,7 +228,6 @@ class ScriptRaycastDestroyTest {
                 logSink = { _, m -> logs += m },
                 readSource = { source },
             )
-            // Transform() scale is (1, 1, 1): a ray of length sqrt(3); the fake hit sits at 40% of it.
             rt.update(listOf(scripted(camera, "break.ts")), 0.1f)
         } finally {
             host.close()

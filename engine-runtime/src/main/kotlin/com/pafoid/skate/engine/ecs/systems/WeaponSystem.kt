@@ -58,7 +58,6 @@ import kotlin.reflect.KClass
  * It saves each holder's weapons, the one in hand and the loaded rounds by object GUID; the reserve is saved with the
  * inventory.
  */
-// One system owning the holder step, the shot and its save codec: splitting it would only spread the shared state.
 @Suppress("TooManyFunctions")
 class WeaponSystem(
     private val events: EventSystem,
@@ -80,7 +79,7 @@ class WeaponSystem(
     }
 
     override fun update(dt: Float) {
-        if (!scene.isRunning || scene.isPaused) return
+        if (scene.isPaused) return
         pendingSave?.let {
             pendingSave = null
             applySave(it)
@@ -90,7 +89,7 @@ class WeaponSystem(
         }
     }
 
-    @Suppress("CyclomaticComplexMethod", "ReturnCount") // one ordered pass; guard clauses
+    @Suppress("CyclomaticComplexMethod", "ReturnCount")
     private fun step(go: GameObject, holder: WeaponHolderComponent, dt: Float) {
         val input = combat.characterOf(go).getComponent<InputStateComponent>()
             ?.takeIf { it.source == InputSource.LOCAL }
@@ -144,7 +143,7 @@ class WeaponSystem(
     }
 
     /** The state of the weapon in hand, created from the saved magazine on first use; null when none or unknown. */
-    @Suppress("ReturnCount") // guard clauses keep the flow flat
+    @Suppress("ReturnCount")
     fun stateOf(holder: WeaponHolderComponent): WeaponState? {
         val id = holder.activeId ?: return null
         holder.states[id]?.let { return it }
@@ -197,7 +196,7 @@ class WeaponSystem(
             .normalize()
     }
 
-    @Suppress("ReturnCount") // guard clauses keep the flow flat
+    @Suppress("ReturnCount")
     private fun hitscan(character: GameObject, def: WeaponDefinition, origin: Vector3f, direction: Vector3f) {
         val q = queries() ?: return
         val end = Vector3f(direction).mul(def.range).add(origin)

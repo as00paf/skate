@@ -49,7 +49,6 @@ object RigidBodyNetBodies : NetBodies {
     }
 
     override fun place(go: GameObject) {
-        // The physics system writes a child's pose parent-relative: only top-level objects are placed
         val handle = dynamicBody(go)?.rawBody?.takeIf { !WorldPose.isChild(go) }
         val t = go.getComponent<Transform>()
         if (handle == null || t == null) return

@@ -41,7 +41,6 @@ class TrailStampSystem(
     private val forward = Vector3f()
 
     init {
-        // Never unsubscribed: EventSystem.unsubscribe drops every listener of the type.
         events?.subscribe<AnimationEvent> { e -> onMarker(e.gameObject, e.name) }
     }
 
@@ -53,7 +52,6 @@ class TrailStampSystem(
     }
 
     override fun fixedUpdate(fixedDt: Float) {
-        if (!scene.isRunning) return
         time += fixedDt
         writers.forEach { go ->
             val c = go.getComponent<TrailWriterComponent>()?.takeIf { it.enabled } ?: return@forEach

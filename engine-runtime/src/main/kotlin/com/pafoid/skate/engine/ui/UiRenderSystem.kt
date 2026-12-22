@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.ui.NineSliceInsets
@@ -31,7 +30,8 @@ class UiRenderSystem(
     private val fontFor: (String) -> UiFont? = { null },
     /** Expands `{action:<id>}` in resolved text into the action's current binding names; null leaves text as is. */
     private val actions: ActionPlaceholders? = null,
-) : System(priority = ExecutionPriority.LATE) {
+) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.RENDER
 
@@ -46,7 +46,6 @@ class UiRenderSystem(
         for (canvasGo in canvasObjects.sortedBy { it.getComponent<UICanvasComponent>()?.sortOrder ?: 0 }) {
             val nodes = UiTree.elements(canvasGo)
             for (node in nodes) drawNode(list, node)
-            // The on-screen keyboard covers the rest of its canvas.
             for (node in nodes) node.go.getComponent<UITextInputComponent>()?.let { t -> drawKeyboard(list, t, node) }
         }
     }

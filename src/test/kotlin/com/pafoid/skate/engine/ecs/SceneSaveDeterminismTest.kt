@@ -25,7 +25,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Sessions create unrelated objects before loading, so session counters differ between saves. */
 class SceneSaveDeterminismTest {
 
     private val assetsManager = blankAssets()
@@ -49,8 +48,6 @@ class SceneSaveDeterminismTest {
     private fun loadInNewSession(text: String, unrelatedObjects: Int): Scene {
         repeat(unrelatedObjects) { GameObject("Unrelated$it").addComponent(Transform()) }
         return serializer.decodeFile<Scene>(FileKind.SCENE, text).also { scene ->
-            // What SceneManager.resolveSceneReferences does for identity: parent links and component init. Asset
-            // lookups are left out; they need the real files and do not touch ids.
             scene.linkChildren()
             fun init(go: GameObject) {
                 go.components.forEach { it.init(go) }
@@ -116,7 +113,6 @@ class SceneSaveDeterminismTest {
 
     @Test
     fun Copy_GivesTheWholeTreeNewIds() {
-        // The board holds its visual and the IK sockets.
         val tree = mainScene().children.single { it.name == "Skateboard" }
         assertTrue(tree.children.isNotEmpty())
         val copy = tree.copy(serializer)

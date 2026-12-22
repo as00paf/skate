@@ -69,8 +69,6 @@ abstract class Component {
 
     open fun reset() {}
 
-    open fun update(dt: Float) {}
-
     fun generateId() {
         if (uId == -1) uId = COMPONENT_ID_COUNTER.getAndIncrement()
     }

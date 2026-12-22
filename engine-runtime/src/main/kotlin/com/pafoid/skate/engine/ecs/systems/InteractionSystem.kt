@@ -40,7 +40,6 @@ class InteractionSystem(
     private val focus = IdentityHashMap<GameObject, GameObject?>()
     private val removed = mutableListOf<GameObject>()
 
-    // Filled synchronously while an InventoryRequest.Add is being published
     private var pendingOwner: GameObject? = null
     private var added = 0
 
@@ -54,7 +53,6 @@ class InteractionSystem(
     }
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         val targets = interactables.entities.filter { it.getComponent<InteractableComponent>()?.enabled == true }
         interactors.forEach { interactor -> interact(interactor, targets) }
         removed.forEach { taken ->

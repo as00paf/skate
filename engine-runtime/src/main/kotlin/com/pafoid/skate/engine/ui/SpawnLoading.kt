@@ -4,7 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.getComponent
 import org.joml.Vector4f
@@ -23,7 +23,6 @@ object LoadingOverlay {
     const val TITLE_KEY = "loading.game.title"
 
     fun create(): GameObject = GameObject(NAME).apply {
-        // Above the pause menu (100): nothing of the scene shows until it is ready.
         addComponent(UICanvasComponent(sortOrder = 200, visible = false, modal = true))
         addComponent(UIElementComponent().stretched())
         addChild(GameObject("Background").apply {
@@ -59,7 +58,11 @@ class SpawnLoadingSystem(
     private val showDelayNanos: Long = SHOW_DELAY_NANOS,
     private val timeoutNanos: Long = TIMEOUT_NANOS,
     private val report: (String) -> Unit = {},
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
+
     override val runsAfter get() = listOf(TerrainStreamingSystem::class)
     override val runsWhilePaused get() = true
 
@@ -77,10 +80,8 @@ class SpawnLoadingSystem(
 
     override fun init(scene: Scene) {
         super.init(scene)
-        // A new scene (Restart, a switch): drop the old wait, the overlay leaves the old scene.
         finish(unfreeze = false)
         if (overlay.parent != null && overlay.parent !== scene) overlay.parent?.removeChild(overlay)
-        // Loading a scene clears the pause; while playing, the new scene's spawn area loads first.
         armed = playing()
         wasPlaying = armed
     }
@@ -88,7 +89,7 @@ class SpawnLoadingSystem(
     override fun update(dt: Float) {
         val now = playing()
         if (now && !wasPlaying) armed = true
-        if (!now && wasPlaying) finish(unfreeze = false) // Stop restores the scene and clears the pause itself
+        if (!now && wasPlaying) finish(unfreeze = false)
         wasPlaying = now
         if (!now) return
 
@@ -107,7 +108,6 @@ class SpawnLoadingSystem(
                 finish(unfreeze = true)
             }
             else -> {
-                // Held again every frame: closing the pause menu meanwhile must not start the game early.
                 setFrozen(true)
                 if (elapsed >= showDelayNanos) show()
             }

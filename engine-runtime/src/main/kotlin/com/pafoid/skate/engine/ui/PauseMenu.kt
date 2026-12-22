@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.assets.save.SaveVersionMismatchException
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ContextBlocking
@@ -105,7 +104,6 @@ object PauseMenu {
             addChild(button(RESUME, "pause.resume"))
             addChild(button(RESTART, "pause.restart"))
             addChild(GameObject(SAVE_ROW).apply {
-                // Two half-width buttons: panel 640 - padding 64 = 576 = 280 + spacing 16 + 280.
                 addComponent(UIElementComponent(height = 80f, layout = UiLayoutGroup(UiLayoutKind.HORIZONTAL, spacing = 16f, fillCross = true)))
                 addChild(button(SAVE, "pause.save").also { it.getComponent<UIElementComponent>()!!.width = 280f })
                 addChild(button(LOAD, "pause.load").also { it.getComponent<UIElementComponent>()!!.width = 280f })
@@ -159,7 +157,8 @@ class PauseMenuSystem(
     /** Where option choices are saved (null: kept for this session only). */
     private val settings: () -> GameSettingsStore? = { null },
     private val inputContexts: () -> InputContextStack? = { null },
-) : System(priority = ExecutionPriority.LATE) {
+) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsBefore get() = listOf(UiLayoutSystem::class)
@@ -346,11 +345,9 @@ class PauseMenuSystem(
             } else {
                 panel.addChild(row)
             }
-            // Option rows follow Language, also where a project hides Language.
             if (row.name == PauseMenu.LANGUAGE) optionRows()
         }
         if (authored.base.none { it.name == PauseMenu.LANGUAGE }) optionRows()
-        // Never shorter than its rows: a panel saved shorter than its authored rows would push the last ones out.
         panel.getComponent<UIElementComponent>()?.let { it.height = maxOf(height, PauseMenu.contentHeight(panel)) }
         applyOptions()
     }
@@ -363,12 +360,10 @@ class PauseMenuSystem(
 
     override fun init(scene: Scene) {
         close()
-        // The previous scene's menu (Restart reloads it); this scene's binds on its first playing frame.
         binding.bind(null)
         rows = null
         built = null
         super.init(scene)
-        // Each scene load (Play, Restart, game start) applies the saved option values, once.
         follow()
         if (!syncOptions(scan = true)) applyOptions()
         applySavedVolume()
@@ -402,11 +397,9 @@ class PauseMenuSystem(
     }
 
     override fun update(dt: Float) {
-        // Play stopped (editor Stop, or the toolbar's pause): the menu closes with it.
         if (!scene.isRunning) close()
         follow()
         syncOptions()
-        // A value changed while open (F11 / Alt+Enter save the Display choice) shows at once.
         if (isOpen) relabelOptions()
     }
 

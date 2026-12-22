@@ -18,7 +18,6 @@ import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.environment.Submersion
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.environment.WaterSample
@@ -56,7 +55,7 @@ class SwimSystem(
     private val events: EventSystem? = null,
     private val outOfBreath: ((GameObject) -> Unit)? = null,
     private val splash: ((Vector3f) -> Unit)? = null,
-) : System(priority = ExecutionPriority.DEFAULT) {
+) : System() {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, InputSampleSystem::class, TraversalSystem::class)
     override val runsBefore: List<KClass<out System>> get() =
@@ -73,7 +72,6 @@ class SwimSystem(
     private val center = Vector3f()
 
     override fun update(dt: Float) {
-        if (!scene.isRunning) return
         val queries = waterQueries()
         val t = waveTime?.invoke() ?: scene.getComponent<EnvironmentComponent>()?.runtime?.animationTime ?: 0f
         swimmers.forEach { go ->
@@ -86,7 +84,6 @@ class SwimSystem(
             val swims = c.enabled && controller?.enabled == true && controller.waterResponse == WaterResponse.SWIM &&
                 go.getComponent<TraversalComponent>()?.active != true
             if (swims && rider?.mounted == true) {
-                // Riding into deep water drops the rider off; the mount floats where it fell.
                 CharacterBodies.feet(body, ground.footOffset, feet)
                 if (queries != null && queries.sample(feet.x, feet.z, t, sample) &&
                     SwimStep.ridesIntoDeepWater(c, feet.y - sample.surfaceY, sample.surfaceY - sample.floorY)
@@ -99,7 +96,6 @@ class SwimSystem(
             }
 
             measure(queries, body, ground.footOffset, c, t)
-            // The head under water drains the breath (a wave over it too); out of it refills it.
             if (breathe(go, c, water.present && water.headDepth > 0f, dt) <= 0f && allowed) outOfBreath?.invoke(go)
             val character = cameraManager?.let { CharacterInputs.build(input, ground, body, it.camera, inputSample, rider) }
             if (c.diveClip == null) c.diveClip = diveClip(go)

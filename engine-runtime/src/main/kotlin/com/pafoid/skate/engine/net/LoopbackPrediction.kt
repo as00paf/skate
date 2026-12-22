@@ -80,7 +80,6 @@ class LoopbackPredictionSession(
         pendingSeconds += seconds
         val tickSeconds = 1.0 / config.tickRate
         var ticks = 0
-        // The epsilon keeps equal rates at exactly one tick per call despite float rounding of the frame time
         while (pendingSeconds >= tickSeconds - TICK_EPSILON_SECONDS) {
             step()
             pendingSeconds -= tickSeconds
@@ -153,6 +152,8 @@ class LoopbackPredictionComponent(
 class LoopbackPredictionSystem(
     private val viewerPosition: () -> Vector3fc? = { null },
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
+
     override val phase: SystemPhase get() = SystemPhase.FIXED_UPDATE
 
     private val demos = query(LoopbackPredictionComponent::class, Transform::class)

@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.ActionEvent
 import com.pafoid.skate.engine.events.ActionPhase
 import com.pafoid.skate.engine.events.EngineAction
@@ -51,7 +50,10 @@ class InputSystem(
     warn: (String) -> Unit = {},
     val schemes: InputSchemeTracker = InputSchemeTracker(),
     private val activeCamera: () -> CameraComponent? = { null },
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
 
     /** So the pause menu can be driven. */
     override val runsWhilePaused get() = true
@@ -154,7 +156,6 @@ class InputSystem(
     private var gamepadsInitialized = false
 
     init {
-        // Once per engine, not per scene load, so it also applies before the first scene is loaded.
         eventSystem.subscribe<EngineAction.ApplyMappings> { event -> mappings = event.mappings }
     }
 
@@ -220,8 +221,6 @@ class InputSystem(
     /** Holds the project's "active at start" contexts exactly while the scene plays (editor Play or export). */
     private fun syncStartContexts() {
         val playing = scene.isRunning
-        // The mappings can arrive before the project folder or the exported pack can be read (the exported
-        // game opens the pack after applying them). Retry once per Play start while the last load found no file.
         if (playing && !wasPlaying && projectActions.loadPending) reloadProjectActions()
         wasPlaying = playing
         if (playing && !projectActions.holdsStartContexts) projectActions.pushStartContexts(contexts)

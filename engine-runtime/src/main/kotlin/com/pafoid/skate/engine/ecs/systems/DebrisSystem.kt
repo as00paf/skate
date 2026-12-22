@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
@@ -56,7 +55,7 @@ class DebrisSystem(
     private val cameraPosition: () -> Vector3f? = { null },
     var maxActiveDebris: Int = DEBRIS_BUDGET_HIGH,
     private val uploads: PieceMeshUploads = PieceMeshUploads.POOL,
-) : System(priority = ExecutionPriority.EARLY), DebrisSpawner {
+) : System(), DebrisSpawner {
 
     override val phase = SystemPhase.FIXED_UPDATE
     override val runsAfter = listOf(PhysicsSystem::class, DestructionSystem::class)
@@ -142,7 +141,6 @@ class DebrisSystem(
     }
 
     override fun fixedUpdate(fixedDt: Float) {
-        if (!scene.isRunning) return
         spawnQueued()
         uploadLooks()
         persistentPending.removeAll { piece ->
@@ -251,7 +249,6 @@ class DebrisSystem(
         val key = "${request.fractureRef}#$index"
         val pool = pools.getOrPut(key) { Pool() }
         pool.idle = 0f
-        // A returned piece keeps its body until PhysicsSystem notices it left the scene; only reuse released ones
         val reused = pool.free.indexOfFirst { it.body.rawBody == null }
         val piece = if (reused >= 0) {
             pool.free.removeAt(reused)
@@ -410,7 +407,6 @@ class DebrisSystem(
         while (iterator.hasNext()) {
             val pool = iterator.next()
             pool.idle += dt
-            // Live pieces outlive no pool: their lifetime is shorter than the idle time, and release makes a new one
             if (pool.idle >= POOL_IDLE_TIME) {
                 pool.free.forEach(::dropLook)
                 iterator.remove()

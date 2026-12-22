@@ -6,10 +6,6 @@ import com.pafoid.skate.engine.audio.PcmStreamDecoder
 import java.io.File
 import java.io.IOException
 
-/**
- * Android's AudioDecoder: Ogg Vorbis and MP3 through the platform's MediaExtractor and MediaCodec, so no Java Vorbis
- * port; WAV read directly. Registered in META-INF/services.
- */
 class AndroidAudioDecoder : AudioDecoder {
     override val extensions: Set<String> = setOf("wav", "ogg", "mp3")
 

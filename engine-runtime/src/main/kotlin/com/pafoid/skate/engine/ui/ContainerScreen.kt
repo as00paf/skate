@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InventoryRefusals
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.events.ContainerOpened
 import com.pafoid.skate.engine.events.InventoryFull
@@ -124,7 +123,8 @@ class ContainerScreenSystem(
     private val items: ItemDatabase,
     private val inputContexts: () -> InputContextStack? = { null },
     private val nameOf: (String) -> String = { it },
-) : System(priority = ExecutionPriority.LATE) {
+) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsBefore get() = listOf(UiLayoutSystem::class)
@@ -208,7 +208,6 @@ class ContainerScreenSystem(
         val (from, to) = if (side == ContainerSide.OWN) who to box else box to who
         if (from.getComponent<InventoryComponent>()?.inventory?.slots?.getOrNull(index) == null) return
         status("")
-        // A refusal or InventoryFull published meanwhile sets the status line again.
         events.publish(InventoryRequest.Transfer(from, index, to))
         sync()
     }
@@ -292,7 +291,6 @@ class ContainerScreenSystem(
             return
         }
         follow()
-        // Opened by last frame's event: the press that published it must not confirm on the new focus.
         ready?.let { open(it.opener, it.container) }
         ready = pending
         pending = null

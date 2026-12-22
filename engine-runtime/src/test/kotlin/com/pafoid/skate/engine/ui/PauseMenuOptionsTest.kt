@@ -63,7 +63,6 @@ class PauseMenuOptionsTest {
     @Test
     fun withoutOptions_TheMenuIsUnchanged_AndOptionsMatchAcrossHosts() {
         assertEquals(PauseMenu.definition(PauseMenu.create()), PauseMenu.definition(menu(GameOptions()).menu!!))
-        // Editor Play and the exported game install the same options, so their menus stay identical.
         assertEquals(PauseMenu.definition(menu().menu!!), PauseMenu.definition(menu().menu!!))
     }
 
@@ -87,7 +86,6 @@ class PauseMenuOptionsTest {
 
     @Test
     fun storeAttachedAfterSceneLoad_AppliesTheSavedChoice() {
-        // Exported game order: the scene loads (and applies options) before game.settings.json is attached.
         var attached: GameSettingsStore? = null
         val system = PauseMenuSystem(setFrozen = {}, options = GameOptions().also { it.register(mode) }, settings = { attached })
         system.init(playingLevel())

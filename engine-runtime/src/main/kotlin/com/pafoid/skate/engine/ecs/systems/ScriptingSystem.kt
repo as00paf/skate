@@ -5,9 +5,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
-import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
@@ -61,20 +59,17 @@ class ScriptingSystem(
     private val gameModuleSlot: AtomicReference<ScriptModule?> = AtomicReference(null),
     /** The hosts to run scripts with; null builds the platform's own, which [destroy] closes. The caller closes its own. */
     hosts: ScriptHostRegistry? = null,
-) : System(priority = ExecutionPriority.DEFAULT) {
+) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     private val ownsHosts = hosts == null
     private val hosts: ScriptHostRegistry = hosts ?: ScriptHostRegistry().apply {
-        // Precompiled classes when the export cooked them; the editor (no pack) compiles at run time. The compiler
-        // host is built on the first script that needs it: an exported Android game carries no compiler.
         val compiler = LazyScriptHost(ScriptLanguage.KOTLIN) { KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } }, module = gameModuleSlot::get) }
         register(PrecompiledKotlinScriptHost(readBytes, fallback = compiler))
         register(LuaScriptHost())
-        // The platform's other hosts (the desktop lists TypeScriptHost in META-INF/services).
         registerDiscovered(onError = { logger?.logError("Script host unavailable", it) })
     }
 
-    private val nativeScripts = query(NativeScriptComponent::class)
     private val sourceScripts = query(ScriptComponent::class)
     private var wasRunning = false
     private var pendingScene: Scene? = null
@@ -207,7 +202,6 @@ class ScriptingSystem(
     init {
         eventSystem?.subscribe<SceneAction.Opened> { precompile(it.scene) }
         eventSystem?.subscribe<SceneAction.Saved> { precompile(it.scene) }
-        // EventSystem dispatches on the exact class: one subscription per bound event type.
         (GameplayEventBindings.types + PhysicsEventBindings.types).forEach { type ->
             eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) }
         }
@@ -226,7 +220,6 @@ class ScriptingSystem(
         }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
-        // `ui.text_submitted` reaches the scripts before their next update; ignored outside Play.
         eventSystem?.subscribe<UiTextSubmitted> { if (scene.isRunning) runtime.postUiTextSubmit(it.input, it.text) }
         saveData.onLoaded(saveLoaded)
     }
@@ -266,18 +259,12 @@ class ScriptingSystem(
 
     override fun update(dt: Float) {
         if (scene.isPaused) {
-            // Only the queued events reach the scripts, then what their handlers asked (switch, restart, quit).
             if (scene.isRunning) {
                 runtime.sendEvents()
                 applyRequests()
             }
             return
         }
-        nativeScripts.forEach { go ->
-            go.getComponent<NativeScriptComponent>()?.update(dt)
-        }
-
-        // Source scripts only run in play mode; leaving play mode destroys them.
         if (scene.isRunning) {
             onlinePump.run(waitForOnline, onlineWaitMillis)
             netEvents.listen()
@@ -294,7 +281,6 @@ class ScriptingSystem(
     }
 
     private fun applyRequests() {
-        // Switching reinitializes every system (including this one), so it must not happen mid-update.
         pendingScene?.let { target ->
             pendingScene = null
             sceneManager?.switchScene(target)
@@ -303,7 +289,6 @@ class ScriptingSystem(
             pendingLoad = null
             openFromSource(name)
         }
-        // Once per frame however many scripts asked; the restart itself runs once the frame is done.
         pendingRestart?.let { restart ->
             pendingRestart = null
             restart()
@@ -329,7 +314,6 @@ class ScriptingSystem(
     override fun destroy() {
         runtime.stop()
         saveData.removeOnLoaded(saveLoaded)
-        // Releases the hosts' engines (the TypeScript host's GraalJS engine); `scene.run` builds a system per run.
         if (ownsHosts) hosts.closeAll()
         super.destroy()
     }

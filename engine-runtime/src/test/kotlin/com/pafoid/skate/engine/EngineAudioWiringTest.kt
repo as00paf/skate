@@ -13,7 +13,6 @@ class EngineAudioWiringTest {
     @Test
     fun AudioSystem_GetsThePhysicsSurfaceQueries() {
         val engine = Engine()
-        // A mock: the real PhysicsSystem loads the Bullet natives, and only its queries matter here
         val queries = SurfaceQueries()
         val physics = mockk<PhysicsSystem> { every { surfaceQueries } returns queries }
         val audio = engine.createAudioSystem(physics)

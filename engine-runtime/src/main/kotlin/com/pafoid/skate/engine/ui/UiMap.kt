@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.Serializable
@@ -105,7 +104,8 @@ class UIMapMarkerComponent(
 ) : Component()
 
 /** Places map markers before layout and wires full-screen map open/close buttons. */
-class UiMapSystem : System(priority = ExecutionPriority.LATE) {
+class UiMapSystem : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val phase = SystemPhase.LATE_UPDATE
     override val runsBefore get() = listOf(UiLayoutSystem::class)
@@ -121,7 +121,6 @@ class UiMapSystem : System(priority = ExecutionPriority.LATE) {
     private fun updateMap(go: GameObject, map: UIMapComponent) {
         wireButtons(go, map)
         val element = go.getComponent<UIElementComponent>() ?: return
-        // Last layout's size (one frame behind on a resize), else the authored size.
         val w = element.rect.w.takeIf { it > 0f } ?: element.width
         val h = element.rect.h.takeIf { it > 0f } ?: element.height
         val target = targetPosition(map)
@@ -163,7 +162,6 @@ class UiMapSystem : System(priority = ExecutionPriority.LATE) {
             ?: find(scene) { it.getComponent<PlayerController>() != null }
             ?: return null
         val t = go.getComponent<Transform>() ?: return null
-        // Top-level objects: the local position is the world one (and is current before the transform pass runs).
         return if (go.parent == null || go.parent === scene) position.set(t.translation) else t.worldMatrix.getTranslation(position)
     }
 

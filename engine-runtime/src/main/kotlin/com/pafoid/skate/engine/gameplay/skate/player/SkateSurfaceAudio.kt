@@ -88,7 +88,6 @@ class SkateSurfaceAudioSystem(
     private val last = IdentityHashMap<GameObject, Pair<SkateState, GameObject>>()
 
     override fun fixedUpdate(fixedDt: Float) {
-        if (!scene.isRunning) return
         val riding = Collections.newSetFromMap(IdentityHashMap<GameObject, Boolean>())
         skaters.forEach { go ->
             val skater = SkateCharacter.of(go)?.takeIf { it.skate.enabled && it.mounted } ?: return@forEach

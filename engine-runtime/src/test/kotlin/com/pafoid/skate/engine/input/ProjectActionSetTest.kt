@@ -79,7 +79,6 @@ class ProjectActionSetTest {
         val profile = BindingProfile("p", overrides = mapOf("fire" to listOf(ActionBinding.Key(71))))
         assertFalse(profile.toJson(compact).contains('\n'))
         assertEquals(profile, BindingProfile.fromJson(profile.toJson(compact), compact))
-        // The shared default ignores keys written by newer versions.
         assertEquals(profile, BindingProfile.fromJson(profile.toJson().replaceFirst("{", "{\"future\":1,")))
     }
 

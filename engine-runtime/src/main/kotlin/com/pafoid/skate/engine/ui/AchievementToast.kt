@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.gameplay.achievements.AchievementDefinition
 import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
@@ -85,7 +85,6 @@ object AchievementToast {
     const val MARGIN = 24f
 
     fun create(): GameObject = GameObject(NAME).apply {
-        // Under the pause menu (100) and the loading screen: a toast never covers a menu.
         addComponent(UICanvasComponent(sortOrder = 90, visible = false))
         addComponent(UIElementComponent().stretched())
         addChild(GameObject("Panel").apply {
@@ -122,7 +121,11 @@ class AchievementToastSystem(
     private val events: EventSystem,
     private val service: AchievementService,
     settings: AchievementToastSettings = AchievementToastSettings(),
-) : System(priority = ExecutionPriority.EARLY) {
+) : System() {
+    override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
+
+    override val runsInEditMode: Boolean get() = true
+
     override val runsWhilePaused get() = true
 
     val queue = AchievementToastQueue(settings)

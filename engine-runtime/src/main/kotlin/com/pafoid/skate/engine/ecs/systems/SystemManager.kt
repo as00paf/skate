@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.RandomService
+import com.pafoid.skate.engine.ecs.replay.ReplayPlayback
 import java.util.Collections
 import java.util.IdentityHashMap
 
@@ -41,7 +42,7 @@ class SystemManager {
 
     fun loadScene(scene: Scene) {
         sortSystemsIfNeeded()
-        // A pause never carries over to another scene.
+        leaveReplay()
         loadedScene?.isPaused = false
         loadedScene = scene
         paused = false
@@ -52,18 +53,18 @@ class SystemManager {
 
     fun update(dt: Float) {
         sortSystemsIfNeeded()
-        // Every Play run replays the same random values: streams rewind when the scene starts running.
         val running = loadedScene?.isRunning == true
         if (running && !sceneWasRunning) random.restart()
         sceneWasRunning = running
-        // Snapshot: systems may be added/removed (deferred) while updating
+        syncReplay()
+        val frozen = paused || isReplayMode
         updating = true
         try {
             runPhase(SystemPhase.PRE_UPDATE, SystemStage.UPDATE) { it.update(dt) }
 
-            if (!paused) accumulator += dt
+            if (!frozen) accumulator += dt
             var steps = 0
-            while (!paused && accumulator >= fixedTimeStep && steps < maxFixedSteps) {
+            while (!frozen && accumulator >= fixedTimeStep && steps < maxFixedSteps) {
                 runPhase(SystemPhase.FIXED_UPDATE, SystemStage.FIXED_UPDATE) { it.fixedUpdate(fixedTimeStep) }
                 accumulator -= fixedTimeStep
                 steps++
@@ -101,12 +102,56 @@ class SystemManager {
     private var updating = false
     private val pendingRemovals = mutableListOf<System>()
 
+    /** Edit mode: a scene is loaded and not in Play; only [System.runsInEditMode] systems run then. */
+    val isEditMode: Boolean get() = loadedScene?.let { !it.isRunning } ?: false
+
+    /**
+     * Replay mode: the loaded scene has a [Scene.replay]; only [System.runsInReplay] systems run, whether paused or
+     * not, and no fixed step runs. Entering saves the live state the replay tracks change; clearing [Scene.replay] or
+     * loading another scene restores it at the next [update].
+     */
+    val isReplayMode: Boolean get() = activeReplay != null
+
+    private var activeReplay: ReplayPlayback? = null
+    private var replayScene: Scene? = null
+
+    private fun syncReplay() {
+        val scene = loadedScene ?: return leaveReplay()
+        val wanted = scene.replay
+        if (wanted === activeReplay) return
+        leaveReplay()
+        if (wanted != null) {
+            activeReplay = wanted
+            replayScene = scene
+            wanted.enter(scene)
+        }
+    }
+
+    private fun leaveReplay() {
+        val playback = activeReplay ?: return
+        val scene = replayScene
+        activeReplay = null
+        replayScene = null
+        if (scene != null) {
+            playback.exit(scene)
+            if (scene.replay === playback) scene.replay = null
+        }
+    }
+
     private inline fun runPhase(phase: SystemPhase, stage: SystemStage, action: (System) -> Unit) {
+        val editMode = isEditMode
+        val replay = isReplayMode
         for (system in _systems.toTypedArray()) {
             if (!system.enabled || system.phase != phase || system in pendingRemovals) continue
-            if (paused && phase != SystemPhase.RENDER && !system.runsWhilePaused) continue
+            if (editMode && !system.runsInEditMode) continue
+            if (isFrozen(system, phase, replay)) continue
             call(system, stage) { action(system) }
         }
+    }
+
+    private fun isFrozen(system: System, phase: SystemPhase, replay: Boolean): Boolean = when {
+        replay -> !system.runsInReplay
+        else -> paused && phase != SystemPhase.RENDER && !system.runsWhilePaused
     }
 
     private val errorHandlers = IdentityHashMap<System, SystemErrorHandler>()
@@ -211,6 +256,7 @@ class SystemManager {
     }
 
     fun destroy() {
+        leaveReplay()
         _systems.forEach { call(it, SystemStage.DESTROY) { it.destroy() } }
         _systems.clear()
         pendingSystems.clear()
@@ -221,12 +267,5 @@ class SystemManager {
         loadedScene = null
         hasStarted = false
         systemsNeedSort = false
-    }
-
-    // Coarse priority, kept for compatibility: maps to a default phase.
-    enum class ExecutionPriority(val phase: SystemPhase) {
-        EARLY(SystemPhase.PRE_UPDATE),      // Input, timing systems
-        DEFAULT(SystemPhase.UPDATE),        // Physics, animation systems
-        LATE(SystemPhase.LATE_UPDATE)       // Camera, audio systems
     }
 }

@@ -34,6 +34,7 @@ class CombatSystem(
     private val events: EventSystem,
     private val queries: () -> ScenePhysicsQueries?,
 ) : System() {
+    override val runsInEditMode: Boolean get() = true
 
     override val runsAfter: List<KClass<out System>> get() = listOf(InputSampleSystem::class)
 
