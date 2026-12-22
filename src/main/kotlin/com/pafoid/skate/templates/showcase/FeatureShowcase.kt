@@ -1440,12 +1440,13 @@ object FeatureShowcase {
     const val MAP_CLOSE = "MapClose"
     /** The showcase has no player character: the camera is "you". */
     const val MAP_TARGET = "Camera"
-    /** The floor with a 2 m margin. */
+
+    /** The floors with a 2 m margin. */
     val MAP_WORLD = MapBounds(
         minOf(-32f, ZONE_FLOORS.minOf { it.second.minX } - 2f),
-        -36f,
+        minOf(-36f, ZONE_FLOORS.minOf { it.second.minZ } - 2f),
         maxOf(32f, ZONE_FLOORS.maxOf { it.second.maxX } + 2f),
-        38f,
+        maxOf(38f, ZONE_FLOORS.maxOf { it.second.maxZ } + 2f),
     )
     const val MINIMAP_VIEW = 36f
     const val MINIMAP_SIZE = 240f
@@ -2306,7 +2307,7 @@ object FeatureShowcase {
         private fun fog() {
             // About 4 m to 34 m from the Fog focus view, so each fog curve is easy to compare.
             (0 until 8).forEach { i ->
-                add(mesh("[Fog] Post_$i", EngineDefaults.Models.CUBE, Vector3f(29f, 1.5f, 17f - i * 5f), Vector3f(0.3f, 1.5f, 0.3f),
+                add(mesh("[Fog] Post_$i", EngineDefaults.Models.CUBE, at("fog", 5f, 1.5f, 2.5f - i * 5f), Vector3f(0.3f, 1.5f, 0.3f),
                     Material(baseColor = Vector4f(0.85f, 0.35f, 0.2f, 1f))))
             }
             add(mesh("[Fog] Tower", EngineDefaults.Models.CUBE, at("fog", 0f, 4f, 0f), Vector3f(0.5f, 4f, 0.5f)))

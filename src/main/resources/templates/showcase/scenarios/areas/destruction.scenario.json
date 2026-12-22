@@ -7,9 +7,9 @@
     "positions": {
       "[Destruction] Area/[Destruction] Crate: medium (cracks when it lands)": {
         "at": [
-          23.45,
+          14.45,
           0.4,
-          31.5
+          81
         ],
         "within": [
           0.35,
@@ -19,9 +19,9 @@
       },
       "[Destruction] Area/[Destruction] Crate: strong (holds)": {
         "at": [
-          24.5,
+          15.5,
           0.4,
-          31.5
+          81
         ],
         "within": [
           0.3,
@@ -31,9 +31,9 @@
       },
       "[Destruction] Area/[Destruction] Glass pane": {
         "at": [
-          22.8,
+          13.8,
           0.7,
-          28
+          77.5
         ],
         "within": 0.02
       }

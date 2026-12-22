@@ -7,17 +7,17 @@
     "positions": {
       "[PostFX] Area/[PostFX] CornerSphere": {
         "at": [
-          23.3,
+          -50.2,
           0.5,
-          -28.4
+          68.6
         ],
         "within": 0.02
       },
       "[PostFX] Area/[PostFX] Glow_0": {
         "at": [
-          26,
+          -47.5,
           0.3,
-          -25.2
+          71.8
         ],
         "within": 0.02
       }

@@ -7,9 +7,9 @@
     "positions": {
       "[Surfaces] Area/[Surfaces] Skater": {
         "at": [
-          14.5,
+          62.5,
           0,
-          33.5
+          83
         ],
         "within": [
           0.05,
@@ -19,17 +19,17 @@
       },
       "[Surfaces] Area/[Surfaces] Skateboard": {
         "at": [
-          14.5,
+          62.5,
           0.05,
-          32.5
+          82
         ],
         "within": 0.05
       },
       "[Surfaces] Area/[Surfaces] Coping ledge": {
         "at": [
-          12.85,
+          60.85,
           0.18,
-          26.25
+          75.75
         ],
         "within": 0.02
       }

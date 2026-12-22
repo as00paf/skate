@@ -140,6 +140,63 @@ class ShowcaseLayoutTest {
     }
 
     @Test
+    fun `the rendering and physics zones hold their areas, each footprint clear of every other footprint`() {
+        val zones = listOf(ShowcaseLayout.RENDERING to RENDERING_AREAS, ShowcaseLayout.PHYSICS to PHYSICS_AREAS)
+        zones.forEach { (zone, keys) ->
+            val inZone = ShowcaseLayout.placements(zone)
+            assertEquals(keys, inZone.map { it.area }.toSet(), zone.key)
+            ShowcaseLayout.PLACEMENTS.forEach { other ->
+                inZone.filter { it !== other }.forEach { p ->
+                    val gap = p.footprint.gapTo(other.footprint)
+                    assertTrue(gap >= ShowcaseLayout.FOOTPRINT_CLEARANCE, "${p.area}/${other.area} gap $gap")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `the rendering and physics floors meet the grey floor's near edge and each other, a street from every pad`() {
+        val near = FeatureShowcase.FLOOR_CENTER.z + FeatureShowcase.FLOOR_HALF.z
+        assertEquals(near, ShowcaseLayout.LEGACY_FLOOR_NEAR_EDGE)
+        val rendering = zoneFloor(ShowcaseLayout.RENDERING)
+        val physics = zoneFloor(ShowcaseLayout.PHYSICS)
+        assertEquals(near, rendering.minZ)
+        assertEquals(near, physics.minZ)
+        assertEquals(ShowcaseLayout.RENDERING_FLOOR_EAST_EDGE, rendering.maxX)
+        assertEquals(ShowcaseLayout.RENDERING_FLOOR_EAST_EDGE, physics.minX)
+        val scene = showcase()
+        listOf(ShowcaseLayout.RENDERING to rendering, ShowcaseLayout.PHYSICS to physics).forEach { (zone, floor) ->
+            ShowcaseLayout.placements(zone).forEach { p ->
+                assertTrue(covers(floor, p.footprint), "${zone.key}: ${p.area}")
+                val street = p.footprint.minZ - near
+                assertTrue(street >= STREET, "${p.area} $street m from the grey floor")
+            }
+            FeatureShowcase.ZONE_FLOORS.filter { it.first !== zone }.forEach { (other, box) ->
+                assertTrue(floor.gapTo(box) >= 0f, "${zone.key} floor overlaps ${other.key}")
+            }
+            val t = scene.children.single { it.name == FeatureShowcase.zoneFloorName(zone) }.transform()
+            assertEquals(floor.centerX, t.translation.x, 1e-4f, zone.key)
+            assertEquals(floor.centerZ, t.translation.z, 1e-4f, zone.key)
+            assertEquals((floor.maxX - floor.minX) / 2f, t.scale.x, 1e-4f, zone.key)
+            assertEquals((floor.maxZ - floor.minZ) / 2f, t.scale.z, 1e-4f, zone.key)
+        }
+        val renderingPads = ShowcaseLayout.placements(ShowcaseLayout.RENDERING).maxOf { it.footprint.maxX }
+        val physicsPads = ShowcaseLayout.placements(ShowcaseLayout.PHYSICS).minOf { it.footprint.minX }
+        assertTrue(physicsPads - renderingPads >= STREET, "street between the zones ${physicsPads - renderingPads} m")
+    }
+
+    @Test
+    fun `the fog posts run back from the tower inside the fog footprint`() {
+        val scene = showcase()
+        val tower = scene.named("[Fog] Tower").transform().translation
+        val fog = ShowcaseLayout.footprint("fog")
+        val posts = (0 until FOG_POSTS).map { scene.named("[Fog] Post_$it").transform().translation }
+        posts.forEach { assertTrue(fog.contains(it), "post $it outside ${bounds(fog)}") }
+        posts.zipWithNext().forEach { (a, b) -> assertTrue(b.z < a.z, "the posts recede from the camera") }
+        assertTrue(posts.last().z < tower.z - FOG_DEPTH, "the last post stands ${tower.z - posts.last().z} m behind")
+    }
+
+    @Test
     fun `the AI area lies east of the animation area, out of its enemies' sight from the Walker's spot`() {
         val animation = ShowcaseLayout.footprint("animation")
         val ai = ShowcaseLayout.placement("ai")
@@ -281,25 +338,23 @@ class ShowcaseLayoutTest {
     }
 
     private companion object {
+        const val STREET = 10f
+        const val FOG_POSTS = 8
+        const val FOG_DEPTH = 30f
+
         val CHARACTERS_AREAS = setOf("animation", "ai", "prefabs", "weapons")
 
         val SYSTEMS_AREAS = setOf(
             "coop", "quests", "achievements", "currency", "stats", "online", "ratios", "netcode", "audio",
         )
 
+        val RENDERING_AREAS = setOf("lights", "shadows", "materials", "particles", "fog", "postfx")
+
+        val PHYSICS_AREAS = setOf("physics", "joints", "vehicle", "destruction", "surfaces")
+
         val KNOWN_CLASHES = mapOf(
-            "lights" to setOf("shadows", "physics", "joints", "nature"),
-            "shadows" to setOf("materials", "physics", "joints", "vehicle", "nature", "terrain", "city"),
-            "materials" to setOf("particles", "joints", "vehicle", "terrain", "items", "city"),
-            "particles" to setOf("vehicle", "terrain", "items", "postfx"),
-            "physics" to setOf("joints"),
-            "joints" to setOf("vehicle"),
-            "vehicle" to setOf("fog"),
-            "fog" to setOf("surfaces", "destruction"),
             "nature" to setOf("terrain", "city"),
             "terrain" to setOf("items", "city"),
-            "items" to setOf("postfx"),
-            "surfaces" to setOf("destruction", "swim"),
         )
 
         val KNOWN_SPILLS = setOf(

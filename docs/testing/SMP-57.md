@@ -40,8 +40,8 @@ south end so you can cross it without bringing the Surfaces skater over. These s
 6. Still in Play, set its **Mode** to Replace and walk across the blue patch again.
    - Expected: splashes only, no asphalt step.
 7. Optional (the rolling sound): click **Surfaces** in the legend, press **T** near `[Surfaces] Skater`, **E** to get
-   on the board, and ride east (right) off the grey floor across the street onto the Systems floor, then onto the
-   strip from its near end.
+   on the board, and ride north (away from the camera) across the Physics floor onto the Systems floor (SMP-48 put
+   Surfaces south of it), then onto the strip from its near end.
    - Expected: the asphalt roll keeps going, with a wet swish on top while the wheels are on the blue patch, fading at
      its edge.
 8. Press **Stop**.
