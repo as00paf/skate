@@ -47,7 +47,6 @@ internal class JoltLayers(slotCapacity: Int = DEFAULT_SLOTS) : AutoCloseable {
     /** Object layer for a body on ([layer], [mask]); [moving] is false for static bodies. */
     fun objectLayer(layer: Int, mask: Int, moving: Boolean): Int {
         val slot = slots.slotFor(layer, mask) { a, b ->
-            // Static-vs-static pairs never need testing
             pairFilter.enableCollision(objectLayerOf(a, true), objectLayerOf(b, true))
             pairFilter.enableCollision(objectLayerOf(a, true), objectLayerOf(b, false))
             pairFilter.enableCollision(objectLayerOf(a, false), objectLayerOf(b, true))

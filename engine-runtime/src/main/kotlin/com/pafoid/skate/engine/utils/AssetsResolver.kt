@@ -84,9 +84,12 @@ class AssetsResolver(
         return assetsAtlas.values.flatten().filter { filter(it.path) }.associate { it.path to read(it) }
     }
 
+    /** Saved model, texture, font and script GUIDs come back as the packed paths they name. */
     inline fun <reified T> resolve(path: String): T? {
         val bytes = resolveBytes(path) ?: return null
-        return serializer.decode<T>(bytes.toString(Charsets.UTF_8))
+        val json = serializer.json
+        val element = serializer.assetPaths.packedJson(json.parseToJsonElement(bytes.toString(Charsets.UTF_8)))
+        return json.decodeFromJsonElement(kotlinx.serialization.serializer<T>(), element)
     }
 
     /** The caller frees it with `NativeMemory.free`. */

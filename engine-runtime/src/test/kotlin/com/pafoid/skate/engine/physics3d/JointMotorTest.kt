@@ -98,7 +98,6 @@ class JointMotorTest {
         val r = rig(backend, JointMotor())
         repeat(120) { r.physics.setJointMotorTarget(r.joint, twist45); r.physics.step(dt) }
         assertTrue(r.physics.releaseJointMotor(r.joint))
-        // A twist push the motor would resist: released, the joint turns away from the target
         r.bob.angularVelocity = Vector3f(0f, 3f, 0f)
         repeat(20) { r.physics.step(dt) }
         assertTrue(angleBetween(relative(r), twist45) > 0.2f, "$backend: ${angleBetween(relative(r), twist45)} rad from the old target")

@@ -32,7 +32,7 @@ class GlFormatsTest {
 
     @Test
     fun TargetsFiltersWrapsAndCompareFunctions() {
-        val targets = listOf(GL11.GL_TEXTURE_2D, GL30.GL_TEXTURE_2D_ARRAY, GL13.GL_TEXTURE_CUBE_MAP)
+        val targets = listOf(GL11.GL_TEXTURE_2D, GL30.GL_TEXTURE_2D_ARRAY, GL13.GL_TEXTURE_CUBE_MAP, GL12.GL_TEXTURE_3D)
         assertEquals(targets, TextureType.entries.map(GlEnums::textureTarget))
         val filters = listOf(
             GL11.GL_NEAREST, GL11.GL_LINEAR, GL11.GL_NEAREST_MIPMAP_LINEAR, GL11.GL_LINEAR_MIPMAP_LINEAR,

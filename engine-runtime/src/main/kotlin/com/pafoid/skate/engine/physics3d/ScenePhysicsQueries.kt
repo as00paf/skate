@@ -12,7 +12,10 @@ interface ScenePhysicsQueries {
     /** Every hit along the segment, nearest first. */
     fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int = ALL_LAYERS, excludeBody: IPhysicsBody3D? = null): List<PhysicsHit>
 
-    /** First hit of a convex [shape] swept from [from] to [to]; the hit point is the shape centre at impact. */
+    /**
+     * First hit of a convex [shape] (box, capsule, cylinder or hull) swept from [from] to [to]; the hit point is the
+     * shape centre at impact.
+     */
     fun shapeCast(
         shape: ColliderShape,
         from: Vector3f,
@@ -21,7 +24,10 @@ interface ScenePhysicsQueries {
         excludeBody: IPhysicsBody3D? = null,
     ): PhysicsHit?
 
-    /** Scene objects inside or touching [shape] at [position]/[rotation], nearest first (see [IPhysics3D.overlap]). */
+    /**
+     * Scene objects inside or touching [shape] at [position]/[rotation], nearest first; skips object-less bodies.
+     * Not for meshes or heightfields.
+     */
     fun overlap(
         shape: ColliderShape,
         position: Vector3f,

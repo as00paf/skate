@@ -174,7 +174,6 @@ internal class JoltRigidBodyHandle(
     override fun getInverseInertiaWorld(out: Matrix3f): Matrix3f {
         if (motionType != BodyType.Dynamic || isKinematic) return out.zero()
         bodies.getInverseInertia(id).use { m ->
-            // Jolt's getElement takes (row, column); JOML's set takes columns
             out.set(
                 m.getElement(0, 0), m.getElement(1, 0), m.getElement(2, 0),
                 m.getElement(0, 1), m.getElement(1, 1), m.getElement(2, 1),

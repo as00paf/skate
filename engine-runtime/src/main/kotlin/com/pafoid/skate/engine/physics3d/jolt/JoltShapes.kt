@@ -51,8 +51,6 @@ internal object JoltShapes {
         is ColliderShape.Box -> build(
             BoxShapeSettings(vec(shape.halfExtents), JoltConversions.boxConvexRadius(shape.margin, shape.halfExtents))
         )
-        // A near-flat capsule is a ball: Jolt loses the ground contact of a capsule whose segment is a tiny share of
-        // its radius while it tumbles, and the showcase's balls (radius 0.7, height 0.01) sank into the floor
         is ColliderShape.Capsule -> if (shape.height <= shape.radius * BALL_CAPSULE_SHARE) build(SphereShapeSettings(shape.radius))
             else alongAxis(build(CapsuleShapeSettings(shape.height / 2f, shape.radius)), shape.axis)
         is ColliderShape.Cylinder -> {

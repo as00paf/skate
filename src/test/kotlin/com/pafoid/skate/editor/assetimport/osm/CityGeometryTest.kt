@@ -68,6 +68,59 @@ class CityGeometryTest {
     }
 
     @Test
+    fun Windows_RowsPerStoreyOnEachLongEnoughWall_GlassInFrontOfTheInterior_FacingOut() {
+        val glass = MeshBuilder("glass")
+        val interior = MeshBuilder("interior")
+        val tenByTwoMetres = poly(0.0, 0.0, 0.0, 2.0, 10.0, 2.0, 10.0, 0.0)
+        CityGeometry.windows(tenByTwoMetres, 0.0, 9.5, glass, interior)
+        val g = glass.build(); val i = interior.build()
+        val longWalls = 2
+        val panesPerLongWall = 3
+        val storeys = 3
+        val trianglesPerPane = 2
+        val expected = longWalls * panesPerLongWall * storeys * trianglesPerPane
+        assertEquals(expected, g.triangleCount, "the 2 m walls are too short for a pane")
+        assertEquals(g.triangleCount, i.triangleCount)
+        fun outFromWall(z: Float) = if (z > 1f) z - 2.0 else -z.toDouble()
+        val margin = 1e-5
+        for (v in 0 until g.vertexCount) {
+            val z = g.positions[v * 3 + 2]; val nz = g.normals[v * 3 + 2]
+            val y = g.positions[v * 3 + 1]
+            assertEquals(0f, g.normals[v * 3], 1e-6f)
+            assertTrue(nz * (z - 1f) > 0, "glass faces away from the building")
+            assertEquals(CityGeometry.WINDOW_GLASS_OFF_WALL_NO_Z_FIGHT, outFromWall(z), margin)
+            assertEquals(CityGeometry.WINDOW_INTERIOR_OFF_WALL, outFromWall(i.positions[v * 3 + 2]), margin)
+            val top = 9.5 - CityGeometry.WINDOW_BARE_WALL_UNDER_ROOF
+            assertTrue(y >= CityGeometry.WINDOW_SILL - margin && y <= top, "y=$y fits its storey")
+            val x = g.positions[v * 3]
+            val edge = CityGeometry.WINDOW_BARE_WALL_AT_CORNERS
+            assertTrue(x >= edge - margin && x <= 10 - edge + margin, "pane at x=$x keeps clear of the corners")
+        }
+        for (t in 0 until g.triangleCount) {
+            val (a, b, c) = (0..2).map { g.indices[t * 3 + it] * 3 }
+            val p = g.positions
+            val ux = p[b] - p[a]; val uy = p[b + 1] - p[a + 1]
+            val vx = p[c] - p[a]; val vy = p[c + 1] - p[a + 1]
+            assertTrue((ux * vy - uy * vx) * g.normals[a + 2] > 0, "front face agrees with the normal")
+        }
+    }
+
+    @Test
+    fun Windows_NoneBelowOneStorey() {
+        val glass = MeshBuilder("glass")
+        CityGeometry.windows(poly(0.0, 0.0, 0.0, 10.0, 10.0, 10.0, 10.0, 0.0), 0.0, 2.5, glass, MeshBuilder("interior"))
+        assertTrue(glass.build().isEmpty)
+    }
+
+    @Test
+    fun Builder_WindowsOnBuildings_OffWithTheOption() {
+        val chunks = build()
+        assertTrue(chunks.any { CityMaterial.GLASS in it.parts && CityMaterial.INTERIOR in it.parts })
+        val off = build(CityOptions(windows = false))
+        assertTrue(off.none { CityMaterial.GLASS in it.parts || CityMaterial.INTERIOR in it.parts })
+    }
+
+    @Test
     fun Polygons_RepairSelfTouchingRingsWithDuplicateNodes() {
         val data = OsmParser.parse(OsmDataTest.fixture())
         val projection = LocalProjection(OsmDataTest.CENTER)

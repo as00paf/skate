@@ -49,7 +49,6 @@ class ClosestQueriesTest {
         assertEquals(-1f, hit.normal.x, 1e-3f, "the face towards the ray")
         assertEquals(7.5f / 20f, hit.fraction, 1e-4f)
         assertEquals(physics.raycastAll(from, to, 1, body).first(), hit)
-        // Unfiltered: the excluded box and the other layer count, the trigger never does
         assertSame(excluded, physics.raycast(from, to)!!.gameObject)
         val all = physics.raycastAll(from, to).map { it.gameObject?.name }
         assertEquals(listOf("Excluded", "Layer 2", "Target", "Behind"), all)
@@ -68,7 +67,6 @@ class ClosestQueriesTest {
             assertEquals(4f, it.point.x, 0.1f, "sphere centre at impact")
         }
         assertEquals(hits[0], hits[2])
-        // A smaller sphere is a different probe, not the cached one
         assertEquals(4.25f, physics.shapeCast(ColliderShape.Capsule(0.25f, 1e-3f, 1), from, to)!!.point.x, 0.1f)
     }
 
@@ -80,7 +78,6 @@ class ClosestQueriesTest {
         val shape = ColliderShape.Box(half)
 
         assertEquals(4f, physics.shapeCast(shape, from, to)!!.point.x, 0.1f)
-        // The caller reuses its vector: the probe is now a 1 m half-extent box, so it stops 0.5 m earlier
         half.set(1f)
         assertEquals(3.5f, physics.shapeCast(shape, from, to)!!.point.x, 0.1f)
         half.set(0.5f)
@@ -91,7 +88,6 @@ class ClosestQueriesTest {
     fun queries_AfterManyDistinctProbeShapes_StillHit() {
         val wall = box("Wall", 5f)
         physics.step(1f / 60f)
-        // More distinct radii than the cache holds: it is cleared, never wrong
         for (i in 1..100) {
             val radius = 0.1f + i * 0.004f
             val hit = physics.shapeCast(ColliderShape.Capsule(radius, 1e-3f, 1), from, to)!!

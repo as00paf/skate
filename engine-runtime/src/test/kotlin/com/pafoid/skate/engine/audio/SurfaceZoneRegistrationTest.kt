@@ -6,7 +6,8 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentCategory
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -20,10 +21,12 @@ class SurfaceZoneRegistrationTest {
 
     @Test
     fun SurfaceZone_DefaultsToALayeredPuddleBox() {
-        val zone = ComponentType.SURFACE_ZONE.instantiate()
+        val entry = ComponentRegistry.entry(SurfaceZone::class)
 
-        assertEquals(SurfaceZone("puddle", SurfaceZoneMode.LAYER, SurfaceZoneShape.BOX, 0.25f, 0), zone)
-        assertEquals(ComponentType.SURFACE_ZONE, zone?.type)
+        val puddle = SurfaceZone("puddle", SurfaceZoneMode.LAYER, SurfaceZoneShape.BOX, 0.25f, 0)
+        assertEquals(puddle, entry?.create?.invoke())
+        assertEquals(ComponentCategory.AUDIO, entry?.category)
+        assertEquals(true, entry?.addable)
     }
 
     @Test

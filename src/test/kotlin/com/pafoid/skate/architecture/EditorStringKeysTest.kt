@@ -27,10 +27,6 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
 
-/**
- * Every string key the editor references exists in the English editor tables, so no `!!key!!` placeholder reaches the
- * screen; `StringTablesTest` enforces French parity.
- */
 class EditorStringKeysTest {
 
     private val root: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
@@ -169,7 +165,6 @@ class EditorStringKeysTest {
             return out.distinct()
         }
 
-        // A helper that hands `key` to another helper inherits that helper's prefixes.
         private fun helperPrefixes(source: String): Map<String, Set<String>> {
             val bodies = HELPER.findAll(source).associate { m ->
                 val next = HELPER.find(source, m.range.last)?.range?.first ?: source.length

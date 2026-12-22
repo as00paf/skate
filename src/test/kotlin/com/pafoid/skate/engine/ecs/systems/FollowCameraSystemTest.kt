@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -125,7 +125,7 @@ class FollowCameraSystemTest {
         assertEquals(0.4f, decoded.probeRadius)
         assertTrue(!decoded.collision)
         assertEquals(0f, decoded.state.trauma)
-        assertTrue(ComponentType.FOLLOW_CAMERA.instantiate() is FollowCameraComponent)
+        assertTrue(ComponentRegistry.entry(FollowCameraComponent::class)?.create?.invoke() is FollowCameraComponent)
     }
 }
 

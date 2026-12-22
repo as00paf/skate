@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.attribution.LedgerAuthor
 import com.pafoid.skate.engine.assets.attribution.LedgerEntry
 import com.pafoid.skate.engine.assets.attribution.LedgerLicense
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.gltf.GlbWriter
@@ -201,13 +202,15 @@ class CityGenerator(
         if (!file.isFile) {
             val color = CityBuilder.BASE_COLORS.getValue(material).toList()
             val texture = TEXTURES[material]
+            val glass = material == CityMaterial.GLASS
             val asset = MaterialAsset(
                 name = "${slug}_${material.id}",
                 params = mapOf(
                     MaterialSchema.Companion.Param.BASE_COLOR to color,
-                    MaterialSchema.Companion.Param.ROUGHNESS_FACTOR to listOf(if (material == CityMaterial.WATER) 0.1f else 0.9f),
-                ),
+                    MaterialSchema.Companion.Param.ROUGHNESS_FACTOR to listOf(ROUGHNESS[material] ?: 0.9f),
+                ) + if (glass) GLASS_PARAMS else emptyMap(),
                 textures = texture?.let { mapOf(MaterialSchema.Companion.Tex.BASE_COLOR to it) }.orEmpty(),
+                alphaMode = if (glass) AlphaMode.BLEND else AlphaMode.OPAQUE,
             )
             file.parentFile.mkdirs()
             file.writeText(asset.toJson())
@@ -262,6 +265,16 @@ class CityGenerator(
         const val OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 
         const val ATTRIBUTION = "© OpenStreetMap contributors, ODbL 1.0"
+
+        private val ROUGHNESS = mapOf(CityMaterial.WATER to 0.1f, CityMaterial.GLASS to 0.03f)
+
+        private const val GLASS_TRANSMISSION = 0.8f
+        private const val COATED_GLAZING_METALLIC = 0.6f
+
+        val GLASS_PARAMS: Map<String, List<Float>> = mapOf(
+            MaterialSchema.Companion.Param.TRANSMISSION to listOf(GLASS_TRANSMISSION),
+            MaterialSchema.Companion.Param.METALLIC_FACTOR to listOf(COATED_GLAZING_METALLIC),
+        )
 
         private val TEXTURES = mapOf(
             CityMaterial.ROAD to EngineDefaults.Textures.ASPHALT,

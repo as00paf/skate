@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -118,6 +119,32 @@ class ExportedReferencesTest {
 
         val model = File(paths.localPath(render.model!!.path))
         assertTrue(model.isFile && File(model.parentFile, "board.mtl").isFile, "a model is extracted with its companions")
+    }
+
+    /** The scene saves the model as its GUID; desktop and Android packs both carry the model it names. */
+    @Test
+    fun DesktopAndAndroidExports_PackTheModelASceneNamesByGuid() {
+        val jar = File(dir, "fake-game.jar").also { it.writeText("jar") }
+        val logger = mockk<LoggerService>(relaxed = true)
+        val exporter = ProjectExporter(logger, File(dir, "no-strings"), launcherBuilder = TestLaunchers.unavailable) {
+            GameJarSearch(jar, emptyList())
+        }
+        listOf(ExportTarget.WINDOWS, ExportTarget.ANDROID).forEach { target ->
+            val result = exporter.export(saveProject(), ExportOptions(target = target))
+            assertTrue(result.success, "$target: $result")
+            val meta = AssetMeta.read(File(project, "Assets/Models/board.obj"))
+            val guid = requireNotNull(meta) { "no model .meta" }.guid.value
+            val bin = File(result.outputDir, AssetsPacker.BIN_FILE).readBytes()
+            val header = ByteBuffer.wrap(bin, 0, 4).int + 4
+            val atlas = Serializer().decode<Atlas>(bin.copyOfRange(4, header).toString(Charsets.UTF_8))
+            val resolver = AssetsResolver(Serializer(), logger).also { it.initialize(atlas, bin, header) }
+            val paths = AssetPaths().apply { pack = resolver }
+
+            val scene = paths.readText("Scenes/Main.scene").orEmpty()
+            assertTrue(scene.contains("\"$guid\""), "$target: the scene names the model by GUID")
+            assertEquals("mtllib board.mtl", paths.readText(guid), "$target: the GUID reads the packed model")
+            assertNotNull(paths.readBytes("Assets/Models/board.mtl"), "$target: with its companion")
+        }
     }
 
     @Test

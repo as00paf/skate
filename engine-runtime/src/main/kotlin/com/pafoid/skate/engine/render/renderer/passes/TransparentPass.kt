@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.rhi.RhiContext
 
-/** In scene order, over the opaque scene, the sky and water, with the frame the geometry pass began. */
+/** Far to near, over the opaque scene, the sky and water, with the frame the geometry pass began. */
 class TransparentPass(
     private val modelRenderer: ModelRenderer,
     private val frameBuffer: FrameBuffer,
@@ -26,6 +26,7 @@ class TransparentPass(
         if (!sceneFrame.began || queue.size == 0) return
         val cmd = RhiContext.require().commandList()
         cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
+        queue.sort()
         GeometryPass.drawItems(queue, sceneFrame, modelRenderer)
         cmd.endPass()
         queue.clear()

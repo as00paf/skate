@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.physics3d.components
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.physics3d.CharacterDescription
 import com.pafoid.skate.engine.physics3d.CharacterScenes.characterObject
@@ -31,8 +31,8 @@ class CharacterBody3DTest {
 
     @Test
     fun CharacterBody3D_ComponentType_IsRegistered() {
-        assertEquals(ComponentType.CHARACTER_BODY_3D, CharacterBody3D().type)
-        assertTrue(ComponentType.CHARACTER_BODY_3D.instantiate() is CharacterBody3D)
+        assertTrue(ComponentRegistry.isRegistered(CharacterBody3D::class))
+        assertTrue(ComponentRegistry.entry(CharacterBody3D::class)?.create?.invoke() is CharacterBody3D)
     }
 
     @Test
@@ -45,7 +45,6 @@ class CharacterBody3DTest {
         assertEquals(45f.toRadiansF(), desc.maxSlopeAngle, 1e-5f)
         assertEquals(1f, desc.crouchHeight, 1e-6f, "crouching is never taller than standing")
         assertEquals(0.5f + 0.3f, desc.centerHeight(), 1e-6f)
-        // Only the yaw is kept: forward stays horizontal
         val forward = Vector3f(0f, 0f, 1f).rotate(desc.rotation)
         assertEquals(0f, forward.y, 1e-5f)
         assertEquals(1f, forward.x, 1e-4f)

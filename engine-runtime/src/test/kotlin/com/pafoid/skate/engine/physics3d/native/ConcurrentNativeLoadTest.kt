@@ -17,14 +17,11 @@ import kotlin.system.exitProcess
  */
 class ConcurrentNativeLoadTest {
 
-    // Not @TempDir: the children's DLLs and logs can stay locked for a moment after they exit (Windows, parallel
-    // forks), and JUnit's cleanup fails the test on the first locked file
     private val work: File = Files.createTempDirectory("skate-native-load").toFile()
     private val children = mutableListOf<Process>()
 
     @AfterEach
     fun cleanup() {
-        // Whatever the test did: no child may outlive it, and the parent holds none of their pipes
         children.forEach { child ->
             if (child.isAlive) child.destroyForcibly()
             child.onExit().get(30, TimeUnit.SECONDS)
@@ -50,7 +47,6 @@ class ConcurrentNativeLoadTest {
     fun NativeLoader_FourJvmsSharingOneFolder_AllLoadBulletAndJolt() {
         val natives = File(work, "natives")
         val argFile = File(work, "java.args").apply {
-            // An @argfile keeps long test classpaths under the Windows command-line limit
             writeText("-cp\n\"${System.getProperty("java.class.path").replace("\\", "\\\\")}\"\n")
         }
         val java = File(System.getProperty("java.home"), "bin/java").path
@@ -70,7 +66,6 @@ class ConcurrentNativeLoadTest {
             assertEquals(0, child.exitValue(), "child $i failed:\n$log")
             assertTrue(log.contains("LOADED bullet=") && log.contains("jolt="), "child $i:\n$log")
         }
-        // One versioned folder per library, each holding just the DLL (no temp files left behind)
         val dirs = natives.listFiles()!!.filter { it.isDirectory }.map { it.name }.sorted()
         assertEquals(2, dirs.size, "$dirs")
         assertTrue(dirs[0].startsWith("bulletjme-") && dirs[1].startsWith("joltjni-"), "$dirs")

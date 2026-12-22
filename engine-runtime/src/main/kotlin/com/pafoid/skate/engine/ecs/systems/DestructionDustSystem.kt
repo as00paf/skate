@@ -22,7 +22,6 @@ class DestructionDustSystem(eventSystem: EventSystem? = null, maxLive: Int = MAX
         private set
 
     init {
-        // Never unsubscribed: EventSystem.unsubscribe drops every listener of the type, gameplay's included.
         eventSystem?.subscribe<Fractured> { e -> burst(e.point, e.surface, e.impulse, e.pieces) }
     }
 

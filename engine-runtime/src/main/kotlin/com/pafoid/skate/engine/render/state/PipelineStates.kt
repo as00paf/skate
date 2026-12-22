@@ -80,6 +80,18 @@ object PipelineStates {
     )
     val PARTICLES_ADDITIVE = PARTICLES.copy(blend = BlendState.ADDITIVE)
 
+    /**
+     * A full-screen quad at the far plane: LEQUAL keeps it to the sky. Premultiplied (`dst * (1 - a) + src`), so the
+     * scene behind keeps the clouds' transmittance and the target stays opaque.
+     */
+    val CLOUDS = PipelineState(
+        depth = DepthState(write = false, func = CompareFunc.LESS_EQUAL),
+        blend = BlendState(
+            true, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA,
+        ),
+        cull = CullMode.NONE,
+    )
+
     val FULLSCREEN = PipelineState(depth = DepthState.DISABLED, cull = CullMode.NONE)
 
     val UI = PipelineState(depth = DepthState.DISABLED, blend = BlendState.ALPHA_KEEP_TARGET_OPAQUE, cull = CullMode.NONE)

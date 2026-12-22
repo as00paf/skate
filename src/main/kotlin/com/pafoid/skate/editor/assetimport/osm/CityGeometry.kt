@@ -60,6 +60,19 @@ object CityGeometry {
     /** The default height between stacked flat layers, 2 cm. */
     const val DEFAULT_LAYER_STEP = 0.02
 
+    const val WINDOW_STOREY_HEIGHT = 3.0
+    const val WINDOW_SILL = 0.9
+    const val WINDOW_WIDTH = 1.4
+    const val WINDOW_HEIGHT = 1.6
+    const val WINDOW_BAY = 3.0
+
+    const val WINDOW_BARE_WALL_AT_CORNERS = 0.6
+
+    const val WINDOW_BARE_WALL_UNDER_ROOF = 0.3
+
+    const val WINDOW_INTERIOR_OFF_WALL = 0.08
+    const val WINDOW_GLASS_OFF_WALL_NO_Z_FIGHT = 0.16
+
     fun layerLevel(material: CityMaterial): Int = when (material) {
         CityMaterial.GRASS, CityMaterial.WATER, CityMaterial.PLAZA -> 1
         CityMaterial.PATH -> 2
@@ -165,6 +178,51 @@ object CityGeometry {
             val id = out.vertex(d.x, y, d.y, 0f, 1f, 0f, d.x, d.y)
             out.triangle(ia, ib, id)
         }
+    }
+
+    fun windows(polygon: Polygon, base: Double, top: Double, glass: MeshBuilder, darkInterior: MeshBuilder) {
+        val floors = ((top - base - WINDOW_BARE_WALL_UNDER_ROOF) / WINDOW_STOREY_HEIGHT).toInt()
+        if (floors < 1) return
+        val p = polygon.copy() as Polygon
+        p.normalize()
+        val c = p.exteriorRing.coordinates
+        for (k in 0 until c.size - 1) {
+            val a = c[k]; val b = c[k + 1]
+            val dx = b.x - a.x; val dz = b.y - a.y
+            val len = sqrt(dx * dx + dz * dz)
+            val count = ((len - 2 * WINDOW_BARE_WALL_AT_CORNERS + WINDOW_BAY - WINDOW_WIDTH) / WINDOW_BAY).toInt()
+            if (count < 1) continue
+            val wall = Wall(a.x, a.y, dx / len, dz / len)
+            val first = (len - (count - 1) * WINDOW_BAY - WINDOW_WIDTH) / 2
+            for (f in 0 until floors) {
+                val y0 = base + f * WINDOW_STOREY_HEIGHT + WINDOW_SILL
+                for (w in 0 until count) {
+                    val s = first + w * WINDOW_BAY
+                    pane(wall, s, y0, WINDOW_INTERIOR_OFF_WALL, darkInterior)
+                    pane(wall, s, y0, WINDOW_GLASS_OFF_WALL_NO_Z_FIGHT, glass)
+                }
+            }
+        }
+    }
+
+    private class Wall(val x: Double, val z: Double, val ux: Double, val uz: Double) {
+        val outwardNormalX: Double get() = -uz
+        val outwardNormalZ: Double get() = ux
+    }
+
+    private fun pane(wall: Wall, alongWall: Double, bottomY: Double, outFromWall: Double, out: MeshBuilder) {
+        val ux = wall.ux; val uz = wall.uz; val nx = wall.outwardNormalX; val nz = wall.outwardNormalZ
+        val ox = wall.x + ux * alongWall + nx * outFromWall; val oz = wall.z + uz * alongWall + nz * outFromWall
+        val ex = ox + ux * WINDOW_WIDTH; val ez = oz + uz * WINDOW_WIDTH
+        val y0 = bottomY
+        val y1 = y0 + WINDOW_HEIGHT
+        val fx = nx.toFloat(); val fz = nz.toFloat()
+        val a0 = out.vertex(ox, y0, oz, fx, 0f, fz, 0.0, 0.0)
+        val b0 = out.vertex(ex, y0, ez, fx, 0f, fz, 1.0, 0.0)
+        val b1 = out.vertex(ex, y1, ez, fx, 0f, fz, 1.0, 1.0)
+        val a1 = out.vertex(ox, y1, oz, fx, 0f, fz, 0.0, 1.0)
+        out.triangle(a0, b0, b1)
+        out.triangle(a0, b1, a1)
     }
 
     fun walls(polygon: Polygon, base: Double, top: Double, out: MeshBuilder) {

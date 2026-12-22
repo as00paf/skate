@@ -98,6 +98,7 @@ class ExportedGameModelsTest {
         val (atlas, headerSize) = readFileHeader(ByteArrayPackSource(bin))
         val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas!!, headerSize)
         val resolver = AssetsResolver(serializer, logger).apply { initialize(atlas, bin, headerSize) }
+        serializer.assetPaths.apply { projectRoot = null; pack = resolver }
         val scene = resolver.resolve<Scene>(packed!!.defaultScene)
         assertNotNull(scene, "default scene in the pack")
 
@@ -106,8 +107,7 @@ class ExportedGameModelsTest {
             level.flatMap { it.children }.ifEmpty { null }
         }.flatten().toList()
         val models = objects.mapNotNull { it.getComponent<RenderComponent>()?.model?.path }.distinct()
-        val clips = objects.flatMap { go -> go.getComponent<Animator>()?.animations.orEmpty().map { it.path } }
-            .distinct()
+        val clips = objects.flatMap { it.getComponent<Animator>()?.animations.orEmpty().map { a -> a.path } }.distinct()
         assertTrue(EngineDefaults.Models.RAIL in models, "the default scene has the rail that crashed: $models")
         assertTrue(clips.any { it.endsWith(FeatureShowcase.IK_CURVE_CLIP) }, "the showcase's .skanim clip (ANI-32): $clips")
         fun packed(path: String, load: (ByteBuffer) -> String?): String? {

@@ -12,6 +12,7 @@ internal fun entity(name: String, x: Float = 0f, parent: GameObject? = null): Ga
     return go
 }
 
-internal val GameObject.transform: Transform get() = getComponent<Transform>()!!
+internal val GameObject.transform: Transform
+    get() = requireNotNull(getComponent<Transform>()) { "$name has no Transform" }
 
 internal fun sceneWith(vararg objects: GameObject): Scene = Scene("Replay").apply { objects.forEach { addChild(it) } }

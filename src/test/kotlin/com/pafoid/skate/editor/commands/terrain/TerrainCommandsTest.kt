@@ -17,7 +17,6 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -160,7 +159,7 @@ class TerrainCommandsTest {
     @Test
     fun AddComponent_NamesTheTerrainSeedAfterItsObject() {
         val go = GameObject("Hills").apply { addComponent(Transform()) }
-        AddComponentCommand(go, { ComponentType.TERRAIN.instantiate()!! }, LoggerService().apply { consoleSink = { _, _ -> } }).execute()
+        AddComponentCommand(go, { TerrainComponent() }, LoggerService().apply { consoleSink = { _, _ -> } }).execute()
         assertEquals("terrain/Hills", go.getComponent<TerrainComponent>()!!.seedName)
     }
 

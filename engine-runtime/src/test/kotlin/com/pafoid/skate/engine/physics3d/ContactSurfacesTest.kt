@@ -96,7 +96,6 @@ class ContactSurfacesTest {
     @ParameterizedTest
     @MethodSource("backends")
     fun friction_FollowsTheSurfaceUnderEachContact_AtABorder(backend: PhysicsBackend) {
-        // One body, two surfaces: ice where x >= 0, rock where x < 0
         world(backend) { x, _ -> if (x >= 0f) SurfaceTypes.ICE else SurfaceTypes.ROCK }
         val (onRock, onIce) = travel(listOf(box(-4f), box(4f)), speed = 5f, seconds = 3f)
         assertTrue(onIce > 2f * onRock, "$backend: ice side $onIce m vs rock side $onRock m")

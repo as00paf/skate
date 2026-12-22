@@ -4,7 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.GameComponents
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.scripting.api.Script
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
@@ -79,7 +79,7 @@ class ProjectCodeCompilerTest {
     private fun roundTrip(type: KClass<Component>) {
         @Suppress("UNCHECKED_CAST")
         val serializer = serializer(type.java) as KSerializer<Component>
-        GameComponents.register(type, serializer) { type.java.getDeclaredConstructor().newInstance() }
+        ComponentRegistry.register(type, serializer) { type.java.getDeclaredConstructor().newInstance() }
         try {
             val spinner = type.java.getConstructor(Float::class.javaPrimitiveType).newInstance(30f)
             val json = Serializer().encode(listOf(GameObject("Wheel").addComponent(spinner)))
@@ -87,7 +87,7 @@ class ProjectCodeCompilerTest {
 
             assertEquals(30f, type.java.getMethod("getDegreesPerSecond").invoke(loaded), "saved field read back: $json")
         } finally {
-            GameComponents.unregister(type)
+            ComponentRegistry.unregister(type)
         }
     }
 

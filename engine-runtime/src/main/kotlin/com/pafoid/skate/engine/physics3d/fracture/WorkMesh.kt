@@ -182,7 +182,6 @@ internal fun WorkMesh.islands(): List<WorkMesh> {
         union(tris[t * 3], tris[t * 3 + 1])
         union(tris[t * 3], tris[t * 3 + 2])
     }
-    // One island already numbered in first-use order with every point used: this mesh is its own only island
     var single = true
     var nextNew = 0
     val root0 = if (triCount > 0) find(tris[0]) else -1
@@ -194,7 +193,6 @@ internal fun WorkMesh.islands(): List<WorkMesh> {
     if (single && nextNew == posCount && triCount > 0) return listOf(this)
     val islandOfRoot = IntArray(posCount) { -1 }
     val result = ArrayList<WorkMesh>()
-    // A position belongs to one island only, so one remap serves them all
     val remap = IntArray(posCount) { -1 }
     for (t in 0 until triCount) {
         val root = find(tris[t * 3])

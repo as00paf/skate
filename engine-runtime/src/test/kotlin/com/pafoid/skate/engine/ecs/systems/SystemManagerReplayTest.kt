@@ -62,7 +62,8 @@ class SystemManagerReplayTest {
 
     private fun frames(n: Int) = repeat(n) { manager.update(1f / 60f); manager.render() }
 
-    private val x: Float get() = mover.getComponent<Transform>()!!.translation.x
+    private val x: Float
+        get() = requireNotNull(mover.getComponent<Transform>()) { "mover has no Transform" }.translation.x
 
     @Test
     fun ReplayMode_RunsOnlyReplaySystemsEvenWhilePaused_NoFixedSteps() {
