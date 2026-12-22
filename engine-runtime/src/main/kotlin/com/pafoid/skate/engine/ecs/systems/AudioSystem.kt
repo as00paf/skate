@@ -885,9 +885,13 @@ class AudioSystem(
     private fun updateReplay(replay: ReplayPlayback, dt: Float) {
         val player = replayPlayer ?: enterReplay()
         audioEngine.ensureContextCurrent()
-        if (!replay.playing || replay.reverse) {
-            if (replay.reverse) player.stopAll() else player.pause()
-            lastReplayTime = replay.time
+        if (replay.reverse) {
+            player.stopAll()
+            lastReplayTime = Double.NaN
+            return
+        }
+        if (!replay.playing) {
+            player.pause()
             return
         }
         val expected = lastReplayTime + dt.toDouble() * replay.speed

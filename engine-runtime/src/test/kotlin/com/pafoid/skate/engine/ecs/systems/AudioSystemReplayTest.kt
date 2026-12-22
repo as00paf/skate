@@ -169,6 +169,54 @@ class AudioSystemReplayTest {
         assertTrue(al.playing.isEmpty())
     }
 
+    private fun replayOf30Frames(): ReplayPlayback {
+        emitter(Vector3f(0f, 0f, -2f))
+        val buffer = ReplayBuffer(64, listOf(system.replayTrack))
+        repeat(30) {
+            frame()
+            buffer.record(scene, it / 30.0)
+        }
+        return ReplayPlayback(buffer).also { scene.replay = it }
+    }
+
+    private fun play(playback: ReplayPlayback) {
+        playback.advance(1f / 30f)
+        playback.apply(scene)
+        frame()
+    }
+
+    @Test
+    fun scrubbingAPausedReplay_RestartsItsVoices_AndPauseAloneDoesNot() {
+        val playback = replayOf30Frames()
+        repeat(15) { play(playback) }
+        playback.playing = false
+        play(playback)
+        playback.playing = true
+        play(playback)
+        assertEquals(1, opened.size)
+        playback.playing = false
+        playback.seek(0.0)
+        play(playback)
+        playback.playing = true
+        play(playback)
+        assertEquals(2, opened.size)
+        assertEquals(1, al.playing.size)
+    }
+
+    @Test
+    fun reverse_IsSilent_AndGoingForwardAgainRestartsTheVoices() {
+        val playback = replayOf30Frames()
+        repeat(15) { play(playback) }
+        al.sources.values.forEach { al.playQueued(it.id) }
+        playback.reverse = true
+        play(playback)
+        assertTrue(al.playing.isEmpty())
+        playback.reverse = false
+        play(playback)
+        assertEquals(2, opened.size)
+        assertEquals(1, al.playing.size)
+    }
+
     @Test
     fun muteOutput_SilencesTheListenerUntilClosed() {
         frame()

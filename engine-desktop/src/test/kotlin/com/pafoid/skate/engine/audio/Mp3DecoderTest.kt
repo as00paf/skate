@@ -88,7 +88,7 @@ class Mp3DecoderTest {
         try {
             val upper = File(dir, "My Track.MP3").also { fixture("tone-mono-44k.mp3").copyTo(it) }
             PcmDecoders.open(upper.path).use { assertTrue(it is Mp3Decoder) }
-            assertThrows<IOException> { PcmDecoders.open(File(dir, "a.wav").path) }
+            assertThrows<IOException> { PcmDecoders.open(File(dir, "a.flac").path) }
         } finally {
             dir.deleteRecursively()
         }
