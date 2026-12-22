@@ -200,12 +200,25 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `--all` lints every source file of the module(s); `--module M` keeps one. Files outside a module's detekt sources
   (build scripts, `android/src/sharedTest`) are skipped, as the queued run skips them. `build.sh lint --fix` first
   autocorrects the formatting (ktlint) rules, with ktlint's `Indentation` off (its autocorrect crashes on the root
-  `Main.kt`), lists the files it changed (`fixed: <path>`), then reports what is left. Exit 0 clean, 1 findings or
+  `Main.kt`), lists the files it changed (`fixed: <path>`), then reports what is left. It keeps only the corrections
+  on lines changed since the merge base (TLG-159), so baselined code elsewhere in the file and your uncommitted edits
+  stay byte for byte; `dropped: <path>: N correction(s) outside the lines changed since <sha>, at line ...` lists the
+  rest. An inserted line counts when a line beside it changed, and a correction that spans lines (a sorted import, a
+  pair of braces) is kept or dropped whole. Without a merge base with `--base`, `--fix` is refused. Exit 0 clean, 1 findings or
   a file detekt cannot parse, 2 refused, 70 no JDK or no jars. The jars (`detekt-cli-<v>-all.jar`,
   `detekt-formatting-<v>.jar`) are downloaded once from Maven Central into `~/.skate-builder/detekt/<v>/` and checked
   against pinned SHA-256 sums (`lint_local.py`; `SKATE_BUILDER_DETEKT_DIR`, `SKATE_BUILDER_LINT_JAVA` override).
   The queued `build.sh lint` stays the DONE gate: run the local one while you work, the queued one once before DONE.
   Design: `docs/design/TLG-129.md`; tests: `tools/herdr/lint-local.test.sh`.
+- Revived findings (TLG-159): a baseline entry is keyed on the code's text (a signature, a line, the import block), so
+  an edit there brings the old finding back. `lint`, `lint --local` and `lint --fix` end such a finding with
+  `(revived)`: the module's baseline holds the same rule for the same file name, and since the merge base (`--base`;
+  `master` for the queued lint) the branch changed the text of such an entry, or, for `MaxLineLength`, left the long
+  line itself alone (deleting a comment above it is enough). **It still fails, and whoever revived it fixes it**: the
+  mark says where the finding came from, it never waives it, and the baseline is not rewritten or extended. A new
+  finding of the same rule beside such an edit is marked too (nothing tells them apart), and a renamed file's old
+  findings are not marked (the baseline knows files by name). The queued lint's marks come from the running builder:
+  restart it after this lands (TLG-78).
 - Android lane (AND-1, `docs/android.md`): `build.sh android <command>` runs the `:android` module, which Gradle
   includes only with `-Pskate.android=true` (the builder passes it). Android jobs get `ANDROID_HOME`
   (`SKATE_BUILDER_ANDROID_SDK`, else `%LOCALAPPDATA%\Android\Sdk`; none found = exit 70). `compile`, `test` and

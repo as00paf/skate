@@ -202,6 +202,11 @@ FAKE_GRADLE = textwrap.dedent(r'''
               "\tMagicNumber - [bar] at C:\\x\\src\\Bar.kts:7:9 - Signature=Bar$bar\n"
               "> Task :detekt FAILED\n> Analysis failed with 3 weighted issues.")
         record(); sys.exit(1)
+    if kind == "lint-file":
+        for n in (2, 3):
+            print(f"{wt}/src/main/kotlin/a/Old.kt:{n}:9: Function has 4 return statements. [ReturnCount]")
+        print(f"{wt}/src/main/kotlin/a/Old.kt:3:9: Too long. [LongMethod]")
+        record(); sys.exit(1)
     if kind in signatures:
         print(signatures[kind]); record(); sys.exit(1)
     record(); sys.exit(0)
@@ -608,6 +613,33 @@ class BuilderTest(unittest.TestCase):
         text = builder.format_result(res)
         self.assertIn("lint findings (3; full reports in each module's build/reports/detekt):", text)
         self.assertIn("  C:\\x\\src\\Foo.kt:3:1: Imports must be ordered in lexicographic order [ImportOrdering]", text)
+
+    def test_lint_result_marks_the_findings_the_branch_revived(self):
+        # TLG-159: the baseline holds ReturnCount for Old.kt under a signature the branch changed
+        wt = self.worktree("tooling")
+        git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
+        old = wt / "src/main/kotlin/a/Old.kt"
+        old.parent.mkdir(parents=True)
+        old.write_text("package a\nfun run(): Int = 1\n")
+        (wt / "detekt-baseline.xml").write_text("<ID>ReturnCount:Old.kt$fun run(): Int</ID>\n")
+        for args in (["checkout", "-q", "-B", "master"], ["add", "-A"], ["commit", "-qm", "base"],
+                     ["checkout", "-q", "-b", "agents/tooling"]):
+            subprocess.run(git + args, check=True)
+        old.write_text("package a\nfun run(x: Int): Int = x\nfun two() = 2\n")
+        res, = self.run_all(self.submit("tooling", "lint", plan=["lint-file"]))
+        self.assertEqual(("failed", 1, 3), (res["status"], res["exit"], res["lint_count"]))
+        self.assertEqual([True, True, False], [f.endswith("] (revived)") for f in res["lint_findings"]])
+        self.assertIn("It still fails: fix it", builder.format_result(res))
+
+    def test_mark_revived_reads_windows_paths_and_never_fails_the_result(self):
+        finding = "C:\\w\\src\\main\\kotlin\\a\\Old.kt:2:1: x [ReturnCount]"
+        import lint_local
+        with unittest.mock.patch.object(builder, "windows_path", return_value="C:\\w"), \
+                unittest.mock.patch.object(lint_local, "merge_base", return_value="abc"), \
+                unittest.mock.patch.object(lint_local, "revived", return_value=[True]) as revived:
+            self.assertEqual([finding + " (revived)"], builder.mark_revived("/mnt/c/w", [finding]))
+            self.assertEqual([("src/main/kotlin/a/Old.kt", 2, "ReturnCount")], revived.call_args.args[2])
+        self.assertEqual([finding], builder.mark_revived("/no/such/worktree", [finding]))
 
     def test_result_names_the_total_when_it_lists_only_the_first_findings(self):
         res = {"id": "j", "status": "failed", "run_s": 1, "queued_s": 0, "attempts": 1, "infra": [],

@@ -1666,6 +1666,8 @@ class Server:
         totals, failed = junit_results(wt, started) if exists else ({}, [])
         log_text = self.read_log(job["id"])
         findings = lint_findings(job, log_text)
+        if exists:
+            findings = mark_revived(wt, findings)
         tree_end = tree_state(wt, job_outputs(job)) if exists and tree_start else ""
         result = {
             "v": PROTOCOL, "id": job["id"], "status": status, "exit": STATUS_EXIT[status],
@@ -1878,6 +1880,26 @@ def lint_findings(job: dict, log_text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+def mark_revived(worktree: str, findings: list[str]) -> list[str]:
+    """[findings] with lint_local.REVIVED_MARK on the old ones the branch's edits brought back (TLG-159). It only
+    explains: a failure here (no merge base with master, a file gone since) leaves the findings as they are."""
+    if not findings:
+        return findings
+    try:
+        import lint_local
+        wt = Path(worktree)
+        roots = [windows_path(worktree).rstrip("\\") + "\\", worktree.rstrip("/") + "/"]
+        parts = []
+        for f in findings:
+            p = lint_local.finding_parts(f)
+            root = next((r for r in roots if p and p[0].lower().startswith(r.lower())), None)
+            parts.append((p[0][len(root):].replace("\\", "/"), p[1], p[2]) if root else None)
+        marks = lint_local.revived(wt, lint_local.merge_base(wt, "master"), parts)
+        return [f + (lint_local.REVIVED_MARK if old else "") for f, old in zip(findings, marks)]
+    except Exception:  # noqa: BLE001 - the result must be written whatever happens to the marks
+        return findings
+
+
 def format_result(res: dict) -> str:
     lines = [f"job {res['id']}: {res['status']} in {res['run_s']:.0f} s (queued {res['queued_s']:.0f} s, "
              f"attempts {res['attempts']}{', host failures retried: ' + ', '.join(res['infra']) if res['infra'] else ''})"]
@@ -1895,6 +1917,9 @@ def format_result(res: dict) -> str:
         listed = f", the first {len(findings)} listed" if count > len(findings) else ""
         lines.append(f"lint findings ({count}{listed}; full reports in each module's build/reports/detekt):")
         lines += [f"  {f}" for f in findings]
+        import lint_local
+        if any(f.endswith(lint_local.REVIVED_MARK) for f in findings):
+            lines.append(lint_local.REVIVED_NOTE)
     if res.get("env"):
         lines.append("test environment: " + " ".join(f"{k}={v}" for k, v in sorted(res["env"].items())))
     if res.get("profile"):
@@ -3077,13 +3102,16 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
       project but :android (services/online's included build too), or in one with --module (root: the root project
       alone; android: :android on the android lane); fails on a finding its detekt-baseline.xml does not hold.
+      A finding marked (revived) is an old one your edit brought back (the baseline is keyed on the code's text): it
+      still fails, fix it (TLG-159).
       --baseline runs detektBaseline instead: it rewrites the baselines (a QA decision, never to make your change pass)
   lint    --local [--module M] [--base B] [--all] [FILE]...   (TLG-129) detekt CLI in your shell, outside the queue,
       on the Kotlin files changed since the merge base with B (default master; commits, working tree, untracked), or
       on FILEs, or with --all on every source file of the module(s): the same config, baselines and rules as lint,
       seconds instead of a queued job. Not the DONE gate: run the queued lint before DONE
   lint    --fix [same options]   (TLG-108) --local after an autocorrect pass (ktlint formatting rules, Indentation
-      off); lists the files it changed, then the findings left
+      off) that keeps only the corrections on lines changed since the merge base with B; lists the files it changed
+      and the corrections it dropped, then the findings left
   guards  [--changed]                                                    (TLG-133) every architecture guard
       (com.pafoid.skate.architecture.*, always rerun: the source-only ones in :guards, the 8 that load classes
       in root); --changed first lists the paths changed since the merge
@@ -3365,6 +3393,7 @@ def local_lint(verb: str, module: str, files: list[str], fix: bool, all_files: b
         return EXIT_USAGE
     worktree = Path(top.stdout.strip())
     changed: list[str] = []
+    mb = ""
     scope = "(--all)" if all_files else "(named)"
     if not all_files and not files:
         try:
@@ -3373,12 +3402,20 @@ def local_lint(verb: str, module: str, files: list[str], fix: bool, all_files: b
             out(f"refused: {e}")
             return EXIT_USAGE
         scope = f"changed since {base} ({mb[:9]})"
+    else:
+        try:
+            mb = lint_local.merge_base(worktree, base)
+        except ValueError as e:
+            if fix:
+                out(f"refused: {e}; --fix corrects only the lines changed since it")
+                return EXIT_USAGE
+            out(f"lint --local: {e}; revived findings are not marked")
     groups, refusals = lint_local.select_files(worktree, changed, files, module, all_files)
     if refusals:
         for r in refusals:
             out(f"refused: {r}")
         return EXIT_USAGE
-    return lint_local.run(worktree, root, groups, fix, scope, LINT_FINDING, out)
+    return lint_local.run(worktree, root, groups, fix, scope, LINT_FINDING, out, mb)
 
 
 def take_restart_record() -> dict | None:
