@@ -3,7 +3,7 @@ title: Feature Showcase: floor label at each area's near edge
 status: todo
 priority: P3
 assignee: 
-deps: GUI-60
+deps: REN-143
 note: 
 created: 2026-12-22
 updated: 2026-12-22
