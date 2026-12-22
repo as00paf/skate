@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.animation.controllereditor
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.animation.ControllerAction
-import com.pafoid.skate.editor.commands.animation.ControllerEditCommand
 import com.pafoid.skate.editor.commands.animation.CreateControllerCommand
 import com.pafoid.skate.editor.operations.AnimationOps
 import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
@@ -26,15 +25,10 @@ const val READ_ONLY_MESSAGE = "lbl.animator_window.error.read_only"
 const val NOT_FOUND_MESSAGE = "lbl.animator_window.error.not_found"
 const val NO_PROJECT_MESSAGE = "lbl.animator_window.error.no_project"
 
-/**
- * State and actions of the Animator window: the open controller, selection, box drags, connecting states, the clip
- * picker and every edit as a [ControllerEditCommand] through [execute] (so Undo/Redo and the Command History see them).
- */
 class AnimatorWindowController(
     private val execute: (Command) -> Unit,
     private val resolve: (String) -> ResolvedController?,
-    private val animationsDir: () -> File? = { null },
-    private val projectClips: () -> List<ProjectClip> = { emptyList() },
+    private val project: AnimatorWindowProject = AnimatorWindowProject(),
     private val onSaved: (ControllerDocument) -> Unit = {},
     private val assignController: (Animator, String) -> Unit = { _, _ -> },
     writtenParameters: (Animator?) -> List<ParameterDef> = CharacterAnimationDriver::writtenParameters,
@@ -42,15 +36,10 @@ class AnimatorWindowController(
     private val documents = HashMap<String, ControllerDocument>()
 
     var document: ControllerDocument? = null; private set
-    /**
-     * The graph shown and edited: the controller's base states, or the layer [graph] as a controller of its own
-     * ([LayerGraphs.view]).
-     */
     val asset: AnimationControllerAsset? get() = document?.asset?.let { LayerGraphs.view(it, graph) }
 
     val fullAsset: AnimationControllerAsset? get() = document?.asset
 
-    /** The layer chosen with [showGraph], kept through undo (the layer may come back). */
     private var shownLayer: String? = null
 
     val graph: String? get() = shownLayer?.takeIf { g -> document?.asset?.layers?.any { it.name == g } == true }
@@ -123,10 +112,8 @@ class AnimatorWindowController(
 
     private var followed: GameObject? = null
 
-    /** The Animator of the followed selection when it has no controller, for the window's empty state. */
     var animatorWithoutController: Animator? = null; private set
 
-    /** Shows the newly selected object's controller; a selection without an Animator leaves the window as it is. */
     fun follow(selected: GameObject?) {
         if (selected === followed) return
         followed = selected
@@ -156,7 +143,7 @@ class AnimatorWindowController(
     private fun keyOf(r: ResolvedController) = r.file?.absoluteFile?.normalize()?.path ?: r.path
 
     fun newController(name: String = "New Controller"): Boolean {
-        val dir = animationsDir() ?: return fail(NO_PROJECT_MESSAGE)
+        val dir = project.animationsDir ?: return fail(NO_PROJECT_MESSAGE)
         val file = CreateControllerCommand.freeFile(dir, name)
         val asset = AnimationControllerAsset(
             file.name.removeSuffix(CreateControllerCommand.EXTENSION), "Idle", listOf(StateDef("Idle", "")),
@@ -167,13 +154,13 @@ class AnimatorWindowController(
 
     fun makeProjectCopy(): Boolean {
         val doc = document ?: return false
-        val dir = animationsDir() ?: return fail(NO_PROJECT_MESSAGE)
+        val dir = project.animationsDir ?: return fail(NO_PROJECT_MESSAGE)
         val file = CreateControllerCommand.freeFile(dir, doc.asset.name.ifBlank { doc.displayName.removeSuffix(CreateControllerCommand.EXTENSION) })
         return create(doc.asset, file)
     }
 
     private fun create(asset: AnimationControllerAsset, file: File): Boolean {
-        val command = AnimationOps.createController(asset, file, execute)
+        val command = AnimationOps.createController(asset, file, project.root, execute)
         if (!command.wasSuccessful()) { message = command.getFailureReason(); return false }
         return open(file.absolutePath)
     }
@@ -202,7 +189,7 @@ class AnimatorWindowController(
 
     fun save(doc: ControllerDocument): Boolean {
         if (doc.readOnly) { message = READ_ONLY_MESSAGE; return false }
-        val command = AnimationOps.saveController(doc, execute)
+        val command = AnimationOps.saveController(doc, project.root, execute)
         if (!command.wasSuccessful()) { message = command.getFailureReason(); return false }
         message = null
         onSaved(doc)
@@ -233,16 +220,27 @@ class AnimatorWindowController(
 
     fun isDeclared(name: String) = fullAsset?.parameters?.any { it.name == name } == true
 
-    /** A bool parameter named after a base state: set by `Animator.play(name)`. */
-    fun isRequest(p: ParameterDef) = p.type == ParameterType.BOOL && fullAsset?.states?.any { it.name == p.name } == true
+    fun isRequest(p: ParameterDef) =
+        p.type == ParameterType.BOOL && fullAsset?.states?.any { it.name == p.name } == true
+
+    fun clipFiles(): List<String> = project.paths(fullAsset?.clips.orEmpty())
+
+    private fun listedClips(): List<ProjectClip> {
+        val listed = clipFiles().toSet()
+        return project.clips().filter { it.path in listed }
+    }
+
+    internal fun listProjectClip(editor: ControllerEditor, option: ClipOption?) {
+        val path = option?.takeIf { it.source == ClipSource.PROJECT }?.path ?: return
+        editor.addClipFile(project.reference(path))
+    }
 
     fun clipOptions(): List<ClipOption> {
         val a = asset ?: return emptyList()
         val out = LinkedHashMap<String, ClipOption>()
         preview?.animations?.forEach { out.putIfAbsent(it.name, ClipOption(it.name, ClipSource.CHARACTER)) }
-        val files = projectClips()
-        files.filter { it.path in a.clips }.forEach { out.putIfAbsent(it.name, ClipOption(it.name, ClipSource.CONTROLLER, it.path)) }
-        files.forEach { out.putIfAbsent(it.name, ClipOption(it.name, ClipSource.PROJECT, it.path)) }
+        listedClips().forEach { out.putIfAbsent(it.name, ClipOption(it.name, ClipSource.CONTROLLER, it.path)) }
+        project.clips().forEach { out.putIfAbsent(it.name, ClipOption(it.name, ClipSource.PROJECT, it.path)) }
         a.poses.keys.forEach { out.putIfAbsent(it, ClipOption(it, ClipSource.POSE)) }
         return out.values.toList()
     }
@@ -250,7 +248,7 @@ class AnimatorWindowController(
     fun errors(): List<String> {
         val a = fullAsset ?: return emptyList()
         val p = preview ?: return emptyList()
-        val own = projectClips().filter { it.path in a.clips }.map { it.name }
+        val own = listedClips().map { it.name }
         return a.issues((p.animations.map { it.name } + p.controllerClips.map { it.name } + own).toSet())
     }
 
@@ -267,7 +265,6 @@ class AnimatorWindowController(
         get() {
             val live = liveMachine ?: return null
             val g = graph ?: return live
-            // The running machine has the saved controller's layers, in order; unsaved layer changes may not match it
             val layers = fullAsset?.layers ?: return null
             if (live.layers.size != layers.size) return null
             return live.layers.getOrNull(layers.indexOfFirst { it.name == g })
@@ -301,10 +298,6 @@ class AnimatorWindowController(
         return editFull(action) { full -> LayerGraphs.merge(full, g, change(LayerGraphs.view(full, g))) }
     }
 
-    /**
-     * One undoable edit computing the next whole asset from the current one (the layer edits, which `ControllerEditor`
-     * does not cover).
-     */
     internal fun editFull(action: ControllerAction, change: (AnimationControllerAsset) -> AnimationControllerAsset): Boolean {
         val doc = document ?: return false
         if (doc.readOnly) { message = READ_ONLY_MESSAGE; return false }
@@ -331,7 +324,7 @@ class AnimatorWindowController(
         var name: String? = null
         edit(ControllerAction.ADD_STATE) {
             name = it.addState(option.name, option.name, pos)
-            option.path?.takeIf { option.source == ClipSource.PROJECT }?.let(it::addClipFile)
+            listProjectClip(it, option)
         }
         name?.let { select(it) }
         return name
@@ -378,7 +371,7 @@ class AnimatorWindowController(
 
     fun setClip(state: String, option: ClipOption?) = edit(ControllerAction.SET_MOTION) { e ->
         e.updateState(state) { it.copy(motion = option?.name ?: "") }
-        if (option?.source == ClipSource.PROJECT) option.path?.let(e::addClipFile)
+        listProjectClip(e, option)
     }
 
     fun updateState(state: String, change: (StateDef) -> StateDef) = edit(ControllerAction.SET_STATE) { it.updateState(state, change) }
@@ -445,7 +438,6 @@ class AnimatorWindowController(
         return ok
     }
 
-    /** Writes a live parameter value on the preview's running state machine: not undoable, not saved. */
     fun setLive(p: ParameterDef, value: Float) {
         val params = liveMachine?.parameters ?: return
         when (p.type) {

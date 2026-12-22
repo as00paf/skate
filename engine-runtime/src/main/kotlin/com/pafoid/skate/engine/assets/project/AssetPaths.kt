@@ -24,9 +24,10 @@ import java.util.concurrent.ConcurrentHashMap
  * are saved as `engine:<logical path>`, and a load → save round trip keeps them that way. Only values under
  * [PATH_KEYS] are rewritten in saved JSON; a guard test keeps that list in sync.
  *
- * Scenes and prefabs save a project model, prefab, script, image, font, material or character config as its GUID
- * ([referenceJson]), and a `.skmat` its textures ([reference]), so a rename or move in the Project window keeps them
- * working; [absoluteJson], [localPath] and [readBytes] turn the GUID back into the file's current path. The project
+ * Scenes and prefabs save a project model, prefab, script, image, font, material, sound, animation clip, animator
+ * controller or character config as its GUID ([referenceJson]), and a `.skmat` its textures ([reference]), so a rename
+ * or move in the Project window keeps them working; [absoluteJson], [localPath] and [readBytes] turn the GUID back
+ * into the file's current path. The project
  * file saves its scenes, icon and splash the same way ([projectReferenceJson], [absoluteProjectJson]). Values under
  * [GUID_KEYS] are saved as GUIDs too, and stay GUIDs when loaded (their readers resolve GUIDs).
  */
@@ -248,17 +249,17 @@ class AssetPaths {
 
         /**
          * Saved as a GUID: models, prefabs (only `brokenPrefab` names them under [PATH_KEYS]), textures, fonts,
-         * materials, sounds and script sources (`ScriptComponent.path`): Kotlin
+         * materials, sounds, `.skanim` clips and script sources (`ScriptComponent.path`): Kotlin
          * (`.kts`, `.kt`), Lua, TypeScript and JavaScript; listed here, not taken from `ScriptLanguage`, as assets do
          * not depend on scripting.
          */
         private val GUID_REFERENCED =
             FileType.MODEL_3D.extensions.toSet() + FileType.TEXTURE.extensions + FileType.FONT.extensions +
                 FileType.SCRIPT_KOTLIN.extensions + setOf("lua", "ts", "js") + FileType.MATERIAL.extensions +
-                FileType.PREFAB.extensions + FileType.SOUND.extensions
+                FileType.PREFAB.extensions + FileType.SOUND.extensions + FileType.ANIMATION.extensions
 
-        /** `SkateTrickInputComponent.controlsPath` reads them through `CharacterConfigs`, which takes any path. */
-        private val GUID_REFERENCED_SUFFIXES = listOf(".character.json")
+        /** `.json` kinds: animator controllers and the configs `SkateTrickInputComponent.controlsPath` names. */
+        private val GUID_REFERENCED_SUFFIXES = listOf(".character.json", ".controller.json")
 
         fun isGuidReferenced(path: String): Boolean =
             path.substringAfterLast('.').lowercase() in GUID_REFERENCED ||
