@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.gizmos
 
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
@@ -25,11 +26,11 @@ class PickResolverTest {
     }
 
     private fun markPrefab(go: GameObject) {
-        go.components.add(PrefabInstance("prefab.skateboard"))
+        go.attachComponent(PrefabInstance("prefab.skateboard"))
     }
 
     private fun markBody(go: GameObject) {
-        go.components.add(RigidBody3D())
+        go.attachComponent(RigidBody3D())
     }
 
     @Test

@@ -117,18 +117,13 @@ class ApkAssembler(
             val icons = launcherIcons(zip)
             if (app.icon != null && icons.isEmpty()) throw IOException("the template APK has no launcher icon (mipmap/ic_launcher PNGs)")
             val source = app.icon?.let(ExportZip::readImage)
-            ZipOutputStream(output.outputStream().buffered()).use { out ->
-                for (entry in zip.entries()) {
-                    val name = entry.name
-                    if (entry.isDirectory || isReplaced(name)) continue
-                    val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                    val content = when {
-                        name == MANIFEST -> BinaryManifest.patch(bytes, ManifestPatch(app.packageId, app.versionCode, app.versionName, app.label))
-                        source != null && name in icons -> ExportZip.scaledPng(source, bytes)
-                        else -> bytes
-                    }
-                    ExportZip.put(out, name, content, stored = entry.method == ZipEntry.STORED)
+            ExportZip.rewriteZip(zip, output, ::isReplaced, { name, bytes ->
+                when {
+                    name == MANIFEST -> BinaryManifest.patch(bytes, ManifestPatch(app.packageId, app.versionCode, app.versionName, app.label))
+                    source != null && name in icons -> ExportZip.scaledPng(source, bytes)
+                    else -> bytes
                 }
+            }) { out ->
                 ExportZip.putStored(out, "$ASSETS/$PACK", pack)
                 dex.forEach { (name, file) -> ExportZip.put(out, name, file.readBytes(), stored = true) }
             }
@@ -178,6 +173,28 @@ class ApkAssembler(
 
 /** Zip and image helpers shared by [ApkAssembler] and [AabAssembler]. */
 internal object ExportZip {
+    /**
+     * Copies every file entry of [template] into [output] except those [skip] names, through [patch] (name, bytes),
+     * keeping each entry's stored or deflated method, then lets [append] add the new entries.
+     */
+    internal fun rewriteZip(
+        template: ZipFile,
+        output: File,
+        skip: (String) -> Boolean,
+        patch: (String, ByteArray) -> ByteArray,
+        append: (ZipOutputStream) -> Unit,
+    ) {
+        ZipOutputStream(output.outputStream().buffered()).use { out ->
+            for (entry in template.entries()) {
+                val name = entry.name
+                if (entry.isDirectory || skip(name)) continue
+                val bytes = template.getInputStream(entry).use { it.readBytes() }
+                put(out, name, patch(name, bytes), stored = entry.method == ZipEntry.STORED)
+            }
+            append(out)
+        }
+    }
+
     internal fun isOldSignature(name: String): Boolean {
         if (!name.startsWith("META-INF/") || name.count { it == '/' } != 1) return false
         val file = name.substringAfter('/')

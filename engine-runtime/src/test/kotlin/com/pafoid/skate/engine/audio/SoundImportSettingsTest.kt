@@ -50,7 +50,6 @@ class SoundImportSettingsTest {
         val s = SoundImportSettings(loopStart = 1f, loopEnd = 2f)
         assertEquals(LoopFrames(44_100, 88_200), s.loopFrames(44_100, 1_000_000))
         assertEquals(LoopFrames(44_100, 50_000), s.loopFrames(44_100, 50_000))
-        // End 0 = end of the buffer, or of the stream when its length is unknown.
         assertEquals(LoopFrames(44_100, 100_000), SoundImportSettings(loopStart = 1f).loopFrames(44_100, 100_000))
         assertEquals(LoopFrames(44_100, Long.MAX_VALUE), SoundImportSettings(loopStart = 1f).loopFrames(44_100, null))
     }

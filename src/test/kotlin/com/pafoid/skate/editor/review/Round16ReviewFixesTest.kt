@@ -17,6 +17,7 @@ import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -81,7 +82,7 @@ class Round16ReviewFixesTest {
     fun SetComponentField_MarksTheSceneDirtyOnExecuteAndUndo() {
         val scene = Scene()
         val go = GameObject("go").also(scene::addChild)
-        val c = Named().also { go.components.add(it); it.gameObject = go }
+        val c = Named().also { go.attachComponent(it); it.gameObject = go }
         val cmd = SetComponentFieldCommand(c, labelField, "b")
         cmd.execute(); assertTrue(scene.isDirty)
         scene.isDirty = false

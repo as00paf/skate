@@ -179,6 +179,7 @@ import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessParam
@@ -1887,7 +1888,7 @@ object FeatureShowcase {
             val meshCollider = meshColliderFromTriangles(PrefabCatalog.shape(PrefabType.BANK)!!.mesh.triangles())
             add(prefabs.spawn(PrefabType.BANK, at("physics", 4f, 0f, 3.5f)).apply {
                 name = "[Physics] Triangle mesh bank"
-                components.removeAll { it is Collider3D }
+                components.filter { it is Collider3D }.forEach { removeComponent(it) }
             }.addComponent(meshCollider))
             listOf("hull" to -4f, "mesh" to 4f).forEach { (kind, x) ->
                 add(mesh("[Physics] Ball on $kind bank", EngineDefaults.Models.SPHERE, at("physics", x, 2.5f, 3.2f), Vector3f(0.3f),
