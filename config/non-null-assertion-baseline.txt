@@ -870,7 +870,6 @@ src/test/kotlin/com/pafoid/skate/engine/render/water/WaterGpuTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/scripting/ScriptRandomHostsTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/scripting/ScriptingApiDocTest.kt 1
 src/test/kotlin/com/pafoid/skate/templates/AiKitProseTest.kt 3
-src/test/kotlin/com/pafoid/skate/templates/AiKitUpdateTest.kt 6
 src/test/kotlin/com/pafoid/skate/templates/BigIslandOceanTest.kt 3
 src/test/kotlin/com/pafoid/skate/templates/BigIslandScreenshotGpuTest.kt 5
 src/test/kotlin/com/pafoid/skate/templates/BigIslandStreamingTest.kt 8

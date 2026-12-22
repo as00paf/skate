@@ -964,10 +964,8 @@ src/main/kotlin/com/pafoid/skate/editor/vcs/auth/CredentialStore.kt 4
 src/main/kotlin/com/pafoid/skate/editor/vcs/auth/GitHubDeviceFlow.kt 4
 src/main/kotlin/com/pafoid/skate/editor/vcs/auth/RemoteUrls.kt 7
 src/main/kotlin/com/pafoid/skate/editor/vcs/auth/WindowsCredentialStore.kt 5
-src/main/kotlin/com/pafoid/skate/templates/AiKit.kt 28
 src/main/kotlin/com/pafoid/skate/templates/AiKitManifest.kt 10
 src/main/kotlin/com/pafoid/skate/templates/AiKitReferences.kt 20
-src/main/kotlin/com/pafoid/skate/templates/AiKitUpdate.kt 21
 src/main/kotlin/com/pafoid/skate/templates/BigIslandTemplate.kt 40
 src/main/kotlin/com/pafoid/skate/templates/FeatureShowcaseTemplate.kt 22
 src/main/kotlin/com/pafoid/skate/templates/FpsArenaTemplate.kt 27
@@ -985,7 +983,6 @@ src/main/kotlin/com/pafoid/skate/templates/TemplateRegistry.kt 2
 src/main/kotlin/com/pafoid/skate/templates/TemplateScenarios.kt 7
 src/main/kotlin/com/pafoid/skate/templates/TemplateScreens.kt 2
 src/main/kotlin/com/pafoid/skate/templates/TemplateTones.kt 1
-src/main/kotlin/com/pafoid/skate/templates/WeaponSamples.kt 8
 src/main/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcase.kt 337
 src/test/kotlin/com/pafoid/skate/editor/EditorLaunchStartupTest.kt 4
 src/test/kotlin/com/pafoid/skate/editor/animation/AnimatorInspectorTest.kt 1
@@ -1197,8 +1194,6 @@ src/test/kotlin/com/pafoid/skate/engine/render/water/OceanGpuTest.kt 11
 src/test/kotlin/com/pafoid/skate/engine/render/water/WaterGpuTest.kt 6
 src/test/kotlin/com/pafoid/skate/templates/AiKitProseTest.kt 12
 src/test/kotlin/com/pafoid/skate/templates/AiKitSyncTest.kt 1
-src/test/kotlin/com/pafoid/skate/templates/AiKitTest.kt 1
-src/test/kotlin/com/pafoid/skate/templates/AiKitUpdateTest.kt 7
 src/test/kotlin/com/pafoid/skate/templates/AiKitWorkedExamplesTest.kt 11
 src/test/kotlin/com/pafoid/skate/templates/BigIslandOceanTest.kt 2
 src/test/kotlin/com/pafoid/skate/templates/BigIslandScreenshotGpuTest.kt 11
