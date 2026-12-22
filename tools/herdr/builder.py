@@ -101,6 +101,14 @@ scenario, the failed expectations (path:line: message) and the commit the instal
 it is not the worktree's HEAD. Environment:
   SKATE_BUILDER_SCENARIO_SLOTS  scenario jobs at once (default 2)
   SKATE_BUILDER_TIMEOUT_SCENARIO  wall-clock limit (default 900 s)
+
+Check (TLG-164): `build.sh check [--tests P]...` is the one check before a commit and DONE: the given tests, detekt for
+every module whose Kotlin the branch changed since the merge base with master, and the guards when guards --changed
+would run them, in one Gradle job with --continue. The client first runs lint --fix in the caller's shell. The server
+plans the job when it starts it (check_plan), so an edit made while it waited counts. Each part (tests, guards, one lint
+per module) that passes is stored in <spool>/checks/<worktree>.json under a hash of the files it reads (check_reads):
+a later check with the same hash skips that part, and one with nothing left to run returns at once, without a job. A
+part counts as passed only on evidence (its Gradle tasks ended without failing); anything unclear runs again.
 """
 from __future__ import annotations
 
@@ -131,9 +139,9 @@ PROTOCOL = 1
 REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun", "env",
                             "profile", "priority", "run", "run.project", "run.scene", "run.play", "run.script",
                             "run.input", "run.editor_input", "dist", "task_tests", "scenario",
-                            "device_scenario"})
+                            "device_scenario", "check"})
 RUN_BASE_KEYS = frozenset({"target", "bin", "seconds", "shots", "video"})
-SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags"})
+SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags", "check_plan"})
 LANES = ("unit", "gpu", "full", "android", "apk", "device", "run", "scenario")
 ANDROID_LANES = ("android", "apk", "device")
 # build.sh android <sub>: lane and Gradle tasks. apk runs one at a time, device is serial and never beside the GPU lane.
@@ -328,6 +336,10 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     if run:
         raise ValueError("--bin, --seconds, --shot, --video, --project, --scene, --play, --script and --input apply to run "
                          "only")
+    if verb == "check":
+        if module or root_only or rhi or ci or profile or serial:
+            raise ValueError("check takes only --tests and --rerun")
+        return check_request(worktree, tests or [], rerun)
     if verb == "dist":
         if module or tests or rerun or rhi or ci or profile or serial:
             raise ValueError("dist installs the whole engine (installDist); it takes no options")
@@ -501,7 +513,11 @@ def changed_files(worktree: Path, base: str) -> tuple[str, list[str]]:
 
 def guards_selection(worktree: Path, base: str = GUARDS_BASE) -> tuple[bool, str]:
     """`guards --changed`: (run the guards?, the line that says why)."""
-    mb, files = changed_files(worktree, base)
+    return guards_decision(base, *changed_files(worktree, base))
+
+
+def guards_decision(base: str, mb: str, files: list[str]) -> tuple[bool, str]:
+    """[guards_selection] for the paths [files] changed since the merge base [mb]; check decides with it too."""
     need = [f for f in files if not guards_skippable(f)]
     since = f"since {base} ({mb[:9]})"
     if not files:
@@ -557,16 +573,18 @@ def lane_holds(path: Path, gpu: bool) -> bool:
     return bool(GPU_ANY_RE.search(text)) if gpu else not GPU_CLASS_RE.search(text)
 
 
-def route_tests(worktree: Path, patterns: list[str], gpu: bool = False) -> dict[str, list[str]]:
+def route_tests(worktree: Path, patterns: list[str], gpu: bool = False, listed=None) -> dict[str, list[str]]:
     """TLG-112: the projects (TEST_PROJECTS prefixes, "" for root) a test or gpu job runs, each with the --tests
     patterns it gets. Unfiltered: root plus every project with test sources. Filtered: each pattern goes to the
     projects whose test classes it matches; when it matches in several, a project where every match belongs to the
     other lane (gpu-only files for test, untagged ones for gpu) is left out, so Gradle does not fail it with "no
-    matching tests". A pattern that matches nothing goes to root, where Gradle reports it as today."""
-    others = {p: test_classes(worktree, p) for p, _ in TEST_PROJECTS if p}
+    matching tests". A pattern that matches nothing goes to root, where Gradle reports it as today. [listed]: a
+    stand-in for test_classes(worktree, project) that already knows the files."""
+    listed = listed or (lambda p: test_classes(worktree, p))
+    others = {p: listed(p) for p, _ in TEST_PROJECTS if p}
     if not any(others.values()):
         return {"": list(patterns)}  # only root holds tests: no need to list its 1,400 files (WSL reads /mnt/c slowly)
-    classes = {"": test_classes(worktree, ""), **others}
+    classes = {"": listed(""), **others}
     if not patterns:
         return {p: [] for p, found in classes.items() if not p or found}
     routes: dict[str, list[str]] = {}
@@ -579,6 +597,411 @@ def route_tests(worktree: Path, patterns: list[str], gpu: bool = False) -> dict[
         for p in [p for p, _ in TEST_PROJECTS if p in hits] or [""]:
             routes.setdefault(p, []).append(pattern)
     return {p: routes[p] for p, _ in TEST_PROJECTS if p in routes}
+
+
+# ------------------------------------------------------------------------------- one check before the commit (TLG-164)
+# The parts of a check: "tests" (the given patterns), "guards", and "lint <module>" for each module the branch changed.
+CHECK_VERSION = 1  # part of every stored hash: raise it when a part starts to run or read something else
+CHECK_KEEP = 8     # passed trees remembered per part
+# The projects only --module reaches in build.sh test: a check sends them the patterns their test classes match
+CHECK_PROJECTS = ((":tools:cli", "tools/cli/src/test"), (":tools:mcp", "tools/mcp/src/test"),
+                  (":online", "services/online/src/test"))
+CHECK_LINT_CONFIG = "config/detekt/"
+CHECK_BUILD_FILES = {"build.gradle.kts", "build.gradle", "settings.gradle", "settings.gradle.kts", "gradle.properties",
+                     ".editorconfig"}
+CHECK_NOTES = ("docs/design/", "docs/testing/")  # Markdown here is for people: no test reads it
+
+
+def check_request(worktree: Path, tests: list[str], rerun: bool) -> dict:
+    """The request of a check. It names no Gradle task: the server plans them when the job starts."""
+    for t in tests:
+        if not re.fullmatch(r"[A-Za-z0-9_.*$ -]+", t):
+            raise ValueError(f"bad --tests pattern '{t}'")
+    who = requester_for(worktree)
+    return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "unit", "tasks": [],
+            "tests": list(dict.fromkeys(tests)), "rerun": rerun, "env": {}, "profile": False, "check": True,
+            "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+
+
+def check_git(worktree: Path, *args: str, stdin: str | None = None) -> str:
+    r = subprocess.run(["git", *args], cwd=worktree, input=stdin, capture_output=True, text=True, encoding="utf-8",
+                       errors="surrogateescape", env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
+    if r.returncode != 0:
+        raise ValueError(f"git {args[0]}: {r.stderr.strip() or r.returncode}")
+    return r.stdout
+
+
+def check_listing(worktree: Path, commit: str) -> dict[str, str]:
+    """{path: "<mode> <blob>"} of a commit."""
+    files = {}
+    for entry in check_git(worktree, "ls-tree", "-r", "-z", commit).split("\0"):
+        if entry:
+            meta, path = entry.split("\t", 1)
+            mode, _, blob = meta.split(" ")
+            files[path] = f"{mode} {blob}"
+    return files
+
+
+def check_snapshot(worktree: Path, base: str = GUARDS_BASE) -> dict:
+    """The worktree as it is now: "files" {path: "<mode> <blob>"} (commits, working tree, untracked, not ignored), so
+    committing a tree does not change it; "stamps" {path: [size, mtime]} of the uncommitted files, which show an edit
+    that was undone; "base", "mb" and "changed", the paths that differ from the merge base. Raises ValueError without a
+    merge base."""
+    mb = subprocess.run(["git", "merge-base", base, "HEAD"], cwd=worktree, capture_output=True, text=True).stdout.strip()
+    if not mb:
+        raise ValueError(f"no merge base between '{base}' and HEAD (is '{base}' a branch or commit?)")
+    head = check_git(worktree, "rev-parse", "HEAD").strip()
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        listing = pool.submit(check_listing, worktree, head)
+        before = pool.submit(check_listing, worktree, mb)
+        raw = pool.submit(check_git, worktree, "diff", "--raw", "--no-renames", "--no-abbrev", "-z", head)
+        untracked = pool.submit(check_git, worktree, "ls-files", "--others", "--exclude-standard", "-z")
+        files, old = listing.result(), before.result()
+        entries = raw.result().split("\0")
+        modes = {path: meta.split(" ")[1] for meta, path in zip(entries[0::2], entries[1::2])}
+        modes.update({path: "100644" for path in untracked.result().split("\0") if path})
+    stamps: dict[str, list[int]] = {}
+    to_hash = []
+    for path, mode in modes.items():
+        file = worktree / path
+        files.pop(path, None)
+        try:
+            st = file.lstat()
+        except OSError:
+            continue
+        stamps[path] = [st.st_size, st.st_mtime_ns]
+        if file.is_symlink():
+            files[path] = f"120000 {os.readlink(file)}"
+        elif file.is_dir():
+            files[path] = f"{mode} folder"  # a nested repository
+        else:
+            to_hash.append(path)
+    if to_hash:
+        blobs = check_git(worktree, "hash-object", "--stdin-paths", stdin="".join(p + "\n" for p in to_hash)).split()
+        files.update({path: f"{modes[path]} {blob}" for path, blob in zip(to_hash, blobs, strict=True)})
+    changed = sorted(p for p in files.keys() | old.keys() if files.get(p) != old.get(p))
+    return {"base": base, "mb": mb, "files": files, "stamps": stamps, "changed": changed}
+
+
+def check_reads(part: str, path: str) -> bool:
+    """Whether a change to [path] can change the result of [part]; when in doubt, yes."""
+    if part == "guards":
+        return not guards_skippable(path)
+    if part == "tests":
+        # Tests run in the repository root and read assets/, docs/ and src/
+        return not (path.startswith(".issues/") or (path.startswith(CHECK_NOTES) and path.lower().endswith(".md")))
+    import lint_local
+    module = part.removeprefix("lint ")
+    folder = lint_local.MODULES[module][0]
+    return (lint_local.module_of(path) == module or path == f"{folder}/detekt-baseline.xml".lstrip("/")
+            or path.startswith((CHECK_LINT_CONFIG, "gradle/", "buildSrc/"))
+            or path.rsplit("/", 1)[-1] in CHECK_BUILD_FILES)
+
+
+def check_print(part: str, files: dict[str, str], tests: list[str]) -> str:
+    """The hash of all that decides [part]'s result: the files it reads, and for the tests their patterns."""
+    h = hashlib.sha256(json.dumps([CHECK_VERSION, part, sorted(tests) if part == "tests" else []]).encode())
+    for path in sorted(files):
+        if check_reads(part, path):
+            h.update(f"{path}\0{files[path]}\0".encode("utf-8", "surrogateescape"))
+    return h.hexdigest()
+
+
+def check_lint_modules(worktree: Path, changed: list[str]) -> list[str]:
+    """The modules to lint: those with a changed Kotlin source or baseline; all but :android when detekt's own
+    configuration changed."""
+    import lint_local
+    whole = any(p.startswith(CHECK_LINT_CONFIG) for p in changed)
+    touched = {lint_local.module_of(p) for p in changed}
+    return [m for m, (folder, _) in lint_local.MODULES.items() if (worktree / folder).is_dir() and
+            (m in touched or f"{folder}/detekt-baseline.xml".lstrip("/") in changed or (whole and m != "android"))]
+
+
+def check_store(root: Path, worktree: str) -> Path:
+    return root / "checks" / f"{Path(worktree).name}-{hashlib.sha1(str(worktree).encode()).hexdigest()[:8]}.json"
+
+
+def check_parts(root: Path, worktree: Path, snap: dict, tests: list[str], rerun: bool) -> tuple[list[dict], str]:
+    """(the check's parts for the tree [snap], what guards --changed says about it). A part whose hash passed before
+    carries that pass in "reused", unless [rerun]."""
+    guards, why = guards_decision(snap["base"], snap["mb"], snap["changed"])
+    names = (["tests"] if tests else []) + (["guards"] if guards else [])
+    names += [f"lint {m}" for m in check_lint_modules(worktree, snap["changed"])]
+    passed = (read_json(check_store(root, str(worktree))) or {}).get("parts", {})
+    parts = []
+    for name in names:
+        part = {"name": name, "print": check_print(name, snap["files"], tests)}
+        hit = next((p for p in passed.get(name, []) if p["print"] == part["print"]), None)
+        if hit and not rerun:
+            part["reused"] = {"job": hit["job"], "at": hit["at"]}
+        parts.append(part)
+    return parts, why
+
+
+def check_classes(files: dict[str, str]):
+    """test_classes for the tree [files]: {project: its classes}, without listing the folders on the disk again."""
+    def listed(worktree: Path, project: str) -> list[tuple[str, Path]]:
+        src = dict(TEST_PROJECTS + CHECK_PROJECTS)[project]
+        found = [(re.fullmatch(re.escape(src) + r"/(?:kotlin|java)/(.+)\.(?:kt|java)", p), p) for p in files
+                 if p.startswith(src + "/")]
+        return [(m.group(1).replace("/", "."), worktree / p) for m, p in found if m]
+    return listed
+
+
+def check_routes(worktree: Path, files: dict[str, str], patterns: list[str]) -> dict[str, list[str]]:
+    """route_tests, and the CHECK_PROJECTS whose test classes a pattern matches."""
+    classes = check_classes(files)
+    more = {p: [t for t in patterns if any(pattern_matches(t, name) for name, _ in classes(worktree, p))]
+            for p, _ in CHECK_PROJECTS}
+    more = {p: pats for p, pats in more.items() if pats}
+    elsewhere = {t for pats in more.values() for t in pats}
+    usual = {name for p, _ in TEST_PROJECTS for name, _ in classes(worktree, p)} if elsewhere else set()
+    # A pattern only a tools module matches must not also go to root, which would fail with no matching tests
+    rest = [t for t in patterns if t not in elsewhere or any(pattern_matches(t, name) for name in usual)]
+    return {**(route_tests(worktree, rest, listed=lambda p: classes(worktree, p)) if rest else {}), **more}
+
+
+def check_start(root: Path, job: dict) -> tuple[dict, dict]:
+    """(the snapshot of the tree a check job starts on, its plan): "parts" as check_parts gives them, "tasks" the Gradle
+    tasks of the parts to run, "of" {task: {part: its --tests patterns}}, "rerun" the test tasks to run again even when
+    up to date."""
+    worktree = Path(job["worktree"])
+    snap = check_snapshot(worktree)
+    parts, why = check_parts(root, worktree, snap, job["tests"], job["rerun"])
+    todo = [p["name"] for p in parts if not p.get("reused")]
+    of: dict[str, dict[str, list[str]]] = {}
+    for name, patterns in (("tests", job["tests"]), ("guards", [GUARDS_PATTERN])):
+        if name in todo:
+            for project, pats in check_routes(worktree, snap["files"], patterns).items():
+                of.setdefault(f"{project}:test", {})[name] = pats
+    for name in todo:
+        if name.startswith("lint "):
+            module = name.removeprefix("lint ")
+            prefix = ":android" if module == "android" else MODULES["" if module == "root" else module]
+            of[f"{prefix}:detekt"] = {name: []}
+    rerun = [t for t, owners in of.items() if "guards" in owners or (job["rerun"] and "tests" in owners)]
+    return snap, {"mb": snap["mb"], "base": snap["base"], "guards": why, "parts": parts, "tasks": list(of), "of": of,
+                  "rerun": rerun}
+
+
+def check_args(req: dict, options: list[str], tasks: list[str]) -> list[str]:
+    """The Gradle arguments of a planned check: --continue, so one failure hides no other, then each task with its own
+    --tests and --rerun (Gradle applies them to the task right before them). [tasks] may start with clean tasks."""
+    plan = req["check_plan"]
+    args = options + ([] if "--continue" in options else ["--continue"])
+    for task in tasks:
+        args.append(task)
+        for pattern in dict.fromkeys(p for pats in plan["of"].get(task, {}).values() for p in pats):
+            args += ["--tests", pattern]
+        if task in plan["rerun"]:
+            args.append("--rerun")
+    return args
+
+
+def check_task_failures(log_text: str) -> tuple[set[str], dict[str, str]] | None:
+    """(the tasks Gradle reported, {failed task: the reason's first line}) of a run that failed; None when the log does
+    not account for every failure it counts, or never got to its end."""
+    seen = set(re.findall(r"^> Task (:\S+)", log_text, re.M))
+    failed = {t: "" for t in re.findall(r"^> Task (:\S+) FAILED", log_text, re.M)}
+    reasons = re.findall(r"Execution failed for task '(:[^']+)'[^\n]*\n> ([^\n]*)", log_text)
+    failed.update({t: reason.strip() for t, reason in reasons})
+    count = re.search(r"^FAILURE: Build completed with (\d+) failures", log_text, re.M)
+    if not re.search(r"^BUILD FAILED", log_text, re.M) or len(failed) != (int(count.group(1)) if count else 1):
+        return None
+    return seen, failed
+
+
+def check_cases(worktree: str, task: str, since: float) -> list[tuple[str, str, bool]]:
+    """(class, test, failed) of each test [task] reported after [since]."""
+    project = task.rsplit(":", 1)[0]
+    folder = "services/online" if project == ":online" else project.strip(":").replace(":", "/")
+    cases = []
+    for f in (Path(worktree) / folder / "build/test-results/test").glob("*.xml"):
+        try:
+            if f.stat().st_mtime >= since:
+                for case in ET.parse(f).getroot().iter("testcase"):
+                    bad = case.find("failure") is not None or case.find("error") is not None
+                    cases.append((case.get("classname", ""), case.get("name", ""), bad))
+        except (OSError, ET.ParseError):
+            continue
+    return cases
+
+
+def check_case_matches(pattern: str, cls: str, name: str) -> bool:
+    """Whether --tests [pattern] selects this reported test, by its class (or an outer one) or its method. A
+    parameterized test reported only as `[1] ...` counts for any method of its class."""
+    wanted = re.compile(".*".join(re.escape(part) for part in pattern.replace("$", ".").split("*")))
+    methods = {name, name.removesuffix("()"), name.split("(", 1)[0]}
+    outer = cls.split("$")
+    if pattern[:1].isupper():
+        outer[0] = outer[0].rsplit(".", 1)[-1]  # Gradle matches such a pattern on the simple class name
+    for i in range(1, len(outer) + 1):
+        target = ".".join(outer[:i])
+        if wanted.fullmatch(target) or any(wanted.fullmatch(f"{target}.{m}") for m in methods):
+            return True
+    return name.startswith("[") and "." in pattern and check_case_matches(pattern.rsplit(".", 1)[0], cls, "")
+
+
+def is_guard_case(cls: str) -> bool:
+    return cls.startswith(GUARDS_PATTERN.rstrip("*"))
+
+
+def check_verdicts(job: dict, status: str, log_text: str, since: float) -> dict[str, tuple[str, str]]:
+    """{part that ran: ("passed" | "failed" | "unknown", why)}. A part passes only when each of its tasks ended without
+    failing and, where tests and guards shared a task, its own tests ran and passed there: a pattern that matches
+    nothing fails a test job of its own, and the other part's tests must not hide that."""
+    plan = job["check_plan"]
+    todo = [p["name"] for p in plan["parts"] if not p.get("reused")]
+    if status not in ("passed", "failed"):
+        return {name: ("unknown", "the job did not finish") for name in todo}
+    ended = (set(plan["tasks"]), {}) if status == "passed" else check_task_failures(log_text)
+    if ended is None:
+        return {name: ("failed", "the build failed outside a task or its log is incomplete") for name in todo}
+    seen, failed = ended
+    verdicts = {name: ("passed", "") for name in todo}
+    for task, owners in plan["of"].items():
+        cases = check_cases(job["worktree"], task, since) if len(owners) > 1 else []
+        for name, patterns in owners.items():
+            mine = [c for c in cases if any(check_case_matches(p, c[0], c[1]) for p in patterns)]
+            bad = [c for c in cases if c[2]]
+            if task not in seen:
+                verdicts[name] = ("failed", f"{task} did not run")
+            elif task in failed and not (failed[task].startswith("There were failing tests") and bad and mine
+                                         and not any(c[2] for c in mine)
+                                         and all(is_guard_case(c[0]) != (name == "guards") for c in bad)):
+                verdicts[name] = ("failed", f"{task} failed")
+            elif len(owners) > 1 and not mine:
+                verdicts[name] = ("failed", f"no test ran in {task} for {', '.join(patterns)}")
+    return verdicts
+
+
+def check_finish(root: Path, job: dict, result: dict, failed: list[dict], log_text: str, start: dict | None,
+                 since: float) -> None:
+    """Adds a check's parts to its [result], fails it when a part did not pass, and stores the parts that passed on a
+    tree that stayed the same during the run."""
+    plan = job.get("check_plan")
+    if not plan or start is None:
+        result["check"] = {"parts": []}  # it ended before it was planned
+        return
+    verdicts = check_verdicts(job, result["status"], log_text, since)
+    if result["status"] == "passed" and any(v != "passed" for v, _ in verdicts.values()):
+        result.update(status="failed", exit=EXIT_FAILED)
+    drift: list[str] | None = []
+    if any(v != "unknown" for v, _ in verdicts.values()):
+        try:
+            end = check_snapshot(Path(job["worktree"]), start["base"])
+            drift = [p for p in start["files"].keys() | end["files"].keys() | start["stamps"].keys()
+                     if start["files"].get(p) != end["files"].get(p) or
+                     (p in start["stamps"] and p in end["stamps"] and start["stamps"][p] != end["stamps"][p])]
+        except (OSError, ValueError):
+            drift = None  # nothing is known about the tree now: store nothing
+    path = check_store(root, job["worktree"])
+    store = (read_json(path) or {}).get("parts", {})
+    parts = []
+    for part in plan["parts"]:
+        name = part["name"]
+        if part.get("reused"):
+            parts.append({"name": name, "status": "reused", **part["reused"]})
+            continue
+        status, why = verdicts[name]
+        moved = drift is None or any(check_reads(name, p) for p in drift)
+        result["tree_changed"] = result["tree_changed"] or moved
+        parts.append({"name": name, "status": status, "why": why})
+        kept = [p for p in store.get(name, []) if p["print"] != part["print"]]
+        if status == "passed" and not moved:
+            kept.insert(0, {"print": part["print"], "job": job["id"], "at": time.time()})
+        elif status != "failed":
+            continue
+        store[name] = kept[:CHECK_KEEP]
+    if verdicts:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_json(path, {"worktree": job["worktree"], "parts": store})
+    split = any(p["name"] == "guards" and p["status"] != "reused" for p in parts)
+    guard = [f for f in failed if split and is_guard_case(f["test"])]
+    result["failed"] = [f for f in failed if f not in guard][:50]
+    result["guard_failures"] = guard[:50]
+    result["check"] = {"mb": plan["mb"], "base": plan["base"], "guards": plan["guards"], "parts": parts}
+
+
+def check_part_line(part: dict) -> str:
+    if part["status"] == "reused":
+        at = time.strftime("%H:%M", time.localtime(part["at"]))
+        return f"  {part['name']}: passed in job {part['job']} at {at}; not run again, no file it reads changed since"
+    text = {"passed": "passed", "failed": "FAILED"}.get(part["status"], part["status"])
+    return f"  {part['name']}: {text}" + (f" ({part['why']})" if part.get("why") else "")
+
+
+def check_done_line(check: dict, tests: list[str], job_id: str) -> str:
+    """What a green check puts in the agent's DONE line."""
+    lint = [p["name"].removeprefix("lint ") for p in check["parts"] if p["name"].startswith("lint ")]
+    guards = any(p["name"] == "guards" for p in check["parts"])
+    return (f"DONE line: (check: {job_id}; tests: {' '.join(tests) or 'none given'}; "
+            f"lint: {', '.join(lint) or 'n/a'}; guards: {'green' if guards else 'skipped'})")
+
+
+def format_check(res: dict) -> str:
+    check = res["check"]
+    lines = [f"check {res['id']}: {res['status']} in {res['run_s']:.0f} s (queued {res['queued_s']:.0f} s, attempts "
+             f"{res['attempts']}{', host failures retried: ' + ', '.join(res['infra']) if res['infra'] else ''})"]
+    if res.get("note"):
+        lines.append(f"note: {res['note']}")
+    lines += [check_part_line(p) for p in check["parts"]]
+    if check["parts"] and not any(p["name"] == "guards" for p in check["parts"]):
+        lines.append(f"  {check['guards']}")
+    t = res.get("totals") or {}
+    if t.get("tests"):
+        lines.append(f"tests and guards: {t['tests']} run, {t['failures']} failures, {t['errors']} errors, "
+                     f"{t['skipped']} skipped")
+    for title, failures in (("failed tests", res.get("failed")), ("guard failures", res.get("guard_failures"))):
+        if failures:
+            lines.append(f"{title} ({len(failures)}):")
+            lines += [f"  FAILED {f['test']}: {f['message']}" for f in failures]
+    if res.get("compile_errors"):
+        lines += ["compile errors:", *res["compile_errors"]]
+    lines += lint_lines(res)
+    if res.get("tree_changed"):
+        lines.append("WARNING: the working tree changed during the run; this result describes neither tree exactly: run "
+                     "the check again (only what the change reaches runs)")
+    if res["status"] == "infra_failed":
+        lines.append("This is the build host, not your code: report BLOCKED <task>: build host failure (job id above).")
+    elif res["status"] == "failed" and check["parts"]:
+        lines.append("Fix them all, then run the same check again: it runs the parts that failed, and those that passed "
+                     "only if the fix changed a file they read.")
+    elif res["status"] == "passed" and not res.get("tree_changed"):
+        lines.append(check_done_line(check, res["tests"], res["id"]))
+    lines.append(f"log: {res['log']}")
+    return "\n".join(lines)
+
+
+def run_check(root: Path, req: dict, wait_max: float, out=print) -> int:
+    """`build.sh check`: returns at once when every part passed on this tree, else lint --fix here, then the job."""
+    worktree = Path(req["worktree"])
+    try:
+        snap = check_snapshot(worktree)
+        parts, why = check_parts(root, worktree, snap, req["tests"], req["rerun"])
+    except ValueError as e:
+        out(f"refused: {e}")
+        return EXIT_USAGE
+    out(f"check since {snap['base']} ({snap['mb'][:9]}), {len(snap['changed'])} path(s) changed:")
+    for p in parts:
+        out(check_part_line({**p, **p["reused"], "status": "reused"}) if p.get("reused") else f"  {p['name']}: to run")
+    if not any(p["name"] == "guards" for p in parts):
+        out(f"  {why}")
+    todo = [p["name"] for p in parts if not p.get("reused")]
+    if not todo:
+        last = max((p["reused"] for p in parts), key=lambda r: r["at"], default={"job": "no job needed"})["job"]
+        out("check passed: " + ("this tree has not changed since its last green check; no job queued" if parts else
+                                "no test given, no module to lint and no guard to run"))
+        out(check_done_line({"parts": parts}, req["tests"], last))
+        return EXIT_OK
+
+    def fix() -> None:
+        if any(name.startswith("lint ") for name in todo):
+            code = local_lint("lint", "", [], True, False, snap["base"], False, root, out,
+                              gate="the check's job lints the whole module(s)")
+            if code not in (EXIT_OK, EXIT_FAILED):
+                out("check: lint --fix did not run; the job still lints")
+    return queue_request(root, req, wait_max, out, before=fix)
 
 
 # ------------------------------------------------------------------------------------- affected GPU selection (TLG-128)
@@ -964,7 +1387,7 @@ def request_key(req: dict) -> tuple:
             json.dumps(req.get("task_tests") or {}, sort_keys=True),
             tuple(sorted(req.get("env", {}).items())), bool(req.get("profile")),
             json.dumps(req.get("run") or {}, sort_keys=True), bool(req.get("dist")),
-            json.dumps(req.get("scenario") or {}, sort_keys=True))
+            json.dumps(req.get("scenario") or {}, sort_keys=True), bool(req.get("check")))
 
 
 def new_id(req: dict) -> str:
@@ -989,7 +1412,7 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
         # TLG-137: a job routed to several projects runs each one's tests even when an earlier project's fail, so a
         # failing root :test does not hide :engine-runtime:test (and short-count a test move's before-count)
         args.append("--continue")
-    if req["lane"] in ANDROID_LANES:
+    if needs_android(req):
         args.append("-Pskate.android=true")  # settings.gradle includes :android only then (AND-1)
     if attempt_flags.get("no_daemon") or req.get("profile"):
         args.append("--no-daemon")  # a profiled daemon would keep recording for every later build that reuses it
@@ -1002,6 +1425,8 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
         # TLG-143: clean alone restores stale classes that came from the build cache; --rerun-tasks loads nothing from
         # it and stores the fresh outputs over the stale entry (QA-72 'Recovery')
         args.append("--rerun-tasks")
+    if req.get("check"):
+        return check_args(req, args, tasks)
     args += tasks
     if req["lane"] == "run":
         pack = (req.get("run") or {}).get("bin")
@@ -1108,9 +1533,14 @@ def local_app_data() -> str:
     return local if local and "%" not in local else ""
 
 
+def needs_android(req: dict) -> bool:
+    """Whether the job runs :android's tasks: the android lanes, and a check that lints it."""
+    return req.get("lane") in ANDROID_LANES or any(t.startswith(":android:") for t in req.get("tasks") or [])
+
+
 def android_env(req: dict, sdk=android_sdk) -> dict:
-    """ANDROID_HOME for an Android job (AGP finds the SDK through it); nothing for the other lanes."""
-    if req.get("lane") not in ANDROID_LANES or "ANDROID_HOME" in req.get("env", {}):
+    """ANDROID_HOME for an Android job (AGP finds the SDK through it); nothing for the others."""
+    if not needs_android(req) or "ANDROID_HOME" in req.get("env", {}):
         return {}
     path = sdk()
     return {"ANDROID_HOME": path} if path else {}
@@ -1271,6 +1701,7 @@ class Running:
     flags: dict = field(default_factory=dict)
     tree_start: str = ""
     tree_future: Future | None = None  # the start snapshot, taken off the scheduling loop (TLG-105)
+    check: dict | None = None  # a check job's check_snapshot at its start; its plan is in job["check_plan"] (TLG-164)
 
     @property
     def id(self) -> str:
@@ -1491,7 +1922,7 @@ class Server:
             sdk = android_env(job, sdk=android_sdk)  # looked up now, so tests can replace it
             if sdk:
                 job["env"] = {**job.get("env", {}), **sdk}
-            elif job["lane"] in ANDROID_LANES and "ANDROID_HOME" not in job.get("env", {}):
+            elif needs_android(job) and "ANDROID_HOME" not in job.get("env", {}):
                 write_json(self.root / "running" / f"{job['id']}.json", {**job, "flags": r.flags})
                 self.complete(r, "infra_failed", note="no Android SDK found on the build host (set "
                               "SKATE_BUILDER_ANDROID_SDK, or install it under %LOCALAPPDATA%\\Android\\Sdk)")
@@ -1532,7 +1963,10 @@ class Server:
             # TLG-133: a guards job starts Gradle beside its start snapshot instead of after it (git status on /mnt/c
             # takes 5-13 s, a third of a warm guards run); Gradle reads no source before its configuration ends.
             # TLG-131: a scenario job runs the dist install, not the tree: no snapshot.
-            ready = r.job["lane"] == "scenario" or self.tree_snapshot_ready(r) or is_guards(r.job)
+            if r.job.get("check") and not self.check_ready(r):
+                return
+            ready = (r.job["lane"] == "scenario" or r.job.get("check") or self.tree_snapshot_ready(r)
+                     or is_guards(r.job))
             if now >= r.not_before and ready:
                 self.launch(r, now)
             return
@@ -1604,6 +2038,28 @@ class Server:
             r.tree_start = "unchecked"
         return True
 
+    def check_ready(self, r: Running) -> bool:
+        """TLG-164: whether a check job is planned and has something to run. The first call starts the plan on a worker;
+        a job with no part left to run ends here, passed, without Gradle."""
+        if r.check is not None:
+            return True
+        if r.tree_future is None:
+            r.tree_future = self.workers.submit(check_start, self.root, r.job)
+        if not r.tree_future.done():
+            return False
+        future, r.tree_future = r.tree_future, None
+        try:
+            r.check, plan = future.result()
+        except Exception as e:  # noqa: BLE001 - whatever stopped the plan, the job must end with a result
+            self.complete(r, "refused", note=f"check could not plan the job: {e}")
+            return False
+        r.job["check_plan"], r.job["tasks"] = plan, plan["tasks"]
+        if not plan["tasks"]:
+            r.job["attempts"] = r.job.get("attempts", 0)
+            self.complete(r, "passed", note="nothing left to run")
+            return False
+        return True
+
     def read_log(self, job_id: str, since_attempt: bool = False) -> str:
         try:
             text = (self.root / "jobs" / job_id / "log.txt").read_bytes().decode("utf-8", "replace")
@@ -1638,7 +2094,8 @@ class Server:
         """Frees the slot now; the result (with the end snapshot) is written by a worker. The running/ file goes only
         after the result exists, so clients see the job running until then, and recover() re-queues it on a crash."""
         self.running.pop(r.id, None)
-        pending = r.tree_future if not r.tree_start else None  # a guards job's snapshot may still run (TLG-133)
+        # a guards job's snapshot may still run (TLG-133); a check's future is its plan, not a snapshot
+        pending = r.tree_future if not r.tree_start and not r.job.get("check") else None
 
         def finish() -> None:
             tree_start = "" if r.tree_start == "unchecked" else r.tree_start
@@ -1648,7 +2105,7 @@ class Server:
                 except Exception:  # noqa: BLE001 - as in tree_snapshot_ready: tree changes go unchecked
                     tree_start = ""
             try:
-                self.finish_record(r.job, status, started=r.started, note=note, tree_start=tree_start)
+                self.finish_record(r.job, status, started=r.started, note=note, tree_start=tree_start, check=r.check)
             finally:
                 (self.root / "running" / f"{r.id}.json").unlink(missing_ok=True)
         self.finishing[r.id] = (r.job["worktree"], self.workers.submit(finish))
@@ -1660,7 +2117,8 @@ class Server:
                 if fut.exception():
                     self.log(f"ALERT  {job_id}: writing the result failed: {fut.exception()!r}")
 
-    def finish_record(self, job: dict, status: str, started: float, note: str = "", tree_start: str = "") -> None:
+    def finish_record(self, job: dict, status: str, started: float, note: str = "", tree_start: str = "",
+                      check: dict | None = None) -> None:
         wt = job.get("worktree", "")
         exists = bool(wt) and Path(wt).is_dir()
         totals, failed = junit_results(wt, started) if exists else ({}, [])
@@ -1695,6 +2153,9 @@ class Server:
             report = read_json(self.job_dir(job["id"]) / "scenario.json")
             if report:
                 result["scenario"] = report
+        if job.get("check"):
+            check_finish(self.root, job, result, failed, self.read_log(job["id"], since_attempt=True), check, started)
+            status = result["status"]
         write_json(self.job_dir(job["id"]) / "result.json", result)
         self.log(f"done   {job['id']}: {status}" + (f" ({note})" if note else ""))
 
@@ -1900,7 +2361,24 @@ def mark_revived(worktree: str, findings: list[str]) -> list[str]:
         return findings
 
 
+def lint_lines(res: dict) -> list[str]:
+    """The result's detekt findings, under a line that counts them."""
+    findings = res.get("lint_findings") or []
+    if not findings:
+        return []
+    count = res.get("lint_count", len(findings))
+    listed = f", the first {len(findings)} listed" if count > len(findings) else ""
+    lines = [f"lint findings ({count}{listed}; full reports in each module's build/reports/detekt):"]
+    lines += [f"  {f}" for f in findings]
+    import lint_local
+    if any(f.endswith(lint_local.REVIVED_MARK) for f in findings):
+        lines.append(lint_local.REVIVED_NOTE)
+    return lines
+
+
 def format_result(res: dict) -> str:
+    if res.get("check"):
+        return format_check(res)
     lines = [f"job {res['id']}: {res['status']} in {res['run_s']:.0f} s (queued {res['queued_s']:.0f} s, "
              f"attempts {res['attempts']}{', host failures retried: ' + ', '.join(res['infra']) if res['infra'] else ''})"]
     if res.get("note"):
@@ -1911,15 +2389,7 @@ def format_result(res: dict) -> str:
     for f in res.get("failed", []):
         lines.append(f"FAILED {f['test']}: {f['message']}")
     lines += res.get("compile_errors", [])
-    findings = res.get("lint_findings") or []
-    if findings:
-        count = res.get("lint_count", len(findings))
-        listed = f", the first {len(findings)} listed" if count > len(findings) else ""
-        lines.append(f"lint findings ({count}{listed}; full reports in each module's build/reports/detekt):")
-        lines += [f"  {f}" for f in findings]
-        import lint_local
-        if any(f.endswith(lint_local.REVIVED_MARK) for f in findings):
-            lines.append(lint_local.REVIVED_NOTE)
+    lines += lint_lines(res)
     if res.get("env"):
         lines.append("test environment: " + " ".join(f"{k}={v}" for k, v in sorted(res["env"].items())))
     if res.get("profile"):
@@ -3117,6 +3587,13 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       in root); --changed first lists the paths changed since the merge
       base with master (commits, working tree, untracked) and skips the run, exit 0, when all of them are Markdown
       under docs/ or .issues/ files; any other change runs every guard
+  check   [--tests PATTERN]... [--rerun]                                 (TLG-164) the one check before the commit and
+      DONE: lint --fix here first, then one job with the given tests (each pattern sent to the modules whose test
+      sources match it, tools:cli, tools:mcp and services:online too), detekt for every module whose Kotlin changed
+      since the merge base with master, and the guards when guards --changed would run them. One failure hides
+      nothing: failed tests, guard failures and lint findings are listed apart. Run it again after the fix: a part that
+      passed runs again only when a file it reads changed since; when none did, it returns at once without a job.
+      --rerun runs every part whatever passed before
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]... [--scenario F]  the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
@@ -3354,6 +3831,14 @@ def client(argv: list[str], out=print) -> int:
         return EXIT_USAGE
     for note in policy_notes(verb, req):
         out(note)
+    if verb == "check":
+        return run_check(root, req, wait_max, out)
+    return queue_request(root, req, wait_max, out)
+
+
+def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None) -> int:
+    """Submits [req] to the running builder and waits for its result. [before] runs once the builder is known to take
+    the request, right before it is queued."""
     if not server_alive(root):
         out("skate-builder is not running: report BLOCKED <task>: builder down (skate-lead restarts it with herd.sh)")
         return EXIT_DOWN
@@ -3365,14 +3850,17 @@ def client(argv: list[str], out=print) -> int:
     drift = server_drift(state, master_code_sha(Path(req["worktree"])))
     if drift:
         out(drift)
+    if before:
+        before()
     job_id = submit(root, req)
     out(f"job {job_id} submitted")
     return wait_for(root, job_id, wait_max, out)
 
 
 def local_lint(verb: str, module: str, files: list[str], fix: bool, all_files: bool, base: str, baseline: bool,
-               root: Path, out=print) -> int:
-    """`build.sh lint --local|--fix` (TLG-129, TLG-108): detekt CLI on the changed files, in this shell."""
+               root: Path, out=print, gate: str = "") -> int:
+    """`build.sh lint --local|--fix` (TLG-129, TLG-108): detekt CLI on the changed files, in this shell. [gate]: what
+    its last line calls the real gate, when that is not the queued lint."""
     import lint_local
     if verb != "lint":
         out("refused: --local and --fix apply to lint only")
@@ -3415,7 +3903,7 @@ def local_lint(verb: str, module: str, files: list[str], fix: bool, all_files: b
         for r in refusals:
             out(f"refused: {r}")
         return EXIT_USAGE
-    return lint_local.run(worktree, root, groups, fix, scope, LINT_FINDING, out, mb)
+    return lint_local.run(worktree, root, groups, fix, scope, LINT_FINDING, out, mb, gate)
 
 
 def take_restart_record() -> dict | None:
