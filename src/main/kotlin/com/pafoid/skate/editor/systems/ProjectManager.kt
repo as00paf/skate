@@ -9,6 +9,8 @@ import com.pafoid.skate.editor.vcs.ConflictMarkers
 import com.pafoid.skate.editor.vcs.JGitVcsService
 import com.pafoid.skate.editor.vcs.VcsSettings
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.cooked.ImportCache
+import com.pafoid.skate.engine.assets.cooked.sweepAsync
 import com.pafoid.skate.engine.assets.cpumesh.CpuMeshSource
 import com.pafoid.skate.engine.assets.cpumesh.ModelCpuMeshes
 import com.pafoid.skate.engine.assets.fracture.FractureAssetSource
@@ -34,6 +36,7 @@ import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import kotlinx.coroutines.Job
 import java.io.File
 
 class DecodedScenes(val scenes: List<Scene>, val failed: List<String>)
@@ -186,6 +189,11 @@ class ProjectManager(
         return PreparedProject(project, decoded, serializer.assetPaths)
     }
 
+    var importCacheMaxBytes: Long = ImportCache.DEFAULT_MAX_BYTES
+
+    internal var importCacheSweep: Job? = null
+        private set
+
     fun openProjectFile(projectFile: File, prepared: PreparedProject? = null): Boolean {
         val ready = prepared ?: prepareProject(projectFile) ?: return false
         lastError = null
@@ -194,7 +202,12 @@ class ProjectManager(
         assetPaths.projectRoot = projectFile.absoluteFile.parentFile
         assetPaths.engineDefaults.invalidate()
         return try {
-            openProject(ready.project, scenes = ready.scenes)
+            openProject(ready.project, scenes = ready.scenes).also { opened ->
+                if (opened) {
+                    val cache = ImportCache.shared(projectFile.absoluteFile.parentFile)
+                    importCacheSweep = cache.sweepAsync(engine.jobSystem, importCacheMaxBytes)
+                }
+            }
         } catch (e: Exception) {
             currentProject = null
             assetPaths.projectRoot = null

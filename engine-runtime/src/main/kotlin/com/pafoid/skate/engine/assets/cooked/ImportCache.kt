@@ -5,6 +5,8 @@ import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.OutdatedSchemaException
 import com.pafoid.skate.engine.assets.serialization.writeAtomically
+import com.pafoid.skate.engine.core.JobSystem
+import kotlinx.coroutines.Job
 import java.io.File
 import java.security.MessageDigest
 import java.util.Optional
@@ -163,11 +165,11 @@ class ImportCache(
     val sizeOnDisk: Long get() = entryFiles(root).sumOf { it.length() }
 
     /**
-     * Run after a project opens, on a worker. Deletes orphans (an entry no index row points to, unused for
-     * [ORPHAN_AGE_MS]), then, when the cache holds more than [maxBytes], least recently used entries until it holds
+     * Run after a project opens, on a worker (`sweepAsync`). Deletes orphans (an entry no index row points to, unused
+     * for [ORPHAN_AGE_MS]), then, when the cache holds more than [maxBytes], least recently used entries until it holds
      * at most [TRIM_RATIO] of it. Returns the bytes deleted.
      */
-    fun sweep(): Long {
+    fun sweep(maxBytes: Long = this.maxBytes): Long {
         val now = clock()
         val groups = entryFiles(root).groupBy { entryIdOf(it) }.filterNotNullKeys()
         var freed = 0L
@@ -252,6 +254,13 @@ class ImportCache(
         private fun entryId(kind: Kind, key: String) = "${kind.name}/$key"
     }
 }
+
+/**
+ * [ImportCache.sweep] on a [JobSystem] worker, never the calling thread: the editor and the CLI start it after a
+ * project opens. [maxBytes] is the budget (the editor passes its setting). The JobSystem logs a
+ * failure.
+ */
+fun ImportCache.sweepAsync(jobs: JobSystem, maxBytes: Long = this.maxBytes): Job = jobs.runIO { sweep(maxBytes) }
 
 private val ENTRY_KEY = Regex("[0-9a-f]{64}")
 
