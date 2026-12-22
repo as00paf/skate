@@ -169,6 +169,8 @@ class ViewportActionHandler(
         EditorViews.viewport = this
     }
 
+    override val camera get() = editorCamera.camera
+
     override fun screenshot() = viewportRenderer.captureScreenshot()
 
     override fun toggleGizmo(gizmoId: Int) = gizmoSystem.toggleGizmo(gizmoId)

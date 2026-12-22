@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.ui.handlers
 import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Ref
@@ -64,8 +63,7 @@ class CodeActionHandler(private val session: EditorSession) {
                     ScriptOps.save.runInEditor(session, ScriptOps.Save(Ref.live(file), text)) is OpResult.Ok
                 }
                 if (!written) return
-                eventSystem.publish(ScriptEditorAction.Open(plan.files.last().first))
-                EditorViews.windows.show(ScriptEditorActionHandler.WINDOW)
+                EditorViews.scripts.open(plan.files.last().first)
                 // The watcher would see it too; this skips its debounce.
                 service.requestCompile()
             }

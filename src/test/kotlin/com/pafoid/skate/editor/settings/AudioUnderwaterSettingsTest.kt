@@ -1,9 +1,11 @@
 package com.pafoid.skate.editor.settings
 
 import com.pafoid.skate.editor.commands.objects.EditAudioBusesCommand
-import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.audio.AudioMixerPanel
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.audio.AudioConfig
@@ -14,13 +16,16 @@ import com.pafoid.skate.engine.project.GameplaySettings
 import com.pafoid.skate.engine.settings.AudioSettings
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.serialization.json.Json
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 class AudioUnderwaterSettingsTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
+
     private val edited = AudioSettings(underwaterEnabled = false, underwaterLowPass = 0.3f, underwaterFade = 1.5f, underwaterReverbSend = 0.6f)
 
     @Test
@@ -91,6 +96,8 @@ class AudioUnderwaterSettingsTest {
         )
         val events = mockk<EventSystem>(relaxed = true)
         val projects = mockk<ProjectManager> { every { currentProject?.gameplaySettings?.audio } returns edited }
+        val undo = UndoRedoManager(EventSystem(), mockk(relaxed = true))
+        EditorViews.session = EditorSession(mockk(relaxed = true), projects, undo)
         val panel = AudioMixerPanel(strings, events, projects)
         ImGuiTestHarness.use(1200f, 1200f, theme = "dark") {
             for (locale in listOf("en", "fr")) {
@@ -101,6 +108,6 @@ class AudioUnderwaterSettingsTest {
                 }
             }
         }
-        verify(exactly = 0) { events.publish(any<AudioAction>()) }
+        assertEquals(0, undo.getUndoCount(), "drawing alone edits no bus")
     }
 }

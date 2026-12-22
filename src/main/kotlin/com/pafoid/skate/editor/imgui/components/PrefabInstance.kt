@@ -1,11 +1,13 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.PrefabAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.ComponentOps
+import com.pafoid.skate.editor.operations.PrefabOps
 import com.pafoid.skate.editor.systems.CommandClock
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.EcsChanges
@@ -48,8 +50,8 @@ fun PrefabInstance.imgui(engine: Engine) {
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label(REVERT_ALL)))
     val revertAll = strings.tipped(MImGui.fitButton(strings.label(REVERT_ALL)), REVERT_ALL)
     ImGui.endDisabled()
-    if (asset != null && applyAll) engine.eventSystem.publish(PrefabAction.ApplyOverrides(owner, state.rows.map { it.key }, asset))
-    if (asset != null && revertAll) engine.eventSystem.publish(PrefabAction.RevertAll(owner, asset))
+    if (asset != null && applyAll) PrefabOverrideEdits.apply(owner, state.rows.map { it.key }, asset)
+    if (asset != null && revertAll) PrefabOverrideEdits.revert(owner, null, asset)
 
     state.rows.forEach { row ->
         MImGui.row(row.label, row.key) {
@@ -59,10 +61,10 @@ fun PrefabInstance.imgui(engine: Engine) {
             val clicked = strings.tipped(MImGui.fitButton(strings.label(REVERT)), REVERT)
             ImGui.endDisabled()
             if (applied && asset != null) {
-                engine.eventSystem.publish(PrefabAction.ApplyOverrides(owner, listOf(row.key), asset))
+                PrefabOverrideEdits.apply(owner, listOf(row.key), asset)
             }
             if (clicked && asset != null) {
-                engine.eventSystem.publish(PrefabAction.RevertOverride(owner, row.key, asset))
+                PrefabOverrideEdits.revert(owner, listOf(row.key), asset)
             }
             ImGui.sameLine()
             ImGui.textDisabled(row.value)
@@ -109,3 +111,13 @@ class PrefabOverridesView(
 private const val MAX_VALUE = 48
 
 private val overridesView = PrefabOverridesView()
+
+/** The inspector's Apply and Revert buttons, through `prefab.applyOverrides` / `prefab.revertOverrides`. */
+internal object PrefabOverrideEdits {
+    fun apply(instance: GameObject, keys: List<String>, asset: PrefabAsset) =
+        EditorViews.run(PrefabOps.applyOverrides, PrefabOps.Overrides(ComponentOps.LiveOwner(instance), keys, asset))
+
+    /** [keys] null: every override. */
+    fun revert(instance: GameObject, keys: List<String>?, asset: PrefabAsset) =
+        EditorViews.run(PrefabOps.revertOverrides, PrefabOps.Overrides(ComponentOps.LiveOwner(instance), keys, asset))
+}

@@ -86,9 +86,6 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     object CloseProjectRequested : ProjectEvent("project.action.close_project_requested")
     object SaveRequested : ProjectEvent("project.action.save_project_requested")
     object SaveAsRequested : ProjectEvent("project.action.save_project_as_requested")
-
-    /** File > Update AI files: runs project.updateAiFiles on the open project. */
-    object UpdateAiFilesRequested : ProjectEvent("project.action.update_ai_files_requested")
     object LoadLastProjectRequested : ProjectEvent("project.action.load_last_project_requested")
 
     /** Start-up with --project (EditorLaunch): opens [file] like the last project; answered by [LoadLastProjectFinished]. */

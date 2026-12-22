@@ -2,9 +2,10 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.render.WeatherLook
 import com.pafoid.skate.editor.events.ComponentFieldAction
-import com.pafoid.skate.editor.events.environment.EnvironmentAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.operations.LookOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
@@ -87,7 +88,7 @@ internal fun EnvironmentComponent.weatherPresetRow(engine: Engine) {
         if (ImGui.beginCombo("##environment.weatherPreset", preview)) {
             EnvironmentPreset.entries.forEach { preset ->
                 if (ImGui.selectable(EnumLabels.of(strings, preset), preset == active)) {
-                    weatherPresetRequest(preset)?.let(engine.eventSystem::publish)
+                    weatherPresetArgs(preset)?.let { EditorViews.run(LookOps.applyEnvironmentPreset, it) }
                 }
             }
             ImGui.endCombo()
@@ -95,6 +96,6 @@ internal fun EnvironmentComponent.weatherPresetRow(engine: Engine) {
     }
 }
 
-/** The request for [preset], or null when the environment already matches it. */
-internal fun EnvironmentComponent.weatherPresetRequest(preset: EnvironmentPreset): EnvironmentAction.ApplyPresetRequested? =
-    if (WeatherLook.activePreset(this) == preset) null else EnvironmentAction.ApplyPresetRequested(this, preset)
+/** The `look.applyEnvironmentPreset` arguments for [preset], or null when the environment already matches it. */
+internal fun EnvironmentComponent.weatherPresetArgs(preset: EnvironmentPreset): LookOps.WeatherPreset? =
+    if (WeatherLook.activePreset(this) == preset) null else LookOps.WeatherPreset(preset, target = this)

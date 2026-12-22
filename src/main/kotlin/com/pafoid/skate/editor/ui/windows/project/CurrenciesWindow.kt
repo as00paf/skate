@@ -1,11 +1,12 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.CurrencyAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.CurrencyOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.gameplay.currency.CurrencyDefinition
 import com.pafoid.skate.engine.gameplay.currency.CurrencyService
@@ -13,10 +14,11 @@ import com.pafoid.skate.engine.gameplay.currency.CurrencySet
 import imgui.ImGui
 import imgui.flag.ImGuiCond
 import imgui.type.ImString
+import kotlinx.serialization.json.Json
 
 /**
  * The game's currencies (`Assets/Data/game.currencies`): add, reorder and edit them, and add, spend, set or reset the
- * player's balance for a debug run. Every edit is one undo step; CurrencyActionHandler does the work.
+ * player's balance for a debug run. Every edit is one undo step (`currency.*` operations).
  */
 class CurrenciesWindow(
     private val engine: Engine,
@@ -41,11 +43,11 @@ class CurrenciesWindow(
     private fun content(service: CurrencyService) {
         val definitions = service.all
         if (strings.tipped(ImGui.button(strings.label("currencies.add")), "currencies.add")) {
-            publish(CurrencySet(definitions + CurrencyDefaults.currency(definitions)))
+            define(CurrencySet(definitions + CurrencyDefaults.currency(definitions)))
         }
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("currencies.reset_all")), "currencies.reset_all")) {
-            engine.eventSystem.publish(CurrencyAction.Reset)
+            EditorViews.run(CurrencyOps.reset, Unit)
         }
         if (definitions.isEmpty()) {
             ImGui.textDisabled(strings.getString("currencies.empty"))
@@ -67,7 +69,7 @@ class CurrenciesWindow(
         index: Int,
         definition: CurrencyDefinition,
     ) {
-        fun update(change: CurrencyDefinition) = publish(CurrencySet(all.toMutableList().also { it[index] = change }))
+        fun update(change: CurrencyDefinition) = define(CurrencySet(all.toMutableList().also { it[index] = change }))
         ImGui.text(strings.getString("currencies.balance", service.balance(definition.id)))
         debugButtons(definition)
         field("currencies.field.name_key", "name", definition.nameKey) { update(definition.copy(nameKey = it)) }
@@ -83,31 +85,30 @@ class CurrenciesWindow(
             update(definition.copy(persistent = !definition.persistent))
         }
         if (strings.tipped(ImGui.button(strings.label("currencies.move_up")), "currencies.move_up") && index > 0) {
-            publish(CurrencySet(all.toMutableList().also { it.add(index - 1, it.removeAt(index)) }))
+            define(CurrencySet(all.toMutableList().also { it.add(index - 1, it.removeAt(index)) }))
         }
         ImGui.sameLine()
         val down = strings.tipped(ImGui.button(strings.label("currencies.move_down")), "currencies.move_down")
         if (down && index < all.lastIndex) {
-            publish(CurrencySet(all.toMutableList().also { it.add(index + 1, it.removeAt(index)) }))
+            define(CurrencySet(all.toMutableList().also { it.add(index + 1, it.removeAt(index)) }))
         }
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("currencies.remove")), "currencies.remove")) {
-            publish(CurrencySet(all.filterIndexed { i, _ -> i != index }))
+            define(CurrencySet(all.filterIndexed { i, _ -> i != index }))
         }
     }
 
     private fun debugButtons(definition: CurrencyDefinition) {
-        val events = engine.eventSystem
         if (strings.tipped(ImGui.button(strings.label("currencies.add_ten")), "currencies.add_ten")) {
-            events.publish(CurrencyAction.Add(definition.id, DEBUG_STEP))
+            EditorViews.run(CurrencyOps.add, CurrencyOps.AmountArgs(definition.id, DEBUG_STEP))
         }
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("currencies.spend_ten")), "currencies.spend_ten")) {
-            events.publish(CurrencyAction.Spend(definition.id, DEBUG_STEP))
+            EditorViews.run(CurrencyOps.spend, CurrencyOps.AmountArgs(definition.id, DEBUG_STEP))
         }
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("currencies.reset")), "currencies.reset")) {
-            events.publish(CurrencyAction.SetBalance(definition.id, definition.initial))
+            EditorViews.run(CurrencyOps.set, CurrencyOps.AmountArgs(definition.id, definition.initial))
         }
     }
 
@@ -129,7 +130,9 @@ class CurrenciesWindow(
 
     private fun bufferKey(field: String) = ImGui.getID(field).toString()
 
-    private fun publish(set: CurrencySet) = engine.eventSystem.publish(CurrencyAction.Define(set))
+    /** Saves [set] through `currency.define`, one undo step. */
+    internal fun define(set: CurrencySet) =
+        EditorViews.run(CurrencyOps.define, Json.encodeToJsonElement(CurrencySet.serializer(), set))
 
     companion object {
         const val NAME = "window.currencies"

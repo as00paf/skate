@@ -121,7 +121,7 @@ class WindowRegistry(
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
         AudioInspectorWindow(engine, projectManager),
         ProjectWindow(engine, projectManager),
-        ScriptEditorWindow(engine, projectManager, editor.settingsManager),
+        ScriptEditorWindow(engine, projectManager, editor.settingsManager).also { EditorViews.scripts = it.controls },
         ShellWindow(engine, projectManager),
         VersionControlWindow(engine, projectManager, editor.vcsSession, vcsModals),
         ScenarioTestsWindow(engine, scenarioTests, projectManager::hasProject),

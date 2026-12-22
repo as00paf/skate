@@ -1,15 +1,16 @@
 package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.commands.input.BindingOperation
-import com.pafoid.skate.editor.events.KeyBindingsAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.input.BindingProfileStore
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.InputSettingsOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.project.ProjectActionDialog
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.input.ActionBinding
@@ -28,7 +29,6 @@ import imgui.type.ImString
 
 class ActionBindingsPanel(
     private val strings: StringManager,
-    private val events: EventSystem,
     private val actionMap: () -> ActionMap?,
     private val raw: RawInput,
     private val profileStore: () -> BindingProfileStore?,
@@ -47,7 +47,7 @@ class ActionBindingsPanel(
     private var profiles: List<String> = emptyList()
     private var profilesStale = true
     private var status: String? = null
-    private val dialog = ProjectActionDialog(strings, events)
+    private val dialog = ProjectActionDialog(strings, ::editProject)
     internal val presetFilter = ActionPresetFilter(presets)
     private var pendingDelete: String? = null
     private var openDelete = false
@@ -73,7 +73,19 @@ class ActionBindingsPanel(
         for (line in ActionBindingsModel.issueLines(issues, ::s)) ImGui.bulletText(line)
     }
 
-    private fun send(operation: BindingOperation) = events.publish(KeyBindingsAction.Apply(operation))
+    /**
+     * The editor's session and the live map the panel edits (with the project's actions); null without a project.
+     * Edits run there as the `input.*` operations the CLI and MCP run, one undo step each.
+     */
+    private fun target(): Pair<EditorSession, InputSettingsOps.InputTarget>? {
+        val session = EditorViews.session?.takeIf { it.projects.currentProject != null } ?: return null
+        return actionMap()?.let { map -> session to InputSettingsOps.InputTarget(map, projectActions()) }
+    }
+
+    private fun send(operation: BindingOperation) {
+        val (session, target) = target() ?: return
+        session.run(InputSettingsOps.editBindings, InputSettingsOps.BindingEdit(operation, target))
+    }
 
     fun render() {
         val map = actionMap()
@@ -100,8 +112,12 @@ class ActionBindingsPanel(
     private fun nameOf(map: ActionMap, id: String): String =
         map.definition(id)?.let { ActionBindingsModel.actionName(it, ::translated) } ?: id
 
-    private fun editProject(after: ProjectActionSet, labelKey: String, vararg args: Any) =
-        events.publish(KeyBindingsAction.EditProjectActions(after, labelKey, args.toList()))
+    /** Replaces the project's actions asset with [after], one undo step named by [labelKey] in Command History. */
+    private fun editProject(after: ProjectActionSet, labelKey: String, labelArgs: List<Any>) {
+        val (session, target) = target()?.takeIf { it.second.projectActions != null } ?: return
+        val edit = InputSettingsOps.ProjectActionsEdit(after, labelKey, labelArgs, target)
+        session.run(InputSettingsOps.editProjectActions, edit)
+    }
 
     private fun renderToolbar(map: ActionMap) {
         if (projectActions() != null) {
@@ -138,14 +154,14 @@ class ActionBindingsPanel(
         ImGui.inputText("##kb_profile_name", profileName)
         ImGui.sameLine()
         if (ImGui.button(s("btn.keybindings.profile_save") + "##kb_prof_save")) {
-            events.publish(KeyBindingsAction.SaveProfile(profileName.get()))
+            actionMap()?.let { map -> profileStore()?.save(map.toProfile(profileName.get())) }
             profilesStale = true
             status = s("msg.keybindings.profile_saved")
         }
         tip("tip.keybindings.profile_save")
         ImGui.sameLine()
         if (ImGui.button(s("btn.keybindings.profile_delete") + "##kb_prof_delete")) {
-            events.publish(KeyBindingsAction.DeleteProfile(profileName.get()))
+            profileStore()?.delete(profileName.get())
             profilesStale = true
         }
         tip("tip.keybindings.profile_delete")
@@ -312,7 +328,7 @@ class ActionBindingsPanel(
         ImGui.text(strings.getString("msg.keybindings.delete_confirm", actionMap()?.let { nameOf(it, id) } ?: id))
         ImGui.textDisabled(s("msg.keybindings.delete_scripts"))
         if (ImGui.button(s("menu.keybindings.delete") + "##kb_delete_ok")) {
-            editProject(actions.current.withoutAction(id), "command.project_actions.delete", id)
+            editProject(actions.current.withoutAction(id), "command.project_actions.delete", listOf(id))
             pendingDelete = null
             ImGui.closeCurrentPopup()
         }
@@ -347,7 +363,7 @@ class ActionBindingsPanel(
             val users = ActionBindingsModel.contextUsers(set, ctx.id)
             if (users.isNotEmpty()) ImGui.beginDisabled()
             if (ImGui.smallButton(s("menu.keybindings.delete") + "##kb_ctx_delete_${ctx.id}")) {
-                editProject(set.withoutContext(ctx.id), "command.project_actions.delete_context", ctx.id)
+                editProject(set.withoutContext(ctx.id), "command.project_actions.delete_context", listOf(ctx.id))
             }
             Tooltips.text(if (users.isEmpty()) s("tip.keybindings.delete_context") else strings.getString("tip.keybindings.context_in_use", users.joinToString(", ")))
             if (users.isNotEmpty()) ImGui.endDisabled()

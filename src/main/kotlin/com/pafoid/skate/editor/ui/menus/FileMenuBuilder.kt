@@ -29,7 +29,7 @@ class FileMenuBuilder(
             "new_project" -> MenuAction { EditorViews.windows.show("window.project_wizard") }
             "save_project_as" -> MenuAction(hasProject) { eventSystem.publish(ProjectEvent.SaveAsRequested) }
             "close_project" -> MenuAction(hasProject) { eventSystem.publish(ProjectEvent.CloseProjectRequested) }
-            "update_ai_files" -> MenuAction(hasProject) { eventSystem.publish(ProjectEvent.UpdateAiFilesRequested) }
+            "update_ai_files" -> MenuAction(hasProject) { EditorViews.session?.let { AiFilesUpdate(it).run() } }
             "import_scene" -> MenuAction { eventSystem.publish(SceneAction.ImportRequested) }
             "import_city" -> MenuAction(hasProject) { EditorViews.windows.show(CityImportWindow.NAME) }
             "export" -> MenuAction(hasProject) { EditorViews.windows.show(ExportWizardWindow.NAME) }

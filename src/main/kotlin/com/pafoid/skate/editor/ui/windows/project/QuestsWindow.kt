@@ -1,11 +1,12 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.QuestAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.QuestOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.gameplay.quests.ObjectiveDefinition
 import com.pafoid.skate.engine.gameplay.quests.QuestDefinition
@@ -16,10 +17,11 @@ import imgui.ImGui
 import imgui.flag.ImGuiCond
 import imgui.type.ImInt
 import imgui.type.ImString
+import kotlinx.serialization.json.Json
 
 /**
  * The game's quests (`Assets/Data/game.quests`): add, reorder and edit quests and their objectives, and start,
- * complete, fail or reset them for a debug run. Every edit is one undo step; QuestActionHandler does the work.
+ * complete, fail or reset them for a debug run. Every edit is one undo step (`quests.*` operations).
  */
 class QuestsWindow(
     private val engine: Engine,
@@ -45,11 +47,11 @@ class QuestsWindow(
     private fun content(service: QuestService) {
         val definitions = service.all
         if (strings.tipped(ImGui.button(strings.label("quests.add")), "quests.add")) {
-            publish(QuestSet(definitions + QuestDefaults.quest(definitions)))
+            define(QuestSet(definitions + QuestDefaults.quest(definitions)))
         }
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("quests.reset_all")), "quests.reset_all")) {
-            engine.eventSystem.publish(QuestAction.Reset(null))
+            EditorViews.run(QuestOps.reset, null)
         }
         if (definitions.isEmpty()) {
             ImGui.textDisabled(strings.getString("quests.empty"))
@@ -67,7 +69,7 @@ class QuestsWindow(
     }
 
     private fun questBody(service: QuestService, all: List<QuestDefinition>, index: Int, quest: QuestDefinition) {
-        fun update(change: QuestDefinition) = publish(QuestSet(all.toMutableList().also { it[index] = change }))
+        fun update(change: QuestDefinition) = define(QuestSet(all.toMutableList().also { it[index] = change }))
         ImGui.text(strings.getString("quests.state.${service.state(quest.id).name.lowercase()}"))
         debugButtons(service, quest)
         field("quests.field.title_key", "title", quest.titleKey) { update(quest.copy(titleKey = it)) }
@@ -96,17 +98,17 @@ class QuestsWindow(
         }
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("quests.move_up")), "quests.move_up") && index > 0) {
-            publish(QuestSet(all.toMutableList().also { it.add(index - 1, it.removeAt(index)) }))
+            define(QuestSet(all.toMutableList().also { it.add(index - 1, it.removeAt(index)) }))
         }
         ImGui.sameLine()
         val down = strings.tipped(ImGui.button(strings.label("quests.move_down")), "quests.move_down")
         if (down && index < all.lastIndex) {
-            publish(QuestSet(all.toMutableList().also { it.add(index + 1, it.removeAt(index)) }))
+            define(QuestSet(all.toMutableList().also { it.add(index + 1, it.removeAt(index)) }))
         }
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("quests.remove")), "quests.remove")) {
             val rest = all.filterIndexed { i, _ -> i != index }
-            publish(QuestSet(rest.map { it.copy(requires = it.requires - quest.id) }))
+            define(QuestSet(rest.map { it.copy(requires = it.requires - quest.id) }))
         }
     }
 
@@ -115,17 +117,17 @@ class QuestsWindow(
         if (state == QuestState.AVAILABLE &&
             strings.tipped(ImGui.button(strings.label("quests.start")), "quests.start")
         ) {
-            engine.eventSystem.publish(QuestAction.Start(quest.id))
+            EditorViews.run(QuestOps.start, quest.id)
         }
         if (state == QuestState.ACTIVE) {
             if (strings.tipped(ImGui.button(strings.label("quests.fail")), "quests.fail")) {
-                engine.eventSystem.publish(QuestAction.Fail(quest.id))
+                EditorViews.run(QuestOps.fail, quest.id)
             }
         }
         if (state != QuestState.AVAILABLE && state != QuestState.LOCKED) {
             ImGui.sameLine()
             if (strings.tipped(ImGui.button(strings.label("quests.reset")), "quests.reset")) {
-                engine.eventSystem.publish(QuestAction.Reset(quest.id))
+                EditorViews.run(QuestOps.reset, quest.id)
             }
         }
     }
@@ -154,7 +156,7 @@ class QuestsWindow(
         if (service.state(quest.id) == QuestState.ACTIVE && !service.isObjectiveDone(quest.id, objective.id) &&
             strings.tipped(ImGui.button(strings.label("quests.objective.complete")), "quests.objective.complete")
         ) {
-            engine.eventSystem.publish(QuestAction.Complete(quest.id, objective.id))
+            EditorViews.run(QuestOps.complete, QuestOps.ObjectiveArgs(quest.id, objective.id))
         }
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("quests.objective.remove")), "quests.objective.remove")) {
@@ -180,7 +182,9 @@ class QuestsWindow(
 
     private fun bufferKey(field: String) = ImGui.getID(field).toString()
 
-    private fun publish(set: QuestSet) = engine.eventSystem.publish(QuestAction.Define(set))
+    /** Saves [set] through `quests.define`, one undo step. */
+    internal fun define(set: QuestSet) =
+        EditorViews.run(QuestOps.define, Json.encodeToJsonElement(QuestSet.serializer(), set))
 
     companion object {
         const val NAME = "window.quests"

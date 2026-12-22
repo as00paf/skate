@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
@@ -31,7 +30,6 @@ import org.lwjgl.glfw.GLFW
  */
 class InputTestPanel(
     private val strings: StringManager,
-    private val events: EventSystem,
     private val input: InputProvider,
     private val actionMap: () -> ActionMap?,
     private val contexts: () -> InputContextStack?,
@@ -39,7 +37,7 @@ class InputTestPanel(
     private val rumbleProfiles: () -> List<RumbleProfile>? = { null },
 ) {
     private val rumbleSettings = RumbleTestSettings()
-    internal val profileEditor = RumbleProfileEditor(rumbleSettings) { events.publish(it) }
+    internal val profileEditor = RumbleProfileEditor(rumbleSettings)
     private val profileName = ImString(64)
     private var rumblePad = -1
 

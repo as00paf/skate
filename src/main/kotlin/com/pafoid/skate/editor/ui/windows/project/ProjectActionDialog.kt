@@ -1,10 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.events.KeyBindingsAction
 import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.ui.windows.input.ActionBindingsModel
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
@@ -23,7 +21,8 @@ import imgui.type.ImString
 
 class ProjectActionDialog(
     private val strings: StringManager,
-    private val events: EventSystem,
+    /** Saves the edited actions asset: the set after the edit, its Command History label key and its arguments. */
+    private val edit: (after: ProjectActionSet, labelKey: String, labelArgs: List<Any>) -> Unit,
 ) {
     private enum class Mode(val labelKey: String) {
         NEW_ACTION("command.project_actions.add"),
@@ -197,7 +196,7 @@ class ProjectActionDialog(
             Mode.NEW_CONTEXT, Mode.EDIT_CONTEXT ->
                 set.withContext(ProjectContext(newId, name.get().trim(), priority.get(), blocking, activeAtStart.get())) to listOf<Any>(newId)
         }
-        events.publish(KeyBindingsAction.EditProjectActions(after, mode.labelKey, args))
+        edit(after, mode.labelKey, args)
     }
 
     private fun contextName(id: String, set: ProjectActionSet) =

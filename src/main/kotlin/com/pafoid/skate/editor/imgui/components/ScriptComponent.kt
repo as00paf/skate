@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.operations.Ref
+import com.pafoid.skate.editor.operations.ScriptOps
 import com.pafoid.skate.editor.ui.actions.EditorViews
-import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.scripting.api.ScriptParameter
@@ -60,15 +60,14 @@ fun ScriptComponent.imgui(engine: Engine) {
         ImGui.isItemDeactivatedAfterEdit()
     }
     Tooltips.text(strings.getString("lbl.script_editor.path.tooltip"))
-    if (committed) engine.eventSystem.publish(ScriptEditorAction.SetPath(this, buffer.get()))
+    if (committed) EditorViews.run(ScriptOps.setPath, ScriptOps.SetPath(Ref.live(this), buffer.get()))
     val file = File(path)
     val canEdit = file.isFile
     if (!canEdit) ImGui.beginDisabled()
     val clicked = strings.tippedWith(ImGui.button(strings.getString("btn.script_editor.edit")), if (canEdit) "btn.script_editor.edit.tooltip" else "btn.script_editor.edit.no_file")
     if (!canEdit) ImGui.endDisabled()
     if (clicked && canEdit) {
-        engine.eventSystem.publish(ScriptEditorAction.Open(file))
-        EditorViews.windows.show(ScriptEditorActionHandler.WINDOW)
+        EditorViews.scripts.open(file)
     }
     parametersImgui(engine)
     ImGui.popID()
@@ -81,7 +80,7 @@ private fun ScriptComponent.parametersImgui(engine: Engine) {
     if (declared.isEmpty() && unused.isEmpty()) return
     MImGui.labeledSeparator(strings.getString("lbl.script_params.title"))
     Tooltips.text(strings.getString("lbl.script_params.title.tooltip"))
-    fun commit(values: Map<String, String>) = engine.eventSystem.publish(ScriptEditorAction.EditProperties(this, values))
+    fun commit(values: Map<String, String>) = EditorViews.run(ScriptOps.editProperties, ScriptOps.Properties(Ref.live(this), values))
 
     ImGui.pushID("params")
     declared.forEach { p ->

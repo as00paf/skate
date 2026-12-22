@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.WaterWaveSettings
 import com.pafoid.skate.editor.events.ComponentFieldAction
-import com.pafoid.skate.editor.events.WaterAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
@@ -11,6 +10,9 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.operations.LookOps
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.assetBrowser.FileListTab
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.audio.WaterAudioConfig
@@ -32,7 +34,7 @@ import java.util.IdentityHashMap
 
 /**
  * Open per-wave gestures, free of ImGui so it can be tested: the water's waves, flow and material from before the first
- * change of a drag, kept until the drag ends and becomes one [WaterAction.EditWaves].
+ * change of a drag, kept until the drag ends and becomes one [WaterWaveEdit].
  */
 internal class WaterWaveGestures {
     private val open = IdentityHashMap<WaterComponent, WaterWaveSettings>()
@@ -43,8 +45,21 @@ internal class WaterWaveGestures {
 
     fun isOpen(water: WaterComponent): Boolean = water in open
 
-    fun finish(water: WaterComponent): WaterAction.EditWaves? =
-        open.remove(water)?.let { WaterAction.EditWaves(water, it, WaterWaveSettings.of(water)) }
+    fun finish(water: WaterComponent): WaterWaveEdit? =
+        open.remove(water)?.let { WaterWaveEdit(water, it, WaterWaveSettings.of(water)) }
+}
+
+/** [water]'s waves, flow and material go from [before] to [after]: one `water.editWaves` undo step. */
+internal data class WaterWaveEdit(
+    val water: WaterComponent,
+    val before: WaterWaveSettings,
+    val after: WaterWaveSettings,
+) {
+    fun run(): OpResult? {
+        val scene = EditorViews.session?.engine?.sceneManager?.currentScene
+        val args = LookOps.Waves(water = water, before = before, after = after, scene = scene)
+        return EditorViews.run(LookOps.editWaterWaves, args)
+    }
 }
 
 private const val KEY = "component.WaterComponent"
@@ -61,7 +76,6 @@ internal fun newWave() = GerstnerWave(directionDeg = 45f, wavelength = 4f, ampli
  */
 fun WaterComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
-    val events = engine.eventSystem
     val gestures = waveGestures
     ImGui.pushID(System.identityHashCode(this))
 
@@ -85,7 +99,7 @@ fun WaterComponent.imgui(engine: Engine) {
     audioSection(engine)
 
     // A drag that ended without a deactivation (inspector collapsed, selection changed) still becomes one edit
-    if (gestures.isOpen(this) && !ImGui.isAnyItemActive()) gestures.finish(this)?.let(events::publish)
+    if (gestures.isOpen(this) && !ImGui.isAnyItemActive()) gestures.finish(this)?.run()
     ImGui.popID()
 }
 
@@ -105,7 +119,7 @@ internal fun WaterComponent.presetCombo(engine: Engine) {
         if (ImGui.beginCombo("##water.preset", preview)) {
             presets.forEachIndexed { i, preset ->
                 if (ImGui.selectable(labels[i], i == current)) {
-                    engine.eventSystem.publish(WaterAction.EditWaves(this, settings, presetSettings(preset)))
+                    WaterWaveEdit(this, settings, presetSettings(preset)).run()
                 }
             }
             ImGui.endCombo()
@@ -157,12 +171,12 @@ internal fun WaterComponent.waveList(engine: Engine, gestures: WaterWaveGestures
     }
     if (removeAt >= 0) {
         val after = start.copy(waves = start.waves.filterIndexed { i, _ -> i != removeAt })
-        engine.eventSystem.publish(WaterAction.EditWaves(this, start, after))
+        WaterWaveEdit(this, start, after).run()
     }
     val full = waves.size >= WaterWaves.MAX_WAVES
     if (full) ImGui.beginDisabled()
     if (strings.tipped(MImGui.fitButton(strings.label("$KEY.wave.add", "${Icons.PLUS} ")), "$KEY.wave.add")) {
-        engine.eventSystem.publish(WaterAction.EditWaves(this, start, start.copy(waves = start.waves + newWave())))
+        WaterWaveEdit(this, start, start.copy(waves = start.waves + newWave())).run()
     }
     if (full) ImGui.endDisabled()
 }
@@ -186,7 +200,7 @@ private inline fun WaterComponent.waveField(
             gestures.changed(this, start)
             write(buffer[0].coerceIn(min, max))
         }
-        if (ImGui.isItemDeactivatedAfterEdit()) gestures.finish(this)?.let(engine.eventSystem::publish)
+        if (ImGui.isItemDeactivatedAfterEdit()) gestures.finish(this)?.run()
     }
 }
 

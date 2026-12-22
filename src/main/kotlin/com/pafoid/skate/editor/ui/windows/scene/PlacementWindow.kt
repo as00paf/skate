@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.ui.windows.scene
 import com.pafoid.skate.editor.commands.scene.ArrayStep
 import com.pafoid.skate.editor.commands.scene.placement.ArrayPreview
 import com.pafoid.skate.editor.commands.scene.placement.PlacementSpace
-import com.pafoid.skate.editor.events.PlacementAction
 import com.pafoid.skate.editor.events.PlacementResult
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -47,7 +46,7 @@ class PlacementToolState {
 
 /**
  * The Placement window: Array, Drop to surface and Align along path for the selected objects. Each button
- * is one undo step; the work is done by PlacementActionHandler.
+ * is one undo step, run by [PlacementTools].
  */
 class PlacementWindow(
     private val engine: Engine,
@@ -109,7 +108,7 @@ class PlacementWindow(
         previewing = vector("placement.array.rotation", state.rotation, 0f, 0.5f) or previewing
         previewing = vector("placement.array.scale", state.scale, 1f, 0.01f) or previewing
         if (button("${Icons.CLONE} ", "placement.array.apply", none)) {
-            engine.eventSystem.publish(PlacementAction.Array(selection, state.arrayStep()))
+            PlacementTools.editor?.array(selection, state.arrayStep())
         } else if (!none && (previewing || ImGui.isItemHovered())) {
             drawPreview(selection)
         }
@@ -117,7 +116,7 @@ class PlacementWindow(
 
         ImGui.separatorText(strings.getString("placement.drop"))
         if (button("${Icons.ARROW_DOWN} ", "placement.drop.apply", none)) {
-            engine.eventSystem.publish(PlacementAction.DropToSurface(selection))
+            PlacementTools.editor?.dropToSurface(selection)
         }
 
         ImGui.separatorText(strings.getString("placement.path"))
@@ -130,7 +129,7 @@ class PlacementWindow(
             state.faceAlong = !state.faceAlong
         }
         if (button("${Icons.ROUTE} ", "placement.path.apply", none || state.path.size < 2)) {
-            engine.eventSystem.publish(PlacementAction.AlignAlongPath(selection, state.path, state.faceAlong))
+            PlacementTools.editor?.alignAlongPath(selection, state.path, state.faceAlong)
         }
     }
 

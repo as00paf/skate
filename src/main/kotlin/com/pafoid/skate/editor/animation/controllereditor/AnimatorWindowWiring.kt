@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.animation.controllereditor
 
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
-import com.pafoid.skate.editor.events.AnimatorAction
+import com.pafoid.skate.editor.imgui.components.AnimatorEdits
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UnsavedAsset
 import com.pafoid.skate.editor.systems.UnsavedKind
@@ -29,7 +29,7 @@ object AnimatorWindowWiring {
                 AnimatorControllerCatalog.shared.refresh()
                 doc.file?.let { engine.eventSystem.publish(AnimatorControllerSaved(doc.path, it)) }
             },
-            assignController = { animator, path -> engine.eventSystem.publish(AnimatorAction.SetController(animator, path)) },
+            assignController = { animator, path -> AnimatorEdits.setController(animator, path) },
         )
         engine.eventSystem.subscribe<OpenAnimatorController> { e ->
             val path = e.path ?: e.animator?.controllerPath

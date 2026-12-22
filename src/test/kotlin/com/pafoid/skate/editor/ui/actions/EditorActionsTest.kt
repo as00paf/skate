@@ -98,6 +98,7 @@ class EditorActionsTest {
     fun ViewportActions_CallTheViewport() {
         val calls = mutableListOf<String>()
         EditorViews.viewport = object : ViewportControls {
+            override val camera = null
             override fun focusSelected() { calls += "focus" }
             override fun frameAll() { calls += "frameAll" }
             override fun resetCamera() { calls += "reset" }

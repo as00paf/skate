@@ -57,7 +57,7 @@ class ProjectSettingsWindow(
     private val gameLocale = engine.gameLocale
     private val customFps = ImInt(60)
 
-    private val deadZonePanel = DeadZonePanel(stringManager, eventSystem, engine.inputProvider) {
+    private val deadZonePanel = DeadZonePanel(stringManager, engine.inputProvider) {
         projectManager.currentProject?.gameplaySettings?.inputMappings?.deadZones
     }
 

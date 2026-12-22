@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.editor.commands.objects.UiRectCommand
-import com.pafoid.skate.editor.events.TransformAction
 import com.pafoid.skate.editor.events.ViewportAction
+import com.pafoid.skate.editor.imgui.components.TransformEdits
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.engine.core.Engine
@@ -79,7 +79,7 @@ class UiRectGizmo(
                     val before = dragBefore
                     val after = UiRectCommand.Rect.of(element)
                     if (before != null && before != after) {
-                        engine.eventSystem.publish(TransformAction.UiRectEdited(selected, element, before, after))
+                        TransformEdits.uiRect(selected, element, before, after)
                     }
                     dragHandle = null
                     dragStart = null

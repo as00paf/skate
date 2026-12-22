@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.CodeEvent
-import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
@@ -15,7 +14,6 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.scripting.code.CodeErrorRow
 import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.editor.ui.actions.EditorViews
-import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogEntry
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -239,8 +237,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
                 ImGui.popStyleColor()
                 if (row.file != null) Tooltips.showIfPresent(stringManager, "lbl.console.code.open.tooltip")
                 if (clicked && row.file != null) {
-                    eventSystem.publish(ScriptEditorAction.Open(row.file, row.line))
-                    EditorViews.windows.show(ScriptEditorActionHandler.WINDOW)
+                    EditorViews.scripts.open(row.file, row.line)
                 }
             }
         }

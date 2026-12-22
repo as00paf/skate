@@ -77,7 +77,7 @@ internal val vehicleFieldNames: Set<String> by lazy {
 fun VehicleComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(System.identityHashCode(this))
-    VehicleSetup.imgui(this, strings, engine.eventSystem)
+    VehicleSetup.imgui(this, strings)
     reflectedOnly(engine, "maxSteerAngle", "maxPitchRollAngle")
     // Raw fields: all there and undoable, folded so a first vehicle starts from the presets above
     SetupCard.advanced(strings, "vehicle", "vehicle.setup.advanced") {

@@ -4,12 +4,10 @@ import com.pafoid.skate.editor.animation.clipeditor.OpenAnimationClip
 import com.pafoid.skate.editor.data.FileSystemItem
 import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.events.PrefabAction
 import com.pafoid.skate.editor.events.ProjectEvent.CreateFileRequested
 import com.pafoid.skate.editor.events.ProjectEvent.DeleteFileRequested
 import com.pafoid.skate.editor.events.ProjectEvent.MoveFileRequested
 import com.pafoid.skate.editor.events.ProjectEvent.RenameFileRequested
-import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
@@ -25,7 +23,6 @@ import com.pafoid.skate.editor.systems.FileSystemScanner
 import com.pafoid.skate.editor.systems.FileTypeResolver
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
-import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
 import com.pafoid.skate.editor.ui.windows.assetBrowser.BrowserEmptyState
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceItem
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceMenu
@@ -71,6 +68,7 @@ class ProjectWindow(
     private val projectManager: ProjectManager,
 ) : EditorWindow("window.project", true) {
     private val eventSystem = engine.eventSystem
+    private val sceneManager = engine.sceneManager
     private val stringManager = engine.stringManager
     private val logger = engine.logger
 
@@ -338,21 +336,19 @@ class ProjectWindow(
             // A prefab opens in its own prefab stage, not in the system's text editor.
             FileType.PREFAB -> {
                 logger.logEditor("Opening prefab: ${item.file.name}")
-                eventSystem.publish(PrefabAction.OpenEditScene(item.file))
+                sceneManager.openPrefab(item.file)
             }
             FileType.SCRIPT_KOTLIN -> {
                 if (item.file.extension.equals(ScriptTemplates.EXTENSION, ignoreCase = true) ||
                     CodeTemplates.isCodeFile(item.file, projectManager.getProjectDirectory())
                 ) {
-                    eventSystem.publish(ScriptEditorAction.Open(item.file))
-                    EditorViews.windows.show(ScriptEditorActionHandler.WINDOW)
+                    EditorViews.scripts.open(item.file)
                 } else {
                     openInExternalEditor(item.file)
                 }
             }
             FileType.SHADER -> {
-                eventSystem.publish(ScriptEditorAction.Open(item.file))
-                EditorViews.windows.show(ScriptEditorActionHandler.WINDOW)
+                EditorViews.scripts.open(item.file)
             }
             FileType.SCRIPT_JAVA, FileType.JSON,
             FileType.CONFIG, FileType.TEXT, FileType.UNKNOWN -> {

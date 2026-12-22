@@ -4,10 +4,11 @@ import com.pafoid.skate.editor.commands.objects.AddComponentCommand
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.commands.render.RaiseFarPlaneCommand
-import com.pafoid.skate.editor.events.OceanAction
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.OceanActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.ViewportControls
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
@@ -39,6 +40,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 
 class OceanInspectorTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
+
     private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
     private val scene = Scene("Island")
     private val sceneCamera = CameraComponent(isDefault = true)
@@ -235,20 +239,24 @@ class OceanInspectorTest {
     }
 
     @Test
-    fun SetFourKm_IsOneUndoStep_ThroughTheHandler() {
+    fun SetFourKm_IsOneUndoStep_ThroughTheOperation() {
         val events = EventSystem(mockk(relaxed = true))
         val undo = UndoRedoManager(events, mockk(relaxed = true))
         val sceneManager = mockk<SceneManager> { every { currentScene } returns scene }
         val viewport = CameraComponent(farPlane = 500f)
-        OceanActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), sceneManager) { viewport }
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
+        EditorViews.viewport = object : ViewportControls by ViewportControls.None {
+            override val camera = viewport
+        }
+        val engine = mockk<Engine> { every { this@mockk.sceneManager } returns sceneManager }
 
-        events.publish(OceanAction.RaiseDrawDistance)
+        raiseDrawDistance(engine)
         assertEquals(4000f, sceneCamera.farPlane)
         assertEquals(4000f, viewport.farPlane)
         assertEquals(1, undo.getUndoCount())
         assertTrue(scene.isDirty)
 
-        events.publish(OceanAction.RaiseDrawDistance)
+        raiseDrawDistance(engine)
         assertEquals(1, undo.getUndoCount(), "already 4 km: nothing recorded")
         undo.undo()
         assertEquals(1000f, sceneCamera.farPlane)

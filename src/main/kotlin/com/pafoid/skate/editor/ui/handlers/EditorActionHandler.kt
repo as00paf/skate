@@ -9,11 +9,9 @@ import com.pafoid.skate.editor.systems.CloseGuard
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.environment.EnvironmentActionHandler
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 
 class EditorActionHandler(
@@ -32,25 +30,8 @@ class EditorActionHandler(
     @Suppress("unused")
     private val subscribers: List<Any> = listOf(
         ProjectActionHandler(engine, projectManager, settingsManager, undoRedoManager, stringManager, loading, closeGuard, session),
-        EnvironmentActionHandler(session, engine.eventSystem),
-        InputSettingsActionHandler(engine.eventSystem, session),
-        TransformActionHandler(engine.eventSystem, session),
-        AchievementActionHandler(engine.eventSystem, session),
-        QuestActionHandler(engine.eventSystem, session),
-        CurrencyActionHandler(engine.eventSystem, session),
-        WeaponActionHandler(engine.eventSystem, session),
-        PlacementActionHandler(engine.eventSystem, session),
         PlayChangesActionHandler(engine.eventSystem, undoRedoManager),
-        PrefabActionHandler(engine.eventSystem, session),
         ComponentFieldActionHandler(engine.eventSystem, session),
-        WaterActionHandler(engine.eventSystem, session),
-        OceanActionHandler(engine.eventSystem, session, engine.sceneManager) { editorCamera.camera },
-        PostProcessActionHandler(engine.eventSystem, session),
-        ScriptEditorActionHandler(engine.eventSystem, session),
-        JointActionHandler(engine.eventSystem, session),
-        VehicleActionHandler(engine.eventSystem, session),
-        AnimatorActionHandler(engine.eventSystem, session),
-        AudioActionHandler(engine.eventSystem, session),
         MaterialActionHandler(
             engine.eventSystem, session, engine.logger,
             projectDir = { projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile },
@@ -78,7 +59,6 @@ class EditorActionHandler(
             },
         ),
         FractureActionHandler(engine.eventSystem, session, engine.logger, engine.stringManager),
-        AiFilesActionHandler(engine.eventSystem, session, engine.logger, engine.stringManager),
         EngineAssetActionHandler(
             engine.eventSystem, session, engine.logger, engine.stringManager,
             projectDir = { projectManager.getProjectDirectory()?.takeIf { projectManager.hasProject() }?.absoluteFile },
@@ -88,9 +68,5 @@ class EditorActionHandler(
             io = { job -> engine.jobSystem.runIO { job() } },
             main = { job -> engine.jobSystem.runOnMain { job() } },
         ),
-        KeyBindingsActionHandler(
-            engine.eventSystem, session,
-            projectActions = { engine.systemManager.getSystem<InputSystem>()?.projectActions },
-        ) { engine.systemManager.getSystem<InputSystem>()?.actionMap },
     )
 }

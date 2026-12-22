@@ -1,8 +1,12 @@
 package com.pafoid.skate.editor.ui.actions
 
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.Operation
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import java.io.File
 
 interface WindowControls {
     fun show(name: String)
@@ -56,6 +60,9 @@ interface PlayControls {
 }
 
 interface ViewportControls {
+    /** The scene view's own camera (not a scene object); null without a viewport. */
+    val camera: CameraComponent?
+
     fun focusSelected()
     fun frameAll()
     fun resetCamera()
@@ -63,6 +70,7 @@ interface ViewportControls {
     fun screenshot()
 
     object None : ViewportControls {
+        override val camera: CameraComponent? = null
         override fun focusSelected() = Unit
         override fun frameAll() = Unit
         override fun resetCamera() = Unit
@@ -78,6 +86,16 @@ interface VcsControls {
     object None : VcsControls {
         override val available = false
         override fun fetch() = Unit
+    }
+}
+
+/** The script editor window, as other windows open files in it. */
+interface ScriptEditorControls {
+    /** Opens [file] in a tab and shows the window; [line] (1-based) scrolls to it, as a click on an error does. */
+    fun open(file: File, line: Int? = null)
+
+    object None : ScriptEditorControls {
+        override fun open(file: File, line: Int?) = Unit
     }
 }
 
@@ -100,6 +118,26 @@ object EditorViews {
     @Volatile
     var vcs: VcsControls = VcsControls.None
 
+    @Volatile
+    var scripts: ScriptEditorControls = ScriptEditorControls.None
+
+    /**
+     * Runs [op] on the editor's session: windows and inspectors call operations directly, with no request event or
+     * handler (docs/design/EDT-consolidation.md). The session reports a failure once (log and toast). An unexpected
+     * exception is logged and returned as a failure, never thrown into the frame being drawn. Null without an editor.
+     */
+    // Whatever an operation throws becomes its failure: the window drawing this frame must not be cut short.
+    @Suppress("TooGenericExceptionCaught")
+    fun <A> run(op: Operation<A>, args: A): OpResult? {
+        val session = session ?: return null
+        return try {
+            session.run(op, args)
+        } catch (e: Exception) {
+            session.engine.logger.logError("${op.id} failed", e, source = "editor")
+            OpResult.Failed(e.message ?: e.javaClass.simpleName)
+        }
+    }
+
     fun reset() {
         engine = null
         session = null
@@ -107,5 +145,6 @@ object EditorViews {
         play = PlayControls.None
         viewport = ViewportControls.None
         vcs = VcsControls.None
+        scripts = ScriptEditorControls.None
     }
 }

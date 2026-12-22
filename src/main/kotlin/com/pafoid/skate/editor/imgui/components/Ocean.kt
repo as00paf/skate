@@ -1,12 +1,13 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.render.DrawDistance
-import com.pafoid.skate.editor.events.OceanAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.LookOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.assetBrowser.FileListTab
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
@@ -151,7 +152,7 @@ internal fun drawDistanceNote(engine: Engine, scene: GameObject?) {
             ImGui.popStyleColor()
             val label = strings.label("$KEY.drawDistance.raise")
             if (strings.tipped(MImGui.fitButton(label), "$KEY.drawDistance.raise")) {
-                engine.eventSystem.publish(OceanAction.RaiseDrawDistance)
+                raiseDrawDistance(engine)
             }
         }
     }
@@ -242,3 +243,12 @@ internal object OceanMaskPreview {
         return ImGui.colorConvertFloat4ToU32(0.45f + (0.05f - 0.45f) * t, 0.80f + (0.20f - 0.80f) * t, 0.85f + (0.45f - 0.85f) * t, 1f)
     }
 }
+
+/**
+ * `render.raiseFarPlane` on the open scene's cameras, one undo step. The viewport's own camera is raised too, so the
+ * sea shows past 1 km while editing.
+ */
+internal fun raiseDrawDistance(engine: Engine) = EditorViews.run(
+    LookOps.raiseFarPlane,
+    LookOps.FarPlane(scene = engine.sceneManager.currentScene, extraCameras = listOf(EditorViews.viewport.camera)),
+)

@@ -1,7 +1,8 @@
-package com.pafoid.skate.editor.ui.handlers
+package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.commands.input.BindingOperation
-import com.pafoid.skate.editor.events.KeyBindingsAction
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.InputSettingsOps
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.EventSystem
@@ -35,6 +36,7 @@ class KeyBindingsProjectActionsTest {
 
     private lateinit var undo: UndoRedoManager
     private lateinit var actions: ProjectActions
+    private lateinit var session: EditorSession
 
     private fun start() {
         val projectManager = mockk<ProjectManager>(relaxed = true)
@@ -42,11 +44,16 @@ class KeyBindingsProjectActionsTest {
         every { projectManager.getProjectDirectory() } returns dir
         undo = UndoRedoManager(events, LoggerService())
         actions = ProjectActions(map, { path -> File(dir, path).takeIf { it.exists() }?.readText() })
-        KeyBindingsActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), projectManager, undo), { actions }, { map })
+        session = EditorSession(mockk(relaxed = true), projectManager, undo)
     }
 
+    private fun target() = InputSettingsOps.InputTarget(map, actions)
+
     private fun edit(after: ProjectActionSet, key: String = "command.project_actions.add") =
-        events.publish(KeyBindingsAction.EditProjectActions(after, key, listOf("fire")))
+        session.run(
+            InputSettingsOps.editProjectActions,
+            InputSettingsOps.ProjectActionsEdit(after, key, listOf("fire"), target()),
+        )
 
     @Test
     fun KeyBindingsProject_AddRenameAndRemoveAnActionWithUndo() {
@@ -76,7 +83,8 @@ class KeyBindingsProjectActionsTest {
         start()
         edit(ProjectActionSet(actions = listOf(ProjectAction("fire", "Fire", defaults = listOf(ActionBinding.Key(70))))))
 
-        events.publish(KeyBindingsAction.Apply(BindingOperation.Rebind("fire", 0, ActionBinding.Key(71))))
+        val rebind = BindingOperation.Rebind("fire", 0, ActionBinding.Key(71))
+        session.run(InputSettingsOps.editBindings, InputSettingsOps.BindingEdit(rebind, target()))
 
         assertEquals(listOf(ActionBinding.Key(71)), ProjectActionSet.fromJson(asset.readText()).action("fire")?.defaults)
         assertFalse(mappings.bindings.overrides.containsKey("fire"))

@@ -3,10 +3,10 @@ package com.pafoid.skate.editor.animation
 import com.pafoid.skate.editor.commands.objects.SetAnimatorControllerCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorMaskCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorRootMotionCommand
-import com.pafoid.skate.editor.events.AnimatorAction
+import com.pafoid.skate.editor.imgui.components.AnimatorEdits
 import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.AnimatorActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import org.joml.Matrix4f
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -39,6 +40,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class AnimatorInspectorTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
+
     private val logger = LoggerService()
     private val skeleton = Skeleton(Bone(0, "root", Matrix4f()), 1)
 
@@ -56,14 +60,14 @@ class AnimatorInspectorTest {
     }
 
     @Test
-    fun `AnimatorController_AssignUndoRedoThroughHandler`(@TempDir dir: File) {
+    fun `AnimatorController_AssignUndoRedoThroughTheOperation`(@TempDir dir: File) {
         val events = EventSystem()
         val undo = UndoRedoManager(events, logger)
-        AnimatorActionHandler(events, mockEditorSession(undo, logger))
+        EditorViews.session = mockEditorSession(undo, logger)
         val animator = animator()
         val path = controllerFile(dir).path
 
-        events.publish(AnimatorAction.SetController(animator, path))
+        AnimatorEdits.setController(animator, path)
         assertEquals(path, animator.controllerPath)
         assertNotNull(animator.stateMachine)
 
@@ -75,21 +79,21 @@ class AnimatorInspectorTest {
         assertEquals(path, animator.controllerPath)
         assertNotNull(animator.stateMachine)
 
-        events.publish(AnimatorAction.SetController(animator, null))
+        AnimatorEdits.setController(animator, null)
         assertNull(animator.stateMachine)
         undo.undo()
         assertNotNull(animator.stateMachine)
     }
 
     @Test
-    fun `AnimatorMask_AssignUndoRedoThroughHandler`() {
+    fun `AnimatorMask_AssignUndoRedoThroughTheOperation`() {
         val events = EventSystem()
         val undo = UndoRedoManager(events, logger)
-        AnimatorActionHandler(events, mockEditorSession(undo, logger))
+        EditorViews.session = mockEditorSession(undo, logger)
         val animator = animator()
         val upper = AnimatorMaskDef(MaskPreset.UPPER_BODY)
 
-        events.publish(AnimatorAction.SetMask(animator, upper))
+        AnimatorEdits.setMask(animator, upper)
         assertEquals(upper, animator.mask)
         undo.undo()
         assertEquals(AnimatorMaskDef(), animator.mask)
@@ -98,14 +102,14 @@ class AnimatorInspectorTest {
     }
 
     @Test
-    fun `AnimatorRootMotion_UndoRedoThroughHandler_StringsTranslated`() {
+    fun `AnimatorRootMotion_UndoRedoThroughTheOperation_StringsTranslated`() {
         val events = EventSystem()
         val undo = UndoRedoManager(events, logger)
-        AnimatorActionHandler(events, mockEditorSession(undo, logger))
+        EditorViews.session = mockEditorSession(undo, logger)
         val animator = animator()
         val on = RootMotionSettings(enabled = true, rootBone = " root ")
 
-        events.publish(AnimatorAction.SetRootMotion(animator, on))
+        AnimatorEdits.setRootMotion(animator, on)
         assertEquals(on.copy(rootBone = "root"), animator.rootMotion, "the bone name is trimmed")
         undo.undo()
         assertEquals(RootMotionSettings(), animator.rootMotion)
@@ -173,17 +177,17 @@ class AnimatorInspectorTest {
     }
 
     @Test
-    fun `ControllerCatalog_PickingBundledHumanoid_AssignsItThroughHandler`() {
+    fun `ControllerCatalog_PickingBundledHumanoid_AssignsItThroughTheOperation`() {
         val events = EventSystem()
         val undo = UndoRedoManager(events, logger)
-        AnimatorActionHandler(events, mockEditorSession(undo, logger))
+        EditorViews.session = mockEditorSession(undo, logger)
         // A humanoid character's Animator carries the clips the bundled controller's states name.
         val animator = Animator(animations = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
             .map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList())
         GameObject("Humanoid").addComponent(SkeletonComponent(SkeletonPose(skeleton))).addComponent(animator)
         val picked = AnimatorControllerCatalog().options(null).single { it == HUMANOID_CONTROLLER }
 
-        events.publish(AnimatorAction.SetController(animator, picked))
+        AnimatorEdits.setController(animator, picked)
         assertEquals(HUMANOID_CONTROLLER, animator.controllerPath)
         assertNotNull(animator.stateMachine, "the bundled humanoid controller resolves without a project copy")
 

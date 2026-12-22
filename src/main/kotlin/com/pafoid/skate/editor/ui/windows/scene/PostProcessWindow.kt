@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
-import com.pafoid.skate.editor.events.PostProcessAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.components.POST_PROCESS_KEY
@@ -12,6 +11,8 @@ import com.pafoid.skate.editor.imgui.components.qualityKey
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.LookOps
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessOverrides
@@ -97,13 +98,17 @@ class PostProcessWindow(
         ImGui.spacing()
         val key = "$POST_PROCESS_KEY.reset_defaults"
         if (strings.tipped(ImGui.button(strings.label(key)), key)) {
-            engine.eventSystem.publish(PostProcessAction.SetDefaults(config.projectDefaults, PostProcessProfile.DEFAULT))
+            setDefaults(before = config.projectDefaults, after = PostProcessProfile.DEFAULT)
         }
     }
 
     private fun finishProjectGesture() {
-        projectGesture.finish()?.let { engine.eventSystem.publish(PostProcessAction.SetDefaults(it, config.projectDefaults)) }
+        projectGesture.finish()?.let { setDefaults(before = it, after = config.projectDefaults) }
     }
+
+    /** The project's defaults go from [before] to [after]: one `postprocess.setDefaults` undo step. */
+    private fun setDefaults(before: PostProcessProfile, after: PostProcessProfile) =
+        EditorViews.run(LookOps.setPostProcessDefaults, LookOps.Defaults(after, before, config))
 
     private fun sceneScope() {
         val scene = engine.sceneManager.currentScene

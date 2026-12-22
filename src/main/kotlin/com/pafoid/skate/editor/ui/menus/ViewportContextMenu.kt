@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.menus
 
 import com.pafoid.skate.editor.data.EditorShortcuts
-import com.pafoid.skate.editor.events.PlacementAction
 import com.pafoid.skate.editor.events.ViewportAction.Delete
 import com.pafoid.skate.editor.events.ViewportAction.Duplicate
 import com.pafoid.skate.editor.events.ViewportAction.PasteClipboard
@@ -13,6 +12,7 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.MenuTarget
+import com.pafoid.skate.editor.ui.windows.scene.PlacementTools
 import com.pafoid.skate.editor.ui.windows.scene.PlacementWindow
 import com.pafoid.skate.engine.assets.prefab.PrefabCategory
 import com.pafoid.skate.engine.core.EventSystem
@@ -103,7 +103,7 @@ class ViewportContextMenu(
             selectedObject?.let { eventSystem.publish(Duplicate(it)) }
         }
         if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_DOWN} ${stringManager.getString("context.viewport.drop_to_surface")}", "", false, hasSelection), "context.viewport.drop_to_surface")) {
-            scene?.let { eventSystem.publish(PlacementAction.DropToSurface(it.selectedGameObjects)) }
+            scene?.let { PlacementTools.editor?.dropToSurface(it.selectedGameObjects) }
         }
         if (stringManager.tipped(ImGui.menuItem("${Icons.RULER} ${stringManager.getString("context.viewport.placement")}"), "context.viewport.placement")) {
             EditorViews.windows.show(PlacementWindow.NAME)

@@ -23,6 +23,7 @@ import com.pafoid.skate.editor.systems.FoliageSceneSync
 import com.pafoid.skate.editor.systems.GameSettingsBinding
 import com.pafoid.skate.editor.systems.GameUiViewSystem
 import com.pafoid.skate.editor.systems.GizmoSystem
+import com.pafoid.skate.editor.systems.OpenProjectWiring
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.SettingsViewportAspectStore
@@ -195,6 +196,7 @@ class Editor(
         EditorViews.play = playModeHandler
         EditorViews.vcs = vcsActionHandler
         engine.eventSystem.subscribe<ProjectEvent.Opened> { RenderPassToggles.enableAll(engine.renderer.renderGraph) }
+        OpenProjectWiring.subscribe(engine.eventSystem, engine.audioEngine)
     }
 
     fun init(window: Window) {

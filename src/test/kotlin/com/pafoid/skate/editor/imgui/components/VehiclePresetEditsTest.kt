@@ -1,10 +1,9 @@
-package com.pafoid.skate.editor.ui.handlers
+package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.VehicleAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
@@ -13,17 +12,20 @@ import com.pafoid.skate.engine.physics3d.VehiclePreset
 import com.pafoid.skate.engine.physics3d.VehiclePresets
 import io.mockk.mockk
 import org.joml.Vector3f
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** The Vehicle inspector's preset row and "Fit wheels to chassis": one undo step each. */
-class VehicleActionHandlerTest {
-    private val events = EventSystem(mockk(relaxed = true))
+class VehiclePresetEditsTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
+
     private val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
 
     init {
-        VehicleActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo))
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
     }
 
     private val body = RigidBody3D(mass = 1f)
@@ -41,7 +43,7 @@ class VehicleActionHandlerTest {
     @Test
     fun ApplyingThe_Kart_Preset_SetsItsWheelsOnTheChassis_ItsEngineAndMass_AsOneUndoStep() {
         assertTrue(vehicle.gameObject === chassis)
-        events.publish(VehicleAction.ApplyPreset(vehicle, VehiclePreset.KART))
+        VehicleSetup.applyPreset(vehicle, VehiclePreset.KART)
 
         val kart = VehiclePresets.spec(VehiclePreset.KART)
         assertEquals(4, vehicle.wheels.size)
@@ -63,7 +65,7 @@ class VehicleActionHandlerTest {
 
     @Test
     fun TheSledPreset_RidesOnRunners_AndIsNeverDriven() {
-        events.publish(VehicleAction.ApplyPreset(vehicle, VehiclePreset.SLED))
+        VehicleSetup.applyPreset(vehicle, VehiclePreset.SLED)
         assertTrue(vehicle.wheels.all { it.runner && !it.driven })
     }
 
@@ -71,7 +73,7 @@ class VehicleActionHandlerTest {
     fun FitWheels_MovesTheWheelsOntoTheChassis_KeepsTheirSettings_AndUndoes() {
         val before = vehicle.wheels.map { it.deepCopy() }
 
-        events.publish(VehicleAction.FitWheels(vehicle))
+        VehicleSetup.fitWheels(vehicle)
 
         assertEquals(1, undo.getUndoCount())
         vehicle.wheels.forEachIndexed { i, wheel ->
@@ -92,8 +94,8 @@ class VehicleActionHandlerTest {
 
     @Test
     fun FitWheels_OnWheelsAlreadyInPlace_AddsNoUndoStep() {
-        events.publish(VehicleAction.FitWheels(vehicle))
-        events.publish(VehicleAction.FitWheels(vehicle))
+        VehicleSetup.fitWheels(vehicle)
+        VehicleSetup.fitWheels(vehicle)
         assertEquals(1, undo.getUndoCount())
     }
 
@@ -102,7 +104,7 @@ class VehicleActionHandlerTest {
         val bare = VehicleComponent()
         GameObject("Bare").apply { addComponent(bare) }
 
-        events.publish(VehicleAction.ApplyPreset(bare, VehiclePreset.CAR))
+        VehicleSetup.applyPreset(bare, VehiclePreset.CAR)
 
         val half = VehiclePresets.spec(VehiclePreset.CAR).chassisHalfExtents
         assertEquals(4, bare.wheels.size)

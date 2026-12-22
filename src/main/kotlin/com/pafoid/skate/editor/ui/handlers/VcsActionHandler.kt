@@ -17,7 +17,7 @@ import com.pafoid.skate.editor.commands.vcs.SwitchBranchCommand
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.ScriptEditorAction
+import com.pafoid.skate.editor.events.ScriptSaved
 import com.pafoid.skate.editor.events.VcsAction
 import com.pafoid.skate.editor.events.VcsCommitted
 import com.pafoid.skate.editor.events.VcsSignInRequested
@@ -170,7 +170,7 @@ class VcsActionHandler(
         // Without a window to focus, these keep the branch button's count fresh.
         eventSystem.subscribe<ProjectEvent.Saved> { session.requestRefresh() }
         eventSystem.subscribe<FileSystemEvent.FileSystemChangedEvent> { session.requestRefresh() }
-        eventSystem.subscribe<ScriptEditorAction.Saved> { session.requestRefresh() }
+        eventSystem.subscribe<ScriptSaved> { session.requestRefresh() }
         eventSystem.subscribe<SceneAction.Saved> { session.requestRefresh() }
     }
 

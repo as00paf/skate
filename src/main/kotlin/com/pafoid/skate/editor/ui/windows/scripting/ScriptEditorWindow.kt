@@ -4,7 +4,8 @@ import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.KeyCombo
 import com.pafoid.skate.editor.events.CodeEvent
-import com.pafoid.skate.editor.events.ScriptEditorAction
+import com.pafoid.skate.editor.events.EditorError
+import com.pafoid.skate.editor.events.ScriptSaved
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.ModalPopup
@@ -12,6 +13,9 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.Ref
+import com.pafoid.skate.editor.operations.ScriptOps
 import com.pafoid.skate.editor.scripting.BracketAutoClose
 import com.pafoid.skate.editor.scripting.CompletionSession
 import com.pafoid.skate.editor.scripting.DiagnosticSource
@@ -28,6 +32,8 @@ import com.pafoid.skate.editor.scripting.TokenKind
 import com.pafoid.skate.editor.scripting.gutterMarkers
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.ScriptEditorControls
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.scripting.completion.CompletionHandle
 import com.pafoid.skate.engine.scripting.completion.CompletionKind
@@ -62,7 +68,7 @@ class ScriptEditorWindow(
     private val engine: Engine,
     private val projectManager: ProjectManager,
     private val settingsManager: EditorSettingsManager,
-) : EditorWindow("window.script_editor", true) {
+) : EditorWindow(NAME, true) {
     override val icon = Icons.EDIT
     override val relatedWindows = listOf("window.project", "window.console")
 
@@ -88,7 +94,12 @@ class ScriptEditorWindow(
     private var cursorPos = 0
     private var jumpToLine = -1
 
-    private val pendingOpen = ConcurrentLinkedQueue<ScriptEditorAction.Open>()
+    private val pendingOpen = ConcurrentLinkedQueue<Pair<File, Int?>>()
+
+    /** What other windows reach as `EditorViews.scripts`. */
+    val controls = object : ScriptEditorControls {
+        override fun open(file: File, line: Int?) = this@ScriptEditorWindow.open(file, line)
+    }
 
     /** The project module's errors (`Code/**/*.kt`): its compiler checks those files, not the script host. */
     @Volatile
@@ -197,14 +208,9 @@ class ScriptEditorWindow(
     }
 
     init {
-        events.subscribe<ScriptEditorAction.Open> { pendingOpen.add(it) }
         events.subscribe<CodeEvent.StateChanged> {
             codeErrors = it.state.errors
             codeErrorsChanged = true
-        }
-        // Marked saved only once the write succeeded; a failure opens the error dialog instead.
-        events.subscribe<ScriptEditorAction.Saved> { saved ->
-            tabs.documents.filter { it.file.absoluteFile == saved.file.absoluteFile && it.text == saved.text }.forEach { it.markSaved() }
         }
         events.subscribe<ScriptErrorEvent> {
             pendingRuntime.add(
@@ -240,9 +246,9 @@ class ScriptEditorWindow(
 
     private fun drainPending() {
         while (true) {
-            val request = pendingOpen.poll() ?: break
-            open(request.file)
-            request.line?.let { jumpToLine = it }
+            val (file, line) = pendingOpen.poll() ?: break
+            openTab(file)
+            line?.let { jumpToLine = it }
         }
         if (codeErrorsChanged) {
             codeErrorsChanged = false
@@ -256,7 +262,13 @@ class ScriptEditorWindow(
         }
     }
 
-    private fun open(requested: File) {
+    /** Opens [file] in a tab and shows the window; [line] (1-based) scrolls to it. Other windows use [controls]. */
+    fun open(file: File, line: Int? = null) {
+        pendingOpen.add(file to line)
+        EditorViews.windows.show(NAME)
+    }
+
+    private fun openTab(requested: File) {
         val file = if (requested.isFile) requested else ScriptDocument.resolve(requested.path, projectManager.getProjectDirectory())
         if (!file.isFile) return
         val existing = tabs.find(file)
@@ -277,7 +289,7 @@ class ScriptEditorWindow(
         val valid = ScriptTemplates.fileName(newName.get()) != null && scriptsDirectory() != null
         if (!valid) ImGui.beginDisabled()
         if (strings.tipped(ImGui.button(strings.getString("btn.script_editor.new")), "btn.script_editor.new")) {
-            scriptsDirectory()?.let { events.publish(ScriptEditorAction.Create(it, newName.get())) }
+            scriptsDirectory()?.let { create(it, newName.get()) }
             newName.set("")
         }
         if (!valid) ImGui.endDisabled()
@@ -456,8 +468,36 @@ class ScriptEditorWindow(
     private fun save() {
         val doc = active ?: return
         syncBuffer(doc)
-        events.publish(ScriptEditorAction.Save(doc.file, doc.text))
+        write(doc.file, doc.text)
         check(doc)
+    }
+
+    /**
+     * Writes [text] to [file] through `script.save` (one undo step; the runtime hot-reloads the file). The tabs showing
+     * that text are marked saved only once the write succeeded; a failure opens the error dialog instead.
+     */
+    internal fun write(file: File, text: String): Boolean {
+        if (EditorViews.run(ScriptOps.save, ScriptOps.Save(Ref.live(file), text)) !is OpResult.Ok) return false
+        tabs.documents.filter { it.file.absoluteFile == file.absoluteFile && it.text == text }
+            .forEach { it.markSaved() }
+        events.publish(ScriptSaved(file, text))
+        return true
+    }
+
+    /** New Script: writes the template as `Scripts/<input>.kts` and opens it; a bad or taken name opens an error. */
+    internal fun create(directory: File, input: String) {
+        val name = ScriptTemplates.fileName(input) ?: run {
+            engine.logger.logEditor("Invalid script name: $input")
+            events.publish(EditorError("error.create_script.title", input, "error.create_script.invalid_name"))
+            return
+        }
+        val file = File(directory, name)
+        if (file.exists()) {
+            engine.logger.logEditor("Script already exists: ${file.name}")
+            events.publish(EditorError("error.create_script.title", file.absolutePath, "error.create_script.exists"))
+            return
+        }
+        if (write(file, ScriptTemplates.template())) open(file)
     }
 
     private fun syncBuffer(doc: ScriptDocument) {
@@ -739,6 +779,8 @@ class ScriptEditorWindow(
     enum class EmptyKind { NO_PROJECT, NO_SCRIPT }
 
     companion object {
+        const val NAME = "window.script_editor"
+
         fun emptyState(hasProject: Boolean): EmptyKind = if (hasProject) EmptyKind.NO_SCRIPT else EmptyKind.NO_PROJECT
 
         private const val BUFFER_SIZE = 1 shl 20

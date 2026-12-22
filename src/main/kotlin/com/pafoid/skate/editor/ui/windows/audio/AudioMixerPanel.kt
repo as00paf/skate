@@ -1,9 +1,10 @@
 package com.pafoid.skate.editor.ui.windows.audio
 
-import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.operations.AudioOps
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.settings.AudioSettings
@@ -80,7 +81,7 @@ class AudioMixerPanel(
 
         if (commit) {
             draft = null
-            events.publish(AudioAction.EditBuses(settings))
+            EditorViews.run(AudioOps.editBuses, settings)
         } else if (changed) {
             draft = settings
             preview(settings)

@@ -3,16 +3,18 @@ package com.pafoid.skate.editor.review
 import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.commands.objects.SetComponentFieldCommand
-import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.components.MaterialEditSession
 import com.pafoid.skate.editor.imgui.components.StringFields
 import com.pafoid.skate.editor.imgui.components.flushAudioDrafts
 import com.pafoid.skate.editor.imgui.components.trackAudioDraft
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.shell.ShellLine
 import com.pafoid.skate.editor.shell.ShellSession
+import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
@@ -25,6 +27,7 @@ import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.project.Project
 import io.mockk.mockk
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -33,6 +36,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class Round16ReviewFixesTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
 
     private val events = EventSystem(mockk(relaxed = true))
 
@@ -91,16 +96,17 @@ class Round16ReviewFixesTest {
 
     @Test
     fun AudioDraft_NotDrawnAnyMore_IsCommittedOnce() {
-        val got = mutableListOf<AudioAction.EditComponent>()
-        events.subscribe<AudioAction.EditComponent> { got += it }
+        val undo = UndoRedoManager(events, mockk(relaxed = true))
+        EditorViews.session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
         val audio = AudioComponent()
         val changed = AudioComponentSettings.of(audio).copy(soundFilePath = "assets/Sounds/x.ogg")
         trackAudioDraft(audio, changed, frame = 5)
-        flushAudioDrafts(events, frame = 5)
-        assertTrue(got.isEmpty())
-        flushAudioDrafts(events, frame = 6)
-        flushAudioDrafts(events, frame = 7)
-        assertEquals(1, got.size)
+        flushAudioDrafts(frame = 5)
+        assertEquals(0, undo.getUndoCount())
+        flushAudioDrafts(frame = 6)
+        flushAudioDrafts(frame = 7)
+        assertEquals(1, undo.getUndoCount(), "one audio.editComponent step")
+        assertEquals("assets/Sounds/x.ogg", audio.soundFilePath)
     }
 
     @Test

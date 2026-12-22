@@ -1,26 +1,29 @@
 package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.events.InputSettingsAction
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.InputSettingsOps
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.InputSettingsActionHandler
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.search.PaletteCommands
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.input.DeadZoneMode
 import com.pafoid.skate.engine.input.DeadZoneSettings
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class DeadZoneSaveTest {
+    @AfterEach
+    fun resetEditorViews() = EditorViews.reset()
 
-    private val published = mutableListOf<InputSettingsAction.SetDeadZones>()
+    private val published = mutableListOf<InputSettingsOps.DeadZones>()
     private val session = DeadZoneEditSession { published += it }
 
     @Test
@@ -35,7 +38,7 @@ class DeadZoneSaveTest {
         session.end(zones, edited = true, label = "Left stick")
 
         val e = published.single()
-        assertEquals(start, e.before.leftStick.inner)
+        assertEquals(start, e.before!!.leftStick.inner)
         assertEquals(0.35f, e.after.leftStick.inner)
         assertEquals("Left stick", e.label)
         assertFalse(session.editing)
@@ -59,21 +62,21 @@ class DeadZoneSaveTest {
         zones.rightStick.mode = if (zones.rightStick.mode == DeadZoneMode.AXIAL) DeadZoneMode.RADIAL else DeadZoneMode.AXIAL
         session.commit(before, zones, "Right stick")
         assertEquals(zones.rightStick.mode, published.single().after.rightStick.mode)
-        assertEquals(before.rightStick.mode, published.single().before.rightStick.mode)
+        assertEquals(before.rightStick.mode, published.single().before!!.rightStick.mode)
     }
 
     @Test
-    fun DeadZoneSave_HandlerAppliesTheEditUndoablyAndSavesTheProject() {
-        val events = EventSystem()
+    fun DeadZoneSave_TheGestureRunsTheOperation_UndoablyAndSavesTheProject() {
         val live = DeadZoneSettings()
         val projects = mockk<ProjectManager>(relaxed = true)
         every { projects.currentProject?.gameplaySettings?.inputMappings?.deadZones } returns live
+        every { projects.hasProject() } returns true
         val undo = mockk<UndoRedoManager>(relaxed = true)
         val command = slot<Command>()
         every { undo.executeCommand(capture(command)) } answers { command.captured.execute() }
-        InputSettingsActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), projects, undo))
+        EditorViews.session = EditorSession(mockk(relaxed = true), projects, undo)
 
-        val session = DeadZoneEditSession { events.publish(it) }
+        val session = DeadZoneEditSession()
         val edited = DeadZoneSettings()
         session.begin(edited)
         edited.leftTrigger.pressThreshold = 0.8f
