@@ -112,6 +112,6 @@ class ReplayAudioExporter(private val mixer: OfflineAudioMixer, private val play
     companion object {
         /** An exporter whose voices play on [mixer]'s loopback engine. */
         fun on(mixer: OfflineAudioMixer): ReplayAudioExporter =
-            ReplayAudioExporter(mixer, ReplayVoicePlayer(mixer.engine))
+            ReplayAudioExporter(mixer, ReplayVoicePlayer(mixer.engine, mixer.logger))
     }
 }

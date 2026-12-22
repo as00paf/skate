@@ -19,7 +19,7 @@ class LoopbackAudioDevice(private val base: AudioDevice, val sampleRate: Int) : 
  */
 class OfflineAudioMixer(
     base: AudioDevice,
-    logger: LoggerService,
+    internal val logger: LoggerService,
     val sampleRate: Int = DEFAULT_SAMPLE_RATE,
 ) : AutoCloseable {
     private val device = LoopbackAudioDevice(base, sampleRate)

@@ -77,16 +77,17 @@ class Mp3Decoder(private val file: File) : PcmStreamDecoder {
     }
 }
 
-/** Opens the streaming decoder for a sound file by extension (OGG through stb_vorbis, MP3 through [Mp3Decoder]). */
+/** Opens the incremental decoder for a sound file by its extension, case ignored. */
 object PcmDecoders {
-    val STREAMABLE_EXTENSIONS = setOf("ogg", "mp3")
+    val EXTENSIONS = setOf("wav", "ogg", "mp3")
 
     /** [mono] downmixes multichannel files: OpenAL only spatialises (pans) mono sources. */
     fun open(path: String, mono: Boolean = false): PcmStreamDecoder {
         val decoder = when (File(path).extension.lowercase()) {
+            "wav" -> WavDecoder(path)
             "ogg" -> StbVorbisDecoder(path)
             "mp3" -> Mp3Decoder(path)
-            else -> throw IOException("Cannot stream '$path': only ${STREAMABLE_EXTENSIONS.joinToString()} are streamable")
+            else -> throw IOException("Cannot open '$path': only ${EXTENSIONS.joinToString()} are supported")
         }
         return if (mono && decoder.channels > 1) MonoDownmix(decoder) else decoder
     }

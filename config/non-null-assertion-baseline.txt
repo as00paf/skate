@@ -10,7 +10,6 @@ android/src/main/kotlin/com/pafoid/skate/android/audio/MediaCodecPcmStream.kt 3
 android/src/main/kotlin/com/pafoid/skate/android/host/AndroidEgl.kt 1
 android/src/test/kotlin/com/pafoid/skate/android/DeviceScenarioReportTest.kt 5
 android/src/test/kotlin/com/pafoid/skate/android/audio/ReadAheadPcmStreamTest.kt 1
-android/src/test/kotlin/com/pafoid/skate/android/audio/WavReaderTest.kt 2
 android/src/test/kotlin/com/pafoid/skate/android/game/PlayerModuleTest.kt 1
 android/src/test/kotlin/com/pafoid/skate/android/host/AndroidPlatformHostDisplayTest.kt 1
 android/src/test/kotlin/com/pafoid/skate/android/host/AndroidPlatformHostTest.kt 3
