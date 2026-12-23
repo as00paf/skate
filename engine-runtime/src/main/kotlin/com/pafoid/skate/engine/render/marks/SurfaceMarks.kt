@@ -28,6 +28,9 @@ class SurfaceMarks {
     private val rings = MarkKind.entries.map { MarkRing(it.budget, it.floatsPerSegment) }
     private val unitNormal = Vector3f()
 
+    /** Until the renderer has done what [prepareHoles] asks. */
+    internal var holesRequested = false
+
     /**
      * A tyre mark [width] metres wide, for one wheel; reuse it for all of that wheel's marks. With an [owner], such as
      * the ramp it lies on, its marks go when that object breaks or leaves the scene.
@@ -56,6 +59,15 @@ class SurfaceMarks {
             SurfaceHoleVertices.write(point, unitNormal, size, hole * TURN_PER_HOLE, texture, tint, out, offset)
         }
         return true
+    }
+
+    /**
+     * Loads what holes are drawn with in the next frame, so that the first hole does not stall the game. Call it when
+     * play starts if there can be shots.
+     */
+    fun prepareHoles() {
+        ring(MarkKind.HOLE).allocate()
+        holesRequested = true
     }
 
     /** At most the kind's [MarkKind.budget]. */

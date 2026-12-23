@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
+import com.pafoid.skate.engine.render.marks.MarkKind
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
@@ -102,6 +103,22 @@ class SurfaceMarksPassTest {
         scene.surfaceMarks.hole(Vector3f(), Vector3f(0f, 1f, 0f), 0.1f)
         pass.execute(scene)
         assertEquals(listOf("drawIndexed 6 from 0 x1"), events("drawIndexed"))
+    }
+
+    @Test
+    fun Execute_PreparingHoles_DrawsOneOfNoSizeOnce_ThenTheFirstHoleMakesNothingNew() {
+        val scene = Scene()
+        scene.surfaceMarks.prepareHoles()
+        repeat(3) { pass.execute(scene) }
+        assertEquals(listOf("drawIndexed 6 from 0 x1"), events("drawIndexed"))
+        assertTrue(scene.surfaceMarks.ring(MarkKind.HOLE).vertices.all { it == 0f })
+        assertEquals(0, scene.surfaceMarks.segmentCount(MarkKind.HOLE))
+
+        scene.surfaceMarks.hole(Vector3f(), Vector3f(0f, 1f, 0f), 0.1f)
+        pass.execute(scene)
+        assertEquals(2, events("update").size)
+        assertEquals(1, device.inputs.size)
+        assertEquals(1, device.pipelines.size)
     }
 
     @Test

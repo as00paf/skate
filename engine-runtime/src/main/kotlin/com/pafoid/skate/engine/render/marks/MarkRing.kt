@@ -28,8 +28,15 @@ internal class MarkRing(val budget: Int, private val floatsPerSegment: Int) {
         revision++
     }
 
+    /** Without segments, [vertices] then holds quads of no size. */
+    fun allocate() {
+        if (segmentCount > 0) return
+        data = FloatArray(budget * floatsPerSegment)
+        revision++
+    }
+
     fun open(owner: GameObject?): Long {
-        if (data.isEmpty()) data = FloatArray(budget * floatsPerSegment)
+        if (data.isEmpty()) allocate()
         if (owner != null && owners.isEmpty()) owners = arrayOfNulls(budget)
         val segment = next++
         if (owners.isNotEmpty()) owners[slotOf(segment)] = owner

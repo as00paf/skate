@@ -10,6 +10,10 @@ The Weapons window edits the game's weapons, saved in `Assets/Data/game.weapons`
 
 Add a **Weapon Holder** component to the player or an enemy and pick its weapons from the ones defined here in the Properties window. A **Weapon Pickup** component gives a weapon and ammo to whoever touches it, and a **Projectile** component is on the shot a projectile weapon spawns.
 
+## Bullet impacts
+
+A bullet leaves a hole and throws up particles where it hits. The **Surface** of the hit object's material picks them: wood, metal and concrete each have their own. Water and loose ground such as sand get particles only, so do objects that can move, and characters get neither.
+
 ## From the command line
 
 The same actions exist as operations for the CLI and MCP: `weapon.list` and `weapon.define`.

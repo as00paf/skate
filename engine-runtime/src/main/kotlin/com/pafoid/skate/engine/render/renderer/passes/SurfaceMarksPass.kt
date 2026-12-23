@@ -20,7 +20,8 @@ import org.joml.Vector3f
 
 /**
  * The scene's surface marks over the opaque scene, one draw per [MarkKind]: tyre marks, then bullet holes. A kind's
- * buffer is written again only when one of its marks changed.
+ * buffer is written again only when one of its marks changed. When asked to prepare holes, it draws one of no size:
+ * drivers finish compiling a program at its first draw.
  */
 @Suppress("LongParameterList")
 class SurfaceMarksPass(
@@ -53,7 +54,11 @@ class SurfaceMarksPass(
         if (!sceneFrame.began) return
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
         if (skids.collect(scene)) skidShader()?.let { program -> draw(program, skids) { uploadSkids(program) } }
-        if (holes.collect(scene)) drawHoles()
+        val marks = scene.surfaceMarks
+        if (holes.collect(scene) || marks.holesRequested) {
+            marks.holesRequested = false
+            drawHoles()
+        }
     }
 
     private fun uploadSkids(program: Shader) {
@@ -83,7 +88,7 @@ class SurfaceMarksPass(
         upload()
         cmd.setPipeline(pipeline)
         cmd.setVertexInput(vertices)
-        cmd.drawIndexed(marks.segmentCount * QuadStream.INDICES_PER_QUAD)
+        cmd.drawIndexed(marks.quads * QuadStream.INDICES_PER_QUAD)
         program.stop()
         cmd.endPass()
     }
@@ -95,18 +100,19 @@ class SurfaceMarksPass(
     }
 
     private inner class KindBuffer(private val kind: MarkKind) {
-        private val quads = QuadStream(kind.layout, kind.floatsPerSegment, device)
+        private val stream = QuadStream(kind.layout, kind.floatsPerSegment, device)
         private var ring: MarkRing? = null
         private var input: RhiVertexInput? = null
         private var uploaded: MarkRing? = null
         private var revision = 0
 
-        val segmentCount: Int get() = ring?.segmentCount ?: 0
+        /** One, of no size, while there are no marks. */
+        val quads: Int get() = maxOf(ring?.segmentCount ?: 0, 1)
 
         /** False when [scene] has no such marks. */
         fun collect(scene: Scene): Boolean {
             ring = scene.surfaceMarks.ring(kind).also { it.dropRemovedOwners() }
-            return segmentCount > 0
+            return ring?.segmentCount != 0
         }
 
         fun upload(): RhiVertexInput {
@@ -114,11 +120,11 @@ class SurfaceMarksPass(
             input?.takeIf { marks === uploaded && marks.revision == revision }?.let { return it }
             uploaded = marks
             revision = marks.revision
-            return quads.upload(marks.vertices, marks.segmentCount).also { input = it }
+            return stream.upload(marks.vertices, quads).also { input = it }
         }
 
         fun destroy() {
-            quads.destroy()
+            stream.destroy()
             ring = null
             input = null
             uploaded = null
