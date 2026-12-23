@@ -1,8 +1,8 @@
 id: GUI-67
 title: Map widget: turns with the player and shows which way the player faces
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: 
 note: 
 created: 2026-12-23
