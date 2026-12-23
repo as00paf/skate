@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.MAIN
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -29,15 +30,15 @@ class VulkanStreamedFarFieldParityGpuTest {
         val t = TerrainComponent(sizeMetres = 4096f, sampleSpacing = 2f, chunkQuads = 64, heightScaleMetres = 120f,
             recipe = TerrainPreset.ISLAND.recipe(), streaming = TerrainStreaming.ON)
         terrain = t
-        sceneManager.currentScene!!.addChild(GameObject("[VK-11] Big Island").addComponent(Transform().apply { translation.set(0f, -8f, -2100f) })
-            .addComponent(t))
+        val at = Transform().apply { translation.set(0f, -8f, -2100f) }
+        sceneManager.currentScene.orFail().addChild(GameObject("[VK-11] Big Island").addComponent(at).addComponent(t))
         look(NEAR_EYE, NEAR_TARGET)
         update(1f / 60f)
         t.runtime.awaitOverview()
     }
 
     private fun Engine.settle() {
-        val runtime = terrain!!.runtime
+        val runtime = terrain.orFail().runtime
         var stable = 0
         var last: Any? = null
         var frames = 0
@@ -50,7 +51,7 @@ class VulkanStreamedFarFieldParityGpuTest {
             last = now
         }
         check(stable >= STABLE) { "streaming did not settle in $MAX_SETTLE_FRAMES frames" }
-        renderer.renderResources.renderPasses.picking.renderNow(sceneManager.currentScene!!)
+        renderer.renderResources.renderPasses.picking.renderNow(sceneManager.currentScene.orFail())
     }
 
     private fun record() {
@@ -62,7 +63,11 @@ class VulkanStreamedFarFieldParityGpuTest {
         ParityView("streamed-horizon", MAIN, colour) { e -> record(); e.look(Vector3f(0f, 400f, 200f), Vector3f(0f, 0f, -3000f)); e.settle() },
         ParityView("streamed-moved", MAIN, shadowed) { e ->
             e.look(MOVED_EYE, MOVED_TARGET); e.settle(); e.look(MOVED_EYE, MOVED_TARGET) },
-        ParityView("streamed-no-macro", MAIN, colour) { e -> record(); terrain!!.runtime.macro = null; e.look(MOVED_EYE, MOVED_TARGET) },
+        ParityView("streamed-no-macro", MAIN, colour) { e ->
+            record()
+            terrain.orFail().runtime.macro = null
+            e.look(MOVED_EYE, MOVED_TARGET)
+        },
     )
 
     @Test

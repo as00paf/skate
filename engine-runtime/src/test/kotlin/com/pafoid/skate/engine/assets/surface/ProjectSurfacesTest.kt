@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -97,8 +98,8 @@ class ProjectSurfacesTest {
 
         assertTrue(ProjectSurfaces.sync(editor))
         assertEquals(setOf("sand", "felt"), ProjectSurfaces.current.keys)
-        assertEquals(0.4f, ProjectSurfaces.find("sand")!!.friction)
-        assertEquals(SurfaceTypes.CARPET.rollingResistance, ProjectSurfaces.find("felt")!!.rollingResistance)
+        assertEquals(0.4f, ProjectSurfaces.find("sand").orFail().friction)
+        assertEquals(SurfaceTypes.CARPET.rollingResistance, ProjectSurfaces.find("felt").orFail().rollingResistance)
         assertEquals(listOf("b_sand", "broken"), ProjectSurfaces.failures.map { File(it.path).nameWithoutExtension })
         assertNull(ProjectSurfaces.find("snow"))
     }
@@ -115,7 +116,7 @@ class ProjectSurfacesTest {
         assertFalse(ProjectSurfaces.sync(editor), "not stable yet")
         now += 5000
         assertTrue(ProjectSurfaces.sync(editor))
-        assertEquals(0.45f, ProjectSurfaces.find("sand")!!.friction)
+        assertEquals(0.45f, ProjectSurfaces.find("sand").orFail().friction)
         assertTrue(ProjectSurfaces.version > version)
 
         sand.delete()
@@ -147,7 +148,7 @@ class ProjectSurfacesTest {
         projectDir.renameTo(File(dir, "Hidden")) // the game has only the pack
 
         assertTrue(ProjectSurfaces.sync(openPack(out)))
-        assertEquals(SurfaceTypes.SAND.friction, ProjectSurfaces.find("moon_dust")!!.friction)
+        assertEquals(SurfaceTypes.SAND.friction, ProjectSurfaces.find("moon_dust").orFail().friction)
         assertEquals(emptyList<SurfaceFailure>(), ProjectSurfaces.failures)
     }
 

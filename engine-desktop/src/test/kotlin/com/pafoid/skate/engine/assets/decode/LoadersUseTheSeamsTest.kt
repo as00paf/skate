@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.loaders.SoundLoader
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -44,12 +45,12 @@ class LoadersUseTheSeamsTest {
     fun TextureLoader_ReportsTheDecodersReason() {
         images.fails = true
         val e = assertThrows<IllegalStateException> { TextureLoader({ images }) { device }.decodeFromMemory(ByteBuffer.allocateDirect(1)) }
-        assertTrue("fake failure" in e.message!!, e.message)
+        assertTrue("fake failure" in e.message.orFail(), e.message)
     }
 
     @Test
     fun FoliageMasks_DecodeOneGreyChannel() {
-        val mask = FoliageMasks.decode(byteArrayOf(1, 2, 3), FakeImageDecoder(fill = 51))!!
+        val mask = FoliageMasks.decode(byteArrayOf(1, 2, 3), FakeImageDecoder(fill = 51)).orFail()
         assertEquals(2 to 3, mask.width to mask.height)
         assertEquals(0.2f, mask[1, 2], 1e-3f)
         assertNull(FoliageMasks.decode(byteArrayOf(1), FakeImageDecoder().also { it.fails = true }))

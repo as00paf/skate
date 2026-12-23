@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.assets.save
 
 import com.pafoid.skate.engine.terrain.scatter.TerrainStateSnapshot
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -26,7 +27,7 @@ class SaveGameTest {
         val back = SaveGame.decode(save.encode(version), version)
         assertEquals(save, back)
         assertArrayEquals(terrain, back[SaveSections.terrain("t-guid")])
-        assertEquals(42L, TerrainStateSnapshot.decode(back[SaveSections.terrain("t-guid")]!!).worldSeed)
+        assertEquals(42L, TerrainStateSnapshot.decode(back[SaveSections.terrain("t-guid")].orFail()).worldSeed)
         assertArrayEquals(byteArrayOf(), back[SaveSections.game("progress")])
     }
 
@@ -54,7 +55,7 @@ class SaveGameTest {
         val save = SaveGame()
         save.put("s", data)
         data[0] = 5
-        save["s"]!![0] = 6
+        save["s"].orFail()[0] = 6
         assertArrayEquals(byteArrayOf(1), save["s"])
         assertArrayEquals(byteArrayOf(1), save.remove("s"))
         assertFalse("s" in save)
@@ -77,8 +78,8 @@ class SaveGameTest {
         store.save("slot1", SaveGame(mapOf("s" to byteArrayOf(2))))
         store.save("auto-save_2", SaveGame())
         assertEquals(listOf("auto-save_2", "slot1"), store.slots())
-        assertArrayEquals(byteArrayOf(2), store.load("slot1")!!["s"])
-        assertTrue(File(dir, "Saves").listFiles()!!.none { it.name.endsWith(".tmp") })
+        assertArrayEquals(byteArrayOf(2), store.load("slot1").orFail()["s"])
+        assertTrue(File(dir, "Saves").listFiles().orFail().none { it.name.endsWith(".tmp") })
         assertTrue(store.delete("slot1"))
         assertEquals(listOf("auto-save_2"), store.slots())
     }

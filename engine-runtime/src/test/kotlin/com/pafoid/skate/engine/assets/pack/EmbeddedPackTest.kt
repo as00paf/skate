@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.assets.pack
 
 import com.pafoid.skate.engine.utils.JarAddition
 import com.pafoid.skate.engine.utils.JarAppender
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -40,14 +41,15 @@ class EmbeddedPackTest {
     @Test
     fun EmbeddedPack_ReadsThePackInPlaceInsideTheJar() {
         val jar = embedded(debug = true)
-        val index = EmbeddedPack.index(jar)!!
+        val index = EmbeddedPack.index(jar).orFail()
         assertTrue(index.debug)
         EmbeddedPack.open(jar, index).use { source ->
             assertEquals(packBytes.size.toLong(), source.size)
             assertArrayEquals(packBytes.copyOfRange(4000, 4100), source.read(4000, 100))
             assertEquals(100L + 64, source.bytesRead, "only the head check and the asked range are read")
         }
-        assertEquals("{\"locale\":\"fr\"}", EmbeddedPack.entry(jar, EmbeddedPack.SETTINGS)!!.toString(Charsets.UTF_8))
+        val settings = EmbeddedPack.entry(jar, EmbeddedPack.SETTINGS).orFail()
+        assertEquals("{\"locale\":\"fr\"}", settings.toString(Charsets.UTF_8))
     }
 
     @Test
@@ -60,7 +62,7 @@ class EmbeddedPackTest {
     @Test
     fun EmbeddedPack_AWrongOffsetFailsWhenOpened() {
         val jar = embedded(offsetShift = 1)
-        assertThrows(IOException::class.java) { EmbeddedPack.open(jar, EmbeddedPack.index(jar)!!) }
+        assertThrows(IOException::class.java) { EmbeddedPack.open(jar, EmbeddedPack.index(jar).orFail()) }
     }
 
     @Test

@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.render.rhi.ShaderStage
 import com.pafoid.skate.engine.render.shader.ShaderLoadException
 import com.pafoid.skate.engine.render.shader.ShaderOrigin
 import com.pafoid.skate.engine.render.shader.ShaderSourceResolver
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -102,8 +103,8 @@ class ShaderLoaderResolutionTest {
         override("post_bloom.glsl", post.replace("color = vec4(fogTint(), 1.0);", "color = oops;"))
         device.shaderError = ShaderCompileError(ShaderStage.FRAGMENT, "ERROR: 0:7: 'oops' : undeclared identifier")
         val e = assertThrows<ShaderLoadException> { loader.load(EngineDefaults.Shaders.POST_BLOOM) }
-        assertTrue(e.message!!.contains("post_bloom.glsl:10: 'oops'"), e.message)
-        assertTrue(e.message!!.contains(File(projectShaders, "post_bloom.glsl").path), e.message)
+        assertTrue(e.message.orFail().contains("post_bloom.glsl:10: 'oops'"), e.message)
+        assertTrue(e.message.orFail().contains(File(projectShaders, "post_bloom.glsl").path), e.message)
         assertTrue(EngineDefaults.Shaders.FOG in e.dependencies)
     }
 
