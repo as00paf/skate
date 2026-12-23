@@ -1,6 +1,6 @@
 id: PHY-95
 title: FPS: a query that hits a ragdoll bone reports the character it belongs to
-status: doing
+status: done
 priority: P1
 assignee: skate-physics
 deps: PHY-94

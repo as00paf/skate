@@ -538,6 +538,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included) slice 2.
   - Done when: the design's GPU tests are green on GL and GL ES; the phone cost is measured or a follow-up for AND is named.
   - Deps: GUI-60
+- [x] **REN-134** `P2` Replay H: FfmpegProcessEncoder (H.264/AAC through OS encoders)
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130h: FfmpegProcessEncoder (stdin frames, WAV input, encoder probe, hardware first, WebM fallback).
+  - Done when: Windows export produces a playable H.264/AAC MP4; probe and argument tests green
+  - Lead 2026-12-22, from AST-107 (b9c7eddf7): KDoc on ReplayExportResult.file says it is the .part file and VideoOutput.publish() gives the real one; move the AVI size estimate (0.04 bytes per pixel in engine/assets/video/VideoSize.kt) to a size estimate on VideoEncoder, and check that number against a real MJPEG export.
+  - Lead 2026-12-22, measured in GUI-59: a real MJPEG export of Skate is about 9 MB per second at 1080p30, about 0.145 bytes per pixel, so the 0.04 in VideoSize.kt reserves less than half of what is needed even with its factor of 1.5. Correct it when you move the estimate.
+  - Deps: REN-133, TLG-156
+- [x] **REN-146** `P2` Racing 102g: skid-mark strips on any mesh
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102g, marks only, with an API the gameplay trigger calls.
+  - Done when: at most 2000 segments, oldest go first; under 0.5 ms GPU at the cap; GPU test green.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -954,6 +963,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-111** `P2` ImportCacheToolsTest fails now and then: a file is in use
   - Do: From round 66g: it failed in 2 of 3 local runs on the round and once on plain master. Likely cause (from reading): cache.clear makes its own ImportCache, so it shares no lock with the background sweep on ImportCache.shared (AST-108).
   - Done when: ten runs in a row pass; clear and sweep share one lock, tested.
+- [x] **AST-112** `P2` Skills 97c: pack .skills assets
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97c.
+  - Done when: a pack test finds game.skills.
+  - Deps: GPL-118
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1257,6 +1270,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-85** `P1` Saving a scene writes loaded model and skeleton data into the .scene file
   - Do: From EDT-284 (agents/editor d0a0d570b): saving the Feature Showcase grows its scene from 3.3 MB to 23.7 MB, because loaded model and skeleton data is written into the file. CrashBang's scenes grew the same way in CB-6 (each by 30,000 lines or more). Autosave now does this by itself. Find which components hold the data (compare the file before and after), write only the reference and the values a user changed, and keep loading correct. Also review the stepped save in SceneManager and SceneSnapshot.
   - Done when: saving an unchanged showcase scene leaves a file of about its old size, twice in a row the same bytes, tested; it loads and renders the same.
+- [x] **ECS-86** `P2` Skills 97b: Engine.skills and loading game.skills
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97b.
+  - Done when: a project's game.skills is defined on open; a bad file warns.
+  - Deps: GPL-118
+- [x] **ECS-88** `P2` StatsComponent can be added from Add Component and component.add
+  - Do: from SCR-72: ComponentRegistry registers StatsComponent with addable = false although it has an inspector (StatsInspector) and commands (StatsCommands), so users can only get stats from the Showcase or a hand-edited scene. Make it addable; check the generated AI kit and docs, and that stats can then be added and edited in the inspector and through the CLI and MCP.
+  - Done when: a test adds the component, adds a stat, saves and reloads it; the registry, AI kit and docs tests are green.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1603,6 +1623,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-92** `P2` Racing 102a: centre of mass offset, air drag and downforce
   - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102a.
   - Done when: full steering held 5 s at 40, 80 and 120 km/h keeps the up vector above 0.9 with no respawn on Bullet and Jolt for every wheeled VehiclePresets entry; scenes without the field simulate as before.
+- [x] **PHY-94** `P2` FPS 105a: ragdoll bones no longer block or push their own character
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105a, on Bullet and Jolt.
+  - Done when: in the real FPS project a Rusher lands at least 80% of its blows on a still player and an enemy with its AI off moves under 5 cm in 3 s; skater bail and showcase ragdoll tests stay green.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2052,6 +2075,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Reported by CB-6: engine:Sounds/Surfaces/snow/skid_01.wav and concrete/skid_01.wav are named by the engine but missing from the install, a warning in most races. Add or correct them, and check every engine: sound that code or data names.
   - Done when: a test fails when an engine: sound named by the engine does not exist in the install's assets.
   - Lead 2026-12-22: still not packed: footsteps triggered only by animation markers without a Ground State component, and engine: sounds named only inside a script.
+- [x] **AUD-41** `P2` Racing 102f: VehicleEngineAudio with generated loops
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102f, sound part.
+  - Done when: pitch rises steadily with rpm and drops on each upshift; skid silent on a clean launch and audible over 8 degrees of slip; at most 3 engine voices.
+  - Deps: PHY-92
 
 ## Input — `INP` (`skate-input`)
 
@@ -2869,6 +2896,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from GUI-63: WeaponUiSystem sets the visibility of the ammo and crosshair widgets in edit mode, so an editor save can write it. Keep the computed visibility out of the saved fields as GUI-63 did (an unsaved value read through UIElementComponent.shown), and check the other UI systems for the same pattern.
   - Done when: a test with ammo and crosshair widgets runs editor frames, saves, and no UI element differs from the file.
   - Deps: GUI-63
+- [x] **GUI-66** `P2` FPS 105h: damage flash, low-health vignette, white-out, moving map markers
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105h; overlays are UI images, no new post pass.
+  - Done when: each overlay shows on its event and is gone after its time; a marker follows a moving enemy and hides when it is removed.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -3147,6 +3177,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-75** `P2` Racing 102f: ScriptVehicle rpm and gear
   - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102f, script part: expose VehicleComponent's engine rpm and gear in every script language.
   - Done when: a test per language reads both; docs/scripting-api.md updated.
+- [x] **SCR-76** `P2` TypeScript scripts get plain objects from every raw gameplay event
+  - Do: from SCR-74 (read in the code, not reproduced): ctx.events.on for raw gameplay events such as weapon.hit or currency.changed hands a TypeScript script the unconverted host map; only a few events are converted in ts-prelude.js. Reproduce, then convert every gameplay event the same way for all, as Lua does.
+  - Done when: one test sends every bound gameplay event to the same script in Kotlin, Lua and TypeScript and the payloads are equal; a new event without a conversion fails the test.
+  - Deps: SCR-74
+- [x] **SCR-77** `P2` getComponent wrappers for AudioSource and Material in Lua and TypeScript
+  - Do: getComponent("AudioSource") and getComponent("Material") return no wrapper in Lua and TypeScript (found in SCR-75). Add them like the other component wrappers, and check which other script-facing components in the Kotlin API lack one.
+  - Done when: tests in Kotlin, Lua and TypeScript read and set a field of each; a guard or test fails when a component of the script API has no wrapper in one language; docs/scripting and the AI kit updated.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -4326,6 +4363,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included) slice 3.
   - Done when: a label can be created, edited, picked and framed in the editor, EN and FR; tests green.
   - Deps: GUI-60, REN-143
+- [x] **EDT-271** `P2` AST-96 wiring: asset store Type filter and Fontsource provider in AssetStoreWindow
+  - Do: in AssetStoreWindow (agents/assets b65fa137f, merge it first if not on master): (1) add FontsourceProvider(http) (editor.assetstore.providers.fontsource) to the AssetStoreRegistry list; (2) a Type combo before Source listing service.kinds, calling service.selectKind(kind); (3) the Source combo lists only service.providersFor(service.query.kind). Strings assetstore.kind.font and assetstore.provider.fontsource* exist in EN and FR. Optional: preview font results in their own font.
+  - Done when: the user filters the store by type and imports a font into a project (docs/testing/AST-96.md steps pass in a run-lane window).
+  - Deps: AST-96
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5549,6 +5590,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Lead 2026-12-22: code committed (206d2765b, 0aacc9202); open: a full export on a device, joining it with GUI-59's ReplayVideoExport.store and AUD-39's WavDecoder. Export frames go through a readback.
   - Lead 2026-12-22: accepted at agents/android 0764fa01d. Integrate squashed (git merge --squash) in 66h; never push the branch.
   - Deps: REN-133, AUD-38, AST-107
+- [x] **AND-42** `P2` World text cost on a phone, and very large objects in their own shadow on GL ES
+  - Do: from REN-143: (1) measure WorldTextPass on a phone with 30 labels of 15 characters, in the style of CloudCostDeviceTest, budget 0.2 ms CPU and 0.3 ms GPU; (2) without EXT_depth_clamp the GL ES shadow fallback distorts the depth of very large casters, which seems to put them in their own shadow (read from the code and seen in a test picture, not confirmed): reproduce, then fix or hand to skate-render. The phone only when it is idle, unplugged and playing no audio.
+  - Done when: the cost is in docs/testing with the device named, and a GL ES test shows a very large caster lit correctly or the finding is disproved.
+  - Deps: REN-143
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 

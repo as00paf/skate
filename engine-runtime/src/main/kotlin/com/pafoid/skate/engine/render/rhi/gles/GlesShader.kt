@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.render.rhi.RhiShader
 import com.pafoid.skate.engine.render.rhi.ShaderCompileError
 import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.rhi.ShaderParams
+import com.pafoid.skate.engine.render.rhi.ShaderStage
 import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import com.pafoid.skate.engine.render.rhi.glcommon.GlProgramBuilder
 import com.pafoid.skate.engine.render.rhi.glcommon.GlUniformWriter
@@ -14,10 +15,11 @@ import com.pafoid.skate.engine.render.rhi.glcommon.GlUniformWriter
  */
 internal class GlesShader(private val device: GlesDevice, override val desc: ShaderDesc) : RhiShader, GlesObject {
     private val api get() = device.api
-    private val depthClampFallback = !device.features.depthClamp
     private val version = if (device.features.es32) GlslToGles.VERSION else GlslToGles.VERSION_300
-    private val vertexSource = GlslToGles.translate(desc.vertexSource, depthClampFallback, version)
-    private val fragmentSource = GlslToGles.translate(desc.fragmentSource, glslVersion = version)
+
+    /** The program stands in for EXT_depth_clamp, at the cost of early depth tests ([clampInShader]). */
+    var clampsInShader = false
+        private set
 
     val params = GlUniformWriter(device.api, device.programs, build())
 
@@ -26,7 +28,18 @@ internal class GlesShader(private val device: GlesDevice, override val desc: Sha
     private val blocks = LinkedHashMap<String, Int>()
     private var closed = false
 
-    val clampsInShader: Boolean get() = depthClampFallback
+    /**
+     * Relinks once with the depth clamp in the shader. Only programs that a clamping pipeline draws with pay for it:
+     * a fragment stage that writes depth turns off early depth tests.
+     */
+    fun clampInShader() {
+        if (clampsInShader) return
+        clampsInShader = true
+        if (device.isContextLost) return
+        val old = program
+        relink()
+        api.deleteProgram(old)
+    }
 
     override fun parameters(): ShaderParams = params
 
@@ -42,7 +55,9 @@ internal class GlesShader(private val device: GlesDevice, override val desc: Sha
     /** The old name stays until [restore] relinks: nothing reads it while the context is lost, and [close] skips it. */
     override fun lose() = Unit
 
-    override fun restore() {
+    override fun restore() = relink()
+
+    private fun relink() {
         val program = build()
         for ((name, binding) in blocks) {
             api.uniformBlockBinding(program, api.getUniformBlockIndex(program, name), binding)
@@ -59,5 +74,9 @@ internal class GlesShader(private val device: GlesDevice, override val desc: Sha
         api.deleteProgram(program)
     }
 
-    private fun build(): Int = GlProgramBuilder.build(api, vertexSource, fragmentSource)
+    private fun build(): Int = GlProgramBuilder.build(
+        api,
+        GlslToGles.translate(desc.vertexSource, ShaderStage.VERTEX.takeIf { clampsInShader }, version),
+        GlslToGles.translate(desc.fragmentSource, ShaderStage.FRAGMENT.takeIf { clampsInShader }, version),
+    )
 }

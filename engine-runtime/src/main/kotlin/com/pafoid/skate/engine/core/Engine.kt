@@ -92,12 +92,15 @@ import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.quests.QuestService
+import com.pafoid.skate.engine.gameplay.quests.QuestState
 import com.pafoid.skate.engine.gameplay.replay.ReplayCameraSystem
 import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
+import com.pafoid.skate.engine.gameplay.skills.SkillService
 import com.pafoid.skate.engine.gameplay.stats.StatsSaves
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.Weapons
 import com.pafoid.skate.engine.input.ActionInputReader
+import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.InputScheme
@@ -148,6 +151,7 @@ import com.pafoid.skate.engine.ui.PauseSource
 import com.pafoid.skate.engine.ui.PlayerSettings
 import com.pafoid.skate.engine.ui.QuestUiSystem
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
+import com.pafoid.skate.engine.ui.ScreenOverlaySystem
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UI_KEY_BACKSPACE
 import com.pafoid.skate.engine.ui.UiActions
@@ -421,6 +425,13 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     val quests = QuestService(
         publish = { eventSystem.publish(it) },
         warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** The game's skills; a game host gives it a `SkillSet`. Every profile's progress is kept in every save slot. */
+    val skills = SkillService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+        questCompleted = { quests.state(it) == QuestState.COMPLETED },
     ).also { addSaveParticipant(it) }
 
     /** The game's currencies; a game host gives it a `CurrencySet`. Balances are kept in every save slot. */
@@ -703,18 +714,20 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         return SdfFont.load(file, readFontImportSettings(file))
     }
 
+    private fun bindDefaultActions(actions: ActionMap) {
+        UiActions.bindDefaults(actions)
+        CameraCycle.bindDefaults(actions)
+        CutsceneActions.bindDefaults(actions)
+        TakeControl.bindDefaults(actions)
+    }
+
     private fun uiSystems(inputSystem: InputSystem): List<System> {
         val framebuffer = if (headless) null else renderer.frameBuffer
         val uiScreen = {
             framebuffer?.let { UiScreenSize(it.width, it.height, uiDisplay.safeArea) } ?: HEADLESS_SCREEN
         }
         val actionMap = (inputSystem.reader as? ActionInputReader)?.actions
-        actionMap?.let {
-            UiActions.bindDefaults(it)
-            CameraCycle.bindDefaults(it)
-            CutsceneActions.bindDefaults(it)
-            TakeControl.bindDefaults(it)
-        }
+        actionMap?.let(::bindDefaultActions)
         val pauseMenu = createPauseMenu()
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
         val replayScreen = createReplayScreen(pauseMenu)
@@ -747,6 +760,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             QuestUiSystem(eventSystem, quests),
             CurrencyUiSystem(eventSystem, currency, shops, items, text = { gameStrings.getString(it) }),
             WeaponUiSystem(eventSystem),
+            ScreenOverlaySystem(eventSystem, forward = { cameraManager.camera.camForward }),
             UiMapSystem(),
             UiLayoutSystem(
                 screen = uiScreen,

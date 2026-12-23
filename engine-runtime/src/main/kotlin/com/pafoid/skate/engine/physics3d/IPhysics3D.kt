@@ -54,6 +54,12 @@ interface IPhysics3D : ScenePhysicsQueries {
 
     fun removeRigidBody(handle: IRigidBodyHandle)
 
+    /**
+     * Makes a standalone body a part of [owner] (a ragdoll bone of its character): it never touches [owner]'s own body,
+     * and a query that excludes that body skips the part too. Null detaches it.
+     */
+    fun attachPart(handle: IRigidBodyHandle, owner: GameObject?) {}
+
     /** Queries, contacts and triggers report [owner]; remove with [removeRigidBody]. Null when unsupported. */
     fun addBody(desc: BodyDescription, owner: GameObject): IRigidBodyHandle? = null
 

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.math.PI
+import kotlin.math.cos
 
 class TyreAudioTest {
 
@@ -94,27 +94,50 @@ class TyreAudioTest {
     }
 
     @Test
-    fun `slip is the largest slip speed, so one locked or spinning wheel makes the car skid`() {
+    fun `slips are the largest of any wheel, so one locked or spinning wheel makes the car skid`() {
         val rolling = wheel("asphalt", 1f, spin = 20f)
-        val locked = wheel("asphalt", 1f, spin = 0f)
-        val c = aggregate(listOf(rolling, locked), chassisSpeed = 10f)
-        assertEquals(10f, c.slip, 1e-4f)
+        val locked = aggregate(listOf(rolling, wheel("asphalt", 1f, spin = 0f)), chassisSpeed = 10f)
+        assertEquals(1f, locked.lockSlip, 1e-4f)
+        assertEquals(0f, locked.spinSlip, 1e-4f)
+        val spinning = aggregate(listOf(rolling, wheel("asphalt", 1f, spin = 60f)), chassisSpeed = 10f)
+        assertEquals(20f, spinning.spinSlip, 1e-4f)
+        assertEquals(0f, spinning.lockSlip, 1e-4f)
+    }
+
+    private fun sliding(degrees: Float, speed: Float = 15f): TyreContact {
+        val angle = Math.toRadians(degrees.toDouble()).toFloat()
+        val tyre = wheel("asphalt", 1f, spin = speed * cos(angle) / 0.5f).also { it.lateralSlip = angle }
+        return aggregate(listOf(tyre), chassisSpeed = speed)
     }
 
     @Test
-    fun `slip speed is zero when rolling straight, sideways speed in a slide, and wheel speed in a burnout`() {
-        assertEquals(0f, TyreAudio.slipSpeed(10f, 10f, 0f), 1e-5f)
-        assertEquals(10f, TyreAudio.slipSpeed(0f, 10f, (PI / 2).toFloat()), 1e-4f)
-        assertEquals(8f, TyreAudio.slipSpeed(8f, 0f, 0f), 1e-5f)
-        assertEquals(0f, TyreAudio.slipSpeed(0f, 0f, 0f), "a parked car does not skid")
+    fun `a slide is silent up to 8 degrees of slip, audible just over it and full at 20`() {
+        val config = SurfaceAudioConfig()
+        assertEquals(0f, TyreAudio.skidLevel(sliding(3f), config))
+        assertEquals(0f, TyreAudio.skidLevel(sliding(7.9f), config))
+        assertTrue(TyreAudio.skidLevel(sliding(8.1f), config) >= 0.2f)
+        assertTrue(TyreAudio.skidLevel(sliding(14f), config) > TyreAudio.skidLevel(sliding(9f), config))
+        assertEquals(1f, TyreAudio.skidLevel(sliding(25f), config), 1e-6f)
     }
 
     @Test
-    fun `skid level is silent in normal grip and full past the full slip`() {
-        val config = SurfaceAudioConfig(minSkidSlip = 1f, fullSkidSlip = 5f)
-        assertEquals(0f, TyreAudio.skidLevel(0.8f, config))
-        assertEquals(0.5f, TyreAudio.skidLevel(3f, config), 1e-6f)
-        assertEquals(1f, TyreAudio.skidLevel(9f, config))
+    fun `mild wheelspin is silent, a burnout at a standstill is not`() {
+        val config = SurfaceAudioConfig()
+        fun spin(surplus: Float, speed: Float) =
+            TyreAudio.skidLevel(aggregate(listOf(wheel("asphalt", 1f, spin = (speed + surplus) / 0.5f)), speed), config)
+        assertEquals(0f, spin(5f, speed = 0f))
+        assertEquals(0f, spin(5f, speed = 20f))
+        assertEquals(1f, spin(20f, speed = 0f), 1e-6f)
+    }
+
+    @Test
+    fun `locked wheels skid while the car moves, and a parked car does not`() {
+        val config = SurfaceAudioConfig()
+        fun locked(speed: Float) = TyreAudio.skidLevel(aggregate(listOf(wheel("asphalt", 1f)), speed), config)
+        assertEquals(1f, locked(10f), 1e-6f)
+        assertTrue(locked(2f) in 0.01f..0.9f)
+        assertEquals(0f, locked(0f))
+        assertEquals(0f, TyreAudio.skidLevel(sliding(80f, speed = 0.5f), config), "slip angles mean nothing at rest")
     }
 
     @Test
