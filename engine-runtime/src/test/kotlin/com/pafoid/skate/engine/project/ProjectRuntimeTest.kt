@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.gameplay.quests.QuestCompleted
 import com.pafoid.skate.engine.gameplay.quests.QuestDefinition
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.gameplay.skills.DEFAULT_SKILL_PROFILE
@@ -188,6 +189,18 @@ class ProjectRuntimeTest {
         assertEquals(SkillRefusal.QUEST, engine.skills.canUnlock(DEFAULT_SKILL_PROFILE, "dash"))
         engine.quests.start("rescue")
         assertTrue(engine.skills.unlock(DEFAULT_SKILL_PROFILE, "dash"))
+    }
+
+    @Test
+    fun Skills_AreDefinedBeforeAQuestThatCompletesOnOpen() {
+        data(QuestSet.FILE_NAME, QuestSet(listOf(QuestDefinition("intro", "t", "d", autoStart = true))).encode())
+        data(SkillSet.FILE_NAME, SKILLS.encode())
+        val defined = ArrayList<SkillSet>()
+        engine.eventSystem.subscribe<QuestCompleted> { defined += engine.skills.set }
+
+        runtime.apply(project(), packed = false)
+
+        assertEquals(listOf(SKILLS), defined)
     }
 
     @Test

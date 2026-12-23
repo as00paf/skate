@@ -83,6 +83,7 @@ class EngineSystemOrderTest {
             "UPDATE ecs.systems.SkateBailCraterSystem",
             "UPDATE gameplay.skate.customize.SkateCustomizationSystem",
             "UPDATE ecs.replay.ReplayPlayer",
+            "UPDATE gameplay.skills.SkillsSystem",
             "LATE_UPDATE ecs.systems.SceneCheckSystem",
             "LATE_UPDATE ecs.systems.MountFollowSystem",
             "LATE_UPDATE ecs.systems.FollowCameraSystem",
