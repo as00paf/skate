@@ -57,9 +57,11 @@ class GlesShowcaseParityGpuTest {
         val gl = harness.renderAll({ uncompressedOpenGl() }, gl = true, views)
         val glTerrain = showcase.settled.toMap()
         showcase.settled.clear()
-        val es = gles(harness, views)
+        var device: GlesDevice? = null
+        val es = gles(harness, views) { device = it }
+        val tolerance = if (checkNotNull(device).features.depthClamp) EXACT else SHADER_DEPTH
         assertEquals(glTerrain, showcase.settled.toMap(), "settled terrain (GPU bytes, far tiles, resident chunks) differs between backends")
-        val (report, failures) = harness.compare("GL ES full-frame parity (every pass)", views, gl, es) { EXACT }
+        val (report, failures) = harness.compare("GL ES full-frame parity (every pass)", views, gl, es) { tolerance }
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
     }
@@ -75,7 +77,7 @@ class GlesShowcaseParityGpuTest {
         val features = checkNotNull(device).features
         assertTrue(!features.es32 && !features.colorBufferHalfFloat && !features.depthClamp && !features.astc, "not the bare 3.0 path: $features")
         val title = "GL ES 3.0 path full-frame parity (every pass)"
-        val (report, failures) = harness.compare(title, views, gl, es) { EXACT }
+        val (report, failures) = harness.compare(title, views, gl, es) { SHADER_DEPTH }
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         assertTrue(!uncapped.getValue(LIGHTS_VIEW).contentEquals(es.getValue(LIGHTS_VIEW)), "the light limit decides nothing in $LIGHTS_VIEW")
         assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
@@ -113,6 +115,8 @@ class GlesShowcaseParityGpuTest {
         val LOSS_VIEWS = setOf("main-scene", "main-post-all", "showcase-ui-overview")
 
         val EXACT = FrameDiff.Tolerance(0.0, 0, 1.0)
+
+        val SHADER_DEPTH = FrameDiff.Tolerance(0.0001, 1, 1.0)
 
         val BARE_ES30 = setOf(
             GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.COLOR_BUFFER_HALF_FLOAT, GlesFeatures.PACKED_FLOAT_TARGET,

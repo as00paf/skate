@@ -92,8 +92,10 @@ import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.quests.QuestService
+import com.pafoid.skate.engine.gameplay.quests.QuestState
 import com.pafoid.skate.engine.gameplay.replay.ReplayCameraSystem
 import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
+import com.pafoid.skate.engine.gameplay.skills.SkillService
 import com.pafoid.skate.engine.gameplay.stats.StatsSaves
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.Weapons
@@ -421,6 +423,13 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     val quests = QuestService(
         publish = { eventSystem.publish(it) },
         warn = { logger.log(it, LogLevel.WARN) },
+    ).also { addSaveParticipant(it) }
+
+    /** The game's skills; a game host gives it a `SkillSet`. Every profile's progress is kept in every save slot. */
+    val skills = SkillService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+        questCompleted = { quests.state(it) == QuestState.COMPLETED },
     ).also { addSaveParticipant(it) }
 
     /** The game's currencies; a game host gives it a `CurrencySet`. Balances are kept in every save slot. */

@@ -22,7 +22,7 @@ data class StatEntry(
 
         /**
          * `name=base`, `name=base:min:max` or, derived, `name=other*factor` (`damage=strength*2`); an empty min or max
-         * is unbounded. Null when the text is not that.
+         * is unbounded. Null when the text is not that, or when min is above max.
          */
         fun parse(text: String): StatEntry? {
             val sides = text.split('=', limit = 2).map(String::trim)
@@ -33,7 +33,7 @@ data class StatEntry(
         }
 
         private fun build(name: String, head: String, min: Float?, max: Float?): StatEntry? {
-            if (min == null || max == null) return null
+            if (min == null || max == null || !(min <= max)) return null
             val base = head.toFloatOrNull()?.let { StatEntry(name, it, min, max) }
             return if ('*' in head) derived(name, head, min, max) else base
         }

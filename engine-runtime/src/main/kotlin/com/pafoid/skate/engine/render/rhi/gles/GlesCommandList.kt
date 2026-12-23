@@ -30,7 +30,9 @@ internal class GlesCommandList(private val device: GlesDevice) : RhiCommandList 
         val shader = p.shader
         device.programs.use(shader.program)
         if (shader.clampsInShader) {
+            val offset = p.desc.state.polygonOffset
             shader.params.set(GlslToGles.DEPTH_CLAMP_UNIFORM, if (p.desc.state.depth.clamp) 1 else 0)
+            shader.params.set(GlslToGles.DEPTH_OFFSET_UNIFORM, offset?.factor ?: 0f, offset?.units ?: 0f)
         }
         device.state.apply(p.desc.state)
         pass.mode = p.mode

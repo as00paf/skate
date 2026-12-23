@@ -26,7 +26,11 @@ data class ReplayExportRequest(
     val frames: Int get() = AudioTimeGrid.frameCount(playback.inMark, playback.outMark, video.fps)
 }
 
-/** A finished or cancelled export. [warnings] names what may look wrong in the video. A cancelled one has no [file]. */
+/**
+ * A finished or cancelled export. [file] is the request's [VideoSpec.file], and a cancelled export has deleted it. When
+ * that file came from a [com.pafoid.skate.engine.assets.video.VideoOutput] it is still the unpublished `.part` file:
+ * `VideoOutput.publish()` renames it and gives the video's real name. [warnings] names what may look wrong in it.
+ */
 data class ReplayExportResult(
     val file: File,
     val frames: Int,
