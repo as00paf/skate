@@ -164,14 +164,82 @@ class SkillServiceTest {
     }
 
     @Test
-    fun Skills_AGrantIsFreeSkipsTheChecksAndRefundsNothing() {
+    fun Skills_AGrantIsFreeSkipsTheChecksAndIsNeverRefunded() {
         val service = service()
         assertTrue(service.grant(P1, "dash"))
         assertFalse(service.grant(P1, "dash"))
-        assertTrue(service.grant(P1, "feet"))
-        assertTrue(service.refund(P1, "feet"), "dash never had its requirement met, so it does not hold feet")
-        assertTrue(service.refund(P1, "dash"))
+        assertFalse(service.canRefund(P1, "dash"))
+        assertFalse(service.refund(P1, "dash"))
+        assertFalse(service.respec(P1))
+        assertEquals(1, service.rank("dash"))
         assertEquals(0, service.points())
+        service.reset(P1)
+        assertEquals(0, service.rank("dash"))
+    }
+
+    @Test
+    fun Skills_ARefundTakesTheBoughtRankEvenWhenAGrantCameLater() {
+        val service = service(points = 1)
+        service.unlock(P1, "feet")
+        service.grant(P1, "feet")
+        events.clear()
+        assertTrue(service.refund(P1, "feet"))
+        assertFalse(service.refund(P1, "feet"))
+        assertEquals(1, service.rank("feet"))
+        assertEquals(1, service.points())
+        assertEquals(listOf<Event>(SkillRefunded(P1, feet, 1, 1)), events)
+    }
+
+    @Test
+    fun Skills_AnUnmetRequirementHoldsNoRank() {
+        val service = service(points = 1)
+        service.grant(P1, "dash")
+        service.unlock(P1, "feet")
+        assertTrue(service.refund(P1, "feet"), "dash never had its requirement met, so it does not hold feet")
+    }
+
+    @Test
+    fun Skills_RequirementsCountTheGrantedRanksThatRemain() {
+        val service = service(points = 2)
+        service.unlock(P1, "feet")
+        service.unlock(P1, "link")
+        assertFalse(service.respec(P1, "body"))
+        service.grant(P1, "feet")
+        assertTrue(service.respec(P1, "body"))
+        assertEquals(mapOf("feet" to 1, "link" to 1), service.progress(P1).ranks)
+        assertEquals(1, service.points())
+    }
+
+    @Test
+    fun Skills_FreeSkillsAreBoughtAndStayApartFromGrantsInASave() {
+        val free = set.copy(skills = listOf(feet.copy(cost = 0), focus.copy(cost = 0)))
+        val service = service(set = free)
+        service.unlock(P1, "feet")
+        service.grant(P1, "feet")
+        service.grant(P1, "focus")
+        val save = SaveGame().also(service::write)
+
+        val loaded = service(set = free)
+        loaded.read(save)
+        assertEquals(1, loaded.progress(P1).boughtRanks("feet"))
+        assertEquals(1, loaded.progress(P1).grantedRanks("feet"))
+        assertFalse(loaded.refund(P1, "focus"))
+        assertTrue(loaded.respec(P1))
+        assertFalse(loaded.respec(P1))
+        assertEquals(mapOf("feet" to 1, "focus" to 1), loaded.progress(P1).ranks)
+    }
+
+    @Test
+    fun Skills_ALowerMaxRankDropsBoughtRanksBeforeGrantedOnes() {
+        val service = service(points = 2)
+        service.grant(P1, "feet")
+        repeat(2) { service.unlock(P1, "feet") }
+        val save = SaveGame().also(service::write)
+        val loaded = service(set = set.copy(skills = listOf(feet.copy(maxRank = 1))))
+        loaded.read(save)
+        assertEquals(1, loaded.progress(P1).grantedRanks("feet"))
+        assertEquals(1, loaded.rank("feet"))
+        assertEquals(2, loaded.points())
     }
 
     @Test
@@ -192,16 +260,17 @@ class SkillServiceTest {
     }
 
     @Test
-    fun Skills_RespecOfEveryTreeReturnsOnlyWhatWasPaid() {
+    fun Skills_RespecOfEveryTreeKeepsGrantedRanksAndReturnsWhatWasPaid() {
         val service = service(points = 3)
         service.grant(P1, "feet")
         service.unlock(P1, "feet")
         service.unlock(P1, "link")
         events.clear()
         assertTrue(service.respec(P1))
-        assertEquals(emptyMap<String, Int>(), service.progress(P1).ranks)
+        assertEquals(mapOf("feet" to 1), service.progress(P1).ranks)
         assertEquals(3, service.points())
-        assertEquals(listOf(1, 1), events.map { (it as SkillRefunded).points })
+        val link = requireNotNull(service.definition("link"))
+        assertEquals(listOf<Event>(SkillRefunded(P1, feet, 1, 1), SkillRefunded(P1, link, 0, 1)), events)
     }
 
     @Test
@@ -262,8 +331,7 @@ class SkillServiceTest {
         assertEquals(3f, progress.cooldown("dash"))
         assertEquals(1, loaded.progress("p2").rank("focus"))
         assertEquals(emptyList<Event>(), events)
-        loaded.refund("p2", "focus")
-        assertEquals(0, loaded.progress("p2").points)
+        assertFalse(loaded.refund("p2", "focus"))
     }
 
     @Test

@@ -67,38 +67,45 @@ class SkillService(
     fun unlock(profile: String, skill: String): Boolean {
         val wanted = known(skill) ?: return false
         val allowed = canUnlock(profile, skill) == null
-        if (allowed) addRank(profile, wanted, wanted.cost)
+        if (allowed) {
+            progress(profile).buyRank(skill, wanted.cost)
+            publishUnlocked(profile, wanted)
+        }
         return allowed
     }
 
-    /** Gives one rank for free and without checks, up to the skill's last one. */
+    /** Gives one rank for free and without checks, up to the skill's last one. It is never taken back. */
     fun grant(profile: String, skill: String): Boolean {
         val wanted = known(skill) ?: return false
         val allowed = progress(profile).rank(skill) < wanted.maxRank
-        if (allowed) addRank(profile, wanted, cost = 0)
+        if (allowed) {
+            progress(profile).grantRank(skill)
+            publishUnlocked(profile, wanted)
+        }
         return allowed
     }
 
-    /** False when the game has no refunds, the skill has no rank, or another unlocked skill needs its last one. */
+    /** False when the game has no refunds, the skill has no bought rank, or another unlocked skill needs it. */
     fun canRefund(profile: String, skill: String): Boolean {
-        val rank = progress(profile).rank(skill)
-        return set.refunds && rank > 0 && !breaksRequirement(profile, mapOf(skill to rank - 1))
+        val progress = progress(profile)
+        return set.refunds && progress.boughtRanks(skill) > 0 &&
+            !breaksRequirement(profile, mapOf(skill to progress.rank(skill) - 1))
     }
 
-    /** Takes back the last rank for the points it cost; a granted rank gives none. */
+    /** Takes back the last bought rank for the points it cost. */
     fun refund(profile: String, skill: String): Boolean {
         val refunded = known(skill) ?: return false
         val allowed = canRefund(profile, skill)
         if (allowed) {
-            val points = progress(profile).removeRank(skill)
+            val points = progress(profile).removeBoughtRank(skill)
             publish(SkillRefunded(profile, refunded, progress(profile).rank(skill), points))
         }
         return allowed
     }
 
     /**
-     * Takes back every rank of [tree], or of every tree when null. Refused like a refund when an unlocked skill of
-     * another tree needs one of them. False when nothing changed.
+     * Takes back every bought rank of [tree], or of every tree when null; granted ranks stay. Refused like a refund
+     * when an unlocked skill needs one of them. False when nothing changed.
      */
     fun respec(profile: String, tree: String? = null): Boolean {
         if (tree != null && set.trees.none { it.id == tree }) {
@@ -106,13 +113,13 @@ class SkillService(
             return false
         }
         val progress = progress(profile)
-        val cleared = definitions.values.filter { (tree == null || it.tree == tree) && progress.rank(it.id) > 0 }
-        val ranksAfter = cleared.associate { it.id to 0 }
+        val cleared = definitions.values.filter { (tree == null || it.tree == tree) && progress.boughtRanks(it.id) > 0 }
+        val ranksAfter = cleared.associate { it.id to progress.grantedRanks(it.id) }
         val allowed = set.refunds && cleared.isNotEmpty() && !breaksRequirement(profile, ranksAfter)
         if (allowed) {
             val refunds = cleared.map { skill ->
-                val points = (1..progress.rank(skill.id)).sumOf { progress.removeRank(skill.id) }
-                SkillRefunded(profile, skill, 0, points)
+                val points = (1..progress.boughtRanks(skill.id)).sumOf { progress.removeBoughtRank(skill.id) }
+                SkillRefunded(profile, skill, progress.rank(skill.id), points)
             }
             refunds.forEach(publish)
         }
@@ -155,11 +162,8 @@ class SkillService(
         if (profile == null) profiles.values.forEach { it.clear() } else profiles[profile]?.clear()
     }
 
-    private fun addRank(profile: String, skill: SkillDefinition, cost: Int) {
-        val progress = progress(profile)
-        progress.addRank(skill.id, cost)
-        publish(SkillUnlocked(profile, skill, progress.rank(skill.id)))
-    }
+    private fun publishUnlocked(profile: String, skill: SkillDefinition) =
+        publish(SkillUnlocked(profile, skill, progress(profile).rank(skill.id)))
 
     private fun isExcluded(skill: SkillDefinition, progress: SkillProgress): Boolean =
         progress.ranks.keys.any { it in skill.excludes || skill.id in definitions[it]?.excludes.orEmpty() }

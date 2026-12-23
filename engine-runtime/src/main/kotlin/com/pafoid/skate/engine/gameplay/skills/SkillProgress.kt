@@ -21,22 +21,29 @@ class SkillProgress internal constructor(private val curve: () -> LevelCurve) {
     /** Points left to spend. */
     val points: Int
         get() {
-            val spent = paid.values.sumOf { ranks -> ranks.sumOf { it.toLong() } }
+            val spent = bought.values.sumOf { ranks -> ranks.sumOf { it.toLong() } }
             return (curve().startingPoints + earned - spent).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
         }
 
     /** The rank of each unlocked skill. */
-    val ranks: Map<String, Int> get() = paid.mapValues { it.value.size }
+    val ranks: Map<String, Int> get() = (bought.keys + granted.keys).associateWith(::rank)
 
     /** The skill in each slot. */
     val slots: Map<String, String> get() = slotSkills.toMap()
 
     private var earned = 0L
-    private val paid = LinkedHashMap<String, MutableList<Int>>()
+    private val bought = LinkedHashMap<String, MutableList<Int>>()
+    private val granted = LinkedHashMap<String, Int>()
     private val slotSkills = LinkedHashMap<String, String>()
     private val cooldowns = LinkedHashMap<String, Float>()
 
-    fun rank(skill: String): Int = paid[skill]?.size ?: 0
+    fun rank(skill: String): Int = boughtRanks(skill) + grantedRanks(skill)
+
+    /** The ranks of [skill] paid for with points, even at a cost of 0; only these can be taken back. */
+    fun boughtRanks(skill: String): Int = bought[skill]?.size ?: 0
+
+    /** The ranks of [skill] given for free, which stay for good. */
+    fun grantedRanks(skill: String): Int = granted[skill] ?: 0
 
     /** Seconds until [skill] can be used again. */
     fun cooldown(skill: String): Float = cooldowns[skill] ?: 0f
@@ -63,15 +70,19 @@ class SkillProgress internal constructor(private val curve: () -> LevelCurve) {
     }
 
     /** Keeps what each rank cost, so that a refund gives back exactly that even if the game's costs change. */
-    internal fun addRank(skill: String, cost: Int) {
-        paid.getOrPut(skill) { ArrayList() } += cost
+    internal fun buyRank(skill: String, cost: Int) {
+        bought.getOrPut(skill) { ArrayList() } += cost
     }
 
-    /** The points the last rank gives back. */
-    internal fun removeRank(skill: String): Int {
-        val costs = paid[skill] ?: return 0
+    internal fun grantRank(skill: String) {
+        granted[skill] = grantedRanks(skill) + 1
+    }
+
+    /** Takes back the last bought rank and returns the points it cost. */
+    internal fun removeBoughtRank(skill: String): Int {
+        val costs = bought[skill] ?: return 0
         val cost = costs.removeAt(costs.lastIndex)
-        if (costs.isEmpty()) paid.remove(skill)
+        if (costs.isEmpty()) bought.remove(skill)
         return cost
     }
 
@@ -91,11 +102,13 @@ class SkillProgress internal constructor(private val curve: () -> LevelCurve) {
         return ready
     }
 
-    /** Drops what [skills] no longer has; the points of a dropped rank are free again. */
+    /** Drops what [skills] no longer has, bought ranks before granted ones, and frees the points of dropped ranks. */
     internal fun retain(skills: Map<String, SkillDefinition>) {
-        paid.keys.retainAll(skills.keys)
-        for ((id, costs) in paid) {
-            while (costs.size > skills.getValue(id).maxRank) costs.removeAt(costs.lastIndex)
+        bought.keys.retainAll(skills.keys)
+        granted.keys.retainAll(skills.keys)
+        granted.replaceAll { id, count -> count.coerceAtMost(skills.getValue(id).maxRank) }
+        for (id in bought.keys.toList()) {
+            while (boughtRanks(id) > 0 && rank(id) > skills.getValue(id).maxRank) removeBoughtRank(id)
         }
         slotSkills.values.retainAll(skills.keys)
         cooldowns.keys.retainAll(skills.keys)
@@ -105,7 +118,8 @@ class SkillProgress internal constructor(private val curve: () -> LevelCurve) {
         level = 1
         xp = 0
         earned = 0
-        paid.clear()
+        bought.clear()
+        granted.clear()
         slotSkills.clear()
         cooldowns.clear()
     }
@@ -114,11 +128,16 @@ class SkillProgress internal constructor(private val curve: () -> LevelCurve) {
         out.writeInt(level)
         out.writeLong(xp)
         out.writeLong(earned)
-        out.writeInt(paid.size)
-        for ((skill, costs) in paid) {
+        out.writeInt(bought.size)
+        for ((skill, costs) in bought) {
             out.writeUTF(skill)
             out.writeInt(costs.size)
             costs.forEach(out::writeInt)
+        }
+        out.writeInt(granted.size)
+        for ((skill, count) in granted) {
+            out.writeUTF(skill)
+            out.writeInt(count)
         }
         out.writeInt(slotSkills.size)
         for ((slot, skill) in slotSkills) {
@@ -139,8 +158,9 @@ class SkillProgress internal constructor(private val curve: () -> LevelCurve) {
         earned = input.readLong()
         repeat(input.readInt()) {
             val skill = input.readUTF()
-            repeat(input.readInt()) { addRank(skill, input.readInt()) }
+            repeat(input.readInt()) { buyRank(skill, input.readInt()) }
         }
+        repeat(input.readInt()) { granted[input.readUTF()] = input.readInt() }
         repeat(input.readInt()) { slotSkills[input.readUTF()] = input.readUTF() }
         repeat(input.readInt()) { cooldowns[input.readUTF()] = input.readFloat() }
     }
