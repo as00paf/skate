@@ -946,6 +946,62 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("hubs changed", text)
         self.assertIn("Hub.kt", text)
 
+    CAPTURE = "com.pafoid.skate.editor.capture.CaptureThenHeadlessGpuTest"
+    CLOTHES = "com.pafoid.skate.engine.render.renderer.SkinnedClothesGpuTest"
+    ENGINE = "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/"
+    SKATER_CAP_CHANGE = (  # the skater's cap and sunglasses, merged in 26aecf91c: a shot baseline no longer matched
+        "assets/Animations/Parkour/ParkourIdle.skanim", "assets/Data/skater.character.json",
+        "assets/Items/skate/glasses.item.json", "assets/Items/skate/hat.item.json", "assets/Models/james.glb",
+        "assets/Models/skate_cap.glb", "assets/Models/skate_glasses.glb",
+        ENGINE + "assets/data/models/MeshPart.kt", ENGINE + "assets/defaults/EngineDefaults.kt",
+        ENGINE + "ecs/components/SkateStateComponent.kt", ENGINE + "gameplay/skate/customize/LookPreviewShot.kt",
+        ENGINE + "gameplay/skate/customize/SkateCustomizationSystem.kt", ENGINE + "gameplay/skate/items/SkateItems.kt",
+        ENGINE + "gameplay/skate/player/SkateFeature.kt", ENGINE + "render/renderer/SkinSource.kt",
+        "src/main/resources/editor/strings/ecs.properties", "tools/scripts/skate_accessories.py")
+
+    def picture_selection(self, *changed, text="val changed = 1\n"):
+        """The classes picked, with an empty code graph, when the files [changed] of a checkout get [text]."""
+        wt = self.worktree(f"pictures-{len(list(self.trees.glob('pictures-*')))}")
+        self.write_test_sources(wt, {
+            **{"src/test/kotlin/" + c.replace(".", "/") + ".kt": "@GpuTest\nclass T\n"
+               for c in (self.CAPTURE, self.CLOTHES)},
+            **{f: "val before = 1\n" for f in changed}})
+        git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-qm", "base"], check=True)
+        self.write_test_sources(wt, {f: "val before = 1\n" + text for f in changed})
+        known = {f: 1 for f in changed}
+        return builder.affected_gpu(wt, "HEAD", graph=lambda _: ({}, known))["classes"]
+
+    def test_affected_picks_the_picture_tests_for_the_skater_cap_change(self):
+        picked = self.picture_selection(*self.SKATER_CAP_CHANGE)
+        self.assertEqual({self.CAPTURE, self.CLOTHES}, set(picked))
+        self.assertIn("skate_cap.glb", picked[self.CAPTURE][0])
+        self.assertIn("SkinSource.kt", picked[self.CLOTHES][0])
+
+    def test_affected_picks_the_showcase_shots_for_each_kind_of_content_alone(self):
+        for f in ("assets/Models/skate_cap.glb", "assets/Items/skate/hat.item.json",
+                  self.ENGINE + "gameplay/skate/items/SkateItems.kt",
+                  "src/main/resources/templates/showcase/scenarios/shots/surfaces.baselines/frame-0040.png"):
+            self.assertEqual({self.CAPTURE}, set(self.picture_selection(f)), f)
+        self.assertEqual({self.CAPTURE, self.CLOTHES},
+                         set(self.picture_selection(self.ENGINE + "render/renderer/SkinningUbo.kt")))
+
+    def test_affected_leaves_the_picture_tests_out_for_other_changes(self):
+        self.assertEqual({}, self.picture_selection(self.ENGINE + "audio/Mixer.kt", "docs/skating.md",
+                                                    "src/main/resources/editor/strings/ecs.properties"))
+        self.assertEqual({}, self.picture_selection(self.ENGINE + "render/renderer/SkinSource.kt", text="// why\n"))
+
+    def test_the_picture_table_names_classes_and_paths_of_this_checkout(self):
+        repo = HERE.parent.parent
+        files = subprocess.run(["git", "-C", str(repo), "ls-files"], capture_output=True, text=True,
+                               check=True).stdout.splitlines()
+        gpu = builder.gpu_classes(repo)
+        for name, patterns in builder.GPU_PICTURES.items():
+            self.assertIn(name, gpu)
+            for p in patterns:
+                self.assertTrue(builder.fnmatch.filter(files, p), f"{name}: nothing matches {p}")
+
     def test_affected_without_a_code_graph_picks_by_package(self):
         wt, base = self.affected_repo(graph=False)
         sel = builder.affected_gpu(wt, base)

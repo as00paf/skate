@@ -167,7 +167,10 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   are listed: the smoke set and the daily whole run cover them. Changes to imports, comments or blank lines only pick
   nothing; a changed shader, model or texture counts as a change to the main sources (or GPU classes) that name its
   file; a modified main source the graph lacks, or every changed main source without a graph, picks the GPU classes
-  of its package. Round 60b-37 (523 changed files): 21 of 60 classes (35%), about 160 s of the 566 s GL `testGpu`,
+  of its package. A picture test loads its content through a scene, which the graph cannot follow, so `GPU_PICTURES`
+  (TLG-166) names what two of them draw: the showcase shots (CaptureThenHeadlessGpuTest, about 143 s) run when a model,
+  an item, the skater's look, model loading or skinning code, or a shot or its baseline changed, and
+  SkinnedClothesGpuTest (about 27 s) when skinning code or James changed. Round 60b-37 (523 changed files): 21 of 60 classes (35%), about 160 s of the 566 s GL `testGpu`,
   all 7 GPU classes the round changed included.
 - Test routing (TLG-112, TLG-106 phase A): the engine's tests move from the root project into `:engine-runtime` and
   `:engine-desktop`, with the same packages and class names. `build.sh test --tests P` sends each pattern to the

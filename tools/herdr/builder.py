@@ -120,6 +120,7 @@ it is not the worktree's HEAD. Environment:
 from __future__ import annotations
 
 import fcntl
+import fnmatch
 import hashlib
 import json
 import os
@@ -608,10 +609,27 @@ def route_tests(worktree: Path, patterns: list[str], gpu: bool = False) -> dict[
 # depend on it, or more than GRAPH_HUB_GPU GPU classes) picks nothing: the smoke set and the daily whole run cover it.
 # A diff that touches only imports, comments or blank lines picks nothing; a changed asset (shader, model, texture)
 # counts as a change to the source files that name it; a code file the graph does not know (new, deleted, or no graph)
-# picks the GPU classes of its package.
+# picks the GPU classes of its package. A picture test loads its content through a scene, which the graph cannot follow:
+# GPU_PICTURES names the content and code each one draws.
 GPU_SMOKE = ("com.pafoid.skate.engine.render.RuntimeMeshGpuTest",               # GL device, mesh draw (about 9 s)
              "com.pafoid.skate.templates.showcase.FeatureShowcaseShelfGpuTest",  # a whole showcase scene (about 11 s)
              "com.pafoid.skate.engine.assets.ShaderValidationTest")             # every shader compiles (under 1 s)
+ENGINE_SRC = "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/"
+SKINNING = (ENGINE_SRC + "render/renderer/Skin*.kt", ENGINE_SRC + "assets/data/models/MeshPart.kt",
+            "assets/Models/james.glb")
+# {class: path patterns, where * also matches /}
+GPU_PICTURES = {
+    # The showcase shots against their baselines (about 143 s): too slow for GPU_SMOKE
+    "com.pafoid.skate.editor.capture.CaptureThenHeadlessGpuTest": SKINNING + (
+        "assets/Models/*", "assets/Items/*", "assets/Data/*.character.json",
+        "src/main/resources/templates/showcase/scenarios/shots/*",
+        *(ENGINE_SRC + p for p in (
+            "assets/data/models/*", "assets/cooked/*Model*.kt", "assets/loaders/*Model*.kt", "assets/loaders/MeshNormals.kt",
+            "animation/cloth/*", "gameplay/items/*", "gameplay/appearance/*",
+            "gameplay/skate/items/*", "gameplay/skate/customize/*", "ecs/systems/AppearanceSystem.kt",
+            "ecs/components/AppearanceComponent.kt", "ecs/components/EquipmentComponent.kt"))),
+    "com.pafoid.skate.engine.render.renderer.SkinnedClothesGpuTest": SKINNING,
+}
 GRAPH_FILE = "graphify-out/graph.json"
 GRAPH_RELATIONS = {"calls", "imports", "imports_from", "references", "inherits", "implements"}
 GRAPH_HUB_FANIN = 100  # about the top 1% of files (Scene.kt 534, EventSystem.kt 309 at 60b-37)
@@ -750,6 +768,9 @@ def affected_gpu(worktree: Path, base: str, graph=load_graph) -> dict:
         pkg_src = unknown_pkgs.get(source_package(path))
         if pkg_src and pkg_src != path:
             why.append(f"same package as {pkg_src.rsplit('/', 1)[-1]}")
+        drawn = [f for f in changed if any(fnmatch.fnmatchcase(f, p) for p in GPU_PICTURES.get(name, ()))]
+        if drawn:
+            why.append("draws " + ", ".join(f.rsplit("/", 1)[-1] for f in drawn))
         if name in GPU_SMOKE:
             why.append("smoke")
         if why:
