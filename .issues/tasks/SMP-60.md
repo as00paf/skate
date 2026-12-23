@@ -1,6 +1,6 @@
 id: SMP-60
 title: Feature Showcase: floor label at each area's near edge
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: REN-143

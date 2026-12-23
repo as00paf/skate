@@ -1,0 +1,12 @@
+id: AND-43
+title: Phone: check and measure the per-pixel shadow depth, and world text CPU on a release build
+status: todo
+priority: P2
+assignee: 
+deps: AND-42
+note: 
+created: 2026-12-23
+updated: 2026-12-23
+---
+- Do: from AND-42: shadow casters now write depth per pixel on GL ES without EXT_depth_clamp, which turns off early depth tests. On the Pixel 8 Pro (idle, unplugged, no audio): check by eye that a large floor is lit, measure the shadow pass before and after in one session, rerun CloudCostDeviceTest after its move to PassCostBench, and measure world text CPU on a release build (0.29 to 0.32 ms on a debuggable one, budget 0.2 ms).
+- Done when: the figures are in docs/testing with the device named; if the shadow pass costs more than 0.5 ms extra or world text is over budget on a release build, a fix or a task with the cause.
