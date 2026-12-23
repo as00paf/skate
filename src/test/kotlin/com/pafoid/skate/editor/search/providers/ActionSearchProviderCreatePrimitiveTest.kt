@@ -12,6 +12,8 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.text.WorldTextComponent
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
@@ -55,5 +57,24 @@ class ActionSearchProviderCreatePrimitiveTest {
 
         assertEquals(listOf("Cube"), scene.children.map { it.name })
         assertEquals(1, undo.getUndoCount())
+    }
+
+    @Test
+    fun Create3dText_CreatesALabelInOneUndoStep_InTheEditorsLanguage() {
+        EditorViews.engine = engine
+        EditorViews.session = EditorSession(engine, mockk(relaxed = true), undo)
+
+        EditorActions.run(EditorActions.CREATE_3D_TEXT)
+        engine.stringManager.setLocale("fr")
+        EditorActions.run(EditorActions.CREATE_3D_TEXT)
+
+        val texts = scene.children.map { it.getComponent<WorldTextComponent>()?.text }
+        assertEquals(listOf("Text", "Texte"), texts)
+        assertEquals(scene.children.last(), scene.selectedGameObject)
+        assertEquals("entity.create", EditorActions.operationOf(EditorActions.CREATE_3D_TEXT))
+        assertEquals(2, undo.getUndoCount())
+        undo.undo()
+        undo.undo()
+        assertTrue(scene.children.isEmpty())
     }
 }

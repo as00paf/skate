@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.hasComponent
+import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 
 object HierarchyRowIcon {
@@ -20,6 +21,7 @@ object HierarchyRowIcon {
         obj.hasComponent<UICanvasComponent>() -> Icons.WINDOW_MAXIMIZE
         obj.hasComponent<AudioComponent>() -> Icons.MUSIC
         obj.hasComponent<RenderComponent>() -> Icons.CUBE
+        obj.hasComponent<WorldTextComponent>() -> Icons.FILE_FONT
         else -> Icons.CIRCLE
     }
 }

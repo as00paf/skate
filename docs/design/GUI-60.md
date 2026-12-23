@@ -1,6 +1,6 @@
 # GUI-60: Text in the 3D world
 
-Status: approved by the lead (2026-12-22), all four questions as recommended (*Decisions*). Slices 1 and 2 are built (*As built*). First user: the Showcase floor labels (`SMP-showcase-layout.md`, *Signage*, slice 7).
+Status: approved by the lead (2026-12-22), all four questions as recommended (*Decisions*). Slices 1 to 3 are built (*As built*). First user: the Showcase floor labels (`SMP-showcase-layout.md`, *Signage*, slice 7).
 
 The engine already bakes a signed-distance-field (SDF) atlas per font (`SdfFont`), and 2D glyphs go through
 `UiDrawList` to `UiPass`. This note adds one component, one small render pass and one shader on the same font data.
@@ -155,3 +155,12 @@ a UI texture only when the UI draws with that font.
   objects are skipped as elsewhere (`PickingPass.isPickable`), and only the reading side is a target.
 - **Measured** on the desktop (30 labels of 15 characters, 1280 x 720): one draw, about 0.06 ms CPU and 0.05 ms GPU, on
   OpenGL and GL ES. The phone is not measured yet.
+
+## As built: slice 3
+
+- **Create 3D Object > 3D Text** (`create.3d.text`) runs `entity.create` with a Transform and the component, so it is one undo step.
+  It starts with plain text in the editor's language, not a key.
+- **`WorldTextBounds`** (`editor/gizmos`) reads the label's block: corners for the selection rectangle, and a sphere for Frame All and Focus.
+  The sphere of a `CAMERA` text covers its whole turn. Focus looks at the reading side, and leans over floor text.
+- **Not framed on open**: a text has no bounds until its first frame, so the view chosen when a scene opens ignores texts.
+- **`@MultilineText`** marks a string field that gets a multi-line box in the inspector. `UiTextArgs.keyOf` gives the key of an `@key` argument.

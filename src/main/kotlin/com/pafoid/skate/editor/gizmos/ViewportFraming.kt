@@ -35,9 +35,9 @@ object ViewportFraming {
     private const val MIN_RADIUS = 0.5f
 
     /**
-     * The union of the world bounding spheres of [scene]'s visible, enabled renderables (a hidden or disabled object
-     * hides its children too), backdrops left out ([withoutBackdrops]). [updateWorld] brings a transform's world matrix
-     * up to date; it is called parents first. Null when nothing renders.
+     * The union of the world bounding spheres of [scene]'s visible, enabled renderables and texts (a hidden or disabled
+     * object hides its children too), backdrops left out ([withoutBackdrops]). [updateWorld] brings a transform's world
+     * matrix up to date; it is called parents first. Null when nothing renders.
      */
     fun sceneBounds(scene: Scene, updateWorld: (Transform) -> Unit): FrameBounds? {
         val spheres = ArrayList<FrameBounds>()
@@ -53,6 +53,7 @@ object ViewportFraming {
                     spheres += FrameBounds(center, bounds.toWorld(transform.worldMatrix, center))
                 }
             }
+            if (transform != null) WorldTextBounds.labelOf(go)?.let { spheres += WorldTextBounds.sphere(it) }
             go.children.forEach(::walk)
         }
         scene.children.forEach(::walk)
