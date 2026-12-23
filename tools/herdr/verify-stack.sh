@@ -16,6 +16,7 @@ set -euo pipefail
 
 (($# >= 1)) || { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+git="$here/shims/git"; [[ -x "$git" ]] || git=git
 # The main checkout, also when this runs from a worktree (as integrate.sh, TLG-36).
 common="$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)"
 repo="$(dirname "$common")"
@@ -44,7 +45,7 @@ if [[ ! -d "$wt" ]]; then
   git -C "$repo" worktree add --detach "$wt" "${shas[0]}" >/dev/null
 fi
 # Only this script commits nothing here, so anything uncommitted is someone's work or a half-done checkout.
-[[ -z "$(git -C "$wt" status --porcelain)" ]] || { echo "worktree $wt has uncommitted changes" >&2; exit 2; }
+[[ -z "$("$git" -C "$wt" status --porcelain)" ]] || { echo "worktree $wt has uncommitted changes" >&2; exit 2; }
 
 start=$SECONDS
 left() { if ((budget == 0)); then echo 540; else echo $((budget - (SECONDS - start))); fi; }
