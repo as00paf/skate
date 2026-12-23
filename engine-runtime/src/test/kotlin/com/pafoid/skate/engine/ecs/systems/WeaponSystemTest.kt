@@ -5,7 +5,10 @@ import com.pafoid.skate.engine.assets.save.SaveGame
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.ActionValue
 import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.InputSource
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.ProjectileComponent
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -17,11 +20,15 @@ import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
 import com.pafoid.skate.engine.gameplay.weapons.FireMode
+import com.pafoid.skate.engine.gameplay.weapons.ProjectileContact
 import com.pafoid.skate.engine.gameplay.weapons.ProjectileDefinition
+import com.pafoid.skate.engine.gameplay.weapons.WeaponClass
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
 import com.pafoid.skate.engine.gameplay.weapons.WeaponKind
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
+import com.pafoid.skate.engine.gameplay.weapons.WeaponSlot
+import com.pafoid.skate.engine.gameplay.weapons.Weapons
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
@@ -379,5 +386,50 @@ class WeaponSystemTest {
         kill(go)
         assertEquals(listOf("pistol"), go.holder().weapons)
         assertEquals(null, droppedPickup())
+    }
+
+    private fun press(shooter: GameObject, action: String) {
+        val input = shooter.requireComponent<InputStateComponent>()
+        input.sampled.getOrPut(action, ::ActionValue).set(true, pressed = true, released = false, value = 1f)
+        system.update(1f / 60f)
+        input.sampled.clear()
+    }
+
+    @Test
+    fun Slots_AKeyTakesTheNextWeaponOfItsClass_AndTheAimActionSetsOffChargesInHand() {
+        val shot = ProjectileDefinition(contact = ProjectileContact.STICK, remote = true, splashRadius = 2f)
+        fun gun(id: String, type: WeaponClass, kind: WeaponKind = WeaponKind.HITSCAN) =
+            WeaponDefinition(id, weaponClass = type, kind = kind, drawSeconds = 0f, projectile = shot)
+        library.define(
+            WeaponSet(
+                listOf(
+                    gun("pistol", WeaponClass.PISTOL), gun("rifle", WeaponClass.RIFLE), gun("smg", WeaponClass.SMG),
+                    gun("c4", WeaponClass.THROWN, WeaponKind.PROJECTILE),
+                ),
+            ),
+        )
+        val shooter = shooter("pistol", "rifle", "smg", "c4")
+            .addComponent(InputStateComponent(source = InputSource.LOCAL))
+        val holder = shooter.requireComponent<WeaponHolderComponent>()
+        fun inHandAfter(slot: WeaponSlot): String? {
+            press(shooter, slot.action)
+            return holder.activeId
+        }
+        assertEquals("rifle", inHandAfter(WeaponSlot.PRIMARY))
+        assertEquals("smg", inHandAfter(WeaponSlot.PRIMARY))
+        assertEquals("rifle", inHandAfter(WeaponSlot.PRIMARY))
+        assertEquals("rifle", inHandAfter(WeaponSlot.HEAVY), "none carried")
+        assertEquals("pistol", inHandAfter(WeaponSlot.SIDEARM))
+
+        assertEquals("c4", inHandAfter(WeaponSlot.THROWN))
+        holder.requestFire()
+        system.update(1f / 60f)
+        val charge = scene.children.firstNotNullOf { it.getComponent<ProjectileComponent>() }
+        press(shooter, WeaponSlot.SIDEARM.action)
+        press(shooter, Weapons.AIM)
+        assertFalse(charge.triggered, "the pistol only aims")
+        press(shooter, WeaponSlot.THROWN.action)
+        press(shooter, Weapons.AIM)
+        assertTrue(charge.triggered)
     }
 }

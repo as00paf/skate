@@ -38,6 +38,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
+import com.pafoid.skate.engine.gameplay.weapons.WeaponSlot
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.Keys
@@ -160,6 +161,38 @@ object FpsArenaTemplate : ProjectTemplate {
             "Pickup_Grenades", Vector3f(-13f, 0.3f, 6f),
             WeaponSamples.Offer(ammoItem = WeaponSamples.AMMO_GRENADES, ammoCount = 4),
         ),
+        PickupSpec(
+            "Pickup_Smg", Vector3f(-3f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.SMG, WeaponSamples.AMMO_PISTOL, 64),
+        ),
+        PickupSpec(
+            "Pickup_Sniper", Vector3f(3f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.SNIPER, WeaponSamples.AMMO_RIFLE, 10),
+        ),
+        PickupSpec(
+            "Pickup_Frag", Vector3f(-5f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.FRAG, WeaponSamples.AMMO_FRAG, 3),
+        ),
+        PickupSpec(
+            "Pickup_Flash", Vector3f(5f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.FLASH, WeaponSamples.AMMO_FLASH, 3),
+        ),
+        PickupSpec(
+            "Pickup_Smoke", Vector3f(-7f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.SMOKE, WeaponSamples.AMMO_SMOKE, 3),
+        ),
+        PickupSpec(
+            "Pickup_Molotov", Vector3f(7f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.MOLOTOV, WeaponSamples.AMMO_MOLOTOV, 3),
+        ),
+        PickupSpec(
+            "Pickup_Rocket", Vector3f(-9f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.ROCKET, WeaponSamples.AMMO_ROCKETS, 3),
+        ),
+        PickupSpec(
+            "Pickup_C4", Vector3f(9f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.C4, WeaponSamples.AMMO_C4, 3),
+        ),
     )
 
     data class PickupSpec(val name: String, val at: Vector3f, val offer: WeaponSamples.Offer)
@@ -253,6 +286,11 @@ object FpsArenaTemplate : ProjectTemplate {
                 "next weapon (walk over a pickup to collect it)",
                 "arme suivante (marchez sur un objet pour le ramasser)",
             ),
+            InstructionLine(
+                "slots", WeaponSlot.entries.map { it.action },
+                "rifles, pistol, launchers, throwables",
+                "fusils, pistolet, lanceurs, objets à lancer",
+            ),
             InstructionLine("run", listOf(CharacterActions.SPRINT), "run", "courir"),
             InstructionLine("jump", listOf(CharacterActions.JUMP), "jump", "sauter"),
             InstructionLine("restart", listOf(RESTART_ACTION), "restart", "recommencer"),
@@ -305,7 +343,8 @@ object FpsArenaTemplate : ProjectTemplate {
         listOf(arena(prefabs, File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").absolutePath))
 
     override fun configure(project: Project) {
-        project.description = "First-person arena: survive three waves of Rushers and Shooters with four weapons"
+        project.description =
+            "First-person arena: survive three waves of Rushers and Shooters with guns, launchers and grenades"
     }
 
     private fun material(color: Vector4f) = Material(baseColor = Vector4f(color), roughnessFactor = 0.8f)

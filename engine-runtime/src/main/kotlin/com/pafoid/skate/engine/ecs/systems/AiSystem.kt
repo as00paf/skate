@@ -5,9 +5,10 @@ import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.assets.ai.AiProfiles
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.ecs.ComponentQuery
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AiComponent
+import com.pafoid.skate.engine.ecs.components.AreaEffectComponent
 import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.HealthComponent
@@ -35,6 +36,7 @@ import com.pafoid.skate.engine.gameplay.combat.combatAnimationOf
 import com.pafoid.skate.engine.gameplay.navigation.NavAgentStatus
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import kotlin.math.atan2
@@ -45,7 +47,8 @@ import kotlin.reflect.KClass
 
 /**
  * Sight checks are spread over the frames so the AIs do not all cast rays on one frame. A hit from an attacker it does
- * not see makes that attacker its target at once.
+ * not see makes that attacker its target at once. Smoke hides what is behind or in it, and a blinded AI
+ * ([AiComponent.blind]) sees nothing and stands still.
  *
  * It also drives the humanoid controller's combat parameters ([CombatAnimation]) on a character that animates: the aim
  * while a ranged attack aims, a fire or melee trigger per attack, a hit trigger per hit, and the death state when there
@@ -67,6 +70,7 @@ class AiSystem(
 
     private val ais = query(AiComponent::class, Transform::class)
     private val living = query(HealthComponent::class, Transform::class)
+    private val areas = query(AreaEffectComponent::class, Transform::class)
     private val step = AiStep()
     private val senses = AiSenses()
     private val noises = ArrayList<NoiseEvent>()
@@ -132,7 +136,8 @@ class AiSystem(
             }
         }
 
-        if (looking) look(go, ai, tuning, position)
+        brain.blindFor = (brain.blindFor - dt).coerceAtLeast(0f)
+        if (brain.blindFor > 0f) ai.seesTarget = false else if (looking) look(go, ai, tuning, position)
         val target = ai.target
         if (ai.seesTarget && target != null) brain.lostFor = 0f else brain.lostFor += dt
 
@@ -191,7 +196,9 @@ class AiSystem(
         val own = CharacterBodies.of(go)
         fun sees(other: GameObject): Boolean {
             val feet = CharacterBodies.positionOf(other)
-            return AiPerception.sees(q, eye, yaw, tuning, other, chestOf(other, feet), headOf(other, feet), own)
+            val chest = chestOf(other, feet)
+            val head = headOf(other, feet)
+            return !smokeHides(eye, chest, head) && AiPerception.sees(q, eye, yaw, tuning, other, chest, head, own)
         }
         val current = ai.target
         if (current != null && sees(current)) {
@@ -202,7 +209,7 @@ class AiSystem(
         var best: GameObject? = null
         var bestDistance = Float.MAX_VALUE
         living.forEach { other ->
-            if (other === go || other === current || !alive(other) || !Factions.hostile(go, other)) return@forEach
+            if (other === current || !isEnemy(go, other)) return@forEach
             val d = CharacterBodies.positionOf(other).distanceSquared(position)
             if (d < bestDistance && d <= tuning.sightRange * tuning.sightRange && sees(other)) {
                 best = other
@@ -217,6 +224,12 @@ class AiSystem(
             events.publish(AiTargetSpotted(go, seen))
         }
     }
+
+    private fun isEnemy(go: GameObject, other: GameObject) =
+        other !== go && alive(other) && Factions.hostile(go, other)
+
+    private fun smokeHides(eye: Vector3f, chest: Vector3f, head: Vector3f) =
+        areas.hide(eye, chest) && areas.hide(eye, head)
 
     private fun hear(go: GameObject, tuning: AiProfile, position: Vector3f): Vector3f? = noises
         .filter { it.source !== go && !Factions.allied(go, it.source) && AiPerception.hears(position, it.position, it.loudness, tuning) }
@@ -273,6 +286,12 @@ class AiSystem(
         val brain = ai.brain
         val agent = go.getComponent<NavAgentComponent>()?.takeIf { it.enabled }
         val controller = go.getComponent<PlayerController>()
+        if (brain.blindFor > 0f && ai.state != AiState.DEAD) {
+            agent?.stop()
+            aim(controller, Float.NaN, Float.NaN)
+            combatAnimationOf(go)?.setBool(CombatAnimation.AIM, false)
+            return
+        }
         if (ai.state != AiState.ATTACK) aim(controller, Float.NaN, Float.NaN)
         val aiming = ai.state == AiState.ATTACK && attack?.second?.kind == AttackKind.RANGED
         combatAnimationOf(go)?.setBool(CombatAnimation.AIM, aiming)
@@ -439,14 +458,10 @@ class AiSystem(
     private fun alive(go: GameObject): Boolean =
         !go.isDead && go.parent != null && go.getComponent<HealthComponent>()?.dead != true
 
-    private fun yawOf(go: GameObject): Float {
-        val transform = go.getComponent<Transform>() ?: return 0f
-        val forward = if (go.parent == null || go.parent is Scene) {
-            transform.orientation.transform(Vector3f(0f, 0f, 1f))
-        } else {
-            transform.worldMatrix.transformDirection(Vector3f(0f, 0f, 1f))
-        }
-        return atan2(forward.x, forward.z)
+    private fun yawOf(go: GameObject): Float = CharacterBodies.facingOf(go).let { atan2(it.x, it.z) }
+
+    private fun ComponentQuery.hide(from: Vector3f, to: Vector3f): Boolean = entities.any {
+        it.getComponent<AreaEffectComponent>()?.hides(WorldPose.of(it).position, from, to) == true
     }
 
     private fun draw() {

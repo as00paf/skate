@@ -115,6 +115,7 @@ end
 Every gameplay event reaches scripts under its name: `trick.completed` `{trickName, score, style}`,
 `swim.breath` `{body, fraction, warning}`, `interaction.focus` `{interactor, target, promptKey}`, `inventory.added`,
 `gameplay.hit`, `weapon.impact` `{source, weaponId, target, point, normal, surface}` (a bullet met something),
+`weapon.flash` `{source, point, radius, seconds}` (a flash bang went off),
 `gameplay.exploded` `{source, attacker, point, normal, surface, radius}`, … Entity scripts get them with
 `ctx.events.on(name)`, project scripts with `hooks.on(name)`, and the Kotlin module with
 `hooks.on<TrickCompleted> { }`. The showcase's trick label (`Assets/Scripts/ShowcaseHud.kts`):

@@ -579,6 +579,9 @@ open class FeatureShowcaseSmokeTest {
         val offered = FeatureShowcase.WEAPONS_PICKUP_NAMES.map { obj(it).getComponent<WeaponPickupComponent>()!! }
         val guns = setOf(WeaponSamples.RIFLE, WeaponSamples.SHOTGUN, WeaponSamples.LAUNCHER)
         assertEquals(guns, offered.map { it.weaponId }.filter { it.isNotEmpty() }.toSet())
+        FeatureShowcase.WEAPONS_MORE_PICKUPS.forEach { (id, name) ->
+            assertEquals(id, obj(name).getComponent<WeaponPickupComponent>()?.weaponId)
+        }
         val bare = obj(FeatureShowcase.WEAPONS_CRATE_NAMES.first())
         assertNull(bare.getComponent<HealthComponent>(), "the first crate is a prop without health")
         assertEquals(40f, bare.getComponent<DestructibleComponent>()?.integrity, "two pistol shots")

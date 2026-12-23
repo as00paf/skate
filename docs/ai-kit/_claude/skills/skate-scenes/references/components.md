@@ -526,6 +526,19 @@ default shown.
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"AppearanceComponent"` |  |
 
+### `AreaEffectComponent` (Area Effect)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `radius` | Float | `3` | How far it reaches, in metres. |
+| `seconds` | Float | `0` | How long it lasts before its object is removed; 0 for good. |
+| `growSeconds` | Float | `0` | Seconds it takes to reach its full radius. |
+| `damagePerSecond` | Float | `0` | Damage to everything inside that no wall shelters; 0 for none. |
+| `damageType` | String | `"fire"` | Damage type of its hits. |
+| `blocksSight` | Boolean | `false` | AI characters do not see through it. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"AreaEffectComponent"` |  |
+
 ### `AttackComponent` (Attack)
 
 | Field | Type | Default | Description |
@@ -898,7 +911,7 @@ default shown.
 | `previousAction` | String | `"weapon.prev"` | Input action that switches to the previous weapon. |
 | `magazines` | Map<String, Int> | `{}` | Rounds left in each carried weapon's magazine. |
 | `dropOnDeath` | Boolean | `true` | When its character dies, the weapon in hand is left on the ground as a pickup. |
-| `aimAction` | String | `"weapon.aim"` | Input action that aims down sights while held. |
+| `aimAction` | String | `"weapon.aim"` | Input action that aims down sights while held; with a remote charge in hand, it sets the charges off. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"WeaponHolderComponent"` |  |
 

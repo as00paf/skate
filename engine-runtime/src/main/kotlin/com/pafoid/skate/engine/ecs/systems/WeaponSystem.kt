@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.gameplay.weapons.AimDownSights
 import com.pafoid.skate.engine.gameplay.weapons.Ammo
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
 import com.pafoid.skate.engine.gameplay.weapons.ImpactSurface
+import com.pafoid.skate.engine.gameplay.weapons.ProjectileMotion
 import com.pafoid.skate.engine.gameplay.weapons.Trigger
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDrops
@@ -40,6 +41,7 @@ import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.WeaponPhase
 import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadFinished
 import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadStarted
+import com.pafoid.skate.engine.gameplay.weapons.WeaponSlot
 import com.pafoid.skate.engine.gameplay.weapons.WeaponState
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSwitched
 import com.pafoid.skate.engine.getComponent
@@ -62,8 +64,10 @@ import kotlin.reflect.KClass
  * projectile pellet spawns a [ProjectileComponent] that [ProjectileSystem] flies. Every shot spends one loaded round;
  * reloads move rounds from the holder's inventory into the magazine. The holder's input fires it (local input only, as
  * attacks do), or code through [WeaponHolderComponent.requestFire]. Its aim action brings the weapon up
- * ([AimDownSights] on the character's `PlayerController`), except during a reload or a switch. A paused Play keeps
- * everything as it is. A dead character fires nothing, and the weapon in its hand falls to the ground as a pickup.
+ * ([AimDownSights] on the character's `PlayerController`), except during a reload or a switch; with a remote charge in
+ * hand it sets off the charges it has out. A [WeaponSlot]'s action brings out the next carried weapon of that slot. A
+ * paused Play keeps everything as it is. A dead character fires nothing, and the weapon in its hand falls to the ground
+ * as a pickup.
  *
  * It saves each holder's weapons, the one in hand and the loaded rounds by object GUID; the reserve is saved with the
  * inventory.
@@ -81,6 +85,7 @@ class WeaponSystem(
     override val runsAfter: List<KClass<out System>> get() = listOf(InputSampleSystem::class)
 
     private val holders = query(WeaponHolderComponent::class, Transform::class)
+    private val charges = query(ProjectileComponent::class)
     private var pendingSave: SaveGame? = null
     private var attached = false
     private val drops = WeaponDrops(queries, spawn)
@@ -122,7 +127,13 @@ class WeaponSystem(
             held = holder.fireHeld || fire?.down == true,
         )
         var reload = holder.reloadRequested || input?.action(holder.reloadAction)?.pressed == true
+        val inHand = holder.activeId?.let { weapons[it] }
+        val aim = input?.action(holder.aimAction)
+        if (holder.detonateRequested || (inHand?.isRemote == true && aim?.pressed == true)) setOff(character)
         var switchTo = holder.switchTo
+        WeaponSlot.entries.firstOrNull { input?.action(it.action)?.pressed == true }?.let {
+            switchTo = nextIn(holder, it)
+        }
         if (input?.action(holder.nextAction)?.pressed == true) switchTo = cycle(holder, 1)
         if (input?.action(holder.previousAction)?.pressed == true) switchTo = cycle(holder, -1)
         holder.consumeRequests()
@@ -139,7 +150,7 @@ class WeaponSystem(
         val def = state.definition
         val reserve = Ammo.reserve(inventory, def.ammoType)
         val tick = state.tick(dt, trigger, reload, reserve)
-        val aiming = input?.action(holder.aimAction)?.down == true && state.phase == WeaponPhase.READY
+        val aiming = aim?.down == true && !def.isRemote && state.phase == WeaponPhase.READY
         sights?.update(def.aim, aiming, dt)
         if (tick.idle) return
         if (tick.reloadStarted) events.publish(WeaponReloadStarted(go, def.id, def.reloadSeconds))
@@ -173,6 +184,17 @@ class WeaponSystem(
     private fun cycle(holder: WeaponHolderComponent, step: Int): Int {
         val count = holder.weapons.size
         return if (count < 2) WeaponHolderComponent.NO_SWITCH else Math.floorMod(holder.active + step, count)
+    }
+
+    /** The next carried weapon of [slot] after the one in hand. */
+    private fun nextIn(holder: WeaponHolderComponent, slot: WeaponSlot): Int {
+        val count = holder.weapons.size
+        return (1 until count).map { Math.floorMod(holder.active + it, count) }
+            .firstOrNull { weapons[holder.weapons[it]]?.weaponClass?.slot == slot } ?: WeaponHolderComponent.NO_SWITCH
+    }
+
+    private fun setOff(character: GameObject) = charges.forEach { go ->
+        go.getComponent<ProjectileComponent>()?.takeIf { it.owner === character && it.spec.remote }?.triggered = true
     }
 
     private fun switchWeapon(go: GameObject, holder: WeaponHolderComponent, index: Int) {
@@ -270,10 +292,24 @@ class WeaponSystem(
         projectile.owner = character
         projectile.weaponId = def.id
         projectile.age = 0f
-        projectile.position.set(direction).mul(def.muzzleOffset).add(origin)
-        projectile.velocity.set(direction).mul(spec.speed)
+        projectile.spec = spec
+        projectile.position.set(muzzleOf(character, def, origin, direction))
+        projectile.velocity.set(ProjectileMotion.lifted(direction, spec.liftDeg)).mul(spec.speed)
+        ProjectileSystem.turnAhead(go, projectile.velocity)
         go.requireComponent<Transform>().translation.set(projectile.position)
         scene.addChild(go)
+    }
+
+    /** In front of the eye, or at it when something is that close: a grenade must not start behind the wall. */
+    private fun muzzleOf(
+        character: GameObject,
+        def: WeaponDefinition,
+        origin: Vector3f,
+        direction: Vector3f,
+    ): Vector3f {
+        val muzzle = Vector3f(direction).mul(def.muzzleOffset).add(origin)
+        val blocked = def.muzzleOffset > 0f && queries()?.raycast(origin, muzzle, ALL_LAYERS, bodyOf(character)) != null
+        return if (blocked) Vector3f(origin) else muzzle
     }
 
     private fun bodyOf(go: GameObject): IPhysicsBody3D? =
