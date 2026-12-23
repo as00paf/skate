@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.assets.project
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
@@ -38,6 +39,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
 
 class AssetPathsTest {
     @TempDir
@@ -269,6 +272,38 @@ class AssetPathsTest {
         val guid = requireNotNull(AssetMeta.read(board)) { "no .meta for $board" }.guid.value
         assertArrayEquals(board.readBytes(), paths.readBytes(guid))
         assertNull(paths.readBytes(AssetId.generate().value))
+    }
+
+    @Test
+    fun GuidReference_NewFileOnSeveralThreads_GivesEachTheGuidOfItsSidecar() {
+        val root = File(dir, "Game")
+        val files = (0 until 200).map { i ->
+            File(root, "Assets/Scripts/s$i.lua").also { it.parentFile.mkdirs(); it.writeText("x") }
+        }
+        val paths = AssetPaths().apply { projectRoot = root }
+        val registry = AssetRegistry(root)
+        val readers = listOf<(File) -> String>(
+            { paths.guidReference(it.path) },
+            { paths.guidReference(it.path) },
+            { registry.register(it).value },
+        )
+        val pool = Executors.newFixedThreadPool(readers.size)
+        try {
+            files.forEach { file ->
+                val together = CyclicBarrier(readers.size)
+                val reads = readers.map { read ->
+                    pool.submit<String> {
+                        together.await()
+                        read(file)
+                    }
+                }
+                val given = reads.map { it.get() }
+                val saved = requireNotNull(AssetMeta.read(file)) { "no .meta for $file" }.guid.value
+                assertEquals(List(readers.size) { saved }, given, file.name)
+            }
+        } finally {
+            pool.shutdownNow()
+        }
     }
 }
 

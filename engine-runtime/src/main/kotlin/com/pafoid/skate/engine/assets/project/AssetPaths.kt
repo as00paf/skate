@@ -366,12 +366,7 @@ private fun projectFileSavedByGuid(relative: String, root: File?): File? = root
     ?.let { File(it, relative) }
     ?.takeIf { it.isFile }
 
-private fun guidOf(file: File): AssetId {
-    AssetMeta.read(file)?.let { return it.guid }
-    val meta = AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(file))
-    AssetMeta.write(file, meta)
-    return meta.guid
-}
+private fun guidOf(file: File): AssetId = AssetMeta.readOrCreate(file).guid
 
 private fun rewriteValue(value: JsonElement, map: (String) -> String): JsonElement = when {
     value is JsonPrimitive && value.isString -> JsonPrimitive(map(value.content))

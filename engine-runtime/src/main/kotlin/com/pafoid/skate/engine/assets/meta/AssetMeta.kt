@@ -16,6 +16,8 @@ data class AssetMeta(
         const val CURRENT_SCHEMA = 1
         const val EXTENSION = "meta"
 
+        private val sidecarLock = Any()
+
         fun sidecarOf(file: File): File = File(file.parentFile, "${file.name}.$EXTENSION")
 
         fun isSidecar(file: File): Boolean = file.name.endsWith(".$EXTENSION")
@@ -28,7 +30,15 @@ data class AssetMeta(
             runCatching { decode(sidecarOf(file).readText()) }.getOrNull()
 
         fun write(file: File, meta: AssetMeta) {
-            sidecarOf(file).writeText(encode(meta))
+            synchronized(sidecarLock) { sidecarOf(file).writeText(encode(meta)) }
+        }
+
+        /**
+         * The sidecar of [file], created with a new GUID if it has none. Threads that ask for a new file's sidecar at
+         * the same time (a scene save's writer and its caller) all get the one GUID that is on disk.
+         */
+        fun readOrCreate(file: File): AssetMeta = read(file) ?: synchronized(sidecarLock) {
+            read(file) ?: AssetMeta(guid = AssetId.generate(), importer = importerFor(file)).also { write(file, it) }
         }
 
         fun importerFor(file: File): String = when (file.extension.lowercase()) {
