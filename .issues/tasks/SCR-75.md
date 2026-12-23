@@ -1,6 +1,6 @@
 id: SCR-75
 title: Racing 102f: ScriptVehicle rpm and gear
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 

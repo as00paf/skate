@@ -1,6 +1,6 @@
 id: CLI-60
 title: World text 4: CLI and MCP tests for a label, docs example
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: GUI-60
