@@ -1,6 +1,6 @@
 id: SCR-71
 title: Scripts set the player name when joining and read the failure cause
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: NET-41

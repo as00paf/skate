@@ -1,6 +1,6 @@
 id: GUI-63
 title: Map and minimap layout writes computed values into the edited scene
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 

@@ -1,6 +1,6 @@
 id: PHY-91
 title: TerrainStrokeRunTest fails now and then
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 
