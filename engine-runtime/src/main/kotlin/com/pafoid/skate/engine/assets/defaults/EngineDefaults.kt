@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.audio.DestructionSounds
 import com.pafoid.skate.engine.audio.SurfaceSoundSets
 import com.pafoid.skate.engine.audio.SurfaceSounds
 import com.pafoid.skate.engine.audio.SwimSounds
+import com.pafoid.skate.engine.audio.VehicleEngineSounds
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
@@ -211,7 +212,10 @@ object EngineDefaults {
         /** Placeholders. */
         val DESTRUCTION: List<String> = DestructionSounds.ALL_PLACEHOLDERS
 
-        val ALL = listOf(MUSIC) + WATER + SURFACES + SWIM + DESTRUCTION
+        /** Placeholders. */
+        val VEHICLE_ENGINE: List<String> = VehicleEngineSounds.ALL
+
+        val ALL = listOf(MUSIC) + WATER + SURFACES + SWIM + DESTRUCTION + VEHICLE_ENGINE
     }
 
     /** Resolved in code, with no file: nothing is packed for them and the exported game resolves them the same way. */
@@ -228,7 +232,7 @@ object EngineDefaults {
         AppearanceComponent::class.qualifiedName!! to Tattoos.ALL,
         GroundStateComponent::class.java.name to SurfaceSoundSets.CHARACTER,
         SkateStateComponent::class.java.name to SurfaceSoundSets.BOARD,
-        VehicleComponent::class.java.name to SurfaceSoundSets.VEHICLE,
+        VehicleComponent::class.java.name to SurfaceSoundSets.VEHICLE + Sounds.VEHICLE_ENGINE,
         DestructibleComponent::class.java.name to Sounds.DESTRUCTION,
     )
 
