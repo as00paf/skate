@@ -151,11 +151,11 @@ Each pause request (Escape, Start, Android back, the app going to the background
 
 ## Other widgets
 
-- `UIProgressBarComponent` (`value` 0..1, `direction`): health, boost, loading.
+- `UIProgressBarComponent` (`value` 0..1, `direction`): health, boost. Damage flash and low-health vignette are built in.
 - `UISliderComponent` and `UIListComponent`: values and choices; gamepad and keyboard navigate them when focused.
 - `UIImageComponent`: a texture or a tinted rectangle; 9-slice with the `slice*` insets (scalable panels).
 - `UIMapComponent` with `UIMapMarkerComponent` children: a minimap that follows `target` (`follow` on) over the
-  world rectangle `minX..maxX`, `minZ..maxZ`.
+  world rectangle `minX..maxX`, `minZ..maxZ`. A marker moves with the object named in its `follows`.
 - `TEXT_INPUT` is a one-line field (`UITextInputComponent`: `text`, `placeholderKey`, `maxLength`). With the focus it
   takes typed text and Backspace; Enter submits. Gamepad A (or a second click) opens an on-screen keyboard: d-pad
   moves, A presses a key, B closes it, Start or Done submits. `text` is the player's text, not a string key. Scripts
