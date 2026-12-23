@@ -1,8 +1,8 @@
 id: GUI-68
 title: Skill tree: put an unlocked skill into a slot
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-gameui
 deps: GUI-64
 note: 
 created: 2026-12-23
