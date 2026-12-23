@@ -29,14 +29,12 @@ internal class EncodeQueue(private val encoder: VideoEncoder, private val spec: 
         } to frame
     }
 
+    /** When it throws, [cancel] still has to be called. */
     fun finish() {
-        try {
-            await(opened)
-            while (busy.isNotEmpty()) awaitOldest()
-            await(thread.submit(encoder::finish))
-        } finally {
-            thread.shutdown()
-        }
+        await(opened)
+        while (busy.isNotEmpty()) awaitOldest()
+        await(thread.submit(encoder::finish))
+        thread.shutdown()
     }
 
     /** Stops after the frame being encoded and deletes the file. */

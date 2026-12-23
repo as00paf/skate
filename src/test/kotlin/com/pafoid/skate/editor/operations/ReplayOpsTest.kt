@@ -88,8 +88,9 @@ class ReplayOpsTest {
     fun Defaults_ExportTheWholePlayWithSoundAndNoHud_AtTheSharePreset() {
         val data = export { put("seconds", 2); put("out", "Videos/take") }
         val request = host.requests.last()
-        assertEquals(File(projectDir, "Videos/take.avi").absoluteFile.normalize(), request.video.file)
-        assertEquals("Videos/take.avi", data.text("video"))
+        val extension = request.encoder.fileExtension
+        assertEquals(File(projectDir, "Videos/take.$extension").absoluteFile.normalize(), request.video.file)
+        assertEquals("Videos/take.$extension", data.text("video"))
         assertEquals("3", data.text("bytes"))
         assertEquals(Triple(1920, 1080, 30), request.video.let { Triple(it.width, it.height, it.fps) })
         assertEquals(ReplayVideoCamera.RECORDED, request.camera)
@@ -111,6 +112,7 @@ class ReplayOpsTest {
             put("input", timeline); put("out", "marks.avi")
         }
         val request = host.requests.last()
+        assertEquals("avi", request.encoder.fileExtension)
         assertEquals(1.0, request.range.start, 1e-9)
         assertEquals(3.0, request.range.end, 1e-9)
         assertTrue(request.frames in 183..184, "${request.frames}")
@@ -152,7 +154,7 @@ class ReplayOpsTest {
     @Test
     fun BadArguments_AreRefusedBeforeAnythingRenders() {
         refused("requires 'out'") { put("seconds", 1) }
-        refused("'out' must be an .avi file, not .mp4") { put("out", "x.mp4") }
+        refused(".avi videos: 'out' is .mkv") { put("out", "x.mkv") }
         refused("'out' is a folder") { put("out", ".") }
         refused("'width' must be even") { put("width", 641); put("out", "x.avi") }
         refused("'fps'") { put("fps", 0); put("out", "x.avi") }

@@ -48,6 +48,7 @@ engine/render/renderer/passes/SelectionOutlineGpuTest.kt
 engine/render/renderer/passes/SelectionOutlineTest.kt
 engine/render/rhi/gles/GlesBackendGpuTest.kt
 engine/render/rhi/gles/GlesBlockTextureGpuTest.kt
+engine/render/rhi/gles/GlesLargeCasterShadowGpuTest.kt
 engine/render/rhi/gles/GlesShowcaseParityGpuTest.kt
 engine/render/rhi/gles/GlesTestContext.kt
 engine/render/rhi/gles/LwjglGlesApi.kt

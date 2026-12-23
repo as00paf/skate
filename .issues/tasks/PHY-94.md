@@ -1,6 +1,6 @@
 id: PHY-94
 title: FPS 105a: ragdoll bones no longer block or push their own character
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 
