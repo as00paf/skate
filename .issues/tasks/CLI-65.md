@@ -1,8 +1,8 @@
 id: CLI-65
 title: Two-client scenario test fails now and then on CI
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-22

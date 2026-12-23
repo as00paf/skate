@@ -11,10 +11,11 @@
 #   SKATE_GIT_EXE   git.exe to use (default /mnt/c/Program Files/Git/cmd/git.exe); empty turns this off
 self="$(cd "${BASH_SOURCE[0]%/*}" && pwd -P)/git"
 linux_git() {
-  local g
-  while IFS= read -r g; do
+  local g all
+  mapfile -t all < <(type -ap git)
+  for g in "${all[@]}"; do
     [[ "$g" -ef "$self" ]] || exec "$g" "$@"
-  done < <(type -ap git)
+  done
   echo "git: no git on PATH behind $self" >&2
   exit 127
 }
