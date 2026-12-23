@@ -31,6 +31,8 @@ interface ObjectControls {
 
     fun rename(gameObject: GameObject, name: String) = Unit
 
+    fun setTag(gameObject: GameObject, tag: String) = Unit
+
     fun reparent(child: GameObject, parent: GameObject) = Unit
 
     fun setEnabled(gameObject: GameObject, enabled: Boolean) = Unit
