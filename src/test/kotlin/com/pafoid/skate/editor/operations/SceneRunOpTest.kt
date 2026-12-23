@@ -280,6 +280,57 @@ class SceneRunOpTest {
     }
 
     @Test
+    fun SceneRun_Clients_ANetSpawnAndDespawnReachEveryPeer() = withScript(
+        "NetSpawner",
+        """
+        local puck = nil
+        local seen = false
+        local age = 0
+        function onUpdate(ctx, dt)
+          local net = ctx.net
+          if not net.isOnline then return end
+          if net.isHost and not puck and #net.players == 3 then
+            puck = net.spawn('Assets/Prefabs/NetPuck.prefab', nil, {x = 3, y = 2, z = 1})
+          end
+          local found = ctx.scene.find('NetPuck')
+          if found and not seen then
+            seen = true
+            ctx.log.info('NET puck x=' .. string.format('%.1f', found.transform.position.x))
+          end
+          if puck then
+            age = age + 1
+            if age == 40 then net.despawn(puck) end
+          end
+          if seen and not found then
+            seen = false
+            ctx.log.info('NET puck gone')
+          end
+        end
+        """.trimIndent(),
+    ) {
+        val scene = session.scenes.single()
+        val puck = GameObject("NetPuck").addComponent(Transform()).addComponent(NetworkIdentity())
+        scene.addChild(puck)
+        val prefab = PrefabOps.create.invoke(session, buildJsonObject {
+            put("scene", scene.name)
+            put("entity", "NetPuck")
+            put("path", "Assets/Prefabs/NetPuck.prefab")
+        })
+        scene.removeChild(puck)
+        assertTrue(prefab is OpResult.Ok, "$prefab")
+
+        val before = session.engine.logger.logs.size
+        val result = run(buildJsonObject { put("frames", 150); put("clients", 2) })
+        assertTrue(result is OpResult.Ok, "$result")
+        val logs = session.engine.logger.logs.drop(before).map { it.message }
+        listOf("[Host] ", "[Client 1] ", "[Client 2] ").forEach { peer ->
+            listOf("NET puck x=3.0", "NET puck gone").forEach { line ->
+                assertTrue(logs.any { it.startsWith(peer) && it.endsWith(line) }, "$peer$line: $logs")
+            }
+        }
+    }
+
+    @Test
     fun SceneRun_Clients_FailsWithTheChecks_WhenNoClientConnects() {
         if (!session.projects.hasProject()) create()
         val result = run(buildJsonObject { put("frames", 10); put("clients", 1); put("loss", 1) })

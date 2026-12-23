@@ -2,18 +2,15 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.net.NetworkIdentity
-import com.pafoid.skate.engine.net.session.NetEntities
 import com.pafoid.skate.engine.net.session.NetSessionFrameSystem
 import com.pafoid.skate.engine.net.session.NetSessionSystem
 import com.pafoid.skate.engine.net.session.NetWorld
 import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
+import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -182,11 +179,6 @@ internal object NetSceneRun {
         }
     }
 
-    /**
-     * A peer's game world on [engine]: a scene the host asks for is the run's copy when it is the one loaded, otherwise
-     * the session's scene of that name. The loaded scene's NetworkIdentity objects are adopted. Spawning prefabs by id
-     * needs the scripts' spawner, which comes with `ctx.net`, so a spawn is refused for now.
-     */
     private fun netWorld(session: EditorSession, engine: Engine) = NetWorld(
         loadScene = { name ->
             when {
@@ -197,32 +189,13 @@ internal object NetSceneRun {
                 } ?: false
             }
         },
-        entities = SceneNetEntities(engine),
+        entities = ScriptNetEntities(
+            engine.scriptSpawner,
+            { engine.sceneManager.currentScene },
+            { engine.logger.log(it, LoggerService.LogLevel.WARN) },
+        ),
         input = { engine.systemManager.getSystem<InputSystem>()?.reader },
     )
-}
-
-/** The NetworkIdentity objects of [engine]'s current scene, for a [NetWorld]; prefab spawns are refused for now. */
-internal class SceneNetEntities(private val engine: Engine) : NetEntities {
-    override fun spawn(prefabId: String): GameObject? {
-        val message = "Net spawn of prefab '$prefabId' refused: spawning by prefab id comes with ctx.net"
-        engine.logger.logGame(message, LoggerService.LogLevel.WARN)
-        return null
-    }
-
-    override fun despawn(go: GameObject) = go.destroy()
-
-    override fun sceneObjects(): List<GameObject> {
-        val scene = engine.sceneManager.currentScene ?: return emptyList()
-        val found = ArrayList<GameObject>()
-        fun visit(go: GameObject) {
-            if (go.isDead) return
-            if (go.getComponent<NetworkIdentity>() != null) found += go
-            go.children.forEach(::visit)
-        }
-        scene.children.forEach(::visit)
-        return found
-    }
 }
 
 /**
