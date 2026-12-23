@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs
 
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
 import com.pafoid.skate.engine.ecs.replay.ReplayPlayback
+import com.pafoid.skate.engine.render.marks.SurfaceMarks
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -132,6 +133,10 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
      */
     @Transient
     var replay: ReplayPlayback? = null
+
+    /** Tyre marks and the like laid while the scene runs. Runtime state, never saved. */
+    @Transient
+    val surfaceMarks = SurfaceMarks()
 
     /**
      * Set while [SceneManager.prepareScene] sets up this scene before it opens, possibly on a loader thread. Nothing

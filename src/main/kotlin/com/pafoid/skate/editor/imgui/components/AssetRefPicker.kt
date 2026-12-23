@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserListing
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.project.AssetFolder
@@ -74,6 +75,7 @@ object AssetRefPicker {
         val message = problem(engine.stringManager, engine.assetsManager.paths, current, kind) ?: return
         ImGui.pushTextWrapPos(0f)
         ImGui.textColored(1f, 0.6f, 0.2f, 1f, message)
+        UiProbe.item("asset_ref.problem", message)
         ImGui.popTextWrapPos()
     }
 

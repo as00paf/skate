@@ -106,7 +106,7 @@ internal class JoltVehicle private constructor(
                 w.getContactPointVelocity(tempV)
                 val groundVelocity = Vector3f(tempV.x, tempV.y, tempV.z)
                 w.getContactNormal(tempV)
-                val normal = Vector3f(tempV.x, tempV.y, tempV.z)
+                val normal = out.contactNormal.set(tempV.x, tempV.y, tempV.z)
                 followSurface(i, out.contactSurface, normal, groundVelocity)
                 val relative = Vector3f(angular).cross(Vector3f(contact).sub(center)).add(linear).sub(groundVelocity)
                 relative.fma(-normal.dot(relative), normal)
@@ -116,6 +116,7 @@ internal class JoltVehicle private constructor(
                 out.lateralSlip = WheelSlip.lateral(relative, longitudinalSpeed)
             } else {
                 out.contactPoint.zero()
+                out.contactNormal.zero()
                 out.contactSurface = null
                 out.longitudinalSlip = 0f
                 out.lateralSlip = 0f

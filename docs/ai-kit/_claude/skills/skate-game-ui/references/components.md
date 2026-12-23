@@ -136,6 +136,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `worldWidth` | Float | `0` | Width of the world area this marker covers, in metres. 0 keeps the marker's own UI size. |
 | `worldDepth` | Float | `0` | Depth (Z) of the world area this marker covers, in metres. 0 keeps the marker's own UI size. |
 | `tracksTarget` | Boolean | `false` | When on, the marker follows the map's target (the player) instead of staying at World X and Z. |
+| `follows` | String | `""` | Object this marker moves with, such as an enemy or a pickup. The marker is hidden while the object is disabled or no longer in the scene. Empty: World X and Z, or the map's target. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UIMapMarkerComponent"` |  |
 
