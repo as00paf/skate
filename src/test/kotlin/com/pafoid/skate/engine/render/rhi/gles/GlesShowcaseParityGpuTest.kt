@@ -6,7 +6,9 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.FrameDiff
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.ShowcaseParityViews
+import com.pafoid.skate.engine.render.rhi.vulkan.look
 import com.pafoid.skate.testing.GpuTest
+import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -82,6 +84,33 @@ class GlesShowcaseParityGpuTest {
     }
 
     @Test
+    fun SurfaceMarks_OnBothGlesPaths_MatchOpenGl() {
+        val views = listOf(MARKS_BARE, MARKS_LAID).map { name ->
+            ParityView(name, BackendParityHarness.MAIN, { it in MARKS_PASSES }) { engine ->
+                engine.look(Vector3f(0f, 7f, 8f), Vector3f(0f, 1f, 0f))
+                val marks = checkNotNull(engine.sceneManager.currentScene).surfaceMarks
+                val strip = marks.strip(0.8f)
+                if (name == MARKS_LAID) {
+                    for (i in 0..20) strip.add(Vector3f(-4f + 0.4f * i, 3f, 0.02f * i * i), Vector3f(0f, 1f, 0f), 0.6f)
+                }
+            }
+        }
+        for (es30 in listOf(false, true)) {
+            val candidate = if (es30) "GL ES 3.0" else "GL ES"
+            val harness = BackendParityHarness(File("build/ren146-gles"), candidate = candidate)
+            val limits = if (es30) GlslToGles.ES30_LIMITS else emptyMap()
+            GlesTestContext.unloadFunctions()
+            val gl = harness.renderAll({ uncompressedOpenGl(limits) }, gl = true, views)
+            val es = gles(harness, views, es30 = es30)
+            val (report, failures) = harness.compare("Surface marks", views, gl, es) { EXACT }
+            assertTrue(failures.isEmpty(), report)
+            val darkened = 1.0 - FrameDiff(es.getValue(MARKS_BARE), es.getValue(MARKS_LAID)).within(5)
+            assertTrue(darkened > MIN_DARKENED, "the marks darken $darkened of the frame")
+        }
+        assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
+    }
+
+    @Test
     fun ContextLoss_RendererRestoresEveryResource_AndRendersTheSameFrames() {
         val base = showcase.views.filter { it.name in LOSS_VIEWS }
         check(base.size == LOSS_VIEWS.size) { "missing views: ${LOSS_VIEWS - base.map { it.name }.toSet()}" }
@@ -110,6 +139,10 @@ class GlesShowcaseParityGpuTest {
     private companion object {
         const val WARM_UP = "showcase-lights"
         const val LIGHTS_VIEW = "showcase-lights"
+        const val MIN_DARKENED = 0.01
+        const val MARKS_BARE = "marks-none"
+        const val MARKS_LAID = "marks-laid"
+        val MARKS_PASSES = setOf("GeometryPass", "TransparentPass", "SurfaceMarksPass")
         val LOSS_VIEWS = setOf("main-scene", "main-post-all", "showcase-ui-overview")
 
         val EXACT = FrameDiff.Tolerance(0.0, 0, 1.0)
