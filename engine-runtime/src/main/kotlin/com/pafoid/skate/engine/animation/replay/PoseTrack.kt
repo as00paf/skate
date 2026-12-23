@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.animation.replay
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.ClothComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.replay.ReplayEntities
 import com.pafoid.skate.engine.ecs.replay.ReplaySettings
@@ -24,7 +25,8 @@ fun poseBytesPerCharacterFrame(bones: Int): Int = bones * POSE_BONE_STRIDE * Flo
  * Records the final pose of every skinned character ([SkeletonComponent]) each recorded frame, and plays it back in
  * replay mode without running the Animator. The pose is read from the model-space bone transforms the skin palette is
  * built from, after animation, IK and ragdoll, and stored as local translation, rotation and scale per bone, so
- * playback shows exactly what was drawn and interpolates in local space.
+ * playback shows exactly what was drawn and interpolates in local space. A garment whose skeleton a cloth writes is
+ * left out: the cloth follows the replayed wearer.
  *
  * Storage is one preallocated ring sized for [characters] characters of [bonesPerCharacter] bones per frame slot;
  * recording never allocates. When a scene records more, the ring wraps sooner and the oldest frames stop being
@@ -70,7 +72,7 @@ class PoseTrack(
         for (i in children.indices) {
             val go = children[i]
             if (go.isDead) continue
-            val skeleton = go.getComponent<SkeletonComponent>()
+            val skeleton = posedSkeleton(go)
             if (skeleton != null) captureCharacter(go, skeleton)
             captureChildren(go)
         }
@@ -110,7 +112,7 @@ class PoseTrack(
     }
 
     private fun applyRecord(index: Int, from: Int, to: Int, t: Float) {
-        val component = entities.objectAt(index)?.getComponent<SkeletonComponent>() ?: return
+        val component = entities.objectAt(index)?.let(::posedSkeleton) ?: return
         val pose = component.pose
         val bones = minOf(ring.bones[from], ring.bones[to], pose.localTransforms.size)
         val baseA = ring.base(from)
@@ -130,7 +132,7 @@ class PoseTrack(
     override fun enterReplay(scene: Scene) {
         live.clear()
         for (i in 0 until entities.count) {
-            val component = entities.objectAt(i)?.getComponent<SkeletonComponent>() ?: continue
+            val component = entities.objectAt(i)?.let(::posedSkeleton) ?: continue
             val pose = component.pose
             val saved = FloatArray(pose.localTransforms.size * 16 + pose.globalTransforms.size * 16)
             for (b in pose.localTransforms.indices) pose.localTransforms[b].get(saved, b * 16)
@@ -163,5 +165,8 @@ fun replayTracksWithPose(
     settings: ReplaySettings = ReplaySettings(),
     pose: PoseTrack = PoseTrack(),
 ): List<ReplayTrack> = defaultReplayTracks(settings) + pose
+
+private fun posedSkeleton(go: GameObject): SkeletonComponent? =
+    go.getComponent<SkeletonComponent>()?.takeIf { go.getComponent<ClothComponent>()?.driver == null }
 
 private const val HANDLED = -2

@@ -5,6 +5,7 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
@@ -181,6 +182,53 @@ class ClothSolverTest {
             moved = max(moved, p.distance(rest[i * 3] + 2.25f, rest[i * 3 + 1], rest[i * 3 + 2] + 0.75f))
         }
         assertTrue(moved > 0.02f, "the cloth moved off its pose: $moved m")
+    }
+
+    @Test
+    fun fastWearer_neverDrawsFreeParticlesBehindTheirMaxDistance() {
+        val rest = verticalStrip(4, 3)
+        val profile = profile().copy(maxDistanceTop = 0f, maxDistanceBottom = 0.05f)
+        for (dt in listOf(1f / 60f, 1f / 45f, 1f / 144f)) {
+            val s = solver(4, 3, rest, profile)
+            val at = Vector3f()
+            val target = Vector3f()
+            s.run(1f, dt) { t ->
+                s.moveTargets(rest, 12f * t, 0f, 0f)
+            }
+            for (i in 0 until s.particleCount) {
+                val lag = s.renderPosition(i, at).distance(s.target(i, target))
+                assertTrue(lag <= 0.0501f, "particle $i is $lag m from its place at $dt s a frame")
+            }
+        }
+    }
+
+    @Test
+    fun maxInset_keepsAGarmentOffTheBodyInAnyWind() {
+        val columns = 8
+        val rows = 3
+        val rest = FloatArray(rows * columns * 3)
+        val normals = Array(columns) { c ->
+            val angle = c * 2 * PI.toFloat() / columns
+            Vector3f(cos(angle), 0f, sin(angle))
+        }
+        for (i in 0 until rows * columns) {
+            val n = normals[i % columns]
+            rest[i * 3] = n.x * 0.2f
+            rest[i * 3 + 1] = i / columns * -0.1f
+            rest[i * 3 + 2] = n.z * 0.2f
+        }
+        fun deepest(inset: Float): Float {
+            val s = solver(rows, columns, rest, ClothProfile(maxInset = inset))
+            s.wind = WindField(directionDeg = 30f, speed = 16f)
+            s.run(2f)
+            val at = Vector3f()
+            val target = Vector3f()
+            return (0 until s.particleCount).maxOf { i ->
+                -s.position(i, at).sub(s.target(i, target)).dot(normals[i % columns])
+            }
+        }
+        assertTrue(deepest(1f) > 0.02f, "without a limit the wind pushes it in: ${deepest(1f)} m")
+        assertTrue(deepest(0f) < 0.002f, "${deepest(0f)} m inside")
     }
 
     @Test

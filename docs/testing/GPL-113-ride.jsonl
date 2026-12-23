@@ -1,0 +1,12 @@
+{"t": 1.50, "action": "toggle_mount", "tap": true}
+{"t": 2.50, "action": "instructions.toggle", "tap": true}
+{"t": 3.50, "action": "skate.push", "press": true}
+{"t": 5.20, "action": "skate.push", "press": false}
+{"t": 5.30, "action": "skate.ollie", "press": true}
+{"t": 5.60, "action": "skate.ollie", "press": false}
+{"t": 5.66, "action": "skate.flip", "tap": true}
+{"t": 7.20, "action": "skate.manual", "press": true}
+{"t": 10.50, "action": "skate.manual", "press": false}
+{"t": 14.00, "action": "replay.toggle", "tap": true}
+{"t": 14.40, "action": "replay.camera", "tap": true}
+{"t": 14.80, "action": "replay.camera", "tap": true}

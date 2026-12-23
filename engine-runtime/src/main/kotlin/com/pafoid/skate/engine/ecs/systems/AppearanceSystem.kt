@@ -1,12 +1,15 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.cloth.ClothRig
+import com.pafoid.skate.engine.animation.cloth.ClothRigResult
 import com.pafoid.skate.engine.animation.retarget.JointRemap
 import com.pafoid.skate.engine.animation.retarget.JointRemapResult
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.MeshPart
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -18,6 +21,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.ItemEquipped
 import com.pafoid.skate.engine.events.ItemUnequipped
+import com.pafoid.skate.engine.gameplay.appearance.ClothGarment
 import com.pafoid.skate.engine.gameplay.appearance.MaterialOverride
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.appearance.TattooDef
@@ -29,6 +33,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.material.TextureComposite
 import org.joml.Vector3f
 import org.joml.Vector4f
+import java.util.IdentityHashMap
 import java.util.WeakHashMap
 import java.util.logging.Logger
 
@@ -48,7 +53,8 @@ interface ClothingMeshes {
 /**
  * The `Equip:*` children are runtime-only (never saved); after each scene init (on the first update) they are rebuilt
  * from each character's [EquipmentComponent], replacing any `Equip:*` child an older save kept. An item whose bones the
- * wearer lacks is refused with a logged reason and shows nothing.
+ * wearer lacks is refused with a logged reason and shows nothing. A skinned item with a cloth profile gets its own
+ * cloth skeleton ([ClothGarment]); when that cannot be built the reason is logged and the item only follows the bones.
  */
 class AppearanceSystem(
     events: EventSystem,
@@ -75,7 +81,7 @@ class AppearanceSystem(
     private data class BodyLook(val tint: Vector4f, val tattoos: List<TattooDef>)
 
     private val wearers = WeakHashMap<GameObject, Wearer>()
-    private val uploaded = WeakHashMap<GameObject, List<MeshPart>>()
+    private val uploaded = IdentityHashMap<GameObject, List<MeshPart>>()
     private val appearances = query(AppearanceComponent::class, RenderComponent::class)
 
     init {
@@ -90,6 +96,11 @@ class AppearanceSystem(
         SkeletonConfigs.clear()
         wearers.entries.removeIf { (go, w) ->
             (generateSequence(go) { it.parent }.last() !== scene).also { gone -> if (gone) w.composites.values.forEach(TextureComposite::release) }
+        }
+        uploaded.entries.removeIf { (garment, parts) ->
+            val gone = generateSequence(garment) { it.parent }.last() !== scene
+            if (gone) parts.forEach(meshes::delete)
+            gone
         }
         wearers.values.forEach { it.stale = true }
         tattooFiles.clear()
@@ -145,7 +156,8 @@ class AppearanceSystem(
     }
 
     private fun skinnedChild(owner: GameObject, slotId: String, itemId: String, equip: EquipDef): GameObject? {
-        val body = owner.getComponent<SkeletonComponent>()?.pose?.skeleton
+        val wearer = owner.getComponent<SkeletonComponent>()
+        val body = wearer?.pose?.skeleton
             ?: return null.also { logger.warning("Skinned item '$itemId' needs a character with a skeleton; '${owner.name}' has none") }
         val model = load(itemId, equip) ?: return null
         val own = model.skeleton
@@ -155,15 +167,41 @@ class AppearanceSystem(
             is JointRemapResult.Remapped -> result.joints
         }
         val child = GameObject(APPEARANCE_PREFIX + slotId).apply { isRuntimeOnly = true }
+        val rig = clothRig(itemId, equip, model, body)
+        val profile = equip.cloth
+        if (rig != null && profile != null) {
+            val parts = upload(child, rig.apply(model.mesh), model)
+            val garment = ClothGarment(rig, parts, model, owner, wearer, profile)
+            return garment.attachTo(child.addComponent(Transform()).addComponent(RenderComponent(garment.model)))
+        }
         val sameJoints = model.mesh.indices.all { model.mesh[it].joints.contentEquals(joints[it]) }
         val worn = if (sameJoints) model else {
-            val parts = model.mesh.mapIndexed { i, part ->
-                meshes.upload(JointRemap.apply(part, joints[i])).also { it.name = part.name }
-            }
-            uploaded[child] = parts
+            val parts = upload(child, model.mesh.mapIndexed { i, part -> JointRemap.apply(part, joints[i]) }, model)
             `3dModel`(model.path, parts, body).also { it.importSettings = model.importSettings }
         }
         return child.addComponent(Transform()).addComponent(RenderComponent(worn))
+    }
+
+    private fun upload(garment: GameObject, parts: List<MeshPart>, source: `3dModel`): List<MeshPart> =
+        parts.mapIndexed { i, part -> meshes.upload(part).also { it.name = source.mesh[i].name } }
+            .also { uploaded[garment] = it }
+
+    private fun clothRig(
+        itemId: String,
+        equip: EquipDef,
+        model: `3dModel`,
+        body: Skeleton,
+    ): ClothRig? {
+        val profile = equip.cloth
+        val source = model.skeleton
+        if (profile == null || source == null) return null
+        return when (val result = ClothRig.build(model.mesh, source, body, profile)) {
+            is ClothRigResult.Built -> result.rig
+            is ClothRigResult.Refused -> {
+                logger.warning("'$itemId' is worn without cloth: ${result.reason}")
+                null
+            }
+        }
     }
 
     private fun load(itemId: String, equip: EquipDef): `3dModel`? = runCatching { loadModel(equip.model) }.getOrNull()

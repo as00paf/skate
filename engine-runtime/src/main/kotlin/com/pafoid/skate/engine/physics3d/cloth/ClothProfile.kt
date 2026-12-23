@@ -26,6 +26,8 @@ data class ClothProfile(
     var colliderBones: List<String> = listOf("Hips", "Spine", "LeftUpLeg", "RightUpLeg"),
     var maxDistanceTop: Float = 0.02f,
     var maxDistanceBottom: Float = 0.25f,
+    /** How far a [ClothShape.CYLINDER] particle may sink toward the body from its animated position; 0 = not at all. */
+    @field:Range(min = 0.0, step = 0.005) var maxInset: Float = 0.25f,
     var stretchCompliance: Float = 0f,
     var shearCompliance: Float = 0.2f,
     var bendCompliance: Float = 0.1f,
