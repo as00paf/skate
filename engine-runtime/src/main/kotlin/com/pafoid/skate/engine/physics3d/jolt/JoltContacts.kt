@@ -174,11 +174,15 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         }
     }
 
-    /** A body inside a trigger makes it report an exit right away; a removed trigger reports nothing (as in Bullet). */
+    /**
+     * A body inside a trigger makes it report an exit right away; a removed trigger reports nothing (as in Bullet).
+     * Bodies that rested against it wake up.
+     */
     fun forget(handle: JoltRigidBodyHandle, listener: PhysicsContactListener?) {
         val go = handle.gameObject
         val id = handle.id
         val exits = ArrayList<GameObject>(0)
+        if (!handle.isTrigger) wakeTouching(id)
         touchingPrev.forEach { key ->
             if (lowId(key) != id && highId(key) != id) return@forEach
             val other = handleOf(if (lowId(key) == id) highId(key) else lowId(key))
@@ -188,6 +192,15 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
         touchingPrev.retainWhere { lowId(it) != id && highId(it) != id }
         touchingNow.retainWhere { lowId(it) != id && highId(it) != id }
         if (go != null) exits.forEach { listener?.onTriggerExit(it, go) }
+    }
+
+    private fun wakeTouching(id: Int) = touchingPrev.forEach { key ->
+        val other = when (id) {
+            lowId(key) -> highId(key)
+            highId(key) -> lowId(key)
+            else -> return@forEach
+        }
+        handleOf(other)?.takeIf { !it.isTrigger }?.wake()
     }
 
     /** Keeps a rebuilt body's pairs (Bullet keys pairs by GameObject, so a rebuild reports nothing). */

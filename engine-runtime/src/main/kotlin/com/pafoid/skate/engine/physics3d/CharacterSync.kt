@@ -135,6 +135,16 @@ class CharacterSync(private val world: () -> IPhysics3D) {
         states.keys.retainAll(keep)
     }
 
+    /** Removes the characters of inactive objects; they are built again at their Transform once active. */
+    fun releaseInactive() {
+        if (states.keys.all { it.isActiveInHierarchy() }) return
+        val inactive = states.values.filterNot { it.go.isActiveInHierarchy() }
+        inactive.forEach {
+            release(it)
+            states.remove(it.go)
+        }
+    }
+
     /** Forgets every character without touching the world (it is being destroyed and replaced). */
     fun forgetAll() {
         for (state in states.values) state.component.rawCharacter = null

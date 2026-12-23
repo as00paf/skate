@@ -367,7 +367,10 @@ class JoltPhysics3D internal constructor(
             }
         }
         vehicles.entries.filter { it.value.chassis === handle }.forEach { detachVehicle(it.key, it.value) }
-        joints.filter { it.bodyA === handle || it.bodyB === handle }.forEach { detach(it) }
+        joints.filter { it.bodyA === handle || it.bodyB === handle }.forEach {
+            (if (it.bodyA === handle) it.bodyB else it.bodyA).wake()
+            detach(it)
+        }
         contacts.forget(handle, if (report) contactListener else null)
         handles.remove(handle.id)
         bodies.removeBody(handle.id)
