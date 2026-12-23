@@ -95,7 +95,13 @@ data class AttackRequest(
 /** [request] was resolved: [targets] took a hit (empty: a miss, or a shot blocked by something that takes no damage). */
 data class AttackResolved(val request: AttackRequest, val targets: List<GameObject>) : GameplayEvent("combat.resolved")
 
-data class DamagedEvent(val target: GameObject, val applied: Float, val remaining: Float) : GameplayEvent("gameplay.damaged")
+/** [origin] is where the damage came from in the world: the attacker, else the hit point; null when unknown. */
+data class DamagedEvent(
+    val target: GameObject,
+    val applied: Float,
+    val remaining: Float,
+    val origin: Vector3f? = null,
+) : GameplayEvent("gameplay.damaged")
 
 /** [target]'s health reached 0; published once. */
 data class DiedEvent(val target: GameObject, val killer: GameObject?) : GameplayEvent("gameplay.died")

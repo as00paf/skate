@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.scripting.host
 
+import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
@@ -13,8 +14,8 @@ import org.luaj.vm2.Varargs
 import org.luaj.vm2.lib.VarArgFunction
 
 /**
- * Lua tables of the ragdoll, particle emitter, follow camera and mount rider facades. Functions are called with a dot
- * (`ragdoll.goLimp()`); [toLua] and [fromLua] turn entities into the host's entity tables and back.
+ * Lua tables of the ragdoll, particle emitter, audio source, follow camera and mount rider facades. Functions are
+ * called with a dot (`ragdoll.goLimp()`); [toLua] and [fromLua] turn entities into the host's entity tables and back.
  */
 internal class LuaGameplayFacades(
     private val toLua: (ScriptEntity) -> LuaValue,
@@ -23,6 +24,7 @@ internal class LuaGameplayFacades(
     fun wrap(component: Any?): LuaValue? = when (component) {
         is ScriptRagdoll -> ragdoll(component)
         is ScriptParticleEmitter -> particles(component)
+        is ScriptAudioSource -> audioSource(component)
         is ScriptFollowCamera -> followCamera(component)
         is ScriptMountRider -> mountRider(component)
         else -> null
@@ -61,6 +63,29 @@ internal class LuaGameplayFacades(
         override fun set(key: LuaValue, value: LuaValue) {
             when (key.tojstring()) {
                 "emissionRate" -> p.emissionRate = value.checkdouble().toFloat()
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    private fun audioSource(s: ScriptAudioSource): LuaTable = object : LuaTable() {
+        init {
+            fn("play") { s.play(); LuaValue.NIL }
+            fn("stop") { s.stop(); LuaValue.NIL }
+            fn("pause") { s.pause(); LuaValue.NIL }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "volume" -> num(s.volume)
+            "loops" -> bool(s.loops)
+            "isPlaying" -> bool(s.isPlaying)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "volume" -> s.volume = value.checkdouble().toFloat()
+                "loops" -> s.loops = value.checkboolean()
                 else -> super.set(key, value)
             }
         }

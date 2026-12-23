@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.render.rhi.CullMode
 
 /**
  * [GlStateOps] over [GlApi]. Without native depth clamp ([depthClamp] false, GL ES without EXT_depth_clamp) the cap is
- * skipped: the vertex shader clamps instead.
+ * skipped: the shaders clamp instead.
  */
 internal class GlApiStateOps(
     private val api: GlApi,

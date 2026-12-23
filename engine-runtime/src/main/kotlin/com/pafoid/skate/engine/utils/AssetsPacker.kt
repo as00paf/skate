@@ -39,6 +39,7 @@ import com.pafoid.skate.engine.gameplay.currency.CurrencySet
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
+import com.pafoid.skate.engine.gameplay.skills.SkillSet
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.project.Project
@@ -151,7 +152,7 @@ class AssetsPacker(
         all.filter { it.extension.lowercase() in LOADED_BY_NAME }.forEach { roots += it }
         val registry = AssetRegistry(projectDir).also { it.scan() }
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
-        val collector = ReferenceCollector(projectDir, registry, engineDefaults = resolver)
+        val collector = ReferenceCollector(projectDir, registry, ReferenceCollector.SCANNED + LOADED_BY_NAME, resolver)
         val referenced = collector.collect(roots)
         val engineRefs = LinkedHashSet(collector.engineReferences)
         engineRefs += artPaths.filter(EngineDefaults::isReference)
@@ -456,9 +457,10 @@ class AssetsPacker(
         private val DEFAULT_FONT = CookCache<ByteArray>(Long.MAX_VALUE) { it.size.toLong() }
         private val LOADED_BY_NAME = setOf(
             AchievementSet.EXTENSION, QuestSet.EXTENSION, CurrencySet.EXTENSION, ShopSet.EXTENSION, WeaponSet.EXTENSION,
+            SkillSet.EXTENSION,
         )
         private val ENGINE_DATA = setOf(
-            AchievementSet.EXTENSION, QuestSet.EXTENSION, FractureData.EXTENSION, SurfaceAsset.EXTENSION,
+            FractureData.EXTENSION, SurfaceAsset.EXTENSION,
             FoliageType.EXTENSION, NavFormat.EXTENSION, AiProfile.EXTENSION,
         ) + LOADED_BY_NAME
 

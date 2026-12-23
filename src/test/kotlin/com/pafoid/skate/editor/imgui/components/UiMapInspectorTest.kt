@@ -14,7 +14,7 @@ class UiMapInspectorTest {
     private fun field(c: Class<*>, name: String) = c.getDeclaredField(name)
 
     private val mapFields = listOf("minX", "minZ", "maxX", "maxZ", "follow", "viewSize", "target", "openButton", "closeButton")
-    private val markerFields = listOf("worldX", "worldZ", "worldWidth", "worldDepth", "tracksTarget")
+    private val markerFields = listOf("worldX", "worldZ", "worldWidth", "worldDepth", "tracksTarget", "follows")
 
     private fun table(name: String): Properties = Properties().apply {
         Files.newBufferedReader(Paths.get("src/main/resources/editor/strings/$name")).use { load(it) }
@@ -25,6 +25,7 @@ class UiMapInspectorTest {
         listOf("target", "openButton", "closeButton").forEach {
             assertTrue(StringFields.isGameObjectRef(field(UIMapComponent::class.java, it)), it)
         }
+        assertTrue(StringFields.isGameObjectRef(field(UIMapMarkerComponent::class.java, "follows")), "follows")
     }
 
     @Test

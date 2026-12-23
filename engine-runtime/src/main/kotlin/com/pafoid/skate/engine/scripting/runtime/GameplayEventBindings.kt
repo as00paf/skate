@@ -124,7 +124,12 @@ object GameplayEventBindings {
         bind(AttackResolved::class) { e, env ->
             mapOf("request" to attack(e.request, env), "targets" to e.targets.map { env.entity(it) })
         },
-        bind(DamagedEvent::class) { e, env -> mapOf("target" to env.entity(e.target), "applied" to e.applied, "remaining" to e.remaining) },
+        bind(DamagedEvent::class) { e, env ->
+            mapOf(
+                "target" to env.entity(e.target), "applied" to e.applied, "remaining" to e.remaining,
+                "origin" to e.origin?.let(::copy),
+            )
+        },
         bind(DiedEvent::class) { e, env -> mapOf("target" to env.entity(e.target), "killer" to env.entityOrNull(e.killer)) },
         bind(WeaponFired::class) { e, env ->
             mapOf(

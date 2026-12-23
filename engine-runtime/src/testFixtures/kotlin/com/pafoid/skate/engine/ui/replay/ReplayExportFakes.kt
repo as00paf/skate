@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.replay.ReplayBuffer
 import com.pafoid.skate.engine.ecs.replay.ReplayPlayback
 import com.pafoid.skate.engine.render.replay.ReplayExportRequest
 import com.pafoid.skate.engine.render.video.VideoEncoder
+import com.pafoid.skate.engine.render.video.VideoPreset
 import com.pafoid.skate.engine.render.video.VideoSpec
 import java.io.File
 import java.nio.ByteBuffer
@@ -79,8 +80,16 @@ class FakePasses(private val slices: Int = 3) : ReplayVideoPasses {
         }
     }
 
+    var estimate = 10_000_000L
+    var encoderFailure: Exception? = null
+
     override fun encoder(): VideoEncoder = object : VideoEncoder {
+        init {
+            encoderFailure?.let { throw it }
+        }
+
         override val fileExtension = "avi"
+        override fun estimatedBytes(preset: VideoPreset, frames: Int) = estimate
         override fun open(spec: VideoSpec) = Unit
         override fun writeFrame(rgba: ByteBuffer) = Unit
         override fun finish() = Unit

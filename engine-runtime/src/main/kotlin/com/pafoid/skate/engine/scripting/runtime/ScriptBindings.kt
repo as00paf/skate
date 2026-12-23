@@ -201,6 +201,10 @@ object ScriptFacades {
 
     private val names = mutableMapOf<String, KClass<*>>()
 
+    /** Every registered facade type with its lookup name; null when only Kotlin scripts can ask for it. */
+    val components: Map<KClass<*>, String?>
+        get() = factories.keys.associateWith { type -> names.entries.firstOrNull { it.value == type }?.key }
+
     init {
         registerWithEnv(ScriptRigidBody::class) { go, env ->
             go.getComponent<RigidBody3D>()?.let { body -> RigidBodyFacade(body, go, env) }
