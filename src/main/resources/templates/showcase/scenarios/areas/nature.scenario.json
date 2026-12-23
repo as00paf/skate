@@ -1,5 +1,5 @@
 {
-  "name": "Showcase Nature: crates, ball and log drop into the pool and float, the lighter higher",
+  "name": "Showcase Nature: crates, ball and log drop into the pool and float, the lighter higher; the flag and the caped figure stand beside it",
   "scene": "FeatureShowcase",
   "frames": 420,
   "expect": {
@@ -64,6 +64,22 @@
           1.7,
           -24.7
         ]
+      },
+      "[Nature] Area/[Nature] Flag (cloth: Cycle wind)": {
+        "at": [
+          -8.2,
+          0,
+          -26.5
+        ],
+        "within": 0.02
+      },
+      "[Nature] Area/[Nature] Caped figure (cloth: Cycle wind)": {
+        "at": [
+          -15,
+          0,
+          -21.4
+        ],
+        "within": 0.02
       }
     }
   }
