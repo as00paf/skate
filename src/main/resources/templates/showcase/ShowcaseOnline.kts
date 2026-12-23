@@ -1,6 +1,8 @@
 // Feature Showcase: Online station (ctx.net, ctx.leaderboards). A race down two lanes for two players.
 // - Open "Online" in the area list. One game presses Host; the other types the host's address (127.0.0.1 on the same
 //   computer, else an address the host's panel shows) or its join code, and presses Join.
+// - The name field is the "name" option of host, join and joinAddress; empty, the engine picks the name. The panel lists
+//   the players by lane, from ctx.net.players. After a failure the status shows the text of ctx.net.failureCause.
 // - Start race (button or O): the host runs the countdown and shares it with ctx.net.shared ("phase", "startAt",
 //   "winner"), so every player sees the same one. A client's Start asks the host with the message "online.start".
 // - Hold U to run. The host reads each player's input (ctx.net.input(id): U is the project's net action
@@ -82,19 +84,26 @@ fun refreshBoard(ctx: ScriptContext) {
                 row.args = emptyList()
             } else {
                 row.key = "showcase.online.row"
-                row.args = listOf(entry.rank.toString(), entry.name.ifBlank { "-" }, seconds(entry.score))
+                row.args = listOf(entry.rank.toString(), plain(entry.name.ifBlank { "-" }), seconds(entry.score))
             }
         }
     }
 }
 
+fun typed(ctx: ScriptContext, field: String) =
+    ctx.scene.find(field)?.getComponent<ScriptUiTextInput>()?.text?.trim().orEmpty()
+
+/** A player's text as a UI argument: "@" would start a string key, "@@" shows "@". */
+fun plain(value: String) = if (value.startsWith("@")) "@$value" else value
+
 fun join(ctx: ScriptContext) {
-    val typed = ctx.scene.find("OnlineAddress")?.getComponent<ScriptUiTextInput>()?.text?.trim().orEmpty()
+    val typed = typed(ctx, "OnlineAddress")
+    val options = mapOf("name" to typed(ctx, "OnlineName"))
     // An address has dots or colons; a join code is 6 letters and digits.
     when {
-        typed.isEmpty() -> ctx.net.joinAddress("127.0.0.1")
-        typed.contains('.') || typed.contains(':') -> ctx.net.joinAddress(typed)
-        else -> ctx.net.join(typed)
+        typed.isEmpty() -> ctx.net.joinAddress("127.0.0.1", options)
+        typed.contains('.') || typed.contains(':') -> ctx.net.joinAddress(typed, options)
+        else -> ctx.net.join(typed, options)
     }
 }
 
@@ -108,7 +117,9 @@ onCreate { ctx ->
         when (name) {
             "Focus_online" -> showPanel(ctx, true)
             "OnlineClose" -> showPanel(ctx, false)
-            "OnlineHost" -> ctx.net.host(mapOf("maxPlayers" to 2, "visibility" to "code"))
+            "OnlineHost" -> ctx.net.host(
+                mapOf("maxPlayers" to 2, "visibility" to "code", "name" to typed(ctx, "OnlineName")),
+            )
             "OnlineJoin" -> join(ctx)
             "OnlineLeave" -> ctx.net.leave()
             "OnlineStart" -> if (ctx.net.isHost) start(ctx) else ctx.net.send("online.start")
@@ -152,13 +163,23 @@ onUpdate { ctx, _ ->
         ctx.leaderboards.submit(board, finishMs) { refreshBoard(ctx) }
     }
 
-    val players = ctx.net.players.size
+    val players = ctx.net.players
+    val cause = ctx.net.failureCause
     text(ctx, "OnlineStatus")?.apply {
-        key = "showcase.online.status.$status"
-        args = when (status) {
-            "hosting" -> listOf(players.toString(), ctx.net.code ?: ctx.net.addresses.firstOrNull() ?: "127.0.0.1")
-            "failed" -> listOf(ctx.net.failure ?: "?")
-            else -> listOf(players.toString())
+        // A game that ended under the player is offline again, with a cause.
+        key = if (status == "offline" && cause != null) "showcase.online.status.ended" else "showcase.online.status.$status"
+        args = when {
+            cause != null -> listOf("@showcase.online.cause.$cause", cause)
+            status == "hosting" ->
+                listOf(players.size.toString(), ctx.net.code ?: ctx.net.addresses.firstOrNull() ?: "127.0.0.1")
+            else -> listOf(players.size.toString())
+        }
+    }
+    for (lane in racerNames.indices) {
+        text(ctx, "OnlinePlayer${lane + 1}")?.apply {
+            val player = players.getOrNull(lane)
+            key = if (player == null) "showcase.online.player.pacer" else "showcase.online.player"
+            args = listOf((lane + 1).toString()) + listOfNotNull(player?.let { plain(it.name.ifBlank { "-" }) })
         }
     }
     text(ctx, "OnlinePhase")?.apply {
