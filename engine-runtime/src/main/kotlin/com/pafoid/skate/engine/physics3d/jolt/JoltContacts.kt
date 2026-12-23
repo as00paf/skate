@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.physics3d.ContactSurface
 import com.pafoid.skate.engine.physics3d.ContactSurfaces
 import com.pafoid.skate.engine.physics3d.LongSet
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
+import com.pafoid.skate.engine.physics3d.isPartOf
 import org.joml.Vector3f
 
 /**
@@ -34,6 +35,9 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
             body1Va: Long, body2Va: Long, baseOffsetX: Double, baseOffsetY: Double, baseOffsetZ: Double, collisionResultVa: Long,
         ): Int {
             guarded {
+                if (bodyAndItsPart(Body(body1Va).id, Body(body2Va).id)) {
+                    return ValidateResult.RejectAllContactsForThisBodyPair.ordinal
+                }
                 val result = CollideShapeResult(collisionResultVa)
                 val on1 = result.contactPointOn1
                 val on2 = result.contactPointOn2
@@ -64,6 +68,13 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
                 record(KIND_SEEN, body1.id, body2.id)
             }
         }
+    }
+
+    /** A body and a part of it: they pass through each other. */
+    private fun bodyAndItsPart(id1: Int, id2: Int): Boolean {
+        val a = handleOf(id1)
+        val b = handleOf(id2)
+        return isPartOf(a?.gameObject, b?.partOf) || isPartOf(b?.gameObject, a?.partOf)
     }
 
     /** Set by the world; read on worker threads. */

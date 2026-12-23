@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.shader
 
+import com.pafoid.skate.engine.render.rhi.ShaderStage
 import com.pafoid.skate.engine.render.rhi.gles.GlslToGles
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -49,8 +50,8 @@ class UniformBudgetTest {
 
     @TestFactory
     fun everyStage_OnGlEs30_FitsItsUniformVectors_BlocksIncluded() = cases { glsl, stage ->
-        // Vertex stages as a context without EXT_depth_clamp gets them: one more uniform
-        GlslToGles.translate(glsl, depthClampFallback = stage == "vertex", glslVersion = GlslToGles.VERSION_300)
+        val depthClamp = if (stage == "vertex") ShaderStage.VERTEX else ShaderStage.FRAGMENT
+        GlslToGles.translate(glsl, depthClamp, GlslToGles.VERSION_300)
     }.map { c ->
         DynamicTest.dynamicTest("${c.shader} ${c.stage} ${c.defines}") {
             val vectors = UniformVectors.count(c.glsl, blocks = true)

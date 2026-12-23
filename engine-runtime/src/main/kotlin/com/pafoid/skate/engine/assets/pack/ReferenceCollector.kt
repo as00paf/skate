@@ -16,7 +16,7 @@ import java.io.File
 class ReferenceCollector(
     private val projectDir: File,
     private val registry: AssetRegistry? = null,
-    private val scanExtensions: Set<String> = setOf("scene", "prefab", "json", "mat", "material", "skmat", "skfracture", "skfoliage", "skateproject"),
+    private val scanExtensions: Set<String> = SCANNED,
     private val engineDefaults: EngineDefaultResolver? = null,
 ) {
     private val root = projectDir.canonicalFile
@@ -114,13 +114,18 @@ class ReferenceCollector(
 
     private fun unescape(s: String) = s.replace("\\\\", "\\").replace("\\/", "/")
 
-    private companion object {
-        val OBJ_MTLLIB = Regex("""(?m)^\s*mtllib\s+(.+)$""")
-        val MTL_MAP = Regex("""(?m)^\s*(?:map_\w+|bump|disp|decal)\s+(.+)$""")
-        val DAE_IMAGE = Regex("""<init_from>\s*([^<]+?)\s*</init_from>""")
+    companion object {
+        /** The formats whose strings are followed unless the caller names others. */
+        val SCANNED = setOf(
+            "scene", "prefab", "json", "mat", "material", "skmat", "skfracture", "skfoliage", "skateproject",
+        )
+
+        private val OBJ_MTLLIB = Regex("""(?m)^\s*mtllib\s+(.+)$""")
+        private val MTL_MAP = Regex("""(?m)^\s*(?:map_\w+|bump|disp|decal)\s+(.+)$""")
+        private val DAE_IMAGE = Regex("""<init_from>\s*([^<]+?)\s*</init_from>""")
 
         /** Null when it leaves the engine assets folder. */
-        fun normalizeLogical(path: String): String? {
+        private fun normalizeLogical(path: String): String? {
             val out = ArrayList<String>()
             for (part in path.replace('\\', '/').split('/')) {
                 when (part) {

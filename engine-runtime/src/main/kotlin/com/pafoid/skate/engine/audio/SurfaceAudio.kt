@@ -51,10 +51,16 @@ data class SurfaceAudioConfig(
     val minTyrePitch: Float = 0.75f,
     val maxTyrePitch: Float = 1.4f,
     val skidVolume: Float = 0.9f,
-    /** Slip speed (m/s, a tyre's speed over the ground) under which a vehicle does not skid: grip in a turn. */
-    val minSkidSlip: Float = 1.5f,
-    /** Slip speed (m/s) at which the skid loop is at full volume. */
-    val fullSkidSlip: Float = 6f,
+    /** Slip angle (degrees) up to which a vehicle's tyres grip silently in a turn. */
+    val minSkidAngle: Float = 8f,
+    /** Slip angle (degrees) at which the skid loop is at full volume. */
+    val fullSkidAngle: Float = 20f,
+    /** Share of its rolling speed a braked wheel may lack without skidding; 1 is a locked wheel. */
+    val minLockSlip: Float = 0.3f,
+    val fullLockSlip: Float = 0.8f,
+    /** Wheelspin (m/s of wheel surface speed over the ground) up to which a launch does not skid. */
+    val minSpinSlip: Float = 9f,
+    val fullSpinSlip: Float = 18f,
     /** Vehicle tyres and skids are heard to this distance, further than footsteps. */
     val vehicleMaxDistance: Float = 60f,
     /** Impact speed (m/s) at and above which a landing plays at full volume. */

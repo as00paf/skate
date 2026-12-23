@@ -1450,6 +1450,14 @@ object FeatureShowcase {
     /** The showcase has no player character: the camera is "you". */
     const val MAP_TARGET = "Camera"
 
+    val MAP_CHARACTERS: List<Pair<String, Vector4f>> get() = listOf(
+        AI_GUARD to Vector4f(0.3f, 0.6f, 1f, 1f),
+        AI_RUSHER to Vector4f(1f, 0.25f, 0.2f, 1f),
+        AI_FOLLOWER to Vector4f(0.3f, 1f, 0.4f, 1f),
+    )
+
+    fun mapMarkerName(character: String) = "Marker $character"
+
     /** The floors with a 2 m margin. */
     val MAP_WORLD = MapBounds(
         ZONE_FLOORS.minOf { it.second.minX } - 2f,
@@ -3196,6 +3204,13 @@ object FeatureShowcase {
                 if (labels) pad.addChild(GameObject("Label").addComponent(UIElementComponent().stretched())
                     .addComponent(UITextComponent("showcase.map.${area.key}", fontSize = 26f, alignX = 0.5f)))
                 map.addChild(pad)
+            }
+            val dot = if (labels) 20f else 10f
+            MAP_CHARACTERS.forEach { (character, tint) ->
+                map.addChild(GameObject(mapMarkerName(character))
+                    .addComponent(UIElementComponent(width = dot, height = dot, zOrder = 1))
+                    .addComponent(UIImageComponent(tint = tint))
+                    .addComponent(UIMapMarkerComponent(follows = character)))
             }
             val you = if (labels) 28f else 16f
             map.addChild(GameObject("You")

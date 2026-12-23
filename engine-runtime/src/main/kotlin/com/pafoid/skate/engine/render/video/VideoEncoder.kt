@@ -40,6 +40,10 @@ enum class VideoPreset(
 
     fun spec(file: File, audio: File? = null): VideoSpec =
         VideoSpec(width, height, fps, file, audio, videoBitsPerSecond, audioBitsPerSecond)
+
+    /** Bytes [frames] frames and their sound take at this preset's bit rates. */
+    fun bytesAtBitRate(frames: Int): Long =
+        (videoBitsPerSecond.toLong() + audioBitsPerSecond) * frames / fps / Byte.SIZE_BITS
 }
 
 /**
@@ -50,12 +54,15 @@ interface VideoEncoder {
     /** Extension of the files it writes, without the dot; the caller names [VideoSpec.file] with it. */
     val fileExtension: String
 
+    /** About how large a video of [frames] frames at [preset] gets, with its sound. */
+    fun estimatedBytes(preset: VideoPreset, frames: Int): Long = preset.bytesAtBitRate(frames)
+
     fun open(spec: VideoSpec)
 
     /** The next frame: RGBA8, `width * height * 4` bytes from [rgba]'s position, top row first, opaque. */
     fun writeFrame(rgba: ByteBuffer)
 
-    /** Completes the file. */
+    /** Completes the file. When it throws, [cancel] still has to be called. */
     fun finish()
 
     /** Stops and deletes the unfinished file; does nothing when not open. */
@@ -64,14 +71,26 @@ interface VideoEncoder {
 
 /** The platform's video encoders. */
 object VideoEncoders {
+    /** Whether [create] gives an encoder. Unlike [create], quick enough for the main thread. */
+    val isAvailable: Boolean get() = jpeg != null || create() != null
+
     /**
      * A new encoder for one video: the first registered [VideoEncoderProvider]'s that works on this machine, else
-     * [MjpegAviEncoder]; null when this platform has none.
+     * [MjpegAviEncoder]. With [extension], only one whose files have it. Null when there is none. The first call may
+     * take seconds, while the machine's encoders are tried: make it off the main thread.
      */
-    fun create(): VideoEncoder? = select(providers) ?: jpeg?.let(::MjpegAviEncoder)
+    fun create(extension: String? = null): VideoEncoder? = select(extension, providers, jpeg)
 
-    internal fun select(providers: List<VideoEncoderProvider>): VideoEncoder? =
-        providers.firstNotNullOfOrNull(VideoEncoderProvider::create)
+    internal fun select(
+        extension: String?,
+        providers: List<VideoEncoderProvider>,
+        jpeg: JpegEncoder?,
+    ): VideoEncoder? {
+        val motionJpeg = jpeg?.let(::MjpegAviEncoder)
+        if (extension != null && extension == motionJpeg?.fileExtension) return motionJpeg
+        val best = providers.firstNotNullOfOrNull(VideoEncoderProvider::create) ?: motionJpeg
+        return best?.takeIf { extension == null || it.fileExtension == extension }
+    }
 
     private val providers: List<VideoEncoderProvider> by lazy {
         ServiceLoader.load(VideoEncoderProvider::class.java, VideoEncoders::class.java.classLoader).toList()
@@ -84,7 +103,7 @@ object VideoEncoders {
 
 /** A platform's own video encoder, registered as a `java.util.ServiceLoader` service. */
 fun interface VideoEncoderProvider {
-    /** A new encoder for one video, or null when this machine cannot run it. */
+    /** A new encoder for one video, or null when this machine cannot run it. Must be safe to call from any thread. */
     fun create(): VideoEncoder?
 }
 
