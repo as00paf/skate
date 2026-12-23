@@ -711,6 +711,18 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(["detekt", ":online:detekt"], builder.build_request("lint", wt)["tasks"])
         self.assertEqual([":detekt"], builder.build_request("lint", wt, module="root")["tasks"])
 
+    def test_a_plain_clean_covers_every_jvm_module_and_module_cleans_one(self):
+        # TLG-174: it cleaned only root, so a stale Kotlin cache of engine-runtime survived it. An unqualified Gradle
+        # task runs in every project of the build; only the included online build has to be named.
+        wt = self.worktree("tooling")
+        self.assertEqual(["clean"], builder.build_request("clean", wt)["tasks"])
+        self.write_test_sources(wt, {builder.ONLINE_BUILD: ""})
+        self.run_all(self.submit("tooling", "clean"))
+        self.assertEqual(["clean", ":online:clean"], [a for a in self.calls("tooling")[0]["args"] if a.endswith("clean")])
+        for module, task in {"root": ":clean", **{m: f"{p}:clean" for m, p in builder.MODULES.items() if m}}.items():
+            with self.subTest(module):
+                self.assertEqual([task], builder.build_request("clean", wt, module=module)["tasks"])
+
     def test_a_pattern_matching_in_several_projects_skips_those_holding_only_the_other_lane(self):
         wt = self.worktree("tooling")
         self.write_test_sources(wt, {
