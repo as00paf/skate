@@ -1,6 +1,6 @@
 id: GUI-65
 title: WeaponUiSystem writes computed visibility into the edited scene
-status: doing
+status: done
 priority: P3
 assignee: skate-gameui
 deps: GUI-63

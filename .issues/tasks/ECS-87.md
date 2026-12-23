@@ -3,7 +3,7 @@ title: Skills 97f: attackDamage and maxHealth stats drive combat
 status: todo
 priority: P2
 assignee: 
-deps: GPL-120
+deps: GPL-120, GPL-126
 note: 
 created: 2026-12-23
 updated: 2026-12-23
