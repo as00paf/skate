@@ -1,6 +1,6 @@
 id: ECS-89
 title: A prefab's layer change does not reach its instances
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 
