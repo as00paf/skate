@@ -931,6 +931,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130f: output folders and naming per platform, .part and IS_PENDING handling, free-space check, cache cleanup (no .skreplay).
   - Done when: naming, collision and .part tests green
   - Deps: REN-133
+- [x] **AST-110** `P3` Exported game logs 'Could not resolve data for path:' with an empty path at start
+  - Do: Reported by CB-7 (CrashBang 754decf). An exported build sometimes logs this ERROR before the first scene loads (AssetsResolver.resolveBytes, line 75); repro in ../crashbang: skate op project.play . --build Builds --seconds 10 --width 1920 --height 1080. Find the caller that asks for an empty path and fix it there; do not silence the log.
+  - Done when: the cause is named and fixed with a test, and an exported game starts without the error.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1982,6 +1985,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130d: audio event and music track, desktop SOFT loopback rendering, pass-1 audio to WAV, live device muted during export.
   - Done when: exported audio length matches video within one frame; tests green
   - Deps: ECS-79
+- [x] **AUD-39** `P2` Replay voices play WAV clips
+  - Do: from CLI-58 (agents/cli edfa0fc90): PcmDecoders.open refuses WAV, so replays and exported videos are almost silent, since most of the engine's and templates' sounds are WAV. Add the WAV decoder there (8/16/24-bit and float PCM, mono and stereo), reusing the engine's existing WAV reading instead of a second one, on desktop and Android.
+  - Done when: a replay of a scene with WAV sounds is heard and an exported video's sound track holds them, by test; formats that stay unsupported are named in the log once.
 
 ## Input — `INP` (`skate-input`)
 
@@ -2117,6 +2123,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice INP-1/2: ActionMap.kt: JsonAccess accessors.
   - Done when: duplicates gone, owner tests green.
   - Deps: AST-97
+- [x] **INP-40** `P2` Players rebind controls at run time
+  - Do: Reported by CB-7 (CrashBang 754decf). ActionMap.rebind and its overrides exist, but a game cannot reach them: give scripts a way to list actions and bindings, listen for the next key or button, rebind, reset, detect a conflict, and keep the player's overrides between runs in the player's settings, not in the project.
+  - Done when: a script rebinds an action for keyboard and gamepad, the binding survives a restart, tests green, docs/scripting-api.md updated.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -3016,6 +3025,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for SCR: ScriptTransform.orientation (Kotlin, Lua, API index), ScriptSpawning, PhysicsBindings.
   - Done when: those sites use orientation, no Euler round trip, owner tests green.
   - Deps: ECS-77
+- [x] **SCR-69** `P2` Player settings from scripts: saved volume, frame rate and display mode
+  - Do: Reported by CB-7 (CrashBang 754decf). ctx.game.masterVolume set by a script is lost at the next start while the pause menu's slider is kept, and does nothing in headless runs; scripts cannot read or set the frame rate limit and the display mode. Both go through the same saved player settings as the pause menu.
+  - Done when: a script can read and set volume, frame rate and display, the values survive a restart, headless runs keep the value; tests and docs/scripting-api.md updated.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -4789,6 +4801,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-162** `P2` Use a made-up phone serial in builder_test.py
   - Do: the repo is public and tools/herdr/builder_test.py uses the serial number of the human's phone as its fake phone. Use an obviously invented one. Check the rest of tools/ too.
   - Done when: git grep for the serial finds nothing in tools/; builder.test.sh passes.
+- [x] **TLG-163** `P3` herd.sh gamedev warns about a current engine install
+  - Do: herd.sh compares dist.json's short head (99545be52) with the full hash of master, so the 'not master' warning always prints. Compare resolved commits.
+  - Done when: herd-setup.test.sh covers a current and an outdated install.
+- [x] **TLG-165** `P1` GPU, run and device jobs hold the one-at-a-time slot only while they use the GPU or the screen
+  - Do: Measured 2026-12-22 (655 builder jobs): 28 h running and 22 h queued; median 1 edit per build; human: priority. Jobs on these serial lanes waited 12.5 h. They hold the slot during Gradle start-up, compilation and asset copying too. Compile on a normal slot first, then take the serial slot only for the test JVM or the window. Measure first how the time splits; then find out if GPU tests can share the GPU with a run-lane window without changing pictures or timings, and allow it only if a repeated test shows the same results. Join GPU jobs of the same worktree that wait in the queue. Show the wait per lane in build.sh status and keep a daily summary (jobs, run and wait time per lane, repeats on an unchanged tree).
+  - Done when: before and after figures for the same set of jobs are in the DONE line, no two GPU users overlap unless proven safe, builder tests green.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5167,6 +5185,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **VK-21** `P2` Cleanup: VK dead and test-only code from the QA-50 report
   - Do: the VK rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each VK row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
+- [x] **VK-22** `P3` Replay N: readPixelsAsync on Vulkan
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130n: readPixelsAsync on Vulkan.
+  - Done when: Vulkan async readback test equals readPixels
+  - Deps: REN-133
 
 ## Android — `AND` (`skate-android`)
 
@@ -5557,6 +5579,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: op test creates an object through editor.menu and undoes it.
   - Folded into EDT-266 (editor.action <id> replaces editor.menu; human 2026-12-21).
   - Deps: EDT-240
+- [x] **CLI-58** `P3` Replay L: replay.export operation (CLI and MCP)
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130l: replay.export headless on GlRenderHost (rule 15).
+  - Done when: CLI and MCP op tests green; a headless export of a take produces a file
+  - Deps: REN-133, AUD-38
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
