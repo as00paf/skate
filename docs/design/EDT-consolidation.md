@@ -162,6 +162,25 @@ Area agents (GPL, PHY, ANI, REN, AUD, ...) need to act only if a window verb has
 those cases and report them as `NEEDS`. The parity guard already proves every routed command has an operation, so
 I expect few of them.
 
+### 5.1 EDT-d as built (EDT-270)
+
+- `VcsActionHandler` → `VcsController`, `CodeActionHandler` → `CodeModuleController`: `EditorService`s with
+  `start`/`close`, reached through `EditorViews.vcs` and `EditorViews.code`. `EditorActionHandler` and
+  `EditorEventHandler` had already gone with the earlier slices.
+- `EditorEvent` and `VcsAction` are deleted. `ProjectEvent`, `CodeEvent` and `FileSystemEvent` hold notifications only.
+  `ViewportAction` had already gone with EDT-b3.
+- `SceneAction` keeps its name (an engine type) but lost its `*Requested` types, `OpenSceneFile` and `OpenCancelled`,
+  which nothing published.
+- `EditorActionModel.actionHandlers` and `requestTypes` are empty.
+- `OpenAnimationClip` and `OpenAnimatorController`, two requests declared outside `editor/events` (where the guard does
+  not look), became `EditorViews.animationClips` and `EditorViews.animatorWindow`.
+- The survey of §3, rerun over `src/main` of every module: every event type under `editor/` has a publisher and a
+  subscriber. **`SceneAction.Saved` has three subscribers (`VcsController`, `TerrainService`, `ScriptingSystem`) and no
+  publisher**: `SceneManager` publishes only `SaveFailed`. This was so before EDT-270 and is left for the ECS owner.
+  `SceneAction.Renamed` is published (`RenameSceneCommand`) with no subscriber. In the engine,
+  `EngineAction.ApplyMappings` has a subscriber (`InputSystem`) and no publisher outside tests. The gameplay, physics,
+  asset and cutscene events without an engine subscriber are the API for games' scripts.
+
 ## 6. Questions for the human
 
 1. **View-only verbs** (show a window, full screen, debug overlays, scene tabs, Play/Stop):

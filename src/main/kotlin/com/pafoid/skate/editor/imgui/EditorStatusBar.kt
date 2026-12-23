@@ -97,7 +97,11 @@ class EditorStatusBar(
                 ImGui.sameLine()
                 ImGui.textDisabled(" | ")
                 ImGui.sameLine()
-                ImGui.textColored(0.55f, 0.85f, 0.55f, 1f, notice)
+                if (EditorToast.isError) {
+                    ImGui.textColored(1f, 0.4f, 0.4f, 1f, notice)
+                } else {
+                    ImGui.textColored(0.55f, 0.85f, 0.55f, 1f, notice)
+                }
             }
 
             val sceneName = currentScene?.name ?: stringManager.getString("lbl.status_bar.no_scene")
@@ -150,7 +154,7 @@ class EditorStatusBar(
                 ImGui.popStyleColor()
                 if (stringManager.tippedWith(clicked, "lbl.status_bar.code.errors.tooltip")) {
                     EditorViews.windows.show(CONSOLE_WINDOW)
-                    eventSystem.publish(CodeEvent.ShowErrors)
+                    EditorViews.console.showCodeErrors()
                 }
             }
             status.key == CodeStatusText.COMPILING -> ImGui.textColored(0.95f, 0.8f, 0.35f, 1f, text)

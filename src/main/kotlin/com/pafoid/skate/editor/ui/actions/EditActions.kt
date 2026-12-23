@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.ui.actions
 
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.PrimitiveType
-import com.pafoid.skate.editor.events.EditorEvent
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.operations.ComponentOps
 import com.pafoid.skate.editor.operations.EntityOps
@@ -16,7 +15,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InputSystem
-import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.render.data.LightType
 import com.pafoid.skate.engine.ui.UiActions
@@ -26,8 +24,6 @@ import org.joml.Vector3f
 internal object EditActions {
     private val hasSelection: (ActionContext) -> Boolean = { it.selectedOrNull != null }
     private val hasScene: (ActionContext) -> Boolean = { it.sceneOrNull != null }
-
-    private fun ActionContext.publish(event: Event) = engine.eventSystem.publish(event)
 
     val edit: List<EditorAction> = listOf(
         EditorAction("edit.undo", "menu.edit.undo", Icons.UNDO, shortcuts = listOf(EditorShortcuts.UNDO)) {
@@ -125,7 +121,7 @@ internal object EditActions {
             "scene.rename", "search.action.rename_scene", Icons.EDIT,
             keywords = listOf("rename", "scene", "name", "title"), descriptionKey = "search.action.rename_scene.desc",
             enabled = hasScene,
-        ) { it.publish(EditorEvent.RenameScenePrompt(it.scene)) },
+        ) { EditorViews.sceneRename.prompt(it.scene) },
         EditorAction(
             "scene.close", "search.action.close_scene", Icons.WINDOW_CLOSE,
             keywords = listOf("close", "scene", "remove", "exit"), descriptionKey = "search.action.close_scene.desc",

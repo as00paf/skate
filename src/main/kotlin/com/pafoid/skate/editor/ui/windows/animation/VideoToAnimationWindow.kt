@@ -7,7 +7,6 @@ import com.pafoid.skate.editor.animation.mocap.TargetRig
 import com.pafoid.skate.editor.animation.mocap.VideoPlayer
 import com.pafoid.skate.editor.animation.mocap.VideoToAnimationController
 import com.pafoid.skate.editor.animation.mocap.VideoToAnimationWiring
-import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -16,6 +15,7 @@ import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.assetBrowser.TextureThumbnail
 import com.pafoid.skate.editor.ui.windows.assetBrowser.ThumbnailPixels
 import com.pafoid.skate.editor.ui.windows.assetBrowser.ThumbnailScaler
@@ -223,7 +223,7 @@ class VideoToAnimationWindow(
             MImGui.successText(strings.getString("lbl.mocap.done", file.name))
             if (controller.coverage < 0.8f) MImGui.warningText(strings.getString("lbl.mocap.low_coverage", controller.coverage * 100f))
             if (strings.tipped(ImGui.button(strings.getString("btn.mocap.show_in_project")), "btn.mocap.show_in_project")) {
-                engine.eventSystem.publish(FileSystemEvent.RevealInProject(file.absolutePath))
+                EditorViews.projectFiles.reveal(file.absolutePath)
             }
         }
         controller.error?.let { MImGui.errorText(strings.getString("lbl.mocap.failed", if (strings.hasString(it)) strings.getString(it) else it)) }

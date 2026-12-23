@@ -24,7 +24,7 @@ class ReplayTake(val scene: Scene, val seconds: Double, val dt: Float, val timel
 object ReplayTakes {
     fun of(session: EditorSession, export: ReplayOps.Export): ReplayTake {
         val projectDir = session.projectFile.parentFile
-        val scenario = export.scenario?.let { read(it, session) }
+        val scenario = export.scenario?.let { offline(it, read(it, session)) }
         val name = scenario?.scene ?: export.scene
         val dt = scenario?.dt ?: export.dt ?: QueryOps.DEFAULT_DT
         val seconds = scenario?.let { it.seconds ?: ((it.frames ?: QueryOps.DEFAULT_FRAMES) * dt.toDouble()) }
@@ -36,6 +36,11 @@ object ReplayTakes {
             dt,
             input?.let { InputTimelines.load(it, projectDir) },
         )
+    }
+
+    private fun offline(path: String, scenario: Scenario): Scenario {
+        if (scenario.net != null) throw OpFailure("Scenario $path has 'clients': a replay plays one game")
+        return scenario
     }
 
     private fun read(path: String, session: EditorSession): Scenario {

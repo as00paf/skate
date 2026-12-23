@@ -226,6 +226,7 @@ class MarbleRunPlayTest {
         }
         assertEquals("marble.win", key("BannerText"))
         assertTrue(shown("BannerText") && shown("DetailText") && shown("HintText"), "the win screen shows")
+        assertTrue(shown("HudDetail") && !shown("HudBanner"), "the win screen has its one panel")
         assertEquals(MarbleRunTemplate.LIVES, lives(), "the bot lost no life")
         assertEquals(9, gems(), "every gem collected")
         assertEquals(listOf("9", "9"), args("DetailText").drop(1))
@@ -238,6 +239,7 @@ class MarbleRunPlayTest {
         restart()
         assertTrue(local(1).length() < 1.5f, "R puts the marble back at level 1's start")
         assertTrue(!shown("BannerText"))
+        assertFalse(shown("HudBanner") || shown("HudDetail"))
         assertEquals(emptyList<ScriptError>(), errors)
     }
 

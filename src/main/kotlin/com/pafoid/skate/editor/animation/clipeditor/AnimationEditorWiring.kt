@@ -5,13 +5,11 @@ import com.pafoid.skate.editor.animation.mocap.AnimationClipCreated
 import com.pafoid.skate.editor.animation.mocap.VideoToAnimationWiring
 import com.pafoid.skate.editor.systems.UnsavedAsset
 import com.pafoid.skate.editor.systems.UnsavedKind
+import com.pafoid.skate.editor.ui.actions.AnimationClipControls
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.events.Event
 import java.io.File
-
-data class OpenAnimationClip(val path: String) : Event("animation.open_clip")
 
 object AnimationEditorWiring {
     const val WINDOW = "window.animation_editor"
@@ -32,7 +30,12 @@ object AnimationEditorWiring {
                 UnsavedAsset(UnsavedKind.ANIMATION_CLIP, doc.file.path, doc.file.name, save = { controller.save(doc) }, discard = { controller.discard(doc) })
             }
         }
-        engine.eventSystem.subscribe<OpenAnimationClip> { openAndShow(it.path) }
+        EditorViews.animationClips = object : AnimationClipControls {
+            override fun open(path: String) {
+                runCatching { openAndShow(path) }
+                    .onFailure { engine.logger.logError("Cannot open the clip $path", it, source = "editor") }
+            }
+        }
         // A clip made by Video to Animation opens here right away.
         engine.eventSystem.subscribe<AnimationClipCreated> { openAndShow(it.path) }
         return controller

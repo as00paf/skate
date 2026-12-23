@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.scripting.code
 
-import com.pafoid.skate.editor.ui.handlers.CodeActionHandler
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -33,7 +32,7 @@ class CodeScriptsReloadTest {
         onState = {},
         onReplaced = {},
         log = { _, _ -> },
-        hostFactory = { dir, onError -> CodeActionHandler.moduleHost(dir, Serializer(), logger, onError, ledger) },
+        hostFactory = { dir, onError -> projectModuleHost(dir, Serializer(), logger, onError, ledger) },
         compileExecutor = Executor { it.run() },
         watch = false,
     )

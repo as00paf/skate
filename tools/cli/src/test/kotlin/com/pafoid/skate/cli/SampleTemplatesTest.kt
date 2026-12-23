@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.templates.BigIslandTemplate
 import com.pafoid.skate.templates.MarbleRunTemplate
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.templates.showcase.ShowcaseLayout
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
@@ -53,14 +54,15 @@ class SampleTemplatesTest {
             val types = canvas.getAllChildren().flatMap { it.components }.map { it::class.simpleName }
             listOf("UITextComponent", "UIImageComponent", "UIButtonComponent", "UIProgressBarComponent", "UISliderComponent")
                 .forEach { assertTrue(it in types, "missing $it") }
-            val legend = canvas.children.single { it.name == FeatureShowcase.LEGEND_PANEL }.children.map { it.name }
+            val panel = canvas.children.single { it.name == FeatureShowcase.LEGEND_PANEL }
+            val legend = panel.getAllChildren().map { it.name }
             assertTrue(FeatureShowcase.focusButtonName("vehicle") in legend, legend.toString())
             val music = scene.findFirstByName("[Audio] Emitter3D")!!.components
                 .filterIsInstance<AudioComponent>().single()
             assertTrue(music.soundFilePath.replace('\\', '/').endsWith(EngineDefaults.logicalPath(EngineDefaults.Sounds.MUSIC)!!), music.soundFilePath)
             val focus = scene.children.single { it.name == "Camera" }.components
                 .filterIsInstance<CameraFocusComponent>().single()
-            assertEquals(FeatureShowcase.AREAS.size + 1, focus.targets.size)
+            assertEquals(FeatureShowcase.AREAS.size + ShowcaseLayout.ZONES.size + 1, focus.targets.size)
             assertEquals(FeatureShowcase.focusButtonName("vehicle"), focus.targets.single { it.name == "vehicle" }.buttonName)
         } finally {
             dir.deleteRecursively()

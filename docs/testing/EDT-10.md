@@ -8,7 +8,7 @@ Start the editor and create a NEW project, for example `UxTest`.
 2. **Shortcuts in menus.** Open the hamburger menu > File and Edit.
    **Expected:**
    - New Scene shows Ctrl+N, Save Scene shows Ctrl+S and Save Scene As shows Ctrl+Shift+S.
-   - Save Project and Import Scene show no shortcut.
+   - Save Project shows no shortcut.
    - Hovering Undo shows "Shortcut: Ctrl+Z". The viewport's Translate tool tooltip says "Shortcut: 2".
 
 3. **New shortcuts.** In the viewport, right-click > Create Empty, then:

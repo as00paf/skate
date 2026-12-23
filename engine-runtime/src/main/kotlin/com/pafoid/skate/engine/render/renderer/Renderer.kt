@@ -74,8 +74,6 @@ class Renderer(
         if (captureRig.aim(view.camera, width, height)) {
             cameraManager.camera = captureRig.camera
             cameraManager.transform = captureRig.transform
-        } else {
-            captureRig.fitActive(gameCamera, width, height)
         }
         if (!view.ui) passes.geometry.renderer2D.ui.clear()
         // Editor overlays: grid, debug lines and gizmos, selection outline, and the picking pass that serves them
@@ -193,8 +191,7 @@ class Renderer(
         renderResources.frameBuffer.resize(width, height)
         renderResources.pickingTexture.resize(width, height)
         renderResources.renderPasses.picking.resize(width, height)
-        cameraManager.camera.viewportWidth = renderResources.frameBuffer.width
-        cameraManager.camera.viewportHeight = renderResources.frameBuffer.height
+        cameraManager.resizeFrame(frameBuffer.width, frameBuffer.height)
     }
 
     /** True when the sample count actually changed and the target was recreated. */
@@ -203,8 +200,7 @@ class Renderer(
         if (changed) renderResources.frameBuffer.initialize()
         renderResources.pickingTexture.resize(width, height)
         renderResources.renderPasses.picking.resize(width, height)
-        cameraManager.camera.viewportWidth = renderResources.frameBuffer.width
-        cameraManager.camera.viewportHeight = renderResources.frameBuffer.height
+        cameraManager.resizeFrame(frameBuffer.width, frameBuffer.height)
         return changed
     }
 }

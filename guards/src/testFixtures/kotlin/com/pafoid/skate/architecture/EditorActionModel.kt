@@ -41,26 +41,11 @@ object EditorActionModel {
 
     val migratingCommands: Map<String, String> = emptyMap()
 
-    val actionHandlers: Map<String, String> = buildMap {
-        slice("EDT-270", "CodeActionHandler", "VcsActionHandler")
-    }
+    val actionHandlers: Map<String, String> = emptyMap()
 
-    val requestTypes: Map<String, String> = buildMap {
-        requests("EDT-270", "VcsAction", "AbortMerge", "Commit", "CreateBranch", "DeleteBranch", "Discard",
-            "Initialize", "Merge", "Pull", "Push", "Resolve", "SetRemote", "SignIn", "SignOut", "SwitchBranch")
-        requests("EDT-270", "CodeEvent", "NewFile", "ShowErrors")
-        requests("EDT-270", "EditorEvent", "Exit", "Minimize", "RenameScenePrompt", "ToggleMaximize")
-        requests("EDT-270", "FileSystemEvent", "ReimportRequested", "RevealInProject")
-        requests("EDT-270", "ProjectEvent", "SaveAsRequested")
-        put("VcsSignInRequested", "EDT-270")
-    }
+    val requestTypes: Map<String, String> = emptyMap()
 
-    val consolidationTasks: Set<String> = setOf("EDT-270")
-
-    private fun MutableMap<String, String>.slice(task: String, vararg names: String) = names.forEach { put(it, task) }
-
-    private fun MutableMap<String, String>.requests(task: String, base: String, vararg types: String) =
-        types.forEach { put("$base.$it", task) }
+    val consolidationTasks: Set<String> = emptySet()
 
     fun isNotificationName(name: String): Boolean {
         val stem = name.removeSuffix("Event")

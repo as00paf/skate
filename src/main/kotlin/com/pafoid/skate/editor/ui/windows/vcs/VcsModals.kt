@@ -1,11 +1,11 @@
 package com.pafoid.skate.editor.ui.windows.vcs
 
-import com.pafoid.skate.editor.events.VcsAction
-import com.pafoid.skate.editor.events.VcsSignInRequested
+import com.pafoid.skate.editor.events.VcsAuthenticationFailed
 import com.pafoid.skate.editor.imgui.EditorModal
 import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.theme.ThemeColors
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.vcs.BranchButtonModel
 import com.pafoid.skate.editor.vcs.BranchNames
 import com.pafoid.skate.editor.vcs.MergeConfirmModel
@@ -34,18 +34,18 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
         override fun buttons() = listOf(
             FooterButton("btn.cancel", FooterButton.Role.CANCEL),
             FooterButton("vcs.initialize", FooterButton.Role.PRIMARY) {
-                eventSystem.publish(VcsAction.Initialize(strings.getString("vcs.first_commit_message")))
+                EditorViews.vcs.initialize(strings.getString("vcs.first_commit_message"))
             },
         )
     }
 
-    val newBranch = NewBranchModal(strings, eventSystem, session)
-    val remote = RemoteModal(strings, eventSystem, session)
-    val signIn = SignInModal(strings, eventSystem, session)
+    val newBranch = NewBranchModal(strings, session)
+    val remote = RemoteModal(strings, session)
+    val signIn = SignInModal(strings, session)
 
     init {
         // A remote refused the credentials.
-        eventSystem.subscribe<VcsSignInRequested> { e -> signIn.show(e.host) }
+        eventSystem.subscribe<VcsAuthenticationFailed> { e -> signIn.show(e.host) }
     }
 
     private val deleteBranch = object : EditorModal(strings, Icons.TRASH) {
@@ -58,7 +58,9 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
         }
         override fun buttons() = listOf(
             FooterButton("btn.cancel", FooterButton.Role.CANCEL),
-            FooterButton("vcs.delete_branch.confirm", FooterButton.Role.DANGER) { eventSystem.publish(VcsAction.DeleteBranch(branch)) },
+            FooterButton("vcs.delete_branch.confirm", FooterButton.Role.DANGER) {
+                EditorViews.vcs.deleteBranch(branch)
+            },
         )
     }
 
@@ -72,7 +74,7 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
         }
         override fun buttons() = listOf(
             FooterButton("btn.cancel", FooterButton.Role.CANCEL),
-            FooterButton("vcs.discard.confirm", FooterButton.Role.DANGER) { eventSystem.publish(VcsAction.Discard(paths)) },
+            FooterButton("vcs.discard.confirm", FooterButton.Role.DANGER) { EditorViews.vcs.discard(paths) },
         )
     }
 
@@ -118,7 +120,9 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
             if (refusal() == null && summary()?.canMerge == false) return listOf(FooterButton("btn.close", FooterButton.Role.CANCEL))
             return listOf(
                 FooterButton("btn.cancel", FooterButton.Role.CANCEL),
-                FooterButton("vcs.merge.confirm", FooterButton.Role.PRIMARY, enabled = canMerge) { eventSystem.publish(VcsAction.Merge(branch)) },
+                FooterButton("vcs.merge.confirm", FooterButton.Role.PRIMARY, enabled = canMerge) {
+                    EditorViews.vcs.merge(branch)
+                },
             )
         }
     }
@@ -141,7 +145,7 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
         override fun buttons() = listOf(
             FooterButton("btn.cancel", FooterButton.Role.CANCEL),
             FooterButton("vcs.abort_merge.confirm", FooterButton.Role.DANGER, enabled = session.state.merging != null && !session.state.busy) {
-                eventSystem.publish(VcsAction.AbortMerge)
+                EditorViews.vcs.abortMerge()
             },
         )
     }
@@ -172,7 +176,6 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
 
 class NewBranchModal(
     strings: StringManager,
-    private val eventSystem: EventSystem,
     private val session: VcsSession,
 ) : EditorModal(strings, Icons.PLUS, minWidth = 420f) {
     private val name = ImString(128)
@@ -212,14 +215,13 @@ class NewBranchModal(
     override fun buttons() = listOf(
         FooterButton("btn.cancel", FooterButton.Role.CANCEL),
         FooterButton("vcs.branch.create", FooterButton.Role.PRIMARY, enabled = problem() == null && !session.state.busy) {
-            eventSystem.publish(VcsAction.CreateBranch(name.get().trim(), from, checkout.get()))
+            EditorViews.vcs.createBranch(name.get().trim(), from, checkout.get())
         },
     )
 }
 
 class RemoteModal(
     strings: StringManager,
-    private val eventSystem: EventSystem,
     private val session: VcsSession,
 ) : EditorModal(strings, Icons.LINK, minWidth = 460f) {
     private val url = ImString(512)
@@ -249,7 +251,7 @@ class RemoteModal(
     override fun buttons() = listOf(
         FooterButton("btn.cancel", FooterButton.Role.CANCEL),
         FooterButton("vcs.remote.save", FooterButton.Role.PRIMARY, enabled = url.get().isNotBlank() && !session.state.busy) {
-            eventSystem.publish(VcsAction.SetRemote(url.get()))
+            EditorViews.vcs.setRemote(url.get())
         },
     )
 }
@@ -260,7 +262,6 @@ class RemoteModal(
  */
 class SignInModal(
     strings: StringManager,
-    private val eventSystem: EventSystem,
     private val session: VcsSession,
 ) : EditorModal(strings, Icons.USER, minWidth = 440f) {
     private val username = ImString(128)
@@ -291,11 +292,11 @@ class SignInModal(
     override fun buttons() = buildList {
         add(FooterButton("btn.cancel", FooterButton.Role.CANCEL))
         if (session.credentials.has(host)) {
-            add(FooterButton("vcs.signin.sign_out", FooterButton.Role.DANGER) { eventSystem.publish(VcsAction.SignOut(host)) })
+            add(FooterButton("vcs.signin.sign_out", FooterButton.Role.DANGER) { EditorViews.vcs.signOut(host) })
         }
         add(
             FooterButton("vcs.signin.save", FooterButton.Role.PRIMARY, enabled = token.get().isNotBlank()) {
-                eventSystem.publish(VcsAction.SignIn(host, username.get(), token.get()))
+                EditorViews.vcs.signIn(host, username.get(), token.get())
                 token.set("")
             },
         )

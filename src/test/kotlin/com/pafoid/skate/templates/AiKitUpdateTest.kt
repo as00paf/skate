@@ -1,6 +1,7 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.BuildConfig
+import com.pafoid.skate.engine.utils.Hashing
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.Test
@@ -16,7 +17,8 @@ class AiKitUpdateTest {
 
     private fun file(path: String) = File(dir, path)
 
-    /** Rewrites the manifest as an older engine would have left it, with [files] as recorded hashes. */
+    private fun readManifest() = assertNotNull(AiKitUpdater.readManifest(dir))
+
     private fun oldManifest(version: String, template: String? = TetrisTemplate.ID, files: Map<String, String>) {
         val text = AiKit.manifestJson("Demo", template ?: "", files).replace(BuildConfig.ENGINE_VERSION, version)
         file(AiKit.MANIFEST).writeText(if (template == null) text.replace(Regex("\\s*\"template\": \"\",?"), "") else text)
@@ -34,20 +36,16 @@ class AiKitUpdateTest {
     @Test
     fun Update_RewritesUntouchedFiles_KeepsChangedOnes_WritesMissingOnes() {
         AiKit.write(dir, "Demo", TetrisTemplate.ID)
-        val hashes = AiKitUpdater.readManifest(dir)!!.files.toMutableMap()
-        // Simulate the old engine: its AGENTS.md (untouched) differed from today's render.
+        val hashes = readManifest().files.toMutableMap()
         file("AGENTS.md").writeText("old kit hub")
-        hashes["AGENTS.md"] = AiKit.sha256("old kit hub")
-        // The user changed a skill after the old engine wrote it.
+        hashes["AGENTS.md"] = Hashing.sha256("old kit hub")
         val skill = ".claude/skills/skate-physics/SKILL.md"
         file(skill).writeText("my notes")
-        // A file the user deleted comes back.
         file("CLAUDE.md").delete()
-        // A file the old kit had and the new one does not: untouched is deleted, changed is kept.
         file(".claude/skills/skate-old/SKILL.md").apply { parentFile.mkdirs(); writeText("gone") }
-        hashes[".claude/skills/skate-old/SKILL.md"] = AiKit.sha256("gone")
+        hashes[".claude/skills/skate-old/SKILL.md"] = Hashing.sha256("gone")
         file(".claude/skills/skate-older/SKILL.md").apply { parentFile.mkdirs(); writeText("edited") }
-        hashes[".claude/skills/skate-older/SKILL.md"] = AiKit.sha256("original")
+        hashes[".claude/skills/skate-older/SKILL.md"] = Hashing.sha256("original")
         oldManifest("v0.1.0", files = hashes)
 
         val report = AiKitUpdater.update(dir, "Demo")
@@ -64,29 +62,27 @@ class AiKitUpdateTest {
         assertEquals("edited", file(".claude/skills/skate-older/SKILL.md").readText())
         assertEquals("v0.1.0", report.previousEngineVersion)
 
-        val manifest = AiKitUpdater.readManifest(dir)!!
+        val manifest = readManifest()
         assertEquals(BuildConfig.ENGINE_VERSION, manifest.engineVersion)
         assertEquals(TetrisTemplate.ID, manifest.template)
-        assertEquals(AiKit.sha256(rendered.getValue("AGENTS.md")), manifest.files["AGENTS.md"])
+        assertEquals(Hashing.sha256(rendered.getValue("AGENTS.md")), manifest.files["AGENTS.md"])
         assertEquals(hashes[skill], manifest.files[skill], "a kept file keeps its recorded hash, so it still counts as changed")
         assertFalse(".claude/skills/skate-old/SKILL.md" in manifest.files)
 
-        // Merging the .new file by hand makes the next update see the file as current and drop the .new file.
         file(skill).writeText(file("$skill.new").readText())
         val second = AiKitUpdater.update(dir, "Demo")
         assertEquals(emptyList(), second.kept.filter { it == skill } + second.written)
         assertFalse(file("$skill.new").exists())
-        assertEquals(AiKit.sha256(rendered.getValue(skill)), AiKitUpdater.readManifest(dir)!!.files[skill])
+        assertEquals(Hashing.sha256(rendered.getValue(skill)), readManifest().files[skill])
     }
 
     @Test
     fun Update_WithTheSameEngineVersion_RewritesAnUntouchedFileWhoseContentChanged() {
-        // an engine rebuilt at the same version added script API types; the kit must follow its content.
         AiKit.write(dir, "Demo", EmptyTemplate.ID)
         val api = ".claude/skills/skate-scripting/references/script-api.md"
         val stale = file(api).readText().replace("ScriptUiText", "ScriptOld")
         file(api).writeText(stale)
-        val hashes = AiKitUpdater.readManifest(dir)!!.files.toMutableMap().apply { put(api, AiKit.sha256(stale)) }
+        val hashes = readManifest().files.toMutableMap().apply { put(api, Hashing.sha256(stale)) }
         oldManifest(BuildConfig.ENGINE_VERSION, EmptyTemplate.ID, hashes)
 
         val report = AiKitUpdater.update(dir, "Demo")
@@ -114,7 +110,7 @@ class AiKitUpdateTest {
         assertTrue("`racing` template" in file("AGENTS.md.new").readText())
         assertTrue(report.written.contains("CLAUDE.md"))
         assertNull(report.previousEngineVersion)
-        assertEquals("racing", AiKitUpdater.readManifest(dir)!!.template)
+        assertEquals("racing", readManifest().template)
         assertTrue(file(".gitignore").readText().contains("Captures/"))
     }
 
@@ -122,13 +118,23 @@ class AiKitUpdateTest {
     fun Update_NeverTouchesPathsOutsideTheProject() {
         val outside = File(dir.parentFile, "outside-${dir.name}.md").apply { writeText("x") }
         try {
-            oldManifest("v0.1.0", files = mapOf("../${outside.name}" to AiKit.sha256("x")))
+            oldManifest("v0.1.0", files = mapOf("../${outside.name}" to Hashing.sha256("x")))
             val report = AiKitUpdater.update(dir, "Demo")
             assertTrue(outside.exists())
             assertEquals(emptyList(), report.deleted)
         } finally {
             outside.delete()
         }
+    }
+
+    @Test
+    fun ReadManifest_IgnoresMistypedValuesAndRejectsAnythingButAnObject() {
+        file(AiKit.MANIFEST).writeText(
+            """{"engineVersion": {}, "projectName": "Demo", "template": null, "files": {"a.md": "1", "b.md": []}}""",
+        )
+        assertEquals(AiKitManifestFile(null, "Demo", null, mapOf("a.md" to "1")), readManifest())
+        file(AiKit.MANIFEST).writeText("[]")
+        assertNull(AiKitUpdater.readManifest(dir))
     }
 
     @Test
@@ -140,7 +146,8 @@ class AiKitUpdateTest {
         val warning = assertNotNull(AiKitUpdater.staleWarning(dir, "v99.0"))
         assertTrue("older than v99.0" in warning && "skate ai update" in warning, warning)
         file(AiKit.MANIFEST).delete()
-        assertTrue(AiKitUpdater.staleWarning(dir)!!.contains("predate"), "the kit from before the manifest")
+        val oldKitWarning = assertNotNull(AiKitUpdater.staleWarning(dir))
+        assertTrue("predate" in oldKitWarning, "the kit from before the manifest")
         file(AiKit.MANIFEST).writeText("{broken")
         assertNotNull(AiKitUpdater.staleWarning(dir))
     }

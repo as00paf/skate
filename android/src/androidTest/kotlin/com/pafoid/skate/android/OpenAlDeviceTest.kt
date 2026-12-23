@@ -8,10 +8,12 @@ import com.pafoid.skate.engine.audio.AudioDevices
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.BufferInfo
 import com.pafoid.skate.engine.audio.ReverbPreset
+import com.pafoid.skate.engine.audio.replay.OfflineAudioMixer
 import com.pafoid.skate.engine.core.LoggerService
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,13 +27,19 @@ class OpenAlDeviceTest {
 
     @Before
     fun openDevice() {
+        val reason = DeviceState.notFree()
+        assumeTrue("the device is not free: $reason", reason == null)
         assertTrue("registered device", AudioDevices.default is AndroidAudioDevice)
         engine = AudioEngine(logger, AudioDevices.default)
         assertTrue("AudioEngine.init: ${logger.logs.joinToString { it.message }}", engine.init())
     }
 
     @After
-    fun close() = engine.close()
+    fun close() {
+        if (!::engine.isInitialized) return
+        engine.close()
+        DeviceState.awaitSilence()
+    }
 
     @Test
     fun spatialSource_withReverb_plays() {
@@ -74,6 +82,28 @@ class OpenAlDeviceTest {
         al.bufferData(buffer, stereo = true, pcm = sine(RATE), sampleRate = RATE)
         assertTrue(al.setLoopPoints(buffer, 100L, RATE / 4L))
         al.deleteBuffer(buffer)
+    }
+
+    @Test
+    fun loopback_mixesIntoMemory_andLeavesTheLiveContextCurrent() {
+        val live = engine.audioDevice.currentContext()
+        val out = FloatArray(RATE * 2)
+        OfflineAudioMixer(AudioDevices.default, logger, RATE).use { mixer ->
+            assertTrue("loopback opens", mixer.init())
+            mixer.render(out, RATE / 10)
+            assertTrue("nothing plays yet", out.all { it == 0f })
+            mixer.onContext {
+                val al = mixer.engine.audioDevice
+                val buffer = al.genBuffer()
+                al.bufferData(buffer, stereo = false, pcm = sine(RATE), sampleRate = RATE)
+                val source = al.genSource()
+                al.sourceInt(source, Al.BUFFER, buffer)
+                al.play(source)
+            }
+            mixer.render(out, RATE / 2)
+        }
+        assertTrue("the tone is mixed: peak ${out.max()}", out.max() > 0.1f)
+        assertEquals(live, engine.audioDevice.currentContext())
     }
 
     private fun sine(samples: Int) =

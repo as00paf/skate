@@ -45,6 +45,14 @@ class AiKitProseTest {
     }
 
     @Test
+    fun AiKitProse_OnlineSkillSaysOneThingAboutCtxNetInClientRuns() {
+        val testing = rendered.getValue("${skill("skate-online")?.folder}/SKILL.md")
+            .substringAfter("\n## Testing").substringBefore("\n## ").replace(Regex("\\s+"), " ")
+        assertTrue("every peer has its own `ctx.net` session" in testing, testing)
+        assertTrue("`ctx.net` offline in such a run" !in testing, testing)
+    }
+
+    @Test
     fun AiKitProse_HubTellsTheAgentHowToCheckItsWork() {
         val hub = rendered.getValue("AGENTS.md")
         listOf("## Rules", "## How to work", "skate validate .", "logs.list", "skate batch", "GAME.md").forEach {

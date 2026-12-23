@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.operations.PlayOps
 import com.pafoid.skate.engine.BuildConfig
 import com.pafoid.skate.engine.ecs.components.ComponentCategory
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import com.pafoid.skate.engine.utils.Hashing
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -31,7 +32,7 @@ class AiKitTest {
         assertEquals(BuildConfig.ENGINE_VERSION, manifest.getValue("engineVersion").jsonPrimitive.content)
         val files = manifest.getValue("files").jsonObject
         assertEquals(rendered.keys, files.keys)
-        assertEquals(AiKit.sha256(rendered.getValue("AGENTS.md")), files.getValue("AGENTS.md").jsonPrimitive.content)
+        assertEquals(Hashing.sha256(rendered.getValue("AGENTS.md")), files.getValue("AGENTS.md").jsonPrimitive.content)
         assertTrue(File(dir, ".claude/skills/skate-physics/references/operations.md").readText().contains("`physics.editJoint`"))
         assertEquals("@AGENTS.md\n", File(dir, "CLAUDE.md").readText())
         assertEquals(rendered.getValue("AGENTS.md"), File(dir, "AGENTS.md").readText())
@@ -68,7 +69,6 @@ class AiKitTest {
 
     @Test
     fun AiKit_GitIgnore_KeepsANewProjectCleanAfterPlay() {
-        // CLI-43 (CB-3): project.play exports to .skate/play/build and logs to Captures/play; git status ignores both.
         AiKit.write(dir, "Demo", TetrisTemplate.ID)
         Git.init().setDirectory(dir).call().use { git ->
             git.add().addFilepattern(".").call()

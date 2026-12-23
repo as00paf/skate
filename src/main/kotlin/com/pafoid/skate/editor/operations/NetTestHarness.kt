@@ -52,7 +52,7 @@ class NetTestHarness(
     }
 
     val peers: List<Peer> = (0..clientCount).map { index ->
-        val name = if (index == 0) HOST_NAME else "$CLIENT_NAME $index"
+        val name = peerName(index)
         lateinit var peer: Peer
         val game = world(index)
         val tracked = NetWorld(
@@ -165,6 +165,8 @@ class NetTestHarness(
         const val DEFAULT_SEED = 1L
         private const val LOOPBACK = "127.0.0.1"
         private const val MS_PER_SECOND = 1000.0
+
+        fun peerName(index: Int): String = if (index == 0) HOST_NAME else "$CLIENT_NAME $index"
 
         fun maxClients(config: NetConfig): Int = minOf(MAX_CLIENTS, config.maxPlayers - 1)
     }

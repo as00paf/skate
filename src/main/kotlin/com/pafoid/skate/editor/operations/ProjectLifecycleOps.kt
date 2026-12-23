@@ -217,7 +217,7 @@ object ExportOps {
     )
 
     val export = object : Operation<Export>(
-        "project.export", "Saves, validates, packs and exports the game", OpKind.FILE,
+        "project.export", "Saves the session's edits, then validates, packs and exports the game", OpKind.FILE,
         listOf(
             OpParam("target", OpParamType.STRING, required = false, doc = "${ExportTarget.entries.joinToString("|")} (default ${ExportOptions().target})"),
             OpParam(
@@ -263,7 +263,10 @@ object ExportOps {
 
         override fun run(session: EditorSession, args: Export): OpResult {
             val project = session.project
-            if (args.save && !session.projects.saveProject()) throw OpFailure(session.projects.lastError ?: "Could not save the project")
+            if (args.save) {
+                session.save()
+                session.engine.sceneManager.flushSaves()
+            }
             val locator = ExportWizard.gameJarLocator(args.gameJarPath)
             // A relative output folder is the project's: jpackage runs in a work folder, where it would resolve twice.
             val resolved = args.options.outputDir?.takeIf { it.isNotBlank() && !File(it).isAbsolute }

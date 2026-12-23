@@ -207,8 +207,12 @@ open class GameObject(
 internal object PersistentChildrenSerializer : KSerializer<MutableList<GameObject>> {
     private val delegate by lazy { ListSerializer(GameObject.serializer()) }
     override val descriptor: SerialDescriptor get() = delegate.descriptor
-    override fun serialize(encoder: Encoder, value: MutableList<GameObject>) =
-        delegate.serialize(encoder, value.filterNot { it.isRuntimeOnly || it.isDead })
+    override fun serialize(encoder: Encoder, value: MutableList<GameObject>) {
+        delegate.serialize(encoder, if (WithoutChildren.active) emptyList() else saved(value))
+    }
+
+    fun saved(children: List<GameObject>): List<GameObject> = children.filterNot { it.isRuntimeOnly || it.isDead }
+
     override fun deserialize(decoder: Decoder): MutableList<GameObject> = delegate.deserialize(decoder).toMutableList()
 }
 

@@ -343,6 +343,14 @@ FAKE_ADB = textwrap.dedent(r'''
         out.write(b"sdk_gphone64_x86_64\r\n" if serial.startswith("emulator-") else b"Pixel 8 Pro\r\n")
     elif args == ["shell", "getprop", "sys.boot_completed"]:
         out.write(b"1\r\n" if up else b"\r\n")
+    elif args == ["shell", "service", "check", "package"]:
+        out.write(b"Service package: not found\r\n" if (state / "no-packages").exists() else b"Service package: found\r\n")
+    elif args == ["emu", "avd", "name"]:
+        out.write(b"Medium_Phone_API_37.0\r\nOK\r\n")
+    elif args == ["emu", "kill"]:
+        if not os.environ.get("FAKE_NO_STOP"):
+            for f in ("up", "no-packages"):
+                (state / f).unlink(missing_ok=True)
     elif args == ["shell", "getprop", "ro.opengles.version"]:
         out.write(os.environ.get("FAKE_GLES_PROP", "196610").encode() + b"\r\n")
     elif args == ["shell", "getprop", "ro.build.version.sdk"]:
@@ -370,6 +378,16 @@ FAKE_EMULATOR = textwrap.dedent(r'''
         f.write(" ".join(sys.argv[1:]) + "\n")
     if not os.environ.get("FAKE_NO_BOOT"):
         (state / "up").write_text("1")
+''').lstrip()
+
+
+# Prints the command line of the headless emulator while it is up; FAKE_WINDOWED: the one that is up has a window.
+FAKE_EMULATOR_PS = textwrap.dedent(r'''
+    #!/usr/bin/env python3
+    import os
+    from pathlib import Path
+    if (Path(os.environ["FAKE_DIR"]) / "adb" / "up").exists() and not os.environ.get("FAKE_WINDOWED"):
+        print("qemu-system-x86_64-headless.exe -avd Medium_Phone_API_37.0 -no-window -no-audio")
 ''').lstrip()
 
 
@@ -414,6 +432,7 @@ class BuilderTest(unittest.TestCase):
         kill.chmod(0o755)
         (t / "adb-fake.py").write_text(FAKE_ADB)
         (t / "emulator-fake.py").write_text(FAKE_EMULATOR)
+        (t / "emulator-ps-fake.py").write_text(FAKE_EMULATOR_PS)
         (t / "runhost-fake.py").write_text(FAKE_RUN_HOST)
         self.env = {
             "SKATE_BUILDER_HOME": str(self.spool), "SKATE_BUILDER_GRADLE": f"{sys.executable} {fake}",
@@ -424,6 +443,7 @@ class BuilderTest(unittest.TestCase):
             # AND-1: the Android lane's SDK, adb and emulator are fakes; the boot wait is short.
             "SKATE_BUILDER_ANDROID_SDK": "C:\\Sdk", "SKATE_BUILDER_ADB": f"{sys.executable} {t / 'adb-fake.py'}",
             "SKATE_BUILDER_EMULATOR": f"{sys.executable} {t / 'emulator-fake.py'}",
+            "SKATE_BUILDER_EMULATOR_PS": f"{sys.executable} {t / 'emulator-ps-fake.py'}",
             "SKATE_BUILDER_GATE_POLL": "0.02", "SKATE_BUILDER_DEVICE_POLL": "0.05", "SKATE_BUILDER_EMULATOR_BOOT_S": "2",
             # TLG-89: the run lane's window helper is a fake; window checks are fast.
             "SKATE_BUILDER_RUN_HOST": f"{sys.executable} {t / 'runhost-fake.py'}", "SKATE_BUILDER_RUN_POLL": "0.05",
@@ -436,7 +456,8 @@ class BuilderTest(unittest.TestCase):
         os.environ.update(self.env)
         os.environ.pop("SKATE_BUILDER_REQUESTER", None)
         for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "VK_ADD_LAYER_PATH", "VK_LAYER_PATH",
-                  "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_PHONES", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER",
+                  "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_NO_STOP", "FAKE_WINDOWED", "FAKE_PHONES",
+                  "SKATE_BUILDER_EMULATOR_IDLE_S", "SKATE_BUILDER_EMULATOR_CHECK_S", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER",
                   "FAKE_LOGCAT", "FAKE_TESTRUNNER", "SKATE_BUILDER_TIMEOUT_DEVICE_FULL", "SKATE_BUILDER_TIMEOUT_DEVICE",
                   "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_NO_SHOTS", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S",
                   "SKATE_BUILDER_EDITOR_USER_DATA", "FAKE_SKATE", "FAKE_SCRIPT", "FAKE_COMPILE", "SKATE_BUILDER_GATE",
@@ -2588,6 +2609,66 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual("passed", res["status"])
         self.assertEqual([], self.emulator_starts())
         self.assertFalse(res["device"]["booted"])
+
+    def emulator_up(self, packages=True):
+        (self.fake_dir / "adb").mkdir(parents=True, exist_ok=True)
+        (self.fake_dir / "adb" / "up").write_text("1")
+        if not packages:
+            (self.fake_dir / "adb" / "no-packages").write_text("1")
+
+    def is_emulator_up(self):
+        return (self.fake_dir / "adb" / "up").exists()
+
+    def test_emulator_with_a_dead_package_service_is_restarted_before_the_job(self):
+        self.emulator_up(packages=False)
+        res, = self.run_all(self.android("android", "device", plan=["pass"]))
+        self.assertEqual("passed", res["status"], res)
+        self.assertIn("-s emulator-5554 emu kill", self.adb_calls())
+        self.assertEqual(1, len(self.emulator_starts()))
+        self.assertTrue(res["device"]["booted"])
+
+    def test_emulator_with_a_window_is_never_restarted(self):
+        os.environ["FAKE_WINDOWED"] = "1"
+        self.emulator_up(packages=False)
+        res, = self.run_all(self.android("android", "device", plan=["pass"]))
+        self.assertEqual("infra_failed", res["status"])
+        self.assertNotIn("-s emulator-5554 emu kill", self.adb_calls())
+        self.assertTrue(self.is_emulator_up())
+
+    def test_idle_emulator_stops_and_the_next_device_job_boots_it_again(self):
+        self.emulator_up()
+        os.environ.update(SKATE_BUILDER_EMULATOR_IDLE_S="0.2", SKATE_BUILDER_EMULATOR_CHECK_S="0.05")
+        self.run_until(lambda: not self.is_emulator_up())
+        os.environ["SKATE_BUILDER_EMULATOR_IDLE_S"] = "60"
+        res, = self.run_all(self.android("android", "device", plan=["pass"]))
+        self.assertEqual(("passed", True), (res["status"], res["device"]["booted"]))
+
+    def test_emulator_stays_up_while_a_device_job_runs_or_waits(self):
+        self.emulator_up()
+        os.environ.update(SKATE_BUILDER_EMULATOR_IDLE_S="0.2", SKATE_BUILDER_EMULATOR_CHECK_S="0.05")
+        up = []
+        gpu = self.submit("render", "gpu", plan=["sleep 0.8"])
+        device = self.android("android", "device", plan=["sleep 0.8"], tests=["a.B"])
+
+        def both_done():
+            if not self.result(device):
+                up.append(self.is_emulator_up())
+            return bool(self.result(gpu) and self.result(device))
+        self.server.write_state(time.time())
+        self.run_until(both_done)
+        self.assertTrue(all(up))
+        self.assertEqual([], self.emulator_starts())
+        self.run_until(lambda: not self.is_emulator_up())
+
+    def test_idle_emulator_with_a_window_or_a_zero_limit_stays_up(self):
+        self.emulator_up()
+        os.environ["SKATE_BUILDER_EMULATOR_CHECK_S"] = "0"
+        for env in ({"FAKE_WINDOWED": "1", "SKATE_BUILDER_EMULATOR_IDLE_S": "0.01"},
+                    {"FAKE_WINDOWED": "", "SKATE_BUILDER_EMULATOR_IDLE_S": "0"}):
+            os.environ.update(env)
+            end = time.time() + 0.6
+            self.run_until(lambda: time.time() > end)
+            self.assertTrue(self.is_emulator_up(), env)
 
     def test_device_reports_the_driver_version_when_it_is_below_3_2(self):
         os.environ["FAKE_GLES_PROP"] = str(3 << 16 | 1)

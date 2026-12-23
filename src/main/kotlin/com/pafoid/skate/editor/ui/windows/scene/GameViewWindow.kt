@@ -84,7 +84,7 @@ class GameViewWindow(
         stringManager,
         engine.eventSystem
     )
-    private val scenesTabBar = EditorScenesTabBar(engine.eventSystem, stringManager)
+    private val scenesTabBar = EditorScenesTabBar(stringManager)
 
     private val tempVec2 = ImVec2()
 

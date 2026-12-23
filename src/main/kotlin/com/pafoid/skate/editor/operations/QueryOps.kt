@@ -72,8 +72,7 @@ object QueryOps {
         override fun run(session: EditorSession, args: EntityRef): OpResult {
             val entity = session.entity(session.scene(args.scene), args.path)
             val serializer = session.engine.serializer
-            // Asset paths as the scene file stores them (project-relative, engine:), the form the edit operations take.
-            return OpResult.Ok(serializer.assetPaths.relativizeJson(Json.parseToJsonElement(serializer.encode(entity))))
+            return OpResult.Ok(serializer.assetPaths.shownJson(Json.parseToJsonElement(serializer.encode(entity))))
         }
     }
 
@@ -107,12 +106,16 @@ object QueryOps {
     }
 
     val pack = object : Operation<Boolean>(
-        "project.pack", "Packs the project's assets into Builds/game.bin, as an export does", OpKind.FILE,
+        "project.pack",
+        "Saves the session's edits, then packs the project's assets into Builds/game.bin, as an export does",
+        OpKind.FILE,
         listOf(OpParam("stats", OpParamType.BOOL, required = false, doc = "Also measure the pack index's size and decode time")),
     ) {
         override fun parse(args: OpArgs) = args.bool("stats", false)
         override fun run(session: EditorSession, args: Boolean): OpResult {
             val project = session.project
+            session.save()
+            session.engine.sceneManager.flushSaves()
             if (!AssetsPacker(session.engine.logger).pack(project)) throw OpFailure("Packing failed")
             val bin = File(AssetsPacker.defaultOutputDir(project), AssetsPacker.BIN_FILE)
             if (!bin.isFile) throw OpFailure("Packing did not produce ${bin.path}")

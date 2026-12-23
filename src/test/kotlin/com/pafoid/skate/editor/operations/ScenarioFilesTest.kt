@@ -265,6 +265,38 @@ class ScenarioFilesTest {
     }
 
     @Test
+    fun Parse_Clients_ErrorsNameTheLine() {
+        fun error(vararg lines: String) =
+            assertFailsWith<ScenarioException> { parse(lines.joinToString(",\n", "{\n", "\n}")) }
+        val tooMany = error("\"frames\": 10", "\"clients\": ${NetTestHarness.MAX_CLIENTS + 1}")
+        assertEquals(3, tooMany.line)
+        assertTrue("'clients' must be" in tooMany.message.orEmpty(), tooMany.message)
+        assertEquals(3, error("\"clients\": 2", "\"loss\": 1.5").line)
+        assertEquals(3, error("\"clients\": 2", "\"latencyMs\": -1").line)
+        val offline = error("\"frames\": 10", "\"latencyMs\": 40")
+        assertTrue(offline.line == 3 && "need 'clients'" in offline.message.orEmpty(), offline.message)
+        val windowed = error("\"seconds\": 5", "\"clients\": 1")
+        assertTrue(windowed.line == 3 && "headless" in windowed.message.orEmpty(), windowed.message)
+        val images = error("\"clients\": 1", "\"expect\": {\"images\": {}}")
+        assertTrue("'images'" in images.message.orEmpty(), images.message)
+        val alone = error("\"frames\": 10", "\"expect\": {\"passEveryPeer\": [\"TEST A\"]}")
+        assertTrue("need 'clients'" in alone.message.orEmpty(), alone.message)
+    }
+
+    @Test
+    fun Checks_PassEveryPeer_NamesThePeersThatNeverLoggedIt() {
+        val s = parse("""{"clients": 2, "expect": {"passEveryPeer": ["TEST Lobby"]}}""")
+        fun lobby(vararg logs: String) =
+            ScenarioChecks.evaluate(s, ScenarioOutcome(logs = logs.map { ScenarioLog("INFO", it) }))
+                .single { it.label == "passEveryPeer[0]" }
+        val all = lobby("[Host] TEST Lobby: PASS", "[Client 1] TEST Lobby: PASS", "[Client 2] TEST Lobby: PASS")
+        assertEquals(ScenarioCheck.Status.PASS, all.status)
+        val one = lobby("[Host] TEST Lobby: PASS", "[Client 1] TEST Lobby: waiting")
+        assertEquals(ScenarioCheck.Status.FAIL, one.status)
+        assertTrue("Client 1, Client 2" in one.detail && "Host" !in one.detail, one.detail)
+    }
+
+    @Test
     fun Locator_HandlesEscapesAndSlashesInKeys() {
         val lines = JsonLineLocator("{\n \"a\\\"b\": [\n  1,\n  {\"Parent/Child\": \"x\\u0041\"}\n ]\n}").locate()
         assertEquals(2, lines[listOf("a\"b")])

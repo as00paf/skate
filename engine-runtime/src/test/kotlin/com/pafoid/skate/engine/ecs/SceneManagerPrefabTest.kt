@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
+import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import kotlin.test.assertNotNull
 
 class SceneManagerPrefabTest {
     @TempDir
@@ -32,7 +34,10 @@ class SceneManagerPrefabTest {
     private val service by lazy { PrefabService(serializer) }
     private val store by lazy { PrefabStore(serializer) }
     private val logger = mockk<LoggerService>(relaxed = true)
-    private val manager by lazy { SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), logger) }
+    private val events = EventSystem()
+    private val manager by lazy {
+        SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), logger)
+    }
     private val file by lazy { File(project, "Assets/Prefabs/Crate.prefab") }
     private val translationKey = PrefabOverrideKey.of("", "Transform#0", "translation")
     private val scaleKey = PrefabOverrideKey.of("", "Transform#0", "scale")
@@ -105,6 +110,28 @@ class SceneManagerPrefabTest {
     }
 
     @Test
+    fun SaveScene_WithASnapshotReadInSteps_WritesTheSameFileAsWithoutOne(@TempDir scenes: File) {
+        val (scene, instance) = sceneWithInstance(saved())
+        scene.addChild(GameObject("Spawned").also { it.isRuntimeOnly = true })
+        scene.addChild(GameObject("Swept").also { it.isDead = true })
+        instance.lid().transform().scale.set(3f)
+        val snapshot = manager.snapshotForSave(scene)
+        var steps = 1
+        while (!snapshot.advance(0)) steps++
+
+        assertTrue(manager.saveScene(scene, scenes.path, snapshot))
+        manager.flushSaves()
+        val stepped = File(scenes, "Level.scene").readText()
+        assertTrue(manager.saveScene(scene, scenes.path))
+        manager.flushSaves()
+
+        assertTrue(steps > 4, "$steps steps")
+        assertEquals(File(scenes, "Level.scene").readText(), stepped)
+        assertTrue(stepped.contains("overrides"))
+        assertFalse(stepped.contains("Spawned") || stepped.contains("Swept"))
+    }
+
+    @Test
     fun OpenPrefab_OpensOneStagePerFile() {
         saved()
 
@@ -115,6 +142,25 @@ class SceneManagerPrefabTest {
         assertEquals(1, manager.openScenes.size)
         assertSame(stage, manager.currentScene)
         assertEquals("Crate", stage.prefabRoot?.name)
+    }
+
+    @Test
+    fun SaveStage_PublishesSavedOnce_AndNothingWhenTheWriteFails() {
+        val saved = mutableListOf<Scene>()
+        events.subscribe<SceneAction.Saved> { saved += it.scene }
+        saved()
+        val stage = assertNotNull(manager.openPrefab(file))
+        stage.prefabRoot?.addChild(GameObject("Handle"))
+
+        assertTrue(manager.saveScene(stage, project.path))
+        assertEquals(listOf(stage), saved)
+
+        stage.prefabRoot?.addChild(GameObject("Second"))
+        assertTrue(file.delete())
+        assertTrue(file.mkdirs())
+        File(file, "blocker").writeText("a folder in the file's place")
+        assertFalse(manager.saveScene(stage, project.path))
+        assertEquals(1, saved.size)
     }
 
     @Test

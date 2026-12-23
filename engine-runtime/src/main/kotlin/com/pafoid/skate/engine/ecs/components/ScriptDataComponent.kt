@@ -1,5 +1,8 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.assets.serialization.bool
+import com.pafoid.skate.engine.assets.serialization.obj
+import com.pafoid.skate.engine.assets.serialization.string
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -14,7 +17,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import org.joml.Vector3f
 import java.util.concurrent.ConcurrentHashMap
@@ -64,7 +66,9 @@ class ScriptDataType(val typeId: String, defaults: Map<String, Any>) {
     /** Field name to default, in declaration order; numbers are doubles and vectors are copied on each read. */
     val defaults: Map<String, Any> = LinkedHashMap(defaults)
 
-    val kinds: Map<String, ScriptFieldKind> = defaults.mapValues { (_, v) -> ScriptFieldKind.of(v)!! }
+    val kinds: Map<String, ScriptFieldKind> = defaults.mapValues { (field, v) ->
+        requireNotNull(ScriptFieldKind.of(v)) { "field '$field' of '$typeId': unsupported default" }
+    }
 
     /** The name scripts use (`Coin` for `script:Coin`). */
     val name: String get() = ScriptDataTypes.nameOf(typeId)
@@ -124,7 +128,6 @@ object ScriptDataTypes {
 
     fun isRegistered(name: String): Boolean = types.containsKey(typeIdOf(name))
 
-    /** Every registered type, sorted by name. */
     val all: List<ScriptDataType> get() = types.values.sortedBy { it.typeId }
 }
 
@@ -163,7 +166,6 @@ class ScriptDataComponent(typeId: String = "", saved: Map<String, Any> = emptyMa
 
 private fun copyValue(v: Any): Any = if (v is Vector3f) Vector3f(v) else v
 
-/** Checks writes against the type's fields while it is registered; without the type every value is kept as is. */
 private class ScriptDataValues(private val typeId: String, val raw: LinkedHashMap<String, Any?> = LinkedHashMap()) :
     MutableMap<String, Any?> by raw {
 
@@ -192,7 +194,6 @@ private class ScriptDataValues(private val typeId: String, val raw: LinkedHashMa
     override fun toString(): String = raw.toString()
 }
 
-/** One JSON map per component; see [ScriptDataComponent]. JSON only. */
 object ScriptDataComponentSerializer : KSerializer<ScriptDataComponent> {
     override val descriptor: SerialDescriptor = buildClassSerialDescriptor(ScriptDataComponent::class.java.name)
 
@@ -212,12 +213,12 @@ object ScriptDataComponentSerializer : KSerializer<ScriptDataComponent> {
 
     override fun deserialize(decoder: Decoder): ScriptDataComponent {
         val json = decoder as? JsonDecoder ?: throw SerializationException("ScriptDataComponent: JSON only")
-        val obj = json.decodeJsonElement() as? JsonObject ?: throw SerializationException("ScriptDataComponent: expected an object")
-        val values = (obj["values"] as? JsonObject)?.mapNotNull { (k, v) -> fromJson(v)?.let { k to it } }?.toMap().orEmpty()
-        val typeId = (obj["typeId"] as? JsonPrimitive)?.contentOrNull.orEmpty()
-        return ScriptDataComponent(typeId, values).apply {
-            (obj["enabled"] as? JsonPrimitive)?.booleanOrNull?.let { enabled = it }
-            (obj["name"] as? JsonPrimitive)?.contentOrNull?.let { name = it }
+        val saved = json.decodeJsonElement() as? JsonObject
+            ?: throw SerializationException("ScriptDataComponent: expected an object")
+        val values = saved.obj("values").orEmpty().mapNotNull { (k, v) -> fromJson(v)?.let { k to it } }.toMap()
+        return ScriptDataComponent(saved.string("typeId").orEmpty(), values).apply {
+            saved.bool("enabled")?.let { enabled = it }
+            saved.string("name")?.let { name = it }
         }
     }
 

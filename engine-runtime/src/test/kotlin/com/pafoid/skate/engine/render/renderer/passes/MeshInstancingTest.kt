@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.render.material.MaterialGroupKey
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.state.DrawQueue
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -78,8 +79,6 @@ class MeshInstancingTest {
         assertFalse(instancing.accepts(RenderComponent(model = m).also { it.hiddenParts += "a" }, m, false, false))
         val overridden = RenderComponent(model = m).also { it.materialOverrides["a"] = Material() }
         assertFalse(instancing.accepts(overridden, m, false, false))
-        instancing.enabled = false
-        assertFalse(instancing.accepts(rc, m, skinned = false, customProgram = false))
     }
 
     @Test
@@ -95,6 +94,28 @@ class MeshInstancingTest {
         assertEquals(listOf(2, 1, 2, 1, 1), instancing.active.map { it.items.size })
         instancing.begin()
         assertTrue(instancing.active.isEmpty(), "a new frame starts with no members")
+    }
+
+    @Test
+    fun QueueGroups_KeepsTheDrawOrder_WithAndWithoutBatching() {
+        val a = model(); val b = model(); val c = model()
+        val members = listOf(item(a), item(b), item(c), item(a, x = 1f), item(c, x = 1f), item(a, x = 2f))
+        instancing.begin()
+        members.forEach(instancing::add)
+
+        fun queued(program: Shader?) = DrawQueue<SceneFrame.DrawItem>().also {
+            GeometryPass.queueGroups(it, instancing.active, program)
+            it.sort()
+        }.let { q -> List(q.size) { q.itemAt(it) } }
+
+        val instancedProgram = mockk<Shader>(relaxed = true)
+        val batched = queued(instancedProgram)
+        val single = queued(null)
+
+        assertEquals(3, batched.size)
+        assertEquals(members[1], batched[0], "a mesh on its own draws before the groups")
+        assertEquals(batched.flatMap { it.group?.items ?: listOf(it) }, single)
+        assertTrue(single.none { it.group != null || it.program === instancedProgram })
     }
 
     @Test

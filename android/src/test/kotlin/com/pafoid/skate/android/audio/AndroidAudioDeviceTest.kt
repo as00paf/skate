@@ -13,6 +13,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.ByteBuffer
@@ -37,6 +38,30 @@ class AndroidAudioDeviceTest {
     fun androidDevice_withNatives_forwardsToOpenAl() {
         every { al.alcOpenDevice() } returns 42L
         assertEquals(42L, AndroidAudioDevice(al).openDevice())
+    }
+
+    @Test
+    fun loopback_opensRendersAndChecksTheBuffer() {
+        every { al.loopbackPresent() } returns true
+        every { al.loopbackOpenDevice() } returns 7L
+        every { al.loopbackCreateContext(7L, 48_000) } returns 9L
+        val out = FloatArray(8)
+
+        assertTrue(device.isLoopbackSupported())
+        assertEquals(7L, device.openLoopbackDevice())
+        assertEquals(9L, device.createLoopbackContext(7L, 48_000))
+        device.renderSamples(7L, out, 4)
+        verify { al.loopbackRender(7L, out, 4) }
+        assertThrows(IllegalArgumentException::class.java) { device.renderSamples(7L, out, 5) }
+    }
+
+    @Test
+    fun loopback_withoutTheExtension_opensNothing() {
+        every { al.loopbackPresent() } returns false
+        assertEquals(0L, device.openLoopbackDevice())
+        assertEquals(0L, device.createLoopbackContext(0L, 48_000))
+        verify(exactly = 0) { al.loopbackOpenDevice() }
+        verify(exactly = 0) { al.loopbackCreateContext(any(), any()) }
     }
 
     @Test

@@ -5,6 +5,8 @@ import com.pafoid.skate.engine.assets.decode.desktop.AwtFontSource
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.math.abs
+import kotlin.math.sqrt
 
 class SdfFontTest {
 
@@ -18,6 +20,33 @@ class SdfFontTest {
         assertEquals(0, at(0))
         assertEquals(255, at(19))
         for (x in 1 until w) assertTrue(at(x) >= at(x - 1))
+    }
+
+    @Test
+    fun SdfGenerator_PlacesASlantedEdgeBetweenTexels_FromItsAntialiasedCoverage() {
+        val size = 32
+        val spread = 6
+        val slope = 0.3f
+        val length = sqrt(1f + slope * slope)
+        fun toEdge(x: Float, y: Float) = (y - 10.2f - slope * x) / length
+        val steps = 16
+        val coverage = ByteArray(size * size) { i ->
+            val inside = (0 until steps * steps).count { s ->
+                val x = i % size + (s % steps + 0.5f) / steps - 0.5f
+                val y = i / size + (s / steps + 0.5f) / steps - 0.5f
+                toEdge(x, y) > 0f
+            }
+            (inside * 255 / (steps * steps)).toByte()
+        }
+
+        val field = SdfGenerator.distanceField(coverage, size, size, spread)
+
+        for (y in 0 until size) for (x in spread until size - spread) {
+            val expected = toEdge(x.toFloat(), y.toFloat())
+            if (abs(expected) > spread - 1) continue
+            val actual = ((field[y * size + x].toInt() and 0xFF) - 128) * spread / 128f
+            assertEquals(expected, actual, 0.12f, "distance at $x, $y")
+        }
     }
 
     @Test

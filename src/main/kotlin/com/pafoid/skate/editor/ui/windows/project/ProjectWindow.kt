@@ -1,8 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.animation.clipeditor.OpenAnimationClip
 import com.pafoid.skate.editor.data.FileSystemItem
-import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -19,6 +17,7 @@ import com.pafoid.skate.editor.systems.FileSystemScanner
 import com.pafoid.skate.editor.systems.FileTypeResolver
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.ProjectFilesControls
 import com.pafoid.skate.editor.ui.windows.assetBrowser.BrowserEmptyState
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceItem
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceMenu
@@ -61,6 +60,7 @@ import java.io.IOException
 class ProjectWindow(
     engine: Engine,
     private val projectManager: ProjectManager,
+    private val reimportBlend: (File) -> Unit = {},
 ) : EditorWindow("window.project", true) {
     private val eventSystem = engine.eventSystem
     private val sceneManager = engine.sceneManager
@@ -82,10 +82,11 @@ class ProjectWindow(
         eventSystem.subscribe<FileSystemEvent.FileSystemChangedEvent> {
             lastOperationError = null
         }
-        // Search Anywhere and other tools reveal a file here; rescan in case it is new.
-        eventSystem.subscribe<FileSystemEvent.RevealInProject> { event ->
-            reveal.request(event.path)
-            needsRefresh = true
+        EditorViews.projectFiles = object : ProjectFilesControls {
+            override fun reveal(path: String) {
+                reveal.request(path)
+                needsRefresh = true
+            }
         }
     }
 
@@ -321,8 +322,11 @@ class ProjectWindow(
         when (item.type) {
             // A.skanim clip opens in the Animation Editor; other animation files go to the system.
             FileType.ANIMATION -> {
-                if (opensInAnimationEditor(item.file)) eventSystem.publish(OpenAnimationClip(item.file.path))
-                else openInExternalEditor(item.file)
+                if (opensInAnimationEditor(item.file)) {
+                    EditorViews.animationClips.open(item.file.path)
+                } else {
+                    openInExternalEditor(item.file)
+                }
             }
             FileType.SCENE -> {
                 logger.logEditor("Opening scene: ${item.file.name}")
@@ -519,7 +523,7 @@ class ProjectWindow(
     private fun reimportAsset(item: FileSystemItem) {
         val guid = item.assetGuid ?: return
         if (item.file.extension.equals("blend", ignoreCase = true)) {
-            eventSystem.publish(FileSystemEvent.ReimportRequested(item.path))
+            reimportBlend(item.file)
         } else {
             logger.logEditor("Reimport requested for: ${item.name} (GUID: ${guid.take(8)}...): nothing to import it from")
         }
@@ -563,7 +567,7 @@ class ProjectWindow(
                 val name = createInput.get().trim()
                 val code = creatingCode
                 if (name.isNotEmpty() && code != null) {
-                    eventSystem.publish(CodeEvent.NewFile(File(path), code, name))
+                    EditorViews.code.newFile(File(path), code, name)
                     needsRefresh = true
                 } else if (name.isNotEmpty()) {
                     val newFile = File(path, name)

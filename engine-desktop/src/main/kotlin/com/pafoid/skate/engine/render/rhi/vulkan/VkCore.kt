@@ -14,11 +14,13 @@ import org.lwjgl.vulkan.EXTDebugUtils.VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT
 import org.lwjgl.vulkan.EXTDebugUtils.VK_EXT_DEBUG_UTILS_EXTENSION_NAME
 import org.lwjgl.vulkan.EXTDebugUtils.vkCreateDebugUtilsMessengerEXT
 import org.lwjgl.vulkan.EXTDebugUtils.vkDestroyDebugUtilsMessengerEXT
+import org.lwjgl.vulkan.EXTDepthClipControl.VK_EXT_DEPTH_CLIP_CONTROL_EXTENSION_NAME
 import org.lwjgl.vulkan.KHRSurface.vkDestroySurfaceKHR
 import org.lwjgl.vulkan.KHRSurface.vkGetPhysicalDeviceSurfaceSupportKHR
 import org.lwjgl.vulkan.KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME
 import org.lwjgl.vulkan.VK10.*
 import org.lwjgl.vulkan.VK11.VK_API_VERSION_1_1
+import org.lwjgl.vulkan.VK11.vkGetPhysicalDeviceFeatures2
 import org.lwjgl.vulkan.VkApplicationInfo
 import org.lwjgl.vulkan.VkCommandBuffer
 import org.lwjgl.vulkan.VkCommandBufferAllocateInfo
@@ -30,11 +32,14 @@ import org.lwjgl.vulkan.VkDebugUtilsMessengerCreateInfoEXT
 import org.lwjgl.vulkan.VkDevice
 import org.lwjgl.vulkan.VkDeviceCreateInfo
 import org.lwjgl.vulkan.VkDeviceQueueCreateInfo
+import org.lwjgl.vulkan.VkExtensionProperties
 import org.lwjgl.vulkan.VkInstance
 import org.lwjgl.vulkan.VkInstanceCreateInfo
 import org.lwjgl.vulkan.VkLayerProperties
 import org.lwjgl.vulkan.VkPhysicalDevice
+import org.lwjgl.vulkan.VkPhysicalDeviceDepthClipControlFeaturesEXT
 import org.lwjgl.vulkan.VkPhysicalDeviceFeatures
+import org.lwjgl.vulkan.VkPhysicalDeviceFeatures2
 import org.lwjgl.vulkan.VkPhysicalDeviceProperties
 import org.lwjgl.vulkan.VkQueue
 import org.lwjgl.vulkan.VkQueueFamilyProperties
@@ -75,6 +80,8 @@ internal class VkCore private constructor(
     val textureCompressionBC: Boolean = false,
 ) : AutoCloseable {
     val submissions = SubmissionTracker()
+
+    val depthClipControl: Boolean = device.capabilities.VK_EXT_depth_clip_control
 
     /** Set by the first call that reports it; a lost device finishes nothing more, but can still be closed. */
     var deviceLost = false
@@ -213,7 +220,18 @@ internal class VkCore private constructor(
             val queueInfo = VkDeviceQueueCreateInfo.calloc(1, s)
             queueInfo[0].`sType$Default`().queueFamilyIndex(family).pQueuePriorities(s.floats(1f))
             val deviceInfo = VkDeviceCreateInfo.calloc(s).`sType$Default`().pQueueCreateInfos(queueInfo).pEnabledFeatures(features)
-            if (surface != VK_NULL_HANDLE) deviceInfo.ppEnabledExtensionNames(s.pointers(s.UTF8(VK_KHR_SWAPCHAIN_EXTENSION_NAME)))
+            val deviceExtensions = ArrayList<String>()
+            if (surface != VK_NULL_HANDLE) deviceExtensions += VK_KHR_SWAPCHAIN_EXTENSION_NAME
+            if (supportsDepthClipControl(s, physical, props.apiVersion())) {
+                deviceExtensions += VK_EXT_DEPTH_CLIP_CONTROL_EXTENSION_NAME
+                val clipControl = VkPhysicalDeviceDepthClipControlFeaturesEXT.calloc(s).`sType$Default`()
+                deviceInfo.pNext(clipControl.depthClipControl(true))
+            }
+            if (deviceExtensions.isNotEmpty()) {
+                val names = s.mallocPointer(deviceExtensions.size)
+                deviceExtensions.forEach { names.put(s.UTF8(it)) }
+                deviceInfo.ppEnabledExtensionNames(names.flip())
+            }
             val pDevice = s.mallocPointer(1)
             vk(vkCreateDevice(physical, deviceInfo, null, pDevice), "vkCreateDevice")
             val device = VkDevice(pDevice[0], physical, deviceInfo, VK_API_VERSION_1_1)
@@ -250,6 +268,23 @@ internal class VkCore private constructor(
                 if (present[0] == VK_TRUE) return i
             }
             return -1
+        }
+
+        private fun supportsDepthClipControl(s: MemoryStack, device: VkPhysicalDevice, apiVersion: Int): Boolean {
+            val listed = hasExtension(device, VK_EXT_DEPTH_CLIP_CONTROL_EXTENSION_NAME)
+            if (apiVersion < VK_API_VERSION_1_1 || !listed) return false
+            val feature = VkPhysicalDeviceDepthClipControlFeaturesEXT.calloc(s).`sType$Default`()
+            vkGetPhysicalDeviceFeatures2(device, VkPhysicalDeviceFeatures2.calloc(s).`sType$Default`().pNext(feature))
+            return feature.depthClipControl()
+        }
+
+        private fun hasExtension(device: VkPhysicalDevice, name: String): Boolean = stackPush().use { s ->
+            val n = s.mallocInt(1)
+            vkEnumerateDeviceExtensionProperties(device, null as String?, n, null)
+            VkExtensionProperties.calloc(n[0]).use { found ->
+                vkEnumerateDeviceExtensionProperties(device, null as String?, n, found)
+                (0 until n[0]).any { found[it].extensionNameString() == name }
+            }
         }
 
         private fun hasLayer(s: MemoryStack, name: String): Boolean {

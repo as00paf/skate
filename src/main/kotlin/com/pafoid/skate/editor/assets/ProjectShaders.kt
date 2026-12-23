@@ -1,11 +1,9 @@
 package com.pafoid.skate.editor.assets
 
-import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.render.shader.ShaderTemplates
 import java.io.File
 
@@ -77,11 +75,11 @@ object ProjectShaders {
      * New Shader: asks for the template at [newShaderFile] (an undoable create), then reveals the file in the Project
      * window so the user sees where it went.
      */
-    fun requestNewShader(projectRoot: File, events: EventSystem): File? {
+    fun requestNewShader(projectRoot: File): File? {
         val file = newShaderFile(projectRoot)
         EditorViews.project.createFile(file.absolutePath, false, ShaderTemplates.PBR_MATERIAL)
         if (!file.isFile) return null
-        events.publish(FileSystemEvent.RevealInProject(file.absolutePath))
+        EditorViews.projectFiles.reveal(file.absolutePath)
         return file
     }
 

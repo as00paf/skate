@@ -122,6 +122,14 @@ Out of scope: vehicle engine sound (RPM, gears), which belongs in its own AUD ta
 - Demo: the Racing template's `Ground` is asphalt and its -X straight carries seven 8 m patches (concrete, dirt, gravel,
   grass, sand, snow, water) 5 mm above it, with the track's grip (sound only), ahead of SMP's AUD-32g layout.
 
+## 5.3 AUD-32g as built (SMP-53)
+
+- The strip is replaced. The track is all asphalt; the walls moved out to make room for a run-off: a dirt verge
+  (`Verge_East`), grass verges, and a gravel trap behind the corner after each long straight. Concrete, sand, snow and
+  water, which the run-off does not need, are patches in the grass verge of the -X straight.
+- Sound only. A wheel on a mesh takes the ground body's friction and no rolling resistance; per-surface grip and drag
+  exist for terrain contacts only (`RaycastVehicleSolver.groundSurface`). GPL-102 owns the driving feel.
+
 ## 6. Assumptions
 - Footsteps stay one sound per step: no left/right variation, and the position is the character root.
 - A stride-based fallback is acceptable for Parkour. Adding `footstep` markers to the built-in Mixamo clips is better, but it is ANI/AST content work, and the fallback is needed anyway for user clips without markers.

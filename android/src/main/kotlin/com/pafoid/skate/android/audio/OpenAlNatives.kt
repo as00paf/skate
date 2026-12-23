@@ -9,6 +9,10 @@ interface OpenAlNatives {
     fun alcGetCurrentContext(): Long
     fun alcDestroyContext(context: Long)
     fun alcCloseDevice(device: Long): Boolean
+    fun loopbackPresent(): Boolean
+    fun loopbackOpenDevice(): Long
+    fun loopbackCreateContext(device: Long, sampleRate: Int): Long
+    fun loopbackRender(device: Long, out: FloatArray, frames: Int)
     fun efxPresent(): Boolean
     fun alGetError(): Int
 
@@ -71,6 +75,10 @@ object OpenAlJni : OpenAlNatives {
     external override fun alcGetCurrentContext(): Long
     external override fun alcDestroyContext(context: Long)
     external override fun alcCloseDevice(device: Long): Boolean
+    external override fun loopbackPresent(): Boolean
+    external override fun loopbackOpenDevice(): Long
+    external override fun loopbackCreateContext(device: Long, sampleRate: Int): Long
+    external override fun loopbackRender(device: Long, out: FloatArray, frames: Int)
     external override fun efxPresent(): Boolean
     external override fun alGetError(): Int
 

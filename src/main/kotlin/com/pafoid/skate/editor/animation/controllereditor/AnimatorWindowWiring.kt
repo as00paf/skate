@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.imgui.components.AnimatorEdits
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UnsavedAsset
 import com.pafoid.skate.editor.systems.UnsavedKind
+import com.pafoid.skate.editor.ui.actions.AnimatorWindowControls
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
@@ -30,11 +31,16 @@ object AnimatorWindowWiring {
             },
             assignController = { animator, path -> AnimatorEdits.setController(animator, path) },
         )
-        engine.eventSystem.subscribe<OpenAnimatorController> { e ->
-            val path = e.path ?: e.animator?.controllerPath
-            e.animator?.let { controller.preview = it }
+        fun openAndShow(path: String?, animator: Animator?) {
+            animator?.let { controller.preview = it }
             if (path != null) controller.open(path)
             EditorViews.windows.show(WINDOW)
+        }
+        EditorViews.animatorWindow = object : AnimatorWindowControls {
+            override fun open(path: String?, animator: Animator?) {
+                runCatching { openAndShow(path ?: animator?.controllerPath, animator) }
+                    .onFailure { engine.logger.logError("Cannot open the controller $path", it, source = "editor") }
+            }
         }
         engine.eventSystem.subscribe<AnimatorControllerSaved> { e -> reload(engine, projectManager.getProjectDirectory(), e.file) }
         editor.unsavedAssets.register {

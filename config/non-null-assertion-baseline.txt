@@ -34,8 +34,6 @@ engine-desktop/src/test/kotlin/com/pafoid/skate/engine/utils/TextureCookCacheExp
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/EngineDefaults.kt 5
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/clips/MixamoParkourClips.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/components/ScriptDataComponent.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/prefab/PrefabService.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/environment/OceanRuntime.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/ground/GroundDetection.kt 3
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/navigation/NavDebugDraw.kt 1
@@ -271,7 +269,6 @@ src/main/kotlin/com/pafoid/skate/editor/operations/ScenarioImageShots.kt 3
 src/main/kotlin/com/pafoid/skate/editor/operations/ScenarioOps.kt 1
 src/main/kotlin/com/pafoid/skate/editor/scripting/ScriptEditorState.kt 1
 src/main/kotlin/com/pafoid/skate/editor/settings/AppearanceSettings.kt 1
-src/main/kotlin/com/pafoid/skate/editor/ui/handlers/VcsActionHandler.kt 2
 src/main/kotlin/com/pafoid/skate/editor/ui/windows/assetBrowser/AssetBrowserListing.kt 1
 src/main/kotlin/com/pafoid/skate/editor/ui/windows/assetBrowser/EngineCopyMenu.kt 1
 src/main/kotlin/com/pafoid/skate/editor/ui/windows/assets/ItemFileInspector.kt 3
@@ -526,7 +523,6 @@ src/test/kotlin/com/pafoid/skate/engine/render/water/IslandScenesGpuTest.kt 3
 src/test/kotlin/com/pafoid/skate/engine/render/water/OceanGpuTest.kt 2
 src/test/kotlin/com/pafoid/skate/engine/render/water/WaterGpuTest.kt 1
 src/test/kotlin/com/pafoid/skate/templates/AiKitProseTest.kt 3
-src/test/kotlin/com/pafoid/skate/templates/AiKitUpdateTest.kt 6
 src/test/kotlin/com/pafoid/skate/templates/BigIslandOceanTest.kt 3
 src/test/kotlin/com/pafoid/skate/templates/BigIslandScreenshotGpuTest.kt 5
 src/test/kotlin/com/pafoid/skate/templates/BigIslandStreamingTest.kt 8

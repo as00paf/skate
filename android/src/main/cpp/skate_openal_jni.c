@@ -38,6 +38,33 @@ JNIEXPORT jboolean JNICALL FN(alcCloseDevice)(JNIEnv *env, jobject self, jlong d
     return alcCloseDevice((ALCdevice *) (intptr_t) device) == ALC_TRUE;
 }
 
+JNIEXPORT jboolean JNICALL FN(loopbackPresent)(JNIEnv *env, jobject self) {
+    return alcIsExtensionPresent(NULL, "ALC_SOFT_loopback") == ALC_TRUE;
+}
+
+JNIEXPORT jlong JNICALL FN(loopbackOpenDevice)(JNIEnv *env, jobject self) {
+    return handle(alcLoopbackOpenDeviceSOFT(NULL));
+}
+
+JNIEXPORT jlong JNICALL FN(loopbackCreateContext)(JNIEnv *env, jobject self, jlong device, jint sampleRate) {
+    ALCdevice *loopback = (ALCdevice *) (intptr_t) device;
+    if (alcIsRenderFormatSupportedSOFT(loopback, sampleRate, ALC_STEREO_SOFT, ALC_FLOAT_SOFT) != ALC_TRUE) return 0;
+    const ALCint attributes[] = {
+        ALC_FREQUENCY, sampleRate,
+        ALC_FORMAT_CHANNELS_SOFT, ALC_STEREO_SOFT,
+        ALC_FORMAT_TYPE_SOFT, ALC_FLOAT_SOFT,
+        0,
+    };
+    return handle(alcCreateContext(loopback, attributes));
+}
+
+JNIEXPORT void JNICALL FN(loopbackRender)(JNIEnv *env, jobject self, jlong device, jfloatArray out, jint frames) {
+    jfloat *samples = (*env)->GetFloatArrayElements(env, out, NULL);
+    if (samples == NULL) return;
+    alcRenderSamplesSOFT((ALCdevice *) (intptr_t) device, samples, frames);
+    (*env)->ReleaseFloatArrayElements(env, out, samples, 0);
+}
+
 JNIEXPORT jboolean JNICALL FN(efxPresent)(JNIEnv *env, jobject self) {
     ALCcontext *context = alcGetCurrentContext();
     if (context == NULL) return JNI_FALSE;

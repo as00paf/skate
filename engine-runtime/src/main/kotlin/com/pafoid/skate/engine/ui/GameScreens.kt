@@ -18,7 +18,10 @@ data class PauseRequested(val source: PauseSource) : GameplayEvent("game.pause_r
 
 /** The scene's pause menu: [PauseMenuSystem] runs it in Play. A scene without one has no pause menu. */
 @Serializable
-class PauseMenuComponent : Component()
+class PauseMenuComponent(
+    /** False where only a script opens the menu, as a title screen's options page: Esc and Start leave it closed. */
+    var opensOnPause: Boolean = true,
+) : Component()
 
 /** The scene's inventory screen: [InventoryScreenSystem] runs it in Play. */
 @Serializable

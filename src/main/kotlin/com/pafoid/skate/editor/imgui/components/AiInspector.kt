@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.assets.ai.AiProfiles
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
-import com.pafoid.skate.engine.assets.project.ReferenceResolver
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.gameplay.ai.AiTuning
@@ -24,14 +23,13 @@ private const val AI = "component.AiComponent"
 
 internal val AI_SKIP = setOf("tuning", "state", "stateTime", "targetName", "seesTarget", "lastKnownPosition")
 
-/** Enemy AI inspector: */
 fun AiComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     reflectedImgui(engine, skip = AI_SKIP)
 
     val paths = engine.assetsManager.paths
     val profile = tuningAsset.takeIf { it.isNotBlank() }?.let { AiProfiles.get(it, paths) }
-    if (tuningAsset.isNotBlank() && profile == null) {
+    if (tuningAsset.isNotBlank() && profile == null && paths.pathOf(tuningAsset) != null) {
         AiProfiles.failure(tuningAsset, paths)?.let { ImGui.pushTextWrapPos(0f); MImGui.warningText(strings.getString("$AI.profile.invalid", it)); ImGui.popTextWrapPos() }
     }
     val shown = AiTuning.resolve(profile, tuning)
@@ -78,14 +76,11 @@ private fun AiComponent.profileButtons(engine: Engine, profile: AiProfile?, show
 internal fun AiComponent.profileFile(paths: AssetPaths): ProfileFile? {
     if (tuningAsset.isBlank()) return null
     val root = paths.projectRoot ?: return null
-    val path = profilePaths.getOrPut(tuningAsset) { ReferenceResolver(paths).resolve(tuningAsset) } ?: return null
+    val path = paths.pathOf(tuningAsset) ?: return null
     return ProfileFile(path, File(root, path))
 }
 
 internal class ProfileFile(val path: String, val file: File)
-
-/** Resolved profile paths by GUID (a resolve can walk the project). */
-private val profilePaths = HashMap<String, String?>()
 
 /**
  * Writes [shown] (the values the AI plays with) into its profile [file]; the AI's own changes are then dropped, since

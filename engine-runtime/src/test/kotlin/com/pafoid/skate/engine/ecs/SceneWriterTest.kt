@@ -15,6 +15,7 @@ import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.util.concurrent.CompletionException
 
 class SceneWriterTest {
     @TempDir
@@ -29,6 +30,17 @@ class SceneWriterTest {
     private fun failing(times: Int, error: () -> Exception): (Path, Path) -> Unit {
         var left = times
         return { from, to -> if (left-- > 0) throw error() else realMove(from, to) }
+    }
+
+    @Test
+    fun TheTextIsBuiltOnTheWriterThread_AndItsErrorFailsTheSave() {
+        var thread = ""
+        val written = mutableListOf<String>()
+        val writer = SceneWriter { _, text -> written += text }
+        writer.submit(File("a")) { thread = Thread.currentThread().name; "text" }.join()
+        assertEquals(SceneWriter.THREAD_NAME, thread)
+        assertThrows<CompletionException> { writer.submit(File("b")) { error("no text") }.join() }
+        assertEquals(listOf("text"), written)
     }
 
     @Test

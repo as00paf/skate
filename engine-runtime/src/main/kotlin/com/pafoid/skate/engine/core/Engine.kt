@@ -252,7 +252,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         val listener = systemManager.getSystem<InputSystem>()?.bindingListener
         if (source == PauseSource.BACK && listener?.isListening == true) return listener.cancel()
         eventSystem.publish(PauseRequested(source))
-        systemManager.getSystem<PauseMenuSystem>()?.open()
+        systemManager.getSystem<PauseMenuSystem>()?.openOnPause()
     }
 
     /** Exports replays to videos; a host that has a videos folder sets its [ReplayVideoExport.store]. */
@@ -474,7 +474,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     )
 
     /** Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id. */
-    private val scriptSpawner: SceneScriptSpawner by lazy {
+    val scriptSpawner: SceneScriptSpawner by lazy {
         SceneScriptSpawner(
             PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
                 logger.logError("Prefab '$ref' could not be loaded", e)
@@ -721,7 +721,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             ),
             SpawnLoadingSystem(
                 playing = { runtimePlaying },
-                setFrozen = { frozen -> if (frozen || !pauseMenu.isOpen) setPaused(frozen) },
+                setFrozen = { frozen -> if (frozen || !pauseMenu.freezesGame) setPaused(frozen) },
                 prefetch = { systemManager.getSystem<TerrainStreamingSystem>()?.prefetchFocuses() },
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ),

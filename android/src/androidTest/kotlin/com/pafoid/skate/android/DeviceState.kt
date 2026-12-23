@@ -2,12 +2,17 @@ package com.pafoid.skate.android
 
 import android.media.AudioManager
 import android.os.BatteryManager
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
 import androidx.test.platform.app.InstrumentationRegistry
+import java.util.concurrent.TimeUnit
 
 object DeviceState {
     private const val HOME_INTENT = "-a android.intent.action.MAIN -c android.intent.category.HOME"
+
+    private const val SILENCE_SECONDS = 10L
+    private const val SILENCE_POLL_MS = 100L
 
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
 
@@ -38,6 +43,16 @@ object DeviceState {
             else -> appInFront(FpsPreconditions.foregroundPackage(activities))
         }
     }
+
+    fun notFree(): String? = inUseBy() ?: "charging".takeIf { !isEmulator && read().charging }
+
+    fun awaitSilence() {
+        val audio = instrumentation.targetContext.getSystemService(AudioManager::class.java)
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(SILENCE_SECONDS)
+        while (audio.isMusicActive && System.nanoTime() < deadline) Thread.sleep(SILENCE_POLL_MS)
+    }
+
+    private val isEmulator: Boolean get() = Build.HARDWARE in setOf("ranchu", "goldfish")
 
     private fun appInFront(front: String): String? {
         val home = shell("cmd package resolve-activity --brief $HOME_INTENT").trim().lines().last().substringBefore('/')

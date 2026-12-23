@@ -3,13 +3,12 @@ package com.pafoid.skate.editor.assets
 import com.pafoid.skate.editor.commands.objects.EditMaterialCommand
 import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.commands.project.CreateFileCommand
-import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.imgui.components.MaterialEditSession
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.ProjectFilesControls
 import com.pafoid.skate.editor.ui.actions.RecordingProject
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.shader.ShaderTemplates
 import io.mockk.mockk
@@ -124,15 +123,18 @@ class ProjectShadersTest {
 
     @Test
     fun requestNewShader_CreatesTheTemplateThenRevealsIt() {
-        val events = EventSystem()
         val order = mutableListOf<String>()
         RecordingProject { path, isDirectory, content ->
             order += "create"
             CreateFileCommand(path, isDirectory, mockk(relaxed = true), content).execute()
         }.install()
-        events.subscribe<FileSystemEvent.RevealInProject> { order += "reveal:" + File(it.path).name }
+        EditorViews.projectFiles = object : ProjectFilesControls {
+            override fun reveal(path: String) {
+                order += "reveal:" + File(path).name
+            }
+        }
 
-        val file = ProjectShaders.requestNewShader(project, events)
+        val file = ProjectShaders.requestNewShader(project)
 
         assertEquals(File(project, "Assets/Shaders/NewShader.glsl").absoluteFile, file?.absoluteFile)
         assertEquals(ShaderTemplates.PBR_MATERIAL, file?.readText())
@@ -141,11 +143,14 @@ class ProjectShadersTest {
 
     @Test
     fun requestNewShader_RevealsNothingWhenTheCreateFails() {
-        val events = EventSystem()
         var revealed = false
-        events.subscribe<FileSystemEvent.RevealInProject> { revealed = true }
+        EditorViews.projectFiles = object : ProjectFilesControls {
+            override fun reveal(path: String) {
+                revealed = true
+            }
+        }
 
-        assertNull(ProjectShaders.requestNewShader(project, events)) // nobody creates the file
+        assertNull(ProjectShaders.requestNewShader(project)) // nobody creates the file
         assertFalse(revealed)
     }
 

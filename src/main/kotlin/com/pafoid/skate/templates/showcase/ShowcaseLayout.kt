@@ -1,12 +1,14 @@
 package com.pafoid.skate.templates.showcase
 
 import org.joml.Vector3f
+import org.joml.Vector4f
 
 object ShowcaseLayout {
 
     class Zone(
         val key: String,
         val origin: Vector3f,
+        val color: Vector4f,
         val floorReachesX: Float? = null,
         val floorReachesZ: Float? = null,
     )
@@ -18,6 +20,9 @@ object ShowcaseLayout {
         fun contains(p: Vector3f) = p.x in minX..maxX && p.z in minZ..maxZ
 
         fun gapTo(o: Footprint): Float = maxOf(maxOf(o.minX - maxX, minX - o.maxX), maxOf(o.minZ - maxZ, minZ - o.maxZ))
+
+        fun union(o: Footprint) =
+            Footprint(minOf(minX, o.minX), maxOf(maxX, o.maxX), minOf(minZ, o.minZ), maxOf(maxZ, o.maxZ))
 
         fun movedBy(by: Vector3f) = Footprint(minX + by.x, maxX + by.x, minZ + by.z, maxZ + by.z)
     }
@@ -43,23 +48,26 @@ object ShowcaseLayout {
     const val FOOTPRINT_CLEARANCE = 6f
     const val WEAPONS_HALF_LENGTH = 14f
 
-    val WORLD = Zone("world", Vector3f())
+    val WORLD = Zone("world", Vector3f(), Vector4f(0.43f, 0.51f, 0.42f, 1f))
 
     const val LEGACY_FLOOR_RIGHT_EDGE = 30f
     const val LEGACY_FLOOR_LEFT_EDGE = -30f
+    const val LEGACY_FLOOR_FAR_EDGE = -34f
     private const val SYSTEMS_ORIGIN_X = 44f
     private const val SYSTEMS_ORIGIN_Z = -16f
     const val ZONE_FLOOR_MARGIN = 3f
 
     val SYSTEMS = Zone(
-        "systems", Vector3f(SYSTEMS_ORIGIN_X, 0f, SYSTEMS_ORIGIN_Z), floorReachesX = LEGACY_FLOOR_RIGHT_EDGE,
+        "systems", Vector3f(SYSTEMS_ORIGIN_X, 0f, SYSTEMS_ORIGIN_Z), Vector4f(0.41f, 0.48f, 0.56f, 1f),
+        floorReachesX = LEGACY_FLOOR_RIGHT_EDGE,
     )
 
     private const val CHARACTERS_ORIGIN_X = -70f
     private const val CHARACTERS_ORIGIN_Z = 3f
 
     val CHARACTERS = Zone(
-        "characters", Vector3f(CHARACTERS_ORIGIN_X, 0f, CHARACTERS_ORIGIN_Z), floorReachesX = LEGACY_FLOOR_LEFT_EDGE,
+        "characters", Vector3f(CHARACTERS_ORIGIN_X, 0f, CHARACTERS_ORIGIN_Z), Vector4f(0.55f, 0.44f, 0.46f, 1f),
+        floorReachesX = LEGACY_FLOOR_LEFT_EDGE,
     )
 
     const val LEGACY_FLOOR_NEAR_EDGE = 36f
@@ -70,15 +78,16 @@ object ShowcaseLayout {
     const val RENDERING_FLOOR_EAST_EDGE = -1f
 
     val RENDERING = Zone(
-        "rendering", Vector3f(RENDERING_ORIGIN_X, 0f, SOUTH_ZONES_Z), floorReachesZ = LEGACY_FLOOR_NEAR_EDGE,
+        "rendering", Vector3f(RENDERING_ORIGIN_X, 0f, SOUTH_ZONES_Z), Vector4f(0.47f, 0.44f, 0.54f, 1f),
+        floorReachesZ = LEGACY_FLOOR_NEAR_EDGE,
     )
 
     val PHYSICS = Zone(
-        "physics", Vector3f(PHYSICS_ORIGIN_X, 0f, SOUTH_ZONES_Z),
+        "physics", Vector3f(PHYSICS_ORIGIN_X, 0f, SOUTH_ZONES_Z), Vector4f(0.56f, 0.50f, 0.40f, 1f),
         floorReachesX = RENDERING_FLOOR_EAST_EDGE, floorReachesZ = LEGACY_FLOOR_NEAR_EDGE,
     )
 
-    val ZONES = listOf(WORLD, SYSTEMS, CHARACTERS, RENDERING, PHYSICS)
+    val ZONES = listOf(RENDERING, PHYSICS, WORLD, CHARACTERS, SYSTEMS)
 
     val AUDIO_PUDDLE_SLOT = Footprint(8f, 16f, -4f, 4f)
 
@@ -168,8 +177,14 @@ object ShowcaseLayout {
 
     fun placements(zone: Zone): List<Placement> = PLACEMENTS.filter { it.zone === zone }
 
-    fun floor(zone: Zone): Footprint? {
-        if (zone.floorReachesX == null && zone.floorReachesZ == null) return null
+    private val WORLD_FLOOR = Footprint(
+        LEGACY_FLOOR_LEFT_EDGE, LEGACY_FLOOR_RIGHT_EDGE, LEGACY_FLOOR_FAR_EDGE, LEGACY_FLOOR_NEAR_EDGE,
+    )
+
+    fun extent(zone: Zone): Footprint = placements(zone).fold(floor(zone)) { box, p -> box.union(p.footprint) }
+
+    fun floor(zone: Zone): Footprint {
+        if (zone === WORLD) return WORLD_FLOOR
         val boxes = placements(zone).map { it.footprint }
         val minX = boxes.minOf { it.minX } - ZONE_FLOOR_MARGIN
         val maxX = boxes.maxOf { it.maxX } + ZONE_FLOOR_MARGIN

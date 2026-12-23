@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.vcs
 
 import com.pafoid.skate.editor.data.EditorShortcuts
-import com.pafoid.skate.editor.events.VcsAction
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -16,7 +15,6 @@ import com.pafoid.skate.editor.vcs.BranchPopupModel.Action
 import com.pafoid.skate.editor.vcs.ConflictPrompt
 import com.pafoid.skate.editor.vcs.VcsSession
 import com.pafoid.skate.editor.vcs.VcsWindows
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiCol
@@ -32,7 +30,6 @@ import imgui.type.ImString
  */
 class BranchStatusButton(
     private val strings: StringManager,
-    private val eventSystem: EventSystem,
     private val session: VcsSession,
     private val modals: VcsModals,
     private val hasProject: () -> Boolean,
@@ -164,8 +161,8 @@ class BranchStatusButton(
             Action.HISTORY -> show(VcsWindows.LOG)
             Action.NEW_BRANCH -> modals.newBranch.show(null)
             Action.INITIALIZE -> modals.initialize.open()
-            Action.UPDATE -> eventSystem.publish(VcsAction.Pull)
-            Action.PUSH -> eventSystem.publish(VcsAction.Push)
+            Action.UPDATE -> EditorViews.vcs.pull()
+            Action.PUSH -> EditorViews.vcs.push()
             Action.REMOTE -> modals.remote.show()
             Action.SIGN_IN -> BranchPopupModel.signInHost(session.state)?.let { modals.signIn.show(it) }
             Action.CLONE -> Unit
@@ -210,7 +207,7 @@ class BranchStatusButton(
     }
 
     private fun checkout(branch: String) {
-        eventSystem.publish(VcsAction.SwitchBranch(branch))
+        EditorViews.vcs.switchBranch(branch)
         ImGui.closeCurrentPopup()
     }
 

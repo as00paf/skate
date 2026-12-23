@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -45,6 +46,19 @@ class PauseRequestTest {
         assertEquals(listOf(PauseSource.BACK), heard)
         assertTrue(pause.isOpen)
         assertTrue(engine.paused)
+    }
+
+    @Test
+    fun aMenuThatDoesNotOpenOnPause_StaysClosed_AndTheRequestIsStillPublished() {
+        val level = playingLevel()
+        requireNotNull(level.children.single().getComponent<PauseMenuComponent>()).opensOnPause = false
+        load(level)
+
+        engine.requestPause(PauseSource.KEY)
+
+        assertEquals(listOf(PauseSource.KEY), heard)
+        assertFalse(pause.isOpen)
+        assertFalse(engine.paused)
     }
 
     @Test

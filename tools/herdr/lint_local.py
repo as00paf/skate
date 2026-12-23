@@ -60,6 +60,7 @@ MODULES = {
     "services:online": ("services/online", ("src/main/kotlin", "src/test/kotlin")),  # TLG-140: an included build
     "android": ("android", ("src/main/kotlin", "src/test/kotlin", "src/androidTest/kotlin")),
 }
+GIT = str(Path(__file__).resolve().parent / "shims" / "git")
 KOTLIN_EXTS = (".kt", ".kts")
 
 DROPPED_MAX = 20  # line numbers listed per file whose corrections --fix dropped
@@ -102,8 +103,8 @@ def changed_kotlin(worktree: Path, base: str) -> tuple[str, list[str]]:
     stats every file, 5 to 7 s on /mnt/c; this takes about 3 s. Raises ValueError without a merge base."""
     sha = merge_base(worktree, base)
     spec = ["--", "*.kt", "*.kts"]
-    calls = [["git", "diff", "--name-only", "--no-renames", "-z", sha] + spec,
-             ["git", "ls-files", "--others", "--exclude-standard", "-z"] + spec]
+    calls = [[GIT, "diff", "--name-only", "--no-renames", "-z", sha] + spec,
+             [GIT, "ls-files", "--others", "--exclude-standard", "-z"] + spec]
     procs = [subprocess.Popen(c, cwd=worktree, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
              for c in calls]
     files: list[str] = []

@@ -2,18 +2,15 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.System
-import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.net.NetworkIdentity
-import com.pafoid.skate.engine.net.session.NetEntities
 import com.pafoid.skate.engine.net.session.NetSessionFrameSystem
 import com.pafoid.skate.engine.net.session.NetSessionSystem
 import com.pafoid.skate.engine.net.session.NetWorld
 import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
+import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -23,25 +20,38 @@ import kotlinx.serialization.json.putJsonObject
 
 /** `scene.run`'s net options: [clients] clients beside the host, over a network with [latencyMs] and [loss]. */
 data class NetRunOptions(val clients: Int, val latencyMs: Long = 0L, val loss: Float = 0f) {
+    val peers: List<String> get() = (0..clients).map(NetTestHarness::peerName)
+
     companion object {
+        private const val NEEDS_CLIENTS = "'latencyMs' and 'loss' need 'clients'"
+
         /** `clients`, `latencyMs` and `loss` of `scene.run`; null without `clients` (an offline run). */
         fun parse(args: OpArgs): NetRunOptions? {
-            val clients = args.int("clients", 0)
-            val latency = args.int("latencyMs", 0)
-            val loss = args.float("loss", 0f)
-            val online = clients != 0
-            refuse(!online && (args.optString("latencyMs") != null || args.optString("loss") != null)) {
-                "'latencyMs' and 'loss' need 'clients'"
+            val latency = args.optString("latencyMs")?.let { args.int("latencyMs", 0).toDouble() }
+            val loss = args.optString("loss")?.let { args.float("loss", 0f).toDouble() }
+            return of(args.int("clients", 0).takeIf { it != 0 }, latency, loss) { _, message ->
+                throw OpFailure(message)
             }
-            val most = NetTestHarness.MAX_CLIENTS
-            refuse(online && clients !in 1..most) { "'clients' must be 1..$most" }
-            refuse(latency < 0) { "'latencyMs' must be 0 or more" }
-            refuse(loss !in 0f..1f) { "'loss' must be 0..1" }
-            return if (online) NetRunOptions(clients, latency.toLong(), loss) else null
         }
 
-        private fun refuse(refused: Boolean, message: () -> String) {
-            if (refused) throw OpFailure(message())
+        fun of(
+            clients: Int?,
+            latencyMs: Double?,
+            loss: Double?,
+            refuse: (option: String, message: String) -> Nothing,
+        ): NetRunOptions? {
+            if (clients == null) {
+                if (latencyMs != null) refuse("latencyMs", NEEDS_CLIENTS)
+                if (loss != null) refuse("loss", NEEDS_CLIENTS)
+                return null
+            }
+            val most = NetTestHarness.MAX_CLIENTS
+            if (clients !in 1..most) refuse("clients", "'clients' must be 1..$most")
+            val delay = latencyMs ?: 0.0
+            if (delay < 0) refuse("latencyMs", "'latencyMs' must be 0 or more")
+            val share = loss ?: 0.0
+            if (share !in 0.0..1.0) refuse("loss", "'loss' must be 0..1")
+            return NetRunOptions(clients, delay.toLong(), share.toFloat())
         }
     }
 }
@@ -147,8 +157,8 @@ internal object NetSceneRun {
                 val engine = HeadlessPlayEngine(
                     session.projectFile, session.engine.logger, host.online, ownsOnline = false,
                 ).also { engines += it }
-                val name = "${NetTestHarness.CLIENT_NAME} ${i + 1}"
-                prepared += engine.prepare(source.name, snapshot, module, prefix(name), joinPlay = true)
+                val log = prefix(NetTestHarness.peerName(i + 1))
+                prepared += engine.prepare(source.name, snapshot, module, log, joinPlay = true)
             }
             val harness = NetTestHarness(options.clients, config, options.latencyMs, options.loss) { index ->
                 netWorld(session, prepared[index].world.engine)
@@ -160,7 +170,7 @@ internal object NetSceneRun {
         }
     }
 
-    private fun prefix(peer: String) = "[$peer] "
+    fun prefix(peer: String) = "[$peer] "
 
     private fun playAll(
         harness: NetTestHarness,
@@ -182,11 +192,6 @@ internal object NetSceneRun {
         }
     }
 
-    /**
-     * A peer's game world on [engine]: a scene the host asks for is the run's copy when it is the one loaded, otherwise
-     * the session's scene of that name. The loaded scene's NetworkIdentity objects are adopted. Spawning prefabs by id
-     * needs the scripts' spawner, which comes with `ctx.net`, so a spawn is refused for now.
-     */
     private fun netWorld(session: EditorSession, engine: Engine) = NetWorld(
         loadScene = { name, opened ->
             val loaded = when {
@@ -199,32 +204,13 @@ internal object NetSceneRun {
             if (loaded) opened(true)
             loaded
         },
-        entities = SceneNetEntities(engine),
+        entities = ScriptNetEntities(
+            engine.scriptSpawner,
+            { engine.sceneManager.currentScene },
+            { engine.logger.log(it, LoggerService.LogLevel.WARN) },
+        ),
         input = { engine.systemManager.getSystem<InputSystem>()?.reader },
     )
-}
-
-/** The NetworkIdentity objects of [engine]'s current scene, for a [NetWorld]; prefab spawns are refused for now. */
-internal class SceneNetEntities(private val engine: Engine) : NetEntities {
-    override fun spawn(prefabId: String): GameObject? {
-        val message = "Net spawn of prefab '$prefabId' refused: spawning by prefab id comes with ctx.net"
-        engine.logger.logGame(message, LoggerService.LogLevel.WARN)
-        return null
-    }
-
-    override fun despawn(go: GameObject) = go.destroy()
-
-    override fun sceneObjects(): List<GameObject> {
-        val scene = engine.sceneManager.currentScene ?: return emptyList()
-        val found = ArrayList<GameObject>()
-        fun visit(go: GameObject) {
-            if (go.isDead) return
-            if (go.getComponent<NetworkIdentity>() != null) found += go
-            go.children.forEach(::visit)
-        }
-        scene.children.forEach(::visit)
-        return found
-    }
 }
 
 /**

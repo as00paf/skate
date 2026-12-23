@@ -12,7 +12,7 @@ Manual steps (editor):
    not file names.
 5. In the Project window, rename the model and the prefab (or move them to another folder).
 6. Save, close and reopen the project, then open the scene.
-7. Check: **Broken Prefab** shows the prefab's new path; **Mesh Ref** shows the model's GUID (slice 9 will show its
-   path); the Console has no "collision mesh unavailable" or "Broken prefab ... could not be loaded" message.
+7. Check: **Broken Prefab** shows the prefab's new path; **Mesh Ref** shows the model's new
+   path; the Console has no "collision mesh unavailable" or "Broken prefab ... could not be loaded" message.
 8. Press Play and break the destructible (hit it hard, or lower its **Integrity**): it is replaced by the renamed
    broken prefab, and objects still collide with the mesh collider.

@@ -135,10 +135,13 @@ online.jsonl`). The two actions must exist in the project's input actions (skate
 - `skate run . --scene MainScene --frames 600 --clients 1 [--latency 80] [--loss 0.05]` (the `scene.run`
   operation with `clients`): a host and N clients of the scene in one process, no sockets, stepped together. It
   reports `PASS`/`FAIL` lines under `net` (every client connected, sees every player, loaded the host's scene) and
-  fails on a `FAIL`. The input timeline and the game code (`Code/`) run on the host only, and scripts still see
-  `ctx.net` offline in such a run: test the session's script logic in the exported builds.
-- With `clients`, every peer engine has its own `ctx.net` session: `ctx.net.isHost` is true on the host and false on
-  each client, and a `ctx.net.shared` field the host sets reaches the clients' scripts.
+  fails on a `FAIL`. The game module (`Code/`) installs on every peer; project scripts and the input timeline run on
+  the host only.
+- In such a run every peer has its own `ctx.net` session, already hosting or joined: `ctx.net.isHost` is true on the
+  host only, `ctx.net.shared`, messages, `ctx.net.spawn` and `ctx.net.despawn` work as in the exported game.
+- Keep the check as a scenario file, so `skate test .` runs it (skate-testing): `clients` (with `latencyMs`, `loss`)
+  plays the host and its clients, and `passEveryPeer` under `expect` lists the `PASS` lines each of them must log.
+  `{"scene": "Test_Lobby", "clients": 2, "latencyMs": 60, "loss": 0.03, "frames": 600, "expect": {"passEveryPeer": ["TEST Lobby"]}}`
 - Test leaderboards without the live service: a headless run never calls the project's `serviceUrl`. With no
   `SKATE_ONLINE_URL` a local board answers (`online` false: assert on the "Local" path). To test the online path,
   start a fake service (the `/v1` routes of `docs/online-service.md`) and set `SKATE_ONLINE_URL` to it for the run.

@@ -5,7 +5,9 @@ import com.pafoid.skate.engine.modules.EngineHooks
 import com.pafoid.skate.engine.modules.GameHooks
 import com.pafoid.skate.engine.modules.GameModule
 import com.pafoid.skate.engine.modules.component
+import com.pafoid.skate.engine.modules.on
 import com.pafoid.skate.engine.ui.GameOption
+import com.pafoid.skate.engine.ui.UiButtonClicked
 
 /**
  * The Feature Showcase's game code. `register` runs when the project opens, so the editor knows [Spinner] in edit
@@ -24,5 +26,6 @@ object ShowcaseGame : GameModule {
         hooks.option(GameOption(SPEED_OPTION, SPEEDS.keys.toList(), "normal", { "$SPEED_OPTION.$it" }) { value ->
             spinners.speed = SPEEDS[value] ?: 1f
         })
+        hooks.on<UiButtonClicked> { ZoneLegend.toggle(it.button) }
     }
 }

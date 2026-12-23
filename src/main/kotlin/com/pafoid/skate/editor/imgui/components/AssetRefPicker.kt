@@ -1,8 +1,11 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserListing
+import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.type.ImString
 
@@ -68,14 +71,19 @@ object AssetRefPicker {
 
     fun flag(engine: Engine, current: String?, kind: AssetFolder) {
         if (current.isNullOrEmpty()) return
-        val strings = engine.stringManager
-        val message = when {
-            !AssetRefs.exists(engine.assetsManager.paths, current) -> strings.getString("inspector.asset_ref.missing", current)
-            !AssetRefs.accepts(kind, current) -> strings.getString("inspector.asset_ref.wrong_kind", kind.dirName, current)
-            else -> return
-        }
+        val message = problem(engine.stringManager, engine.assetsManager.paths, current, kind) ?: return
         ImGui.pushTextWrapPos(0f)
         ImGui.textColored(1f, 0.6f, 0.2f, 1f, message)
         ImGui.popTextWrapPos()
+    }
+
+    internal fun problem(strings: StringManager, paths: AssetPaths, value: String, kind: AssetFolder): String? {
+        val path = GuidAssetValues.shown(paths, value)
+        return when {
+            AssetId.parseOrNull(path) != null -> strings.getString("inspector.asset_ref.missing_guid", path)
+            !AssetRefs.exists(paths, path) -> strings.getString("inspector.asset_ref.missing", path)
+            !AssetRefs.accepts(kind, path) -> strings.getString("inspector.asset_ref.wrong_kind", kind.dirName, path)
+            else -> null
+        }
     }
 }

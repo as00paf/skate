@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.vcs
 
-import com.pafoid.skate.editor.events.VcsAction
 import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -20,7 +19,7 @@ import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
 
 class ConflictsDialog(
-    private val engine: Engine,
+    engine: Engine,
     private val session: VcsSession,
     private val modals: VcsModals,
 ) : EditorDialog(NAME, engine.stringManager, 820f, 520f) {
@@ -30,7 +29,6 @@ class ConflictsDialog(
     }
 
     private val strings = engine.stringManager
-    private val eventSystem = engine.eventSystem
     private val ticked = linkedSetOf<String>()
     private val diff = DiffSlot()
     private var focusedPath: String? = null
@@ -114,7 +112,7 @@ class ConflictsDialog(
     }
 
     private fun resolve(paths: List<String>, resolution: Resolution) {
-        eventSystem.publish(VcsAction.Resolve(paths, resolution))
+        EditorViews.vcs.resolve(paths, resolution)
     }
 
     override fun footerButtons(): List<FooterButton> {

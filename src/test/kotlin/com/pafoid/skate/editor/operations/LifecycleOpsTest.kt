@@ -135,6 +135,25 @@ class LifecycleOpsTest {
     }
 
     @Test
+    fun Export_AfterAnUnsavedEdit_PacksTheEdit() {
+        val scene = session.scenes.first().name
+        ok(EntityOps.create, "scene" to scene, "name" to "EditedBeforeExport")
+        val out = File(dir, "ExportEdited")
+        ok(ExportOps.export, "target" to "PACK_ONLY", "outputDir" to out.path, "compress" to false)
+        val packed = File(out, "game.bin").readText(Charsets.ISO_8859_1)
+        assertTrue("EditedBeforeExport" in packed, "the pack holds the scene as edited")
+        assertFalse(session.hasChanges, "the export saved the session")
+    }
+
+    @Test
+    fun Pack_AfterAnUnsavedEdit_SavesTheSceneFirst() {
+        val scene = session.scenes.first().name
+        ok(EntityOps.create, "scene" to scene, "name" to "EditedBeforePack")
+        ok(QueryOps.pack)
+        assertTrue("EditedBeforePack" in File(projectDir, "Scenes/$scene.scene").readText())
+    }
+
+    @Test
     fun Export_PrintsEachWarningsMessage_NotTheNoticeObject() {
         // Jolt gives PHYSICS_JOLT_FALLBACK, read from the assets strings as the CLI and MCP print it.
         val project = session.project

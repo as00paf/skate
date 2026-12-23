@@ -22,8 +22,13 @@ import com.pafoid.skate.engine.modules.HookLedger
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
+import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UiButtonClicked
+import com.pafoid.skate.engine.ui.UiLayoutSystem
+import com.pafoid.skate.engine.ui.UiRectF
+import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import io.mockk.every
 import io.mockk.mockk
@@ -193,6 +198,77 @@ class FeatureShowcaseGameCodeTest {
 
         assertEquals(emptyList<ScriptError>(), errors)
         assertEquals(listOf("1", "${FeatureShowcase.COIN_COUNT - 1}"), labelText().args, "this Play's coins, from 0")
+        assertEquals(emptyList<ScriptError>(), errors)
+    }
+
+    private fun legend(name: String) = requireNotNull(scene.findFirstByName(name)) { "$name missing" }
+
+    private fun element(name: String): UIElementComponent =
+        requireNotNull(legend(name).getComponent<UIElementComponent>()) { "$name has no element" }
+
+    private fun header(zone: ShowcaseLayout.Zone): UIButtonComponent =
+        requireNotNull(legend(ShowcaseLegend.headerName(zone)).getComponent<UIButtonComponent>()) { zone.key }
+
+    private fun clickHeader(zone: ShowcaseLayout.Zone) =
+        engine.eventSystem.publish(UiButtonClicked(legend(ShowcaseLegend.headerName(zone))))
+
+    private fun openZones() =
+        ShowcaseLayout.ZONES.filter { element(ShowcaseLegend.areasName(it)).visible }.map { it.key }
+
+    private fun lay(screen: UiScreenSize) =
+        UiLayoutSystem({ screen }).layoutCanvas(legend(FeatureShowcase.OVERLAY_CANVAS), screen)
+
+    private fun inside(outer: UiRectF, r: UiRectF) =
+        r.x >= outer.x && r.right <= outer.right && r.y >= outer.y && r.bottom <= outer.bottom
+
+    private fun assertLegendStacks(screen: UiScreenSize, open: ShowcaseLayout.Zone?) {
+        lay(screen)
+        val label = "${screen.width}x${screen.height} open=${open?.key}"
+        val panel = element(ShowcaseLegend.PANEL).rect
+        assertTrue(panel.bottom <= element(FeatureShowcase.MINIMAP).rect.y, "$label: $panel meets the minimap")
+        val focus = { key: String -> element(FeatureShowcase.focusButtonName(key)).rect }
+        val rows = ShowcaseLayout.ZONES.flatMap { zone ->
+            val header = element(ShowcaseLegend.headerName(zone)).rect
+            val view = focus(FeatureShowcase.zoneFocusKey(zone))
+            assertTrue(view.x >= header.right && view.y == header.y, "$label: ${zone.key} View beside its header")
+            val areas = ShowcaseLayout.placements(zone).takeIf { zone === open }.orEmpty().map { focus(it.area) }
+            listOf(header) + areas
+        }
+        (listOf(focus(FeatureShowcase.OVERVIEW)) + rows).zipWithNext().forEach { (above, below) ->
+            assertEquals(ShowcaseLegend.GAP, below.y - above.bottom, 0.01f, "$label: $above then $below")
+        }
+        rows.forEach { assertTrue(inside(panel, it), "$label: $it leaves $panel") }
+    }
+
+    @Test
+    fun `a legend header opens its zone and closes the others, and the open legend always clears the minimap`() {
+        play()
+        val screens = listOf(
+            UiScreenSize(1920, 1080), UiScreenSize(2340, 1080), UiScreenSize(2400, 1080), UiScreenSize(2560, 1080),
+        )
+        val first = ShowcaseLegend.OPEN_ZONE
+        assertEquals(listOf(first.key), openZones())
+        screens.forEach { assertLegendStacks(it, first) }
+        val closedHeights = (ShowcaseLayout.ZONES - first + first).map { zone ->
+            clickHeader(zone)
+            assertEquals(listOf(zone.key), openZones())
+            ShowcaseLayout.ZONES.forEach {
+                val key = if (it === zone) "showcase.legend.open" else "showcase.legend.closed"
+                assertEquals(key, header(it).labelKey, it.key)
+                val shown = listOf("@${ShowcaseLegend.zoneKey(it)}", "${ShowcaseLayout.placements(it).size}")
+                assertEquals(shown, header(it).labelArgs, it.key)
+            }
+            screens.forEach { assertLegendStacks(it, zone) }
+            clickHeader(zone)
+            assertEquals(emptyList<String>(), openZones())
+            screens.forEach { assertLegendStacks(it, null) }
+            val height = element(ShowcaseLegend.PANEL).height
+            clickHeader(zone)
+            height
+        }
+        assertEquals(1, closedHeights.toSet().size, "the closed panel is always as tall: $closedHeights")
+        engine.eventSystem.publish(UiButtonClicked(legend(FeatureShowcase.focusButtonName("lights"))))
+        assertEquals(listOf(first.key), openZones(), "an area button leaves the legend as it is")
         assertEquals(emptyList<ScriptError>(), errors)
     }
 

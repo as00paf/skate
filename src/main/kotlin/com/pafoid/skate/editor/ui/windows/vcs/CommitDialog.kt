@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.vcs
 
-import com.pafoid.skate.editor.events.VcsAction
 import com.pafoid.skate.editor.events.VcsCommitted
 import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.EditorDialog
@@ -208,7 +207,7 @@ class CommitDialog(
     }
 
     private fun commit(paths: List<String>) {
-        eventSystem.publish(VcsAction.Commit(message.get(), paths))
+        EditorViews.vcs.commit(message.get(), paths)
     }
 
     override fun footerButtons(): List<FooterButton> {

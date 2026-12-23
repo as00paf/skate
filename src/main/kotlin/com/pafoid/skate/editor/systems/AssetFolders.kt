@@ -1,14 +1,17 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
+import com.pafoid.skate.engine.assets.ai.AiProfile
+import com.pafoid.skate.engine.assets.navigation.NavFormat
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
 object AssetFolders {
-    /** Model companions with no type of their own: they stay with their model. */
     private val MODEL_COMPANIONS = setOf("mtl", "bin")
+
+    private val DATA_EXTENSIONS = setOf(AiProfile.EXTENSION, NavFormat.EXTENSION)
 
     fun folderFor(file: File): AssetFolder? {
         val name = file.name.lowercase()
@@ -17,8 +20,8 @@ object AssetFolders {
         if (name.endsWith(ITEM_SUFFIX)) return AssetFolder.ITEMS
         if (file.extension.equals("blend", ignoreCase = true)) return AssetFolder.MODELS
         if (file.extension.lowercase() in MODEL_COMPANIONS) return AssetFolder.MODELS
+        if (file.extension.lowercase() in DATA_EXTENSIONS) return AssetFolder.DATA
         return when (FileTypeResolver.resolve(file)) {
-            // A fracture file sits beside the model it breaks
             FileType.MODEL_3D, FileType.FRACTURE -> AssetFolder.MODELS
             FileType.ANIMATION -> AssetFolder.ANIMATIONS
             FileType.TEXTURE -> AssetFolder.TEXTURES

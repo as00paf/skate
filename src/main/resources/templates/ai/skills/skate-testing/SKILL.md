@@ -33,9 +33,8 @@ time. It reports `frames`, `simulatedSeconds`, `wallMillis`, `gameObjects` and `
 load, a component that throws, or a script that does not compile or throws fails the run (non-zero exit), with the
 script's path and line. What the run logs goes to the session's log (`logs.list`).
 
-There is no window, no rendering and no sound in a headless run. `--track Ball,Level/Door` reports each entity's
-world position after the last frame under `tracked` (`null` when it was destroyed): the quickest check that
-something fell, moved or broke. `--input` plays an input timeline (see below); the result lists the actions it
+There is no window, rendering or sound in a headless run. `--track Ball,Level/Door` reports each entity's world position
+after the last frame under `tracked` (`null` when destroyed): did it fall, move or break? `--input` plays an input timeline (see below); the result lists the actions it
 names that the project does not define under `unknownActions`.
 
 ## Seeing the game: `scene.capture`
@@ -94,15 +93,16 @@ never raw keys. A JSONL file, or the same events inline as a JSON array (`projec
 {"frame": 60, "action": "Jump",  "press": true}
 {"frame": 64, "action": "Jump",  "press": false}
 {"frame": 90, "action": "Pause", "tap": true, "player": 1}
+{"frame": 95, "text": "127.0.0.1"}
 ```
 
-Each event has `action`, `frame` and one of `value`, `press` or `tap`; a malformed line fails with its line number.
-An optional `"player"` (0-3) drives that local player's gamepad, so two-player (one pad each) games test headless.
+Each event has `action`, `frame` and one of `value`, `press` or `tap`; `text` alone types into the focused text input
+(submit: tap `ui.confirm`). `"player"` (0-3) drives that local player's gamepad. A bad line fails with its number.
 
 ## Scenario files: `skate test`
 
-Keep a check as `Scenarios/<name>.scenario.json` (scene, frames or seconds, input, expect: positions, pass, noErrors,
-images; see `scenario.run`). `skate test .` runs all, exits 1 naming each failure `<file>:<line>: <why>`. Images match
+Keep a check as `Scenarios/<name>.scenario.json` (scene, frames or seconds, input, clients for an online run, expect:
+positions, pass, passEveryPeer, noErrors, images). `skate test .` runs all, exits 1 naming each failure `<file>:<line>: <why>`. Images match
 baselines (diff and compare sheet on failure); after an intended change: `--update-baselines`, look, commit. Per area,
 an `at` `{"frame": 120, "name": "ramp", "view": [4, 3, 4], "lookAt": "Ramp"}` (or `camera`, `fov`) checks `ramp.png`.
 

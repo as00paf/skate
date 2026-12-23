@@ -81,6 +81,7 @@ class EngineGame(
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
         engine.runtimePlaying = true
         engine.openGameSaves(project.name, files.saves(project.name))
+        engine.replayVideo.store = files.videos(project.name)
         session.platform = PlatformRuntime(
             addSystem = { engine.systemManager.addSystem(it) },
             removeSystem = { engine.systemManager.removeSystem(it) },

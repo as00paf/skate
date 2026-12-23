@@ -318,8 +318,10 @@ object PlayOps {
         "when the play time is up, under 'tracked' ([x, y, z], null when the entity is gone or the game did not " +
         "report it) with 'trackedAt' (seconds since the first frame)"
 
-    private const val INPUT_DOC = "Input timeline in real time: a JSONL file (one {\"t\", \"action\", \"value\"|\"press\"|\"tap\"} per line, t in seconds since the first frame) " +
-        "or the events inline as a JSON array; actions are project input action ids"
+    private const val INPUT_DOC =
+        "Input timeline in real time: a JSONL file (one {\"t\", \"action\", \"value\"|\"press\"|\"tap\"} or " +
+            "{\"t\", \"text\"} per line, t in seconds since the first frame) or the events inline as a JSON array; " +
+            "actions are project input action ids, text is typed into the focused UI text input"
 
     val all: List<Operation<*>> = listOf(play)
 }

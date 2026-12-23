@@ -1,8 +1,11 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.templates.EmptyTemplate
@@ -92,5 +95,32 @@ class EntityGetPathsTest {
         assertEquals(engineFile.absolutePath, held, "resolved as a loaded scene holds it")
         val changed = (result as OpResult.Ok).data.jsonObject["changed"]?.jsonPrimitive?.content
         assertEquals("false", changed, "$result")
+    }
+
+    @Test
+    fun GuidField_EntityGetShowsThePath_AndComponentSetHoldsTheGuid() {
+        val file = File(session.project.getProjectDirectory(), "Assets/Data/AI/guard.aiprofile").apply {
+            parentFile.mkdirs()
+            writeText(AiProfile().encode())
+        }
+        val scene = session.scenes.single()
+        val ai = AiComponent()
+        scene.addChild(GameObject("Guard").addComponent(ai))
+        fun set(value: String) = ComponentOps.set.invoke(session, buildJsonObject {
+            put("scene", scene.name)
+            put("entity", "Guard")
+            put("component", "AiComponent")
+            put("fields", buildJsonObject { put("tuningAsset", value) })
+        })
+
+        assertTrue(set("Assets/Data/AI/guard.aiprofile") is OpResult.Ok)
+
+        val guid = AssetMeta.read(file)?.guid?.value
+        assertEquals(guid, ai.tuningAsset)
+        val args = buildJsonObject { put("scene", scene.name); put("path", "Guard") }
+        val shown = values((QueryOps.entityGet.invoke(session, args) as OpResult.Ok).data, "tuningAsset").single()
+        assertEquals("Assets/Data/AI/guard.aiprofile", shown)
+        val again = set(shown)
+        assertEquals("false", (again as OpResult.Ok).data.jsonObject["changed"]?.jsonPrimitive?.content, "$again")
     }
 }

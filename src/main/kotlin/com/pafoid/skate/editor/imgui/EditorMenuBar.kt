@@ -44,7 +44,7 @@ class EditorMenuBar(
     private var appIconTexId = -1
 
     private val aboutModal = AboutModal(stringManager)
-    private val fileMenu = FileMenuBuilder(stringManager, eventSystem, projectManager, settingsManager)
+    private val fileMenu = FileMenuBuilder(stringManager, projectManager, settingsManager)
     private val viewMenu = ViewMenuBuilder(
         stringManager, windowRegistry,
         toolBarsShown = { editor.settingsManager.editorSettings.showToolWindowBars },
@@ -59,7 +59,7 @@ class EditorMenuBar(
         currentPath = { projectManager.currentProject?.projectPath },
         read = { ProjectFileReader.readOrNull(engine.serializer, it) },
     )
-    private val windowControls = WindowControlsRenderer(eventSystem, stringManager, projectManager::hasProject)
+    private val windowControls = WindowControlsRenderer(stringManager, projectManager::hasProject)
 
     init {
         eventSystem.subscribe<ProjectEvent.Opened> { event ->

@@ -29,6 +29,8 @@ class SceneManagerBackgroundSaveTest {
     private val manager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), logger)
     private val failures = mutableListOf<SceneAction.SaveFailed>().also { list -> events.subscribe<SceneAction.SaveFailed> { list += it } }
 
+    private val saved = mutableListOf<Scene>().also { list -> events.subscribe<SceneAction.Saved> { list += it.scene } }
+
     private fun dirty(name: String = "Level") = Scene(name).also { it.addChild(GameObject("Box")); it.isDirty = true }
 
     @Test
@@ -78,6 +80,7 @@ class SceneManagerBackgroundSaveTest {
         manager.flushSaves()
 
         assertTrue(scene.isDirty)
+        assertTrue(saved.isEmpty())
         val failure = failures.single()
         assertEquals(scene, failure.scene)
         assertTrue(failure.reason.contains("Level.scene") && failure.reason.contains("Access is denied"), failure.reason)
@@ -99,6 +102,33 @@ class SceneManagerBackgroundSaveTest {
         posted.single().invoke()
         assertTrue(scene.isDirty)
         assertEquals(1, failures.size)
+    }
+
+    @Test
+    fun Save_PublishesSavedOnce_OnTheMainThread_WhenTheFileIsComplete() {
+        val posted = mutableListOf<() -> Unit>()
+        manager.mainThreadPoster = { posted += it }
+        val scene = dirty()
+
+        manager.saveScene(scene, dir.path)
+        manager.flushSaves()
+
+        assertTrue(File(dir, "Level.scene").isFile)
+        assertTrue(saved.isEmpty())
+        posted.single().invoke()
+        assertEquals(listOf(scene), saved)
+        assertTrue(failures.isEmpty())
+    }
+
+    @Test
+    fun PlaySnapshot_CapturedAndRestored_PublishesNoSave() {
+        val scene = dirty()
+        manager.openScene(scene)
+
+        ScenePlaySnapshot.capture(scene, serializer).restore(manager, serializer, scene)
+        manager.flushSaves()
+
+        assertTrue(saved.isEmpty())
     }
 
     @Test

@@ -26,6 +26,8 @@ import com.pafoid.skate.engine.ecs.prefab.saveChanged
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.getComponent
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import java.io.File
 
 class SceneManager(
@@ -41,7 +43,7 @@ class SceneManager(
     internal var sceneWriter = SceneWriter()
 
     /**
-     * Runs a save's completion (log, dirty flag, [SceneAction.SaveFailed]) on the main thread. The engine sets it to its
+     * Runs a save's completion (log, dirty flag, [SceneAction.Saved] or [SceneAction.SaveFailed]) on the main thread. The engine sets it to its
      * job system's main queue; unset (unit tests, tools) it runs on the writer's thread.
      */
     var mainThreadPoster: (() -> Unit) -> Unit = { it() }
@@ -237,6 +239,7 @@ class SceneManager(
             if (before != null) prefabService.captureOverrides(instance, before)
             rebuildPrefabInstance(instance, asset)
         }
+        eventSystem.publish(SceneAction.Saved(stage))
         return true
     }
 
@@ -259,10 +262,12 @@ class SceneManager(
      */
     private fun captureInstanceOverrides(scene: Scene) {
         if (projectRoot == null) return
-        forEachInstance(scene) { instance, asset ->
-            val hash = instance.getComponent<PrefabInstance>()?.templateHash
-            if (hash == null || hash == asset.hash) prefabService.captureOverrides(instance, asset)
-        }
+        forEachInstance(scene, action = ::captureOverrides)
+    }
+
+    private fun captureOverrides(instance: GameObject, asset: PrefabAsset) {
+        val hash = instance.getComponent<PrefabInstance>()?.templateHash
+        if (hash == null || hash == asset.hash) prefabService.captureOverrides(instance, asset)
     }
 
     /** Nested instances after their parent. Runtime-only objects are skipped: never saved, owned by their spawner. */
@@ -392,30 +397,75 @@ class SceneManager(
      * Each prefab instance's overrides are captured first, so the file holds what to re-apply when the prefab
      * changes. A prefab stage writes its `.prefab` instead.
      *
-     * The file is written in the background: false means the scene could not be encoded. A failed write logs an error,
-     * marks the scene dirty again and publishes [SceneAction.SaveFailed] on the main thread. Use [flushSaves] before
-     * reading the file back.
+     * The scene is read here; the file's text is built and written in the background. False means the scene could not
+     * be encoded. [SceneAction.Saved] is published on the main thread once the file is complete. A failed write logs an
+     * error, marks the scene dirty again and publishes [SceneAction.SaveFailed] on the main thread. Use [flushSaves]
+     * before reading the file back.
+     *
+     * [prepared] is a complete [snapshotForSave] of the scene as it is now; without one the whole scene is read here.
      */
-    fun saveScene(scene: Scene, dirPath: String): Boolean {
+    fun saveScene(scene: Scene, dirPath: String, prepared: SceneSnapshot? = null): Boolean {
         scene.prefabSource?.let { return savePrefabStage(scene, it) }
-        captureInstanceOverrides(scene)
         val file = File(dirPath, "${scene.name}.scene")
-        val text = try {
-            serializer.encodeFile(FileKind.SCENE, scene)
-        } catch (e: Exception) {
-            logger.logEditor("Failed to save scene to ${file.absolutePath}: ${e.message}", LogLevel.ERROR)
-            return false
-        }
+        val snapshot = prepared?.root ?: readForSave(scene, file)
+        return snapshot != null && write(scene, file, snapshot)
+    }
+
+    private fun readForSave(scene: Scene, file: File): JsonObject? = try {
+        captureInstanceOverrides(scene)
+        serializer.snapshot(scene)
+    } catch (e: Exception) {
+        logger.logEditor("Failed to save scene to ${file.absolutePath}: ${e.message}", LogLevel.ERROR)
+        null
+    }
+
+    private fun write(scene: Scene, file: File, snapshot: JsonObject): Boolean {
         scene.isDirty = false
-        sceneWriter.submit(file, text).whenComplete { _, error ->
+        sceneWriter.submit(file) { serializer.fileText(FileKind.SCENE, snapshot) }.whenComplete { _, error ->
             mainThreadPoster { onSceneWritten(scene, file, error?.let { it.cause ?: it }) }
         }
         return true
     }
 
+    /** A snapshot of [scene] for [saveScene], still to be read: call [SceneSnapshot.advance] until it is complete. */
+    fun snapshotForSave(scene: Scene): SceneSnapshot = SceneSnapshot(
+        sequence {
+            val objects = ArrayList<GameObject>()
+            fun collect(node: GameObject) {
+                PersistentChildrenSerializer.saved(node.children).forEach {
+                    objects += it
+                    collect(it)
+                }
+            }
+            collect(scene)
+            yield(null)
+            val prefabs = HashMap<String, PrefabAsset?>()
+            objects.takeIf { projectRoot != null }.orEmpty().forEach { instance ->
+                val id = instance.getComponent<PrefabInstance>()?.prefabId ?: return@forEach
+                if (id !in prefabs) {
+                    prefabs[id] = findPrefab(id)
+                    yield(null)
+                }
+                prefabs[id]?.let { captureOverrides(instance, it) }
+                yield(null)
+            }
+            val read = HashMap<GameObject, JsonObject>()
+            fun withChildren(node: GameObject, own: JsonObject): JsonObject {
+                val children = PersistentChildrenSerializer.saved(node.children)
+                return JsonObject(own + ("children" to JsonArray(children.map { read[it] ?: serializer.snapshot(it) })))
+            }
+            objects.asReversed().forEach { node ->
+                read[node] = withChildren(node, WithoutChildren.use { serializer.snapshot<GameObject>(node) })
+                yield(null)
+            }
+            yield(withChildren(scene, WithoutChildren.use { serializer.snapshot(scene) }))
+        },
+    )
+
     private fun onSceneWritten(scene: Scene, file: File, error: Throwable?) {
         if (error == null) {
             logger.logEditor("Scene saved to ${file.absolutePath}")
+            eventSystem.publish(SceneAction.Saved(scene))
             return
         }
         val reason = "${file.absolutePath}: ${error.message ?: error.javaClass.simpleName}"

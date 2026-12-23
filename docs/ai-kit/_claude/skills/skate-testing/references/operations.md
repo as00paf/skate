@@ -29,7 +29,7 @@ Plays the real game in a window, in real time, as a child process (a crash or a 
 | `--window` | string | no | visible or hidden (a hidden window still renders; for a shared desktop) (default visible) |
 | `--width` | int | no | Window width in pixels (default: the project's resolution) |
 | `--height` | int | no | Window height in pixels (default: the project's resolution) |
-| `--input` | string | no | Input timeline in real time: a JSONL file (one {"t", "action", "value"\|"press"\|"tap"} per line, t in seconds since the first frame) or the events inline as a JSON array; actions are project input action ids |
+| `--input` | string | no | Input timeline in real time: a JSONL file (one {"t", "action", "value"\|"press"\|"tap"} or {"t", "text"} per line, t in seconds since the first frame) or the events inline as a JSON array; actions are project input action ids, text is typed into the focused UI text input |
 | `--shotAt` | string | no | Screenshots at these times in seconds since the window showed, comma-separated, such as 2.5,10 |
 | `--shotEvery` | float | no | A screenshot every N seconds until the end |
 | `--record` | bool | no | Record the session at the window size: an H.264 mp4 with ffmpeg on the PATH, else the JPEG frames (no audio) (default false) |
@@ -55,7 +55,7 @@ Plays a scene copy offscreen at a fixed step, records it as a replay and exports
 | `--scene` | string | no | Scene name (default: the project's default scene) |
 | `--seconds` | float | no | Simulated seconds to play (default: 'to', else 10); the play stops just after 'to' |
 | `--dt` | float | no | Seconds per simulated frame (default 1/60) |
-| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids, text is typed into the focused UI text input |
 | `--scenario` | string | no | A scenario file that drives the play instead of scene, seconds, dt and input (docs/scenarios.md); its expectations are not checked |
 | `--from` | float | no | In mark: the video starts at this second of the play (default 0) |
 | `--to` | float | no | Out mark: the video ends at this second of the play (default: the end); at most 180 s after 'from' |
@@ -72,7 +72,7 @@ Plays a scene copy offscreen at a fixed step, records it as a replay and exports
 
 ### `scenario.run` (file)
 
-Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate, shots against baseline images (expect.images: needs a display, writes a diff PNG and a compare sheet per failed shot). Reports pass, fail or skip per expectation with its line in the scenario file; any failure fails the call
+Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines (with 'clients', a host and its clients online, also on every one of them), the 1% low frame rate, shots against baseline images (expect.images: needs a display, writes a diff PNG and a compare sheet per failed shot). Reports pass, fail or skip per expectation with its line in the scenario file; any failure fails the call
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -101,7 +101,7 @@ Renders still frames of a scene copy as the game draws them (game camera, game U
 | `--ui` | bool | no | Draw the game UI (default true) |
 | `--width` | int | no | Image width in pixels (default 1280) |
 | `--height` | int | no | Image height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
-| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids, text is typed into the focused UI text input |
 | `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
 | `--sheet` | bool | no | Also write a contact sheet of the shots (default: when there are several) |
 | `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
@@ -126,7 +126,7 @@ Records a video of a scene copy, rendered offline at a fixed step (the same on a
 | `--ui` | bool | no | Draw the game UI (default true) |
 | `--width` | int | no | Video width in pixels (default 1280) |
 | `--height` | int | no | Video height in pixels (default 720); with a FIXED project aspect or viewport.setAspectPreview the image is the largest rect of that ratio inside width x height |
-| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids, text is typed into the focused UI text input |
 | `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
 | `--format` | string | no | mp4 (H.264 through ffmpeg from the PATH) or frames (the numbered PNG sequence only) (default mp4) |
 | `--sheet` | int | no | Frames on the contact sheet, spread evenly over the clip; 0 for none (default 12) |
@@ -142,7 +142,7 @@ Plays a copy of a scene headless for some frames as the game does (physics, game
 | `--scene` | string | no | Scene name (default: the project's default scene) |
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
-| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} or {"frame", "text"} per line) or the events inline as a JSON array; actions are project input action ids, text is typed into the focused UI text input |
 | `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed); a path may name an entity of a scene loaded during the run (ctx.scene.load) or spawned later, and fails the run only when no scene current during the run held it |
 | `--clients` | int | no | Online test: clients that join a host of the scene (1..8, within the project's max players); each plays on its own headless engine in lockstep with the host. The game module (Code/) installs on every peer; the input timeline and the project scripts run on the host. Each peer's scripts get their own session as ctx.net (isHost true only on the host) |
 | `--latencyMs` | int | no | With 'clients': one-way delay of every datagram in milliseconds (default 0) |

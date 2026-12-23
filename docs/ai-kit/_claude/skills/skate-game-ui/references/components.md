@@ -24,6 +24,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
+| `opensOnPause` | Boolean | `true` | Escape, gamepad Start and Android back open this menu. Off: only a script opens it, as the options page of a title screen. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"PauseMenuComponent"` |  |
 

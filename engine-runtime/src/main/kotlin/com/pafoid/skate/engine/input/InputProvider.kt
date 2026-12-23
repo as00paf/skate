@@ -55,6 +55,10 @@ class InputProvider(
     fun keyBeginPress(key: Int): Boolean = keyListener.keyBeginPress(key)
     /** Text typed since the last call (Unicode, respects layout/IME); for text fields. */
     fun consumeTypedText(): String = keyListener.text.consumeText()
+
+    /** Queues [text] as if the player typed it; the next [consumeTypedText] returns it. */
+    fun typeText(text: String) = text.codePoints().forEach(keyListener.text::appendCodePoint)
+
     fun isKeyRepeated(key: Int): Boolean = keyListener.text.wasRepeated(key)
     fun isControlKeyDown(): Boolean =
         isKeyPressed(Keys.LEFT_CONTROL) || isKeyPressed(Keys.RIGHT_CONTROL)

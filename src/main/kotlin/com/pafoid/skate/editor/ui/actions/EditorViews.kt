@@ -3,8 +3,12 @@ package com.pafoid.skate.editor.ui.actions
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Operation
+import com.pafoid.skate.editor.scripting.code.CodeFileKind
 import com.pafoid.skate.editor.systems.PlayMode
+import com.pafoid.skate.editor.vcs.Resolution
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import java.io.File
 
@@ -78,14 +82,87 @@ interface ViewportControls {
     }
 }
 
-interface VcsControls {
-    val available: Boolean
-    fun fetch()
+interface AppWindowControls {
+    fun quit() = Unit
 
-    object None : VcsControls {
-        override val available = false
-        override fun fetch() = Unit
-    }
+    fun minimize() = Unit
+
+    fun toggleMaximize() = Unit
+
+    object None : AppWindowControls
+}
+
+@Suppress("TooManyFunctions")
+interface VcsControls {
+    val available: Boolean get() = false
+
+    fun fetch() = Unit
+
+    fun initialize(firstMessage: String) = Unit
+
+    fun commit(message: String, paths: List<String>) = Unit
+
+    fun createBranch(name: String, from: String? = null, checkout: Boolean = true) = Unit
+
+    fun switchBranch(name: String) = Unit
+
+    fun deleteBranch(name: String) = Unit
+
+    fun discard(paths: List<String>) = Unit
+
+    fun resolve(paths: List<String>, resolution: Resolution) = Unit
+
+    fun setRemote(url: String) = Unit
+
+    fun pull() = Unit
+
+    fun push() = Unit
+
+    fun merge(branch: String) = Unit
+
+    fun abortMerge() = Unit
+
+    fun signIn(host: String, username: String, token: String) = Unit
+
+    fun signOut(host: String) = Unit
+
+    object None : VcsControls
+}
+
+interface CodeControls {
+    fun newFile(directory: File, kind: CodeFileKind, input: String) = Unit
+
+    object None : CodeControls
+}
+
+interface ConsoleControls {
+    fun showCodeErrors() = Unit
+
+    object None : ConsoleControls
+}
+
+interface ProjectFilesControls {
+    fun reveal(path: String) = Unit
+
+    object None : ProjectFilesControls
+}
+
+interface AnimationClipControls {
+    fun open(path: String) = Unit
+
+    object None : AnimationClipControls
+}
+
+interface AnimatorWindowControls {
+    fun open(path: String?, animator: Animator? = null) = Unit
+
+    object None : AnimatorWindowControls
+}
+
+interface SceneRenameControls {
+    fun prompt(scene: Scene) = Unit
+
+    object None : SceneRenameControls
 }
 
 interface ScriptEditorControls {
@@ -113,7 +190,28 @@ object EditorViews {
     var viewport: ViewportControls = ViewportControls.None
 
     @Volatile
+    var app: AppWindowControls = AppWindowControls.None
+
+    @Volatile
     var vcs: VcsControls = VcsControls.None
+
+    @Volatile
+    var code: CodeControls = CodeControls.None
+
+    @Volatile
+    var console: ConsoleControls = ConsoleControls.None
+
+    @Volatile
+    var projectFiles: ProjectFilesControls = ProjectFilesControls.None
+
+    @Volatile
+    var animationClips: AnimationClipControls = AnimationClipControls.None
+
+    @Volatile
+    var animatorWindow: AnimatorWindowControls = AnimatorWindowControls.None
+
+    @Volatile
+    var sceneRename: SceneRenameControls = SceneRenameControls.None
 
     @Volatile
     var scripts: ScriptEditorControls = ScriptEditorControls.None
@@ -147,7 +245,14 @@ object EditorViews {
         windows = WindowControls.None
         play = PlayControls.None
         viewport = ViewportControls.None
+        app = AppWindowControls.None
         vcs = VcsControls.None
+        code = CodeControls.None
+        console = ConsoleControls.None
+        projectFiles = ProjectFilesControls.None
+        animationClips = AnimationClipControls.None
+        animatorWindow = AnimatorWindowControls.None
+        sceneRename = SceneRenameControls.None
         scripts = ScriptEditorControls.None
         objects = ObjectControls.None
         hierarchy = HierarchyControls.None

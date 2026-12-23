@@ -141,6 +141,63 @@ class ScenarioCliTest {
     }
 
     @Test
+    fun Test_TwoClients_PassesTheSample_AndNamesThePeersThatMissALine() {
+        val project = TestProjects.create("OnlineScenario", dir)
+        val scene = headlessEditorSession(project).let { s -> try { s.scenes.first().name } finally { s.close() } }
+        val script = """
+            local logged = false
+            function onUpdate(ctx, dt)
+              local net = ctx.net
+              if not net.isOnline then return end
+              if net.isHost and #net.players == 3 then net.shared.phase = 'race' end
+              if not logged and net.shared.phase == 'race' then
+                logged = true
+                ctx.log.info('TEST Lobby: PASS')
+                if net.isHost then ctx.log.info('TEST HostOnly: PASS') end
+              end
+            end
+        """.trimIndent()
+        File(project.parentFile, "Assets/Scripts/LobbyTest.lua").apply { parentFile.mkdirs() }.writeText(script)
+        val batch = File(dir, "online.jsonl").apply {
+            writeText(
+                listOf(
+                    op("entity.create", "scene" to scene, "name" to "LobbyTest"),
+                    op("component.add", "scene" to scene, "entity" to "LobbyTest", "type" to "ScriptComponent"),
+                    op(
+                        "component.set", "scene" to scene, "entity" to "LobbyTest", "component" to "ScriptComponent",
+                        "fields" to buildJsonObject { put("path", "Assets/Scripts/LobbyTest.lua") },
+                    ),
+                ).joinToString("\n"),
+            )
+        }
+        assertEquals(0, runner.batch(project.path, batch, dryRun = false), err.joinToString())
+        fun lobby(name: String, line: String) = scenario(
+            project, name,
+            """
+            {
+              "clients": 2,
+              "latencyMs": 40,
+              "loss": 0.02,
+              "frames": 240,
+              "expect": {
+                "passEveryPeer": ["$line"]
+              }
+            }
+            """,
+        )
+        lobby("lobby", "TEST Lobby")
+        out.clear()
+        err.clear()
+        assertEquals(0, skate("test", project.path), err.joinToString("\n"))
+
+        lobby("host-only", "TEST HostOnly")
+        assertEquals(1, skate("test", project.path, "Scenarios/host-only.scenario.json"))
+        val prefix = "Scenarios/host-only.scenario.json:7: passEveryPeer[0]:"
+        val named = err.any { it.trim().startsWith(prefix) && "Client 1, Client 2" in it }
+        assertTrue(named, err.joinToString("\n"))
+    }
+
+    @Test
     fun Test_NoScenarios_Fails() {
         val project = TestProjects.create("Empty", dir)
         assertEquals(1, skate("test", project.path))
