@@ -755,6 +755,22 @@ export function onTriggerEnter(ctx: any, other: any) {
 }
 ```
 
+## Gameplay events
+
+`ctx.events.on` also receives the engine's own gameplay events, by name: `inventory.added`, `gameplay.hit`,
+`gameplay.died`, `weapon.hit`, `currency.changed`, `shop.purchased`, `quest.completed`, `trick.completed` and the
+others. The payload has the same fields in every language: a map in Kotlin, a table in Lua and a plain object in
+TypeScript, at every depth. Entities in it are script entities (`e.target.name`), vectors are copies, and lists are
+1-based tables in Lua and arrays in TypeScript. In Kotlin the AI events have their own types instead of a map
+(`ScriptAiStateChange`, `ScriptAiTargetSpotted`).
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.events.on("weapon.hit", (e: any) => ctx.log.info(`${e.weaponId} hit ${e.target.name} for ${e.damage}`));
+  ctx.events.on("shop.purchased", (e: any) => ctx.log.info(`${e.itemId} cost ${JSON.stringify(e.cost)}`));
+}
+```
+
 ## Currency, shops, achievements and weapons
 
 `ctx.currency`, `ctx.shop`, `ctx.achievements` and `ctx.weapons` have the same names, defaults and results in Kotlin,
