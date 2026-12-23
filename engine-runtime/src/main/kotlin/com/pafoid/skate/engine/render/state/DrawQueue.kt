@@ -11,6 +11,7 @@ class DrawQueue<T : Any> {
 
     private val pool = ArrayList<Entry<T>>()
     private val active = ArrayList<Entry<T>>()
+    private val byKey = Comparator<Entry<T>> { a, b -> a.key.compareTo(b.key) }
 
     val size: Int get() = active.size
 
@@ -22,7 +23,7 @@ class DrawQueue<T : Any> {
     }
 
     fun sort() {
-        active.sortWith(compareBy { it.key })
+        active.sortWith(byKey)
     }
 
     @Suppress("UNCHECKED_CAST")

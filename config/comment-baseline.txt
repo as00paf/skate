@@ -112,7 +112,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/terrain/TerrainSca
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/terrain/deform/DeformationField.kt 4
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/terrain/deform/TrailPatchMesh.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/ui/SdfFont.kt 2
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/ui/UiBatchRenderer.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/ui/UiDrawList.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/vegetation/FoliagePlacer.kt 3
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/vegetation/GrassMeshBuilder.kt 3

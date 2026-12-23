@@ -126,10 +126,19 @@ class PickingPass(
     companion object {
         private val CLEAR = ClearValues(floatArrayOf(0f, 0f, 0f, 0f), 1f)
 
+        /** Whether [forEachPickable] on [scene] reaches [go]. */
+        fun isPickable(scene: Scene, go: GameObject): Boolean {
+            var node: GameObject? = go
+            while (node != null && node !== scene && isReachable(node)) node = node.parent
+            return node === scene && go.getComponent<NonPickable>() == null
+        }
+
+        private fun isReachable(go: GameObject): Boolean = RenderTraversal.isRendered(go) && !go.isLocked
+
         /** Hidden, disabled or locked objects prune their whole subtree; [NonPickable] skips only the object itself. */
         fun forEachPickable(node: GameObject, action: (GameObject) -> Unit) {
             for (go in node.children) {
-                if (!RenderTraversal.isRendered(go) || go.isLocked) continue
+                if (!isReachable(go)) continue
                 if (go.getComponent<NonPickable>() == null) action(go)
                 forEachPickable(go, action)
             }

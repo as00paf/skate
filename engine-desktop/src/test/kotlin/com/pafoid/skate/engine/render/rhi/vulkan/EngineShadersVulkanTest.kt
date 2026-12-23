@@ -36,6 +36,7 @@ class EngineShadersVulkanTest {
         loader.loadShader("/shaders/shadow.glsl", instanced)
         loader.loadShader("/shaders/shader_3d_picking.glsl", instanced)
         loader.loadShader("/shaders/terrain.glsl", setOf(ShaderFeature.PICKING.name))
+        loader.loadShader("/shaders/world_text.glsl", setOf(ShaderFeature.PICKING.name))
         loader.loadShader("/shaders/terrain.glsl", setOf(ShaderFeature.DEPTH_ONLY.name))
 
         for (shader in device.shaders) {

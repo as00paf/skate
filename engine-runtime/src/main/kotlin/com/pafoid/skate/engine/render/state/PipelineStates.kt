@@ -92,6 +92,17 @@ object PipelineStates {
         cull = CullMode.NONE,
     )
 
+    /**
+     * Pulled toward the camera, so text on a floor or a wall does not flicker; only the side it is read from. LEQUAL so
+     * the glyphs of one text blend where their outlines meet.
+     */
+    val WORLD_TEXT = PipelineState(
+        depth = DepthState(func = CompareFunc.LESS_EQUAL),
+        blend = BlendState.ALPHA_KEEP_TARGET_OPAQUE,
+        polygonOffset = PolygonOffset(TEXT_OFFSET_FACTOR, TEXT_OFFSET_UNITS),
+    )
+    val WORLD_TEXT_PICKING = WORLD_TEXT.copy(blend = BlendState.OPAQUE)
+
     val FULLSCREEN = PipelineState(depth = DepthState.DISABLED, cull = CullMode.NONE)
 
     val UI = PipelineState(depth = DepthState.DISABLED, blend = BlendState.ALPHA_KEEP_TARGET_OPAQUE, cull = CullMode.NONE)
@@ -107,6 +118,9 @@ object PipelineStates {
         cull = CullMode.NONE,
         polygonOffset = PolygonOffset(SHADOW_OFFSET_FACTOR, SHADOW_OFFSET_UNITS),
     )
+
+    private const val TEXT_OFFSET_FACTOR = -1f
+    private const val TEXT_OFFSET_UNITS = -16f
 
     const val SHADOW_OFFSET_FACTOR = 1.5f
     const val SHADOW_OFFSET_UNITS = 2f

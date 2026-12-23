@@ -28,8 +28,10 @@ import com.pafoid.skate.engine.render.renderer.passes.TerrainPass
 import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
 import com.pafoid.skate.engine.render.renderer.passes.UiPass
 import com.pafoid.skate.engine.render.renderer.passes.WaterPass
+import com.pafoid.skate.engine.render.renderer.passes.WorldTextPass
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
+import com.pafoid.skate.engine.render.text.WorldTextList
 import com.pafoid.skate.engine.utils.allocatedBytes
 import com.pafoid.skate.engine.utils.assertAllocatesLessThanInFreshJvm
 import io.mockk.mockk
@@ -56,6 +58,9 @@ class RenderGraphInfoTest {
         GeometryPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)),
         TerrainPass({ null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
         CloudCompositePass({ null }, mockk(relaxed = true), mockk(relaxed = true), textures = mockk(relaxed = true)),
+        WorldTextPass(
+            { null }, { null }, WorldTextList(), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
+        ),
         WaterPass({ null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
         TransparentPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true),
         ParticlePass(mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)) { null },
@@ -78,8 +83,9 @@ class RenderGraphInfoTest {
 
         assertEquals(
             listOf(
-                "ShadowPass", "PickingPass", "GeometryPass", "TerrainPass", "CloudCompositePass", "WaterPass",
-                "TransparentPass", "ParticlePass", "PostProcessPass", "SelectionOutlinePass", "DebugPass", "UiPass",
+                "ShadowPass", "PickingPass", "GeometryPass", "TerrainPass", "CloudCompositePass", "WorldTextPass",
+                "WaterPass", "TransparentPass", "ParticlePass", "PostProcessPass", "SelectionOutlinePass", "DebugPass",
+                "UiPass",
             ),
             info.passes.map { it.id },
         )
@@ -92,6 +98,7 @@ class RenderGraphInfoTest {
             listOf(SCENE_COLOR, SCENE_DEPTH, RenderResourceIds.CLOUD_LAYER) to listOf(SCENE_COLOR),
             io["CloudCompositePass"],
         )
+        assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR, SCENE_DEPTH), io["WorldTextPass"])
         assertEquals(
             listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(RenderResourceIds.SCENE_COLOR_COPY, RenderResourceIds.SCENE_DEPTH_COPY, SCENE_COLOR, SCENE_DEPTH),
             io["WaterPass"],
@@ -210,7 +217,7 @@ class RenderGraphInfoTest {
 
         graph.addPass(Pass("Extra"))
         assertNewVersion("pass added")
-        assertEquals(13, last.passes.size)
+        assertEquals(14, last.passes.size)
 
         passes.first { it.name == "ShadowPass" }.isEnabled = true
         assertSame(last, graph.info())
