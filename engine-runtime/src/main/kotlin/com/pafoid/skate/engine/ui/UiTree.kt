@@ -18,7 +18,7 @@ object UiTree {
     /** Visible elements of [canvasGo] in draw order (parents first; siblings by zOrder, then hierarchy order). */
     fun elements(canvasGo: GameObject): List<UiNodeRef> {
         val canvas = canvasGo.getComponent<UICanvasComponent>() ?: return emptyList()
-        if (!canvas.visible) return emptyList()
+        if (!canvas.shown) return emptyList()
         val out = ArrayList<UiNodeRef>()
         val root = canvasGo.getComponent<UIElementComponent>()
         if (root == null) {

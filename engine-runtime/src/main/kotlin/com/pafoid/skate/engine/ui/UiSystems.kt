@@ -128,7 +128,9 @@ class UiInputSystem(private val source: UiInputSource) : System() {
      */
     override fun update(dt: Float) {
         val all = canvases.entities
-        val modalOpen = !authoring() && all.any { it.getComponent<UICanvasComponent>()?.let { c -> c.visible && c.modal } == true }
+        val modalOpen = !authoring() && all.any { go ->
+            go.getComponent<UICanvasComponent>()?.let { it.shown && it.modal } == true
+        }
         if (!scene.isRunning && !modalOpen) {
             reset(all)
             return
@@ -253,7 +255,7 @@ class UiInputSystem(private val source: UiInputSource) : System() {
     }
 
     private fun activeCanvases(all: List<GameObject>): List<GameObject> {
-        val visible = all.filter { it.getComponent<UICanvasComponent>()?.visible == true }
+        val visible = all.filter { it.getComponent<UICanvasComponent>()?.shown == true }
             .sortedBy { it.getComponent<UICanvasComponent>()!!.sortOrder }
         val topModal = visible.lastOrNull { it.getComponent<UICanvasComponent>()!!.modal }
         return if (topModal != null) listOf(topModal) else visible
