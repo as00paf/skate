@@ -6,10 +6,15 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
+import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
+import com.pafoid.skate.engine.render.rhi.RhiTexture
+import com.pafoid.skate.engine.render.rhi.TextureDesc
+import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.state.PipelineStates
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -27,8 +32,10 @@ class SurfaceMarksPassTest {
         every { transform } returns Transform()
     }
     private val shader = mockk<Shader>(relaxed = true)
+    private val holeShader = mockk<Shader>(relaxed = true)
+    private var holeTexture: RhiTexture? = device.Texture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, 4, 4))
     private val pass = SurfaceMarksPass(
-        shader = { shader },
+        skidShader = { shader }, holeShader = { holeShader }, holeTexture = { holeTexture },
         frameBuffer = mockk(relaxed = true) { every { target } returns device.Target(RenderTargetDesc(8, 8)) },
         sceneFrame = sceneFrame, cameraManager = cameras, device = { device },
     )
@@ -74,6 +81,27 @@ class SurfaceMarksPassTest {
         assertEquals(3, events("update").size)
         assertEquals("drawIndexed 18 from 0 x1", events("drawIndexed").last())
         assertEquals(1, device.inputs.size)
+    }
+
+    @Test
+    fun Execute_Holes_AreOneLitDrawAfterTheSkids() {
+        val scene = marked(3)
+        repeat(4) { scene.surfaceMarks.hole(Vector3f(it.toFloat(), 0f, 0f), Vector3f(0f, 1f, 0f), 0.1f) }
+        repeat(2) { pass.execute(scene) }
+        val draws = listOf("drawIndexed 18 from 0 x1", "drawIndexed 24 from 0 x1")
+        assertEquals(draws + draws, events("drawIndexed"))
+        assertEquals(2, events("update").size)
+        verify(exactly = 2) { sceneFrame.prepare(holeShader) }
+        verify(exactly = 0) { sceneFrame.prepare(shader) }
+    }
+
+    @Test
+    fun Execute_HolesWithoutTheirTexture_DrawTheSkidsOnly() {
+        holeTexture = null
+        val scene = marked(1)
+        scene.surfaceMarks.hole(Vector3f(), Vector3f(0f, 1f, 0f), 0.1f)
+        pass.execute(scene)
+        assertEquals(listOf("drawIndexed 6 from 0 x1"), events("drawIndexed"))
     }
 
     @Test

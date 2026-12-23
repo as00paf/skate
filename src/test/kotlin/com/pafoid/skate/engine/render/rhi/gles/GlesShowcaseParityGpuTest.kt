@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
+import com.pafoid.skate.engine.render.marks.HoleTexture
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
@@ -85,13 +86,19 @@ class GlesShowcaseParityGpuTest {
 
     @Test
     fun SurfaceMarks_OnBothGlesPaths_MatchOpenGl() {
-        val views = listOf(MARKS_BARE, MARKS_LAID).map { name ->
+        val views = listOf(MARKS_BARE, MARKS_LAID, MARKS_HOLES).map { name ->
             ParityView(name, BackendParityHarness.MAIN, { it in MARKS_PASSES }) { engine ->
                 engine.look(Vector3f(0f, 7f, 8f), Vector3f(0f, 1f, 0f))
                 val marks = checkNotNull(engine.sceneManager.currentScene).surfaceMarks
                 val strip = marks.strip(0.8f)
                 if (name == MARKS_LAID) {
                     for (i in 0..20) strip.add(Vector3f(-4f + 0.4f * i, 3f, 0.02f * i * i), Vector3f(0f, 1f, 0f), 0.6f)
+                }
+                if (name == MARKS_HOLES) {
+                    for (i in 0 until 12) {
+                        val point = Vector3f(-4f + 0.7f * i, 3f, 0.3f * (i % 3))
+                        marks.hole(point, Vector3f(0f, 1f, 0f), 0.8f, HoleTexture.entries[i % HoleTexture.entries.size])
+                    }
                 }
             }
         }
@@ -104,8 +111,10 @@ class GlesShowcaseParityGpuTest {
             val es = gles(harness, views, es30 = es30)
             val (report, failures) = harness.compare("Surface marks", views, gl, es) { EXACT }
             assertTrue(failures.isEmpty(), report)
-            val darkened = 1.0 - FrameDiff(es.getValue(MARKS_BARE), es.getValue(MARKS_LAID)).within(5)
-            assertTrue(darkened > MIN_DARKENED, "the marks darken $darkened of the frame")
+            for (laid in listOf(MARKS_LAID, MARKS_HOLES)) {
+                val marked = 1.0 - FrameDiff(es.getValue(MARKS_BARE), es.getValue(laid)).within(5)
+                assertTrue(marked > MIN_MARKED, "$laid changes $marked of the frame")
+            }
         }
         assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
     }
@@ -139,9 +148,10 @@ class GlesShowcaseParityGpuTest {
     private companion object {
         const val WARM_UP = "showcase-lights"
         const val LIGHTS_VIEW = "showcase-lights"
-        const val MIN_DARKENED = 0.01
+        const val MIN_MARKED = 0.01
         const val MARKS_BARE = "marks-none"
         const val MARKS_LAID = "marks-laid"
+        const val MARKS_HOLES = "marks-holes"
         val MARKS_PASSES = setOf("GeometryPass", "TransparentPass", "SurfaceMarksPass")
         val LOSS_VIEWS = setOf("main-scene", "main-post-all", "showcase-ui-overview")
 

@@ -2,10 +2,9 @@ package com.pafoid.skate.engine.render.marks
 
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
 
 /** The segments of one kind of mark: past [budget], each new one takes the place of the oldest. */
-internal class MarkRing(val budget: Int) {
+internal class MarkRing(val budget: Int, private val floatsPerSegment: Int) {
     private var data = FloatArray(0)
     private var owners = arrayOfNulls<GameObject>(0)
     private var checkedVersion = -1L
@@ -18,7 +17,7 @@ internal class MarkRing(val budget: Int) {
 
     val segmentCount: Int get() = minOf(next - first, budget.toLong()).toInt()
 
-    /** One quad per segment, in [SurfaceMarkVertices.LAYOUT]. */
+    /** One quad per segment, in its kind's [MarkKind.layout]. */
     val vertices: FloatArray get() = data
 
     fun strip(width: Float, owner: GameObject? = null) = MarkStrip(this, width, owner)
@@ -30,7 +29,7 @@ internal class MarkRing(val budget: Int) {
     }
 
     fun open(owner: GameObject?): Long {
-        if (data.isEmpty()) data = FloatArray(budget * SurfaceMarkVertices.FLOATS_PER_SEGMENT)
+        if (data.isEmpty()) data = FloatArray(budget * floatsPerSegment)
         if (owner != null && owners.isEmpty()) owners = arrayOfNulls(budget)
         val segment = next++
         if (owners.isNotEmpty()) owners[slotOf(segment)] = owner
@@ -42,17 +41,13 @@ internal class MarkRing(val budget: Int) {
     fun holds(segment: Long, owner: GameObject?): Boolean =
         segment >= first && segment >= next - budget && owners.getOrNull(slotOf(segment)) === owner
 
-    fun write(segment: Long, from: MarkEdge, to: MarkEdge) {
-        SurfaceMarkVertices.write(from, to, data, offsetOf(segment))
+    /** [change] gets [vertices] and where [segment] starts in it. */
+    fun edit(segment: Long, change: (FloatArray, Int) -> Unit) {
+        change(data, offsetOf(segment))
         revision++
     }
 
-    fun fadeEnd(segment: Long) {
-        SurfaceMarkVertices.fadeEnd(data, offsetOf(segment))
-        revision++
-    }
-
-    /** Empties the segments whose owner left the scene; looks only after the scene's structure changed. */
+    /** Empties the segments whose owner broke or left the scene; looks only after the scene's structure changed. */
     fun dropRemovedOwners() {
         if (owners.isEmpty() || checkedVersion == EcsChanges.version) return
         checkedVersion = EcsChanges.version
@@ -60,24 +55,18 @@ internal class MarkRing(val budget: Int) {
         for (slot in owners.indices) {
             val owner = owners[slot]
             if (owner == null || owner === present) continue
-            if (isInScene(owner)) present = owner else drop(slot)
+            if (keepsMarks(owner)) present = owner else drop(slot)
         }
     }
 
     private fun drop(slot: Int) {
-        val at = slot * SurfaceMarkVertices.FLOATS_PER_SEGMENT
-        data.fill(0f, at, at + SurfaceMarkVertices.FLOATS_PER_SEGMENT)
+        val at = slot * floatsPerSegment
+        data.fill(0f, at, at + floatsPerSegment)
         owners[slot] = null
         revision++
     }
 
     private fun slotOf(segment: Long): Int = Math.floorMod(segment - first, budget)
 
-    private fun offsetOf(segment: Long): Int = slotOf(segment) * SurfaceMarkVertices.FLOATS_PER_SEGMENT
-}
-
-private fun isInScene(go: GameObject): Boolean {
-    var node: GameObject? = go
-    while (node != null && node !is Scene && !node.isDead) node = node.parent
-    return node is Scene
+    private fun offsetOf(segment: Long): Int = slotOf(segment) * floatsPerSegment
 }

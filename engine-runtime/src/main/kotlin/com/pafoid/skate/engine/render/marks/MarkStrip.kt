@@ -53,7 +53,7 @@ class MarkStrip internal constructor(
 
     /** The strip fades out where it is. */
     fun end() {
-        if (laid > 1 && marks.holds(latest, owner)) marks.fadeEnd(latest)
+        if (laid > 1 && marks.holds(latest, owner)) marks.edit(latest, SurfaceMarkVertices::fadeEnd)
         laying = false
     }
 
@@ -83,7 +83,7 @@ class MarkStrip internal constructor(
             laid++
         }
         latest = growing
-        marks.write(growing, from, to)
+        marks.edit(growing) { out, offset -> SurfaceMarkVertices.write(from, to, out, offset) }
         tip.set(point)
         tipNormal.set(unitNormal)
         if (start.distance(point) >= SEGMENT_LENGTH) advance()
