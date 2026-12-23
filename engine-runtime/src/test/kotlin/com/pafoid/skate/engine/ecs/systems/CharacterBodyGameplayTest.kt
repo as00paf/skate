@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
+import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.LocomotionState
@@ -129,6 +130,47 @@ class CharacterBodyGameplayTest {
         assertEquals(LocomotionComponent().jumpHeight, top, 0.15f, "$backend: a held jump peaks at the jump height (GPL-80)")
         assertEquals(0f, r.feet.y, 0.08f, "$backend: landed")
         assertTrue(r.ground.ground.standing, "$backend: standing again")
+    }
+
+    private fun walkSpeedWith(backend: PhysicsBackend, vararg stats: String): Float {
+        val r = rig(backend)
+        if (stats.isNotEmpty()) r.walker.addComponent(StatsComponent(stats.toMutableList()))
+        r.input.digitalMove = true
+        r.input.moveDirection.set(0f, 1f)
+        r.run(1f)
+        val from = r.feet.z
+        r.run(1f)
+        return from - r.feet.z
+    }
+
+    private fun jumpTopWith(backend: PhysicsBackend, vararg stats: String): Float {
+        val r = rig(backend)
+        if (stats.isNotEmpty()) r.walker.addComponent(StatsComponent(stats.toMutableList()))
+        val floor = r.feet.y
+        var top = 0f
+        r.input.jumpHeld = true
+        r.input.jumpPressed = true
+        r.run(2f) {
+            top = maxOf(top, r.feet.y - floor)
+            if (r.locomotion.state == LocomotionState.AIR) r.input.jumpPressed = false
+        }
+        return top
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class)
+    fun `the moveSpeed stat multiplies the distance walked, and other stats leave it alone`(backend: PhysicsBackend) {
+        val plain = walkSpeedWith(backend)
+        assertEquals(plain * 1.2f, walkSpeedWith(backend, "moveSpeed=1.2"), plain * 0.02f, "$backend")
+        assertEquals(plain, walkSpeedWith(backend, "strength=4"), 1e-4f, "$backend: a stat of another name")
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class)
+    fun `the jumpHeight stat multiplies the height reached`(backend: PhysicsBackend) {
+        val plain = jumpTopWith(backend)
+        assertEquals(plain * 1.5f, jumpTopWith(backend, "jumpHeight=1.5"), plain * 0.08f, "$backend")
+        assertEquals(plain, jumpTopWith(backend, "strength=4"), 1e-4f, "$backend: a stat of another name")
     }
 
     @ParameterizedTest
