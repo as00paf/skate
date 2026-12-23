@@ -64,12 +64,28 @@ interface VideoEncoder {
 
 /** The platform's video encoders. */
 object VideoEncoders {
-    /** A new encoder for one video; null when this platform has none. */
-    fun create(): VideoEncoder? = jpeg?.let(::MjpegAviEncoder)
+    /**
+     * A new encoder for one video: the first registered [VideoEncoderProvider]'s that works on this machine, else
+     * [MjpegAviEncoder]; null when this platform has none.
+     */
+    fun create(): VideoEncoder? = select(providers) ?: jpeg?.let(::MjpegAviEncoder)
+
+    internal fun select(providers: List<VideoEncoderProvider>): VideoEncoder? =
+        providers.firstNotNullOfOrNull(VideoEncoderProvider::create)
+
+    private val providers: List<VideoEncoderProvider> by lazy {
+        ServiceLoader.load(VideoEncoderProvider::class.java, VideoEncoders::class.java.classLoader).toList()
+    }
 
     private val jpeg: JpegEncoder? by lazy {
         ServiceLoader.load(JpegEncoder::class.java, VideoEncoders::class.java.classLoader).firstOrNull()
     }
+}
+
+/** A platform's own video encoder, registered as a `java.util.ServiceLoader` service. */
+fun interface VideoEncoderProvider {
+    /** A new encoder for one video, or null when this machine cannot run it. */
+    fun create(): VideoEncoder?
 }
 
 /** The platform's JPEG compressor, registered as a `java.util.ServiceLoader` service. */

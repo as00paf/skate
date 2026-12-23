@@ -71,9 +71,15 @@ class MjpegAviEncoderTest {
     }
 
     @Test
-    fun Audio_ThatIsNotPcm16_IsRefused_AndNothingIsLeftOpen() {
-        val file = File(dir, "float.avi")
-        assertThrows<IOException> { encoder.open(VideoSpec(2, 2, 30, file, wav(10, format = WavFormat.FLOAT32))) }
+    fun Audio_InFloat_IsWrittenAs16Bit() {
+        val avi = encode(VideoSpec(2, 2, 30, File(dir, "float.avi"), wav(1600, format = WavFormat.FLOAT32)), 1)
+        val pcm16 = encode(VideoSpec(2, 2, 30, File(dir, "pcm.avi"), wav(1600)), 1)
+        assertArrayEquals(pcm16.audio, avi.audio)
+    }
+
+    @Test
+    fun Audio_ThatIsNotAWav_IsRefused_AndNothingIsLeftOpen() {
+        val file = File(dir, "refused.avi")
         val stub = File(dir, "x.wav").also { it.writeText("RIFF") }
         assertThrows<IOException> { encoder.open(VideoSpec(2, 2, 30, file, stub)) }
         assertFalse(file.exists())

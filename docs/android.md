@@ -619,6 +619,34 @@ go of its own record and of the frame thread (ART keeps a finished thread's runn
 the host's game loop). The leak path came from a throwaway test that walked the static fields of every app and test
 class by reflection to the leaked object (the device lane cannot pull a heap dump).
 
+## Replay video export (AND-39)
+
+A replay exported on Android is an MP4 (H.264 and AAC) in `Movies/<Game>/`, which Photos and Files show. It goes
+through the same `ReplayAudioExporter`, `ReplayExporter` and `VideoStore` as on the desktop; Android supplies:
+
+- **Sound** (`OpenAlNatives`, `skate_openal_jni.c`): `ALC_SOFT_loopback`, so the game's mixer renders into memory
+  (48 kHz stereo float) while the live output is muted.
+- **Encoder** (`android/.../video/MediaCodecEncoder`): `VideoEncoders.create()` asks the registered
+  `VideoEncoderProvider`s first and falls back to MJPEG AVI. Each RGBA frame is uploaded to a texture and drawn into
+  MediaCodec's input surface by the encoder thread's own GL ES context, stamped with `k / fps`; the driver converts it
+  to YUV (BT.709, limited range). The size drops to 3/4, 2/3, 1/2, 1/3 or 1/4 of the preset when the codec does not
+  support it, and the bit rate is clamped to the codec's range. `TrackGate` holds samples until both tracks have their
+  format, as `MediaMuxer` needs. The frames still go through `readPixelsAsync`: sharing the export target with the
+  encoder without a readback (REN-130 section 3.4) needs a change in `ReplayExporter`.
+- **Sound start.** The AAC encoder puts 2048 samples (43 ms) of its own before the sound, and `MediaMuxer` does not
+  record it. `SoundClock` drops those packets, so the sound is not late.
+- **Release order.** The codec's callback thread is stopped and joined before the codec is released. Releasing first
+  unmaps the buffer `MediaMuxer` is copying and crashes the process (seen on the Pixel 8 Pro when cancelling).
+- **Files** (`AndroidVideoStore`, `MediaStoreGallery`): the video is a MediaStore entry with `IS_PENDING` while it is
+  written, hidden from other apps; publishing clears it. No permission is needed. The WAV is in the app's cache folder.
+  MediaStore picks another name when one is taken. A cancelled or failed export deletes both.
+- **From the pause menu.** `EngineGame` sets `Engine.replayVideo.store`, which turns on *Export video* in the Replay
+  screen (GUI-59) and deletes what a crashed export left: pending entries of this app in `Movies/<Game>/` and old WAVs,
+  never those of a running export. The screen has no *Show in folder* button on Android.
+
+`VideoExportDeviceTest` and `ReplayExportDeviceTest` skip when the device is in use or a phone is charging (as
+`OpenAlDeviceTest` does), delete their videos from the device, and leave a copy on the PC (docs/testing/AND-39.md).
+
 ## Google Play: the App Bundle (AND-8)
 
 Design and the questions that need the human's account: [docs/design/AND-8.md](design/AND-8.md).

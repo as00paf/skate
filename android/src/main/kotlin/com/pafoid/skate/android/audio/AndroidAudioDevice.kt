@@ -25,6 +25,15 @@ class OpenAlDevice(private val al: OpenAlNatives) : AudioDevice {
         al.alcCloseDevice(device)
     }
 
+    override fun isLoopbackSupported() = al.loopbackPresent()
+    override fun openLoopbackDevice() = if (al.loopbackPresent()) al.loopbackOpenDevice() else 0L
+    override fun createLoopbackContext(device: Long, sampleRate: Int) =
+        if (device == 0L) 0L else al.loopbackCreateContext(device, sampleRate)
+    override fun renderSamples(device: Long, out: FloatArray, frames: Int) {
+        require(out.size >= frames * 2) { "out holds ${out.size / 2} stereo frames, $frames asked" }
+        al.loopbackRender(device, out, frames)
+    }
+
     override fun setPosition(x: Float, y: Float, z: Float) = al.listenerPosition(x, y, z)
     override fun setVelocity(x: Float, y: Float, z: Float) = al.listenerVelocity(x, y, z)
     override fun setOrientation(forward: FloatArray, up: FloatArray) =

@@ -1,8 +1,10 @@
 package com.pafoid.skate.engine.render.video
 
+import com.pafoid.skate.engine.audio.WavDecoder
 import com.pafoid.skate.engine.audio.replay.AudioTimeGrid
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /**
  * Motion JPEG video with 16-bit PCM audio in an AVI file: no codec library or licence, but large files (about
@@ -10,7 +12,7 @@ import java.nio.ByteBuffer
  * the video's end. Files stop at 2 GB, where AVI readers become unreliable: [writeFrame] then throws.
  */
 class MjpegAviEncoder(private val jpeg: JpegEncoder, private val quality: Int = DEFAULT_QUALITY) : VideoEncoder {
-    private class Session(val spec: VideoSpec, val avi: AviWriter, val wav: WavReader?) {
+    private class Session(val spec: VideoSpec, val avi: AviWriter, val wav: WavDecoder?) {
         val grid = wav?.let { AudioTimeGrid(spec.fps, it.sampleRate) }
         var frames = 0L
     }
@@ -21,7 +23,7 @@ class MjpegAviEncoder(private val jpeg: JpegEncoder, private val quality: Int = 
 
     override fun open(spec: VideoSpec) {
         check(session == null) { "The encoder is already writing ${session?.spec?.file}" }
-        val wav = spec.audio?.let(::WavReader)
+        val wav = spec.audio?.let { WavDecoder(it) }
         val avi = try {
             AviWriter(spec.file, spec.width, spec.height, spec.fps, wav?.sampleRate ?: 0, wav?.channels ?: 0)
         } catch (e: IOException) {
@@ -36,7 +38,16 @@ class MjpegAviEncoder(private val jpeg: JpegEncoder, private val quality: Int = 
         s.avi.writeVideo(jpeg.encode(rgba, s.spec.width, s.spec.height, quality))
         val samples = s.grid?.samplesFor(s.frames) ?: 0
         s.frames++
-        s.wav?.read(samples)?.let { if (it.isNotEmpty()) s.avi.writeAudio(it) }
+        s.wav?.let { wav -> writeAudio(s.avi, wav, samples) }
+    }
+
+    private fun writeAudio(avi: AviWriter, wav: WavDecoder, frames: Int) {
+        val pcm = ShortArray(frames * wav.channels)
+        val count = wav.read(pcm)
+        if (count == 0) return
+        val bytes = ByteBuffer.allocate(count * Short.SIZE_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+        bytes.asShortBuffer().put(pcm, 0, count)
+        avi.writeAudio(bytes.array())
     }
 
     override fun finish() {
