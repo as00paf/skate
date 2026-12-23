@@ -88,7 +88,7 @@ Testing tiers (human, 2026-12-15, GPU scope 2026-12-16): per round you run `buil
   `:engine-desktop`: TLG-106 moves the engine's tests there). Each `--tests` pattern goes to the modules whose test
   sources hold a matching class, and `build.sh gpu` does the same with `testGpu`; packages and class names do not
   change, so the same patterns keep working. `--module root|engine-runtime|engine-desktop` runs one module's tests.
-  A `--tests` filter never runs in `tools:cli` or `tools:mcp`: their tests run with `build.sh test --module tools:cli`
+  A `--tests` filter reaches `tools:cli` and `tools:mcp` when it matches their classes; their whole suites run with `build.sh test --module tools:cli`
   / `--module tools:mcp`.
 - **One build at a time per worktree.** A second request from your worktree waits behind the first. An identical
   request already queued is shared, not run twice.
