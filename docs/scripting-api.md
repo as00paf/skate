@@ -27,6 +27,10 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.net` (`host(options)`, `join(code, options)`, `joinAddress(address, options)`, `leave()`, `failureCause`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
 | `ctx.stats` (`get(stat)`, `base(stat)`, `setBase(stat, value)`, `addModifier(stat, op, amount, source, duration)`, `removeBySource(source)`, `of(entity)`, `onChanged(handler)`) | The attributes (health, speed, ...) of the script's own entity, from its Stats component; `of(entity)` is another entity's. An entity without the component or an undeclared stat reads 0, ignores writes and logs once. See [Stats and quests](#stats-and-quests) |
 | `ctx.quests` (`start(id)`, `report(quest, objective, amount)`, `complete(quest, objective)`, `fail(id)`, `state(id)`, `progress(quest, objective)`, `onCompleted(handler)`) | The game's quests, declared in its quests asset, with state and progress kept in every save slot. An undeclared quest or objective is ignored and logged once. See [Stats and quests](#stats-and-quests) |
+| `ctx.currency` (`balance(id)`, `add(id, amount)`, `spend(id, amount)`, `canAfford(cost)`, `onChanged(handler)`) | The player's wallet, for the currencies the game declares, kept in every save slot. `add` returns the amount added after the maximum; `spend` returns false, with no change, when the balance is short. An undeclared currency reads 0 and ignores changes. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.shop` (`buy(shop, item, quantity)`, `sell(shop, item, quantity)`, `stock(shop, item)`, `onPurchased(handler)`) | The game's shops, trading between the wallet and the Inventory of the script's own entity. `buy` and `sell` return false, with no change, when stock, money, room or items are short; `stock` is -1 when unlimited. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.achievements` (`report(id, amount)`, `unlock(id)`, `progress(id)`, `isUnlocked(id)`, `onUnlocked(handler)`) | The game's achievements, declared in its achievements asset, with progress kept in every save slot. An undeclared one is ignored and logged once; unlocking twice does nothing. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.weapons` (`active`, `owned`, `has(weapon)`, `give(weapon, ammo)`, `fire(hold)`, `releaseFire()`, `reload()`, `switchTo(weapon)`, `ammo(weapon)`, `onFired(handler)`, `onHit(handler)`) | The weapons the script's own entity carries in its WeaponHolder component. An unknown weapon, or an entity without the component, returns false and is logged. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
 ## Snippets (also offered by completion: type `onUpdate`, `if`, `for`)
@@ -735,6 +739,73 @@ export function onCreate(ctx: any) {
 export function onTriggerEnter(ctx: any, other: any) {
   ctx.stats.addModifier({ stat: "strength", op: "add", amount: 1, duration: 5, stackKey: "star", maxStacks: 3 });
   ctx.quests.report("stars", "collect");
+}
+```
+
+## Currency, shops, achievements and weapons
+
+`ctx.currency`, `ctx.shop`, `ctx.achievements` and `ctx.weapons` have the same names, defaults and results in Kotlin,
+Lua and TypeScript. These may be left out: the `quantity` of `buy` and `sell` (1), the `amount` of `report` (1), the
+`ammo` rounds of `give` (0), the `hold` of `fire` (false) and the `weapon` of `ammo` (the one in hand).
+
+- A cost is a map in Kotlin, a table in Lua and an object in TypeScript: currency id to amount.
+- Amounts are whole numbers; Lua and TypeScript drop a fraction. In Kotlin, balances are `Long`.
+- `weapons.active` is empty without a weapon in hand. `weapons.ammo()` gives `magazine` and `reserve`; `reserve` is -1
+  for a weapon with no ammo item. `fire`, `reload` and `switchTo` act on the next update.
+- Handlers run before a script update and are removed with the script. `onFired` and `onHit` receive only the shots of
+  the script's own entity.
+
+These examples sell a pistol for 5 coins and count the hits it lands for an achievement:
+
+```kotlin
+onCreate { ctx ->
+    ctx.currency.onChanged { id, old, new -> ctx.log.info("$id $old -> $new") }
+    ctx.shop.onPurchased { _, item, _ -> if (item == "pistol") ctx.weapons.give("pistol", 24) }
+    ctx.weapons.onHit { weapon, target, damage ->
+        ctx.log.info("$weapon hit ${target.name} for $damage")
+        ctx.achievements.report("hits")
+    }
+    ctx.achievements.onUnlocked { id -> ctx.log.info("unlocked $id") }
+}
+
+onTriggerEnter { ctx, _ ->
+    if (ctx.currency.canAfford(mapOf("coins" to 5))) ctx.shop.buy("armory", "pistol")
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.currency.onChanged(function(id, old, new) ctx.log.info(id .. " " .. old .. " -> " .. new) end)
+  ctx.shop.onPurchased(function(shop, item, quantity)
+    if item == "pistol" then ctx.weapons.give("pistol", 24) end
+  end)
+  ctx.weapons.onHit(function(weapon, target, damage)
+    ctx.log.info(weapon .. " hit " .. target.name .. " for " .. damage)
+    ctx.achievements.report("hits")
+  end)
+  ctx.achievements.onUnlocked(function(id) ctx.log.info("unlocked " .. id) end)
+end
+
+function onTriggerEnter(ctx, other)
+  if ctx.currency.canAfford({ coins = 5 }) then ctx.shop.buy("armory", "pistol") end
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.currency.onChanged((id: string, old: number, now: number) => ctx.log.info(`${id} ${old} -> ${now}`));
+  ctx.shop.onPurchased((shop: string, item: string, quantity: number) => {
+    if (item === "pistol") ctx.weapons.give("pistol", 24);
+  });
+  ctx.weapons.onHit((weapon: string, target: any, damage: number) => {
+    ctx.log.info(`${weapon} hit ${target.name} for ${damage}`);
+    ctx.achievements.report("hits");
+  });
+  ctx.achievements.onUnlocked((id: string) => ctx.log.info(`unlocked ${id}`));
+}
+
+export function onTriggerEnter(ctx: any, other: any) {
+  if (ctx.currency.canAfford({ coins: 5 })) ctx.shop.buy("armory", "pistol");
 }
 ```
 
