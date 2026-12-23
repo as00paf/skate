@@ -94,7 +94,7 @@ class StoreImporter(
                 val dst = layout.material ?: throw IOException("No material target")
                 val textures = spec.textures.mapValues { (_, path) ->
                     val texture = StorePaths.safeRelative(path)?.let { byTarget[it] } ?: throw IOException("Material texture is not imported: $path")
-                    AssetPaths.reference(texture.absolutePath, projectDir)
+                    AssetPaths.projectReference(texture.absolutePath, projectDir)
                 }
                 write(dst, created, backups, backupDir) { MaterialAsset(name = spec.name, textures = textures).save(dst) }
                 files += dst

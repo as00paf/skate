@@ -74,6 +74,18 @@ class ImportCacheCliTest {
         assertEquals("false", empty.string("exists"))
     }
 
+    @Test
+    fun CacheClear_ClearsTheInstanceTheSweepUses() {
+        val project = TestProjects.create("Demo", dir).parentFile
+        val shared = ImportCache.shared(project)
+        shared.write(ImportCache.Kind.FONT, "b".repeat(64), ByteArray(5))
+
+        run(listOf("cache", "clear", project.path))
+
+        shared.flush()
+        assertFalse(File(project, ImportCache.DIR).exists(), "the shared cache still held the cleared index")
+    }
+
     private fun run(args: List<String>): JsonObject {
         out.clear()
         assertEquals(0, runCli(args, runner), err.joinToString())

@@ -66,6 +66,12 @@ class AssetPaths {
         return absolute(path, projectRoot)
     }
 
+    /**
+     * [path] as a `.skmat` saves it: a project file of a kind saved by GUID becomes its GUID (its sidecar created if
+     * missing), an engine default its `engine:` reference, anything else is [relativize]d.
+     */
+    fun reference(path: String): String = projectReference(relativize(path), projectRoot)
+
     fun relativizeJson(element: JsonElement): JsonElement = if (projectRoot != null) rewrite(element) { relativize(it) } else element
 
     /** Also turns the GUIDs of a saved scene or prefab ([referenceJson]) back into paths. */
@@ -256,7 +262,7 @@ class AssetPaths {
             "path", "filePath", "soundFilePath", "clips", "texturePath", "controllerPath", "materialPath",
             "defaultScene", "scenesPath", "iconPath", "splashPath", "projectPath", "ambienceClip", "splashClips", "fontPath",
             "controlsPath",
-            "brokenPrefab",
+            "brokenPrefab", "weatherMap",
         )
 
         /**
@@ -320,8 +326,8 @@ class AssetPaths {
             })
         }
 
-        /** A project file of a kind saved by GUID becomes its GUID (its sidecar created if missing). */
-        fun reference(path: String, root: File?): String {
+        /** [reference] for a file known to be the project's own: an engine default's path is not recognised. */
+        fun projectReference(path: String, root: File?): String {
             val relative = relativize(path, root)
             return projectFileSavedByGuid(relative, root)?.let { guidOf(it).value } ?: relative
         }

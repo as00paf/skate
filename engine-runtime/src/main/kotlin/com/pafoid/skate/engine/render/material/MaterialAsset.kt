@@ -80,10 +80,10 @@ data class MaterialAsset(
         fun load(file: File): MaterialAsset = fromJson(file.readText())
 
         /**
-         * Textures are stored by [Texture.filePath] (omitted without one); a project image is stored as its GUID, so
-         * renaming or moving it keeps the material working.
+         * Textures are stored by [Texture.filePath] (omitted without one) as [AssetPaths.reference] gives it: a project
+         * image by GUID, so renaming or moving it keeps the material working, an engine one by its `engine:` reference.
          */
-        fun from(material: Material, name: String = "Material", projectRoot: File? = null): MaterialAsset {
+        fun from(material: Material, name: String = "Material", paths: AssetPaths = AssetPaths()): MaterialAsset {
             val s = MaterialSchema.PBR
             val out = HashMap<String, List<Float>>()
             for (p in s.params) {
@@ -94,7 +94,7 @@ data class MaterialAsset(
             }
             val tex = HashMap<String, String>()
             for (t in s.textures) {
-                material.textureFor(t.name)?.filePath?.let { tex[t.name] = AssetPaths.reference(it, projectRoot) }
+                material.textureFor(t.name)?.filePath?.let { tex[t.name] = paths.reference(it) }
             }
             return MaterialAsset(name, s.id, out, tex, material.doubleSided, material.alphaMode, material.alphaCutoff, material.shader, material.surface)
         }

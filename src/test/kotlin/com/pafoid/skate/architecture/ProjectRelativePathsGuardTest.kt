@@ -84,6 +84,16 @@ class ProjectRelativePathsGuardTest {
     }
 
     @Test
+    fun AssetRefFields_AreSavedAsReferences() {
+        val fields = MainSources.texts("engine").filter { (_, text) -> text.contains("@Serializable") }
+            .flatMap { (file, text) -> assetRefFields(text).map { it to MainSources.relative(file) } }
+        val missing = fields.filter { (name, _) -> name !in AssetPaths.PATH_KEYS && name !in AssetPaths.GUID_KEYS }
+        assertTrue(fields.any { (name, _) -> name == "weatherMap" }, "$fields")
+        val hint = "@AssetRef fields saved as absolute paths (add them to AssetPaths.PATH_KEYS or GUID_KEYS)"
+        assertTrue(missing.isEmpty(), "$hint: $missing")
+    }
+
+    @Test
     fun PathFieldDetection_MatchesWholeWords_AndSkipsAssetRefGuids() {
         val source = """
             @Serializable
@@ -107,6 +117,7 @@ class ProjectRelativePathsGuardTest {
         """
 
         assertEquals(listOf("soundFilePath", "iconPath", "exportFolder", "splashClips", "sourceFiles", "path"), pathFields(source))
+        assertEquals(listOf("tuningAsset", "meshFile"), assetRefFields(source))
     }
 
     companion object {
@@ -115,6 +126,12 @@ class ProjectRelativePathsGuardTest {
         private val PATH_WORDS = setOf("path", "paths", "file", "files", "folder", "folders", "clips")
 
         private val ASSET_REF = Regex("""@(?:field:)?AssetRef\b""")
+
+        private val ASSET_REF_FIELD =
+            Regex("""@(?:field:)?AssetRef\([^)]*\)\s+(?:var|val)\s+(\w+)\s*:\s*String""")
+
+        fun assetRefFields(source: String): List<String> =
+            ASSET_REF_FIELD.findAll(source).map { it.groupValues[1] }.toList()
 
         private fun words(name: String) = name.split(Regex("""(?<=[a-z0-9])(?=[A-Z])|_""")).map { it.lowercase() }
 
