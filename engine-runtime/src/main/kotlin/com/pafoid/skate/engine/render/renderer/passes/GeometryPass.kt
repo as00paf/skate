@@ -98,13 +98,13 @@ class GeometryPass(
             val renderComponent = go.getComponent<RenderComponent>()?.takeIf { it.enabled }
             val transform = go.getComponent<Transform>()?.takeIf { it.enabled }
             if (transform != null) {
-                if (renderComponent != null) queueMesh(go, renderComponent, transform, instancing = instanced != null)
+                if (renderComponent != null) queueMesh(go, renderComponent, transform)
                 go.getComponent<SpriteRenderer>()
                     ?.let { if (it.enabled) renderables.add(Renderable2D(it, transform.worldMatrix)) }
             }
         }
         EngineStats.meshesCulled.set(culler.culled)
-        if (instanced != null) queueGroups(instanced)
+        queueGroups(drawQueue, instancing.active, instanced)
         drawQueue.sort()
         drawItems(drawQueue, sceneFrame, modelRenderer, instancing)
         drawQueue.clear()
@@ -124,47 +124,24 @@ class GeometryPass(
         sceneFrame.destroy()
     }
 
-    private fun queueMesh(go: GameObject, renderComponent: RenderComponent, transform: Transform, instancing: Boolean) {
+    private fun queueMesh(go: GameObject, renderComponent: RenderComponent, transform: Transform) {
         val model = renderComponent.model
         val skinned = SkinSource.owner(go, model) != null
         if (!culler.isVisible(model, transform.worldMatrix, skinned)) return
         val reference = renderComponent.material?.shader
         val program = reference?.let(materialShader)
         val item = SceneFrame.DrawItem(go, renderComponent, transform, program ?: defaultShader)
-        val batched = instancing && model != null &&
-            this.instancing.accepts(renderComponent, model, skinned, customProgram = program != null)
+        val batched = model != null &&
+            instancing.accepts(renderComponent, model, skinned, customProgram = program != null)
         when {
             isBlended(renderComponent) ->
                 sceneFrame.transparent.add(transparentKey(model, transform.worldMatrix, cameraPosition, center), item)
-            batched -> this.instancing.add(item)
+            batched -> instancing.add(item)
             else -> {
                 val programId = if (program == null) 0 else sceneFrame.programId(reference)
                 drawQueue.add(sortKeyOf(renderComponent, programId), item)
             }
         }
-    }
-
-    /** A group of one draws like any other mesh; larger groups sort after every other opaque draw. */
-    private fun queueGroups(program: Shader) {
-        val groups = instancing.active
-        for (i in groups.indices) {
-            val group = groups[i]
-            val first = group.items[0]
-            if (group.items.size == 1) {
-                drawQueue.add(sortKeyOf(first.renderComponent, 0), first)
-            } else {
-                val key = sortKeyOf(first.renderComponent, INSTANCED_PROGRAM_ID)
-                val item = SceneFrame.DrawItem(first.go, first.renderComponent, first.transform, program, group)
-                drawQueue.add(key, item)
-            }
-        }
-    }
-
-    private fun sortKeyOf(renderComponent: RenderComponent, programId: Int): Long {
-        val parts = renderComponent.model?.mesh
-        val first = parts?.firstOrNull() ?: return SortKey.build(false, programId, 0, 0)
-        val material = renderComponent.material ?: first.material
-        return SortKey.build(false, programId, material.id, first.vaoId)
     }
 
     private fun render2D(camera: CameraComponent, renderables: List<Renderable2D>, shader: Shader) {
@@ -194,6 +171,29 @@ class GeometryPass(
         fun isBlended(renderComponent: RenderComponent): Boolean {
             val first = renderComponent.model?.mesh?.firstOrNull() ?: return false
             return (renderComponent.material ?: first.material).alphaMode == AlphaMode.BLEND
+        }
+
+        internal fun queueGroups(
+            queue: DrawQueue<SceneFrame.DrawItem>, groups: List<MeshInstancing.Group>, program: Shader?,
+        ) {
+            for (i in groups.indices) {
+                val group = groups[i]
+                val first = group.items[0]
+                val grouped = group.items.size > 1
+                val key = sortKeyOf(first.renderComponent, if (grouped) INSTANCED_PROGRAM_ID else 0)
+                if (grouped && program != null) {
+                    queue.add(key, first.copy(program = program, group = group))
+                } else {
+                    for (m in group.items.indices) queue.add(key, group.items[m])
+                }
+            }
+        }
+
+        private fun sortKeyOf(renderComponent: RenderComponent, programId: Int): Long {
+            val parts = renderComponent.model?.mesh
+            val first = parts?.firstOrNull() ?: return SortKey.build(false, programId, 0, 0)
+            val material = renderComponent.material ?: first.material
+            return SortKey.build(false, programId, material.id, first.vaoId)
         }
 
         /** Shared by the geometry and transparent passes. */

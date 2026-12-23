@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.Ray
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.joml.Vector3f
@@ -103,6 +104,21 @@ class SceneVisualsGizmoTest {
         gizmo.draw(scene, camera, { _ -> 10f })
 
         verify(exactly = 19) { debugRenderer.addLine3D(any(), any(), any()) }
+    }
+
+    @Test
+    fun SceneVisuals_CameraFrustum_HasTheViewportsAspect_NotTheOneTheSceneCameraLastHad() {
+        val scene = Scene("MainScene")
+        val go = cameraGo(scene, "Camera", Vector3f(), isDefault = true)
+        go.getComponent<CameraComponent>()?.viewportWidth = 1080
+        camera.viewportWidth = 2520
+        val points = mutableListOf<Vector3f>()
+        every { debugRenderer.addLine3D(capture(points), any(), any()) } answers { }
+
+        gizmo.draw(scene, camera, { _ -> 10f })
+
+        val frustum = points.takeLast(12)
+        assertEquals(2520f / 1080f, frustum.maxOf { it.x } / frustum.maxOf { it.y }, 1e-3f)
     }
 
     @Test

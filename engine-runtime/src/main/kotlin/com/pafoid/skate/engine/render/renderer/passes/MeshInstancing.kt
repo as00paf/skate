@@ -31,7 +31,10 @@ interface InstanceFrame {
  * so a static scene uploads nothing after its first frame; a group unused for a while releases its buffers.
  */
 class MeshInstancing(private val newBatch: (MeshPart) -> InstanceBatch = { InstanceBatch(it) }) {
-    /** Off: every mesh draws on its own. */
+    /**
+     * Off: every mesh draws on its own, at its group's place in the draw order. Where two surfaces meet at one depth
+     * the first draw wins, so the order must not depend on batching.
+     */
     var enabled = true
 
     class Group internal constructor(internal val key: MaterialGroupKey) {
@@ -86,7 +89,7 @@ class MeshInstancing(private val newBatch: (MeshPart) -> InstanceBatch = { Insta
 
     /** Skinned meshes animate per object and custom programs bind their own uniforms, so neither batches. */
     fun accepts(renderComponent: RenderComponent, model: `3dModel`, skinned: Boolean, customProgram: Boolean): Boolean =
-        enabled && !skinned && !customProgram && model.mesh.isNotEmpty() &&
+        !skinned && !customProgram && model.mesh.isNotEmpty() &&
             renderComponent.renderMode == RenderMode.MESH &&
             renderComponent.hiddenParts.isEmpty() && renderComponent.materialOverrides.isEmpty()
 

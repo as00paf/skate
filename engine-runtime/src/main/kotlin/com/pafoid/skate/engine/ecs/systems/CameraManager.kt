@@ -20,7 +20,15 @@ class CameraManager(
     override val runsAfter = listOf(TransformSystem::class)
     override val runsWhilePaused get() = true
 
+    private var frameWidth = 0
+    private var frameHeight = 0
+
+    /** The active camera. Assigning one gives it the size of the frame, see [resizeFrame]. */
     var camera = CameraComponent()
+        set(value) {
+            field = value
+            fitToFrame(value)
+        }
     var transform = Transform()
 
     init {
@@ -40,13 +48,31 @@ class CameraManager(
         }
     }
 
+    /**
+     * Sets the size in pixels of the frame the active camera draws. The current [camera] takes it now and every
+     * camera that becomes active later takes it then; until the first call cameras keep their own size.
+     */
+    fun resizeFrame(width: Int, height: Int) {
+        frameWidth = width
+        frameHeight = height
+        fitToFrame(camera)
+    }
+
     override fun update(dt: Float) {
         calculateForwardAndRight()
-        calculateProjection()
+        calculateProjection(camera)
         calculateView()
     }
 
-    private fun calculateProjection() {
+    private fun fitToFrame(camera: CameraComponent) {
+        if (frameWidth <= 0 || frameHeight <= 0) return
+        if (camera.viewportWidth == frameWidth && camera.viewportHeight == frameHeight) return
+        camera.viewportWidth = frameWidth
+        camera.viewportHeight = frameHeight
+        calculateProjection(camera)
+    }
+
+    private fun calculateProjection(camera: CameraComponent) {
         with(camera) {
             CameraFov.projection(this, projection)
             Matrix4f(projection).invert(inverseProjection)

@@ -52,6 +52,12 @@ class FeatureShowcasePlayTest {
         rig.step(scene)
     }
 
+    private fun showZoneOf(scene: Scene, area: String) {
+        val canvas = scene.demoObjects().single { it.name == FeatureShowcase.OVERLAY_CANVAS }
+        showOnlyLegendZone(canvas, ShowcaseLayout.placement(area).zone)
+        frame(scene)
+    }
+
     private fun buttonCentre(scene: Scene, name: String): Pair<Float, Float> {
         val canvas = scene.demoObjects().single {
             it.getComponent<UICanvasComponent>() != null && it.name == FeatureShowcase.OVERLAY_CANVAS &&
@@ -77,6 +83,7 @@ class FeatureShowcasePlayTest {
         val start = Vector3f(camera.translation)
         val target = FeatureShowcase.focusTarget(FeatureShowcase.AREAS.single { it.key == "vehicle" })
 
+        showZoneOf(scene, "vehicle")
         val (x, y) = buttonCentre(scene, FeatureShowcase.focusButtonName("vehicle"))
         click(scene, x, y)
         repeat(240) { frame(scene) }
@@ -98,6 +105,7 @@ class FeatureShowcasePlayTest {
         frame(scene)
         val camera = scene.demoObjects().single { it.name == "Camera" }.getComponent<Transform>()!!
 
+        showZoneOf(scene, "joints")
         val (x, y) = buttonCentre(scene, FeatureShowcase.focusButtonName("joints"))
         click(scene, x, y)
         repeat(240) { frame(scene) }
