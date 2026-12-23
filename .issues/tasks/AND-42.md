@@ -1,6 +1,6 @@
 id: AND-42
 title: World text cost on a phone, and very large objects in their own shadow on GL ES
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: REN-143
