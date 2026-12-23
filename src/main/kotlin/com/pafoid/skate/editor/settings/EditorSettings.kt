@@ -18,7 +18,7 @@ data class EditorSettings(
     var theme: String = EditorTheme.DEFAULT_ID,
     /** UI scale, multiplied with the theme's own font scale; 1 = 100 %. */
     var fontSize: Float = 1.0f,
-    var showGamepadOverlay: Boolean = true,
+    var showGamepadOverlay: Boolean = false,
     var showFpsCounter: Boolean = true,
     /** The Game Viewport counter's frame time (ms); with [showFpsCounter] off as well, no counter is drawn. */
     var showFrameTime: Boolean = true,

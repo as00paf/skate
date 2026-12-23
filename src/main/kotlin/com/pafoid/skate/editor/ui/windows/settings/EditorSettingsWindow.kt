@@ -58,7 +58,7 @@ class EditorSettingsWindow(
     private var tempLanguage = "en"
     private var tempTheme = EditorTheme.DEFAULT_ID
     private var tempUnitSystem = UnitSystem.METRIC
-    private var tempShowOverlay = true
+    private var tempShowOverlay = EditorSettings().showGamepadOverlay
     private var tempShowFps = true
     private var tempShowFrameTime = true
     private var tempOverlaySize = EditorSettings().gamepadOverlaySize
@@ -90,7 +90,7 @@ class EditorSettingsWindow(
     private val tempVcsBranch = ImString("", 256)
     private var blenderTesting = false
 
-    private val tempShowOverlayBool = ImBoolean(true)
+    private val tempShowOverlayBool = ImBoolean(tempShowOverlay)
 
     private val categories: List<SettingsCategory> by lazy {
         listOf(
