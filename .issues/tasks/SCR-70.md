@@ -1,6 +1,6 @@
 id: SCR-70
 title: scripting-api.md: what an inactive entity does in physics
-status: todo
+status: done
 priority: P3
 assignee: 
 deps: 

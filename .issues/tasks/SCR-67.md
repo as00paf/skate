@@ -1,6 +1,6 @@
 id: SCR-67
 title: Replay M: replay script API
-status: doing
+status: done
 priority: P3
 assignee: skate-scripting
 deps: GUI-59
