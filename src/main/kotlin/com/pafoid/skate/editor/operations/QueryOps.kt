@@ -107,12 +107,16 @@ object QueryOps {
     }
 
     val pack = object : Operation<Boolean>(
-        "project.pack", "Packs the project's assets into Builds/game.bin, as an export does", OpKind.FILE,
+        "project.pack",
+        "Saves the session's edits, then packs the project's assets into Builds/game.bin, as an export does",
+        OpKind.FILE,
         listOf(OpParam("stats", OpParamType.BOOL, required = false, doc = "Also measure the pack index's size and decode time")),
     ) {
         override fun parse(args: OpArgs) = args.bool("stats", false)
         override fun run(session: EditorSession, args: Boolean): OpResult {
             val project = session.project
+            session.save()
+            session.engine.sceneManager.flushSaves()
             if (!AssetsPacker(session.engine.logger).pack(project)) throw OpFailure("Packing failed")
             val bin = File(AssetsPacker.defaultOutputDir(project), AssetsPacker.BIN_FILE)
             if (!bin.isFile) throw OpFailure("Packing did not produce ${bin.path}")

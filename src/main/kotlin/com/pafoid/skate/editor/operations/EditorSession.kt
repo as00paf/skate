@@ -189,6 +189,7 @@ class EditorSession(
                 savedProjectDigest = savedProject?.let(::digest)
             }
         }
+        if (savesOnlyChanges) engine.sceneManager.flushSaves()
         savedUndoCount = undoRedo.getUndoCount()
     }
 
