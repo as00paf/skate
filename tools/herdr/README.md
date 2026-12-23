@@ -203,9 +203,11 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   Gradle applies `--tests` and `--rerun` to the task before them). A call with test tasks in several projects gets
   `--continue` (TLG-137), so a failing root `:test` does not stop `:engine-runtime:test` from running. When a pattern matches in several projects, one
   whose matches all belong to the other lane (classes tagged `@GpuTest` for `test`, untagged ones for `gpu`) is left
-  out, so Gradle does not fail it for "no matching tests". A pattern that matches nothing goes to root, where Gradle
-  fails it as before. Unfiltered, `test`, `gpu` and `compile` cover root plus every project with test sources.
-  `--module root|engine-runtime|engine-desktop` picks one project and routes nothing. While only root holds tests
+  out, so Gradle does not fail it for "no matching tests". A pattern that matches classes of `tools:cli`, `tools:mcp`
+  or `services:online` runs there too (`test` only). A class that is not named after its file is found by its
+  declaration. A pattern that matches no class in the modules the call runs, `--module` included, is refused (exit 2)
+  and names the modules that do hold it: beside a pattern that matches, Gradle would pass without running it. Unfiltered, `test`, `gpu` and `compile` cover root plus every project with test sources.
+  `--module root|engine-runtime|engine-desktop` picks one project. While only root holds tests
   the request is exactly the pre-routing one (no `task_tests` field), so an older builder still takes it. The
   result counts every project's JUnit XML (`*/build/test-results`, `tools/*/build/test-results`).
   Test helpers used across modules (`GpuTest`, `GlobalStateGuard` with its `META-INF/services` entry and
@@ -274,8 +276,10 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   directory, else the worktree.
 - Run lane (TLG-89, human 2026-12-14: agents may open windows on this machine): `build.sh run editor|game` runs
   Gradle `:run` (the editor) or `:runGame -PskateBin=<pack>` (an exported game, `--bin` required) through
-  `builder.py run-session`. It notes the visible GLFW windows (class `GLFW30`) before the start, waits for a new one
-  (build included, `SKATE_BUILDER_RUN_STARTUP_S`, default 900). The app captures its own frames (REN-103's
+  `builder.py run-session`. `run.init.gradle.kts` puts `-Dskate.run.job=<job id>` on the app's command line, and the
+  session waits (build included, `SKATE_BUILDER_RUN_STARTUP_S`, default 900) for a visible GLFW window (class `GLFW30`)
+  of that process or of one it started. The windows of the human or of another session are never followed or closed,
+  whenever they open. The app captures its own frames (REN-103's
   `RunCapture`, from the back buffer before present): the builder sets `SKATE_RUN_CAPTURE_DIR` (the job directory as
   a Windows path), `SKATE_RUN_CAPTURE_SHOTS` (the `--shot` times, default one at the end) and `SKATE_RUN_CAPTURE_FPS`
   (8 with `--video`, else 0), exported through `WSLENV`. The app writes `shot-<T>s.png` at T s after its window shows
@@ -286,7 +290,7 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   closed); the result prints `app window: ...`, `screenshot: ...` and `video: ...`. The job fails when the app exits
   before its window opens (its compile errors are listed) or the window closes by itself before the end. A failing
   helper is a host failure (`run_host_failed`, retried once). One run job at a time, never beside `gpu` or `android
-  device`. A cancelled or timed-out job stops the app it opened (`app.json`). Overrides: `SKATE_BUILDER_RUN_HOST`
+  device`. A cancelled or timed-out job stops the marked app and what it started, its window open or not. Overrides: `SKATE_BUILDER_RUN_HOST`
   (tests use a fake), `SKATE_BUILDER_RUN_POLL`.
 - Editor launch project (TLG-100): `build.sh run editor --project <dir> [--scene <name>] [--play]` opens that project
   instead of the one the editor had last. `<dir>` is a project folder holding exactly one `.skateproject` file, or the
