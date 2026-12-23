@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.VehiclePreset
 import com.pafoid.skate.engine.physics3d.VehiclePresets
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
@@ -109,6 +110,8 @@ class VehiclePresetOpsTest {
             assertEquals(spec.mass, body.mass, preset.name)
             assertEquals(expected.wheels, vehicle.wheels, preset.name)
             assertEquals(expected.engine, vehicle.engine, preset.name)
+            assertEquals(spec.airDrag to spec.downforce, vehicle.airDrag to vehicle.downforce, preset.name)
+            assertEquals(Vector3f(0f, -0.5f + spec.centerOfMassHeight, 0f), body.centerOfMass, preset.name)
             assertEquals(expected.differentials, vehicle.differentials, preset.name)
             assertEquals(expected.antiRollBars, vehicle.antiRollBars, preset.name)
             val inside = vehicle.wheels.all { it.offset.y == -0.5f && it.offset.z in -2f..2f && it.offset.x in -1f..1f }
@@ -121,6 +124,7 @@ class VehiclePresetOpsTest {
             assertTrue(session.undo())
             assertEquals(VehicleComponent().wheels, vehicle.wheels, "undo restores the wheels: ${preset.name}")
             assertEquals(1f, body.mass, "undo restores the mass too: ${preset.name}")
+            assertEquals(Vector3f(), body.centerOfMass, "and the centre of mass: ${preset.name}")
         }
     }
 
@@ -133,7 +137,9 @@ class VehiclePresetOpsTest {
 
         val kept = chassis("Kept")
         ok(PhysicsOps.applyVehiclePreset, preset("Kept", """"preset":"CAR","keepMass":true"""))
-        assertEquals(1f, kept.getComponent<RigidBody3D>()!!.mass)
+        val keptBody = kept.requireComponent<RigidBody3D>()
+        assertEquals(1f, keptBody.mass)
+        assertTrue(keptBody.centerOfMass.y < -0.5f, "the centre of mass still follows the preset")
         assertEquals(4, kept.getComponent<VehicleComponent>()!!.wheels.size)
 
         val noMass = failed(PhysicsOps.applyVehiclePreset, preset("Heavy", """"preset":"CAR","mass":0"""))
