@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.render.marks.MarkRing
+import com.pafoid.skate.engine.render.marks.SurfaceMarkVertices
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -14,7 +16,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** `WheelState.contactPoint` and `contactSurface` read the same on `RaycastVehicleSolver` and Jolt's native vehicle. */
+/** The contact fields of `WheelState` read the same on `RaycastVehicleSolver` and Jolt's native vehicle. */
 class WheelContactSurfaceTest {
     /** Which backend steps the vehicle, and whether Jolt's native vehicle or `RaycastVehicleSolver` runs it. */
     enum class Drive(val backend: PhysicsBackend, val native: Boolean) {
@@ -30,6 +32,9 @@ class WheelContactSurfaceTest {
 
         private const val DT = 1f / 60f
     }
+
+    private fun MarkRing.heights(): List<Float> =
+        List(segmentCount * 4) { vertices[it * SurfaceMarkVertices.FLOATS_PER_VERTEX + 1] }
 
     private val worlds = ArrayList<IPhysics3D>()
 
@@ -117,6 +122,7 @@ class WheelContactSurfaceTest {
             val mount = rig.vehicle.wheels[i].offset
             val message = "${rig.drive}: wheel $i contact ${s.contactPoint}"
             assertEquals(0f, s.contactPoint.y, 0.05f, message)
+            assertTrue(s.contactNormal.distance(0f, 1f, 0f) < 0.01f, "$message, normal ${s.contactNormal}")
             assertEquals(chassis.x + mount.x, s.contactPoint.x, 0.15f, message)
             assertEquals(chassis.z + mount.z, s.contactPoint.z, 0.15f, message)
         }
@@ -148,6 +154,25 @@ class WheelContactSurfaceTest {
 
     @ParameterizedTest
     @MethodSource("drives")
+    fun drivingOverABody_ItsWheelContactsLayMarksOnTheSurface(drive: Drive) {
+        val physics = world(drive)
+        deck(physics)
+        val rig = car(drive, physics)
+        val marks = MarkRing(200)
+        val strips = rig.vehicle.wheels.map { marks.strip(0.2f) }
+
+        rig.vehicle.throttle = 1f
+        repeat(120) {
+            rig.steps(1)
+            rig.vehicle.wheelStates.forEachIndexed { i, s -> strips[i].add(s.contactPoint, s.contactNormal, 0.6f) }
+        }
+
+        assertTrue(marks.segmentCount >= 4, "$drive: ${marks.segmentCount} segments")
+        for (y in marks.heights()) assertEquals(0.01f, y, 0.05f, "$drive")
+    }
+
+    @ParameterizedTest
+    @MethodSource("drives")
     fun inTheAir_WheelsHaveNoContactPointNorSurface(drive: Drive) {
         val physics = world(drive)
         physics.contactSurfaces = surfaces
@@ -165,6 +190,7 @@ class WheelContactSurfaceTest {
             assertTrue(!s.grounded, "$drive: wheel $i airborne")
             assertNull(s.contactSurface, "$drive: wheel $i")
             assertEquals(Vector3f(), s.contactPoint, "$drive: wheel $i")
+            assertEquals(Vector3f(), s.contactNormal, "$drive: wheel $i")
         }
     }
 
