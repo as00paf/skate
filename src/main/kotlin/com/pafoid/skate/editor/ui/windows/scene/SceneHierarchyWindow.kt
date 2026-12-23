@@ -74,7 +74,7 @@ class SceneHierarchyWindow(
 
     private var scrollToUid: Int? = null
     private val expandedNodes = mutableSetOf<Int>()
-    private var flatObjectList: List<GameObject> = emptyList()
+    private val openedBySearch = mutableSetOf<Int>()
 
     /** Rows in the order they were drawn (open nodes only); last frame's order is the Shift-click range. */
     private var drawnRows = mutableListOf<GameObject>()
@@ -174,7 +174,7 @@ class SceneHierarchyWindow(
         val wide = ImGui.getContentRegionAvailX() > NAME_COLUMN_MAX_WIDTH + 2 * 24f + 80f
         val tableId = if (wide) "HierarchyTableWide" else "HierarchyTable"
 
-        rebuildFlatList(scene)
+        if (filter.isEmpty()) closeNodesOpenedBySearch()
 
         if (scene.persistentChildren.none { it.isTopLevel }) {
             EmptyState.render(stringManager, Icons.CUBE, "empty.hierarchy", "empty.hierarchy.hint",
@@ -184,7 +184,7 @@ class SceneHierarchyWindow(
                     },
                 ),
             )
-        } else if (filter.isNotEmpty() && flatObjectList.none { it.name.contains(filter, ignoreCase = true) }) {
+        } else if (!hasMatchingChild(scene, filter)) {
             EmptyState.noResults(stringManager) { searchQuery.set("") }
         } else if (ImGui.beginTable(tableId, 3, TABLE_FLAGS)) {
             // A wide window keeps the eye and padlock next to the names instead of at the far edge.
@@ -310,27 +310,9 @@ class SceneHierarchyWindow(
         }
     }
 
-    private fun rebuildFlatList(scene: Scene) {
-        flatObjectList = buildFlatList(scene)
-    }
-
-    private fun buildFlatList(scene: Scene): List<GameObject> {
-        val result = mutableListOf<GameObject>()
-        scene.persistentChildren.toList().forEach { obj ->
-            if (obj.isTopLevel) {
-                flattenTreeNode(obj, result)
-            }
-        }
-        return result
-    }
-
-    private fun flattenTreeNode(obj: GameObject, result: MutableList<GameObject>) {
-        result.add(obj)
-        if (expandedNodes.contains(obj.uId) || obj.persistentChildren.isEmpty()) {
-            obj.persistentChildren.toList().forEach { child ->
-                flattenTreeNode(child, result)
-            }
-        }
+    private fun closeNodesOpenedBySearch() {
+        openedBySearch.forEach { forcedOpen.putIfAbsent(it, false) }
+        openedBySearch.clear()
     }
 
     private fun onRowClicked(obj: GameObject) {
@@ -380,10 +362,14 @@ class SceneHierarchyWindow(
         }
 
         if (filter.isNotEmpty() && hasMatchingChild) {
+            if (obj.uId !in expandedNodes) openedBySearch += obj.uId
             ImGui.setNextItemOpen(true, ImGuiCond.Always)
         }
 
-        forcedOpen.remove(obj.uId)?.let { ImGui.setNextItemOpen(it, ImGuiCond.Always) }
+        forcedOpen.remove(obj.uId)?.let {
+            openedBySearch -= obj.uId
+            ImGui.setNextItemOpen(it, ImGuiCond.Always)
+        }
 
         val isEditing = editingObjUid == obj.uId
         val nodeOpen = if (isEditing) {
@@ -541,7 +527,7 @@ class SceneHierarchyWindow(
                 sceneManager.currentScene?.let { expandAll(it) }
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_UP} ${stringManager.getString("context.hierarchy.collapse_all")}"), "context.hierarchy.collapse_all")) {
-                collapseAll(sceneManager.currentScene)
+                sceneManager.currentScene?.let { collapseAll(it) }
             }
 
             ImGui.separator()
@@ -635,24 +621,19 @@ class SceneHierarchyWindow(
             forcedOpen[it.uId] = true
             expandedNodes.add(it.uId)
         }
-        rebuildFlatList(scene)
         scrollToUid = target.uId
         return true
     }
 
-    private fun expandAll(scene: Scene) {
-        scene.persistentChildren.toList().forEach { obj ->
-            if (obj.persistentChildren.isNotEmpty()) {
-                expandedNodes.add(obj.uId)
-            }
-        }
-        rebuildFlatList(scene)
-    }
+    internal fun expandAll(scene: Scene) = forceAll(scene, open = true)
 
-    private fun collapseAll(scene: Scene?) {
-        scene ?: return
-        expandedNodes.clear()
-        rebuildFlatList(scene)
+    internal fun collapseAll(scene: Scene) = forceAll(scene, open = false)
+
+    private fun forceAll(parent: GameObject, open: Boolean) {
+        parent.persistentChildren.filter { it.persistentChildren.isNotEmpty() }.forEach {
+            forcedOpen[it.uId] = open
+            forceAll(it, open)
+        }
     }
 
     private fun startSceneRename(scene: Scene) {
