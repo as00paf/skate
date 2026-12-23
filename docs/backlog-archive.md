@@ -1597,6 +1597,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-89** `P2` A disabled entity's rigid body keeps moving and colliding
   - Do: Reported by CB-6. Setting active = false on an entity with a rigid body on a slope leaves the body in the simulation. Remove it (and its children's bodies) from the simulation while inactive and restore it at its transform on activation. Check characters, joints and triggers too.
   - Done when: tests show that an inactive body neither moves, collides nor answers queries, and works again after activation, also when a parent is disabled.
+- [x] **PHY-91** `P2` TerrainStrokeRunTest fails now and then
+  - Do: from CLI-65: 1 failure in 60 runs on the old engine code (job 20261222-234203-cli-f3d1): the terrain raycast hits about 1 m above the played height field. Find the cause (collider rebuilt on another thread, or the ray cast against the old field) and fix it; do not retry or widen the tolerance.
+  - Done when: the cause is named and a test that failed before passes 60 runs in one job.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2621,6 +2624,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S4: EquipDef.cloth; AppearanceSystem builds the rig for skinned items with one; skate.jacket gets a profile; the MainScene skater wears it; docs/testing steps.
   - Done when: the jacket moves with speed and wind in MainScene, unit tests green.
   - Deps: ANI-75, PHY-85, PHY-88
+- [x] **GPL-118** `P2` Skills 97a: core (definitions, SkillService, events, save section, SkillTreeView)
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97a.
+  - Done when: tests cover each refusal reason, multi-level XP, refund and respec rules, save round trip and dropped ids.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2850,6 +2856,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-62** `P2` UI text draws a line break as a question mark
   - Do: Reported by CB-6 (CrashBang 7ee5f52): a line break in a UI text is drawn as ?. Draw it as a new line, with measure, alignment and wrapping to match. (Names above 3D objects: GUI-60 world text and REN-143, no work here.)
   - Done when: a layout test and a picture show a text of several lines, aligned left, centre and right.
+- [x] **GUI-63** `P2` Map and minimap layout writes computed values into the edited scene
+  - Do: from ECS-85: in edit mode the map and minimap layout writes computed positions, sizes and visibility into UIElementComponents and UIMapMarkerComponents, so an editor save changes about 70 UI elements nobody edited. Keep computed layout out of the saved fields.
+  - Done when: a test opens the Feature Showcase, runs editor frames, saves, and no UI element differs from the file.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -3114,6 +3123,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-70** `P3` scripting-api.md: what an inactive entity does in physics
   - Do: From PHY-89 (agents/physics 4b9cd9a4e): the entity.active paragraph should say that an inactive entity and its children leave the physics simulation and return at their Transform at rest, and that a velocity set while inactive applies on return.
   - Done when: docs and the AI kit page say so. Do it together with the next SCR task.
+- [x] **SCR-71** `P2` Scripts set the player name when joining and read the failure cause
+  - Do: ctx.net.join, joinAddress, joinGame and joinLobby take options (name) and pass them to the session calls, which accept them since NET-41 (agents/online f12bb0ca8); expose ctx.net.failureCause from NetSession.failureCause; add cause to the ScriptNet and ApiIndex docs; Kotlin, TypeScript and Lua alike.
+  - Done when: a test per call in each language, the script API docs and the skate-online skill name the option and the cause.
+  - Deps: NET-41
+- [x] **SCR-72** `P2` Skills 97h: ctx.stats and ctx.quests in Lua and TypeScript
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97h.
+  - Done when: the same test script passes in Kotlin, Lua and TypeScript; docs/scripting-api.md updated.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -4937,6 +4953,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: From GPL-113: jobs 20261222-172402-gameplay-499a and 20261222-173825-gameplay-4e1a tracked the window of another session, so a good run was reported as a failure. Tie the tracked window to the job's own process (tree), also when the human has an editor or game open.
   - Done when: a test with two windows shows that the job follows only its own; the run after it passes.
   - Also (round 66h): build.sh test --tests '*CliDocsTest' passes without running the CLI and MCP docs tests; send patterns to tools:cli and tools:mcp as check does, or refuse a pattern no module it runs matches.
+- [x] **TLG-169** `P2` Local lint is the largest CPU user in WSL after git
+  - Do: From docs/audit/2026-12-22-host-load.md: detekt in Linux Java used 1,330 CPU seconds in an hour over 73 runs. Measure Windows Java or fewer runs (once per commit, only changed files) and take the cheaper one.
+  - Done when: before/after CPU for the same set of runs, same findings reported.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5739,6 +5758,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-65** `P1` Two-client scenario test fails now and then on CI
   - Do: ScenarioCliTest.Test_TwoClients_PassesTheSample_AndNamesThePeersThatMissALine failed on CI at line 191 (skate test exit code not 0) in run 51232486718 on 7cbe29b31, a commit that changed only tracker files; the same code passed in run 51232298184. Find why the lobby scenario (2 clients, 40 ms latency, 2% loss, 240 frames) can miss its line on a slow machine: wall-clock time against frame count, an unseeded loss, or a peer joining late. Fix the cause in the scenario runner so a user's scenario gives the same result each run; do not only raise the frame count or retry.
   - Done when: the cause is named with evidence, a test reproduces it (for example with a slowed or loaded host) and fails before the fix, and the class passes 20 runs in a row.
+- [x] **CLI-64** `P3` Headless runs start with no local leaderboard, currency, quest or achievement progress
+  - Do: Follow-up of CLI-61 (593146295), which empties the save slots before each headless run. The local leaderboard, currency, quests and achievements still carry over between runs of one engine: reset them the same way, only in the runs' temporary folder.
+  - Done when: a test with two scenarios shows each starts empty; docs/scenarios.md says so.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -5948,6 +5970,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S6: Feature Showcase flag and caped figure in wind, labelled, with a wind preset switch; docs/samples.md checklist.
   - Done when: FeatureShowcaseSmokeTest green, demo visible.
   - Deps: PHY-85, GPL-113
+- [x] **SMP-42** `P2` Big Island: define its purpose or remove it
+  - Do: no one knows what to test here. Either give it a clear testable goal in docs/samples.md or delete the template.
+  - Done when: decision recorded; template removed or documented with a test list.
+  - Human 2026-12-23: keep it as the large-world test (terrain streaming, scatter, ocean); state its goal and a short test list in docs/samples.md.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
