@@ -30,6 +30,7 @@ class MultiSelectionActionsTest {
     private val scene = Scene("Main")
     private val clipboard = mockk<ClipboardService>(relaxed = true)
     private val dialog = DeleteObjectsDialog(mockk<StringManager>(relaxed = true))
+    private val sceneManager = mockk<SceneManager>(relaxed = true) { every { currentScene } returns scene }
     private val sceneObjects: SceneObjects
 
     private fun obj(name: String, x: Float = 0f, parent: GameObject = scene) =
@@ -42,10 +43,9 @@ class MultiSelectionActionsTest {
     private val bChild = obj("BChild", parent = b)
 
     init {
-        val sceneManager = mockk<SceneManager>(relaxed = true) { every { currentScene } returns scene }
         val engine = mockk<Engine>(relaxed = true) {
             every { eventSystem } returns events
-            every { this@mockk.sceneManager } returns sceneManager
+            every { this@mockk.sceneManager } returns this@MultiSelectionActionsTest.sceneManager
             every { gameObjectManager } returns GameObjectManager().also { it.init(scene) }
         }
         val session = EditorSession(engine, mockk(relaxed = true), undo)
@@ -122,6 +122,8 @@ class MultiSelectionActionsTest {
         val q = GameObject("Q").apply { addComponent(Transform(translation = Vector3f(12f, 0f, 0f))) }
         every { clipboard.pasteAll() } returns listOf(p, q)
         sceneObjects.paste()
+        verify(exactly = 1) { sceneManager.resolveReferences(p) }
+        verify(exactly = 1) { sceneManager.resolveReferences(q) }
         assertEquals(0f, p.getComponent<Transform>()!!.translation.x)
         assertEquals(2f, q.getComponent<Transform>()!!.translation.x)
         assertEquals(listOf(p, q), scene.selectedGameObjects)

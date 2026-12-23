@@ -122,6 +122,8 @@ class AssetPathsTest {
             .addComponent(AudioComponent(soundFilePath = p("song")).apply { clips = listOf(p("sfx")) })
             .addComponent(ScriptComponent(path = p("script")))
             .addComponent(ParticleEmitter().apply { texturePath = p("spark") })
+        val paint = Material(baseColorTexture = Texture(filePath = p("grip")))
+        board.addChild(GameObject("Decal").addComponent(RenderComponent(material = paint)))
         return Scene("Main").apply {
             addComponent(EnvironmentComponent(skyTexture = Texture(filePath = p("sky"))))
             addChild(board)
@@ -155,7 +157,9 @@ class AssetPathsTest {
         }
         val board = loaded.children.single()
         val render = board.requireComponent<RenderComponent>()
-        inAfter(render.model?.path); inAfter(render.material?.baseColorTexture?.filePath); inAfter(render.materialPath)
+        inAfter(render.model?.path)
+        inAfter(render.materialPath)
+        inAfter(board.children.single().requireComponent<RenderComponent>().material?.baseColorTexture?.filePath)
         val animator = board.requireComponent<Animator>()
         inAfter(animator.controllerPath); inAfter(animator.animations.single().path)
         val audio = board.requireComponent<AudioComponent>()

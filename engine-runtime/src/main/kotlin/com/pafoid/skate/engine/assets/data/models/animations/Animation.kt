@@ -9,10 +9,12 @@ import org.joml.Vector3f
 import java.util.WeakHashMap
 
 @Serializable
+@Suppress("LongParameterList")
 class Animation(
     var name: String,
     @Transient val channels: List<AnimationChannel> = emptyList(),
-    var duration: Float,
+    /** Read from [path]; not saved. */
+    @Transient var duration: Float = 0f,
     var path: String,
     /** One value (0..1) per key; the animation system multiplies them into the chain's weight while the clip plays. */
     @Transient val ikWeights: Map<String, AnimationSampler> = emptyMap(),

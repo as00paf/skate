@@ -34,13 +34,25 @@ data class RenderComponent(
     @Transient
     val materialOverrides: MutableMap<String, Material> = HashMap()
 
+    @Transient
+    private var materialFileUnusable = false
+
     /** Keeps the scene's inline copy and returns the error when the file can't be used. */
     fun resolveMaterialAsset(readText: (String) -> String?, resolveTexture: (String) -> Texture?): Throwable? {
         val path = materialPath ?: return null
         return runCatching {
             val text = readText(path) ?: throw FileNotFoundException(path)
             material = MaterialAsset.fromJson(text).toMaterial(resolveTexture)
-        }.exceptionOrNull()
+        }.exceptionOrNull().also { materialFileUnusable = it != null }
+    }
+
+    /** Without [material] when [materialPath] names its file, unless that file could not be used. */
+    override fun savedForm(): Component {
+        if (materialPath == null || materialFileUnusable) return this
+        val saved = copy(material = null)
+        saved.enabled = enabled
+        saved.name = name
+        return saved
     }
 
     fun resolveModelFromPath(assetsManager: AssetsManager) {

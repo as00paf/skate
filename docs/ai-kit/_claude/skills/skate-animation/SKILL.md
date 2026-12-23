@@ -25,7 +25,7 @@ operations read files from the project folder.
 ## Putting animation on a character
 
 1. Place a rigged model (skate-scenes). Check it has a skeleton: `skate op entity.get . --scene <scene> --path <entity>`
-   shows a `SkeletonComponent` or skinned model.
+   lists its `bones`.
 2. Add its clips: `animation.apply --entity <path> --animation Assets/Animations/run.fbx` once per clip. The first
    call adds the `Animator`. A file with several animations takes `--name`.
 3. One looping clip and no logic: turn playback on with `component.set --component Animator --fields

@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
@@ -159,11 +160,12 @@ class SceneManager(
     }
 
     /**
-     * Scene generation keeps models as path references, so the skeleton is built once the model is loaded. An existing
+     * Scenes hold models as path references, so the skeleton is built once the model is loaded. An existing
      * [SkeletonComponent] is kept; a model without bones is not skinned and gets none.
      */
     private fun addBindPoseSkeleton(obj: GameObject) {
-        if (obj.getComponent<Animator>() == null || obj.getComponent<SkeletonComponent>() != null) return
+        if (obj.getComponent<Animator>() == null && obj.getComponent<RagdollComponent>() == null) return
+        if (obj.getComponent<SkeletonComponent>() != null) return
         val skeleton = obj.getComponent<RenderComponent>()?.model?.skeleton ?: return
         if (skeleton.boneCount <= 0) return
         obj.addComponent(SkeletonComponent(SkeletonPose(skeleton)))
