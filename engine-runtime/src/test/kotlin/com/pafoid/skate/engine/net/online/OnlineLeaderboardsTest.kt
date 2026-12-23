@@ -16,7 +16,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -30,7 +29,13 @@ class OnlineLeaderboardsTest {
 
     private fun TestScope.service() = FakeLeaderboardService({ testScheduler.currentTime })
 
-    private fun TestScope.leaderboards(service: FakeLeaderboardService?, directory: File? = dir): OnlineLeaderboards {
+    private fun install(at: OnlineSettings = settings) = OnlineIdentityStore(dir).load().installs[at.serviceKey]
+
+    private fun TestScope.leaderboards(
+        service: FakeLeaderboardService?,
+        directory: File? = dir,
+        settings: OnlineSettings = this@OnlineLeaderboardsTest.settings,
+    ): OnlineLeaderboards {
         val client = service?.let { OnlineServiceClient(it.http, it.gameId) }
         val options = OnlineOptions(defaultName = { "Player-TEST" }, clock = { testScheduler.currentTime },
             log = { logs += it })
@@ -75,8 +80,7 @@ class OnlineLeaderboardsTest {
         assertEquals("Player-TEST", service.nameOf("token-install-1"))
         assertEquals(listOf(50_000L, 61_234L), service.scoresOf("laps"))
         assertTrue(pending(lb).isEmpty())
-        val identity = OnlineIdentityStore(dir).load()
-        assertEquals("token-install-1", identity.token)
+        assertEquals("token-install-1", install()?.token)
         assertEquals(listOf(61_234L), LocalLeaderboards(dir).top(LAPS, 10).map { it.score })
         shutdown()
     }
@@ -195,13 +199,13 @@ class OnlineLeaderboardsTest {
 
         assertTrue(await<Boolean>(lb) { lb.setName("  Ada   Lovelace ", it) })
         assertEquals("Ada Lovelace", lb.name)
-        assertTrue(OnlineIdentityStore(dir).load().renamePending)
+        assertEquals(true, install()?.renamePending)
 
         service.down = false
         advanceTimeBy(OnlineOptions.RETRY_INTERVAL_MS + 1)
         runCurrent()
         assertEquals("Ada Lovelace", service.nameOf("token-install-1"))
-        assertFalse(OnlineIdentityStore(dir).load().renamePending)
+        assertEquals(false, install()?.renamePending)
         shutdown()
     }
 
@@ -254,8 +258,115 @@ class OnlineLeaderboardsTest {
         service.forgetInstalls()
 
         assertEquals(LeaderboardSubmit(true, true, 1, true), submit(lb, "laps", 60_000))
-        assertEquals("token-install-2", OnlineIdentityStore(dir).load().token)
+        assertEquals("token-install-2", install()?.token)
         assertEquals(listOf(60_000L), service.scoresOf("laps"))
+        shutdown()
+    }
+
+    @Test
+    fun `reading a board or renaming also replaces a refused identity`() = runTest {
+        val service = service()
+        val lb = leaderboards(service)
+        submit(lb, "laps", 61_234)
+        service.forgetInstalls()
+        service.seed("laps", "Ada", 50_000)
+        val page = await<LeaderboardPage>(lb) { lb.top("laps", 10, it) }
+        assertEquals(LeaderboardPage(true, listOf(BoardEntry(1, "Ada", 50_000, emptyList(), false))), page)
+        assertEquals("token-install-2", install()?.token)
+
+        service.forgetInstalls()
+        advanceTimeBy(OnlineLeaderboards.RENEW_INTERVAL_MS)
+        assertTrue(await<LeaderboardPage>(lb) { lb.aroundMe("laps", 2, it) }.online)
+        assertEquals("token-install-3", install()?.token)
+
+        service.forgetInstalls()
+        advanceTimeBy(OnlineLeaderboards.RENEW_INTERVAL_MS)
+        assertTrue(await<Boolean>(lb) { lb.setName("Grace", it) })
+        assertEquals("Grace", service.nameOf("token-install-4"))
+        assertEquals("token-install-4", install()?.token)
+        shutdown()
+    }
+
+    @Test
+    fun `an outage, a server error or a 401 from something else keeps the identity`() = runTest {
+        val service = service()
+        val lb = leaderboards(service)
+        submit(lb, "laps", 61_234)
+        val answers = listOf(OnlineResponse(500, """{"error":"Internal error."}"""), OnlineResponse(503),
+            OnlineResponse(429, """{"error":"Too many requests."}""", 1),
+            OnlineResponse(403, """{"error":"Banned."}"""),
+            OnlineResponse(401, "<html>Sign in to this network</html>"), OnlineResponse(401))
+        for (answer in answers) {
+            service.intercepted = answer
+            submit(lb, "laps", 60_000)
+            await<LeaderboardPage>(lb) { lb.top("laps", 10, it) }
+            advanceTimeBy(OnlineOptions.RETRY_INTERVAL_MS + 1)
+            assertEquals("token-install-1", install()?.token, "after $answer")
+        }
+        service.intercepted = null
+        service.down = true
+        submit(lb, "laps", 60_000)
+        advanceTimeBy(OnlineLeaderboards.MAX_RETRY_INTERVAL_MS)
+        service.down = false
+        advanceTimeBy(OnlineLeaderboards.MAX_RETRY_INTERVAL_MS + 1)
+        runCurrent()
+        assertEquals("token-install-1", install()?.token)
+        assertEquals(1, service.installCount())
+        assertEquals(listOf(60_000L), service.scoresOf("laps"))
+        shutdown()
+    }
+
+    @Test
+    fun `a service that refuses its own new tokens does not get an install per call`() = runTest {
+        val service = service()
+        val lb = leaderboards(service)
+        submit(lb, "laps", 61_234)
+        service.refusesEveryToken = true
+        repeat(10) { submit(lb, "laps", 60_000L - it) }
+        assertEquals(2, service.installCount())
+        assertTrue(await<LeaderboardPage>(lb) { lb.top("laps", 10, it) }.online, "a board needs no identity")
+        shutdown()
+    }
+
+    @Test
+    fun `each service address has its own identity, and going back finds the first`() = runTest {
+        val first = service()
+        val lb = leaderboards(first)
+        submit(lb, "laps", 61_234)
+        lb.shutdown()
+
+        val moved = settings.copy(serviceUrl = "https://other.example.com")
+        val second = service().apply { seed("laps", "Ada", 50_000) }
+        val there = leaderboards(second, settings = moved)
+        submit(there, "laps", 62_000)
+        assertEquals("POST", second.requests.first().method, "it registers before it sends a token")
+        assertTrue(await<Boolean>(there) { there.setName("Grace", it) })
+        there.shutdown()
+
+        assertEquals("token-install-1", install()?.token)
+        assertEquals("token-install-1", install(moved)?.token)
+        val back = leaderboards(first)
+        back.start()
+        runCurrent()
+        assertEquals(1, first.installCount())
+        assertEquals("Grace", first.nameOf("token-install-1"), "the new name reaches the first service too")
+        shutdown()
+    }
+
+    @Test
+    fun `a refused join code token is renewed once`() = runTest {
+        val service = service()
+        val lb = leaderboards(service)
+        val tokens = mutableListOf<String?>()
+        backgroundScope.launch {
+            tokens += lb.installToken()
+            tokens += lb.renewToken("token-install-1")
+            tokens += lb.renewToken("token-install-1")
+            tokens += lb.renewToken("token-install-2")
+        }
+        runCurrent()
+        assertEquals(listOf("token-install-1", "token-install-2", "token-install-2", null), tokens)
+        assertEquals("token-install-2", install()?.token)
         shutdown()
     }
 
@@ -269,7 +380,7 @@ class OnlineLeaderboardsTest {
         val again = leaderboards(null)
         val page = await<LeaderboardPage>(again) { again.top("laps", 1, it) }
         assertEquals(listOf(60_000L), page.entries.map { it.score })
-        assertNull(OnlineIdentityStore(dir).load().token)
+        assertTrue(OnlineIdentityStore(dir).load().installs.isEmpty())
         shutdown()
     }
 

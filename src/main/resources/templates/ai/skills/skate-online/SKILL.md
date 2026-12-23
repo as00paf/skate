@@ -135,6 +135,10 @@ ctx.leaderboards.top("race.time", 10) { result -> showBoard(result.entries, if (
   `name`, `score`, `isMe`, `details`.
 - Without the service (offline, down, or no `serviceUrl`) the same calls answer from a local board, `online` false:
   label it "Local". Offline scores are queued and sent the next time the service answers. Never block on a call.
+- The install's identity on the service (for scores and hosting by code) is made and renewed by the engine: one per
+  service address and game, kept in `online-identity.json` in the player's folder. When the service says that it does
+  not know it (its database was reset), the engine registers again and repeats the call; the old online scores are gone.
+  A timeout, a server error or a ban never replaces it. Scripts do nothing for this and never see the token.
 - In an online match the host computes the times and shares them; each game submits **its own** player's score.
 
 ## Steam

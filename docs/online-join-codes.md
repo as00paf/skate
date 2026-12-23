@@ -10,6 +10,10 @@ Fill the project's Online settings (Project Settings > Online, or `"online"` in 
 `host({visibility: "code"})` hosts without a code (a log line says so) and players join by address.
 The first time a game hosts by code it registers its install with the service (the same online identity as the
 leaderboards), so hosting needs the service to answer once; joining by code needs no identity.
+The identity belongs to the service address and the game id: another address gets its own, and going back finds the first
+again. When the service answers that it does not know the identity (401 with its own error text, after its database was
+reset), the game registers again and publishes the code. Timeouts, server errors, rate limits, bans and a 401 from
+something else on the way (a sign-in page) keep it. It is replaced at most once in 15 minutes.
 
 ## How it works
 

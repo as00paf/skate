@@ -23,7 +23,7 @@ class OnlineJoinCodesSessionTest {
     private val settings = OnlineSettings(serviceUrl = "https://online.example.com", gameId = "crashbang")
 
     private fun codes(ip: String, token: String?): JoinCodeService = assertNotNull(
-        OnlineJoinCodes.create(settings, token = { token }, http = { service.client(ip) }, scope = scope) {
+        OnlineJoinCodes.create(settings, tokens = { token }, http = { service.client(ip) }, scope = scope) {
             listOf("192.168.1.20")
         },
     )

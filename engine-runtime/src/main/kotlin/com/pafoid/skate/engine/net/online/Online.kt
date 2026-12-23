@@ -55,6 +55,12 @@ object Online {
      */
     suspend fun installToken(): String? = (running() as? OnlineLeaderboards)?.installToken()
 
+    /**
+     * A new install token in place of [refused], which the service said it does not know; null when it gave none
+     * ([OnlineLeaderboards.renewToken]).
+     */
+    suspend fun renewToken(refused: String): String? = (running() as? OnlineLeaderboards)?.renewToken(refused)
+
     @Synchronized
     private fun running(): RunLeaderboards? = current
 

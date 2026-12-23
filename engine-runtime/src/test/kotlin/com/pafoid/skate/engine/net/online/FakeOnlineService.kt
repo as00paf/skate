@@ -38,6 +38,9 @@ class FakeOnlineService(
     val requests = mutableListOf<OnlineRequest>()
     var down = false
 
+    /** Tokens this service does not know (its database was reset). */
+    val unknownTokens = mutableSetOf<String>()
+
     /** What a client with public address [ip] sees. */
     fun client(ip: String): OnlineHttp = OnlineHttp { handle(it, ip) }
 
@@ -62,9 +65,9 @@ class FakeOnlineService(
     }
 
     private fun register(r: OnlineRequest, ip: String): OnlineResponse {
-        val token = r.bearer
+        val token = r.bearer?.takeIf { it !in unknownTokens }
         val text = r.body
-        if (token == null || text == null) return OnlineResponse(if (token == null) 401 else 400)
+        if (token == null || text == null) return if (token == null) unknownToken() else OnlineResponse(400)
         val body = Json.parseToJsonElement(text).jsonObject
         val wanted = body["code"]?.jsonPrimitive?.content
         val code = if (wanted != null && wanted !in entries) wanted else freshCodes.first()
@@ -92,11 +95,14 @@ class FakeOnlineService(
         } ?: OnlineResponse(404)
     }
 
+    private fun unknownToken() = OnlineResponse(401, """{"error":"Unknown install token."}""")
+
     private fun owned(code: String, r: OnlineRequest, action: (Entry) -> OnlineResponse): OnlineResponse {
         val e = entries[code]
         return when {
+            r.bearer in unknownTokens -> unknownToken()
             e == null -> OnlineResponse(404)
-            r.bearer == null -> OnlineResponse(401)
+            r.bearer == null -> unknownToken()
             r.bearer != e.token -> OnlineResponse(403)
             else -> action(e)
         }

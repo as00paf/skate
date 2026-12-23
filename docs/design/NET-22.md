@@ -114,7 +114,8 @@ fun setPlayerData(key: String, value: Any?)   // own player only: cosmetics, tea
 ```
 
 - Player id 0 is the host (`SERVER_OWNER`), clients get the server's `clientId`. Names come from the platform
-  (Steam persona) or `Hello.name`, which is `PlatformServices.localUserName` or the `name` option of `host`/`join`.
+  (Steam persona) or `Hello.name`: the `name` option of `host`/`join`, else the player's leaderboard name (NET-41; a
+  neutral `Player-XXXX` until chosen, never the computer's user name).
 - Events: `net.playerJoined {id}`, `net.playerLeft {id, reason}`, `net.playerChanged {id}`.
 - Player data and ready flags are written by their owner, relayed by the host, and readable by all. Duos: two players
   write `team` = the same value.
@@ -299,7 +300,7 @@ A small HTTPS JSON service for **leaderboards** and **join codes**. It is not in
 - On first use the game calls `POST /v1/installs {gameId, name}` and gets `{installId, token}` (a random UUID and 32
   random bytes, base64). The service keeps only a SHA-256 hash of the token. Later writes send
   `Authorization: Bearer <token>`. Another player who knows an install id still cannot write its scores.
-- The client keeps `installId`, `token` and `name` in an `online-identity.json` per game and per OS user, next to the
+- The client keeps `name` and, per service address and game (NET-41), `installId` and `token` in an `online-identity.json` per game and per OS user, next to the
   player settings (bound by the game runtime), never in the project or the save slots.
 - **Display name**: 3 to 16 characters (letters, digits, space, `_ - .`), trimmed, checked against a blocklist file in
   the service. Changed with `PUT /v1/installs/me/name`, at most 5 times a day. The default is the Steam persona name on
@@ -473,8 +474,8 @@ it, and CLI/MCP get `project.setOnlineSettings` through the same settings code (
 the `OnlineConfig` holder (settings and the player's data folder), `HttpOnlineHttp` (`HttpURLConnection`, a
 `WakePolicy`: 5 s connect, 20 s read, connection failures and 502-504 retried for up to 75 s with 1-15 s pauses),
 `OnlineServiceClient` (install, rename, boards, submit, top, around; `OnlineResult` with `OnlineFailure` kinds),
-`OnlineIdentity`/`OnlineIdentityStore` (`online-identity.json`: install id, token, name, pending rename, queued
-scores), `LocalLeaderboards` (`online-local-boards.json`, 100 best per board), `OnlineLeaderboards`
+`OnlineIdentity`/`OnlineIdentityStore` (`online-identity.json`: name, the install id, token and pending rename per service address and
+game, queued scores), `LocalLeaderboards` (`online-local-boards.json`, 100 best per board), `OnlineLeaderboards`
 (`GameLeaderboards`), `Online` (the instance across runs) and `OnlineBoardSync` (the admin upserts behind
 `skate online sync-boards`). `PlatformRuntime.start` starts `Online` and `PlatformSystem` pumps its callbacks.
 Changes from §6.1:
