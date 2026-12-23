@@ -37,6 +37,8 @@ import com.pafoid.skate.engine.audio.TyreContact
 import com.pafoid.skate.engine.audio.TyreSounds
 import com.pafoid.skate.engine.audio.UnderwaterFilter
 import com.pafoid.skate.engine.audio.UnderwaterProbe
+import com.pafoid.skate.engine.audio.VehicleEngineAudio
+import com.pafoid.skate.engine.audio.VehicleEngineAudioConfig
 import com.pafoid.skate.engine.audio.VoiceManager
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
@@ -216,6 +218,10 @@ class AudioSystem(
     private val vehicles = query(VehicleComponent::class)
     private val vehicleTyres = mutableMapOf<Int, VehicleTyres>()
     private val wheelSurface: (String?, Vector3fc) -> SurfaceType = { id, p -> surfaceFor(id, p.x(), p.z()) }
+
+    var vehicleEngineAudio = VehicleEngineAudioConfig()
+
+    private val vehicleEngines = mutableMapOf<Int, VehicleEngineAudio>()
 
     var destructionAudio = DestructionAudioConfig()
 
@@ -660,7 +666,8 @@ class AudioSystem(
 
     private enum class EngineSoundKind(val oneShot: Boolean, val water: Boolean, val surface: Boolean = false) {
         SPLASH(true, true), AMBIENCE(false, true), SURFACE_ONE_SHOT(true, false, true), SURFACE_LOOP(false, false, true),
-        DESTRUCTION(true, false), SWIM(true, false), SWIM_LOOP(false, false);
+        DESTRUCTION(true, false), SWIM(true, false), SWIM_LOOP(false, false),
+        VEHICLE_ENGINE(false, false);
 
         val swim: Boolean get() = this == SWIM || this == SWIM_LOOP
     }
@@ -681,6 +688,7 @@ class AudioSystem(
     private fun updateEngineSounds(running: Boolean) {
         updateWater(running)
         updateSurfaces(running)
+        updateVehicleEngines(running)
         updateDestruction(running)
         updateSwim(running)
         engineSounds.entries.filter { it.value.kind.oneShot }.forEach { (key, ws) ->
@@ -1036,7 +1044,7 @@ class AudioSystem(
         } else {
             val tyreLevel = config.tyreVolume * SurfaceSounds.speedLevel(c.speed, config.fullTyreSpeed)
             tyres.tyre.setTargets(c.first, c.firstWeight, c.second, c.secondWeight, tyreLevel)
-            val skidLevel = config.skidVolume * TyreAudio.skidLevel(c.slip, config)
+            val skidLevel = config.skidVolume * TyreAudio.skidLevel(c, config)
             tyres.skid.setTargets(c.first, c.firstWeight, c.second, c.secondWeight, skidLevel)
             zonesAt(tyres.position, config)?.let { zones ->
                 zones.applyTo(tyres.tyre, tyreLevel)
@@ -1047,6 +1055,85 @@ class AudioSystem(
         tyres.skid.step(frameDt, config.fadePerSecond)
         playLoopLayers(tyres.tyre, SurfaceSoundKind.TYRE, tyres.position, TyreAudio.pitch(c.speed, config), config)
         playLoopLayers(tyres.skid, SurfaceSoundKind.SKID, tyres.position, 1f, config)
+    }
+
+    private fun updateVehicleEngines(running: Boolean) {
+        val config = vehicleEngineAudio
+        if (!running || !config.enabled) {
+            releaseVehicleEngines()
+            return
+        }
+        vehicles.forEach { go ->
+            val vehicle = go.getComponent<VehicleComponent>()?.takeIf { it.enabled } ?: return@forEach
+            val position = go.worldPosition
+            if (position.distance(listenerPos) > config.maxDistance) return@forEach
+            val engine = vehicleEngines.getOrPut(go.uId) { VehicleEngineAudio() }
+            engine.seen = true
+            engine.position.set(position)
+            engine.update(vehicle, config, frameDt)
+        }
+        val it = vehicleEngines.values.iterator()
+        while (it.hasNext()) {
+            val engine = it.next()
+            if (!engine.seen) engine.fadeOut(config, frameDt)
+            playVehicleEngine(engine, config)
+            if (!engine.seen && engine.isSilent) it.remove()
+            engine.seen = false
+        }
+    }
+
+    /** Silent voices are released before new ones start, so an engine never holds more than its share. */
+    private fun playVehicleEngine(engine: VehicleEngineAudio, config: VehicleEngineAudioConfig) {
+        releaseSilentVoices(engine)
+        for (voice in engine.voices) {
+            if (voice.gain <= 0f) continue
+            val gain = splashGain(engine.position, voice.gain, config.minDistance, config.maxDistance)
+            val sound = engineSounds[voice.key]
+            if (sound == null) {
+                if (!startVehicleEngine(voice, engine.position, gain, config) && !voice.looping) engine.endShift()
+                continue
+            }
+            sound.position.set(engine.position)
+            applyEngineSound(voice.key, sound, gain)
+            sound.playback.source.setPitch(voice.pitch)
+        }
+    }
+
+    private fun releaseSilentVoices(engine: VehicleEngineAudio) {
+        for (voice in engine.voices) {
+            val sound = engineSounds[voice.key]
+            val ended = sound != null && !voice.looping && !sound.playback.source.isPlaying()
+            if (ended) engine.endShift()
+            if (sound != null && (voice.gain <= 0f || sound.clip != voice.clip)) releaseEngineSound(voice.key)
+            if (voice.key !in engineSounds) voice.key = 0
+        }
+    }
+
+    private fun startVehicleEngine(
+        voice: VehicleEngineAudio.Voice,
+        position: Vector3f,
+        gain: Float,
+        config: VehicleEngineAudioConfig,
+    ): Boolean {
+        val key = takeSurfaceKey()
+        val priority = if (voice.looping) config.loopPriority else config.cuePriority
+        val playback = startEngineSound(key, voice.clip, voice.looping, priority, gain) ?: return false
+        val sound = EngineSound(
+            playback, Vector3f(position), voice.gain, EngineSoundKind.VEHICLE_ENGINE, voice.clip, config.minDistance,
+            config.maxDistance,
+        )
+        engineSounds[key] = sound
+        voice.key = key
+        applyEngineSound(key, sound, gain)
+        playback.source.setPitch(voice.pitch)
+        playback.source.play()
+        return true
+    }
+
+    private fun releaseVehicleEngines() {
+        if (vehicleEngines.isEmpty()) return
+        engineSounds.filterValues { it.kind == EngineSoundKind.VEHICLE_ENGINE }.keys.forEach { releaseEngineSound(it) }
+        vehicleEngines.clear()
     }
 
     private fun startSurfaceHits(config: SurfaceAudioConfig) {
@@ -1406,6 +1493,7 @@ class AudioSystem(
         pendingSplashes.clear()
         splashCooldown.clear()
         releaseSurfaces()
+        releaseVehicleEngines()
         releaseDestruction()
         releaseSwim()
     }
