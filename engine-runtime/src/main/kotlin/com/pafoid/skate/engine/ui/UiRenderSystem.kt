@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.ui.NineSliceInsets
 import com.pafoid.skate.engine.render.ui.UiDrawList
 import com.pafoid.skate.engine.render.ui.UiFont
+import com.pafoid.skate.engine.render.ui.forEachTextLine
 import org.joml.Vector4f
 import kotlin.math.roundToInt
 
@@ -98,9 +99,10 @@ class UiRenderSystem(
             label(list, expand(strings.getString(t.placeholderKey)), x, px.y, innerW, px.h, cellH, 0f, 0.5f, hint, o)
         }
         val f = font() ?: return
-        val textW = if (t.text.isEmpty()) 0f else f.measure(t.text, cellH)
-        if (t.text.isNotEmpty()) {
-            label(list, t.text, x, px.y, innerW, px.h, cellH, if (textW > innerW) 1f else 0f, 0.5f, t.textColor, o)
+        val typed = UiTextEditing.oneLine(t.text)
+        val textW = if (typed.isEmpty()) 0f else f.measure(typed, cellH)
+        if (typed.isNotEmpty()) {
+            label(list, typed, x, px.y, innerW, px.h, cellH, if (textW > innerW) 1f else 0f, 0.5f, t.textColor, o)
         }
         if (t.typing || t.keyboardOpen) {
             val caretH = f.lineHeight(cellH)
@@ -189,11 +191,18 @@ class UiRenderSystem(
         val text = resolve(b.labelKey, b.labelArgs)
         val arrow = px.h * UI_STEP_ARROW_ASPECT
         val innerW = (px.w - 2 * arrow).coerceAtLeast(0f)
-        val textW = font()?.measure(text, size) ?: 0f
-        val fitted = if (textW > innerW) size * innerW / textW else size
+        val fitted = fittedSize(text, size, innerW, px.h)
         label(list, PREVIOUS_ARROW, px.x, px.y, arrow, px.h, size, 0.5f, 0.5f, b.labelColor, o)
         label(list, text, px.x + arrow, px.y, innerW, px.h, fitted, 0.5f, 0.5f, b.labelColor, o)
         label(list, NEXT_ARROW, px.right - arrow, px.y, arrow, px.h, size, 0.5f, 0.5f, b.labelColor, o)
+    }
+
+    /** [size], or the smaller one at which every line of [text] fits in [w] by [h]. */
+    private fun fittedSize(text: String, size: Float, w: Float, h: Float): Float {
+        val f = font() ?: return size
+        val textW = f.measure(text, size)
+        val textH = f.height(text, size)
+        return size * minOf(if (textW > w) w / textW else 1f, if (textH > h) h / textH else 1f)
     }
 
     private fun drawRows(list: UiDrawList, l: UIListComponent, x: Float, y: Float, w: Float, h: Float, scale: Float, o: Float) {
@@ -203,7 +212,9 @@ class UiRenderSystem(
             val ry = y + (i * l.itemHeight - l.scroll) * scale
             if (i == l.selectedIndex) quad(list, x, ry, w, rowH, l.selectionColor, o)
             val item = l.items[i]
-            label(list, resolve(item.key, item.args), x + 8f * scale, ry, w - 16f * scale, rowH, rowH * 0.7f, 0f, 0.5f, l.textColor, o)
+            val text = resolve(item.key, item.args)
+            val size = fittedSize(text, rowH * 0.7f, Float.MAX_VALUE, rowH)
+            label(list, text, x + 8f * scale, ry, w - 16f * scale, rowH, size, 0f, 0.5f, l.textColor, o)
         }
         list.popScissor()
     }
@@ -218,16 +229,21 @@ class UiRenderSystem(
         quad(list, x + w - t, y + t, t, h - 2 * t, c, o)
     }
 
+    /** Each line of [text] is aligned on its own by [alignX]; [alignY] places all of them as one block. */
     private fun label(
         list: UiDrawList, text: String, x: Float, y: Float, w: Float, h: Float,
         cellH: Float, alignX: Float, alignY: Float, c: Vector4f, o: Float, fontPath: String? = null,
     ) {
         val f = fontPath?.takeIf { it.isNotBlank() }?.let(fontFor) ?: font() ?: return
         if (text.isEmpty() || cellH <= 0f) return
-        val px = (x + (w - f.measure(text, cellH)) * alignX).roundToInt().toFloat()
-        val py = (y + (h - f.lineHeight(cellH)) * alignY).roundToInt().toFloat()
+        var top = y + (h - f.height(text, cellH)) * alignY
         list.pushScissor(x.toInt(), y.toInt(), w.toInt(), h.toInt())
-        f.draw(list, text, px, py, cellH, c.x, c.y, c.z, c.w * o)
+        forEachTextLine(text) { start, end ->
+            val line = text.substring(start, end)
+            val px = (x + (w - f.measure(line, cellH)) * alignX).roundToInt().toFloat()
+            f.draw(list, line, px, top.roundToInt().toFloat(), cellH, c.x, c.y, c.z, c.w * o)
+            top += f.lineHeight(cellH)
+        }
         list.popScissor()
     }
 }

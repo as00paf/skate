@@ -109,6 +109,7 @@ class UIElementComponent(
 /**
  * Text drawn from a [StringManager] key; never holds user-visible literals. [args] fill the key's placeholders in
  * order; an arg written `@some.key` is that key's text in the current locale ([UiTextArgs]).
+ * A line break in the text (`\n` in a strings file) starts a new line; the lines are aligned one by one.
  */
 @Serializable
 class UITextComponent(
