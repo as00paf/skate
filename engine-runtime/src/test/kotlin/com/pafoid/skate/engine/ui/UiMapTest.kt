@@ -1,11 +1,14 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.removeComponent
+import kotlinx.serialization.encodeToString
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -89,8 +92,9 @@ class UiMapTest {
         repeat(2) { manager.update(1f / 60f) }
     }
 
-    private fun GameObject.rect() = getComponent<UIElementComponent>()!!.rect
-    private fun GameObject.shown() = getComponent<UIElementComponent>()!!.visible
+    private fun GameObject.element() = checkNotNull(getComponent<UIElementComponent>()) { "$name has no element" }
+    private fun GameObject.rect() = element().rect
+    private fun GameObject.shown() = element().shown
 
     @Test
     fun Minimap_KeepsThePlayerInTheCentre_AndShowsOnlyWhatIsAround() {
@@ -139,6 +143,45 @@ class UiMapTest {
         open.getComponent<UIButtonComponent>()!!.onClick!!()
         c.onCancel!!()
         assertFalse(c.visible)
+    }
+
+    @Test
+    fun Markers_KeepTheirSavedFields_WhileTheMapPlacesThem() {
+        val you = marker("You", 1f, 2f, tracks = true)
+        val far = marker("Far", 40f, 0f)
+        val pad = marker("Pad", 15f, -5f, w = 10f, d = 4f)
+        val markers = listOf(you, far, pad)
+        val json = Serializer().json
+        fun saved() = markers.map { go ->
+            json.encodeToString(go.element()) +
+                json.encodeToString(go.getComponent<UIMapMarkerComponent>())
+        }
+        val before = saved()
+
+        run(mapCanvas(UIMapComponent(follow = true, viewSize = 20f, target = "Hero"), you, far, pad))
+
+        assertEquals(before, saved())
+        assertEquals(100f, you.rect().centerX, 0.01f)
+    }
+
+    @Test
+    fun HiddenInTheFile_AMarkerStillShows_WhenTheMapReachesIt() {
+        val near = marker("Near", 5f, -5f).apply { element().visible = false }
+        run(mapCanvas(UIMapComponent(follow = true, viewSize = 20f, target = "Hero"), near))
+        assertTrue(near.shown(), "older scenes were saved with the visibility the map had computed")
+    }
+
+    @Test
+    fun RemovedMarker_GoesBackToItsOwnRect() {
+        val near = marker("Near", 9f, -5f)
+        run(mapCanvas(UIMapComponent(follow = true, viewSize = 20f, target = "Hero"), near))
+        assertTrue(UiEditing.isLayoutManaged(near), "the map places it: only its size can be edited")
+
+        near.removeComponent<UIMapMarkerComponent>()
+        manager.update(1f / 60f)
+
+        assertFalse(UiEditing.isLayoutManaged(near))
+        assertEquals(UiRectF(0f, 0f, 10f, 10f), near.rect())
     }
 
     @Test

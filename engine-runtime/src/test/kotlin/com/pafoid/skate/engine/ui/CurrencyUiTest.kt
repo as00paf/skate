@@ -45,12 +45,27 @@ class CurrencyUiTest {
         scene.addChild(hud)
         system.init(scene)
         val list = hud.children.first().getComponent<UIListComponent>()!!
-        assertEquals(CurrencyRows.ROW_KEY, list.items.single().key)
+        assertEquals(CurrencyRows.ROW_KEY, list.shownItems.single().key)
 
         currency.add("coin", 50)
-        assertEquals(listOf("@coin.name", "2.00", "+0.50"), list.items.single().args)
+        assertEquals(listOf("@coin.name", "2.00", "+0.50"), list.shownItems.single().args)
         system.update(1.5f)
-        assertEquals(CurrencyRows.ROW_KEY, list.items.single().key)
-        assertEquals("2.00", list.items.single().args[1])
+        assertEquals(CurrencyRows.ROW_KEY, list.shownItems.single().key)
+        assertEquals("2.00", list.shownItems.single().args[1])
+    }
+
+    @Test
+    fun ShopRows_AreNotWrittenIntoTheSavedItems_NorIsTheSelectionWhileEditing() {
+        val scene = Scene("Level")
+        val shop = ShopWidget.create("s")
+        val list = checkNotNull(shop.getComponent<UIListComponent>())
+        list.selectedIndex = 5
+        scene.addChild(shop)
+
+        CurrencyUiSystem(events, currency, shops, ItemDatabase()).init(scene)
+
+        assertEquals(2, list.shownItems.size)
+        assertEquals(emptyList<UiListItem>(), list.items)
+        assertEquals(5, list.selectedIndex)
     }
 }
