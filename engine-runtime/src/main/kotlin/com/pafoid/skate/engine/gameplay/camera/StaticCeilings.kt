@@ -23,7 +23,7 @@ class StaticCeilings(private val queries: GroundQueries) {
 
     private fun isCeiling(hit: PhysicsHit): Boolean {
         val body = hit.gameObject?.getComponent<RigidBody3D>()
-        val fixed = body == null || body.bodyType == BodyType.Static
+        val fixed = hit.part == null && (body == null || body.bodyType == BodyType.Static)
         return fixed && hit.fraction > 0f && hit.normal.y <= MAX_CEILING_NORMAL_Y
     }
 

@@ -275,6 +275,7 @@ object FeatureShowcase {
         Area("terrain", "Terrain", Vector4f(0.4f, 0.45f, 0.3f, 1f)),
         Area("items", "Items", Vector4f(0.5f, 0.4f, 0.25f, 1f)),
         Area("postfx", "PostFX", Vector4f(0.2f, 0.2f, 0.25f, 1f)),
+        Area(ShowcaseSigns.AREA, "World text", Vector4f(0.32f, 0.3f, 0.42f, 1f)),
         Area("city", "City", Vector4f(0.35f, 0.32f, 0.3f, 1f)),
         Area("surfaces", "Surfaces", Vector4f(0.42f, 0.42f, 0.4f, 1f)),
         Area("destruction", "Destruction", Vector4f(0.45f, 0.38f, 0.33f, 1f)),
@@ -1500,7 +1501,9 @@ object FeatureShowcase {
         AREAS.map { "showcase.area.${it.key}" } +
         ShowcaseLegend.STRING_KEYS +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
-        AREAS.map { "showcase.map.${it.key}" }
+        AREAS.map { "showcase.map.${it.key}" } +
+        AREAS.map { ShowcaseSigns.key(it.key) } +
+        ShowcaseSigns.STRING_KEYS
 
     const val OVERVIEW = "overview"
 
@@ -1514,6 +1517,13 @@ object FeatureShowcase {
     val WEAPONS_CRATE_NAMES = listOf("[Weapons] Crate 1", "[Weapons] Crate 2", "[Weapons] Crate 3")
     val WEAPONS_DUMMY_NAMES = listOf("[Weapons] Dummy 1", "[Weapons] Dummy 2", "[Weapons] Dummy 3", "[Weapons] Dummy 4")
     const val WEAPONS_DUMMY_HEALTH = 500f
+    const val WEAPONS_CRATE_STRENGTH = 60f
+    const val WEAPONS_BARE_CRATE_STRENGTH = 40f
+    const val WEAPONS_BARREL = "[Weapons] Barrel"
+    const val WEAPONS_COVER = "[Weapons] Cover"
+    const val WEAPONS_BLAST_RADIUS = 4f
+    const val WEAPONS_BLAST_DAMAGE = 120f
+    const val WEAPONS_BLAST_IMPULSE = 100f
 
     const val OVERVIEW_PITCH = 29f
 
@@ -1612,11 +1622,7 @@ object FeatureShowcase {
                 add(staticBox(zoneFloorName(zone), Vector3f(f.centerX, FLOOR_CENTER.y, f.centerZ),
                     Vector3f((f.maxX - f.minX) / 2f, FLOOR_HALF.y, (f.maxZ - f.minZ) / 2f), Vector4f(zone.color)))
             }
-            AREAS.forEach { area ->
-                val pad = mesh(padName(area), EngineDefaults.Models.CUBE, Vector3f(area.center).add(0f, 0.01f, 0f),
-                    Vector3f(area.size.x, 0.01f, area.size.z), Material(baseColor = area.color), castShadow = false)
-                add(GameObject(areaName(area)).addComponent(Transform())).addChild(pad)
-            }
+            AREAS.forEach(::areaGroup)
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
             prefabLibrary(); netcode(); animation(); fog()
@@ -1628,6 +1634,7 @@ object FeatureShowcase {
             questsArea(); questsUi()
             currencyArea(); currencyUi()
             weaponsArea()
+            ShowcaseSigns.demo(at(ShowcaseSigns.AREA, 0f, 0f, 0f)).forEach(::add)
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1666,6 +1673,16 @@ object FeatureShowcase {
                 val label = areaLabelOf(go.name) ?: return@forEach
                 groups[label]?.addChild(go)
             }
+        }
+
+        private fun areaGroup(area: Area) {
+            val pad = mesh(
+                padName(area), EngineDefaults.Models.CUBE, Vector3f(area.center).add(0f, 0.01f, 0f),
+                Vector3f(area.size.x, 0.01f, area.size.z), Material(baseColor = area.color), castShadow = false,
+            )
+            val group = add(GameObject(areaName(area)).addComponent(Transform()))
+            group.addChild(pad)
+            group.addChild(ShowcaseSigns.floorLabel(area))
         }
 
         private fun add(go: GameObject): GameObject = go.also { scene.addChild(it) }
@@ -1731,8 +1748,19 @@ object FeatureShowcase {
                 val offer = WeaponSamples.Offer(ammoItem = ammo, ammoCount = count)
                 add(WeaponSamples.pickup(WEAPONS_PICKUP_NAMES[offers.size + i], spot, offer))
             }
+            weaponsTargets()
+        }
+
+        private fun weaponsTargets() {
             listOf(-2f to 0.6f, 3f to -0.6f, 8f to 0.6f).forEachIndexed { i, (dx, dz) ->
-                add(targetCrate(WEAPONS_CRATE_NAMES[i], at("weapons", dx, 0.5f, dz), 60f, Vector3f(0.5f)))
+                val spot = at("weapons", dx, 0.5f, dz)
+                add(
+                    if (i == 0) {
+                        bareCrate(WEAPONS_CRATE_NAMES[i], spot, WEAPONS_BARE_CRATE_STRENGTH, Vector3f(0.5f))
+                    } else {
+                        targetCrate(WEAPONS_CRATE_NAMES[i], spot, WEAPONS_CRATE_STRENGTH, Vector3f(0.5f))
+                    },
+                )
             }
             listOf(-6f to -0.8f, 0f to 0.8f, 6f to -0.8f, 11f to 0.8f).forEachIndexed { i, (dx, dz) ->
                 add(mesh(WEAPONS_DUMMY_NAMES[i], EngineDefaults.Models.CYLINDER, at("weapons", dx, 0.9f, dz), Vector3f(0.35f, 0.9f, 0.35f),
@@ -1741,15 +1769,31 @@ object FeatureShowcase {
                     .addComponent(BoxCollider3D(Vector3f(1f)))
                     .addComponent(HealthComponent(max = WEAPONS_DUMMY_HEALTH)))
             }
+            add(prefabs.spawn(PrefabType.BARREL, at("weapons", 9.6f, CYLINDER_MODEL_HEIGHT * 0.3f / 2f, -0.9f)).apply {
+                name = WEAPONS_BARREL
+                getComponent<RenderComponent>()?.material?.baseColor?.set(0.8f, 0.15f, 0.1f, 1f)
+                addComponent(
+                    DestructibleComponent(
+                        mode = DestructionMode.REMOVE, integrity = WEAPONS_BARE_CRATE_STRENGTH, surface = "metal",
+                        explosionRadius = WEAPONS_BLAST_RADIUS, explosionDamage = WEAPONS_BLAST_DAMAGE,
+                        explosionImpulse = WEAPONS_BLAST_IMPULSE,
+                    ),
+                )
+            })
+            val cover = Vector3f(1.4f, 1f, 0.08f)
+            add(staticBox(WEAPONS_COVER, at("weapons", 11f, 1f, 0f), cover, Vector4f(0.3f, 0.3f, 0.32f, 1f)))
             val wall = at("weapons", WEAPONS_HALF_LENGTH + 0.3f, 1.5f, 0f)
             add(staticBox(WEAPONS_BACKSTOP, wall, Vector3f(0.3f, 1.5f, 1.5f), Vector4f(0.3f, 0.3f, 0.32f, 1f)))
         }
 
         private fun targetCrate(name: String, pos: Vector3f, health: Float, half: Vector3f = Vector3f(0.3f)) =
-            mesh(name, EngineDefaults.Models.CUBE, pos, half, Material(baseColor = Vector4f(0.75f, 0.55f, 0.3f, 1f)))
+            bareCrate(name, pos, health, half).addComponent(HealthComponent(max = health))
+
+        private fun bareCrate(name: String, pos: Vector3f, integrity: Float, half: Vector3f) =
+            mesh(name, EngineDefaults.Models.CUBE, pos, half,
+                Material(baseColor = Vector4f(0.75f, 0.55f, 0.3f, 1f), surface = SurfaceTypes.WOOD.id))
                 .addComponent(RigidBody3D(10f)).addComponent(BoxCollider3D(Vector3f(1f)))
-                .addComponent(HealthComponent(max = health))
-                .addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, integrity = health, impactThreshold = 100f,
+                .addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, integrity = integrity, impactThreshold = 100f,
                     maxRuntimePieces = 8, breakImpulse = 1.5f, surface = "wood"))
 
         private fun takeControl() {

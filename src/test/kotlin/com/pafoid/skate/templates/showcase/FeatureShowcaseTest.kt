@@ -40,6 +40,7 @@ import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
+import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.terrain.BiomePresets
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
@@ -497,7 +498,7 @@ class FeatureShowcaseTest {
     fun `prefab library pieces come from the prefab catalog`() {
         val pieces = all().filter {
             it.parent?.name == "[Prefabs] Area" && it.name != "[Prefabs] Pad" &&
-                it.name != FeatureShowcase.PREFAB_INSTANCE
+                it.name != FeatureShowcase.PREFAB_INSTANCE && it.getComponent<WorldTextComponent>() == null
         }
         assertEquals(FeatureShowcase.PREFAB_PIECES.size, pieces.size)
         assertTrue(pieces.all { it.getComponent<RigidBody3D>() != null })

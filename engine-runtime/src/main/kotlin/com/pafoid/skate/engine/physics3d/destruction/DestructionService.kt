@@ -25,8 +25,8 @@ interface DestructionService {
     fun showBroken(target: GameObject, seed: Long? = null, localPoint: Vector3f? = null): Boolean
 
     /**
-     * [damage] and [impulse] fall off linearly to nothing at [radius], measured to each object's origin. Returns the
-     * objects affected, nearest first.
+     * Hurts characters, breaks props and pushes bodies that no wall shelters. [damage] and [impulse] fall off linearly
+     * to nothing at [radius], measured to each object's origin. Returns the objects affected, nearest first.
      */
     fun explode(
         position: Vector3f,
