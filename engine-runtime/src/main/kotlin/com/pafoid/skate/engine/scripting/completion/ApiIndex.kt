@@ -212,7 +212,8 @@ internal object Docs {
             "Fields of a script component (e.g. data(\"Coin\")[\"value\"]), live and typed; null when the entity " +
             "lacks it.",
         "ScriptEntity.active" to "False disables the entity: systems skip it (its scripts stop, and start again " +
-            "when active) and it and its children are not drawn.",
+            "when active) and it and its children are not drawn and leave physics. Active again, bodies return at " +
+            "their Transform, at rest or with a velocity set meanwhile.",
         "ScriptEntity.visible" to "False hides the entity and its children; it keeps running.",
         "ScriptEntity.parent" to "The entity this one hangs under; null at the top of the scene.",
         "ScriptEntity.children" to "The entities directly under this one, in hierarchy order; empty without children.",

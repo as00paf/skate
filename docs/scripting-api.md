@@ -82,8 +82,10 @@ across, 2 m tall) or `plane` (10 m × 10 m) with a fitting collider and a `"stat
 warn in the console for an unknown prefab or shape, a NaN position or a parent outside the scene.
 
 `entity.active = false` disables an entity: systems skip it, its own scripts get `onDestroy` (and `onCreate` again
-when it is active), and it and its children are not drawn; children keep their own flag. `entity.visible = false`
-only hides it. `entity.parent` is the entity it hangs under (null at the top); `entity.setParent(other)` moves it
+when it is active), and it and its children are not drawn; children keep their own flag. An inactive entity and its
+children also leave the physics simulation: their bodies do not move, collide or answer raycasts. Active again, they
+return at their Transform, at rest; a velocity set while inactive applies on return. `entity.visible = false` only
+hides it. `entity.parent` is the entity it hangs under (null at the top); `entity.setParent(other)` moves it
 under `other` (null: the top of the scene) and keeps its world position unless the second argument is false. It
 returns false, and nothing moves, for a cycle or an entity outside the running scene. `entity.children` lists the
 entities directly under it, in hierarchy order (a 1-based table in Lua, an array in TypeScript): find a part of a
@@ -876,7 +878,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn. |
+| `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn and leave physics. Active again, bodies return at their Transform, at rest or with a velocity set meanwhile. |
 | `children` | `val children: List<ScriptEntity>` | The entities directly under this one, in hierarchy order; empty without children. |
 | `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody", "Ragdoll", "ParticleEmitter", "FollowCamera", "MountRider"); null when absent. |
 | `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
