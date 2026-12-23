@@ -422,7 +422,8 @@ internal object Docs {
         "ScriptStats.setBase" to "Sets the base value of a declared stat.",
         "ScriptStats.addModifier" to
             "Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. " +
-            "The source names who applied it. Pass a ScriptStatModifier for a buff that stacks.",
+            "The source names who applied it. Pass a ScriptStatModifier (a table or object with its fields in " +
+            "Lua and TypeScript) for a buff that stacks.",
         "ScriptStatModifier.stat" to "The stat the modifier applies to.",
         "ScriptStatModifier.op" to "The operation: add, percentAdd or multiply.",
         "ScriptStatModifier.amount" to "The amount added, added as a fraction, or multiplied by.",

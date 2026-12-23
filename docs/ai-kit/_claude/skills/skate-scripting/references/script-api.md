@@ -595,8 +595,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `addModifier` | `fun addModifier(stat: String, op: String, amount: Float, source: String, duration: Float): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
-| `addModifier` | `fun addModifier(modifier: ScriptStatModifier): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
+| `addModifier` | `fun addModifier(stat: String, op: String, amount: Float, source: String, duration: Float): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier (a table or object with its fields in Lua and TypeScript) for a buff that stacks. |
+| `addModifier` | `fun addModifier(modifier: ScriptStatModifier): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier (a table or object with its fields in Lua and TypeScript) for a buff that stacks. |
 | `base` | `fun base(stat: String): Float` | The base value of a stat, before modifiers. |
 | `get` | `fun get(stat: String): Float` | The final value of a stat: base, modifiers and limits applied; 0 for an unknown stat. |
 | `of` | `fun of(entity: ScriptEntity): ScriptStats` | The stats of another entity. |

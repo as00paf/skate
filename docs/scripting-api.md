@@ -25,6 +25,8 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.controls` (`actions`, `action(id)`, `listen(device, timeout, onDone)`, `listening`, `cancel()`, `conflicts(action, binding)`, `rebind(action, binding, onConflict, slot)`, `reset(action)`, `resetAll()`) | Lets players rebind the game's actions at run time, on the keyboard, the mouse and the gamepad. See [Rebinding controls](#rebinding-controls-inp-40) (INP-40) |
 | `ctx.leaderboards` (`submit(board, score, details, onDone)`, `top(board, count, onResult)`, `aroundMe(board, range, onResult)`, `setName(name, onDone)`, `isOnline`, `name`) | The game's online leaderboards on the Skate online service, declared in the project's Online settings; a local board on the player's computer answers (`online = false`) when the service is unreachable or not configured, and offline scores are sent when it answers again. Calls return at once; the callback runs later on the game's thread, and is dropped if the script was destroyed or reloaded meanwhile. Undeclared boards and out-of-bounds scores answer `ok = false` with a console line (SCR-46) |
 | `ctx.net` (`host(options)`, `join(code, options)`, `joinAddress(address, options)`, `leave()`, `failureCause`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
+| `ctx.stats` (`get(stat)`, `base(stat)`, `setBase(stat, value)`, `addModifier(stat, op, amount, source, duration)`, `removeBySource(source)`, `of(entity)`, `onChanged(handler)`) | The attributes (health, speed, ...) of the script's own entity, from its Stats component; `of(entity)` is another entity's. An entity without the component or an undeclared stat reads 0, ignores writes and logs once. See [Stats and quests](#stats-and-quests) |
+| `ctx.quests` (`start(id)`, `report(quest, objective, amount)`, `complete(quest, objective)`, `fail(id)`, `state(id)`, `progress(quest, objective)`, `onCompleted(handler)`) | The game's quests, declared in its quests asset, with state and progress kept in every save slot. An undeclared quest or objective is ignored and logged once. See [Stats and quests](#stats-and-quests) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
 ## Snippets (also offered by completion: type `onUpdate`, `if`, `for`)
@@ -686,6 +688,56 @@ export function onCreate(ctx: any) {
 }
 ```
 
+## Stats and quests
+
+`ctx.stats` and `ctx.quests` have the same names, defaults and results in Kotlin, Lua and TypeScript. In
+`addModifier`, `source` (default empty) and `duration` (default 0: until removed) may be left out; so may the `amount`
+of `report` (default 1). `op` is `"add"`, `"percentAdd"` or `"multiply"`. A buff that stacks is a `ScriptStatModifier`
+in Kotlin, and a table (Lua) or an object (TypeScript) with the same fields: `stat`, `op`, `amount`, and optionally
+`duration`, `stackKey` and `maxStacks`. In Lua and TypeScript `stats.of` needs an entity: check what `scene.find`
+returned first. `onChanged` and `onCompleted` handlers run before a script update and are removed with the script.
+
+These examples give the player a strength buff per pickup, up to 3, and count the pickup for a quest:
+
+```kotlin
+onCreate { ctx ->
+    ctx.stats.onChanged { stat, old, new -> ctx.log.info("$stat $old -> $new") }
+    ctx.quests.onCompleted { id -> ctx.log.info("completed $id") }
+    ctx.quests.start("stars")
+}
+
+onTriggerEnter { ctx, _ ->
+    ctx.stats.addModifier(ScriptStatModifier("strength", "add", 1f, duration = 5f, stackKey = "star", maxStacks = 3))
+    ctx.quests.report("stars", "collect")
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.stats.onChanged(function(stat, old, new) ctx.log.info(stat .. " " .. old .. " -> " .. new) end)
+  ctx.quests.onCompleted(function(id) ctx.log.info("completed " .. id) end)
+  ctx.quests.start("stars")
+end
+
+function onTriggerEnter(ctx, other)
+  ctx.stats.addModifier({ stat = "strength", op = "add", amount = 1, duration = 5, stackKey = "star", maxStacks = 3 })
+  ctx.quests.report("stars", "collect")
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.stats.onChanged((stat: string, old: number, now: number) => ctx.log.info(`${stat} ${old} -> ${now}`));
+  ctx.quests.onCompleted((id: string) => ctx.log.info(`completed ${id}`));
+  ctx.quests.start("stars");
+}
+
+export function onTriggerEnter(ctx: any, other: any) {
+  ctx.stats.addModifier({ stat: "strength", op: "add", amount: 1, duration: 5, stackKey: "star", maxStacks: 3 });
+  ctx.quests.report("stars", "collect");
+}
+```
+
 ## Exported games (SCR-19)
 
 The export compiles every packed `.kts` script to classes (`skate/scripts/` in `game.bin`: one jar per script source and an index keyed by the source's SHA-256), so the game runs Kotlin scripts without the Kotlin compiler. That is what Android needs (TLG-12), and desktop games use it too. The editor still compiles at run time and hot reloads. An exported game whose script has no precompiled class (an export made before SCR-19) compiles it at run time on desktop. A script that does not compile at export is logged as a warning and fails the same way in the game. Lua scripts are packed as source and interpreted. TypeScript and JavaScript scripts cannot run on Android: the Android export stops with a message naming them (`androidUnsupportedScripts`).
@@ -1289,8 +1341,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `addModifier` | `fun addModifier(stat: String, op: String, amount: Float, source: String, duration: Float): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
-| `addModifier` | `fun addModifier(modifier: ScriptStatModifier): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
+| `addModifier` | `fun addModifier(stat: String, op: String, amount: Float, source: String, duration: Float): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier (a table or object with its fields in Lua and TypeScript) for a buff that stacks. |
+| `addModifier` | `fun addModifier(modifier: ScriptStatModifier): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier (a table or object with its fields in Lua and TypeScript) for a buff that stacks. |
 | `base` | `fun base(stat: String): Float` | The base value of a stat, before modifiers. |
 | `get` | `fun get(stat: String): Float` | The final value of a stat: base, modifiers and limits applied; 0 for an unknown stat. |
 | `of` | `fun of(entity: ScriptEntity): ScriptStats` | The stats of another entity. |
