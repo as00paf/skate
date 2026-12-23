@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.assets.project.AssetFolder
@@ -8,6 +9,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.GameObjectRef
+import com.pafoid.skate.engine.ecs.components.MultilineText
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
 import imgui.type.ImString
@@ -23,6 +25,8 @@ object StringFields {
     /** Below this width (in font sizes) a GameObject reference's picker goes under its text field. */
     private const val MIN_SIDE_BY_SIDE_EMS = 16f
 
+    private const val MULTILINE_ROWS = 3f
+
     /** True when [field] of [type] is a String the scene file saves. */
     @OptIn(ExperimentalSerializationApi::class)
     fun isEditable(type: Class<*>, field: Field): Boolean {
@@ -35,6 +39,8 @@ object StringFields {
     }
 
     fun isGameObjectRef(field: Field): Boolean = field.isAnnotationPresent(GameObjectRef::class.java)
+
+    fun isMultiline(field: Field): Boolean = field.isAnnotationPresent(MultilineText::class.java)
 
     fun objectNames(root: GameObject): List<String> {
         val out = LinkedHashSet<String>()
@@ -114,7 +120,13 @@ object StringFields {
         ImGui.popTextWrapPos()
         val pickerBeside = isRef && ImGui.getContentRegionAvailX() >= ImGui.getFontSize() * MIN_SIDE_BY_SIDE_EMS
         ImGui.setNextItemWidth(if (pickerBeside) ImGui.getContentRegionAvailX() * 0.6f else -1f)
-        ImGui.inputText(id, draft, ImGuiInputTextFlags.None)
+        if (isMultiline(field)) {
+            val height = ImGui.getTextLineHeight() * MULTILINE_ROWS + ImGui.getStyle().framePaddingY * 2f
+            ImGui.inputTextMultiline(id, draft, -1f, height)
+        } else {
+            ImGui.inputText(id, draft, ImGuiInputTextFlags.None)
+        }
+        UiProbe.item(field.name, label, value = draft.get())
         if (ImGui.isItemDeactivatedAfterEdit()) {
             d.editing = false
             set(component, field, valueFor(current, GuidAssetValues.stored(paths, field, draft.get())))

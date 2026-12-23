@@ -38,6 +38,10 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
     private val seen = HashSet<VehicleSimState>()
 
     private val pos = Vector3f()
+
+    /** World centre of mass: [pos] unless the body has a [RigidBody3D.centerOfMass]. Lever arms start here. */
+    private val center = Vector3f()
+    private val air = Vector3f()
     private val rot = Quaternionf()
     private val up = Vector3f()
     private val linear = Vector3f()
@@ -74,6 +78,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         angular.set(handle.angularVelocity)
         handle.getInverseInertiaWorld(invInertia)
         rot.transform(up.set(0f, 1f, 0f))
+        rot.transform(center.set(handle.centerOfMass)).add(pos)
 
         applyManualShifts(vehicle, state)
         for (i in vehicle.wheels.indices) {
@@ -152,8 +157,9 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             w.contactPointVelocity.zero()
             return
         }
-        val center = ground.getLocation(Vector3f())
-        w.contactPointVelocity.set(ground.angularVelocity).cross(tmp2.set(w.contactPos).sub(center)).add(ground.linearVelocity)
+        val groundCenter = ground.getCenterOfMassLocation(Vector3f())
+        val arm = tmp2.set(w.contactPos).sub(groundCenter)
+        w.contactPointVelocity.set(ground.angularVelocity).cross(arm).add(ground.linearVelocity)
     }
 
     private fun perpendicular(n: Vector3f, out: Vector3f) {
@@ -370,6 +376,9 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         linear.fma(dt, gravity)
         totalLinear.zero()
         totalAngular.zero()
+        VehicleAerodynamics.force(vehicle, linear, rot, dt * invMass, air)
+        linear.fma(dt * invMass, air)
+        totalLinear.fma(dt, air)
         val down = Vector3f(up).negate()
 
         for (i in vehicle.wheels.indices) {
@@ -379,10 +388,11 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
                 w.resetLambdas()
                 continue
             }
-            w.r.set(w.contactPos).sub(pos)
+            w.r.set(w.contactPos).sub(center)
             val axis = tmp.set(w.contactNormal).negate()
             if (config.suspensionMaxLength > config.suspensionMinLength) {
-                val forcePoint = tmp2.set(config.offset).fma(-0.5f * (config.suspensionMinLength + config.suspensionMaxLength), Y).rotate(rot)
+                val forcePoint = tmp2.set(config.offset).sub(handle.centerOfMass)
+                    .fma(-0.5f * (config.suspensionMinLength + config.suspensionMaxLength), Y).rotate(rot)
                 forcePoint.cross(down)
                 val configMass = 1f / (invMass + forcePoint.dot(Vector3f(forcePoint).mul(invInertia)))
                 val omega = 2f * PI_F * config.suspensionFrequency
@@ -558,7 +568,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
 
     /** Chassis point velocity at the contact minus the ground's, from the local velocity copy. */
     private fun relativeVelocity(w: WheelSim, out: Vector3f): Vector3f {
-        val r = Vector3f(w.contactPos).sub(pos)
+        val r = Vector3f(w.contactPos).sub(center)
         return out.set(angular).cross(r).add(linear).sub(w.contactPointVelocity)
     }
 

@@ -866,6 +866,20 @@ export function onTriggerEnter(ctx: any, other: any) {
 }
 ```
 
+## Built-in stats (GPL-120)
+
+The engine reads these stats of an object's Stats component as multipliers. Declare one with base 1 to opt in, then
+change it with a modifier, for example `ctx.stats.addModifier("moveSpeed", "percentAdd", 0.2, "boots", 0)` for 20% more
+speed. An object that does not declare the stat behaves as if it were 1.
+
+| Stat | Effect |
+|---|---|
+| `moveSpeed` | On-foot speed: walking, running and crouching. The walk and run clips play faster or slower to match. Riding a skateboard is not affected |
+| `jumpHeight` | Height of an on-foot jump (`Locomotion`'s Jump Height times the stat) |
+
+Use them in offline play only: stats are not replicated, so in an online game the host and the players would disagree
+on the speed.
+
 ## Exported games (SCR-19)
 
 The export compiles every packed `.kts` script to classes (`skate/scripts/` in `game.bin`: one jar per script source and an index keyed by the source's SHA-256), so the game runs Kotlin scripts without the Kotlin compiler. That is what Android needs (TLG-12), and desktop games use it too. The editor still compiles at run time and hot reloads. An exported game whose script has no precompiled class (an export made before SCR-19) compiles it at run time on desktop. A script that does not compile at export is logged as a warning and fails the same way in the game. Lua scripts are packed as source and interpreted. TypeScript and JavaScript scripts cannot run on Android: the Android export stops with a message naming them (`androidUnsupportedScripts`).

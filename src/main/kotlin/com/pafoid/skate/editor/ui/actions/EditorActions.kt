@@ -12,6 +12,7 @@ object EditorActions {
     const val CREATE_CAMERA = "create.camera"
     const val CREATE_EMPTY_CHILD = "hierarchy.create_empty_child"
     const val GROUP_3D = "create.3d"
+    const val CREATE_3D_TEXT = "$GROUP_3D.text"
     const val GROUP_LIGHT = "create.light"
     const val GROUP_UI = "create.ui"
     const val GROUP_PREFAB = "create.prefab"

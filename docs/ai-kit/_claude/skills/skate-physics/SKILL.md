@@ -108,7 +108,7 @@ position and **no collider**. Keep the chassis root unscaled: its children would
 {"op": "component.add", "args": {"scene": "MainScene", "entity": "Car", "type": "BoxCollider3D"}}
 {"op": "component.set", "args": {"scene": "MainScene", "entity": "Car", "component": "BoxCollider3D", "fields": {"halfExtents": {"x": 0.9, "y": 0.3, "z": 2}}}}
 {"op": "component.add", "args": {"scene": "MainScene", "entity": "Car", "type": "RigidBody3D"}}
-{"op": "component.set", "args": {"scene": "MainScene", "entity": "Car", "component": "RigidBody3D", "fields": {"mass": 1500, "friction": 0.5, "angularDamping": 0.1}}}
+{"op": "component.set", "args": {"scene": "MainScene", "entity": "Car", "component": "RigidBody3D", "fields": {"mass": 1500, "friction": 0.5, "angularDamping": 0.1, "centerOfMass": {"x": 0, "y": -0.5, "z": 0}}}}
 {"op": "component.add", "args": {"scene": "MainScene", "entity": "Car", "type": "VehicleComponent"}}
 {"op": "component.set", "args": {"scene": "MainScene", "entity": "Car", "component": "VehicleComponent", "fields": {"maxPitchRollAngle": 0.6}}}
 {"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "CYLINDER", "name": "Wheel_0", "halfExtents": "0.35,0.1,0.35", "body": "NONE"}}
@@ -119,11 +119,11 @@ position and **no collider**. Keep the chassis root unscaled: its children would
 ```
 
 - `restRotation` 0,0,90 lays the engine cylinder (modelled standing on Y) on its axle.
-- `maxPitchRollAngle` (radians; π, the default, is off) holds the car up past about 35° of roll or pitch. If it
-  still rolls in corners, raise the wheel mounts toward the chassis (`offset.y` -0.2, as the `racing` template
-  does): read `wheels` with `entity.get`, change it, and send the whole list back with `component.set`.
+- `RigidBody3D.centerOfMass` (metres from the body's origin) keeps the car on its wheels: at 0 it tips over in a fast
+  corner. Lower `y` until it slides instead. `maxPitchRollAngle` (radians; π is off) also holds it up, past 35° here.
+- `airDrag` (N per (m/s)², a road car 0.4) limits the top speed, `downforce` (a race car 2 to 5) adds grip at speed.
 - Presets: `skate op physics.applyVehiclePreset . --scene MainScene --entity Car --preset KART` (`CAR`, `KART`,
-  `SLED` on runners) sets wheels fitted to the collider, engine, gears and the body mass (`--mass`, `--keepMass`).
+  `SLED` on runners) sets wheels fitted to the collider, engine, gears, air drag, centre of mass and the body mass (`--mass`, `--keepMass`).
   After resizing the collider, `physics.fitWheels` lays the wheels out again and keeps their settings.
 - A script drives it every frame through `getComponent(ScriptVehicle::class)`: `throttle` (-1 to 1), `steering`,
   `brake`, `handBrake`; it reads `speed`, `rpm`, `gear` (0 neutral, -1 reverse) and each wheel's state. `skate sample racing` is a finished car game.

@@ -121,6 +121,23 @@ class BuoyancySystemTest {
         assertTrue(dense.y() < -3f, "$backend: denser than water sinks, y=${dense.y()}")
     }
 
+    @ParameterizedTest
+    @MethodSource("rotatingBackends")
+    fun lowCentreOfMass_RightsAFloatingCube(backend: PhysicsBackend) {
+        use(backend)
+        pool()
+        val keeled = GameObject("Keeled").apply {
+            addComponent(Transform(Vector3f(0f, 0.2f, 0f)).apply { rotation.set(0f, 0f, 100f) })
+            addComponent(RigidBody3D(500f).also { it.centerOfMass.set(0f, -0.4f, 0f) })
+            addComponent(BoxCollider3D(Vector3f(0.5f)))
+        }.also { physics.add(it); bodies += it }
+
+        run(15f)
+
+        val up = keeled.handle().getRotation(Quaternionf()).transform(Vector3f(0f, 1f, 0f))
+        assertTrue(up.y > 0.95f, "$backend: floats keel down, up=$up")
+    }
+
     /** The Showcase pool's other props: a ball and a log, both lighter than water. */
     @ParameterizedTest
     @MethodSource("backends")

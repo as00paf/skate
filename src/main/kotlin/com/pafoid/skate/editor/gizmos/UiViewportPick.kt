@@ -39,7 +39,7 @@ object UiViewportPick {
     fun pick(canvases: List<GameObject>, x: Float, y: Float, dpiScale: Float): GameObject? {
         for (canvasGo in topFirst(canvases)) {
             val canvas = canvasGo.getComponent<UICanvasComponent>() ?: continue
-            if (!canvas.visible || canvas.scale <= 0f) continue
+            if (!canvas.shown || canvas.scale <= 0f) continue
             val k = canvas.scale / dpiScale
             val cx = x / k
             val cy = y / k

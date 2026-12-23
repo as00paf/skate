@@ -423,8 +423,16 @@ private class UiElementFacade(
     private val canvas: UICanvasComponent?,
 ) : ScriptUiElement {
     override var visible: Boolean
-        get() = canvas?.visible ?: element?.shown ?: true
-        set(value) { if (canvas != null) canvas.visible = value else element?.visible = value }
+        get() = canvas?.shown ?: element?.shown ?: true
+        set(value) {
+            if (canvas != null) {
+                canvas.visible = value
+                canvas.computedVisible = null
+            } else if (element != null) {
+                element.visible = value
+                element.computedVisible = null
+            }
+        }
     override var interactable: Boolean
         get() = element?.interactable ?: true
         set(value) { element?.interactable = value }
