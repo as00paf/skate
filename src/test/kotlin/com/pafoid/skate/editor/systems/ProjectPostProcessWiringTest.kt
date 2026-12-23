@@ -13,9 +13,11 @@ import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.lang.ref.WeakReference
 
 class ProjectPostProcessWiringTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-pp").toFile()
@@ -64,6 +66,25 @@ class ProjectPostProcessWiringTest {
         assertFalse(projects.isProjectDirty)
         val reread = ProjectFileReader.readOrNull(serializer, File(project.projectPath))
         assertEquals(tuned, reread?.postProcess, "the defaults are in the project file")
+    }
+
+    @Test
+    fun DestroyedEngine_WithAProjectManagerOnTheSharedConfig_CanBeCollected() {
+        val engine = destroyedEngineWithProjects()
+        repeat(50) {
+            if (engine.get() != null) {
+                System.gc()
+                Thread.sleep(20)
+            }
+        }
+        assertNull(engine.get(), "the shared post-processing config still reaches the destroyed engine")
+    }
+
+    private fun destroyedEngineWithProjects(): WeakReference<Engine> {
+        val engine = Engine()
+        ProjectManager(engine)
+        engine.destroy()
+        return WeakReference(engine)
     }
 
     @Test

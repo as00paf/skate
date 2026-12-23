@@ -40,6 +40,17 @@ class EngineReleaseTest {
     }
 
     @Test
+    fun Destroy_RunsEveryDestroyActionOnce_ThoughOneFails() {
+        val ran = ArrayList<String>()
+        val engine = Engine()
+        engine.onDestroy { ran += "first"; error("broken action") }
+        engine.onDestroy { ran += "second" }
+        engine.destroy()
+        engine.destroy()
+        assertEquals(listOf("first", "second"), ran)
+    }
+
+    @Test
     fun DestroyedDebrisSystem_IsDetached_AndAnotherAttachedOneStays() {
         val first = DebrisSettings.attach(DebrisSystem())
         val second = DebrisSettings.attach(DebrisSystem())

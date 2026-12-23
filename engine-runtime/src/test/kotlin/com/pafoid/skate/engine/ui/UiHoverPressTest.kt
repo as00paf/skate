@@ -55,6 +55,26 @@ class UiHoverPressTest {
     }
 
     @Test
+    fun Resize_IsNotAMouseMove_SoTheFocusOutlineStays() {
+        val (go, _) = handBuilt()
+        val all = listOf(go)
+        val element = checkNotNull(go.getComponent<UIElementComponent>())
+        var size = UiScreenSize(1000, 500)
+        input.screen = { size }
+        input.process(all, move(100f, 50f))
+        element.requestFocus()
+        input.process(all, move(100f, 50f))
+        assertTrue(element.focused)
+
+        size = UiScreenSize(1920, 1080)
+        input.process(all, move(192f, 108f))
+        assertTrue(element.focused, "the pointer is where it was")
+        size = UiScreenSize(1000, 500)
+        input.process(all, move(140f, 50f))
+        assertFalse(element.focused, "the mouse moved during the resize")
+    }
+
+    @Test
     fun Press_ShowsPressedOnlyWhileOver_AndClicksOnReleaseInside() {
         val (go, b) = handBuilt()
         val all = listOf(go)

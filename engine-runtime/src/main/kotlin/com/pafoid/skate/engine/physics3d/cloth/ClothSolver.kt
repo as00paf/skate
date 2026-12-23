@@ -11,8 +11,9 @@ import kotlin.math.sqrt
  * XPBD cloth in world space, backend-free. Each frame: set every particle's animated target ([setTarget]) and the
  * body [capsules], then [advance] by the frame time. The solver steps at [fixedDt] with [ClothProfile.subSteps]
  * sub-steps, interpolating targets and capsules across the frame, so the result does not depend on the frame rate.
- * [renderPosition] gives free particles between the last two steps and pinned ones on this frame's target. A target
- * that jumps farther than [ClothProfile.resetDistance] in one frame snaps the cloth to the targets.
+ * [renderPosition] puts every particle at its offset from the target, taken between the last two steps, on this frame's
+ * target, so a cloth on a fast wearer never trails behind its pinned row by a part of a step. A target that jumps
+ * farther than [ClothProfile.resetDistance] in one frame snaps the cloth to the targets.
  */
 class ClothSolver(val topology: ClothTopology, val profile: ClothProfile, val fixedDt: Float = DEFAULT_CLOTH_FIXED_DT) {
     val particleCount = topology.particleCount
@@ -33,7 +34,7 @@ class ClothSolver(val topology: ClothTopology, val profile: ClothProfile, val fi
     private val x = FloatArray(n * 3)
     private val v = FloatArray(n * 3)
     private val base = FloatArray(n * 3)
-    private val lastStep = FloatArray(n * 3)
+    private val lastOffset = FloatArray(n * 3)
     private val targetFrom = FloatArray(n * 3)
     private val targetTo = FloatArray(n * 3)
     private val subFrom = FloatArray(n * 3)
@@ -42,6 +43,7 @@ class ClothSolver(val topology: ClothTopology, val profile: ClothProfile, val fi
     private val invMass = FloatArray(n)
     private val lambda = FloatArray(topology.edges.count)
     private val air = ClothAir(n)
+    private val backstop = topology.around?.let { ClothBackstop(it, topology.pinned) }
     private var accumulator = 0.0
     private var initialized = false
 
@@ -59,7 +61,7 @@ class ClothSolver(val topology: ClothTopology, val profile: ClothProfile, val fi
     fun reset() {
         targetTo.copyInto(targetFrom)
         targetTo.copyInto(x)
-        targetTo.copyInto(lastStep)
+        lastOffset.fill(0f)
         targetTo.copyInto(subTo)
         v.fill(0f)
         capsules.endFrame()
@@ -78,7 +80,7 @@ class ClothSolver(val topology: ClothTopology, val profile: ClothProfile, val fi
             var k = 1
             while (accumulator >= fixedDt) {
                 accumulator -= fixedDt
-                x.copyInto(lastStep)
+                for (j in lastOffset.indices) lastOffset[j] = x[j] - subTo[j]
                 for (s in 1..subs) {
                     val tau = k * fixedDt.toDouble() - accBefore - fixedDt + s * hs.toDouble()
                     subStep(hs, (tau / dt).toFloat().coerceIn(-MAX_EXTRAPOLATED_FRAMES, 1f))
@@ -103,9 +105,9 @@ class ClothSolver(val topology: ClothTopology, val profile: ClothProfile, val fi
         if (topology.pinned[i]) return out.set(targetFrom[o], targetFrom[o + 1], targetFrom[o + 2])
         val a = (accumulator / fixedDt).toFloat()
         return out.set(
-            lerp(lastStep[o], x[o], a),
-            lerp(lastStep[o + 1], x[o + 1], a),
-            lerp(lastStep[o + 2], x[o + 2], a),
+            targetFrom[o] + lerp(lastOffset[o], x[o] - subTo[o], a),
+            targetFrom[o + 1] + lerp(lastOffset[o + 1], x[o + 1] - subTo[o + 1], a),
+            targetFrom[o + 2] + lerp(lastOffset[o + 2], x[o + 2] - subTo[o + 2], a),
         )
     }
 
@@ -119,9 +121,11 @@ class ClothSolver(val topology: ClothTopology, val profile: ClothProfile, val fi
         air.accelerate(topology, profile, x, invMass, accel)
         integrate(inertia, h)
         lambda.fill(0f)
+        backstop?.aim(subTo)
         repeat(halved(profile.iterations, lowQuality)) {
             solveDistances(topology.edges, x, invMass, lambda, h)
             for (i in 0 until n) if (invMass[i] != 0f) capsules.collide(x, base, subTo, i * 3)
+            backstop?.push(x, subTo, profile.maxInset)
         }
         clampToTargets(x, subTo, topology.maxDistance, invMass)
         val inv = 1f / h

@@ -74,7 +74,7 @@ data class Project(
     var online: OnlineSettings = OnlineSettings(),
     /** A scene overrides single fields with its `PostProcessComponent`; the editor copies edits back here. */
     var postProcess: PostProcessProfile = PostProcessProfile(),
-    /** Scene files of [scenesPath] flagged as test scenes: the export wizard leaves them out by default. */
+    /** Scene files relative to the project, `Scenes/Race.scene`, that exports leave out by default. */
     var testScenes: List<String> = emptyList(),
     /** Build Settings › Include video export: desktop exports ship the LGPL FFmpeg program and its notices. */
     var includeVideoExport: Boolean = false,

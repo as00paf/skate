@@ -13,6 +13,7 @@ import com.pafoid.skate.editor.commands.objects.SetComponentEnabledCommand
 import com.pafoid.skate.editor.commands.objects.SetComponentFieldCommand
 import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.ui.windows.scene.AddableComponents
+import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
@@ -233,8 +234,26 @@ object ComponentOps {
             } catch (e: IllegalArgumentException) {
                 throw OpFailure("'$name' is not valid: ${e.message}")
             }
-            val after = if (decoded == null || ComponentValues.isValue(decoded)) decoded else ComponentValues.Structure(json.encodeToString(serializer, decoded))
-            field to Change(ComponentValues.capture(component, field), after)
+            field to if (field.type == Material::class.java) {
+                Change(field.get(component), (decoded as Material?)?.also { loadTextures(session, it) })
+            } else {
+                val isValue = decoded == null || ComponentValues.isValue(decoded)
+                val after = if (isValue) {
+                    decoded
+                } else {
+                    ComponentValues.Structure(json.encodeToString(serializer, decoded))
+                }
+                Change(ComponentValues.capture(component, field), after)
+            }
+        }
+    }
+
+    private fun loadTextures(session: EditorSession, material: Material) {
+        val textures = with(material) {
+            listOfNotNull(baseColorTexture, normalMap, metallicRoughnessTexture, aoTexture, emissiveTexture)
+        }
+        textures.forEach { texture ->
+            texture.filePath?.let { texture.adopt(session.engine.assetsManager.getTexture(it)) }
         }
     }
 

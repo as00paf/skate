@@ -35,7 +35,7 @@ class ScriptSceneLoadTest {
             mockk(relaxed = true), EventSystem(), Serializer(AssetPaths()),
             mockk(relaxed = true), mockk(relaxed = true),
         )
-        private val scripting = ScriptingSystem(
+        val scripting = ScriptingSystem(
             logger, events,
             sceneManager = scenes,
             compileExecutor = Executor(Runnable::run),
@@ -128,6 +128,39 @@ class ScriptSceneLoadTest {
         assertEquals(listOf("load true"), game.said())
         assertSame(game.menu, game.scenes.currentScene)
         assertEquals(1, game.logger.logs.count { "Could not load scene 'Level'" in it.message })
+    }
+
+    @Test
+    fun RequestScene_AnswersOnceTheSceneIsOpen_AndTheReplacedRequestGetsFalse() {
+        val game = Game("Nowhere", FakePack("Level", "Other"))
+        val answers = ArrayList<String>()
+        fun request(name: String) = game.scripting.requestScene(name) { ok ->
+            answers += "$name $ok in ${game.scenes.currentScene?.name}"
+        }
+
+        assertEquals(false, request("Nowhere"))
+        assertEquals(true, request("Level"))
+        assertEquals(true, request("Other"))
+        assertEquals(listOf("Level false in Menu"), answers)
+        game.frame()
+        game.frame()
+
+        assertEquals(listOf("Level false in Menu", "Other true in Other"), answers)
+    }
+
+    @Test
+    fun RequestScene_ThatCannotBeRead_AnswersFalse() {
+        val game = Game("Nowhere", object : SceneSource {
+            override fun has(name: String) = name == "Level"
+            override fun load(name: String): Scene? = null
+        })
+        val answers = ArrayList<Boolean>()
+
+        assertEquals(true, game.scripting.requestScene("Level") { answers += it })
+        game.frame()
+
+        assertEquals(listOf(false), answers)
+        assertSame(game.menu, game.scenes.currentScene)
     }
 
     @Test

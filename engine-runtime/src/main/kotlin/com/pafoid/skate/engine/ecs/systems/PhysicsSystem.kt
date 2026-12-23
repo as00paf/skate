@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.events.TriggerExited
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
+import com.pafoid.skate.engine.physics3d.ActiveQuery
 import com.pafoid.skate.engine.physics3d.BodyFreezer
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.CharacterSync
@@ -48,9 +49,11 @@ import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.VehicleWheelVisuals
 import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
+import com.pafoid.skate.engine.physics3d.isActiveInHierarchy
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
+import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.Collections
@@ -59,6 +62,9 @@ import java.util.IdentityHashMap
 /**
  * The world follows the project's backend (rebuilt at the next scene load or edit-mode frame, never mid-play).
  * A null [debugRenderer] runs headless (CLI, MCP, tests): no GL context, and debug drawing stays off.
+ *
+ * An inactive object (disabled, or under a disabled parent) is out of the simulation: its body, character, joints and
+ * ragdoll bones leave the world, and come back at its Transform, at rest, on the first fixed step after activation.
  */
 class PhysicsSystem(
     private val debugRenderer: DebugRenderer?,
@@ -84,13 +90,14 @@ class PhysicsSystem(
     override val phase = SystemPhase.FIXED_UPDATE
 
     /** Child bodies start at their world pose; a simulated dynamic child writes its Transform back parent-relative. */
-    private val bodies = query(RigidBody3D::class, topLevelOnly = false, includeDisabled = true)
-    private val activeJoints = IdentityHashMap<JointComponent, IPhysicsConstraint>()
+    private val bodies = ActiveQuery(query(RigidBody3D::class, topLevelOnly = false))
+    private val activeJoints = IdentityHashMap<JointComponent, ActiveJoint>()
+
     /** Static world anchors created for joints with no connected body; removed with their joint. */
     private val jointAnchors = IdentityHashMap<JointComponent, IRigidBodyHandle>()
-    private val ragdolls = query(RagdollComponent::class, includeDisabled = true, nesting = Nesting.OUTERMOST)
+    private val ragdolls = ActiveQuery(query(RagdollComponent::class, nesting = Nesting.OUTERMOST))
 
-    private val characters = query(CharacterBody3D::class, topLevelOnly = false, includeDisabled = true)
+    private val characters = ActiveQuery(query(CharacterBody3D::class, topLevelOnly = false))
     private val characterSync = CharacterSync { world }
     private val characterList = ArrayList<GameObject>()
 
@@ -99,7 +106,7 @@ class PhysicsSystem(
         characters.forEach { characterList += it }
         return characterList
     }
-    private val vehicles = query(VehicleComponent::class, RigidBody3D::class, nesting = Nesting.OUTERMOST)
+    private val vehicles = ActiveQuery(query(VehicleComponent::class, RigidBody3D::class, nesting = Nesting.OUTERMOST))
     private var vehicleSolver = RaycastVehicleSolver(world)
 
     /** Chassis objects whose vehicle the backend simulates natively, for read-back and removal. */
@@ -107,7 +114,7 @@ class PhysicsSystem(
     private val activeRagdolls: MutableSet<RagdollComponent> = Collections.newSetFromMap(IdentityHashMap())
     private val waters = query(WaterComponent::class, Transform::class)
     private val buoyancy = BuoyancySystem(eventSystem)
-    private val terrains = query(TerrainComponent::class, Transform::class)
+    private val terrains = ActiveQuery(query(TerrainComponent::class, Transform::class))
     private inner class TerrainColliders(val terrain: TerrainComponent) {
         val ground = HeightfieldCollider3D(world)
         val scatter = ScatterCollider3D(world)
@@ -195,7 +202,10 @@ class PhysicsSystem(
         terrainColliders.values.forEach { it.clear() }
         terrainColliders.clear()
         freezer.releaseAll()
-        bodies.forEach { teleport(it) }
+        bodies.forEach {
+            it.getComponent<JointComponent>()?.worldAnchor = null
+            teleport(it)
+        }
         characterSync.sync(characterObjects(), followEdits = false)
         characters.forEach { characterSync.teleport(it) }
         simulating = false
@@ -263,6 +273,18 @@ class PhysicsSystem(
         }
     }
 
+    /** [connected] is null for a joint to the world. A body that was removed or rebuilt no longer has its handle. */
+    private class ActiveJoint(
+        val constraint: IPhysicsConstraint,
+        val body: RigidBody3D,
+        val connected: RigidBody3D?,
+    ) {
+        private val bodyHandle = body.rawBody
+        private val connectedHandle = connected?.rawBody
+
+        val isBroken: Boolean get() = body.rawBody !== bodyHandle || connected?.rawBody !== connectedHandle
+    }
+
     private val states = HashMap<GameObject, BodyState>()
     private val stateList = ArrayList<BodyState>()
     private var stepStamp = 0L
@@ -270,7 +292,29 @@ class PhysicsSystem(
     private fun trackedState(go: GameObject): BodyState =
         states.getOrPut(go) { BodyState(go).also { stateList.add(it) } }
 
+    /** Before a step, so inactive bodies take no part in it; before a frame, so their Transform is not overwritten. */
+    private fun releaseInactive() {
+        if (stateList.any { !it.go.isActiveInHierarchy() }) {
+            dropBodies(stateList.filterNot { it.go.isActiveInHierarchy() })
+        }
+        if (activeJoints.values.any { it.isBroken }) {
+            activeJoints.filterValues { it.isBroken }.keys.forEach(::releaseJoint)
+        }
+        characterSync.releaseInactive()
+        if (activeRagdolls.any { it.gameObject?.isActiveInHierarchy() == false }) removeStaleRagdolls()
+    }
+
+    private fun dropBodies(dropped: List<BodyState>) {
+        dropped.forEach {
+            it.go.getComponent<RigidBody3D>()?.rawBody?.let(freezer::release)
+            world.remove(it.go)
+            states.remove(it.go)
+        }
+        stateList.removeAll(dropped.toSet())
+    }
+
     fun onFrame(dt: Float, alpha: Float) {
+        if (scene.isRunning) releaseInactive()
         applySolverIterations()
         applyCollisionLayers()
         if (!scene.isRunning) {
@@ -355,13 +399,8 @@ class PhysicsSystem(
         activeJoints.keys.forEach { it.constraint = null }
         activeJoints.clear()
         jointAnchors.clear()
-        ragdolls.forEach { go ->
-            val ragdoll = go.getComponent<RagdollComponent>() ?: return@forEach
-            ragdoll.boneBodies.clear()
-            ragdoll.joints.clear()
-            ragdoll.bonesBuilt = false
-            ragdoll.boundBodyCount = -1
-        }
+        activeRagdolls.forEach { it.forgetBones() }
+        ragdolls.forEach { go -> go.getComponent<RagdollComponent>()?.forgetBones() }
         activeRagdolls.clear()
         stateList.forEach { old.remove(it.go) }
         bodies.forEach { go -> go.getComponent<RigidBody3D>()?.rawBody = null }
@@ -488,8 +527,15 @@ class PhysicsSystem(
         CollisionMeshes.drainFailures().forEach { eventSystem?.publish(CollisionMeshUnavailable(it.reference, it.reason)) }
     }
 
-    /** For poses set on purpose at runtime (respawn, editor edits in play); rebuilds the body if the scale changed. */
+    /**
+     * For poses set on purpose at runtime (respawn, editor edits in play); rebuilds the body if the scale changed. An
+     * inactive object needs none: its body comes back at its Transform.
+     */
     fun teleport(go: GameObject) {
+        if (go.isActiveInHierarchy()) placeAtTransform(go)
+    }
+
+    private fun placeAtTransform(go: GameObject) {
         if (go.getComponent<CharacterBody3D>() != null) characterSync.teleport(go)
         val transform = go.getComponent<Transform>() ?: return world.add(go)
         val body = go.getComponent<RigidBody3D>() ?: return
@@ -513,6 +559,7 @@ class PhysicsSystem(
             syncEditedTransforms()
             simulating = true
         }
+        releaseInactive()
         stepVehicles(fixedDt)
         syncTerrainColliders(waitForStableEdits = false)
         updateFreezes()
@@ -617,16 +664,37 @@ class PhysicsSystem(
             val skeletonComponent = go.getComponent<SkeletonComponent>() ?: return false
             val rootMatrix = go.worldMatrix()
             if (!RagdollBuilder.buildInto(world, skeletonComponent.pose.skeleton, ragdoll, ragdoll.totalMass, rootMatrix)) return false
+            restoreParkedPose(ragdoll, rootMatrix)
         }
         ragdoll.bonesBuilt = true
         return true
     }
 
+    private fun parkPose(ragdoll: RagdollComponent) {
+        val toObject = (ragdoll.gameObject?.worldMatrix() ?: Matrix4f()).invert()
+        ragdoll.parkedPose = ragdoll.boneBodies.mapValues { (_, bone) ->
+            Matrix4f(toObject).translate(bone.getLocation(Vector3f())).rotate(bone.getRotation(Quaternionf()))
+        }
+    }
+
+    private fun restoreParkedPose(ragdoll: RagdollComponent, rootMatrix: Matrix4f) {
+        val pose = Matrix4f()
+        for ((name, local) in ragdoll.parkedPose) {
+            val bone = ragdoll.boneBodies[name] ?: continue
+            rootMatrix.mul(local, pose)
+            bone.setLocation(pose.getTranslation(Vector3f()))
+            bone.setRotation(pose.getUnnormalizedRotation(Quaternionf()).normalize())
+        }
+        ragdoll.parkedPose = emptyMap()
+    }
+
     private fun removeStaleRagdolls() {
         val liveSet = ragdolls.entities.mapNotNull { it.getComponent<RagdollComponent>() }
         activeRagdolls.filter { r -> liveSet.none { it === r } }.forEach { ragdoll ->
+            if (ragdoll.gameObject?.isActiveInHierarchy() == false) parkPose(ragdoll)
             ragdoll.joints.forEach { world.removeConstraint(it) }
             ragdoll.boneBodies.values.forEach { world.removeRigidBody(it) }
+            if (ragdoll.parkedPose.isNotEmpty()) ragdoll.forgetBones()
             activeRagdolls.remove(ragdoll)
         }
     }
@@ -638,26 +706,14 @@ class PhysicsSystem(
     private fun releaseObjectsOutsideScene() {
         val live: MutableSet<GameObject> = Collections.newSetFromMap(IdentityHashMap())
         live.addAll(bodies.entities)
-        val stale = stateList.filter { it.go !in live }
-        stale.forEach {
-            world.remove(it.go)
-            states.remove(it.go)
-        }
-        stateList.removeAll(stale.toSet())
+        dropBodies(stateList.filter { it.go !in live })
         characterSync.releaseOutside(characters.entities)
         removeStaleJoints()
         removeStaleRagdolls()
     }
 
     /** Drops bodies whose object left the scene or lost its RigidBody3D; only runs when membership changed. */
-    private fun removeStaleBodies(stamp: Long) {
-        val stale = stateList.filter { it.stamp != stamp }
-        stale.forEach {
-            world.remove(it.go)
-            states.remove(it.go)
-        }
-        stateList.removeAll(stale.toSet())
-    }
+    private fun removeStaleBodies(stamp: Long) = dropBodies(stateList.filter { it.stamp != stamp })
 
     private fun syncJoints() {
         var liveActive = 0
@@ -674,27 +730,33 @@ class PhysicsSystem(
 
     private fun removeStaleJoints() {
         val live = bodies.entities.mapNotNull { it.getComponent<JointComponent>() }
-        activeJoints.keys.filter { joint -> live.none { it === joint } }.forEach { joint ->
-            joint.constraint?.let { world.removeConstraint(it) }
-            joint.constraint = null
-            activeJoints.remove(joint)
-            jointAnchors.remove(joint)?.let { world.removeRigidBody(it) }
-        }
+        activeJoints.keys.filter { joint -> live.none { it === joint } }.forEach(::releaseJoint)
+    }
+
+    private fun releaseJoint(joint: JointComponent) {
+        activeJoints.remove(joint)?.let { world.removeConstraint(it.constraint) }
+        joint.constraint = null
+        jointAnchors.remove(joint)?.let { world.removeRigidBody(it) }
+    }
+
+    private fun anchorToWorld(joint: JointComponent, body: IRigidBodyHandle): IRigidBodyHandle {
+        val worldAnchor = joint.worldAnchor
+            ?: Vector3f(joint.anchor).add(body.getLocation(Vector3f())).also { joint.worldAnchor = it }
+        joint.connectedAnchor.set(0f, 0f, 0f)
+        return world.createStaticAnchor(worldAnchor).also { jointAnchors[joint] = it }
     }
 
     private fun createJoint(go: GameObject, joint: JointComponent) {
-        val bodyA = go.getComponent<RigidBody3D>()?.rawBody ?: return
-        val bodyB = if (joint.connectedBodyGuid.isEmpty()) {
-            val worldAnchor = Vector3f(joint.anchor).add(bodyA.getLocation(Vector3f()))
-            joint.connectedAnchor.set(0f, 0f, 0f)
-            world.createStaticAnchor(worldAnchor).also { jointAnchors[joint] = it }
-        } else {
-            bodies.entities.firstOrNull { it.guid == joint.connectedBodyGuid }?.getComponent<RigidBody3D>()?.rawBody ?: return
-        }
+        val body = go.getComponent<RigidBody3D>()
+        val bodyA = body?.rawBody ?: return
+        val isWorldJoint = joint.connectedBodyGuid.isEmpty()
+        val connected = bodies.entities.takeUnless { isWorldJoint }
+            ?.firstOrNull { it.guid == joint.connectedBodyGuid }?.getComponent<RigidBody3D>()
+        val bodyB = (if (isWorldJoint) anchorToWorld(joint, bodyA) else connected?.rawBody) ?: return
         val constraint = joint.createConstraint(bodyA, bodyB)
         world.addConstraint(constraint)
         joint.constraint = constraint
-        activeJoints[joint] = constraint
+        activeJoints[joint] = ActiveJoint(constraint, body, connected)
     }
 
     /** The scene's [ScenePhysicsComponent] is the source of truth, so toolbar, saves and a re-[init] agree. */

@@ -45,6 +45,7 @@ import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.project.AndroidSettings
 import com.pafoid.skate.engine.project.AspectMode
 import com.pafoid.skate.engine.project.DisplaySettings
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.settings.ShadowQuality
@@ -108,6 +109,9 @@ internal fun OpArgs.optInt(name: String): Int? = (json(name) as? JsonPrimitive)?
 }
 
 private fun enumDoc(values: Array<out Enum<*>>) = values.joinToString("|") { it.name }
+
+private const val LISTED_SCENE =
+    "Name or file (absolute or relative to the project, Scenes/Title.scene) of a scene in the project's scene list"
 
 private fun required(name: String, type: OpParamType, doc: String) = OpParam(name, type, required = true, doc = doc)
 
@@ -216,16 +220,22 @@ object ProjectSettingsOps {
 
     val setDefaultScene = object : Operation<String>(
         "project.setDefaultScene", "Scene the game starts with", OpKind.EDIT,
-        listOf(required("scene", OpParamType.PATH, "Scene file path, as listed in the project")),
+        listOf(required("scene", OpParamType.PATH, LISTED_SCENE)),
     ) {
         override fun parse(args: OpArgs) = args.string("scene")
         override fun run(session: EditorSession, args: String): OpResult {
             val project = session.project
-            val path = project.scenesPath.firstOrNull { it == args }
-                ?: project.scenesPath.firstOrNull { File(it).nameWithoutExtension == args }
-                ?: throw OpFailure("Scene '$args' is not in the project (${project.scenesPath.joinToString()})")
-            return session.edit(SetDefaultSceneCommand(project, path).takeUnless { it.isNoOp })
+            return session.edit(SetDefaultSceneCommand(project, listedScene(project, args)).takeUnless { it.isNoOp })
         }
+    }
+
+    private fun listedScene(project: Project, arg: String): String {
+        val dir = project.getProjectDirectory()
+        val files = project.scenesPath.associateWith { ProjectSceneList.resolve(it, dir).absoluteFile.normalize() }
+        val target = sceneFileArgument(dir, arg)
+        return files.entries.firstOrNull { it.value == target }?.key
+            ?: files.entries.firstOrNull { it.value.name == arg || it.value.nameWithoutExtension == arg }?.key
+            ?: throw OpFailure("Scene '$arg' is not in the project (${project.scenesPath.joinToString()})")
     }
 
     data class AddScene(val scene: String, val test: Boolean? = null)
@@ -275,17 +285,14 @@ object ProjectSettingsOps {
             "exports leave it out unless excludedScenes says otherwise",
         OpKind.EDIT,
         listOf(
-            required("scene", OpParamType.PATH, "Scene name or file path, as listed in the project"),
+            required("scene", OpParamType.PATH, LISTED_SCENE),
             required("test", OpParamType.BOOL, "true flags the scene, false unflags it"),
         ),
     ) {
         override fun parse(args: OpArgs) = SetSceneTest(args.string("scene"), args.bool("test", true))
         override fun run(session: EditorSession, args: SetSceneTest): OpResult {
             val project = session.project
-            val dir = project.getProjectDirectory()
-            val file = project.scenesPath.map { ProjectSceneList.resolve(it, dir) }
-                .firstOrNull { it.path == args.scene || it.nameWithoutExtension == args.scene || it.name == args.scene }
-                ?: throw OpFailure("Scene '${args.scene}' is not in the project (${project.scenesPath.joinToString()})")
+            val file = ProjectSceneList.resolve(listedScene(project, args.scene), project.getProjectDirectory())
             if (TestScenes.isTest(project, file) == args.test) return edited(false)
             return session.edit(SetSceneTestFlagCommand(project, file, args.test))
         }
@@ -295,7 +302,7 @@ object ProjectSettingsOps {
     private fun sceneFileArgument(projectDir: File, arg: String): File {
         if (arg.none { it == '/' || it == '\\' }) {
             val name = if (arg.endsWith(".scene")) arg else "$arg.scene"
-            return File(ProjectLayout.scenesDir(projectDir), name).absoluteFile
+            return File(ProjectLayout.scenesDir(projectDir), name).absoluteFile.normalize()
         }
         val file = File(arg)
         return (if (file.isAbsolute) file else File(projectDir, arg)).absoluteFile.normalize()

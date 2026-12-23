@@ -39,9 +39,12 @@ class UiRenderSystem(
 
     private val canvases = query(UICanvasComponent::class)
 
+    /** Whether a visible canvas is drawn now, for a screen that hides the rest of the UI for a while. */
+    var draws: (GameObject) -> Boolean = { true }
+
     override fun render(alpha: Float) {
         val list = drawList() ?: return
-        draw(list, canvases.entities)
+        draw(list, canvases.entities.filter(draws))
     }
 
     fun draw(list: UiDrawList, canvasObjects: List<GameObject>) {

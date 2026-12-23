@@ -30,6 +30,8 @@ enum class TraversalRefusal {
     NO_LANDING,
 }
 
+private const val MIN_BAND = 0.01f
+
 /** Metres above and in front of the feet. */
 @Serializable
 data class TraversalBands(
@@ -77,11 +79,6 @@ data class TraversalBands(
     }
 
     fun ledgeSearch(): LedgeSearch = LedgeSearch(reach = reach, minHeight = stepMaxHeight, maxHeight = ledgeMaxHeight)
-
-    private companion object {
-        /** Metres. */
-        const val MIN_BAND = 0.01f
-    }
 }
 
 /** For NONE, [refusal] says why an obstacle ahead was not offered (null: nothing ahead). */

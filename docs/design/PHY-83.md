@@ -107,6 +107,10 @@ core runs this kind of tight float-array loop roughly 3 to 5 times slower than d
 per garment at default quality and **20 to 35 µs** at LOW, the Android default. Ten clothed characters in view at LOW
 stay under 0.4 ms. The AND reference-device run belongs with S4 (the first slice that puts cloth in a scene).
 
+**Measured (S4, GPL-113)**: the whole `ClothSystem.update` with the bundled jacket in MainScene (4 x 8 cylinder, breeze
+3 m/s, riding at 5 m/s), same method on the same host: median about **25 µs** per frame at HIGH (23 to 26) and about
+**10 µs** at LOW (9 to 11). Putting the jacket on costs about 4 ms once. No phone run.
+
 For comparison, options A, B and D at 2k vertices are 50 to 100 times the work, plus a 64 kB vertex upload per
 garment per frame: fine for one hero cape on desktop, too much for the phone's 33 ms frame, which is already tight
 (`docs/design/AND-*` frame-time tables).

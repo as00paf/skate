@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.PauseSource
+import com.pafoid.skate.engine.ui.isShowing
 
 class EngineGame(
     private val openPack: (PlayerFiles) -> PackSource? = { it.openPack() },
@@ -162,10 +163,9 @@ class EngineGame(
         override fun pauseRequested(source: PauseSource) = engine.requestPause(source)
 
         override var pauseMenuOpen: Boolean
-            get() = engine.systemManager.getSystem<PauseMenuSystem>()?.isOpen == true
+            get() = engine.systemManager.getSystem<PauseMenuSystem>()?.isShowing == true
             set(open) {
-                val menu = engine.systemManager.getSystem<PauseMenuSystem>() ?: return
-                if (open) menu.open() else menu.close()
+                engine.systemManager.getSystem<PauseMenuSystem>()?.isShowing = open
             }
 
         override fun shutdown() = session.close()

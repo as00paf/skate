@@ -41,9 +41,12 @@ internal class SessionWorld(val config: NetConfig = NetConfig()) {
             log = { logs += it },
         )
 
-        private fun load(scene: String): Boolean {
+        private fun load(scene: String, opened: (Boolean) -> Unit): Boolean {
             loaded += scene
-            if (loads) world.load(scene)
+            if (loads) {
+                world.load(scene)
+                opened(true)
+            }
             return loads
         }
 

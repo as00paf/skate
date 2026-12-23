@@ -231,6 +231,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | `UIListComponent` | **Showcase** UI: the `List` at the top of the widget panel |
 | Pickups, interactables, spawn point, props | **Skate Game** template (TLG-27) |
 | `MotionIntent`, `NativeScriptComponent` | no demo, by design: runtime-only state and code-set lambdas |
+| `WorldTextComponent` | **missing**: it is drawn from REN-143 on; the showcase labels are SMP-60 |
 | `SpriteRenderer` | **missing**: the 2D sprite pipeline has no sample; the showcase is a 3D scene |
 
 ### Round 44 (TLG-24: gaps from the TLG-21 audit)
@@ -302,7 +303,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | ANI (clip playback) | Animation | **Showcase** `Animation` |
 | ANI-23, ANI-26 | Animator blend trees, published parameters | **Showcase** `Animation` `[Animation] Blend tree` (round 44) |
 | ANI-13..ANI-22, ANI-24, ANI-25 | `.skanim`, Animation editor, curve editor, video to animation, Animator window | **Editor** |
-| ANI-19, GPL-28 | Clothing remap by bone name | **MainScene**: the `Skater` also wears the bundled skinned jacket (`TORSO`, set by `SkateGameTemplate`); in Play `AppearanceSystem` remaps its joints onto the skater's skeleton by bone name, skins it with the skater's palette and hides the body's torso and arms under it (TLG-25 item 6, `SkateGameTemplateJacketTest`). Also **Showcase** `Items` (`[Items] Mannequin`, the equip screen) |
+| ANI-19, GPL-28 | Clothing remap by bone name | **MainScene**: the `Skater` also wears the bundled skinned jacket (`TORSO`, set by `SkateGameTemplate`); in Play `AppearanceSystem` remaps its joints onto the skater's skeleton by bone name, hides the body's torso and arms under it (TLG-25 item 6, `SkateGameTemplateJacketTest`) and hangs its lower part as cloth that moves with speed and wind (GPL-113, `EquipDef.cloth`). Also **Showcase** `Items` (`[Items] Mannequin`, the equip screen) |
 | ANI-28, GPL-38, ANI-34 (GPL-40g) | Foot IK (FootIkComponent, inspector and debug view) | **MainScene** skater |
 | GPL-04, GPL-20 | Prefab library | **Showcase** `Prefabs`, **MainScene** |
 | ECS-28 | Prefab instance overrides: listed in the inspector, revert per property (undoable) | **Showcase** `Prefabs` (`[Prefabs] Instance`) |

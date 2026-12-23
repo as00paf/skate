@@ -221,7 +221,7 @@ class FeatureShowcaseOnlineTest {
         val config = NetConfig(maxPlayers = 2, netActions = listOf(run))
         val harness = NetTestHarness(1, config) { index ->
             NetWorld(
-                loadScene = { true },
+                loadScene = { _, opened -> opened(true); true },
                 entities = object : NetEntities {
                     override fun spawn(prefabId: String): GameObject? = null
                     override fun despawn(go: GameObject) = Unit

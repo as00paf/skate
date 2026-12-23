@@ -79,7 +79,7 @@ class ScriptNetTest {
         val session = NetSession(
             NoOpPlatformServices(name),
             NetWorld(
-                loadScene = { true },
+                loadScene = { _, opened -> opened(true); true },
                 entities = ScriptNetEntities(Prefabs, { scene }),
                 input = { actions },
             ),

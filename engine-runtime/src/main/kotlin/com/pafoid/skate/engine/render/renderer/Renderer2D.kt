@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.render.data.RenderBatch2D
 import com.pafoid.skate.engine.render.data.Renderable2D
 import com.pafoid.skate.engine.render.state.PipelineCache
 import com.pafoid.skate.engine.render.state.PipelineStates
+import com.pafoid.skate.engine.render.text.WorldTextList
 import com.pafoid.skate.engine.render.ui.UiBatchRenderer
 import com.pafoid.skate.engine.render.ui.UiDrawList
 
@@ -16,6 +17,9 @@ class Renderer2D {
     /** Runtime-UI primitives (scissor stack, 9-slice, glyph quads); drawn after world batches by [renderUi]. */
     val ui = UiDrawList()
     private var uiRenderer: UiBatchRenderer? = null
+
+    /** The scene's texts, recorded once per frame by `WorldTextSystem`. */
+    val worldText = WorldTextList()
 
     lateinit var shader: Shader
 

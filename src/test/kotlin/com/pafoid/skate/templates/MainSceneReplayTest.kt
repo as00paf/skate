@@ -26,6 +26,16 @@ import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.engine.render.replay.ReplayExportRequest
+import com.pafoid.skate.engine.render.video.VideoEncoder
+import com.pafoid.skate.engine.ui.PauseMenu
+import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.UIButtonComponent
+import com.pafoid.skate.engine.ui.replay.ReplayPass
+import com.pafoid.skate.engine.ui.replay.ReplayScreenSources
+import com.pafoid.skate.engine.ui.replay.ReplayScreenSystem
+import com.pafoid.skate.engine.ui.replay.ReplayVideoExport
+import com.pafoid.skate.engine.ui.replay.ReplayVideoPasses
 import com.pafoid.skate.engine.utils.SkeletonMath
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -181,6 +191,38 @@ class MainSceneReplayTest {
         manager.update(1f / 60f)
         assertEquals(live, skater.transform.translation.z, 1e-4f)
         assertEquals(liveCamera.translation, camera.transform.translation)
+    }
+
+    @Test
+    fun mainScene_PauseMenuOpensTheReplayScreen() {
+        val scene = mainScene()
+        TemplateScreens.addTo(scene, SkateGameTemplate.screens)
+        val recording = SceneReplaySystem(activeCamera = { null })
+        val pause = PauseMenuSystem(setFrozen = {})
+        val video = ReplayVideoExport(NoVideoPasses, { true }, { _, e -> throw e })
+        val screen = ReplayScreenSystem(pause, video, ReplayScreenSources({ recording }, { null }))
+        pause.replay = screen
+        val manager = SystemManager()
+        listOf(TransformSystem(), recording, pause, screen).forEach(manager::addSystem)
+        manager.start()
+        manager.loadScene(scene)
+        repeat(3) { manager.update(1f / 60f) }
+
+        pause.open()
+        val menu = assertNotNull(pause.menu)
+        val row = assertNotNull(PauseMenu.find(menu, PauseMenu.REPLAY), "MainScene's pause menu has a Replay row")
+        assertNotNull(row.getComponent<UIButtonComponent>()?.onClick).invoke()
+
+        assertTrue(screen.isOpen)
+        assertNotNull(scene.replay)
+        video.close()
+    }
+
+    private object NoVideoPasses : ReplayVideoPasses {
+        override val isAvailable = false
+        override fun encoder(): VideoEncoder = error("no video here")
+        override fun sound(request: ReplayExportRequest, wav: File): ReplayPass? = null
+        override fun video(request: ReplayExportRequest, encoder: VideoEncoder): ReplayPass = error("no video here")
     }
 }
 

@@ -25,15 +25,14 @@ class UiPass(
     override val description: String = "Renders the runtime UI on top of the post-processed scene and debug visuals"
 
     override fun execute(scene: Scene) {
+        if (renderer2D.ui.quadCount == 0) return
         val (width, height) = targetSize()
-        if (renderer2D.ui.quadCount == 0) {
-            // Nothing recorded: still reset the list so scissor state does not leak into the next frame
-            renderer2D.renderUi(width, height)
-            return
-        }
         bindTarget()
         renderer2D.bindShader(batchShader)
         renderer2D.renderUi(width, height)
         endTarget()
     }
+
+    /** The UI is recorded every frame, also while this pass is off: uncleared, the list would fill the heap. */
+    override fun cleanup() = renderer2D.ui.clear()
 }

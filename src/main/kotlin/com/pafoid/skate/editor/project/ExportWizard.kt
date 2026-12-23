@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.project
 
-import com.pafoid.skate.editor.commands.project.ProjectSceneList
+import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.engine.export.android.ApkSigning
 import com.pafoid.skate.engine.project.Project
@@ -149,10 +149,7 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
         excluded.retainAll(scenes.toSet())
     }
 
-    private fun testScenePaths(project: Project): Set<String> {
-        val dir = File(project.projectPath).absoluteFile.parentFile
-        return project.testScenes.map { ProjectSceneList.resolve(it, dir).absolutePath }.toSet()
-    }
+    private fun testScenePaths(project: Project): Set<String> = TestScenes.files(project).map { it.path }.toSet()
 
     fun isTestScene(scene: String): Boolean = File(scene).absolutePath in testScenes
 

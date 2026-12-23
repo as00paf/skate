@@ -17,6 +17,7 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 import java.util.Collections
 import java.util.IdentityHashMap
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.sqrt
 
@@ -25,7 +26,9 @@ import kotlin.math.sqrt
  * step and interpolation. Wind comes from the scene's [EnvironmentComponent] at the time the foliage shader uses.
  * A cloth out of view or farther than its profile's simulate distance blends back to the animated pose over
  * [BLEND_SECONDS] and stops; graphics quality LOW halves the iterations and sub-steps. In edit mode a cloth shows its
- * animated pose unless [ClothComponent.simulateInEditor] is on.
+ * animated pose unless [ClothComponent.simulateInEditor] is on. While the game is paused a cloth holds its shape, and
+ * one put on meanwhile shows its animated pose. A replay simulates the cloth again on the replayed motion, at the
+ * replay's own speed.
  */
 class ClothSystem(
     private val visibility: AnimationVisibility? = null,
@@ -35,6 +38,7 @@ class ClothSystem(
 ) : System() {
     override val phase = SystemPhase.LATE_UPDATE
     override val runsInEditMode: Boolean get() = true
+    override val runsWhilePaused: Boolean get() = true
     override val runsAfter = listOf(TransformSystem::class, FootIkSystem::class)
 
     private val cloths = query(ClothComponent::class, Transform::class)
@@ -45,6 +49,7 @@ class ClothSystem(
     private val center = Vector3f()
     private val viewer = Vector3f()
     private val frame = Frame()
+    private var replayTime = Double.NaN
 
     private class ClothState(
         val driver: ClothDriver,
@@ -61,14 +66,14 @@ class ClothSystem(
     internal fun solverOf(cloth: ClothComponent): ClothSolver? = states[cloth]?.solver
 
     override fun update(dt: Float) {
-        if (scene.isPaused) return
+        frame.dt = elapsed(dt)
+        frame.held = frame.dt == 0f && (scene.isPaused || scene.replay != null)
         visibility?.beginFrame()
         val env = scene.getComponent<EnvironmentComponent>()
         frame.wind = env?.wind()
         frame.time = env?.runtime?.renderTime() ?: Float.NaN
         frame.low = quality() == GraphicsQuality.LOW
         frame.gravity = gravity()
-        frame.dt = dt
         seen.clear()
         cloths.forEach { go ->
             val cloth = go.getComponent<ClothComponent>()?.takeIf { it.enabled } ?: return@forEach
@@ -79,19 +84,34 @@ class ClothSystem(
         states.keys.retainAll(seen)
     }
 
+    /** Seconds the motion the cloths follow has moved on: none while paused or while a replay stands still. */
+    private fun elapsed(dt: Float): Float {
+        val replay = scene.replay
+        if (replay == null) {
+            replayTime = Double.NaN
+            return if (scene.isPaused) 0f else dt
+        }
+        val last = replayTime
+        replayTime = replay.time
+        return if (last.isNaN()) dt else abs(replayTime - last).toFloat()
+    }
+
     private class Frame {
         var wind: WindField? = null
         var time = Float.NaN
         var low = false
         var gravity: Vector3f? = null
         var dt = 0f
+        var held = false
     }
 
     private fun step(cloth: ClothComponent, world: Matrix4f, frame: Frame) {
+        val known = states[cloth]
         val state = stateFor(cloth, world)
+        if (frame.held && state === known) return
         if (!state.driver.pose(world, state.solver)) return
         when {
-            !scene.isRunning && !cloth.simulateInEditor -> {
+            frame.held || !scene.isRunning && !cloth.simulateInEditor -> {
                 state.weight = 0f
                 cloth.simulating = false
                 blend(cloth, state)

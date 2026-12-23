@@ -9,6 +9,19 @@
     "hidesParts": ["torso", "arms"],
     "materialOverrides": {
       "jacket": { "baseColor": { "x": 0.8, "y": 0.32, "z": 0.08, "w": 1.0 }, "roughness": 0.7 }
+    },
+    "cloth": {
+      "rows": 4,
+      "columns": 8,
+      "freeBelowBone": "Spine1",
+      "freeBelowOffset": 0.0,
+      "maxDistanceBottom": 0.12,
+      "maxInset": 0.0,
+      "stretchCompliance": 0.03,
+      "shearCompliance": 1.0,
+      "bendCompliance": 1.0,
+      "drag": 4.0,
+      "mass": 0.3
     }
   }
 }

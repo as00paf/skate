@@ -544,10 +544,11 @@ def select_files(worktree: Path, changed: list[str], named: list[str], module: s
 
 
 def run(worktree: Path, spool: Path, groups: dict[str, list[str]], fix: bool, scope: str, finding: re.Pattern,
-        out=print, sha: str = "") -> int:
+        out=print, sha: str = "", gate: str = "") -> int:
     """Lints [groups] ({module: files}), one detekt per module in parallel; with [fix], autocorrects first. [sha]: the
-    merge base; without it (never with [fix]) no finding is marked revived."""
-    gate = ("the queued build.sh lint" + (f" --module {next(iter(groups))}" if len(groups) == 1 else "")
+    merge base; without it (never with [fix]) no finding is marked revived. [gate]: what the last line calls the real
+    gate (default: the queued lint)."""
+    gate = gate or ("the queued build.sh lint" + (f" --module {next(iter(groups))}" if len(groups) == 1 else "")
             + " stays the DONE gate")
     total = sum(len(v) for v in groups.values())
     if not total:
