@@ -42,6 +42,13 @@ class UICanvasComponent(
     @Range(min = 0.0)
     var maxAspect: Float = 0f
 
+    /** Set by a system that shows and hides this canvas from game state; null: [visible] decides. Never saved. */
+    @Transient @JvmTransient
+    var computedVisible: Boolean? = null
+
+    /** Whether the canvas shows: [computedVisible] when a system set it, else [visible]. */
+    val shown: Boolean get() = computedVisible ?: visible
+
     @Transient @JvmTransient var scale: Float = 1f
 
     /** The whole screen in canvas units. */
@@ -88,8 +95,12 @@ class UIElementComponent(
     @Transient @JvmTransient
     var placement: UiPlacement? = null
 
-    /** Whether the element shows: its [placement] decides when it has one, else [visible]. */
-    val shown: Boolean get() = placement?.visible ?: visible
+    /** Set by a system that shows and hides this element from game state. Never saved. */
+    @Transient @JvmTransient
+    var computedVisible: Boolean? = null
+
+    /** Whether the element shows: its [placement] decides when it has one, then [computedVisible], then [visible]. */
+    val shown: Boolean get() = placement?.visible ?: computedVisible ?: visible
 
     /** Set by the input system. */
     @Transient @JvmTransient var focused: Boolean = false
