@@ -164,7 +164,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | NET-29 | Steam lobby codes, `findGames`, invites | `docs/testing/NET-22.md` part 6, `docs/testing/NET-29.md` (needs two Steam accounts) |
 | NET-24, SCR-46 | `ctx.leaderboards` with the local fallback, Online settings | **Showcase** `Online` (board `showcase.online.race`, **Best times (Local)** / **(Online)**) |
 | CLI-33 | `skate online sync-boards` (`online.syncBoards`) | `docs/testing/NET-22.md` part 4 |
-| CLI-34 | `scene.run --clients N` | AI kit `skate-online` worked example (`AiKitWorkedExamplesTest`); the showcase scene connects with one client |
+| CLI-34 | `scene.run --clients N` | AI kit `skate-online` worked example (`AiKitWorkedExamplesTest`); `Scenarios/areas/online-clients` (CLI-62) races the showcase online with two clients |
 | SMP-20 | AI kit skill `skate-online` | New projects' `.claude/skills/skate-online/` (`AiKitSyncTest`, golden copy `docs/ai-kit/`) |
 
 ### SMP-25 (GUI-38: screen aspect ratios)

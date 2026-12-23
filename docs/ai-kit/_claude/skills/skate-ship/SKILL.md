@@ -6,8 +6,8 @@ description: "Shipping the game: export targets (Windows, Linux, macOS, Android 
 # Skate Ship
 
 An export turns the project into a game a player runs without the editor: the engine's game player plus
-`game.bin`, one packed file holding the scenes, assets, scripts and strings. `project.export` saves the project,
-validates it, packs it and writes the build. The CLI alias is `skate export`.
+`game.bin`, one packed file holding the scenes, assets, scripts and strings. `project.export` saves the session's
+edits (so an export after edits in one `skate batch` holds them), validates the project, packs it and writes the build. The CLI alias is `skate export`.
 
 ## The release checklist
 

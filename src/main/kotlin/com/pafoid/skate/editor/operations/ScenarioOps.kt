@@ -31,9 +31,10 @@ object ScenarioOps {
         "Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) " +
             "or the real game in a window for some seconds (project.play, only with 'windowed'), with an input " +
             "timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS " +
-            "lines, the 1% low frame rate, shots against baseline images (expect.images: needs a display, writes " +
-            "a diff PNG and a compare sheet per failed shot). Reports pass, fail or skip per expectation with its " +
-            "line in the scenario file; any failure fails the call"
+            "lines (with 'clients', a host and its clients online, also on every one of them), the 1% " +
+            "low frame rate, shots against baseline images (expect.images: needs a display, writes a diff PNG and a " +
+            "compare sheet per failed shot). Reports pass, fail or skip per expectation with its line in the " +
+            "scenario file; any failure fails the call"
 
     val run = object : Operation<Run>(
         "scenario.run",
@@ -159,7 +160,9 @@ object ScenarioOps {
         val logger = session.engine.logger
         val before = logger.logs.lastOrNull()
         val frames = scenario.frames ?: QueryOps.DEFAULT_FRAMES
-        val run = QueryOps.Run(scenario.scene, frames, scenario.dt, scenario.input, scenario.trackedEntities)
+        val run = QueryOps.Run(
+            scenario.scene, frames, scenario.dt, scenario.input, scenario.trackedEntities, scenario.net,
+        )
         val data = when (val result = QueryOps.sceneRun.run(session, run)) {
             is OpResult.Ok -> result.data as JsonObject
             is OpResult.Failed -> throw OpFailure(result.message)

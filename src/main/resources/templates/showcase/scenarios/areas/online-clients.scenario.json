@@ -1,0 +1,33 @@
+{
+  "name": "Showcase Online with two clients: the host starts the race and wins lane 1, lane 2 is the first client's and waits (no pacer), no error",
+  "scene": "FeatureShowcase",
+  "clients": 2,
+  "latencyMs": 40,
+  "loss": 0.02,
+  "frames": 420,
+  "input": [
+    {
+      "frame": 90,
+      "action": "showcase.online.start",
+      "tap": true
+    },
+    {
+      "frame": 95,
+      "action": "showcase.online.run",
+      "value": 1
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Online] Area/[Online] Racer 1 (host)": {
+        "min": [50.9, 0.2, 9.0],
+        "max": [51.1, 0.5, 9.4]
+      },
+      "[Online] Area/[Online] Racer 2 (player 2 or pacer)": {
+        "min": [42.9, 0.2, 10.6],
+        "max": [43.1, 0.5, 11.0]
+      }
+    }
+  }
+}

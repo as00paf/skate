@@ -474,7 +474,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     )
 
     /** Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id. */
-    private val scriptSpawner: SceneScriptSpawner by lazy {
+    val scriptSpawner: SceneScriptSpawner by lazy {
         SceneScriptSpawner(
             PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
                 logger.logError("Prefab '$ref' could not be loaded", e)

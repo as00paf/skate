@@ -100,11 +100,11 @@
 | `prefab.spawn` | edit | skate-scenes | Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene |
 | `project.addScene` | edit | skate-project | Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty); test flags it as a test scene, which exports leave out |
 | `project.create` | file | skate-project | Creates a project from a template and opens it in this session |
-| `project.export` | file | skate-project, skate-ship | Saves, validates, packs and exports the game |
+| `project.export` | file | skate-project, skate-ship | Saves the session's edits, then validates, packs and exports the game |
 | `project.info` | query | skate-project | Name, file, scenes and missing asset references of the open project |
 | `project.installAndroid` | file | skate-project, skate-ship | Installs the Android export on the connected device or emulator (adb install) |
 | `project.load` | file | skate-project | Loads another project into this session; the open one is closed first |
-| `project.pack` | file | skate-project, skate-ship | Packs the project's assets into Builds/game.bin, as an export does |
+| `project.pack` | file | skate-project, skate-ship | Saves the session's edits, then packs the project's assets into Builds/game.bin, as an export does |
 | `project.play` | file, needs display | skate-project, skate-testing | Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, the frame rate and the end position of tracked entities |
 | `project.save` | file | skate-project | Writes the project file (settings, scene list); scenes are saved with scene.save |
 | `project.setAndroidSettings` | edit | skate-project, skate-ship | Android export: package id, keystore and key alias (passwords are never saved) |
@@ -145,7 +145,7 @@
 | `quests.start` | edit | skate-scenes | Starts an available quest; one undo step |
 | `render.raiseFarPlane` | edit | skate-scenes | Raises the scene camera's far plane to 4000 m (ocean, streamed terrain) |
 | `replay.export` | file, needs display | skate-testing | Plays a scene copy offscreen at a fixed step, records it as a replay and exports a range of it to a video file with sound, through the game's own replay exporter |
-| `scenario.run` | file | skate-testing | Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate, shots against baseline images (expect.images: needs a display, writes a diff PNG and a compare sheet per failed shot) |
+| `scenario.run` | file | skate-testing | Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines (with 'clients', a host and its clients online, also on every one of them), the 1% low frame rate, shots against baseline images (expect.images: needs a display, writes a diff PNG and a compare sheet per failed shot) |
 | `scene.addCity` | edit | skate-scenes | Adds an instance of a generated OpenStreetMap city prefab to a scene |
 | `scene.alignAlongPath` | edit | skate-scenes | Spreads the objects, in the given order, at equal distances along the polyline through the points (first object on the first point, last on the last); one undo step |
 | `scene.array` | edit | skate-scenes | Array: count copies of each object (children and components included), each one step further than the last, under the original's parent; one undo step |

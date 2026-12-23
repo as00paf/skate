@@ -48,6 +48,8 @@ class ScriptedActions {
 class InputTimelinePlayer(
     val timeline: InputTimeline,
     private val target: ScriptedActions,
+    /** Types a [TimelineInput.Text] event's text. */
+    private val typeText: (String) -> Unit = {},
     /** The scripted values of a local player's input, for events with a `player`; null drops them. */
     players: (Int) -> ScriptedActions? = { null },
 ) {
@@ -100,6 +102,7 @@ class InputTimelinePlayer(
             is TimelineInput.Value -> to.set(e.action, input.value)
             is TimelineInput.Press -> to.set(e.action, if (input.down) 1f else 0f)
             TimelineInput.Tap -> to.tap(e.action)
+            is TimelineInput.Text -> typeText(input.text)
         }
     }
 

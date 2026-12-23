@@ -367,7 +367,9 @@ class HeadlessPlayEngine(
 
 /** The `input` option of the scene operations: a timeline file, or the timeline itself (JSONL or a JSON array). */
 object InputTimelines {
-    const val DOC = "Input timeline: a JSONL file (one {\"frame\", \"action\", \"value\"|\"press\"|\"tap\"} per line) or the events inline as a JSON array; actions are project input action ids"
+    const val DOC = "Input timeline: a JSONL file (one {\"frame\", \"action\", \"value\"|\"press\"|\"tap\"} or " +
+        "{\"frame\", \"text\"} per line) or the events inline as a JSON array; " +
+        "actions are project input action ids, text is typed into the focused UI text input"
 
     /**
      * Inline when [value] starts with `[` or `{`; otherwise a file, relative to the working directory or, when not
