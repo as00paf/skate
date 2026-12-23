@@ -17,7 +17,7 @@ tools/herdr/dispatch.sh --await skate-<domain> "Work on **<ID>** (<title>; `issu
 
 Every new task starts with a fresh context (human, 2026-12-13, to save tokens): `dispatch.sh` sends `/clear`, waits for the agent to be idle, then sends the prompt, and refuses a working or blocked agent. The prompt must stand on its own: name the task ID, the branch state the agent needs (merge master, a commit to keep) and any decision it would otherwise remember. Use `dispatch.sh --await --keep` (same session) only for a follow-up on the task the agent just reported: an answer to its BLOCKED line, a fix after review, a merge to finish.
 
-One task per agent at a time. Mark the task first with `issues start <ID>` (assigns the prefix owner). Do not dispatch two tasks that touch the same files unless the agents use separate worktrees.
+One job per agent at a time: one task, or two or three small tasks of that agent on the same code in one prompt (human, 2026-12-23), each ID with its own acceptance; expect one status line per ID. Mark each task first with `issues start <ID>` (assigns the prefix owner). Do not dispatch two tasks that touch the same files unless the agents use separate worktrees.
 
 Before you dispatch, run the task checks in the lead's Rules: the Done when against the owner's paths, the artefacts the Do names exist, shared wiring is on master before a fan-out.
 

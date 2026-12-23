@@ -138,7 +138,8 @@ the tests bind it to LWJGL `opengles` on a GLFW ES 3.2 context (`LwjglGlesApi`, 
 only; dependency `lwjgl-opengles`, BSD-3-Clause, test scope).
 
 - **Shaders.** `GlslToGles` rewrites the engine's GLSL 330 to `#version 320 es` and adds highp precision. Without
-  `GL_EXT_depth_clamp`, it adds a `gl_Position.z` clamp behind the `skate_DepthClamp` uniform.
+  `GL_EXT_depth_clamp`, a shader drawn with a clamping pipeline (the shadow casters) is relinked once with the clamp
+  in it: see "Depth clamp without the extension" below.
 - **Format fallbacks.** GL ES has no S3TC, so BC1/BC3 textures are stored decompressed as RGBA8 or SRGB8_ALPHA8. An
   RGB32F attachment becomes RGBA32F. Float textures sample NEAREST without `OES_texture_float_linear`. Readback
   reads RGBA and repacks it. GPU timers use `EXT_disjoint_timer_query` when it is present, and are off otherwise.
@@ -167,6 +168,21 @@ only; dependency `lwjgl-opengles`, BSD-3-Clause, test scope).
   GL ES has no S3TC and keeps "Compressed" textures uncompressed. The same test class also checks that
   frames rendered after a context loss match frames rendered without one. Steps: `docs/testing/AND-2.md`.
 
+### Depth clamp without the extension (AND-42)
+
+The Pixel 8 Pro, the emulator and the Intel Arc desktop driver have no `EXT_depth_clamp`. The first fallback clamped
+`gl_Position.z` per vertex. That bends the depth of every triangle that crosses the light's near or far plane: a
+4 km floor was entirely in its own sun shadow. Now, for a shader that a clamping pipeline uses:
+
+- the vertex stage passes clip z and w on and sets `gl_Position.z` to 0, so neither plane clips;
+- the fragment stage writes `gl_FragDepth`: its own z / w, plus the pipeline's polygon offset (a written depth ignores
+  the fixed-function one), clamped to 0..1.
+
+`GlesDevice.createPipeline` asks for it (`GlesShader.clampInShader`), so other shaders do not change. A written depth
+turns off early depth tests in the shadow pass; its cost on a phone is not measured. Tests:
+`GlesLargeCasterShadowGpuTest`. In `GlesShowcaseParityGpuTest`, up to 6 pixels of a view are one colour level off
+OpenGL on this path, and the test allows no more than one level.
+
 ## The GL ES 3.0 path (AND-10)
 
 The backend runs on GL ES 3.0 and 3.1 as well. It chooses at context creation from the version and the extensions,
@@ -186,7 +202,7 @@ in `GlesFeatures`; `caps.backend` reads `OpenGL ES 3.0` on that path. The emulat
   tonemaps in its passes, so the RGBA8 tier needs no separate mobile tonemap. RGB32F is RGBA32F, else RGBA16F, else
   RGBA8 with a warning. The picking target is RGBA8 on every backend: `picking_id.glsl` writes the entity id's three
   bytes in R, G and B (REN-94), so picking is exact without a float colour buffer.
-- **Depth clamp, timers, ASTC.** Unchanged rules: `EXT_depth_clamp` else the vertex-shader clamp,
+- **Depth clamp, timers, ASTC.** Unchanged rules: `EXT_depth_clamp` else the clamp in the shader,
   `EXT_disjoint_timer_query` else no GPU timings, ASTC only after the probe upload (GL ES 3.0 does not know
   `GL_DEBUG_OUTPUT` without `KHR_debug`, so the probe leaves it alone there). ETC2 is core.
 - **The emulator** (measured 2026-12-13): GL ES 3.0 with `EXT_color_buffer_float` (RGBA16F targets), ASTC and ETC2,
@@ -484,6 +500,25 @@ calls lies between them. Read it as about 0.5 ms for a normal view and up to 1.2
 ```
 tools/herdr/build.sh android device --serial <serial> --tests com.pafoid.skate.android.CloudCostDeviceTest
 ```
+
+### World text cost (AND-42)
+
+`WorldTextCostDeviceTest` measures `WorldTextPass` in the showcase with 30 labels of 15 characters (0.5 m, one font, 12 m
+from the camera, one draw). It shares `PassCostBench` with the cloud test (blocks off, on, on, off; pauses; device
+state), and also skips when the phone charges. Lines: `[text-cost]`, screenshots `[text-shot]`.
+
+Pixel 8 Pro, 2244x1008, GL ES 3.2, debuggable build, 2026-12-23, job `20261223-124659-android-2fa3` (wireless adb, not
+charging, battery saver off, thermal 0, headroom 0.53 to 0.74), 16 of 16 pairs valid:
+
+| Round | Pass GPU (budget 0.3 ms) | Pass CPU (budget 0.2 ms) | One draw between `glFinish` | Frame, off to on |
+|---|---|---|---|---|
+| 0 (game still warming up) | 0.29 ms | 0.42 ms | 0.28 ms | not usable: frames went from 43 to 21 ms |
+| 1 | 0.27 ms | 0.32 ms | 0.33 ms | +0.65 ms on 20.1 |
+| 2 | 0.26 ms | 0.29 ms | 0.33 ms | +0.47 ms on 19.0 |
+| 3 | 0.28 ms | 0.30 ms | 0.30 ms | +0.57 ms on 20.8 |
+
+**The GPU cost is within its budget, the CPU cost is over it by about 0.1 ms (0.29 to 0.32 ms once warm).** The build
+is debuggable, which slows Kotlin code on ART; a release build was not measured.
 
 ### Device scenario runs (AND-30)
 

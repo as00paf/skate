@@ -57,6 +57,27 @@ class FfmpegExportTest {
         },
     ) { name -> GameJarSearch(jar(name), emptyList()) }
 
+    @Test
+    fun Program_IsTheOneBesideTheGamesJar_WhereverTheLauncherKeepsIt() {
+        val game = File(dir, "Game").apply { mkdirs() }
+        val shipped = File(game, "tools/ffmpeg.exe").apply { parentFile.mkdirs(); writeText("shipped") }
+        val single = File(game, "Game.jar").apply { writeText("") }
+        val launched = File(game, "app/game.jar").apply { parentFile.mkdirs(); writeText("") }
+        assertEquals(shipped, FfmpegBundle.program("win64", single, null))
+        assertEquals(shipped, FfmpegBundle.program("win64", launched, null))
+        assertNull(FfmpegBundle.program("linux64", single, null))
+        val elsewhere = File(build("win64", File(dir, "builds")), "ffmpeg.exe")
+        assertEquals(shipped, FfmpegBundle.program("win64", single, elsewhere.parentFile.parent))
+        shipped.delete()
+        assertEquals(elsewhere, FfmpegBundle.program("win64", single, elsewhere.parentFile.parent))
+    }
+
+    @Test
+    fun HostPlatform_NamesTheBuildFolder() {
+        val hosts = listOf("Windows 11", "Linux", "Mac OS X", "SunOS").map { FfmpegBundle.hostPlatform(it) }
+        assertEquals(listOf("win64", "linux64", "macos", null), hosts)
+    }
+
     private fun shipped(out: File, platform: String) = FfmpegBundle.shippedFiles(platform).map { File(out, it) }
 
     @Test
