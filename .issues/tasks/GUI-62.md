@@ -1,6 +1,6 @@
 id: GUI-62
 title: UI text draws a line break as a question mark
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 
