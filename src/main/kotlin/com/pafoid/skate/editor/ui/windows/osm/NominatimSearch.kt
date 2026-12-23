@@ -5,11 +5,11 @@ import com.pafoid.skate.editor.assetimport.osm.GeoPoint
 import com.pafoid.skate.editor.assetimport.osm.OsmHttp
 import com.pafoid.skate.editor.assetstore.CancelToken
 import com.pafoid.skate.editor.assetstore.StoreHttpException
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
+import com.pafoid.skate.engine.assets.serialization.lenientJson
+import com.pafoid.skate.engine.assets.serialization.string
+import com.pafoid.skate.engine.assets.serialization.strings
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
@@ -42,17 +42,23 @@ class NominatimSearch(
         const val MIN_INTERVAL_MS = 1000L
         const val LIMIT = 5
 
-        private val json = Json { ignoreUnknownKeys = true }
-
-        fun parse(text: String): List<PlaceHit> = runCatching { json.parseToJsonElement(text).jsonArray }.getOrNull().orEmpty().mapNotNull { e ->
-            val o = runCatching { e.jsonObject }.getOrNull() ?: return@mapNotNull null
-            val lat = o["lat"]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull() ?: return@mapNotNull null
-            val lon = o["lon"]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull() ?: return@mapNotNull null
+        fun parse(text: String): List<PlaceHit> = runCatching { lenientJson.parseToJsonElement(text).jsonArray }.getOrNull().orEmpty().mapNotNull { e ->
+            val o = e as? JsonObject ?: return@mapNotNull null
+            val lat = o.string("lat")?.toDoubleOrNull() ?: return@mapNotNull null
+            val lon = o.string("lon")?.toDoubleOrNull() ?: return@mapNotNull null
             val point = GeoPoint(lat, lon).takeIf { it.isValid } ?: return@mapNotNull null
-            // The boundingbox field is [south, north, west, east], as strings
-            val bb = runCatching { o["boundingbox"]?.jsonArray?.map { it.jsonPrimitive.content.toDouble() } }.getOrNull()
-            val box = bb?.takeIf { it.size == 4 }?.let { runCatching { GeoBox(it[0], it[2], it[1], it[3]) }.getOrNull() }
-            PlaceHit(o["display_name"]?.jsonPrimitive?.contentOrNull ?: o["name"]?.jsonPrimitive?.contentOrNull ?: "$lat, $lon", point, box)
+            val sides = o.strings("boundingbox").mapNotNull { it.toDoubleOrNull() }
+            val box = sides.takeIf { it.size == 4 }?.let(::boxOf)
+            PlaceHit(o.string("display_name") ?: o.string("name") ?: "$lat, $lon", point, box)
         }
+
+        private fun boxOf(southNorthWestEast: List<Double>): GeoBox? = runCatching {
+            GeoBox(
+                south = southNorthWestEast[0],
+                west = southNorthWestEast[2],
+                north = southNorthWestEast[1],
+                east = southNorthWestEast[3],
+            )
+        }.getOrNull()
     }
 }
