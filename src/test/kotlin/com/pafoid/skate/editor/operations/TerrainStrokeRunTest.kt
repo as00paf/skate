@@ -54,9 +54,10 @@ class TerrainStrokeRunTest {
     /** As `skate batch .` does from the project folder: the project root is spelled `<folder>/.`. */
     private fun open(): EditorSession = headlessEditorSession(File(projectFile.parentFile, ".")).also { sessions += it }
 
-    private fun mountain() = TerrainComponent(
+    private fun mountainWithoutScatteredRocks() = TerrainComponent(
         sizeMetres = 1024f, sampleSpacing = 4f, heightScaleMetres = 64f, chunkQuads = 64,
         recipe = TerrainRecipe(listOf(TerrainStep.Clamp(0f, 0f))),
+        biomes = mutableListOf(),
     )
 
     private fun raise(session: EditorSession, scene: String, x: Int): OpResult {
@@ -91,7 +92,7 @@ class TerrainStrokeRunTest {
     fun Raise_IsSeenByTheRun_InTheSameSession_AndInLaterSessions() {
         val first = open()
         val scene = QueryOps.defaultScene(first)
-        scene.addChild(GameObject("Mountain").addComponent(Transform()).addComponent(mountain()))
+        scene.addChild(GameObject("Mountain").addComponent(Transform()).addComponent(mountainWithoutScatteredRocks()))
         val created = raise(first, scene.name, 0)
         assertTrue(created is OpResult.Ok, "$created")
         val raised = ground(scene, 0f)
