@@ -1,6 +1,6 @@
 id: SMP-41
 title: Marble Run visual improvements
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
