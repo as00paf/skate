@@ -1,6 +1,6 @@
 # GPL-97: Skills system
 
-Status: design, awaiting approval. No code changed.
+Status: approved by the lead 2026-12-23, all seven questions as recommended. No code changed yet.
 
 ## 1. Goal
 
