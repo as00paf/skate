@@ -1,8 +1,8 @@
 id: ECS-85
 title: Saving a scene writes loaded model and skeleton data into the .scene file
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-ecs
 deps: 
 note: 
 created: 2026-12-22

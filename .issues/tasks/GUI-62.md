@@ -1,8 +1,8 @@
 id: GUI-62
 title: UI text draws a line break as a question mark
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: 
 note: 
 created: 2026-12-22

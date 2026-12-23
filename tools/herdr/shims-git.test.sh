@@ -30,6 +30,7 @@ check "a checkout outside /mnt stays with Linux git" '! windows status --porcela
 touch "$repo/new"
 windows status --porcelain || true
 check "Linux git answers there" '[[ $(cat "$work/out") == "?? new" ]]'
+check "piped input reaches Linux git" '[[ $(cd "$repo" && printf "one\ntwo\n" | "$shim" hash-object --stdin) == $(printf "one\ntwo\n" | git hash-object --stdin) ]]'
 check "exit codes pass through" '! (cd "$repo" && "$shim" rev-parse --verify -q nothing)'
 
 for d in "$here" /mnt/*/; do
