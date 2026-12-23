@@ -11,6 +11,8 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import java.util.concurrent.atomic.AtomicInteger
 
+private val nextMaterialId = AtomicInteger(0)
+
 @Serializable
 data class Material(
     var baseColorTexture: Texture? = null,
@@ -39,7 +41,7 @@ data class Material(
     var name: String = "",
 ) {
     @Transient
-    val id: Int = nextId.incrementAndGet()
+    val id: Int = nextMaterialId.incrementAndGet()
 
     fun readParam(name: String, out: FloatArray, offset: Int) {
         when (name) {
@@ -62,9 +64,5 @@ data class Material(
         Tex.AO -> aoTexture
         Tex.EMISSIVE -> emissiveTexture
         else -> null
-    }
-
-    private companion object {
-        val nextId = AtomicInteger(0)
     }
 }

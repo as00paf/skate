@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.commands.objects.ComponentValues
+import com.pafoid.skate.editor.ui.windows.scene.AddableComponents
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -26,6 +28,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.serializer
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -84,6 +87,17 @@ class ComponentPrefabOpsTest {
 
     private fun pathOf(go: GameObject): String =
         generateSequence(go) { it.parent }.takeWhile { it !== session.scene(SCENE) }.toList().reversed().joinToString("/") { it.name }
+
+    @Test
+    fun Set_CanLookUpTheSerializerOfEveryComponentField() {
+        val module = session.engine.serializer.json.serializersModule
+        val unreachable = AddableComponents.all().flatMap { component ->
+            ComponentValues.fields(component.type.java).filter { field ->
+                runCatching { module.serializer(field.genericType) }.exceptionOrNull() is IllegalAccessException
+            }.map { "${component.type.simpleName}.${it.name}" }
+        }
+        assertEquals(emptyList<String>(), unreachable)
+    }
 
     @Test
     fun Add_PutsTheComponentOnTheEntity_AndUndoRemovesIt() {

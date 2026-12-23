@@ -386,7 +386,7 @@ Creates, removes, loads, links or unlinks an entity's material override
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Entity path in the scene, Parent/Child |
 | `--kind` | string | yes | override\|removeOverride\|unlink\|load\|link |
-| `--path` | path | no | load and link: the .skmat file, absolute or relative to the project |
+| `--path` | path | no | load and link: the .skmat file, absolute, relative to the project or engine:Materials/... |
 
 ### `material.edit` (edit)
 
@@ -701,7 +701,7 @@ Renames an open scene, its file and its entry in the project's scene list
 
 ### `scene.run` (query)
 
-Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's. ctx.leaderboards answer from a local board in that folder, or from the test service SKATE_ONLINE_URL names; never the project's own service. With 'clients' it runs a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's, and each run starts with no save slot. ctx.leaderboards answer from a local board in that folder, or from the test service SKATE_ONLINE_URL names; never the project's own service. With 'clients' it runs a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

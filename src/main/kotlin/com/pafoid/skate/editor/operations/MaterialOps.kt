@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -42,6 +43,23 @@ private fun EditorSession.render(ref: EntityRef): RenderComponent =
 
 private fun EditorSession.projectFileOf(path: String): File =
     File(path).takeIf { it.isAbsolute } ?: File(projects.getProjectDirectory() ?: throw OpFailure("No project is open"), path)
+
+private fun EditorSession.materialFileOf(path: String): File {
+    if (!EngineDefaults.isReference(path)) return projectFileOf(path).absoluteFile
+    return engine.assetsManager.paths.engineDefaults.resolve(path) ?: throw OpFailure("No engine material '$path'")
+}
+
+private fun EditorSession.linkedMaterialFile(component: RenderComponent): File {
+    val path = component.materialPath ?: throw OpFailure("Not linked to a file: give 'path'")
+    val file = projectFileOf(path).absoluteFile
+    val root = projects.getProjectDirectory()?.absoluteFile?.normalize()
+    val inProject = root != null && file.normalize().startsWith(root)
+    val saved = engine.assetsManager.paths.relativize(file.path)
+    if (!inProject && EngineDefaults.isReference(saved)) {
+        throw OpFailure("Linked to the engine's $saved: give 'path' to save a copy in the project")
+    }
+    return file
+}
 
 object MaterialOps {
 
@@ -95,7 +113,10 @@ object MaterialOps {
         listOf(
             SCENE, ENTITY,
             OpParam("kind", OpParamType.STRING, required = true, doc = "override|removeOverride|unlink|load|link"),
-            OpParam("path", OpParamType.PATH, required = false, doc = "load and link: the .skmat file, absolute or relative to the project"),
+            OpParam(
+                "path", OpParamType.PATH, required = false,
+                doc = "load and link: the .skmat file, absolute, relative to the project or engine:Materials/...",
+            ),
         ),
     ) {
         override fun parse(args: OpArgs): Assign {
@@ -112,7 +133,10 @@ object MaterialOps {
 
         override fun run(session: EditorSession, args: Assign): OpResult {
             val component = args.component ?: session.render(args.ref ?: throw OpFailure("No entity given"))
-            fun file() = session.projectFileOf(args.path ?: throw OpFailure("${args.kind.name.lowercase()} requires 'path'")).absoluteFile
+            fun file(): File {
+                val path = args.path ?: throw OpFailure("${args.kind.name.lowercase()} requires 'path'")
+                return session.materialFileOf(path)
+            }
             val (material, path) = when (args.kind) {
                 AssignMaterialCommand.Kind.OVERRIDE ->
                     MaterialState.of(component.model?.mesh?.firstOrNull()?.material ?: Material()).toMaterial() to null
@@ -158,7 +182,8 @@ object MaterialOps {
         override fun run(session: EditorSession, args: Save): OpResult {
             val component = args.component ?: session.render(args.ref ?: throw OpFailure("No entity given"))
             val material = component.material ?: throw OpFailure("No material override to save")
-            val file = session.projectFileOf(args.path ?: component.materialPath ?: throw OpFailure("Not linked to a file: give 'path'")).absoluteFile
+            val file = args.path?.let { session.projectFileOf(it).absoluteFile }
+                ?: session.linkedMaterialFile(component)
             session.execute(SaveMaterialAssetCommand(material, file, args.projectRoot ?: session.projects.getProjectDirectory()))
             if (args.link) assign.run(session, Assign(AssignMaterialCommand.Kind.LINK, path = file.path, component = component))
             return OpResult.Ok(buildJsonObject { put("file", file.path) })

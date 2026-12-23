@@ -217,6 +217,43 @@ class ProjectSceneListOpsTest {
     }
 
     @Test
+    fun TestScenes_AreStoredRelativeToTheProject_AndFollowARename() {
+        ok(SceneOps.create, """{"name":"Race"}""")
+        assertTrue(ok(ProjectSettingsOps.setSceneTest, """{"scene":"Race","test":true}""").changed)
+        assertEquals(listOf("Scenes/Race.scene"), session.project.testScenes)
+        save()
+        val saved = Json.parseToJsonElement(projectFile.readText()).jsonObject.getValue("testScenes").jsonArray
+        assertEquals(listOf("Scenes/Race.scene"), saved.map { it.jsonPrimitive.content })
+
+        val next = open()
+        assertTrue(TestScenes.isTest(next.project, File(scenesDir, "Race.scene")))
+        ok(SceneOps.rename, """{"scene":"Race","newName":"Sprint"}""", next)
+        assertEquals(listOf("Scenes/Sprint.scene"), next.project.testScenes)
+    }
+
+    @Test
+    fun TestScenes_AnAbsolutePath_FlagsNothing() {
+        session.project.testScenes = listOf(File(scenesDir, "$main.scene").absolutePath)
+        assertFalse(isTest(main))
+    }
+
+    @Test
+    fun DefaultSceneAndTestFlag_TakeTheSceneByNameFileNameOrPath() {
+        ok(SceneOps.create, """{"name":"Title"}""")
+        val absolute = File(scenesDir, "Title.scene").invariantSeparatorsPath
+        for (scene in listOf("Title", "Title.scene", "Scenes/Title.scene", absolute)) {
+            assertTrue(ok(ProjectSettingsOps.setDefaultScene, """{"scene":"$scene"}""").changed, scene)
+            assertEquals("Title.scene", File(session.project.defaultScene).name)
+            assertTrue(session.undo())
+            assertTrue(ok(ProjectSettingsOps.setSceneTest, """{"scene":"$scene","test":true}""").changed, scene)
+            assertTrue(isTest("Title"))
+            assertTrue(session.undo())
+        }
+        val elsewhere = failure(ProjectSettingsOps.setDefaultScene, """{"scene":"Other/Title.scene"}""")
+        assertTrue("not in the project" in elsewhere, elsewhere)
+    }
+
+    @Test
     fun TestScenes_DuplicateAsTestCopiesTheSceneAsATestScene() {
         ok(SceneOps.duplicateAsTest, """{"scene":"$main"}""")
         assertEquals(listOf("$main.scene", "${main}_Test.scene"), listed())

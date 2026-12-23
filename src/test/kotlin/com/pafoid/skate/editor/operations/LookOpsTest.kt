@@ -144,6 +144,57 @@ class LookOpsTest {
     }
 
     @Test
+    fun ComponentSet_Material_SetsItsFields_AndUndoBringsTheSameMaterialBack() {
+        val (scene, path, go) = first<RenderComponent>()
+        val rc = go.required<RenderComponent>()
+        val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
+        if (rc.material == null) ok(MaterialOps.assign, """{$target, "kind": "override"}""")
+        val before = rc.requiredMaterial
+        val fields = """{"material": {"metallicFactor": 0.7, "baseColor": {"x": 0, "y": 1, "z": 0, "w": 1}, "alphaMode": "MASK",
+            "normalMap": {"filePath": "${EngineDefaults.Textures.ASPHALT}"}}}"""
+
+        assertTrue(ok(ComponentOps.set, """{$target, "component": "RenderComponent", "fields": $fields}""").changed)
+
+        val after = rc.requiredMaterial
+        assertEquals(0.7f, after.metallicFactor)
+        assertEquals(Vector4f(0f, 1f, 0f, 1f), after.baseColor)
+        assertEquals(AlphaMode.MASK, after.alphaMode)
+        assertTrue(File(after.normalMap?.filePath.orEmpty()).isFile, "resolved: ${after.normalMap?.filePath}")
+        assertFalse(ok(ComponentOps.set, """{$target, "component": "RenderComponent", "fields": $fields}""").changed)
+        assertTrue(session.undo())
+        assertSame(before, rc.material, "earlier material edits still undo on it")
+        assertTrue(session.redo())
+        assertEquals(0.7f, rc.requiredMaterial.metallicFactor)
+        assertTrue(session.undo())
+    }
+
+    @Test
+    fun MaterialAssign_EngineMaterial_LoadsAndLinks_AsAnEngineReference() {
+        val (scene, path, go) = first<RenderComponent>()
+        val rc = go.required<RenderComponent>()
+        val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
+        val paths = session.engine.assetsManager.paths
+        val rock = EngineDefaults.Materials.ROCK
+        val expected = MaterialAsset.load(File(paths.absolute(rock)))
+
+        assertTrue(ok(MaterialOps.assign, """{$target, "kind": "load", "path": "$rock"}""").changed)
+        assertEquals(expected.surface, rc.requiredMaterial.surface)
+        assertEquals(rock, paths.relativize(rc.materialPath.orEmpty()), "saved as the engine reference")
+
+        ok(MaterialOps.assign, """{$target, "kind": "unlink"}""")
+        assertTrue(ok(MaterialOps.assign, """{$target, "kind": "link", "path": "$rock"}""").changed)
+        assertEquals(rock, paths.relativize(rc.materialPath.orEmpty()))
+        val unknown = "engine:Materials/no.skmat"
+        for (kind in listOf("load", "link")) {
+            val missing = failed(MaterialOps.assign, """{$target, "kind": "$kind", "path": "$unknown"}""")
+            assertTrue(unknown in missing, missing)
+        }
+        val readOnly = failed(MaterialOps.save, """{$target}""")
+        assertTrue("path" in readOnly, readOnly)
+        assertEquals(expected, MaterialAsset.load(File(paths.absolute(rock))), "the engine's file is untouched")
+    }
+
+    @Test
     fun MaterialEdit_Transmission_AuthorsGlassOnlyWithBlend() {
         val (scene, path, go) = first<RenderComponent>()
         val rc = go.required<RenderComponent>()

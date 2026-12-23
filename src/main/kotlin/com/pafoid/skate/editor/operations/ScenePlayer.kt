@@ -113,6 +113,7 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
      * them on every run, not frame 2 or 3 depending on when the compile came back.
      */
     override fun start() {
+        RunSaves.clearSlots(engine)
         engine.random.restart()
         installRestart()
         engine.runtimePlaying = true
@@ -230,7 +231,6 @@ class HeadlessPlayEngine(
     /** Script errors of the run in progress; null between runs. */
     private var scriptErrors: MutableList<ScriptError>? = null
 
-    /** The runs' save folder ([RunSaves]): kept across this engine's runs, deleted with it. */
     var savesDir: File? = null
         private set
 
