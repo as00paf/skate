@@ -115,7 +115,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         w.contactPos.set(hit.point)
         w.contactNormal.set(hit.normal).normalize()
         w.suspensionLength = max(0f, rayLength * hit.fraction - wheel.radius)
-        w.ground = hit.gameObject?.getComponent<RigidBody3D>()
+        w.ground = hit.gameObject?.takeIf { hit.part == null }?.getComponent<RigidBody3D>()
         groundSurface(hit, w)
         groundVelocity(w)
 
@@ -594,6 +594,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             val out = states[i]
             out.grounded = w.contact
             if (w.contact) out.contactPoint.set(w.contactPos) else out.contactPoint.zero()
+            if (w.contact) out.contactNormal.set(w.contactNormal) else out.contactNormal.zero()
             out.contactSurface = if (w.contact) w.surface else null
             out.compression = if (w.contact) vehicle.wheels[i].suspensionMaxLength - w.suspensionLength else 0f
             out.steerAngle = -w.steerAngle

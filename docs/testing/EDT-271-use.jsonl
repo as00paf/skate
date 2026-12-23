@@ -1,0 +1,36 @@
+// EDT-271: AST-96 step 4: a UI text drawn with the imported fonts. Run it on a new project, after EDT-271-store.jsonl, on the same project: --seconds 70 --shot 16 --shot 20 --shot 24 --shot 28 --shot 32 --shot 36 --shot 40
+{"op":"wait","seconds":2}
+{"op":"key","keys":"ctrl+n"}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.create_ui"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.create_ui.canvas"}
+{"op":"expect","path":"window.hierarchy/Canvas","text":"selected"}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.create_ui"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.create_ui.text"}
+{"op":"click","path":"window.properties/UITextComponent"}
+{"op":"type","path":"window.properties/UITextComponent/Key","text":"project.name"}
+{"op":"type","path":"window.properties/UITextComponent/Font size","text":"64"}
+{"op":"log","text":"default font"}
+{"op":"wait","seconds":4}
+{"op":"type","path":"window.properties/UITextComponent/fontPath","text":"Assets/Fonts/bebas-neue.ttf"}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.properties/UITextComponent/asset_ref.problem","visible":false}
+{"op":"log","text":"bebas"}
+{"op":"wait","seconds":5}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":6}
+{"op":"log","text":"played"}
+{"op":"click","path":"window.game_viewport/toolbar.stop"}
+{"op":"wait","seconds":2}
+{"op":"type","path":"window.properties/UITextComponent/fontPath","text":"Assets/Fonts/roboto/roboto-700-italic.ttf"}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.properties/UITextComponent/asset_ref.problem","visible":false}
+{"op":"log","text":"roboto bold italic"}
+{"op":"wait","seconds":6}
+{"op":"log","text":"end"}

@@ -39,6 +39,7 @@ import com.pafoid.skate.engine.net.online.Online
 import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.physics3d.BodyDescription
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.scripting.api.NoScriptAchievements
 import com.pafoid.skate.engine.scripting.api.NoScriptControls
 import com.pafoid.skate.engine.scripting.api.NoScriptCurrency
@@ -93,6 +94,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWeapons
+import com.pafoid.skate.engine.scripting.api.ScriptWorldText
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -201,6 +203,10 @@ object ScriptFacades {
 
     private val names = mutableMapOf<String, KClass<*>>()
 
+    /** Every registered facade type with its lookup name; null when only Kotlin scripts can ask for it. */
+    val components: Map<KClass<*>, String?>
+        get() = factories.keys.associateWith { type -> names.entries.firstOrNull { it.value == type }?.key }
+
     init {
         registerWithEnv(ScriptRigidBody::class) { go, env ->
             go.getComponent<RigidBody3D>()?.let { body -> RigidBodyFacade(body, go, env) }
@@ -217,6 +223,9 @@ object ScriptFacades {
             go.getComponent<RenderComponent>()?.material?.let { MaterialFacade(it) }
         }
         registerName("Material", ScriptMaterial::class)
+
+        register(ScriptWorldText::class) { go -> go.getComponent<WorldTextComponent>()?.let { WorldTextFacade(it) } }
+        registerName("WorldText", ScriptWorldText::class)
 
         register(ScriptUiText::class) { go ->
             go.getComponent<UITextComponent>()?.let { UiTextFacade(it) }

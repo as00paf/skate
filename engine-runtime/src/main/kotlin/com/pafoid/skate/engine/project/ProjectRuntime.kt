@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.currency.CurrencySet
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
+import com.pafoid.skate.engine.gameplay.skills.SkillSet
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetConfig
@@ -90,6 +91,7 @@ class ProjectRuntime(
         if (!packed) ProjectStrings.load(engine.gameStrings, project.getProjectDirectory())
         loadAchievements()
         loadQuests()
+        loadSkills()
         loadCurrencies()
         loadWeapons()
         engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
@@ -141,6 +143,21 @@ class ProjectRuntime(
         }
     }
 
+    /** After [loadQuests], so that a requirement on an unknown quest is reported. */
+    private fun loadSkills() {
+        val text = assetPaths.readText(ProjectLayout.assetPath("Data/${SkillSet.FILE_NAME}"))
+        val set = try {
+            text?.let(SkillSet::decode) ?: SkillSet()
+        } catch (e: SerializationException) {
+            engine.logger.log("Could not read ${SkillSet.FILE_NAME}: ${e.message}", LogLevel.WARN)
+            SkillSet()
+        }
+        engine.skills.define(set)
+        val used = engine.skills.set
+        val questWarnings = used.warnings(quests = engine.quests.all.map { it.id }.toSet()) - used.warnings().toSet()
+        questWarnings.forEach { engine.logger.log(it, LogLevel.WARN) }
+    }
+
     fun openPackedScene(project: Project, pack: PackSource, assetAtlas: Atlas, headerSize: Int): Boolean {
         val assets = engine.assetsManager
         assets.initAssetsResolver(assetAtlas, pack, headerSize)
@@ -185,6 +202,7 @@ class ProjectRuntime(
         OnlineConfig.settings = OnlineSettings()
         OnlineConfig.dataDirectory = null
         engine.closeGameSaves()
+        engine.skills.reset()
         engine.systemManager.getSystem<ScriptingSystem>()?.sceneSource = null
         assetPaths.projectRoot = null
         CollisionMeshes.source = CollisionMeshSource.NONE

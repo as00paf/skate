@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.DamagedEvent
 import com.pafoid.skate.engine.events.DiedEvent
 import com.pafoid.skate.engine.events.HitEvent
@@ -15,6 +16,7 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.requireComponent
+import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -40,6 +42,16 @@ class HealthSystemTest {
         assertEquals(70f, target.requireComponent<HealthComponent>().current)
         assertEquals(listOf(DamagedEvent(target, 30f, 70f)), damaged, "applied before publish returns")
         assertTrue(died.isEmpty())
+    }
+
+    @Test
+    fun Health_DamagedTellsWhereItCameFrom_TheAttackerElseTheHitPoint() {
+        val attacker = GameObject("Attacker").addComponent(Transform(Vector3f(4f, 0f, 2f)))
+        val target = dummy().addComponent(Transform())
+        events.publish(HitEvent(attacker, target, 1f, point = Vector3f(1f, 1f, 1f)))
+        events.publish(HitEvent(null, target, 1f, point = Vector3f(0f, 0f, -3f)))
+        events.publish(HitEvent(target, target, 1f))
+        assertEquals(listOf(Vector3f(4f, 0f, 2f), Vector3f(0f, 0f, -3f), null), damaged.map { it.origin })
     }
 
     @Test
