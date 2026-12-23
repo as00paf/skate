@@ -521,6 +521,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130c: Particles and Environment tracks, CaptureCamera.Replay, RhiDevice.readPixelsAsync (GL, GLES), ReplayExporter (offline time grid, progress, cancel), VideoEncoder interface and MjpegAviEncoder.
   - Done when: 10-frame export GPU test decodes to the replayed cube positions; async readback equals readPixels
   - Deps: ECS-79
+- [x] **REN-141** `P1` Re-take the showcase overview and surfaces frame-40 baselines after the spawn-freeze fix (ECS-81)
+  - Do: ECS-81 (agents/ecs cbde06582) fixes a bug from #263: the frame that ends the spawn freeze skipped its physics step, so everything simulated ran one step late. The baselines of ef6da76cf show that late state. Merge exactly cbde06582, run the showcase golden and parity shots, and re-take only the shots that change because of it (expected: overview and surfaces). On ef6da76cf the fix gives the exact poses of 4fa9e1d28, so compare with the baselines from before ef6da76cf first. Name any other shot that changes instead of re-taking it.
+  - Done when: the showcase golden and parity GPU tests pass with cbde06582 merged; the re-taken shots are listed in the DONE line. Must be integrated in the same round as ECS-81.
+  - Lead 2026-12-22: merge exactly 124f95673 (agents/ecs) instead of cbde06582; it holds ECS-81 and ECS-82 (CameraManager owns the frame size). Also run the capture GPU tests, which ECS-82 did not.
+  - Lead 2026-12-22: also merge e4cded823 (agents/samples, SMP-50): its tinted zone floors change the same two shots on purpose, so re-take overview and surfaces once with both. Before re-taking, copy the compare.png sheets (old, new, diff) to /tmp/ren141/ and name them in the DONE line: the lead signs them off. showcase-ui-overview and the showcase-<area> parity views change too (floor colour only).
+  - Deps: ECS-81
+- [x] **REN-144** `P1` MeshBatchingParityGpuTest fails on master in four showcase views
+  - Do: Found by the 66e integration and REN-141: ui-overview, lights, materials and animation differ by 7 to 55 pixels between batched and unbatched drawing, on master before SMP-50 too; the test allows none. In the overview the pixels sit where a pad or basin wall meets the floor, which points at draw order between surfaces at one depth. Find the commit or cause and fix it; do not loosen the test.
+  - Done when: the test passes on the branch, with the cause named.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1211,6 +1220,25 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/audit/engine-norms.md (agents/qa 55071c2f9) §9.5: make the public mutable components list read-only; mutations go through addComponent/removeComponent.
   - Done when: list is read-only, tests green.
   - Deps: ECS-74
+- [x] **ECS-68** `P3` Dedup (ECS): PrefabService.kt, ScriptDataComponent.kt
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice ECS-1/2: PrefabService.kt, ScriptDataComponent.kt: JsonAccess accessors only (not the codec).
+  - Done when: duplicates gone, owner tests green.
+  - Deps: AST-97
+- [x] **ECS-80** `P3` Delete the unused SceneAction.*Requested and ProjectEvent.SaveAsRequested event types
+  - Do: from EDT-269 (agents/editor 05044b318): the editor no longer publishes SceneAction.*Requested (it calls SceneControls directly); SceneAction.ImportRequested (FileMenuBuilder) and ProjectEvent.SaveAsRequested have no subscriber. Delete them and their publishers (rule 8).
+  - Done when: types gone, tests green.
+  - Lead 2026-12-22: dispatch after QA-83 (agents/qa 58f7f0e76) is on master; deleting these types also removes their rows from EditorActionModel.requestTypes.
+  - Folded into EDT-270 (lead 2026-12-22): both types live in editor/events and EDT-270 splits ProjectEvent.
+  - Deps: QA-83
+- [x] **ECS-81** `P3` Confirm frame-40 timing shift in showcase golden shots after ECS ordering change (#263)
+  - Do: check that the small frame-40 shift of moving props, follow camera and skater in the showcase overview and surfaces shots after PR #263 comes from the intended system-order change; reply to render.
+  - Done when: the shift is explained as intended, or a fix is filed.
+- [x] **ECS-82** `P1` Camera keeps a 16:9 picture after a scene switch or SetCamera on screens of another ratio
+  - Do: CameraManager remembers the frame size and gives it to whichever camera becomes active (init(scene) and CameraAction.SetCamera), instead of Renderer.resize and resizeFrameBufferWithMsaa writing viewportWidth/Height on the camera active at that moment only. A newly active camera keeps its 1920x1080 default today, so every non-16:9 screen (phones, ultrawide, the editor viewport) is stretched after ctx.scene.load. Renderer.kt's two resize functions then call the manager (REN file, two-line change; REN-133 is working near it, keep the edit small). Once the active camera always has the frame's size, delete CaptureCameraRig.fitActive if nothing else needs it. Found in SMP-56 (docs/testing/SMP-56.md, Known engine issue): drop that paragraph.
+  - Done when: tests show the projection's aspect is the frame's after a scene switch and after SetCamera at 2244x1008 and at 21:9; a resize while a second camera is active still works; capture tests stay green.
+- [x] **ECS-83** `P2` Publish SceneAction.Saved when a scene save succeeds
+  - Do: from EDT-270 (agents/editor 6732805b8): SceneAction.Saved has three subscribers (ScriptingSystem precompile, TerrainService, the editor's VCS refresh) and no publisher, so none of them runs. Publish it from SceneManager.onSceneWritten on success only, on the main thread; check that each subscriber behaves now that it really fires (terrain files, precompile cost, git refresh), and that autosave and Play-mode copies do not trigger them wrongly.
+  - Done when: a test saves a scene and each subscriber runs once; a failed save publishes nothing.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -2788,6 +2816,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: reachable from the Skate pause menu; export runs from it; UI tests green
   - Lead 2026-12-22: write exports through AST-107's VideoStore (agents/assets b9c7eddf7): begin, encode into file, publish; show NotEnoughSpaceException as a translated message; call deleteLeftovers at game start.
   - Deps: ECS-79, REN-133, GPL-115, AST-107
+- [x] **GUI-61** `P2` Open the pause menu's options page from a script; large text drawn blocky
+  - Do: Reported by CB-7 (CrashBang 754decf). A title screen cannot use the pause menu as an options page: showing it with visible leaves the Language and Volume rows stale, turning the entity off and on adds the Frame rate and Display rows again, and the kit does not describe this use nor {action:<id>} in texts. Give it one supported call. Also: large UI text (the CrashBang title, about 100 px high) has jagged edges in scene.capture; find out why and fix it.
+  - Done when: opening options twice shows each row once with current values, tested; the kit documents it; large text has smooth edges in a before/after picture.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -4196,6 +4227,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from REN-131 (agents/render): MaterialFileInspector Apply calls draft.text(paths::relativize), use AssetPaths.reference(it, projectRoot); StoreImporter uses relativize for textures, use AssetPaths.reference(texture.absolutePath, projectDir). Merge the agents/render REN-131 commit first.
   - Done when: editing a material in the inspector and importing a store material write texture GUIDs; renaming the texture keeps the material working, with a test.
   - Deps: REN-131
+- [x] **EDT-270** `P2` EDT-264 slice d: events are notifications only
+  - Do: docs/design/EDT-consolidation.md slice EDT-d: split the remaining mixed sealed classes (ProjectEvent, ViewportAction, CodeEvent), rename what is left to past tense, delete EditorActionHandler and EditorEventHandler.
+  - Done when: the action handler allowlist is empty, tests green.
+  - Includes ECS-80: delete the unused SceneAction.*Requested types, SceneAction.ImportRequested (published by FileMenuBuilder, no subscriber) and ProjectEvent.SaveAsRequested with their publishers, and their rows in EditorActionModel.requestTypes.
+  - Deps: EDT-267, EDT-268, EDT-269, EDT-266, QA-83
+- [x] **EDT-276** `P2` Asset GUID references slice 9: inspector shows the path of GUID-valued @AssetRef fields (fracture
+  - Do: docs/design/AST-99.md (agents/assets 530dddfa8) slice 9: inspector shows the path of GUID-valued @AssetRef fields (fracture, navData, tuningAsset, meshRef). Merge agents/assets 530dddfa8 first (slice 1: AssetPaths.GUID_REFERENCED, ReferenceResolver); widen GUID_REFERENCED for your file kinds after checking their readers; rule 8, no migration.
+  - Done when: renaming such a file keeps the scene (or project) working, with a test.
+  - Deps: AST-99
+- [x] **EDT-284** `P2` Autosave does nothing: save open scenes on the timer the settings promise
+  - Do: from ECS-83 (agents/ecs a52e43cfc): Editor Settings has Autosave (enabled by default, interval in minutes) but no timer saves anything. Save dirty open scenes through SceneManager.saveScene on that interval; not in Play mode, not while a modal or a drag is active, never a scene without a file; say in the status bar when it saved or failed. Also, once EDT-270 and ECS-83 are both on master: a VcsController test that SceneAction.Saved requests one refresh.
+  - Done when: a dirty scene is saved after the interval and a clean one is not, off means off, Play is never saved; tests green.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4835,6 +4878,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-166** `P2` build.sh gpu --affected misses the picture tests for models, items and skinning
   - Do: From the 66e integration: a change of models, items or skinning code did not select the picture tests, so a broken picture was found only in the round. Make --affected pick them, or add CaptureThenHeadlessGpuTest to the smoke set.
   - Done when: a selection test covers such a change; the added time is in the DONE line.
+- [x] **TLG-167** `P1` The PC is overloaded with 12 agents: idle emulator, slow file access, background git status
+  - Do: Measured 2026-12-22 18:55 with 12 agents at work: load 42 in WSL, CPU 93%, physical disk mostly not saturated; git status in an idle worktree takes 27 to 45 s and a merge of a round's branch many minutes. (1) The builder's emulator has run since 2026-12-14 and uses about 15% of the whole CPU all the time (256 CPU hours), with a dead package service: stop it after a device job has been idle for a while (default 15 min, setting), and restart it when its package service is down. (2) Find what limits file access under /mnt/c: one dllhost.exe (AppID DFB65C4C-...) runs near one full core all day, probably the WSL file server; measure how much comes from git status --untracked-files=all that herdr runs per worktree, the per-tool hooks (graphify hook-guard, pgrep-loop-guard) and graphify update, and cut what is not needed. (3) Say how many agents at once give the best total throughput on this PC and put it in the README for the lead.
+  - Done when: before/after figures for git status, a merge and CPU with the same number of agents; the emulator does not run when no device job needs it. Nothing is deleted from the disk.
+  - Lead 2026-12-22: the human wants a Discord DM (tools/herdr/discord-dm.sh) when everything is merged and the move to the Linux disk can start; the move plan goes in the chat.
+  - Lead 2026-12-22: accepted (agents/tooling d91f06462, for round 66h). Checked: git status in the main checkout 16 to 23 s with Linux git, 0.2 to 0.5 s with Windows git. The move of the worktrees to the Linux disk is no longer recommended; the human decides. After the merge: builder.sh restart, restart the agents (PATH shim). Lead's earlier 75 s for Windows git came from the index settings it now sets.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5220,6 +5268,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **VK-26** `P2` Full Vulkan RHI GPU run dies with a heap OOM in UiDrawList.ensureCapacity
   - Do: from VK-22: running all RHI GPU tests with --rhi vulkan ends in an OutOfMemoryError in UiDrawList.ensureCapacity. Find out what grows: a draw list that is never cleared, tests that keep whole engines alive, or too small a heap for one JVM. Look at the code and a heap summary of a small set of classes first; do not use the whole run to search. If it is a leak a game can hit, fix it; if it is only the test JVM, fix how the tests release their devices.
   - Done when: the cause is named and fixed, a test covers it, and the full RHI run on Vulkan ends without an OOM.
+- [x] **VK-25** `P2` UI overlay parity fails on Vulkan because of the 3D scene behind the UI
+  - Do: from GUI-60 (agents/gameui 70389991f): VulkanOverlayParityGpuTest with --rhi vulkan fails on 6b1d69468 for ui-showcase, ui-pause-menu and ui-scissor-list: 99.58 to 99.61% of the pixels within 2 where 99.9% is required, and the difference is in the scene behind the UI. Rerun after round 66e and REN-141 are on master, since both change those pictures; then find and fix the cause, do not loosen the limit.
+  - Done when: the three shots pass on Vulkan, with the cause named.
+  - Lead 2026-12-22, from VK-22 (agents/vulkan f021d60ed): four parity views fail without that change too; suspected cause is overlapping surfaces at one depth in the Showcase (city windows, striped banner), unconfirmed. skate-render looks at the same pixels in REN-141: read its result first.
+  - Lead 2026-12-22, from REN-141: also covers FeatureShowcase-, VulkanGeometry- and VulkanPostProcess parity (views showcase-ui-overview, showcase-city, showcase-overview, showcase-overview-all). Same seven views fail without ECS-81/82 and SMP-50. Most differing pixels are in the distant city's windows: suspected depth precision, unconfirmed. The floors match.
+  - From REN-144 (agents/render 86a63a0a9): draw order and an invariant position change no pixel in showcase-city on OpenGL, so batching is not the cause there; depth precision still open.
 
 ## Android — `AND` (`skate-android`)
 
@@ -5393,6 +5447,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AND-41** `P2` Remove the phone's serial number from the docs
   - Do: the repo is public and docs/android.md and docs/testing/AND-*.md (AND-1, 6, 27, 38, 40) hold the serial number and wireless adb name of the human's phone. Replace both with <serial> and <wireless serial>, and say once in docs/android.md how to find it (adb devices, or ANDROID_SERIAL in the builder's environment). Never write a real serial in a doc, test, commit message or status line again; add that to skate-android's agent file.
   - Done when: git grep for the serial finds nothing in docs/ and android/; the device lane instructions still work.
+- [x] **AND-39** `P3` Replay E: Android loopback audio and MediaCodec encoder
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130e: ALC_SOFT_loopback in OpenAlNatives, MediaCodecEncoder (input surface), MediaStore output.
+  - Done when: an Android export writes a playable MP4 to Movies/<Game>/
+  - Lead 2026-12-22: agents/android holds the local commit cdfa9bc7d, which adds the phone's serial; round 66d takes AND-40/AND-41 as one squashed commit. Never push agents/android as it is; integrate AND-39 as a squashed commit on the new master too, then restart the branch from master.
+  - Lead 2026-12-22: AND-39's public WavReader duplicates AUD-39's WavDecoder (engine-runtime, ae4d01519), which replaces WavReader: drop WavReader and use WavDecoder when AND-39 is squashed onto the new master.
+  - Lead 2026-12-22: code committed (206d2765b, 0aacc9202); open: a full export on a device, joining it with GUI-59's ReplayVideoExport.store and AUD-39's WavDecoder. Export frames go through a readback.
+  - Lead 2026-12-22: accepted at agents/android 0764fa01d. Integrate squashed (git merge --squash) in 66h; never push the branch.
+  - Deps: REN-133, AUD-38, AST-107
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
@@ -5617,6 +5679,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-61** `P2` Operation gaps found by CrashBang: material fields, test scenes, scene paths, engine: materials, save slots
   - Do: Reported by CB-7 (CrashBang 754decf). (1) component.set with a material field on a RenderComponent fails with IllegalAccessException on Material Companion; (2) project.setSceneTest writes absolute paths into testScenes (TestScenes.kt line 12), store them relative to the project; (3) project.setDefaultScene and project.setSceneTest refuse Scenes/Title.scene although the help asks for the path; (4) material.assign --kind load refuses engine: paths that link accepts; (5) save slots carry over between scenarios in one skate test, against docs/scenarios.md.
   - Done when: each of the five has a test that failed before, through the operation both CLI and MCP use.
+- [x] **CLI-62** `P2` Online tests through skate test; text input; batch export misses edits
+  - Do: Reported by CB-6. (1) scenarios have no clients key, so skate test cannot run online tests; (2) ctx.net.spawn is refused in --clients runs; (3) project.play input cannot type text; (4) the kit contradicts itself on ctx.net in --clients runs; (5) an export in the same batch as an edit misses the edit.
+  - Done when: each point has a test that failed before; a sample scenario with two clients passes in skate test.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -5806,6 +5871,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-56** `P2` Tetris on phones: touch wording and BEST card overlap
   - Do: from AND-38 on the Pixel 8 Pro: with touch controls on, the hints 'PAUSED (P to resume)', 'Press R to play again' and the How-to-play panel (keys, 'H hides it') are keyboard-only: show touch wording or hide them. At 2244x1008 the in-game BEST card overlaps the well's right wall (tap PLAY, look at the right edge).
   - Done when: touch players see touch hints; BEST card clear of the well at phone aspect ratios, with a layout test.
+- [x] **SMP-41** `P3` Marble Run visual improvements
+  - Do: solid base; improve materials, lighting, effects.
+  - Done when: human-approved look.
+- [x] **SMP-50** `P2` Showcase overlay zones
+  - Do: zone-grouped legend, Zone buttons, minimap outlines, floor labels, zone floors; EN+FR strings (skate-gameui for legend widgets). See docs/design/SMP-showcase-layout.md.
+  - Done when: overlay shows zones; tests green.
+  - Also drop the 'Known engine issue' paragraph of docs/testing/SMP-56.md: ECS-82 (agents/ecs 124f95673) fixes it.
+  - Deps: SMP-46, SMP-47, SMP-48, SMP-49
+- [x] **SMP-53** `P2` AUD-32g: Racing track surfaces for tyre sounds
+  - Do: docs/design/AUD-32.md slice AUD-32g: asphalt track, dirt or grass verges, a gravel trap, testing steps (GPL-102 sounds testbed).
+  - Done when: driving across them plays different tyre sounds.
+  - Deps: AUD-35
+- [x] **SMP-54** `P3` Dedup (SMP): templates/AiKit.kt, AiKitUpdate.kt, WeaponSamples.kt
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice SMP-1/2: templates/AiKit.kt, AiKitUpdate.kt, WeaponSamples.kt: prettyJson, accessors, engineJson instead of CharacterConfigs.json.
+  - Done when: duplicates gone, owner tests green.
+  - Deps: AST-97
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
@@ -5835,3 +5916,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - GUI-44 (human, 2026-12-17): the engine no longer adds a pause menu; CrashBang! adds its own Pause Menu to its scenes (Create > UI > Pause Menu / create_ui --kind PAUSE_MENU) once GUI-44 is on master. No migration.
   - Milestone 2 done 2026-12-18 (crashbang f5340e4): own pause menus, kick/tackle/steal, Bunny Hill tutorial, mountains 3-5 in order, Time Trial with ghost; 15/15 scenarios. Next: online modes + leaderboard (SCR-46/47, NET service), customization rest.
   - Deps: CB-2
+- [x] **CB-6** `P3` CrashBang online modes: Online Time Trial, online Last One Standing, duos
+  - Do: add the online modes deferred from CB-3 (needs the live skate-online service and a second install to test); duos in Last One Standing; rider customization beyond the GT garage.
+  - Done when: two installs race an online session; manual steps in docs/testing.
+  - Lead 2026-12-22 (human: dispatch it): next for skate-gamedev after CB-7. The service is live (CB-4). The agent builds and tests alone what one machine can; the race between two installs is the human's check.
+- [x] **CB-7** `P2` CrashBang home menu
+  - Do: focus first on all game mechanics working, but add a home menu so it feels like a real game.
+  - Done when: home menu with play/options/quit launches the game.
+- [x] **CB-8** `P2` Steals: riders really move between GTs
+  - Do: Decided by the human on 2026-12-22: a steal no longer swaps places, the riders change GTs. The attacker leaves their own GT and lands on the seat of the target's GT and rides on with it; the thrown rider ends up as docs/design.md section on tackles and steals says (fall and get back on a GT). Work out with the current simple riders: looks follow the rider and the GT keeps its paint, camera and input follow the player, AI racers can steal and be stolen from, race progress, lives, duos and online play (attacker's screen decides) stay right. Report engine gaps as NEEDS.
+  - Done when: steals move riders in the Cup, Doubles, Last One Standing and online; tests cover a steal by the player, by an AI racer and online; design.md and GAME.md describe it.
+  - Lead 2026-12-22, the human's other answers, to record in GAME.md: online hits are judged on the attacker's screen; online races unlock no mountain; the host picks only mountains they unlocked. Languages: still open, keep English and French. The four CB-6 commits are pushed (7ee5f52).
