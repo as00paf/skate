@@ -60,6 +60,7 @@ Lua and TypeScript, and the editor, CLI and MCP edit it. It works for any game: 
   `POINTS`, `MAX_RANK`, `UNKNOWN`), so the UI, scripts and CLI all explain a refusal the same way.
 - `unlock` spends points and adds one rank. `grant` adds a rank for free and skips the checks (story rewards, cheats).
 - `refund(skill)` returns the points of its last rank, and is refused while another unlocked skill needs that rank.
+  Granted ranks (story rewards) are never taken back by a refund or a respec (lead, 2026-12-23).
   `respec(tree?)` clears a tree, or every tree. A granted rank refunds nothing.
 - `addXp` can pass several levels at once and publishes one `SkillLevelUp` for each.
 - Events: `SkillUnlocked`, `SkillRefunded`, `SkillXpGained`, `SkillLevelUp`, `SkillActivated`, `SkillReady`. They
