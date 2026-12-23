@@ -692,6 +692,16 @@ Locks an object against picking and moving in the viewport
 | `--entity` | entity | yes | Object path, Parent/Child |
 | `--locked` | bool | yes | Locks an object against picking and moving in the viewport |
 
+#### `entity.setTag` (edit)
+
+Sets the tag the engine and scripts find an object by, such as AmmoWidget; an empty tag clears it
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child |
+| `--tag` | string | yes | New tag, matched exactly; empty clears it |
+
 #### `entity.setUiRect` (edit)
 
 Sets a UI element's rect: position, size, pivot and anchors

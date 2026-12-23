@@ -25,6 +25,11 @@ class SetGameObjectEnabledCommand private constructor(ref: GameObjectRef, enable
     constructor(gameObject: GameObject, enabled: Boolean) : this(GameObjectRef(gameObject), enabled)
 }
 
+class SetGameObjectTagCommand private constructor(ref: GameObjectRef, tag: String) :
+    SetValueCommand<String>(ref.get().tag, tag, { ref.get().name }, { ref.get().tag = it }) {
+    constructor(gameObject: GameObject, tag: String) : this(GameObjectRef(gameObject), tag)
+}
+
 /** Switches a component on or off; the component is found again by guid after a prefab instance rebuild. */
 class SetComponentEnabledCommand private constructor(ref: ComponentRef<Component>, enabled: Boolean) :
     SetValueCommand<Boolean>(ref.get().enabled, enabled, { ref.get().name }, { ref.get().enabled = it }) {

@@ -92,6 +92,24 @@ class PrefabServiceTest {
     }
 
     @Test
+    fun Prefab_TagFollowsThePrefabUntilTheInstanceOverridesIt() {
+        val asset = service.createAsset("rail", source())
+        val inst = service.instantiate(asset)
+        val tagged = service.createAsset("rail", source().apply { tag = "Grindable" })
+        service.update(inst, tagged)
+        assertEquals("Grindable", inst.tag)
+
+        inst.tag = "Mine"
+        service.captureOverrides(inst, tagged)
+        service.update(inst, tagged)
+        assertEquals("Mine", inst.tag)
+
+        service.revertOverride(inst, PrefabOverrideKey.of("", PrefabOverrideKey.OBJECT, "tag"))
+        service.update(inst, tagged)
+        assertEquals("Grindable", inst.tag)
+    }
+
+    @Test
     fun Prefab_UpdateKeepsIdentityParentAndUid() {
         val asset = service.createAsset("rail", source())
         val parent = GameObject("root")
