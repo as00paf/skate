@@ -1,0 +1,23 @@
+{
+  "name": "MainScene yard: walk out past the basin, recall the board and ride back in through the loading door",
+  "scene": "MainScene",
+  "frames": 1200,
+  "input": [
+    {"frame": 10, "action": "moveX", "value": -1},
+    {"frame": 128, "action": "moveX", "value": 0},
+    {"frame": 128, "action": "moveY", "value": -1},
+    {"frame": 840, "action": "moveY", "value": 1},
+    {"frame": 870, "action": "moveY", "value": 0},
+    {"frame": 890, "action": "mount.recall", "tap": true},
+    {"frame": 930, "action": "toggle_mount", "tap": true},
+    {"frame": 990, "action": "skate.push", "press": true},
+    {"frame": 1140, "action": "skate.push", "press": false}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": { "min": [2, -0.1, -19], "max": [8, 0.3, -8] },
+      "Skateboard": { "min": [2, -0.1, -19], "max": [8, 0.3, -8] }
+    }
+  }
+}
