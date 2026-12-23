@@ -122,7 +122,8 @@ changed.
 
 Check (TLG-164): before the commit, and so before you report `DONE`, run one
 `tools/herdr/build.sh check --tests "<pkg>.<Class>" [--tests ...]`. It corrects the formatting of your changed lines first (`lint --fix`, no
-queue slot; commit what it changed), then runs your tests, detekt for every module whose Kotlin your branch changed
+queue slot; commit what it changed). Findings it cannot correct end the check at once (exit 1, no job queued): fix them and run the
+same command again. Then it runs your tests, detekt for every module whose Kotlin your branch changed
 since master, and every architecture guard, `!!` and comment ratchets included, as one job. Do not queue `lint`,
 `guards` or those tests beside it. Leave `--tests` out when no Kotlin test covers your change.
 - The result lists failed tests, guard failures and lint findings apart: fix them all, then run the same command again.

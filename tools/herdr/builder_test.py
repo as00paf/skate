@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline tests of skate-builder (TLG-33) against a fake Gradle. Run: tools/herdr/builder.test.sh"""
+import contextlib
 import json
 import os
 import shutil
@@ -1589,6 +1590,43 @@ class BuilderTest(unittest.TestCase):
             again = self.cli("check", "--tests", "a.FooTest", cwd=wt)  # the job passed the fixed tree
         self.assertIn("no job queued", again.stdout)
         self.assertEqual(1, len(self.calls("tooling")))
+
+    def test_check_queues_nothing_while_the_local_lint_has_findings_left(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a // BAD\n"})
+        self.start_server()
+        jars = Path(self.tmp.name) / "jars"
+        jars.mkdir()
+        for name, _, _ in lint_local.JARS.values():
+            (jars / name).write_bytes(b"jar")
+        java = Path(self.tmp.name) / "java-fake.py"
+        java.write_text("import os, sys\na = sys.argv\nif '--auto-correct' not in a:\n"
+                        "    path = 'src/main/kotlin/a/Main.kt'\n    text = open(path).read()\n"
+                        "    if 'BAD' in text:\n"
+                        "        print(os.path.abspath(path) + ':1:1: Line too long [MaxLineLength]')\n"
+                        "        sys.exit(2)\n"
+                        "    if 'CRASH' in text:\n        sys.exit(1)\n")
+        ask = ("check", "--tests", "a.FooTest")
+        with unittest.mock.patch.dict(os.environ, {"SKATE_BUILDER_LINT_JAVA": f"{sys.executable} {java}",
+                                                   "SKATE_BUILDER_DETEKT_DIR": str(jars)}):
+            r = self.cli(*ask, cwd=wt)
+            self.assertEqual(1, r.returncode, r.stdout)
+            self.assertIn("src/main/kotlin/a/Main.kt:1:1: Line too long [MaxLineLength]", r.stdout)
+            self.assertIn("check failed: 1 lint finding(s) left (above); no job queued", r.stdout)
+            self.assertNotIn("submitted", r.stdout)
+            self.assertEqual([], [p for d in ("queue", "running", "jobs") for p in (self.spool / d).glob("*tooling*")])
+            for n, text in enumerate(("package a // fixed\n", "package a // CRASH\n"), 1):  # clean; detekt itself failed
+                (wt / "src/main/kotlin/a/Main.kt").write_text(text)
+                r = self.cli(*ask, cwd=wt)
+                self.assertEqual(0, r.returncode, r.stdout)
+                self.assertEqual("CRASH" in text, "lint --fix did not run; the job still lints" in r.stdout, r.stdout)
+                self.assertEqual(n, len(self.calls("tooling")))
+        (wt / "src/main/kotlin/a/Main.kt").write_text("package a // BAD again\n")
+        with unittest.mock.patch.object(lint_local, "java_cmd", return_value=None), contextlib.chdir(wt), \
+                unittest.mock.patch.object(builder, "queue_request", side_effect=lambda *a, before: before()) as queue:
+            out = []
+            self.assertEqual(0, builder.run_check(self.spool, builder.build_request("check", wt), 1, out.append))
+        self.assertEqual(1, queue.call_count)
+        self.assertIn("check: lint --fix did not run; the job still lints", out)
 
     def test_check_takes_only_tests_and_rerun_and_an_older_builder_refuses_it(self):
         wt = self.check_repo()
