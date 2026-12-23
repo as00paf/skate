@@ -72,6 +72,26 @@ local name = car.gear < 0 and "R" or car.gear == 0 and "N" or tostring(car.gear)
 ctx.log.info(name .. " " .. math.floor(car.rpm))
 ```
 
+Sound and colour (SCR-77): press Space to switch a radio on and off; it glows while it plays.
+
+```lua
+function onUpdate(ctx, dt)
+  local radio = ctx.entity.getComponent("AudioSource")
+  if ctx.input.isKeyPressed(32) then
+    if radio.isPlaying then radio.stop() else radio.play() end
+  end
+  ctx.entity.getComponent("Material").emissive = { x = 0, y = radio.isPlaying and 1 or 0, z = 0 }
+end
+```
+
+```typescript
+export function onUpdate(ctx: any, dt: number) {
+  const radio = ctx.entity.getComponent("AudioSource");
+  if (ctx.input.isKeyPressed(32)) radio.isPlaying ? radio.stop() : radio.play();
+  ctx.entity.getComponent("Material").emissive = { x: 0, y: radio.isPlaying ? 1 : 0, z: 0 };
+}
+```
+
 Losing (SCR-24): a game script reads the player's health and restarts the scene when it is dead.
 
 ```kotlin
@@ -229,6 +249,13 @@ These work the same in Kotlin Script, Lua and TypeScript.
   - `play(state)` asks the controller for a state: it sets that state's bool parameter and clears the one asked for
     before. Without a controller it plays the first clip whose name contains `state`.
   - `state` is the controller state playing on the base layer. `hasController` says whether a controller runs.
+- **Audio source (SCR-77):** `getComponent<ScriptAudioSource>()` / `getComponent("AudioSource")` on an entity with an
+  Audio Source. `volume` (clamped to 0..1) and `loops` read and write, `isPlaying` reads. `play()` starts the sound or
+  resumes a paused one, `pause()` and `stop()` do what they say; they apply at the next audio update.
+- **Material (SCR-77):** `getComponent<ScriptMaterial>()` / `getComponent("Material")` on an entity whose Render
+  component has its own material (null when it draws the model's materials). `color` is an RGBA `{ x, y, z, w }` and
+  `emissive` an RGB `{ x, y, z }`. In Lua and TypeScript a field write such as `color.w = 0.5` stores it, and a colour
+  without `w` is opaque. In Kotlin both read a copy: assign it back to change the material.
 - **UI text (SCR-38):** `getComponent<ScriptUiText>()` / `getComponent("UiText")` on an entity with a UI Text.
   `key` is the string-table key, `args` the strings that fill its placeholders (a 1-based table in Lua, an array in
   TypeScript), `color` an RGBA `{ x, y, z, w }` (a field write such as `color.w = 0.5` stores it; `w` defaults to 1) and

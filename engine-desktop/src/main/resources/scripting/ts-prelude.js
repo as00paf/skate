@@ -123,28 +123,57 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // A copy of a host vector's fields; writing one of them passes the whole copy to store.
+    function storedVector(vector, fields, store) {
+        const v = {};
+        const out = {};
+        for (const k of fields) {
+            v[k] = vector[k];
+            Object.defineProperty(out, k, {
+                enumerable: true,
+                get: () => v[k],
+                set: (n) => { v[k] = n; store(v); },
+            });
+        }
+        return out;
+    }
+
+    const storedColor = (color, store) => storedVector(color, ['x', 'y', 'z', 'w'], store);
+    const toColor = (v) => ({ x: v.x, y: v.y, z: v.z, w: v.w === undefined ? 1 : v.w });
+
+    // Material: color ({ x, y, z, w }) and emissive ({ x, y, z }); a field write stores it.
+    function material(m) {
+        return {
+            get color() { return storedColor(m.getColor(), (v) => m.setColor(v)); },
+            set color(v) { m.setColor(toColor(v)); },
+            get emissive() { return storedVector(m.getEmissive(), ['x', 'y', 'z'], (v) => m.setEmissive(v)); },
+            set emissive(v) { m.setEmissive(v); },
+        };
+    }
+
+    // Audio source: volume (0 to 1) and loops read and write, isPlaying reads.
+    function audioSource(s) {
+        return {
+            get volume() { return s.getVolume(); },
+            set volume(v) { s.setVolume(Number(v)); },
+            get loops() { return s.getLoops(); },
+            set loops(v) { s.setLoops(!!v); },
+            get isPlaying() { return s.isPlaying(); },
+            play: () => { s.play(); },
+            stop: () => { s.stop(); },
+            pause: () => { s.pause(); },
+        };
+    }
+
     // UI text (SCR-38): key, args (strings), color ({ x, y, z, w }; a field write stores it) and visible.
     function uiText(u) {
-        function color() {
-            const c = u.getColor();
-            const v = { x: c.x, y: c.y, z: c.z, w: c.w };
-            const out = {};
-            for (const k of ['x', 'y', 'z', 'w']) {
-                Object.defineProperty(out, k, {
-                    enumerable: true,
-                    get: () => v[k],
-                    set: (n) => { v[k] = n; u.setColor(v); },
-                });
-            }
-            return out;
-        }
         return {
             get key() { return u.getKey(); },
             set key(v) { u.setKey(String(v)); },
             get args() { return Array.from(u.getArgs()); },
             set args(v) { u.setArgs(Array.from(v, String)); },
-            get color() { return color(); },
-            set color(v) { u.setColor({ x: v.x, y: v.y, z: v.z, w: v.w === undefined ? 1 : v.w }); },
+            get color() { return storedColor(u.getColor(), (v) => u.setColor(v)); },
+            set color(v) { u.setColor(toColor(v)); },
             get visible() { return u.getVisible(); },
             set visible(v) { u.setVisible(!!v); },
         };
@@ -319,6 +348,8 @@ globalThis.__skateHandler = function (name) {
                     case 'Ai': return ai(comp);
                     case 'Health': return health(comp);
                     case 'Animator': return animator(comp);
+                    case 'AudioSource': return audioSource(comp);
+                    case 'Material': return material(comp);
                     case 'UiText': return uiText(comp);
                     case 'UiElement': return uiElement(comp);
                     case 'UiTextInput': return uiTextInput(comp);
