@@ -1,6 +1,6 @@
 id: CLI-63
 title: SampleExportTest exports all samples in parallel in a 1 GB heap
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: 
