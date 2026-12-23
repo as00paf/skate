@@ -390,7 +390,7 @@ private class UiTextFacade(private val text: UITextComponent) : ScriptUiText {
         get() = Vector4f(text.color)
         set(value) { text.color.set(value) }
     override var visible: Boolean
-        get() = text.gameObject?.getComponent<UIElementComponent>()?.visible ?: true
+        get() = text.gameObject?.getComponent<UIElementComponent>()?.shown ?: true
         set(value) { text.gameObject?.getComponent<UIElementComponent>()?.visible = value }
 }
 
@@ -419,7 +419,7 @@ private class UiElementFacade(
     private val canvas: UICanvasComponent?,
 ) : ScriptUiElement {
     override var visible: Boolean
-        get() = canvas?.visible ?: element?.visible ?: true
+        get() = canvas?.visible ?: element?.shown ?: true
         set(value) { if (canvas != null) canvas.visible = value else element?.visible = value }
     override var interactable: Boolean
         get() = element?.interactable ?: true

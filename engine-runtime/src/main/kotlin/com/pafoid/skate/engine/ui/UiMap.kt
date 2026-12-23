@@ -93,6 +93,9 @@ class UIMapComponent(
  * A marker on the parent [UIMapComponent]: a point of interest at ([worldX], [worldZ]), or, with
  * [tracksTarget], the target's live position. With a [worldWidth] and [worldDepth], the marker covers that world area
  * (an area pad); otherwise it keeps its own UI size. Markers outside the shown area are hidden; areas are cut to it.
+ *
+ * The map sets the element's [UIElementComponent.placement], which wins over its anchors, offsets and `visible`; the
+ * saved fields of the element and of the marker keep what the author set.
  */
 @Serializable
 class UIMapMarkerComponent(
@@ -113,8 +116,13 @@ class UiMapSystem : System() {
 
     private val maps = query(UIMapComponent::class)
     private val position = Vector3f()
+    private var placed = ArrayList<UIElementComponent>()
+    private var previous = ArrayList<UIElementComponent>()
 
     override fun update(dt: Float) {
+        previous = placed.also { placed = previous }
+        previous.forEach { it.placement = null }
+        placed.clear()
         maps.entities.forEach { go -> updateMap(go, go.getComponent<UIMapComponent>() ?: return@forEach) }
     }
 
@@ -128,33 +136,29 @@ class UiMapSystem : System() {
         go.children.forEach { child ->
             val marker = child.getComponent<UIMapMarkerComponent>() ?: return@forEach
             val e = child.getComponent<UIElementComponent>() ?: return@forEach
-            place(e, marker, transform, target)
+            e.placement = placement(e, marker, transform, target)
+            placed.add(e)
         }
     }
 
-    private fun place(e: UIElementComponent, marker: UIMapMarkerComponent, t: MapTransform, target: Vector3f?) {
-        e.anchors(0f, 0f, 0f, 0f)
-        if (marker.tracksTarget) {
-            if (target == null) {
-                e.visible = false
-                return
-            }
-            marker.worldX = target.x
-            marker.worldZ = target.z
-        }
+    private fun placement(
+        e: UIElementComponent,
+        marker: UIMapMarkerComponent,
+        t: MapTransform,
+        target: Vector3f?,
+    ): UiPlacement {
+        val tracked = if (marker.tracksTarget) target else null
+        val worldX = tracked?.x ?: marker.worldX
+        val worldZ = tracked?.z ?: marker.worldZ
+        val known = !marker.tracksTarget || target != null
         if (marker.worldWidth > 0f && marker.worldDepth > 0f) {
-            val rect = t.clip(t.toMapRect(marker.worldX, marker.worldZ, marker.worldWidth, marker.worldDepth))
-            e.visible = rect != null
-            if (rect == null) return
-            e.pivotX = 0f; e.pivotY = 0f
-            e.x = rect.x; e.y = rect.y; e.width = rect.w; e.height = rect.h
-        } else {
-            val x = t.toMapX(marker.worldX)
-            val y = t.toMapY(marker.worldZ)
-            e.visible = t.contains(x, y)
-            e.pivotX = 0.5f; e.pivotY = 0.5f
-            e.x = x; e.y = y
+            val area = t.toMapRect(worldX, worldZ, marker.worldWidth, marker.worldDepth)
+            val clipped = t.clip(area)
+            return UiPlacement(clipped ?: area, known && clipped != null)
         }
+        val x = t.toMapX(worldX)
+        val y = t.toMapY(worldZ)
+        return UiPlacement(UiRectF(x - e.width / 2f, y - e.height / 2f, e.width, e.height), known && t.contains(x, y))
     }
 
     private fun targetPosition(map: UIMapComponent): Vector3f? {

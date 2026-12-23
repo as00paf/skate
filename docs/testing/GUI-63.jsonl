@@ -1,0 +1,11 @@
+// GUI-63: an editor save after frames with maps, then Play. Run: --project <a Feature Showcase copy> --seconds 45 --shot 40
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/Sun"}
+{"op":"click","path":"window.properties/Transform"}
+{"op":"type","path":"window.properties/Transform/translation/Y","text":"12.5"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.file/save_scene"}
+{"op":"wait","seconds":6}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":8}
+{"op":"log","text":"end"}

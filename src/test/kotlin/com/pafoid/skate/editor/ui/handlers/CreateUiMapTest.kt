@@ -67,6 +67,8 @@ class CreateUiMapTest {
     private fun obj(name: String, x: Float = 0f, z: Float = 0f) =
         GameObject(name).addComponent(Transform(translation = Vector3f(x, 0f, z))).also { scene.addChild(it) }
 
+    private fun UIElementComponent.placed() = checkNotNull(placement) { "no map placed it" }.rect
+
     private val systems = SystemManager()
     private var started = false
 
@@ -112,12 +114,12 @@ class CreateUiMapTest {
         component.target = player.name
         frame()
         val you = map.children.single { it.name == UiFactory.YOU_MARKER }.getComponent<UIElementComponent>()!!
-        assertTrue(you.visible)
-        assertEquals(150f, you.x, 1e-3f, "the minimap is centred on the player")
-        assertEquals(150f, you.y, 1e-3f)
+        assertTrue(you.shown)
+        assertEquals(150f, you.placed().centerX, 1e-3f, "the minimap is centred on the player")
+        assertEquals(150f, you.placed().centerY, 1e-3f)
         player.getComponent<Transform>()!!.translation.set(130f, 0f, -50f)
         frame()
-        assertEquals(150f, you.x, 1e-3f)
+        assertEquals(150f, you.placed().centerX, 1e-3f)
     }
 
     @Test
@@ -129,9 +131,9 @@ class CreateUiMapTest {
         marker.getComponent<UIMapMarkerComponent>()!!.apply { worldX = 25f; worldZ = -25f }
         frame()
         val e = marker.getComponent<UIElementComponent>()!!
-        assertTrue(e.visible)
-        assertEquals(225f, e.x, 1e-3f, "300 units for 100 m: +25 m is 3/4 across")
-        assertEquals(75f, e.y, 1e-3f, "-Z is up")
+        assertTrue(e.shown)
+        assertEquals(225f, e.placed().centerX, 1e-3f, "300 units for 100 m: +25 m is 3/4 across")
+        assertEquals(75f, e.placed().centerY, 1e-3f, "-Z is up")
     }
 
     @Test

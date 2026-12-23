@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay.quests
 
 import com.pafoid.skate.engine.assets.serialization.engineJson
+import com.pafoid.skate.engine.gameplay.hasRequirementCycle
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -59,21 +60,13 @@ data class QuestSet(val quests: List<QuestDefinition> = emptyList()) {
                 problems += "Quest '${quest.id}' requires unknown quest '$it'"
             }
         }
-        if (problems.isEmpty() && hasRequirementCycle()) problems += "Quest requirements form a cycle"
+        if (problems.isEmpty() && hasCycle()) problems += "Quest requirements form a cycle"
         return problems
     }
 
-    private fun hasRequirementCycle(): Boolean {
+    private fun hasCycle(): Boolean {
         val byId = quests.associateBy { it.id }
-        val done = HashSet<String>()
-        val path = HashSet<String>()
-        fun visit(id: String): Boolean {
-            val cyclic = id in path || (id !in done && path.add(id) && byId.getValue(id).requires.any { visit(it) })
-            path.remove(id)
-            done.add(id)
-            return cyclic
-        }
-        return quests.any { visit(it.id) }
+        return hasRequirementCycle(byId.keys) { byId.getValue(it).requires }
     }
 
     fun encode(): String = engineJson.encodeToString(serializer(), this)
