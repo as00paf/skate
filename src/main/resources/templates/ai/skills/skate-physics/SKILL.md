@@ -40,8 +40,8 @@ water, interactions). Scripts do not receive collision or trigger callbacks: the
 
 - `ctx.physics.overlapBox(center, halfExtents)`: the entities whose colliders touch a box, nearest first (triggers
   and terrain are left out). Use it for "is the player on the goal pad" or "is anything under me" (grounded).
-- `ctx.physics.raycastHit(from, to)`: the first hit along a segment, with `entity`, `point`, `normal`, `distance`;
-  `ctx.physics.raycast` returns only the distance. Use it for line of sight, aiming, ground distance.
+- `ctx.physics.raycastHit(from, to)`: the first hit along a segment: `entity` (a ragdoll bone gives its character),
+  `point`, `normal`, `distance`. `ctx.physics.raycast` returns only the distance. For line of sight, aiming, ground.
 - `ctx.physics.gravity`: the world gravity vector.
 
 ## Moving bodies from scripts
@@ -122,16 +122,16 @@ position and **no collider**. Keep the chassis root unscaled: its children would
 - `RigidBody3D.centerOfMass` (metres from the body's origin) keeps the car on its wheels: at 0 it tips over in a fast
   corner. Lower `y` until it slides instead. `maxPitchRollAngle` (radians; π is off) also holds it up, past 35° here.
 - `airDrag` (N per (m/s)², a road car 0.4) limits the top speed, `downforce` (a race car 2 to 5) adds grip at speed.
+- `surfaceGrip` (off by default): tyres follow the ground material's surface; grass and gravel slide and slow the car.
 - Presets: `skate op physics.applyVehiclePreset . --scene MainScene --entity Car --preset KART` (`CAR`, `KART`,
   `SLED` on runners) sets wheels fitted to the collider, engine, gears, air drag, centre of mass and the body mass (`--mass`, `--keepMass`).
   After resizing the collider, `physics.fitWheels` lays the wheels out again and keeps their settings.
 - A script drives it every frame through `getComponent(ScriptVehicle::class)`: `throttle` (-1 to 1), `steering`,
   `brake`, `handBrake`; it reads `speed`, `rpm`, `gear` (0 neutral, -1 reverse) and each wheel's state. `skate sample racing` is a finished car game.
 
-Wheels on a terrain take its surface's friction and rolling resistance (the splat layer under the wheel, snow
-cover, water; the `SurfaceTypes` values), so a car slips on ice and drags in mud. Bullet (the default backend)
-follows the surface; Jolt's native car uses the terrain's fixed friction 0.6. On other ground (a ramp or track
-built from colliders) the ground's friction is that collider's Rigid Body `friction`; with no Rigid Body, 0.5.
+Without `surfaceGrip`, wheels on a terrain take its surface's friction and rolling resistance (splat layer, snow cover,
+water) on Bullet (the default backend), so a car slips on ice and drags in mud; Jolt's native car uses a fixed 0.6. On
+other ground (a ramp or track built from colliders) they take the Rigid Body's `friction`; with no Rigid Body, 0.5.
 
 A sled or skis: set `"runner": true` on each wheel, with `radius` 0.1, `suspensionMinLength` 0.05 and
 `suspensionMaxLength` 0.2. Runners never spin and ignore `throttle`, `brake` and `handBrake`: they slide with the

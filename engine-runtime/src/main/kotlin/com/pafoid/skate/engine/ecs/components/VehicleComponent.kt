@@ -96,7 +96,7 @@ class WheelState {
     /** Spin angle in radians, in [0, 2π). */
     var rotationAngle = 0f
 
-    /** |wheel surface speed − ground speed| / ground speed. */
+    /** |wheel surface speed − ground speed| / ground speed, at the end of the step. */
     var longitudinalSlip = 0f
 
     /** Angle between the wheel's heading and its ground velocity, in radians. */
@@ -110,7 +110,8 @@ class WheelState {
  *
  * Ground friction: on Bullet and Simple, wheels on terrain take the friction and rolling resistance of the surface
  * under them (the splat layer, snow cover, water: `SurfaceTypes`), as bodies do; on a body they take its friction.
- * Jolt's native vehicle takes the terrain body's fixed friction (0.6) and no rolling resistance.
+ * Jolt's native vehicle takes the terrain body's fixed friction (0.6) and no rolling resistance. With
+ * [VehicleComponent.surfaceGrip] every ground follows its surface, the same on all backends.
  */
 @Serializable
 data class VehicleComponent(
@@ -141,6 +142,12 @@ data class VehicleComponent(
     /** Force pressing the chassis onto its wheels, in newtons per (m/s)² of forward speed; 0 (the default) is none. */
     @field:Range(min = 0.0, max = 50.0, step = 0.01)
     var downforce: Float = 0f,
+    /**
+     * Tyres grip by the surface under them, a mesh's material surface included: the body's friction (terrain: 0.6)
+     * gives the grip on concrete, the surface's `skateGrip` scales it, and its rolling resistance slows the vehicle.
+     * Runners slide on the surface's friction. Off (the default): only the ground friction described above.
+     */
+    var surfaceGrip: Boolean = false,
 ) : Component() {
     /** -1 (full reverse) to 1 (full forward); in [TransmissionMode.AUTO] a negative value selects reverse. */
     @Transient
@@ -213,6 +220,7 @@ data class VehicleComponent(
         maxPitchRollAngle = maxPitchRollAngle,
         airDrag = airDrag,
         downforce = downforce,
+        surfaceGrip = surfaceGrip,
     )
 }
 

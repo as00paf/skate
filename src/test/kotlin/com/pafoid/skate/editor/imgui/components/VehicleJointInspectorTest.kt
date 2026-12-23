@@ -127,7 +127,7 @@ class VehicleJointInspectorTest {
         val en = strings("en")
         val fr = strings("fr")
         val keys = listOf("engine", "transmission", "differentials", "differentialLimitedSlipRatio", "antiRollBars",
-            "maxSteerAngle", "maxPitchRollAngle", "airDrag", "downforce",
+            "maxSteerAngle", "maxPitchRollAngle", "airDrag", "downforce", "surfaceGrip",
             "wheels", "wheel.offset", "wheel.radius", "wheel.steerable",
             "wheel.driven", "wheel.add", "wheel.remove").map { "component.VehicleComponent.$it" } +
             listOf("component.JointComponent.connectedBodyGuid", "component.RigidBody3D.centerOfMass")

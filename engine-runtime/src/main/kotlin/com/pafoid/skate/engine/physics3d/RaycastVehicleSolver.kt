@@ -31,7 +31,9 @@ import kotlin.math.sqrt
  * friction and rolling resistance of the surface under the contact from [IPhysics3D.contactSurfaces] (the splat, snow,
  * water); on a body it takes that body's [RigidBody3D.friction] and no rolling resistance. Tyres combine the ground
  * friction with their curves as Jolt does (geometric mean) and slow the chassis by the rolling resistance; runners
- * ([WheelConfig.runner]) combine it as bodies do (product), never roll and have no rolling resistance.
+ * ([WheelConfig.runner]) combine it as bodies do (product), never roll and have no rolling resistance. With
+ * [VehicleComponent.surfaceGrip] the surface under the wheel scales the tyre and gives the rolling resistance on any
+ * ground.
  */
 class RaycastVehicleSolver(private val physics: IPhysics3D) {
     private val states = IdentityHashMap<VehicleComponent, VehicleSimState>()
@@ -62,6 +64,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
     private var pitchRollBias = 0f
     private var pitchRollLambda = 0f
     private val surface = ContactSurface()
+    private val rollingDrag = VehicleRollingDrag()
 
     /** Advances [vehicle] on its chassis [body] by [dt], then fills its read-back (wheel states, RPM, gear). */
     fun step(vehicle: VehicleComponent, body: RigidBody3D, dt: Float) {
@@ -85,6 +88,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             val wheel = vehicle.wheels[i]
             state.wheels[i].steerAngle = if (wheel.steerable) -vehicle.steering.coerceIn(-1f, 1f) * vehicle.maxSteerAngle else 0f
             findContact(vehicle.wheels[i], state.wheels[i], body, handle)
+            if (vehicle.surfaceGrip) followSurface(vehicle.wheels[i], state.wheels[i])
         }
         antiRollBars(vehicle, state, dt)
         postCollide(vehicle, state, dt)
@@ -133,6 +137,8 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
     /** Friction, rolling resistance and surface id of the ground under the wheel (see the class comment). */
     private fun groundSurface(hit: PhysicsHit, w: WheelSim) {
         w.rollingResistance = 0f
+        w.surfaceGrip = 1f
+        w.onTerrain = hit.gameObject == null
         w.groundFriction = w.ground?.friction ?: DEFAULT_GROUND_FRICTION
         w.surface = null
         val surfaces = physics.contactSurfaces ?: return
@@ -148,6 +154,18 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             w.rollingResistance = surface.rollingResistance
             w.surface = surface.surface
         }
+    }
+
+    /** [VehicleComponent.surfaceGrip]: terrain counts as a body of [TERRAIN_FRICTION], as it is for Jolt's vehicle. */
+    private fun followSurface(config: WheelConfig, w: WheelSim) {
+        val type = wheelSurfaceType(w.surface.takeIf { w.contact }) ?: return
+        if (config.runner) {
+            w.groundFriction = type.friction
+            return
+        }
+        if (w.onTerrain) w.groundFriction = TERRAIN_FRICTION
+        w.surfaceGrip = type.skateGrip
+        w.rollingResistance = type.rollingResistance
     }
 
     /** Velocity of the ground under the wheel (moving platforms); static ground has none. */
@@ -302,13 +320,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             w.lateralFriction = 0f
             return
         }
-        val relative = relativeVelocity(w, tmp)
-        relative.fma(-w.contactNormal.dot(relative), w.contactNormal)
-        val longitudinalSpeed = relative.dot(w.longitudinal)
-        val denominator = (if (longitudinalSpeed < 0f) -1f else 1f) * max(1e-3f, abs(longitudinalSpeed))
-        w.longitudinalSlip = abs((w.angularVelocity * config.radius - longitudinalSpeed) / denominator)
-        val speed = relative.length()
-        w.lateralSlip = if (speed < 1e-3f) 0f else acos((abs(longitudinalSpeed) / speed).coerceAtMost(1f))
+        updateSlip(config, w)
         val groundFriction = w.groundFriction
         val slipDegrees = Math.toDegrees(w.lateralSlip.toDouble()).toFloat()
         val lateralCurve = max(0f, LinearCurves.value(config.lateralFriction, slipDegrees))
@@ -317,8 +329,18 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             w.lateralFriction = lateralCurve * groundFriction
             return
         }
-        w.longitudinalFriction = sqrt(max(0f, LinearCurves.value(config.longitudinalFriction, w.longitudinalSlip)) * groundFriction)
-        w.lateralFriction = sqrt(lateralCurve * groundFriction)
+        val longitudinalCurve = max(0f, LinearCurves.value(config.longitudinalFriction, w.longitudinalSlip))
+        w.longitudinalFriction = sqrt(longitudinalCurve * groundFriction) * w.surfaceGrip
+        w.lateralFriction = sqrt(lateralCurve * groundFriction) * w.surfaceGrip
+    }
+
+    /** Slip from the wheel's spin and the chassis velocity as they are now. */
+    private fun updateSlip(config: WheelConfig, w: WheelSim) {
+        val relative = relativeVelocity(w, tmp)
+        relative.fma(-w.contactNormal.dot(relative), w.contactNormal)
+        val groundSpeed = relative.dot(w.longitudinal)
+        w.longitudinalSlip = WheelSlip.longitudinal(w.angularVelocity * config.radius, groundSpeed)
+        w.lateralSlip = WheelSlip.lateral(relative, groundSpeed)
     }
 
     /** Solved implicitly as one linear system: the system is stiff, explicit steps would be unstable. */
@@ -454,7 +476,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             solveFriction(vehicle, state, invMass)
             if (pitchRollActive) solvePitchRoll()
         }
-        rollingDrag(vehicle, state, invMass, dt)
+        applyRollingDrag(vehicle, state, invMass, dt)
 
         handle.applyImpulse(totalLinear, Vector3f())
         if (totalAngular.lengthSquared() > 0f) handle.applyTorqueImpulse(totalAngular)
@@ -464,26 +486,16 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
      * The ground's rolling resistance as a speed drag ([RollingDrag], what bodies get on every backend): the chassis's
      * velocity along the ground loses each grounded tyre's share of it. Runners have none.
      */
-    private fun rollingDrag(vehicle: VehicleComponent, state: VehicleSimState, invMass: Float, dt: Float) {
-        var resistance = 0f
-        var grounded = 0
-        val normal = tmp.zero()
-        val groundVelocity = tmp2.zero()
+    private fun applyRollingDrag(vehicle: VehicleComponent, state: VehicleSimState, invMass: Float, dt: Float) {
+        rollingDrag.reset()
         for (i in vehicle.wheels.indices) {
             val w = state.wheels[i]
-            if (!w.contact) continue
-            grounded++
-            normal.add(w.contactNormal)
-            groundVelocity.add(w.contactPointVelocity)
-            if (!vehicle.wheels[i].runner) resistance += w.rollingResistance
+            val resistance = if (vehicle.wheels[i].runner) 0f else w.rollingResistance
+            if (w.contact) rollingDrag.addWheel(w.contactNormal, w.contactPointVelocity, resistance)
         }
-        if (grounded == 0 || resistance <= 0f) return
-        val k = RollingDrag.factor(resistance / vehicle.wheels.size, dt)
-        normal.normalize()
-        val along = groundVelocity.mul(-1f / grounded).add(linear)
-        along.fma(-along.dot(normal), normal).mul(k - 1f)
-        linear.add(along)
-        totalLinear.fma(1f / invMass, along)
+        val change = rollingDrag.velocityChange(linear, vehicle.wheels.size, dt, tmp)
+        linear.add(change)
+        totalLinear.fma(1f / invMass, change)
     }
 
     /**
@@ -592,6 +604,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         for (i in states.indices) {
             val w = state.wheels[i]
             val out = states[i]
+            if (w.contact) updateSlip(vehicle.wheels[i], w)
             out.grounded = w.contact
             if (w.contact) out.contactPoint.set(w.contactPos) else out.contactPoint.zero()
             out.contactSurface = if (w.contact) w.surface else null
@@ -644,6 +657,8 @@ private class WheelSim {
     var groundFriction = 0f
     var rollingResistance = 0f
     var surface: String? = null
+    var surfaceGrip = 1f
+    var onTerrain = false
     val contactPos = Vector3f()
     val contactNormal = Vector3f()
     val contactPointVelocity = Vector3f()

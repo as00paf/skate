@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d.jolt
 
+import com.github.stephengold.joltjni.CustomTireMaxImpulseCallback
 import com.github.stephengold.joltjni.LinearCurve
 import com.github.stephengold.joltjni.RVec3
 import com.github.stephengold.joltjni.Vec3
@@ -21,12 +22,12 @@ import com.pafoid.skate.engine.ecs.components.TransmissionMode
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.physics3d.ContactSurface
 import com.pafoid.skate.engine.physics3d.ContactSurfaces
+import com.pafoid.skate.engine.physics3d.VehicleRollingDrag
+import com.pafoid.skate.engine.physics3d.WheelSlip
 import com.pafoid.skate.engine.physics3d.getCenterOfMassLocation
 import com.pafoid.skate.engine.physics3d.wheelSurface
+import com.pafoid.skate.engine.physics3d.wheelSurfaceType
 import org.joml.Vector3f
-import kotlin.math.abs
-import kotlin.math.acos
-import kotlin.math.max
 
 /** [settings] is the snapshot it was built from: the owner rebuilds it when the component changes. */
 internal class JoltVehicle private constructor(
@@ -46,11 +47,19 @@ internal class JoltVehicle private constructor(
     private val tempR = RVec3()
     private val tempV = Vec3()
     private val scratchSurface = ContactSurface()
+    private val rollingDrag = VehicleRollingDrag()
+
+    /** Set only with `surfaceGrip`: Jolt's own tyre limit otherwise, without a call back from its workers. */
+    private val tyres = if (settings.surfaceGrip) SurfaceTyres(wheels.size) else null
+
+    init {
+        tyres?.let { controller.setTireMaxImpulseCallback(it) }
+    }
 
     var added = false
 
     /** Native objects this vehicle owns (freed by [close]). */
-    val ownedNativeObjects get() = listOf(constraint, ref, tester)
+    val ownedNativeObjects get() = listOfNotNull(constraint, ref, tester, tyres)
 
     fun drive(vehicle: VehicleComponent) {
         if (vehicle.transmission.mode == TransmissionMode.MANUAL && (vehicle.shiftUp || vehicle.shiftDown)) {
@@ -78,6 +87,7 @@ internal class JoltVehicle private constructor(
         val linear = chassis.linearVelocity
         val angular = chassis.angularVelocity
         val center = chassis.getCenterOfMassLocation(Vector3f())
+        rollingDrag.reset()
         for (i in states.indices) {
             val w = wheels.getOrNull(i) ?: continue
             val out = states[i]
@@ -93,18 +103,17 @@ internal class JoltVehicle private constructor(
                 val contact = out.contactPoint.set(tempR.xx().toFloat(), tempR.yy().toFloat(), tempR.zz().toFloat())
                 val ground = handleOf(w.contactBodyId)
                 out.contactSurface = ground?.let { surfaces.wheelSurface(it.gameObject, contact, scratchSurface) }
-                val relative = Vector3f(angular).cross(Vector3f(contact).sub(center)).add(linear)
                 w.getContactPointVelocity(tempV)
-                relative.sub(tempV.x, tempV.y, tempV.z)
+                val groundVelocity = Vector3f(tempV.x, tempV.y, tempV.z)
                 w.getContactNormal(tempV)
                 val normal = Vector3f(tempV.x, tempV.y, tempV.z)
+                followSurface(i, out.contactSurface, normal, groundVelocity)
+                val relative = Vector3f(angular).cross(Vector3f(contact).sub(center)).add(linear).sub(groundVelocity)
                 relative.fma(-normal.dot(relative), normal)
                 w.getContactLongitudinal(tempV)
                 val longitudinalSpeed = relative.dot(tempV.x, tempV.y, tempV.z)
-                val denominator = (if (longitudinalSpeed < 0f) -1f else 1f) * max(1e-3f, abs(longitudinalSpeed))
-                out.longitudinalSlip = abs((w.angularVelocity * config.radius - longitudinalSpeed) / denominator)
-                val speed = relative.length()
-                out.lateralSlip = if (speed < 1e-3f) 0f else acos((abs(longitudinalSpeed) / speed).coerceAtMost(1f))
+                out.longitudinalSlip = WheelSlip.longitudinal(w.angularVelocity * config.radius, longitudinalSpeed)
+                out.lateralSlip = WheelSlip.lateral(relative, longitudinalSpeed)
             } else {
                 out.contactPoint.zero()
                 out.contactSurface = null
@@ -116,11 +125,49 @@ internal class JoltVehicle private constructor(
         vehicle.currentGear = transmission.currentGear
     }
 
+    /** Takes the surface [read] found under wheel [index] for the next step. */
+    private fun followSurface(index: Int, surface: String?, normal: Vector3f, groundVelocity: Vector3f) {
+        val tyres = tyres ?: return
+        val type = wheelSurfaceType(surface)
+        tyres.grip[index] = type?.skateGrip ?: 1f
+        rollingDrag.addWheel(normal, groundVelocity, type?.rollingResistance ?: 0f)
+    }
+
+    /** Velocity the ground's rolling resistance gives the chassis in [dt]; zero without `surfaceGrip`. */
+    fun rollingDrag(dt: Float, out: Vector3f): Vector3f =
+        rollingDrag.velocityChange(chassis.linearVelocity, wheels.size, dt, out)
+
     /** Releases this vehicle's references; the caller has removed it from the system first. */
     fun close() {
         tester.close()
         ref.close()
         constraint.close()
+        tyres?.close()
+    }
+
+    /** Jolt's tyre limits times each wheel's surface [grip]. Called on Jolt's workers, never while [grip] changes. */
+    private class SurfaceTyres(wheelCount: Int) : CustomTireMaxImpulseCallback() {
+        val grip = FloatArray(wheelCount) { 1f }
+
+        override fun maxLongitudinalImpulse(
+            wheel: Int,
+            suspensionImpulse: Float,
+            longitudinalFriction: Float,
+            lateralFriction: Float,
+            longitudinalSlip: Float,
+            lateralSlip: Float,
+            dt: Float,
+        ): Float = suspensionImpulse * longitudinalFriction * grip[wheel]
+
+        override fun maxLateralImpulse(
+            wheel: Int,
+            suspensionImpulse: Float,
+            longitudinalFriction: Float,
+            lateralFriction: Float,
+            longitudinalSlip: Float,
+            lateralSlip: Float,
+            dt: Float,
+        ): Float = suspensionImpulse * lateralFriction * grip[wheel]
     }
 
     companion object {
