@@ -65,6 +65,7 @@ class PlatformRuntime(
         if (startOnline) {
             val persona = { services.localUserName.takeIf { services.isPlatformAvailable } ?: PlayerNames.random() }
             Online.start(defaultName = persona, log = onWarning, platform = services)
+            if (!services.isPlatformAvailable) Platform.session?.defaultName = { Online.leaderboards.name }
         }
         return services
     }

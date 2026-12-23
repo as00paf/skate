@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.net.JoinMessages
 import com.pafoid.skate.engine.net.LobbySession
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.platform.LobbyVisibility
+import com.pafoid.skate.engine.platform.NEUTRAL_PLAYER_NAME
 import com.pafoid.skate.engine.platform.PlatformServices
 import java.util.concurrent.ConcurrentLinkedQueue
 
@@ -30,7 +31,15 @@ internal class SessionCore(
     var hostPort = 0
     var nowMs = 0L
     var offlineTicks = 0L
-    var localName: String = platform.localUserName
+    var defaultName: () -> String = { platform.localUserName }
+        set(value) {
+            field = value
+            if (busy() == null) {
+                localName = playerNameOf(value())
+                parts.players.renameLocal(localName)
+            }
+        }
+    var localName: String = playerNameOf(platform.localUserName)
     var status = NetStatus.OFFLINE
     var failure: String? = null
     var code: String? = null
@@ -122,6 +131,12 @@ internal class SessionCore(
     }
 }
 
+/** [raw] without control characters and at most [MAX_PLAYER_NAME] long; [NEUTRAL_PLAYER_NAME] when nothing is left. */
+internal fun playerNameOf(raw: String): String =
+    raw.filterNot(Char::isISOControl).trim().take(MAX_PLAYER_NAME).ifEmpty { NEUTRAL_PLAYER_NAME }
+
+const val MAX_PLAYER_NAME = 32
+
 /** Starts hosting and joining for a [SessionCore]. */
 internal class SessionStarter(private val core: SessionCore) {
     init {
@@ -129,7 +144,7 @@ internal class SessionStarter(private val core: SessionCore) {
     }
 
     fun begin(options: Map<String, Any?>) {
-        core.localName = options["name"]?.toString()?.takeIf { it.isNotBlank() } ?: core.platform.localUserName
+        core.localName = playerNameOf(options["name"]?.toString().orEmpty().ifBlank { core.defaultName() })
         core.end(NetStatus.OFFLINE, null)
         core.codes.newAttempt()
         core.lobbies.newAttempt()

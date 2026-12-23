@@ -40,6 +40,18 @@ ctx.net.leave()                                                  // the host lea
 - Codes without Steam come from the online service: they need `serviceUrl` and `gameId`. Without them `host` still
   works and players join by address.
 
+### The player's name
+
+- Ask the player for a name. Without one a game gets a neutral name (`Player-7KQ2`, kept between runs); the engine
+  never sends the computer's user name. On Steam it is the Steam name.
+- When hosting: `ctx.net.host(mapOf("name" to "Ada"))`.
+- When joining, `ctx.leaderboards.setName` sets it for the boards and for every later host or join (not on Steam).
+  Join in its callback, because the name applies once it was checked (3 to 16 letters, digits, spaces and `_ - .`):
+
+```kotlin
+ctx.leaderboards.setName("Ada") { ok -> if (ok) ctx.net.join(code) else showBadName() }
+```
+
 ## The host's network: port forwarding
 
 Players connect straight to the host's computer over UDP; the service only finds the host, it relays nothing.

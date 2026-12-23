@@ -543,6 +543,9 @@ line, or checks the UI text the callback wrote (`Leaderboard: loading...` replac
 (`joined` true). In a game it only reports, and the script may `leave()` then `joinLobby(id)`. A game started from a
 Steam invite joins its lobby by itself.
 
+- **Player name**: `host`'s `name` option, else the player's leaderboard name (`ctx.leaderboards.setName(name)`, applied
+  at the next host or join), which starts as a neutral `Player-7KQ2`. Steam runs use the Steam name. The engine never
+  sends the computer's user name.
 - **Shared match state** `ctx.net.shared`: the host writes and every player reads (phase, countdown, standings). A
   client's writes are refused. Assign a new list or map to change one.
 - **Messages** `send(name, payload, to)` and `on(name) { from, payload -> }`: reliable and ordered. A client sends to

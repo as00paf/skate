@@ -73,6 +73,14 @@ class NetSession(
     /** The hosted game's join code, null when there is none. */
     val code: String? get() = core.code
 
+    /**
+     * The local player's name when hosting or joining without a `name` option, read at each of them: the platform's
+     * name by default, the player's leaderboard name in a run without Steam. It never identifies the computer.
+     */
+    var defaultName: () -> String
+        get() = core.defaultName
+        set(value) { core.defaultName = value }
+
     /** Host: false refuses new players. */
     var acceptingPlayers: Boolean
         get() = core.acceptingPlayers
@@ -102,9 +110,10 @@ class NetSession(
     }
 
     /**
-     * Starts hosting. [options]: `maxPlayers`, `visibility` (`public`, `friends` or `code`), `name`, `tags` (a map of
-     * strings, shown and filtered by [findGames]). With `code`, the code comes from the platform's lobbies (Steam) or,
-     * without them, from the join code service. False (and a log line) on misuse.
+     * Starts hosting. [options]: `maxPlayers`, `visibility` (`public`, `friends` or `code`), `name` (the player's,
+     * [defaultName] without one), `tags` (a map of strings, shown and filtered by [findGames]). With `code`, the code
+     * comes from the platform's lobbies (Steam) or, without them, from the join code service. False (and a log line)
+     * on misuse.
      */
     fun host(options: Map<String, Any?> = emptyMap()): Boolean {
         val limit = core.config().maxPlayers
@@ -125,7 +134,8 @@ class NetSession(
 
     /**
      * Joins by a join code: a Steam lobby's code with platform lobbies, the service's otherwise. False (and a log line)
-     * when the text is not a code or neither is there.
+     * when the text is not a code or neither is there. [options]: `name`, the player's name ([defaultName] without
+     * one).
      */
     fun join(code: String, options: Map<String, Any?> = emptyMap()): Boolean {
         val normalized = JoinCode.normalize(code)
@@ -140,7 +150,10 @@ class NetSession(
         return true
     }
 
-    /** Joins a direct host: `203.0.113.5` (the project's port), `203.0.113.5:27016` or `[2001:db8::5]:27015`. */
+    /**
+     * Joins a direct host: `203.0.113.5` (the project's port), `203.0.113.5:27016` or `[2001:db8::5]:27015`.
+     * [options] as [join].
+     */
     fun joinAddress(address: String, options: Map<String, Any?> = emptyMap()): Boolean {
         val endpoint = HostEndpoint.parse(address, core.config().port)
         val refusal = busy() ?: if (endpoint == null) "'$address' is not an address" else null
