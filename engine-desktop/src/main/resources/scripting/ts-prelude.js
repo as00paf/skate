@@ -234,6 +234,8 @@ globalThis.__skateHandler = function (name) {
             case 'physics.trigger_entered':
             case 'physics.trigger_exited':
                 return has('getSelf', 'getOther') ? { self: entity(p.getSelf()), other: entity(p.getOther()) } : p;
+            case 'stats.changed':
+                return has('getOwner', 'getStat', 'getOld', 'getNew') ? { owner: p.getOwner(), stat: p.getStat(), old: p.getOld(), new: p.getNew() } : p;
             default:
                 // ctx.net's events (SCR-47): {id}, {key}, {reason} maps as plain objects.
                 return name.startsWith('net.') ? fromHost(p) : p;
@@ -449,6 +451,8 @@ globalThis.__skateHandler = function (name) {
             controls: controlsOf(c.getControls()),
             replay: replayOf(c.getReplay()),
             net: netOf(net),
+            stats: statsOf(c.getStats()),
+            quests: questsOf(c.getQuests()),
         };
     };
 
@@ -529,6 +533,7 @@ globalThis.__skateHandler = function (name) {
         return {
             get status() { return n.getStatus(); },
             get failure() { return n.getFailure(); },
+            get failureCause() { return n.getFailureCause(); },
             get isOnline() { return n.isOnline(); },
             get isHost() { return n.isHost(); },
             get code() { return n.getCode(); },
@@ -548,15 +553,15 @@ globalThis.__skateHandler = function (name) {
                 });
             },
             host: (options) => n.host(options || {}),
-            join: (code) => n.join(String(code)),
-            joinAddress: (address) => n.joinAddress(String(address)),
+            join: (code, options) => n.join(String(code), options || {}),
+            joinAddress: (address, options) => n.joinAddress(String(address), options || {}),
             // findGames(tags?, onResult)
             findGames: (tags, onResult) => {
                 if (typeof tags === 'function') { onResult = tags; tags = {}; }
                 n.findGames(tags || {}, (games) => { onResult(Array.from(games).map(game)); });
             },
-            joinGame: (g) => n.joinLobby(String(g.id)),
-            joinLobby: (id) => n.joinLobby(String(id)),
+            joinGame: (g, options) => n.joinLobby(String(g.id), options || {}),
+            joinLobby: (id, options) => n.joinLobby(String(id), options || {}),
             invite: () => n.invite(),
             leave: () => n.leave(),
             loadScene: (name) => n.loadScene(String(name)),
@@ -600,6 +605,36 @@ globalThis.__skateHandler = function (name) {
             },
             top: paged((b, n, cb) => lb.top(b, n, cb), 10),
             aroundMe: paged((b, n, cb) => lb.aroundMe(b, n, cb), 4),
+        };
+    }
+
+    function statsOf(s) {
+        return {
+            get: (stat) => s.get(String(stat)),
+            base: (stat) => s.base(String(stat)),
+            setBase: (stat, value) => { s.setBase(String(stat), value); },
+            addModifier: (stat, op, amount, source = '', duration = 0) => {
+                if (typeof stat === 'object') s.addModifier(stat);
+                else s.addModifier(String(stat), String(op), amount, String(source), duration);
+            },
+            removeBySource: (source) => s.removeBySource(String(source)),
+            of: (target) => {
+                if (!target || !target[host]) throw new TypeError('ctx.stats.of: entity expected');
+                return statsOf(s.of(target[host]));
+            },
+            onChanged: (handler) => { s.onChanged((stat, old, now) => { handler(stat, old, now); }); },
+        };
+    }
+
+    function questsOf(q) {
+        return {
+            start: (id) => { q.start(String(id)); },
+            report: (quest, objective, amount = 1) => { q.report(String(quest), String(objective), amount); },
+            complete: (quest, objective) => { q.complete(String(quest), String(objective)); },
+            fail: (id) => { q.fail(String(id)); },
+            state: (id) => q.state(String(id)),
+            progress: (quest, objective) => q.progress(String(quest), String(objective)),
+            onCompleted: (handler) => { q.onCompleted((id) => { handler(id); }); },
         };
     }
 

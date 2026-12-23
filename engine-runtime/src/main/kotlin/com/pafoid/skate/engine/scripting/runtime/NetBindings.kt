@@ -37,6 +37,7 @@ class GameScriptNet(
 
     override val status: String get() = session()?.status?.wireName ?: NoScriptNet.status
     override val failure: String? get() = session()?.failure
+    override val failureCause: String? get() = session()?.failureCause
     override val isOnline: Boolean get() = session()?.isOnline ?: false
     override val isHost: Boolean get() = session()?.isHost ?: true
     override val code: String? get() = session()?.code
@@ -50,9 +51,11 @@ class GameScriptNet(
     override fun host(options: Map<String, Any?>): Boolean =
         withSession("host") { it.host(NetValues.plainMap(options)) }
 
-    override fun join(code: String): Boolean = withSession("join") { it.join(code) }
+    override fun join(code: String, options: Map<String, Any?>): Boolean =
+        withSession("join") { it.join(code, NetValues.plainMap(options)) }
 
-    override fun joinAddress(address: String): Boolean = withSession("joinAddress") { it.joinAddress(address) }
+    override fun joinAddress(address: String, options: Map<String, Any?>): Boolean =
+        withSession("joinAddress") { it.joinAddress(address, NetValues.plainMap(options)) }
 
     override fun findGames(tags: Map<String, String>, onResult: (List<ScriptNetGame>) -> Unit) {
         val s = session() ?: return deliver { onResult(emptyList()) }
@@ -60,15 +63,15 @@ class GameScriptNet(
         s.games.find(wanted) { games -> deliver { onResult(games.map(::game)) } }
     }
 
-    override fun joinGame(game: ScriptNetGame): Boolean = joinLobby(game.id)
+    override fun joinGame(game: ScriptNetGame, options: Map<String, Any?>): Boolean = joinLobby(game.id, options)
 
-    override fun joinLobby(lobbyId: String): Boolean {
+    override fun joinLobby(lobbyId: String, options: Map<String, Any?>): Boolean {
         val id = lobbyId.trim().toLongOrNull()
         if (id == null) {
             warn("net.joinLobby: '$lobbyId' is not a lobby id")
             return false
         }
-        return withSession("joinLobby") { it.games.joinLobby(id) }
+        return withSession("joinLobby") { it.games.joinLobby(id, NetValues.plainMap(options)) }
     }
 
     override fun invite(): Boolean = session()?.games?.invite() ?: false
