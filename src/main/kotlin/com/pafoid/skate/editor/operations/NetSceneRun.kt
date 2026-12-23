@@ -188,14 +188,16 @@ internal object NetSceneRun {
      * needs the scripts' spawner, which comes with `ctx.net`, so a spawn is refused for now.
      */
     private fun netWorld(session: EditorSession, engine: Engine) = NetWorld(
-        loadScene = { name ->
-            when {
+        loadScene = { name, opened ->
+            val loaded = when {
                 engine.sceneManager.currentScene?.name == name -> true
                 else -> session.scenes.firstOrNull { it.name == name }?.let { scene ->
                     EnginePlayWorld.load(engine, name, ScenePlaySnapshot.capture(scene, session.engine.serializer))
                     true
                 } ?: false
             }
+            if (loaded) opened(true)
+            loaded
         },
         entities = SceneNetEntities(engine),
         input = { engine.systemManager.getSystem<InputSystem>()?.reader },

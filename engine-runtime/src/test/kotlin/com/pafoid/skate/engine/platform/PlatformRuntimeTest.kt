@@ -54,7 +54,8 @@ class PlatformRuntimeTest {
     fun Start_WithANetSession_StepsANewOneEachRun_StopLeavesIt() {
         val made = ArrayList<Pair<NetSession, PlatformServices>>()
         val runtime = PlatformRuntime({ systems += it }, { systems -= it }, net = { services ->
-            NetSession(services, NetWorld(loadScene = { true })).also { made += it to services }
+            val world = NetWorld(loadScene = { _, opened -> opened(true); true })
+            NetSession(services, world).also { made += it to services }
         }) { services(false) }
 
         val services = runtime.start()

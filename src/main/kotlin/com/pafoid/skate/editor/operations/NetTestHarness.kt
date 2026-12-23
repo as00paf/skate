@@ -56,7 +56,12 @@ class NetTestHarness(
         lateinit var peer: Peer
         val game = world(index)
         val tracked = NetWorld(
-            loadScene = { scene -> game.loadScene(scene).also { ok -> if (ok) peer.loaded += scene } },
+            loadScene = { scene, opened ->
+                game.loadScene(scene) { ok ->
+                    if (ok) peer.loaded += scene
+                    opened(ok)
+                }
+            },
             entities = game.entities,
             bodies = game.bodies,
             input = game.input,

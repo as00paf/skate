@@ -74,6 +74,7 @@ class ScriptingSystem(
     private var wasRunning = false
     private var pendingScene: Scene? = null
     private var pendingLoad: String? = null
+    private val sceneAnswer = SceneAnswer()
 
     /**
      * The scenes `ctx.scene.load` can open when they are not open yet: the exported game's pack (set by
@@ -107,11 +108,13 @@ class ScriptingSystem(
             if (target != null) {
                 pendingScene = target
                 pendingLoad = null
+                sceneAnswer.give(opened = false)
                 return true
             }
             if (sceneSource?.has(name) != true) return false
             pendingLoad = name
             pendingScene = null
+            sceneAnswer.give(opened = false)
             return true
         }
 
@@ -192,9 +195,16 @@ class ScriptingSystem(
 
     /**
      * Loads a scene by name as `ctx.scene.load` does (after this frame): an open scene, or one of the exported game's
-     * pack. False when there is no such scene. The online session loads the host's scenes through it.
+     * pack. False when there is no such scene; otherwise [opened] gets true once the scene is the current one, or false
+     * when it could not be opened or another request replaced this one. The online session loads the host's scenes
+     * through it.
      */
-    val requestScene: (name: String) -> Boolean = { name -> switcher.request(name) }
+    val requestScene: (name: String, opened: (Boolean) -> Unit) -> Boolean = { name, opened ->
+        switcher.request(name).also { accepted ->
+            if (accepted) sceneAnswer.expect(opened)
+            if (accepted && sceneManager == null) sceneAnswer.give(opened = true)
+        }
+    }
 
     /** True while Play waits for scripts to compile; the editor shows "Compiling scripts…". */
     val isCompiling: Boolean get() = runtime.isCompiling
@@ -284,10 +294,11 @@ class ScriptingSystem(
         pendingScene?.let { target ->
             pendingScene = null
             sceneManager?.switchScene(target)
+            sceneAnswer.give(opened = true)
         }
         pendingLoad?.let { name ->
             pendingLoad = null
-            openFromSource(name)
+            sceneAnswer.give(openFromSource(name))
         }
         pendingRestart?.let { restart ->
             pendingRestart = null
@@ -300,15 +311,18 @@ class ScriptingSystem(
     }
 
     /** The loaded scene replaces the open ones: a level loaded again starts fresh, and old ones free their memory. */
-    private fun openFromSource(name: String) {
-        val loaded = runCatching { sceneSource?.load(name) }
+    private fun openFromSource(name: String): Boolean {
+        val result = runCatching { sceneSource?.load(name) }
             .onFailure { logger?.logError("Could not load scene '$name'", it) }
-            .getOrElse { return }
+        val loaded = result.getOrNull()
         if (loaded == null) {
-            logger?.log("Could not load scene '$name'", LoggerService.LogLevel.ERROR, source = "engine")
-            return
+            if (result.isSuccess) {
+                logger?.log("Could not load scene '$name'", LoggerService.LogLevel.ERROR, source = "engine")
+            }
+            return false
         }
         sceneManager?.openScene(loaded, forceSingle = true)
+        return true
     }
 
     override fun destroy() {
@@ -316,6 +330,20 @@ class ScriptingSystem(
         saveData.removeOnLoaded(saveLoaded)
         if (ownsHosts) hosts.closeAll()
         super.destroy()
+    }
+}
+
+private class SceneAnswer {
+    private var waiting: ((Boolean) -> Unit)? = null
+
+    fun expect(opened: (Boolean) -> Unit) {
+        waiting = opened
+    }
+
+    fun give(opened: Boolean) {
+        val answer = waiting
+        waiting = null
+        answer?.invoke(opened)
     }
 }
 

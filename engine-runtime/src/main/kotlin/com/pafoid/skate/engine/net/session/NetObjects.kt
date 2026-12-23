@@ -105,7 +105,10 @@ internal class SessionObjectSync(
     private val angular = Vector3f()
 
     init {
-        scenes.loaded = { link.server?.let(::adoptScene) }
+        scenes.loaded = {
+            link.server?.let(::adoptScene)
+            link.client?.flushPendingSpawns()
+        }
     }
 
     /** Host start: reads velocities from the bodies, reports refused uploads and adopts the loaded scene. */

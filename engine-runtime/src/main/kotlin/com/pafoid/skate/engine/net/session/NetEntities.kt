@@ -27,12 +27,15 @@ interface NetEntities {
 }
 
 /**
- * The game world of a [NetSession]: how it loads scenes ([loadScene], false when the scene did not load), what it
- * replicates ([entities]), how it switches their physics ([bodies]) and the local player's input ([input], sampled for
- * [NetInputs]; null when the game has none).
+ * The game world of a [NetSession]: how it loads scenes ([loadScene]), what it replicates ([entities]), how it
+ * switches their physics ([bodies]) and the local player's input ([input], sampled for [NetInputs]; null when the
+ * game has none).
+ *
+ * [loadScene] returns false when there is no such scene. Otherwise it calls `opened` once, during the call or later:
+ * true when the scene is the loaded one ([entities] then gives its objects), false when it could not be opened.
  */
 class NetWorld(
-    val loadScene: (String) -> Boolean,
+    val loadScene: (name: String, opened: (Boolean) -> Unit) -> Boolean,
     val entities: NetEntities = NetEntities.None,
     val bodies: NetBodies = RigidBodyNetBodies,
     val input: () -> InputReader? = { null },
