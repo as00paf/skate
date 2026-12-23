@@ -60,4 +60,16 @@ class EncodeQueueTest {
         queue.cancel()
         assertEquals("cancel", broken.calls.last())
     }
+
+    @Test
+    fun FailureToFinish_CanStillBeCancelled() {
+        val broken = object : Recorder() {
+            override fun finish() = throw IOException("exit code 1")
+        }
+        val queue = EncodeQueue(broken, spec)
+        queue.write(frame(0))
+        assertEquals("exit code 1", assertThrows<IOException> { queue.finish() }.message)
+        queue.cancel()
+        assertEquals("cancel", broken.calls.last())
+    }
 }

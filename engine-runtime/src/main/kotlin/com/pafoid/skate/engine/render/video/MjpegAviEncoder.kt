@@ -8,7 +8,7 @@ import java.nio.ByteOrder
 
 /**
  * Motion JPEG video with 16-bit PCM audio in an AVI file: no codec library or licence, but large files (about
- * 150 MB a minute at 1080p30). Every frame is a key frame. [VideoSpec.audio] is interleaved with the frames and cut at
+ * 550 MB a minute at 1080p30). Every frame is a key frame. [VideoSpec.audio] is interleaved with the frames and cut at
  * the video's end. Files stop at 2 GB, where AVI readers become unreliable: [writeFrame] then throws.
  */
 class MjpegAviEncoder(private val jpeg: JpegEncoder, private val quality: Int = DEFAULT_QUALITY) : VideoEncoder {
@@ -20,6 +20,11 @@ class MjpegAviEncoder(private val jpeg: JpegEncoder, private val quality: Int = 
     private var session: Session? = null
 
     override val fileExtension: String get() = "avi"
+
+    override fun estimatedBytes(preset: VideoPreset, frames: Int): Long {
+        val picture = frames * (preset.width.toDouble() * preset.height * BYTES_PER_PIXEL)
+        return (picture + frames.toDouble() / preset.fps * PCM_BYTES_PER_SECOND).toLong()
+    }
 
     override fun open(spec: VideoSpec) {
         check(session == null) { "The encoder is already writing ${session?.spec?.file}" }
@@ -67,5 +72,9 @@ class MjpegAviEncoder(private val jpeg: JpegEncoder, private val quality: Int = 
 
     companion object {
         const val DEFAULT_QUALITY = 90
+
+        /** Measured on 1080p30 gameplay at [DEFAULT_QUALITY]. */
+        private const val BYTES_PER_PIXEL = 0.145
+        private const val PCM_BYTES_PER_SECOND = 48_000 * 2 * 2
     }
 }

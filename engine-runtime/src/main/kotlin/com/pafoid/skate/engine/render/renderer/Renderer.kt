@@ -167,6 +167,7 @@ class Renderer(
         renderResources.renderPasses.geometry.destroy()
         renderResources.renderPasses.water.destroy()
         renderResources.renderPasses.clouds.destroy()
+        renderResources.renderPasses.surfaceMarks.destroy()
         renderResources.renderPasses.worldText.destroy()
         renderResources.renderPasses.terrain.destroy()
         renderResources.renderPasses.vegetation.destroy()

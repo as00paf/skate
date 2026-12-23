@@ -1,6 +1,6 @@
 id: SMP-67
 title: Skate template: indoor skatepark inside a warehouse
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: SMP-60

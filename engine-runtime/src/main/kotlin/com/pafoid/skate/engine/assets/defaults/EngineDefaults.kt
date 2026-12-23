@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.audio.DestructionSounds
 import com.pafoid.skate.engine.audio.SurfaceSoundSets
 import com.pafoid.skate.engine.audio.SurfaceSounds
 import com.pafoid.skate.engine.audio.SwimSounds
+import com.pafoid.skate.engine.audio.VehicleEngineSounds
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
@@ -220,7 +221,10 @@ object EngineDefaults {
         /** Placeholders. */
         val DESTRUCTION: List<String> = DestructionSounds.ALL_PLACEHOLDERS
 
-        val ALL = listOf(MUSIC) + WATER + SURFACES + SWIM + DESTRUCTION
+        /** Placeholders. */
+        val VEHICLE_ENGINE: List<String> = VehicleEngineSounds.ALL
+
+        val ALL = listOf(MUSIC) + WATER + SURFACES + SWIM + DESTRUCTION + VEHICLE_ENGINE
     }
 
     /** Resolved in code, with no file: nothing is packed for them and the exported game resolves them the same way. */
@@ -237,7 +241,7 @@ object EngineDefaults {
         AppearanceComponent::class.qualifiedName!! to Tattoos.ALL,
         GroundStateComponent::class.java.name to SurfaceSoundSets.CHARACTER,
         SkateStateComponent::class.java.name to SurfaceSoundSets.BOARD,
-        VehicleComponent::class.java.name to SurfaceSoundSets.VEHICLE,
+        VehicleComponent::class.java.name to SurfaceSoundSets.VEHICLE + Sounds.VEHICLE_ENGINE,
         DestructibleComponent::class.java.name to Sounds.DESTRUCTION,
         HealthComponent::class.java.name to Overlays.ALL,
     )
@@ -295,6 +299,9 @@ object EngineDefaults {
         /** Text placed in the scene, from a font's distance atlas. */
         const val WORLD_TEXT = "engine:Shaders/world_text.glsl"
 
+        /** Tyre marks on the scene's surfaces. */
+        const val SURFACE_MARKS = "engine:Shaders/surface_marks.glsl"
+
         val BASIC = listOf(
             DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
@@ -302,7 +309,7 @@ object EngineDefaults {
 
         val INTERNAL = listOf(
             EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE,
-            SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS, WORLD_TEXT,
+            SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS, WORLD_TEXT, SURFACE_MARKS,
         )
     }
 

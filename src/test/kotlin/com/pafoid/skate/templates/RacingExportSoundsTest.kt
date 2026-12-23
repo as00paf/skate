@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.SurfaceAudioConfig
 import com.pafoid.skate.engine.audio.SurfaceSoundKind
+import com.pafoid.skate.engine.audio.VehicleEngineSounds
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
@@ -38,14 +39,15 @@ class RacingExportSoundsTest {
     }
 
     @Test
-    fun ExportedRace_HasTheTyreAndSkidSoundOfEverySurfaceOfTheCircuit() {
+    fun ExportedRace_HasTheEngineSoundsAndTheTyreAndSkidSoundOfEverySurfaceOfTheCircuit() {
         val dir = Files.createTempDirectory("race-sounds").toFile()
         try {
             val game = exportedGame(dir)
             val surfaces = (RacingTemplate.TRACK + RacingTemplate.SURFACE_STRIP).map { it.surface }.distinct()
             val config = SurfaceAudioConfig()
             val clips = surfaces.mapNotNull(SurfaceTypes::find)
-                .flatMap { config.clips(it, SurfaceSoundKind.TYRE) + config.clips(it, SurfaceSoundKind.SKID) }
+                .flatMap { config.clips(it, SurfaceSoundKind.TYRE) + config.clips(it, SurfaceSoundKind.SKID) } +
+                VehicleEngineSounds.ALL
             assertTrue("engine:Sounds/Surfaces/snow/skid_01.wav" in clips)
             assertTrue("engine:Sounds/Surfaces/concrete/skid_01.wav" in clips)
             assertEquals(emptyList<String>(), clips.filterNot { File(game.localPath(it)).isFile })

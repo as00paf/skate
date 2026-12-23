@@ -103,6 +103,13 @@ object PipelineStates {
     )
     val WORLD_TEXT_PICKING = WORLD_TEXT.copy(blend = BlendState.OPAQUE)
 
+    /** Pulled toward the camera like [WORLD_TEXT]; only seen from above the surface. Depth is not written. */
+    val SURFACE_MARKS = PipelineState(
+        depth = DepthState(write = false, func = CompareFunc.LESS_EQUAL),
+        blend = BlendState.ALPHA_KEEP_TARGET_OPAQUE,
+        polygonOffset = PolygonOffset(TEXT_OFFSET_FACTOR, TEXT_OFFSET_UNITS),
+    )
+
     val FULLSCREEN = PipelineState(depth = DepthState.DISABLED, cull = CullMode.NONE)
 
     val UI = PipelineState(depth = DepthState.DISABLED, blend = BlendState.ALPHA_KEEP_TARGET_OPAQUE, cull = CullMode.NONE)

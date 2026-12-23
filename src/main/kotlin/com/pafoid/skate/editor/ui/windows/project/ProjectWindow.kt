@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.project
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.FileSystemItem
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.imgui.EditorWindow
@@ -81,6 +82,7 @@ class ProjectWindow(
         }
         eventSystem.subscribe<FileSystemEvent.FileSystemChangedEvent> {
             lastOperationError = null
+            needsRefresh = true
         }
         EditorViews.projectFiles = object : ProjectFilesControls {
             override fun reveal(path: String) {
@@ -242,6 +244,7 @@ class ProjectWindow(
 
         if (reveal.shouldOpen(item.path)) ImGui.setNextItemOpen(true)
         val opened = treeNodeEx(item.path, 0, headerLabel)
+        UiProbe.item(null, item.name, value = if (opened) "open" else "closed")
 
         if (ImGui.beginDragDropTarget()) {
             ImGui.acceptDragDropPayload<String>("FILE_PATH")?.let { dragged ->
@@ -283,6 +286,7 @@ class ProjectWindow(
             reveal.select(item.path)
             eventSystem.publish(FileSystemEvent.FileSelected(item.path))
         }
+        UiProbe.item(null, item.name, value = if (isSelected) "selected" else null)
         if (reveal.isTarget(item.path)) {
             ImGui.setScrollHereY(0.5f)
             // A deep file's name may start or end out of view: bring its start to the left edge
