@@ -57,10 +57,10 @@ internal val vehicleFieldNames: Set<String> by lazy {
 }
 
 /**
- * VehicleComponent inspector: the presets and "Fit wheels to chassis" ([VehicleSetup]), the steering limits, then the
- * raw fields under a folded Advanced section:
+ * VehicleComponent inspector: the presets and "Fit wheels to chassis" ([VehicleSetup]), the steering and air fields,
+ * then the raw fields under a folded Advanced section:
  *
- * - steering and body limits, through the generic inspector (with their ranges);
+ * - steering and body limits, air drag and downforce, through the generic inspector (with their ranges);
  * - Engine: torque, RPM range, inertia and damping, and the torque curve;
  * - Transmission: the generic nested editor (mode, gear ratio lists, shift and clutch timings);
  * - Differentials: the limited-slip ratio between them, then each differential's wheels, ratio, split and torque share;
@@ -78,7 +78,7 @@ fun VehicleComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(System.identityHashCode(this))
     VehicleSetup.imgui(this, strings)
-    reflectedOnly(engine, "maxSteerAngle", "maxPitchRollAngle")
+    reflectedOnly(engine, "maxSteerAngle", "maxPitchRollAngle", "airDrag", "downforce")
     // Raw fields: all there and undoable, folded so a first vehicle starts from the presets above
     SetupCard.advanced(strings, "vehicle", "vehicle.setup.advanced") {
         engineSection(strings)

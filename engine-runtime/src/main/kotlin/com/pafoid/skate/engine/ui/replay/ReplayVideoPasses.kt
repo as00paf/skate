@@ -31,7 +31,7 @@ interface ReplayVideoPasses {
     /** False when this machine cannot export a video (no encoder, or a graphics backend that cannot read frames). */
     val isAvailable: Boolean
 
-    /** A new encoder for one video. */
+    /** A new encoder for one video. Slow the first time, and called off the main thread. */
     fun encoder(): VideoEncoder
 
     /** The clip's sound track into [wav]; null when the replay recorded no sound. */
@@ -42,10 +42,8 @@ interface ReplayVideoPasses {
 
 /** Renders with [engine]: its mixer on a loopback device, then its renderer. */
 class EngineReplayPasses(private val engine: Engine) : ReplayVideoPasses {
-    private val hasEncoder by lazy { VideoEncoders.create() != null }
-
     override val isAvailable: Boolean
-        get() = !engine.headless && engine.device.caps.asyncReadback && hasEncoder
+        get() = !engine.headless && engine.device.caps.asyncReadback && VideoEncoders.isAvailable
 
     override fun encoder(): VideoEncoder = checkNotNull(VideoEncoders.create()) { "this platform has no video encoder" }
 

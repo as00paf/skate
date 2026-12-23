@@ -8,9 +8,15 @@ import java.net.URI
 
 /**
  * A video about to be exported: [frames] frames at [preset]'s quality, of the scene named [scene].
- * [extension] is the encoder's `fileExtension`.
+ * [extension] is the encoder's `fileExtension` and [estimatedBytes] its estimate of the file's size.
  */
-data class VideoRequest(val scene: String, val extension: String, val preset: VideoPreset, val frames: Int) {
+data class VideoRequest(
+    val scene: String,
+    val extension: String,
+    val preset: VideoPreset,
+    val frames: Int,
+    val estimatedBytes: Long = preset.bytesAtBitRate(frames),
+) {
     init {
         require(VIDEO_EXTENSION.matches(extension)) { "Invalid video file extension '$extension'" }
         require(frames > 0) { "a video needs at least one frame, was $frames" }

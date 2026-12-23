@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.video.VideoStore
 import com.pafoid.skate.engine.audio.replay.AudioTimeGrid
 import com.pafoid.skate.engine.ecs.replay.ReplayPlayback
 import com.pafoid.skate.engine.render.replay.ReplayExportRequest
+import com.pafoid.skate.engine.render.video.VideoEncoder
 import com.pafoid.skate.engine.render.video.VideoPreset
 import java.io.File
 import java.io.IOException
@@ -210,8 +211,9 @@ internal class ReplayVideoJob(
 ) {
     private val playback = clip.playback
     private val watchedTime = playback.time
-    private val encoder = passes.encoder()
-    private val reserved: Future<VideoOutput>
+    private class Reserved(val encoder: VideoEncoder, val output: VideoOutput)
+
+    private val reserved: Future<Reserved>
     private var output: VideoOutput? = null
     private var pass: ReplayPass? = null
     private var published: Future<PublishedVideo>? = null
@@ -224,8 +226,11 @@ internal class ReplayVideoJob(
 
     init {
         val frames = AudioTimeGrid.frameCount(clip.start, clip.end, preset.fps)
-        val request = VideoRequest(clip.scene, encoder.fileExtension, preset, frames)
-        reserved = disk.submit<VideoOutput> { store.begin(request) }
+        reserved = disk.submit<Reserved> {
+            val encoder = passes.encoder()
+            val bytes = encoder.estimatedBytes(preset, frames)
+            Reserved(encoder, store.begin(VideoRequest(clip.scene, encoder.fileExtension, preset, frames, bytes)))
+        }
         playback.playing = false
         playback.outMark = playback.startTime + clip.end
         playback.inMark = playback.startTime + clip.start
@@ -242,7 +247,7 @@ internal class ReplayVideoJob(
 
     fun step(): PublishedVideo? {
         when (stage) {
-            ReplayVideoStage.PREPARING -> if (reserved.isDone) startSound(reserved.get())
+            ReplayVideoStage.PREPARING -> if (reserved.isDone) startSound(reserved.get().output)
             ReplayVideoStage.SOUND -> if (!render()) startPicture(withSound = true)
             ReplayVideoStage.PICTURE -> if (!render()) save()
             ReplayVideoStage.SAVING -> return published?.takeIf { it.isDone }?.get()?.also { restorePlayback() }
@@ -266,7 +271,7 @@ internal class ReplayVideoJob(
 
     private fun startPicture(withSound: Boolean) {
         pass = null
-        pass = passes.video(request(checkNotNull(output), withSound), encoder)
+        pass = passes.video(request(checkNotNull(output), withSound), reserved.get().encoder)
         stage = ReplayVideoStage.PICTURE
     }
 
@@ -284,7 +289,7 @@ internal class ReplayVideoJob(
         try {
             pass?.cancel()
         } finally {
-            disk.execute { runCatching { reserved.get() }.getOrNull()?.close() }
+            disk.execute { runCatching { reserved.get() }.getOrNull()?.output?.close() }
             restorePlayback()
         }
     }

@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.DepthState
 import com.pafoid.skate.engine.render.rhi.PipelineState
 import com.pafoid.skate.engine.render.rhi.PixelFormat
+import com.pafoid.skate.engine.render.rhi.PolygonOffset
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.ShaderCompileError
@@ -176,7 +177,7 @@ class GlesDeviceContextLossTest {
     fun Shader_IsTranslatedToGlslEs_AndReportsCompileErrors() {
         val shader = device.createShader(ShaderDesc("s", SOURCE, SOURCE)) as GlesShader
         assertTrue(api.sources.values.all { it.startsWith(GlslToGles.VERSION) }, "sources were not translated")
-        assertTrue(shader.clampsInShader, "no EXT_depth_clamp: the vertex stage clamps")
+        assertFalse(shader.clampsInShader, "no clamping pipeline draws with it: it keeps early depth tests")
         api.failCompile = "BROKEN"
         val error = assertThrows<ShaderCompileError> { device.createShader(ShaderDesc("b", SOURCE, "$SOURCE\n// BROKEN")) }
         assertEquals("FRAGMENT", error.stage.name)
@@ -292,13 +293,24 @@ class GlesDeviceContextLossTest {
     fun DepthClampFallback_SetsTheShaderUniformPerPipeline() {
         val shader = device.createShader(ShaderDesc("s", SOURCE, SOURCE)) as GlesShader
         val layout = device.createVertexLayout(VertexLayoutDesc(listOf(VertexBinding(12, listOf(VertexAttribute(0, AttributeType.VEC3, 0))))))
-        val clamped = device.createPipeline(PipelineState(depth = DepthState(clamp = true)).desc(shader, layout))
         val plain = device.createPipeline(PipelineState().desc(shader, layout))
+        assertFalse(shader.clampsInShader)
+        shader.parameters().set("uTexture", 3)
+        val casters = PipelineState(depth = DepthState(clamp = true), polygonOffset = PolygonOffset(1.5f, 2f))
+        val clamped = device.createPipeline(casters.desc(shader, layout))
+        val linked = shader.program
+        device.createPipeline(casters.desc(shader, layout))
+        assertEquals(linked, shader.program, "relinked once")
+        assertEquals(1, api.live("program"), "the first program is deleted")
+        assertEquals("i3", api.uniforms[linked to linked * 100 + "uTexture".length], "uniforms survive the relink")
+        val offset = linked * 100 + GlslToGles.DEPTH_OFFSET_UNIFORM.length
         val location = shader.program * 100 + GlslToGles.DEPTH_CLAMP_UNIFORM.length
         device.commandList().setPipeline(clamped)
         assertEquals("i1", api.uniforms[shader.program to location])
+        assertEquals("1.5 2.0", api.uniforms[linked to offset])
         device.commandList().setPipeline(plain)
         assertEquals("i0", api.uniforms[shader.program to location])
+        assertEquals("0.0 0.0", api.uniforms[linked to offset])
         assertFalse(api.calls.any { it == "enable ${Gl.DEPTH_CLAMP}" }, "no extension: GL_DEPTH_CLAMP is never enabled")
     }
 

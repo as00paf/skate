@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
+import com.pafoid.skate.engine.render.rhi.ShaderStage
 import com.pafoid.skate.engine.render.shader.ShaderPreprocessor
 import com.pafoid.skate.testing.GpuTest
 import com.pafoid.skate.testing.orFail
@@ -126,7 +127,8 @@ class SwiftShaderLinkGpuTest {
         val i = starts.indexOfFirst { it.first == type }
         val body = raw.substring(starts[i].second.last + 1, starts.getOrNull(i + 1)?.second?.first ?: raw.length)
         val glsl = ShaderPreprocessor.process(body, defines, name) { src(it) }
-        return GlslToGles.translate(glsl, depthClampFallback = type == "vertex", glslVersion = GlslToGles.VERSION_300)
+        val depthClamp = if (type == "vertex") ShaderStage.VERTEX else ShaderStage.FRAGMENT
+        return GlslToGles.translate(glsl, depthClamp, GlslToGles.VERSION_300)
     }
 
     /** Null when it links; else the compile and link logs. */

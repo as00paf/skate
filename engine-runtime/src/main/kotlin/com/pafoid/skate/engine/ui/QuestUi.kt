@@ -89,7 +89,7 @@ object QuestJournalWidget {
     }
 
     fun refresh(widget: GameObject, journal: QuestJournal) {
-        widget.getComponent<UIListComponent>()?.let { it.items = QuestRows.journal(journal) }
+        widget.getComponent<UIListComponent>()?.let { it.computedItems = QuestRows.journal(journal) }
     }
 
     fun refreshAll(scene: Scene, journal: QuestJournal) {
@@ -122,7 +122,7 @@ object QuestTrackerWidget {
 
     fun refresh(widget: GameObject, journal: QuestJournal) {
         val list = widget.children.firstOrNull { it.name == "Panel" }?.getComponent<UIListComponent>() ?: return
-        list.items = QuestRows.tracker(journal)
+        list.computedItems = QuestRows.tracker(journal)
     }
 
     fun refreshAll(scene: Scene, journal: QuestJournal) {

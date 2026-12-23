@@ -24,7 +24,13 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.game` (`masterVolume`, `frameRate`, `frameRates`, `fullscreen`, `language`, `setLanguage(code)`, `paused`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored), `frameRate` (one of `frameRates`) and `fullscreen` are the pause menu's own saved settings, see [Player settings](#player-settings-volume-frame-rate-display-scr-69); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40); `paused = true` freezes the game as the pause menu does (physics, animation and script updates stop) and `false` resumes it; while paused, scripts still get their events (`game.pause_requested` with `source` `key`, `back` or `background`, `ui.clicked`) but not `onUpdate`, so a script's own pause screen can resume; outside Play and in an online game (it must not stop for the others) it stays false (SCR-49, NET-40) |
 | `ctx.controls` (`actions`, `action(id)`, `listen(device, timeout, onDone)`, `listening`, `cancel()`, `conflicts(action, binding)`, `rebind(action, binding, onConflict, slot)`, `reset(action)`, `resetAll()`) | Lets players rebind the game's actions at run time, on the keyboard, the mouse and the gamepad. See [Rebinding controls](#rebinding-controls-inp-40) (INP-40) |
 | `ctx.leaderboards` (`submit(board, score, details, onDone)`, `top(board, count, onResult)`, `aroundMe(board, range, onResult)`, `setName(name, onDone)`, `isOnline`, `name`) | The game's online leaderboards on the Skate online service, declared in the project's Online settings; a local board on the player's computer answers (`online = false`) when the service is unreachable or not configured, and offline scores are sent when it answers again. Calls return at once; the callback runs later on the game's thread, and is dropped if the script was destroyed or reloaded meanwhile. Undeclared boards and out-of-bounds scores answer `ok = false` with a console line (SCR-46) |
-| `ctx.net` (`host(options)`, `join(code)`, `joinAddress(address)`, `leave()`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
+| `ctx.net` (`host(options)`, `join(code, options)`, `joinAddress(address, options)`, `leave()`, `failureCause`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
+| `ctx.stats` (`get(stat)`, `base(stat)`, `setBase(stat, value)`, `addModifier(stat, op, amount, source, duration)`, `removeBySource(source)`, `of(entity)`, `onChanged(handler)`) | The attributes (health, speed, ...) of the script's own entity, from its Stats component; `of(entity)` is another entity's. An entity without the component or an undeclared stat reads 0, ignores writes and logs once. See [Stats and quests](#stats-and-quests) |
+| `ctx.quests` (`start(id)`, `report(quest, objective, amount)`, `complete(quest, objective)`, `fail(id)`, `state(id)`, `progress(quest, objective)`, `onCompleted(handler)`) | The game's quests, declared in its quests asset, with state and progress kept in every save slot. An undeclared quest or objective is ignored and logged once. See [Stats and quests](#stats-and-quests) |
+| `ctx.currency` (`balance(id)`, `add(id, amount)`, `spend(id, amount)`, `canAfford(cost)`, `onChanged(handler)`) | The player's wallet, for the currencies the game declares, kept in every save slot. `add` returns the amount added after the maximum; `spend` returns false, with no change, when the balance is short. An undeclared currency reads 0 and ignores changes. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.shop` (`buy(shop, item, quantity)`, `sell(shop, item, quantity)`, `stock(shop, item)`, `onPurchased(handler)`) | The game's shops, trading between the wallet and the Inventory of the script's own entity. `buy` and `sell` return false, with no change, when stock, money, room or items are short; `stock` is -1 when unlimited. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.achievements` (`report(id, amount)`, `unlock(id)`, `progress(id)`, `isUnlocked(id)`, `onUnlocked(handler)`) | The game's achievements, declared in its achievements asset, with progress kept in every save slot. An undeclared one is ignored and logged once; unlocking twice does nothing. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.weapons` (`active`, `owned`, `has(weapon)`, `give(weapon, ammo)`, `fire(hold)`, `releaseFire()`, `reload()`, `switchTo(weapon)`, `ammo(weapon)`, `onFired(handler)`, `onHit(handler)`) | The weapons the script's own entity carries in its WeaponHolder component. An unknown weapon, or an entity without the component, returns false and is logged. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
 ## Snippets (also offered by completion: type `onUpdate`, `if`, `for`)
@@ -52,6 +58,19 @@ Components: Kotlin `ctx.entity.getComponent<ScriptRigidBody>()`; TypeScript/Lua 
 Scatter items (SCR-18): `getComponent<ScriptScatterItem>()` / `getComponent("ScatterItem")` on an entity a prefab scatter rule spawned (REN-68). Read `ruleId` and `isRecording`; call `detach()` before you move or keep the item (picked up, carried, thrown). It is recorded as taken, exactly like a gameplay `ScatterItem.detach()`: it keeps its world position, becomes an ordinary scene object and does not come back when its chunk reloads. Returns false (and changes nothing) when the entity is not a managed scatter item. Destroying the entity (`scene.destroy`) records it as destroyed instead.
 
 Vehicle (SCR-12): `getComponent<ScriptVehicle>()` / `getComponent("Vehicle")` on an entity with a `VehicleComponent`. Set `throttle` (-1..1), `steering` (-1 left..1 right), `brake` (0..1) and `handBrake` (0..1) every frame or fixed step; read `speed` (m/s, negative in reverse), `forward` and `groundedWheels`. `wheels` lists each wheel's state after the last physics step, in wheel order (PHY-61): `grounded`, `compression` (m), `steerAngle` (radians, positive right), `angularVelocity` (rad/s, positive rolling forward), `rotationAngle`, `load` (N), `longitudinalSlip`, `lateralSlip` (radians), `contactPoint` (world space) and `contactSurface` (the surface id under the wheel, e.g. `"grass"`, from the mesh material or the terrain splat; PHY-80); both are null (nil in Lua) while the wheel is airborne. It is a copy (read it again for new values); Lua tables start at 1 (`car.wheels[1]` is wheel 0). For wheel meshes, put a `VehicleWheelComponent` on each wheel's child object instead: physics places it every frame. Example: the Feature Showcase's `ShowcaseVehicle.kts`.
+
+Engine speed and gear (SCR-75): `car.rpm` and `car.gear` are read only and have the same names in Kotlin, Lua and TypeScript; both are the values after the last physics step.
+
+- `rpm` goes from the vehicle's `engine.minRpm` (idle, 1000 by default) to `engine.maxRpm` (6000). It is never negative, in reverse either.
+- `gear` is `1` for first gear and up, `0` for neutral and `-1` for the first reverse gear (`-2` for a second one). An automatic gearbox is in neutral until the first throttle, and goes back to neutral when the car comes to rest without throttle. A manual one starts in neutral.
+- Before the first physics step, and on a vehicle with no `RigidBody3D`, both are `0`.
+- Every vehicle has engine settings, so neither is ever null. A vehicle that drives no wheel (the `SLED` preset) idles, revs and shifts with the throttle although nothing moves it: ignore both there. With `engine.maxTorque` 0 the engine never revs by itself: `rpm` stays at idle, or follows the wheels when they roll in gear.
+
+```lua
+local car = ctx.entity.getComponent("Vehicle")
+local name = car.gear < 0 and "R" or car.gear == 0 and "N" or tostring(car.gear)
+ctx.log.info(name .. " " .. math.floor(car.rpm))
+```
 
 Losing (SCR-24): a game script reads the player's health and restarts the scene when it is dead.
 
@@ -597,7 +616,8 @@ export function onCreate(ctx: any) {
 that make a run repeatable:
 
 - **Never the live service.** A headless run answers from a local board kept in the run's temporary folder: it starts
-  empty on every run and never touches the player's own identity or scores. Its answers have `online = false`.
+  empty on every run, each scenario of `skate test` included, and never touches the player's own identity or scores.
+  Its answers have `online = false`.
 - **A test service on request.** Set `SKATE_ONLINE_URL` to a service you run yourself, and the run talks to it with
   the project's game id and boards instead. A test double is a small HTTP server that speaks the `/v1` routes of
   `docs/online-service.md` that the leaderboards use (`POST /v1/installs`, `PUT /v1/installs/me/name`,
@@ -630,10 +650,12 @@ Steam invite joins its lobby by itself.
 - **Causes**: `cause` is a stable code to compare, `reason` its text for the player: `hostUnreachable`, `codeNotFound`,
   `versionMismatch`, `serverFull`, `notAccepting`, `serviceUnavailable`, `serviceRefused`, `rateLimited`,
   `lobbyFailed`, `hostLeft`, `connectionLost`, `sceneTimeout` and `refused` (`NetCause`). `net.code` carries both when
-  a hosted game got no code (`code` null).
-- **Player name**: `host`'s `name` option, else the player's leaderboard name (`ctx.leaderboards.setName(name)`, applied
-  at the next host or join), which starts as a neutral `Player-7KQ2`. Steam runs use the Steam name. The engine never
-  sends the computer's user name.
+  a hosted game got no code (`code` null). `ctx.net.failureCause` keeps the last cause and `ctx.net.failure` its reason,
+  for a script that polls; both are null after a clean `leave()`.
+- **Player name**: the `name` option of `host`, `join`, `joinAddress`, `joinGame` and `joinLobby`
+  (`ctx.net.join(code, mapOf("name" to "Ada"))`), else the player's leaderboard name
+  (`ctx.leaderboards.setName(name)`, applied at the next host or join), which starts as a neutral `Player-7KQ2`. Steam
+  runs use the Steam name. The engine never sends the computer's user name.
 - **Shared match state** `ctx.net.shared`: the host writes and every player reads (phase, countdown, standings). A
   client's writes are refused. Assign a new list or map to change one.
 - **Messages** `send(name, payload, to)` and `on(name) { from, payload -> }`: reliable and ordered. A client sends to
@@ -672,7 +694,7 @@ function onCreate(ctx)
   ctx.events.on("net.shared", function(p)
     if p.key == "phase" then ctx.log.info("phase " .. ctx.net.shared.phase) end
   end)
-  ctx.net.joinAddress("192.168.1.20")
+  ctx.net.joinAddress("192.168.1.20", { name = "Ada" })
 end
 ```
 
@@ -680,9 +702,156 @@ end
 export function onCreate(ctx: any) {
   ctx.net.on("hit", (from: number, p: any) => ctx.log.info(`hit by ${p.by}`));
   ctx.events.on("net.failed", (e: any) => ctx.log.warn(`could not join (${e.cause}): ${e.reason}`));
-  ctx.net.join("K7Q2XD");
+  ctx.net.join("K7Q2XD", { name: "Ada" });
 }
 ```
+
+## Stats and quests
+
+`ctx.stats` and `ctx.quests` have the same names, defaults and results in Kotlin, Lua and TypeScript. In
+`addModifier`, `source` (default empty) and `duration` (default 0: until removed) may be left out; so may the `amount`
+of `report` (default 1). `op` is `"add"`, `"percentAdd"` or `"multiply"`. A buff that stacks is a `ScriptStatModifier`
+in Kotlin, and a table (Lua) or an object (TypeScript) with the same fields: `stat`, `op`, `amount`, and optionally
+`duration`, `stackKey` and `maxStacks`. In Lua and TypeScript `stats.of` needs an entity: check what `scene.find`
+returned first. `onChanged` and `onCompleted` handlers run before a script update and are removed with the script.
+
+These examples give the player a strength buff per pickup, up to 3, and count the pickup for a quest:
+
+```kotlin
+onCreate { ctx ->
+    ctx.stats.onChanged { stat, old, new -> ctx.log.info("$stat $old -> $new") }
+    ctx.quests.onCompleted { id -> ctx.log.info("completed $id") }
+    ctx.quests.start("stars")
+}
+
+onTriggerEnter { ctx, _ ->
+    ctx.stats.addModifier(ScriptStatModifier("strength", "add", 1f, duration = 5f, stackKey = "star", maxStacks = 3))
+    ctx.quests.report("stars", "collect")
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.stats.onChanged(function(stat, old, new) ctx.log.info(stat .. " " .. old .. " -> " .. new) end)
+  ctx.quests.onCompleted(function(id) ctx.log.info("completed " .. id) end)
+  ctx.quests.start("stars")
+end
+
+function onTriggerEnter(ctx, other)
+  ctx.stats.addModifier({ stat = "strength", op = "add", amount = 1, duration = 5, stackKey = "star", maxStacks = 3 })
+  ctx.quests.report("stars", "collect")
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.stats.onChanged((stat: string, old: number, now: number) => ctx.log.info(`${stat} ${old} -> ${now}`));
+  ctx.quests.onCompleted((id: string) => ctx.log.info(`completed ${id}`));
+  ctx.quests.start("stars");
+}
+
+export function onTriggerEnter(ctx: any, other: any) {
+  ctx.stats.addModifier({ stat: "strength", op: "add", amount: 1, duration: 5, stackKey: "star", maxStacks: 3 });
+  ctx.quests.report("stars", "collect");
+}
+```
+
+## Gameplay events
+
+`ctx.events.on` also receives the engine's own gameplay events, by name: `inventory.added`, `gameplay.hit`,
+`gameplay.died`, `weapon.hit`, `currency.changed`, `shop.purchased`, `quest.completed`, `trick.completed` and the
+others. The payload has the same fields in every language: a map in Kotlin, a table in Lua and a plain object in
+TypeScript, at every depth. Entities in it are script entities (`e.target.name`), vectors are copies, and lists are
+1-based tables in Lua and arrays in TypeScript. In Kotlin the AI events have their own types instead of a map
+(`ScriptAiStateChange`, `ScriptAiTargetSpotted`).
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.events.on("weapon.hit", (e: any) => ctx.log.info(`${e.weaponId} hit ${e.target.name} for ${e.damage}`));
+  ctx.events.on("shop.purchased", (e: any) => ctx.log.info(`${e.itemId} cost ${JSON.stringify(e.cost)}`));
+}
+```
+
+## Currency, shops, achievements and weapons
+
+`ctx.currency`, `ctx.shop`, `ctx.achievements` and `ctx.weapons` have the same names, defaults and results in Kotlin,
+Lua and TypeScript. These may be left out: the `quantity` of `buy` and `sell` (1), the `amount` of `report` (1), the
+`ammo` rounds of `give` (0), the `hold` of `fire` (false) and the `weapon` of `ammo` (the one in hand).
+
+- A cost is a map in Kotlin, a table in Lua and an object in TypeScript: currency id to amount.
+- Amounts are whole numbers; Lua and TypeScript drop a fraction. In Kotlin, balances are `Long`.
+- `weapons.active` is empty without a weapon in hand. `weapons.ammo()` gives `magazine` and `reserve`; `reserve` is -1
+  for a weapon with no ammo item. `fire`, `reload` and `switchTo` act on the next update.
+- Handlers run before a script update and are removed with the script. `onFired` and `onHit` receive only the shots of
+  the script's own entity.
+
+These examples sell a pistol for 5 coins and count the hits it lands for an achievement:
+
+```kotlin
+onCreate { ctx ->
+    ctx.currency.onChanged { id, old, new -> ctx.log.info("$id $old -> $new") }
+    ctx.shop.onPurchased { _, item, _ -> if (item == "pistol") ctx.weapons.give("pistol", 24) }
+    ctx.weapons.onHit { weapon, target, damage ->
+        ctx.log.info("$weapon hit ${target.name} for $damage")
+        ctx.achievements.report("hits")
+    }
+    ctx.achievements.onUnlocked { id -> ctx.log.info("unlocked $id") }
+}
+
+onTriggerEnter { ctx, _ ->
+    if (ctx.currency.canAfford(mapOf("coins" to 5))) ctx.shop.buy("armory", "pistol")
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.currency.onChanged(function(id, old, new) ctx.log.info(id .. " " .. old .. " -> " .. new) end)
+  ctx.shop.onPurchased(function(shop, item, quantity)
+    if item == "pistol" then ctx.weapons.give("pistol", 24) end
+  end)
+  ctx.weapons.onHit(function(weapon, target, damage)
+    ctx.log.info(weapon .. " hit " .. target.name .. " for " .. damage)
+    ctx.achievements.report("hits")
+  end)
+  ctx.achievements.onUnlocked(function(id) ctx.log.info("unlocked " .. id) end)
+end
+
+function onTriggerEnter(ctx, other)
+  if ctx.currency.canAfford({ coins = 5 }) then ctx.shop.buy("armory", "pistol") end
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.currency.onChanged((id: string, old: number, now: number) => ctx.log.info(`${id} ${old} -> ${now}`));
+  ctx.shop.onPurchased((shop: string, item: string, quantity: number) => {
+    if (item === "pistol") ctx.weapons.give("pistol", 24);
+  });
+  ctx.weapons.onHit((weapon: string, target: any, damage: number) => {
+    ctx.log.info(`${weapon} hit ${target.name} for ${damage}`);
+    ctx.achievements.report("hits");
+  });
+  ctx.achievements.onUnlocked((id: string) => ctx.log.info(`unlocked ${id}`));
+}
+
+export function onTriggerEnter(ctx: any, other: any) {
+  if (ctx.currency.canAfford({ coins: 5 })) ctx.shop.buy("armory", "pistol");
+}
+```
+
+## Built-in stats (GPL-120)
+
+The engine reads these stats of an object's Stats component as multipliers. Declare one with base 1 to opt in, then
+change it with a modifier, for example `ctx.stats.addModifier("moveSpeed", "percentAdd", 0.2, "boots", 0)` for 20% more
+speed. An object that does not declare the stat behaves as if it were 1.
+
+| Stat | Effect |
+|---|---|
+| `moveSpeed` | On-foot speed: walking, running and crouching. The walk and run clips play faster or slower to match. Riding a skateboard is not affected |
+| `jumpHeight` | Height of an on-foot jump (`Locomotion`'s Jump Height times the stat) |
+
+Use them in offline play only: stats are not replicated, so in an online game the host and the players would disagree
+on the speed.
 
 ## Exported games (SCR-19)
 
@@ -1069,6 +1238,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `code` | `val code: String?` | The hosted game's join code, null when there is none. |
 | `despawn` | `fun despawn(entity: ScriptEntity): Boolean` | Host or offline: removes the entity for everyone. |
 | `failure` | `val failure: String?` | Why the last join failed or the game ended; null after a clean leave. |
+| `failureCause` | `val failureCause: String?` | The failure as a stable code to compare (hostUnreachable, codeNotFound, serverFull, hostLeft...), the cause of net.failed and net.disconnected; null when failure is. |
 | `findGames` | `fun findGames(tags: Map<String, String>, onResult: (List<ScriptNetGame>) -> Unit): Unit` | Lists public Steam games whose tags include the given ones, to the callback; empty without Steam. |
 | `host` | `fun host(options: Map<String, Any?>): Boolean` | Starts hosting; options maxPlayers, visibility (public, friends, code), name, tags. Then net.hosted or net.failed. |
 | `input` | `fun input(playerId: Int): ScriptInput?` | A player's actions on the host (any player); elsewhere only the local player's. Null otherwise. |
@@ -1076,10 +1246,10 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `isHost` | `val isHost: Boolean` | True on the host, and offline (the local game is its own host). |
 | `isMine` | `fun isMine(entity: ScriptEntity): Boolean` | True when the local player owns the entity; offline always true. |
 | `isOnline` | `val isOnline: Boolean` | True while hosting or connected; false offline and while joining. |
-| `join` | `fun join(code: String): Boolean` | Joins by join code (Steam or the online service). Then net.connected or net.failed. |
-| `joinAddress` | `fun joinAddress(address: String): Boolean` | Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016. |
-| `joinGame` | `fun joinGame(game: ScriptNetGame): Boolean` | Joins a game from findGames. |
-| `joinLobby` | `fun joinLobby(lobbyId: String): Boolean` | Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first). |
+| `join` | `fun join(code: String, options: Map<String, Any?>): Boolean` | Joins by join code (Steam or the online service); option name, the player's name. Then net.connected or net.failed. |
+| `joinAddress` | `fun joinAddress(address: String, options: Map<String, Any?>): Boolean` | Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016; option name, as join. |
+| `joinGame` | `fun joinGame(game: ScriptNetGame, options: Map<String, Any?>): Boolean` | Joins a game from findGames; option name, as join. |
+| `joinLobby` | `fun joinLobby(lobbyId: String, options: Map<String, Any?>): Boolean` | Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first); option name, as join. |
 | `leave` | `fun leave(): Unit` | Ends the session (the host's leaving ends it for everyone) and goes back offline. |
 | `loadScene` | `fun loadScene(name: String): Boolean` | Host: every player loads the scene; net.sceneReady once all did. Offline: a plain load. |
 | `localPlayer` | `val localPlayer: ScriptNetPlayer` | This game's player. |
@@ -1286,8 +1456,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `addModifier` | `fun addModifier(stat: String, op: String, amount: Float, source: String, duration: Float): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
-| `addModifier` | `fun addModifier(modifier: ScriptStatModifier): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
+| `addModifier` | `fun addModifier(stat: String, op: String, amount: Float, source: String, duration: Float): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier (a table or object with its fields in Lua and TypeScript) for a buff that stacks. |
+| `addModifier` | `fun addModifier(modifier: ScriptStatModifier): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier (a table or object with its fields in Lua and TypeScript) for a buff that stacks. |
 | `base` | `fun base(stat: String): Float` | The base value of a stat, before modifiers. |
 | `get` | `fun get(stat: String): Float` | The final value of a stat: base, modifiers and limits applied; 0 for an unknown stat. |
 | `of` | `fun of(entity: ScriptEntity): ScriptStats` | The stats of another entity. |
@@ -1383,8 +1553,10 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `brake` | `var brake: Float` | 0 (off) to 1 (full brake). |
 | `forward` | `val forward: Vector3f` | Chassis forward direction in world space. |
+| `gear` | `val gear: Int` | Gear after the last physics step: 1 is first, 0 neutral, -1 the first reverse gear. |
 | `groundedWheels` | `val groundedWheels: Int` | Wheels touching the ground at the last physics step. |
 | `handBrake` | `var handBrake: Float` | 0 (off) to 1 (full hand brake), usually on the rear wheels. |
+| `rpm` | `val rpm: Float` | Engine RPM after the last physics step, never negative; 0 before the first. |
 | `speed` | `val speed: Float` | Speed along forward in m/s; negative while reversing. |
 | `steering` | `var steering: Float` | -1 (left) to 1 (right). |
 | `throttle` | `var throttle: Float` | -1 (reverse) to 1 (forward); set every frame. |

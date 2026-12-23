@@ -9,7 +9,7 @@ import kotlin.jvm.Transient as JvmTransient
 
 /**
  * The object's attributes: [stats] are [StatEntry.parse] lines (definitions and base values); [set] holds the live
- * modifiers.
+ * modifiers, and is built again, without them, after the lines change.
  */
 @Serializable
 class StatsComponent(val stats: MutableList<String> = mutableListOf()) : Component() {
@@ -22,8 +22,15 @@ class StatsComponent(val stats: MutableList<String> = mutableListOf()) : Compone
     @JvmTransient
     private var live: StatSet? = null
 
+    @Transient
+    @JvmTransient
+    private var builtFrom: List<String> = emptyList()
+
     val set: StatSet
-        get() = live ?: build().also { live = it }
+        get() = live?.takeIf { builtFrom == stats } ?: build().also {
+            live = it
+            builtFrom = stats.toList()
+        }
 
     private fun build(): StatSet {
         val set = StatSet(owner = gameObject) { publisher(it) }

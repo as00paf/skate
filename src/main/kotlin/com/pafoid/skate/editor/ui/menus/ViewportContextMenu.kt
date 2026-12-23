@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.menus
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.CONTENT_AREA_START_Y
@@ -73,7 +74,9 @@ class ViewportContextMenu(
     }
 
     private fun submenu(labelKey: String, icon: String, group: String, target: MenuTarget) {
-        if (!ImGui.beginMenu(stringManager.label(labelKey, "$icon "))) return
+        val open = ImGui.beginMenu(stringManager.label(labelKey, "$icon "))
+        UiProbe.item(labelKey, stringManager.getString(labelKey))
+        if (!open) return
         EditorActions.group(group).forEach { MenuItems.render(stringManager, it, target) }
         ImGui.endMenu()
     }
