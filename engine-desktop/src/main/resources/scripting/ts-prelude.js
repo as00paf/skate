@@ -239,8 +239,8 @@ globalThis.__skateHandler = function (name) {
         return typeof v.getImpulse === 'function' ? collision(v) : entity(v);
     };
 
-    // Engine event payloads (ScriptAiEvents, ScriptAnimationEvents, ScriptUiEvents, ScriptPhysicsEvents) as plain objects, by event name;
-    // anything else (a script's own payload) as is.
+    // Engine event payloads as plain objects: the typed ones by event name, every map by its content.
+    // A payload this script emitted itself comes back as is.
     function payloadOf(name, p) {
         if (p === null || p === undefined || typeof p !== 'object') return p;
         const has = (...getters) => getters.every((g) => typeof p[g] === 'function');
@@ -267,8 +267,7 @@ globalThis.__skateHandler = function (name) {
             case 'stats.changed':
                 return has('getOwner', 'getStat', 'getOld', 'getNew') ? { owner: p.getOwner(), stat: p.getStat(), old: p.getOld(), new: p.getNew() } : p;
             default:
-                // ctx.net's events (SCR-47): {id}, {key}, {reason} maps as plain objects.
-                return name.startsWith('net.') ? fromHost(p) : p;
+                return typeof p.keySet === 'function' || isHostEntity(p) ? fromHost(p) : p;
         }
     }
 
@@ -541,9 +540,13 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
-    // Maps and lists received from the network (payloads, shared values, player data) as plain objects and arrays.
+    const isHostEntity = (v) => typeof v.getTransform === 'function' && typeof v.component === 'function';
+
+    // Host maps and lists (engine event payloads, network payloads, shared values, player data) as plain objects and
+    // arrays, at every depth, with their entities wrapped.
     function fromHost(v) {
         if (v === null || v === undefined || typeof v !== 'object') return v;
+        if (isHostEntity(v)) return entity(v);
         if (typeof v.keySet === 'function') {
             const out = {};
             for (const k of Array.from(v.keySet())) out[String(k)] = fromHost(v.get(k));
