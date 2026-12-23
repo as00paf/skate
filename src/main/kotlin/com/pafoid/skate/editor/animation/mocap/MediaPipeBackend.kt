@@ -3,10 +3,10 @@ package com.pafoid.skate.editor.animation.mocap
 import com.pafoid.skate.editor.settings.MocapSettings
 import com.pafoid.skate.engine.animation.mocap.LandmarkSequence
 import com.pafoid.skate.engine.animation.mocap.MediaPipeJson
+import com.pafoid.skate.engine.assets.serialization.float
+import com.pafoid.skate.engine.assets.serialization.int
+import com.pafoid.skate.engine.assets.serialization.string
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.floatOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -43,9 +43,16 @@ class MediaPipeBackend(
         val result = runner.run(argv("check", modelArgs(model)), cancel = cancel)
         if (result.ok) {
             val m = result.messages.lastOrNull() ?: JsonObject(emptyMap())
-            fun str(k: String) = m[k]?.jsonPrimitive?.content
-            val fallback = listOfNotNull(modelError, str("fallback")).joinToString(" ").ifEmpty { null }
-            return SetupCheck(true, str("python"), str("mediapipe"), str("opencv"), str("api"), model = str("model"), fallback = fallback)
+            val fallback = listOfNotNull(modelError, m.string("fallback")).joinToString(" ").ifEmpty { null }
+            return SetupCheck(
+                true,
+                m.string("python"),
+                m.string("mediapipe"),
+                m.string("opencv"),
+                m.string("api"),
+                model = m.string("model"),
+                fallback = fallback,
+            )
         }
         val problem = withModelError(result.errorSummary(), modelError)
         return SetupCheck(false, problem = problem, hint = hintFor(problem))
@@ -56,13 +63,13 @@ class MediaPipeBackend(
         val result = runner.run(argv("probe", listOf("--input", video.absolutePath, "--thumbnail", thumbnail.absolutePath)))
         if (!result.ok) throw MocapException(result.errorSummary())
         val m = result.messages.lastOrNull() ?: throw MocapException("The video probe returned nothing")
-        val fps = m["fps"]?.jsonPrimitive?.floatOrNull ?: 30f
+        val fps = m.float("fps") ?: 30f
         return VideoInfo(
             fps = fps,
-            frames = m["frames"]?.jsonPrimitive?.intOrNull ?: 0,
-            width = m["width"]?.jsonPrimitive?.intOrNull ?: 0,
-            height = m["height"]?.jsonPrimitive?.intOrNull ?: 0,
-            duration = m["duration"]?.jsonPrimitive?.floatOrNull ?: 0f,
+            frames = m.int("frames") ?: 0,
+            width = m.int("width") ?: 0,
+            height = m.int("height") ?: 0,
+            duration = m.float("duration") ?: 0f,
             thumbnail = thumbnail.takeIf { it.isFile },
         )
     }
@@ -78,7 +85,7 @@ class MediaPipeBackend(
             )
             if (result.cancelled) throw MocapException("cancelled")
             if (!result.ok) throw MocapException(result.errorSummary())
-            val total = result.messages.lastOrNull()?.get("frames")?.jsonPrimitive?.intOrNull ?: 0
+            val total = result.messages.lastOrNull()?.int("frames") ?: 0
             done.writeText(total.toString())
         }
         val frames = dir.listFiles().orEmpty().mapNotNull { FRAME_FILE.matchEntire(it.name)?.groupValues?.get(1)?.toInt() }.sorted().toIntArray()

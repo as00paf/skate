@@ -101,6 +101,14 @@ completes later.
 | `cache_clear` | file | Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone, not even with --dry-run |  |
 | `cache_stats` | query | Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget |  |
 
+### cloth
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `cloth_applyPreset` | edit | Sets every cloth setting of a ClothComponent, or of an equipment item's file, to a preset, as one undo step. Jacket, shirt, cape and skirt are for items skinned to a humanoid; flag also suits a plain ClothComponent | `preset`* (string): JACKET\|SHIRT\|CAPE\|SKIRT\|FLAG<br>`scene` (string): Scene name, with 'entity'<br>`entity` (string): Entity path, Parent/Child, of an entity with a ClothComponent<br>`item` (string): An .item.json file relative to the project folder, instead of 'scene' and 'entity' |
+| `cloth_inspect` | query | Builds the cloth of an entity's ClothComponent, of the items a character wears, or of an item file (on the garment's own skeleton, so its collider bones are not checked), and reports particles, pinned bones, constraints, palette bones against the phones' limit, and problems such as no vertices below the cut | `scene` (string): Scene name, with 'entity'<br>`entity` (string): Entity path, Parent/Child: one with a ClothComponent, or a character wearing cloth items<br>`slot` (string): Only this equipment slot (default: every worn cloth item)<br>`item` (string): An .item.json file relative to the project folder, instead of 'scene' and 'entity' |
+| `cloth_rebuild` | query | Rebuilds the cloth of an entity's ClothComponent (rest lengths from its scale now) or puts the cloth items a character wears on again from their files, then reports as cloth.inspect does. Only the running editor shows clothes in its scene; elsewhere 'rebuilt' is false and the report is the check | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`slot` (string): Only this equipment slot (default: every worn cloth item) |
+
 ### code
 
 | Tool | Kind | Description | Arguments |
@@ -156,6 +164,7 @@ completes later.
 | `entity_reparent` | edit | Moves an object under another one, or to the scene root | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child<br>`parent` (string): New parent path; default the scene root |
 | `entity_setEnabled` | edit | Enables or disables an object (and so its children) | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child<br>`enabled`* (boolean): Enables or disables an object (and so its children) |
 | `entity_setLocked` | edit | Locks an object against picking and moving in the viewport | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child<br>`locked`* (boolean): Locks an object against picking and moving in the viewport |
+| `entity_setTag` | edit | Sets the tag the engine and scripts find an object by, such as AmmoWidget; an empty tag clears it | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child<br>`tag`* (string): New tag, matched exactly; empty clears it |
 | `entity_setUiRect` | edit | Sets a UI element's rect: position, size, pivot and anchors | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child<br>`x` (number): Unchanged when absent<br>`y` (number): Unchanged when absent<br>`width` (number): Unchanged when absent<br>`height` (number): Unchanged when absent<br>`pivotX` (number): Unchanged when absent<br>`pivotY` (number): Unchanged when absent<br>`anchorMinX` (number): Unchanged when absent<br>`anchorMinY` (number): Unchanged when absent<br>`anchorMaxX` (number): Unchanged when absent<br>`anchorMaxY` (number): Unchanged when absent |
 | `entity_setVisible` | edit | Shows or hides an object in the editor views | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child<br>`visible`* (boolean): Shows or hides an object in the editor views |
 | `entity_transform` | edit | Sets an object's local position, rotation (Euler degrees) and scale | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child<br>`position` (string): x,y,z<br>`rotation` (string): x,y,z Euler degrees<br>`scale` (string): x,y,z |

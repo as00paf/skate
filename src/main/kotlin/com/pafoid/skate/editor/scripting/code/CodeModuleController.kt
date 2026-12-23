@@ -28,10 +28,14 @@ class CodeModuleController(private val session: EditorSession) : CodeControls, E
     private val listeners = EventListeners(eventSystem)
 
     val service = CodeModuleService(
-        scenes = { engine.sceneManager.openScenes.toList() },
-        onState = { eventSystem.publish(CodeEvent.StateChanged(it)) },
-        onReplaced = { session.undoRedo.clear() },
-        log = { message, isError -> engine.logger.logEditor(message, if (isError) LogLevel.ERROR else LogLevel.INFO) },
+        CodeModuleEditor(
+            scenes = { session.scenes },
+            onState = { eventSystem.publish(CodeEvent.StateChanged(it)) },
+            dropOldSteps = { session.undoRedo.dropStepsOfReplacedCode(session.scenes) },
+            log = { message, isError ->
+                engine.logger.logEditor(message, if (isError) LogLevel.ERROR else LogLevel.INFO)
+            },
+        ),
         hostFactory = { dir, onError -> projectModuleHost(dir, engine.serializer, engine.logger, onError) },
     )
 

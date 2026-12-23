@@ -33,6 +33,9 @@
 | `audio.editReverbZone` | edit | skate-audio | A Reverb Zone's preset, radius, priority and levels |
 | `cache.clear` | file | skate-project | Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again |
 | `cache.stats` | query | skate-project | Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget |
+| `cloth.applyPreset` | edit | skate-physics | Sets every cloth setting of a ClothComponent, or of an equipment item's file, to a preset, as one undo step |
+| `cloth.inspect` | query | skate-physics | Builds the cloth of an entity's ClothComponent, of the items a character wears, or of an item file (on the garment's own skeleton, so its collider bones are not checked), and reports particles, pinned bones, constraints, palette bones against the phones' limit, and problems such as no vertices below the cut |
+| `cloth.rebuild` | query | skate-physics | Rebuilds the cloth of an entity's ClothComponent (rest lengths from its scale now) or puts the cloth items a character wears on again from their files, then reports as cloth.inspect does |
 | `code.build` | file | skate-scripting | Compiles the game module (Code/**/*.kt) now and loads it; returns ok, key, entry, errors (path, line, column, message) and millis |
 | `code.status` | query | skate-scripting | The state of Code/: ok, the loaded game module (key, entry, last build errors, errors and failed systems of the last run), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts (.kts, .lua, .ts) with their state (loaded or failed), errors and registrations |
 | `component.add` | edit | skate-scenes | Adds a component (and the components it requires) to an entity or a scene |
@@ -64,6 +67,7 @@
 | `entity.reparent` | edit | skate-scenes | Moves an object under another one, or to the scene root |
 | `entity.setEnabled` | edit | skate-scenes | Enables or disables an object (and so its children) |
 | `entity.setLocked` | edit | skate-scenes | Locks an object against picking and moving in the viewport |
+| `entity.setTag` | edit | skate-scenes | Sets the tag the engine and scripts find an object by, such as AmmoWidget; an empty tag clears it |
 | `entity.setUiRect` | edit | skate-scenes, skate-game-ui | Sets a UI element's rect: position, size, pivot and anchors |
 | `entity.setVisible` | edit | skate-scenes | Shows or hides an object in the editor views |
 | `entity.transform` | edit | skate-scenes | Sets an object's local position, rotation (Euler degrees) and scale |

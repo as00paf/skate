@@ -169,6 +169,7 @@ class PrefabService(private val serializer: Serializer) {
         }
 
         instance.name = fresh.name
+        instance.tag = fresh.tag
         instance.isEnabled = fresh.isEnabled
         instance.isVisible = fresh.isVisible
         instance.isLocked = fresh.isLocked

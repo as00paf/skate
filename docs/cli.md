@@ -385,6 +385,40 @@ Deletes the project's import cache (.skate/cache/import): every cooked entry and
 
 Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget
 
+### cloth
+
+#### `cloth.applyPreset` (edit)
+
+Sets every cloth setting of a ClothComponent, or of an equipment item's file, to a preset, as one undo step. Jacket, shirt, cape and skirt are for items skinned to a humanoid; flag also suits a plain ClothComponent
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--preset` | string | yes | JACKET\|SHIRT\|CAPE\|SKIRT\|FLAG |
+| `--scene` | string | no | Scene name, with 'entity' |
+| `--entity` | entity | no | Entity path, Parent/Child, of an entity with a ClothComponent |
+| `--item` | path | no | An .item.json file relative to the project folder, instead of 'scene' and 'entity' |
+
+#### `cloth.inspect` (query)
+
+Builds the cloth of an entity's ClothComponent, of the items a character wears, or of an item file (on the garment's own skeleton, so its collider bones are not checked), and reports particles, pinned bones, constraints, palette bones against the phones' limit, and problems such as no vertices below the cut
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name, with 'entity' |
+| `--entity` | entity | no | Entity path, Parent/Child: one with a ClothComponent, or a character wearing cloth items |
+| `--slot` | string | no | Only this equipment slot (default: every worn cloth item) |
+| `--item` | path | no | An .item.json file relative to the project folder, instead of 'scene' and 'entity' |
+
+#### `cloth.rebuild` (query)
+
+Rebuilds the cloth of an entity's ClothComponent (rest lengths from its scale now) or puts the cloth items a character wears on again from their files, then reports as cloth.inspect does. Only the running editor shows clothes in its scene; elsewhere 'rebuilt' is false and the report is the check
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--slot` | string | no | Only this equipment slot (default: every worn cloth item) |
+
 ### code
 
 #### `code.build` (file)
@@ -691,6 +725,16 @@ Locks an object against picking and moving in the viewport
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Object path, Parent/Child |
 | `--locked` | bool | yes | Locks an object against picking and moving in the viewport |
+
+#### `entity.setTag` (edit)
+
+Sets the tag the engine and scripts find an object by, such as AmmoWidget; an empty tag clears it
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child |
+| `--tag` | string | yes | New tag, matched exactly; empty clears it |
 
 #### `entity.setUiRect` (edit)
 

@@ -72,24 +72,18 @@ class ModelBuilder(private val textureLoader: TextureLoader, private val vaoLoad
                 part.texCoords1, part.joints, part.weights, material,
             ).also { it.name = part.name }
         }
-        val skeleton = decoded.data.skeleton?.let { Skeleton(bone(it), decoded.data.boneCount) }
-        `3dModel`(mesh = parts, skeleton = skeleton, path = path).also { it.importSettings = settings }
+        `3dModel`(mesh = parts, skeleton = skeletonOf(decoded.data), path = path).also { it.importSettings = settings }
     } finally {
         discard(decoded)
     }
 
     /** No GL: the model keeps its path and skeleton, without meshes or textures. */
     fun reference(data: ModelData, path: String, settings: ModelImportSettings = ModelImportSettings.forPath(path)): `3dModel` =
-        `3dModel`(path = path, skeleton = data.skeleton?.let { Skeleton(bone(it), data.boneCount) }).also { it.importSettings = settings }
+        `3dModel`(path = path, skeleton = skeletonOf(data)).also { it.importSettings = settings }
 
     fun discard(decoded: DecodedModelData) {
         decoded.textures.values.forEach(textureLoader::discard)
         decoded.textures.clear()
-    }
-
-    private fun bone(data: BoneData): Bone = Bone(data.index, data.name, Matrix4f(data.bindLocal)).also { bone ->
-        bone.inverseBindMatrix.set(data.inverseBind)
-        data.children.forEach { bone.addChild(bone(it)) }
     }
 
     private fun decodeTexture(data: ModelData, ref: String, key: String, readImage: ((String) -> ByteArray?)?, modelPath: String = ""): TextureData {
@@ -105,6 +99,14 @@ class ModelBuilder(private val textureLoader: TextureLoader, private val vaoLoad
     private fun direct(bytes: ByteArray): ByteBuffer = ByteBuffer.allocateDirect(bytes.size).put(bytes).flip()
 
     companion object {
+        /** The skeleton a model built from [data] has; null without one. CPU only, on any thread. */
+        fun skeletonOf(data: ModelData): Skeleton? = data.skeleton?.let { Skeleton(bone(it), data.boneCount) }
+
+        private fun bone(data: BoneData): Bone = Bone(data.index, data.name, Matrix4f(data.bindLocal)).also { bone ->
+            bone.inverseBindMatrix.set(data.inverseBind)
+            data.children.forEach { bone.addChild(bone(it)) }
+        }
+
         /** glTF/OBJ texture URIs are relative to the model file, not the working directory. */
         fun textureKey(ref: String, modelPath: String): String =
             if (ref.startsWith("*")) "Embedded::$modelPath::${ref.substring(1)}" else GltfReferences.texturePath(modelPath, ref)
