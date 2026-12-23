@@ -27,6 +27,10 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.net` (`host(options)`, `join(code, options)`, `joinAddress(address, options)`, `leave()`, `failureCause`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
 | `ctx.stats` (`get(stat)`, `base(stat)`, `setBase(stat, value)`, `addModifier(stat, op, amount, source, duration)`, `removeBySource(source)`, `of(entity)`, `onChanged(handler)`) | The attributes (health, speed, ...) of the script's own entity, from its Stats component; `of(entity)` is another entity's. An entity without the component or an undeclared stat reads 0, ignores writes and logs once. See [Stats and quests](#stats-and-quests) |
 | `ctx.quests` (`start(id)`, `report(quest, objective, amount)`, `complete(quest, objective)`, `fail(id)`, `state(id)`, `progress(quest, objective)`, `onCompleted(handler)`) | The game's quests, declared in its quests asset, with state and progress kept in every save slot. An undeclared quest or objective is ignored and logged once. See [Stats and quests](#stats-and-quests) |
+| `ctx.currency` (`balance(id)`, `add(id, amount)`, `spend(id, amount)`, `canAfford(cost)`, `onChanged(handler)`) | The player's wallet, for the currencies the game declares, kept in every save slot. `add` returns the amount added after the maximum; `spend` returns false, with no change, when the balance is short. An undeclared currency reads 0 and ignores changes. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.shop` (`buy(shop, item, quantity)`, `sell(shop, item, quantity)`, `stock(shop, item)`, `onPurchased(handler)`) | The game's shops, trading between the wallet and the Inventory of the script's own entity. `buy` and `sell` return false, with no change, when stock, money, room or items are short; `stock` is -1 when unlimited. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.achievements` (`report(id, amount)`, `unlock(id)`, `progress(id)`, `isUnlocked(id)`, `onUnlocked(handler)`) | The game's achievements, declared in its achievements asset, with progress kept in every save slot. An undeclared one is ignored and logged once; unlocking twice does nothing. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.weapons` (`active`, `owned`, `has(weapon)`, `give(weapon, ammo)`, `fire(hold)`, `releaseFire()`, `reload()`, `switchTo(weapon)`, `ammo(weapon)`, `onFired(handler)`, `onHit(handler)`) | The weapons the script's own entity carries in its WeaponHolder component. An unknown weapon, or an entity without the component, returns false and is logged. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
 ## Snippets (also offered by completion: type `onUpdate`, `if`, `for`)
@@ -54,6 +58,19 @@ Components: Kotlin `ctx.entity.getComponent<ScriptRigidBody>()`; TypeScript/Lua 
 Scatter items (SCR-18): `getComponent<ScriptScatterItem>()` / `getComponent("ScatterItem")` on an entity a prefab scatter rule spawned (REN-68). Read `ruleId` and `isRecording`; call `detach()` before you move or keep the item (picked up, carried, thrown). It is recorded as taken, exactly like a gameplay `ScatterItem.detach()`: it keeps its world position, becomes an ordinary scene object and does not come back when its chunk reloads. Returns false (and changes nothing) when the entity is not a managed scatter item. Destroying the entity (`scene.destroy`) records it as destroyed instead.
 
 Vehicle (SCR-12): `getComponent<ScriptVehicle>()` / `getComponent("Vehicle")` on an entity with a `VehicleComponent`. Set `throttle` (-1..1), `steering` (-1 left..1 right), `brake` (0..1) and `handBrake` (0..1) every frame or fixed step; read `speed` (m/s, negative in reverse), `forward` and `groundedWheels`. `wheels` lists each wheel's state after the last physics step, in wheel order (PHY-61): `grounded`, `compression` (m), `steerAngle` (radians, positive right), `angularVelocity` (rad/s, positive rolling forward), `rotationAngle`, `load` (N), `longitudinalSlip`, `lateralSlip` (radians), `contactPoint` (world space) and `contactSurface` (the surface id under the wheel, e.g. `"grass"`, from the mesh material or the terrain splat; PHY-80); both are null (nil in Lua) while the wheel is airborne. It is a copy (read it again for new values); Lua tables start at 1 (`car.wheels[1]` is wheel 0). For wheel meshes, put a `VehicleWheelComponent` on each wheel's child object instead: physics places it every frame. Example: the Feature Showcase's `ShowcaseVehicle.kts`.
+
+Engine speed and gear (SCR-75): `car.rpm` and `car.gear` are read only and have the same names in Kotlin, Lua and TypeScript; both are the values after the last physics step.
+
+- `rpm` goes from the vehicle's `engine.minRpm` (idle, 1000 by default) to `engine.maxRpm` (6000). It is never negative, in reverse either.
+- `gear` is `1` for first gear and up, `0` for neutral and `-1` for the first reverse gear (`-2` for a second one). An automatic gearbox is in neutral until the first throttle, and goes back to neutral when the car comes to rest without throttle. A manual one starts in neutral.
+- Before the first physics step, and on a vehicle with no `RigidBody3D`, both are `0`.
+- Every vehicle has engine settings, so neither is ever null. A vehicle that drives no wheel (the `SLED` preset) idles, revs and shifts with the throttle although nothing moves it: ignore both there. With `engine.maxTorque` 0 the engine never revs by itself: `rpm` stays at idle, or follows the wheels when they roll in gear.
+
+```lua
+local car = ctx.entity.getComponent("Vehicle")
+local name = car.gear < 0 and "R" or car.gear == 0 and "N" or tostring(car.gear)
+ctx.log.info(name .. " " .. math.floor(car.rpm))
+```
 
 Losing (SCR-24): a game script reads the player's health and restarts the scene when it is dead.
 
@@ -736,6 +753,73 @@ export function onCreate(ctx: any) {
 export function onTriggerEnter(ctx: any, other: any) {
   ctx.stats.addModifier({ stat: "strength", op: "add", amount: 1, duration: 5, stackKey: "star", maxStacks: 3 });
   ctx.quests.report("stars", "collect");
+}
+```
+
+## Currency, shops, achievements and weapons
+
+`ctx.currency`, `ctx.shop`, `ctx.achievements` and `ctx.weapons` have the same names, defaults and results in Kotlin,
+Lua and TypeScript. These may be left out: the `quantity` of `buy` and `sell` (1), the `amount` of `report` (1), the
+`ammo` rounds of `give` (0), the `hold` of `fire` (false) and the `weapon` of `ammo` (the one in hand).
+
+- A cost is a map in Kotlin, a table in Lua and an object in TypeScript: currency id to amount.
+- Amounts are whole numbers; Lua and TypeScript drop a fraction. In Kotlin, balances are `Long`.
+- `weapons.active` is empty without a weapon in hand. `weapons.ammo()` gives `magazine` and `reserve`; `reserve` is -1
+  for a weapon with no ammo item. `fire`, `reload` and `switchTo` act on the next update.
+- Handlers run before a script update and are removed with the script. `onFired` and `onHit` receive only the shots of
+  the script's own entity.
+
+These examples sell a pistol for 5 coins and count the hits it lands for an achievement:
+
+```kotlin
+onCreate { ctx ->
+    ctx.currency.onChanged { id, old, new -> ctx.log.info("$id $old -> $new") }
+    ctx.shop.onPurchased { _, item, _ -> if (item == "pistol") ctx.weapons.give("pistol", 24) }
+    ctx.weapons.onHit { weapon, target, damage ->
+        ctx.log.info("$weapon hit ${target.name} for $damage")
+        ctx.achievements.report("hits")
+    }
+    ctx.achievements.onUnlocked { id -> ctx.log.info("unlocked $id") }
+}
+
+onTriggerEnter { ctx, _ ->
+    if (ctx.currency.canAfford(mapOf("coins" to 5))) ctx.shop.buy("armory", "pistol")
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.currency.onChanged(function(id, old, new) ctx.log.info(id .. " " .. old .. " -> " .. new) end)
+  ctx.shop.onPurchased(function(shop, item, quantity)
+    if item == "pistol" then ctx.weapons.give("pistol", 24) end
+  end)
+  ctx.weapons.onHit(function(weapon, target, damage)
+    ctx.log.info(weapon .. " hit " .. target.name .. " for " .. damage)
+    ctx.achievements.report("hits")
+  end)
+  ctx.achievements.onUnlocked(function(id) ctx.log.info("unlocked " .. id) end)
+end
+
+function onTriggerEnter(ctx, other)
+  if ctx.currency.canAfford({ coins = 5 }) then ctx.shop.buy("armory", "pistol") end
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.currency.onChanged((id: string, old: number, now: number) => ctx.log.info(`${id} ${old} -> ${now}`));
+  ctx.shop.onPurchased((shop: string, item: string, quantity: number) => {
+    if (item === "pistol") ctx.weapons.give("pistol", 24);
+  });
+  ctx.weapons.onHit((weapon: string, target: any, damage: number) => {
+    ctx.log.info(`${weapon} hit ${target.name} for ${damage}`);
+    ctx.achievements.report("hits");
+  });
+  ctx.achievements.onUnlocked((id: string) => ctx.log.info(`unlocked ${id}`));
+}
+
+export function onTriggerEnter(ctx: any, other: any) {
+  if (ctx.currency.canAfford({ coins: 5 })) ctx.shop.buy("armory", "pistol");
 }
 ```
 
@@ -1439,8 +1523,10 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `brake` | `var brake: Float` | 0 (off) to 1 (full brake). |
 | `forward` | `val forward: Vector3f` | Chassis forward direction in world space. |
+| `gear` | `val gear: Int` | Gear after the last physics step: 1 is first, 0 neutral, -1 the first reverse gear. |
 | `groundedWheels` | `val groundedWheels: Int` | Wheels touching the ground at the last physics step. |
 | `handBrake` | `var handBrake: Float` | 0 (off) to 1 (full hand brake), usually on the rear wheels. |
+| `rpm` | `val rpm: Float` | Engine RPM after the last physics step, never negative; 0 before the first. |
 | `speed` | `val speed: Float` | Speed along forward in m/s; negative while reversing. |
 | `steering` | `var steering: Float` | -1 (left) to 1 (right). |
 | `throttle` | `var throttle: Float` | -1 (reverse) to 1 (forward); set every frame. |
