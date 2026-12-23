@@ -115,7 +115,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         w.contactPos.set(hit.point)
         w.contactNormal.set(hit.normal).normalize()
         w.suspensionLength = max(0f, rayLength * hit.fraction - wheel.radius)
-        w.ground = hit.gameObject?.getComponent<RigidBody3D>()
+        w.ground = hit.gameObject?.takeIf { hit.part == null }?.getComponent<RigidBody3D>()
         groundSurface(hit, w)
         groundVelocity(w)
 
