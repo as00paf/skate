@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
+import kotlin.math.abs
 
 class FirstPersonCameraLookTest {
 
@@ -80,5 +81,24 @@ class FirstPersonCameraLookTest {
         assertEquals(12f, out.rotation.x, 1e-4f)
         assertEquals(FollowCameraRig.yawBehind(1f), out.rotation.y, 1e-3f)
         assertEquals(12f, camera.state.lookPitch, 1e-4f, "the next look starts from Pitch")
+    }
+
+    @Test
+    fun DeadTarget_TheCameraFallsAndTipsOver_AndStandsUpWithIt() {
+        val camera = FirstPersonCameraComponent(
+            pitch = 0f, followSharpness = 0f, deathEyeHeight = 0.25f, deathRoll = 90f, deathFallSeconds = 0.5f,
+        )
+        camera.frames(1, target())
+        assertEquals(1.6f, out.translation.y, 1e-4f)
+        camera.frames(15, target().copy(dead = true))
+        assertEquals(1.6f - 1.35f / 4f, out.translation.y, 1e-2f, "slow at first")
+        camera.frames(30, target().copy(dead = true))
+        assertEquals(0.25f, out.translation.y, 1e-4f)
+        val up = out.orientation.transform(Vector3f(0f, 1f, 0f))
+        assertEquals(0f, up.y, 1e-3f, "the world's up lies sideways in the view: $up")
+        assertEquals(1f, abs(up.x), 1e-3f)
+        camera.frames(1, target())
+        assertEquals(1.6f, out.translation.y, 1e-4f)
+        assertEquals(0f, out.rotation.z, 1e-4f)
     }
 }

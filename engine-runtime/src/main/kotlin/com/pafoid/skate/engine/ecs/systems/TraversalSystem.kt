@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
 import com.pafoid.skate.engine.gameplay.traversal.ClimbPlanner
 import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
@@ -82,7 +83,7 @@ class TraversalSystem(
                 grounded = character.grounded, jumpPressed = character.jumpPressed,
                 move = MotionMath.cameraRelativeDirection(character.cameraForward, character.cameraRight, character.move)
                     .mul(character.move.length().coerceAtMost(1f)),
-                dropPressed = character.crouch, layerMask = mask, exclude = rigid,
+                dropPressed = character.crouch || (c.active && isCorpse(go)), layerMask = mask, exclude = rigid,
             )
             val moved = when (rigid) {
                 is RigidBody3D -> RigidBodyTraversal(rigid, ground.footOffset)

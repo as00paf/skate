@@ -41,6 +41,7 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
+import com.pafoid.skate.engine.gameplay.weapons.WeaponSlot
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.Keys
@@ -75,6 +76,7 @@ object FpsArenaTemplate : ProjectTemplate {
     const val START_COVER = "Cover_6"
 
     const val FIRE_ACTION = "fps.fire"
+    const val AIM_ACTION = "fps.aim"
     const val RESTART_ACTION = "fps.restart"
     const val RELOAD_ACTION = "fps.reload"
     const val NEXT_ACTION = "fps.next"
@@ -153,6 +155,38 @@ object FpsArenaTemplate : ProjectTemplate {
         PickupSpec(
             "Pickup_Grenades", Vector3f(-13f, 0.3f, 6f),
             WeaponSamples.Offer(ammoItem = WeaponSamples.AMMO_GRENADES, ammoCount = 4),
+        ),
+        PickupSpec(
+            "Pickup_Smg", Vector3f(-3f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.SMG, WeaponSamples.AMMO_PISTOL, 64),
+        ),
+        PickupSpec(
+            "Pickup_Sniper", Vector3f(3f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.SNIPER, WeaponSamples.AMMO_RIFLE, 10),
+        ),
+        PickupSpec(
+            "Pickup_Frag", Vector3f(-5f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.FRAG, WeaponSamples.AMMO_FRAG, 3),
+        ),
+        PickupSpec(
+            "Pickup_Flash", Vector3f(5f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.FLASH, WeaponSamples.AMMO_FLASH, 3),
+        ),
+        PickupSpec(
+            "Pickup_Smoke", Vector3f(-7f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.SMOKE, WeaponSamples.AMMO_SMOKE, 3),
+        ),
+        PickupSpec(
+            "Pickup_Molotov", Vector3f(7f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.MOLOTOV, WeaponSamples.AMMO_MOLOTOV, 3),
+        ),
+        PickupSpec(
+            "Pickup_Rocket", Vector3f(-9f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.ROCKET, WeaponSamples.AMMO_ROCKETS, 3),
+        ),
+        PickupSpec(
+            "Pickup_C4", Vector3f(9f, 0.3f, -14f),
+            WeaponSamples.Offer(WeaponSamples.C4, WeaponSamples.AMMO_C4, 3),
         ),
     )
 
@@ -240,13 +274,21 @@ object FpsArenaTemplate : ProjectTemplate {
         "Survivez à trois vagues d'ennemis dans l'arène",
         listOf(
             InstructionLine("move", listOf(CharacterActions.MOVE_Y, CharacterActions.MOVE_X), "move", "se déplacer"),
-            InstructionLine("look", listOf(CharacterActions.LOOK_X, CharacterActions.LOOK_Y), "look, aim (mouse)", "regarder, viser (souris)"),
+            InstructionLine(
+                "look", listOf(CharacterActions.LOOK_X, CharacterActions.LOOK_Y), "look (mouse)", "regarder (souris)",
+            ),
             InstructionLine("fire", listOf(FIRE_ACTION), "fire", "tirer"),
+            InstructionLine("aim", listOf(AIM_ACTION), "aim down sights (hold)", "viser avec l'arme (maintenir)"),
             InstructionLine("reload", listOf(RELOAD_ACTION), "reload", "recharger"),
             InstructionLine(
                 "weapon", listOf(NEXT_ACTION),
                 "next weapon (walk over a pickup to collect it)",
                 "arme suivante (marchez sur un objet pour le ramasser)",
+            ),
+            InstructionLine(
+                "slots", WeaponSlot.entries.map { it.action },
+                "rifles, pistol, launchers, throwables",
+                "fusils, pistolet, lanceurs, objets à lancer",
             ),
             InstructionLine("run", listOf(CharacterActions.SPRINT), "run", "courir"),
             InstructionLine(
@@ -269,6 +311,12 @@ object FpsArenaTemplate : ProjectTemplate {
                 defaults = listOf(
                     ActionBinding.MouseButton(0),
                     ActionBinding.GamepadAxis(GamepadConstants.AXIS_RIGHT_TRIGGER), ActionBinding.GamepadButton(GamepadConstants.BUTTON_RB),
+                ),
+            ),
+            ProjectAction(
+                id = AIM_ACTION, name = "Aim", category = "FPS",
+                defaults = listOf(
+                    ActionBinding.MouseButton(1), ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_TRIGGER),
                 ),
             ),
             ProjectAction(
@@ -302,7 +350,8 @@ object FpsArenaTemplate : ProjectTemplate {
         listOf(arena(prefabs, ctx.assetsDir.absolutePath + File.separator, scripted = true))
 
     override fun configure(project: Project) {
-        project.description = "First-person arena: survive three waves of Rushers and Shooters with four weapons"
+        project.description =
+            "First-person arena: survive three waves of Rushers and Shooters with guns, launchers and grenades"
     }
 
     private fun material(color: Vector4f) = Material(baseColor = Vector4f(color), roughnessFactor = 0.8f)
@@ -327,6 +376,7 @@ object FpsArenaTemplate : ProjectTemplate {
         .also {
             it.getComponent<WeaponHolderComponent>()?.apply {
                 fireAction = FIRE_ACTION
+                aimAction = AIM_ACTION
                 reloadAction = RELOAD_ACTION
                 nextAction = NEXT_ACTION
                 eyeHeight = EYE_HEIGHT

@@ -88,6 +88,7 @@ class WeaponsWindow(
         fields.decimal("loudness", w.loudness) { update(w.copy(loudness = it)) }
         fields.decimal("recoil", w.recoil) { update(w.copy(recoil = it)) }
         fields.decimal("muzzleOffset", w.muzzleOffset) { update(w.copy(muzzleOffset = it)) }
+        fields.text("dropPrefab", w.dropPrefab) { update(w.copy(dropPrefab = it.trim())) }
         if (w.kind == WeaponKind.PROJECTILE) projectile(w) { update(w.copy(projectile = it)) }
         actions(all, index)
     }

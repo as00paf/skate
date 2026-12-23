@@ -1514,8 +1514,16 @@ object FeatureShowcase {
         "[Weapons] Rifle", "[Weapons] Shotgun", "[Weapons] Launcher",
         "[Weapons] Pistol ammo", "[Weapons] Rifle ammo", "[Weapons] Shells", "[Weapons] Grenades",
     )
+
+    val WEAPONS_MORE_PICKUPS = linkedMapOf(
+        WeaponSamples.SMG to "[Weapons] SMG", WeaponSamples.SNIPER to "[Weapons] Sniper",
+        WeaponSamples.ROCKET to "[Weapons] Rocket launcher", WeaponSamples.FRAG to "[Weapons] Frag",
+        WeaponSamples.FLASH to "[Weapons] Flash", WeaponSamples.SMOKE to "[Weapons] Smoke",
+        WeaponSamples.MOLOTOV to "[Weapons] Molotov", WeaponSamples.C4 to "[Weapons] C4",
+    )
     val WEAPONS_CRATE_NAMES = listOf("[Weapons] Crate 1", "[Weapons] Crate 2", "[Weapons] Crate 3")
     val WEAPONS_DUMMY_NAMES = listOf("[Weapons] Dummy 1", "[Weapons] Dummy 2", "[Weapons] Dummy 3", "[Weapons] Dummy 4")
+    private const val WEAPONS_PER_SIDE = 6
     const val WEAPONS_DUMMY_HEALTH = 500f
     const val WEAPONS_CRATE_STRENGTH = 60f
     const val WEAPONS_BARE_CRATE_STRENGTH = 40f
@@ -1747,6 +1755,13 @@ object FeatureShowcase {
                 val spot = at("weapons", x + i * 0.8f, 0.1f, -1f)
                 val offer = WeaponSamples.Offer(ammoItem = ammo, ammoCount = count)
                 add(WeaponSamples.pickup(WEAPONS_PICKUP_NAMES[offers.size + i], spot, offer))
+            }
+            WeaponSamples.weaponSet().weapons.filter { it.id in WEAPONS_MORE_PICKUPS }.forEachIndexed { i, weapon ->
+                val side = i / WEAPONS_PER_SIDE
+                val along = -7.6f + (i % WEAPONS_PER_SIDE + side * 4) * 0.8f
+                val spot = at("weapons", along, 0.1f, if (side == 0) 1f else -1f)
+                val offer = WeaponSamples.Offer(weapon.id, weapon.ammoType, if (weapon.magazineSize > 1) 30 else 5)
+                add(WeaponSamples.pickup(WEAPONS_MORE_PICKUPS.getValue(weapon.id), spot, offer))
             }
             weaponsTargets()
         }

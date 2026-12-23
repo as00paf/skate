@@ -23,6 +23,17 @@ class LocomotionStepTest {
         CharacterInput(move = Vector2f(x, y), grounded = grounded, jumpPressed = jump, sprint = sprint)
 
     @Test
+    fun Locomotion_StandingStill_BrakesAPushOnlyOnAFrictionlessBodyOnTheGround() {
+        val pushed = CharacterInput(horizontalVelocity = Vector2f(0.6f, -0.8f), frictionless = true)
+        val braked = step.update(c, pushed, 0.02f).horizontalVelocity
+        assertEquals(1f - c.deceleration * 0.02f, braked?.length() ?: 0f, 1e-4f)
+        assertTrue(braked != null && braked.x > 0f && braked.z < 0f, "keeps its direction: $braked")
+        assertEquals(0f, step.update(c, pushed, 1f).horizontalVelocity?.length())
+        assertNull(step.update(c, pushed.copy(frictionless = false), dt).horizontalVelocity)
+        assertNull(step.update(c, pushed.copy(grounded = false), dt).horizontalVelocity)
+    }
+
+    @Test
     fun Locomotion_StickBelowDeadZoneStaysIdle() {
         val m = step.update(c, stick(0.1f, 0.05f), dt)
         assertEquals("IDLE", m.state)

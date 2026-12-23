@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.systems.AiSystem
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
+import com.pafoid.skate.engine.ecs.systems.AreaEffectSystem
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.CameraControlSystem
 import com.pafoid.skate.engine.ecs.systems.CameraCycleSystem
@@ -29,6 +30,7 @@ import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.ClothSystem
 import com.pafoid.skate.engine.ecs.systems.CutsceneSystem
 import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
+import com.pafoid.skate.engine.ecs.systems.DeathSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionDustSystem
 import com.pafoid.skate.engine.ecs.systems.DirectionalLightSystem
 import com.pafoid.skate.engine.ecs.systems.EnvironmentClockSystem
@@ -607,7 +609,11 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             debrisSystem,
             combatSystem,
             weaponSystem,
-            ProjectileSystem(eventSystem, impactSurface) { physicsSystem.queries },
+            ProjectileSystem(eventSystem, impactSurface, projectilePrefabs::instantiate) { physicsSystem.queries },
+            AreaEffectSystem(eventSystem) { physicsSystem.queries },
+            EngineWiring.flashes(eventSystem, physicsSystem, cameraManager) { strength, seconds ->
+                systemManager.getSystem<ScreenOverlaySystem>()?.whiteOut(strength, seconds)
+            },
             WeaponPickupSystem(eventSystem, weapons, items),
             navigationSystem,
             AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines),
@@ -627,6 +633,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             LocomotionSystem(cameraManager, inputSampleSystem, eventSystem),
             CharacterAnimationSystem(),
             CharacterMotionSystem(),
+            DeathSystem(eventSystem),
             MountSystem(eventSystem) { point -> destructionDust.burst(point, "dirt") },
             MountFollowSystem(),
             FlickRestoreSystem(),
@@ -660,7 +667,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         ) + listOfNotNull(
             LoopbackPredictionSystem { cameraManager.transform.worldMatrix.getTranslation(cameraEye) },
             CameraControlSystem(ReaderFlyInputSource(inputSystem.reader)),
-            CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
+            CameraCycleSystem(inputSystem.reader, { cameraManager.camera }, eventSystem) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
             CutsceneSystem(inputSystem.reader, eventSystem, { cameraManager.camera }) { camera, transform ->

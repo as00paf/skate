@@ -5,10 +5,12 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.isControlledCharacter
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.weapons.Ammo
 import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
 import com.pafoid.skate.engine.gameplay.weapons.WeaponPhase
@@ -166,14 +168,15 @@ class WeaponUiSystem(private val events: EventSystem) : System() {
     override fun update(dt: Float) {
         val scene = uiScene?.takeIf { it.isRunning } ?: return
         kick = (kick - dt / CrosshairLayout.KICK_SECONDS).coerceAtLeast(0f)
-        val holder = holders.entities.firstOrNull(::isControlledCharacter)
+        val holder = holders.entities.firstOrNull { isControlledCharacter(it) && !isCorpse(it) }
         val weapons = holder?.getComponent<WeaponHolderComponent>()
         val state = weapons?.activeId?.let { weapons.states[it] }
+        val raised = holder?.getComponent<PlayerController>()?.sights?.raised ?: 0f
         val view = if (holder != null && state != null) ammoView(holder, state) else null
         if (view != null) ensureWidgets(scene)
         scene.findByTag(AmmoWidget.NAME).forEach { AmmoWidget.apply(it, view) }
         scene.findByTag(CrosshairWidget.NAME).forEach {
-            CrosshairWidget.apply(it, state?.definition?.spreadDeg, kick)
+            CrosshairWidget.apply(it, state?.definition?.spreadAt(raised), kick)
         }
     }
 

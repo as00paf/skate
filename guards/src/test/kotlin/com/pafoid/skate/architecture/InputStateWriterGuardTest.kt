@@ -11,7 +11,7 @@ class InputStateWriterGuardTest {
     private val component = "engine/ecs/components/InputStateComponent.kt"
 
     private val scalarFields = listOf("sprintPressed", "crouchPressed", "jumpPressed", "jumpHeld", "mountPressed", "worldMove")
-    private val vectorFields = listOf("moveDirection", "cameraLook")
+    private val vectorFields = listOf("moveDirection", "cameraLook", "mouseLook")
 
     private val patterns: List<Regex> = listOf(
         Regex("""\.(${scalarFields.joinToString("|")})\s*(=(?!=)|\|=|&=)"""),
