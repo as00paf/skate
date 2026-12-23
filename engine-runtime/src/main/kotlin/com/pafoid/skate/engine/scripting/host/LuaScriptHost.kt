@@ -240,6 +240,7 @@ internal object LuaContextWrapper {
         ctx.set("net", luaNet.table(c.net))
         ctx.set("stats", progression.stats(c.stats))
         ctx.set("quests", progression.quests(c.quests))
+        economy.addTo(ctx, c)
         return ctx
     }
 
@@ -458,6 +459,8 @@ internal object LuaContextWrapper {
     )
 
     private val progression = LuaProgressionFacades { (it as? EntityTable)?.entity }
+
+    private val economy = LuaEconomyFacades { entity(it) }
 
     /** Ragdoll, particle emitter, follow camera and mount rider tables. */
     private val gameplayFacades = LuaGameplayFacades({ entity(it) }, { (it as? EntityTable)?.entity })
@@ -737,6 +740,8 @@ internal object LuaContextWrapper {
             "speed" -> num(v.speed.toDouble())
             "forward" -> vectorProxy(v.forward)
             "groundedWheels" -> LuaValue.valueOf(v.groundedWheels)
+            "rpm" -> num(v.rpm.toDouble())
+            "gear" -> LuaValue.valueOf(v.gear)
             "wheels" -> list(v.wheels.map { wheel(it) })
             else -> super.get(key)
         }

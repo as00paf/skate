@@ -135,6 +135,12 @@ data class VehicleComponent(
     /** Largest pitch or roll the vehicle may reach before it is held up, in radians; π (the default) is off. */
     @field:Range(min = 0.0, max = 3.1416, step = 0.01)
     var maxPitchRollAngle: Float = PI_F,
+    /** Air drag in newtons per (m/s)² of speed; 0 (the default) is none, a road car has about 0.4. */
+    @field:Range(min = 0.0, max = 20.0, step = 0.01)
+    var airDrag: Float = 0f,
+    /** Force pressing the chassis onto its wheels, in newtons per (m/s)² of forward speed; 0 (the default) is none. */
+    @field:Range(min = 0.0, max = 50.0, step = 0.01)
+    var downforce: Float = 0f,
 ) : Component() {
     /** -1 (full reverse) to 1 (full forward); in [TransmissionMode.AUTO] a negative value selects reverse. */
     @Transient
@@ -205,6 +211,8 @@ data class VehicleComponent(
         antiRollBars = antiRollBars.mapTo(ArrayList()) { it.copy() },
         maxSteerAngle = maxSteerAngle,
         maxPitchRollAngle = maxPitchRollAngle,
+        airDrag = airDrag,
+        downforce = downforce,
     )
 }
 

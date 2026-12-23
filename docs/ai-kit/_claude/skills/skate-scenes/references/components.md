@@ -308,7 +308,7 @@ default shown.
 |-------|------|---------|-------------|
 | `key` | String | `""` | String-table key of the text, shown in the game's current language. |
 | `args` | List<String> | `[]` | Values for the text's placeholders, in order. A value written @some.key shows that key's text in the current language. |
-| `text` | String | `""` | Text shown as is when Text Key is empty, such as a name or a number. It is not translated. |
+| `text` | String | `""` | Text shown as is when Text Key is empty, such as a name or a number. It is not translated. Enter starts a new line. |
 | `size` | Float | `0.5` | Height of one line of text in metres, multiplied by the object's scale. |
 | `facing` | WorldTextFacing | `TRANSFORM` | Transform: stands up in the object's plane. Floor: lies flat, read from above. Camera: stands up and turns toward the camera. |
 | `color` | Vector4f | `(1, 1, 1, 1)` | Text color and opacity. The text is not affected by lights or shadows. |

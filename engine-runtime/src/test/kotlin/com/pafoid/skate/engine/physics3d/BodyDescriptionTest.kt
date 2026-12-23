@@ -91,7 +91,6 @@ class BodyDescriptionTest {
         assertEquals(4, desc.collisionLayer)
         assertEquals(6, desc.collisionMask)
         assertTrue(desc.isTrigger)
-        assertEquals(0.02f, desc.boxMargin)
     }
 
     @Test

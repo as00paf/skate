@@ -95,6 +95,34 @@ renders in a hidden window, so it needs a GPU and a desktop session, and fails f
 otherwise; every other operation runs with no display. It prints the paths of the PNGs it wrote and exits
 non-zero when errors were logged during the run.
 
+## Example: a label in the 3D world
+
+A label is an object with a `WorldTextComponent`; the `component.*` operations add and edit it like any other
+component. `label.jsonl` (`scene.list` prints your scene's name):
+
+```
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "Sign", "position": "0,2,-5"}}
+{"op": "component.add", "args": {"scene": "MainScene", "entity": "Sign", "type": "WorldTextComponent"}}
+{"op": "component.set", "args": {"scene": "MainScene", "entity": "Sign", "component": "WorldTextComponent", "fields": {"text": "Start", "size": 0.8, "facing": "CAMERA"}}}
+```
+
+Add the label, change it, then read it back from the saved scene (quotes as in bash; in `cmd` or PowerShell,
+put the edit in a batch file too):
+
+```
+skate batch . label.jsonl
+skate op component.set . --scene MainScene --entity Sign --component WorldTextComponent \
+  --fields '{"text": "Finish", "color": {"x": 1, "y": 0.8, "z": 0, "w": 1}, "outline": 0.6}'
+skate op entity.get . --scene MainScene --path Sign
+```
+
+`text` is shown as is. For text that follows the game's language, set `key` to a string-table key, with `args`
+for its placeholders: a `key` wins over `text`. `size` is the height of a line in metres. `facing` is
+`TRANSFORM` (stands in the object's plane), `FLOOR` (lies flat) or `CAMERA` (turns toward the camera).
+
+Over MCP the same steps are the tools `entity_create`, `component_add`, `component_set` and `entity_get`, with
+the same arguments; there the edits stay in memory until `save`.
+
 ## Operations
 
 ### achievements
@@ -929,7 +957,7 @@ Finds operations whose id, description or options contain every word of the quer
 
 #### `physics.applyVehiclePreset` (edit)
 
-Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials and anti-roll bars, and the body's mass, as one undo step
+Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials, anti-roll bars and air drag, and the body's mass and centre of mass, as one undo step
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

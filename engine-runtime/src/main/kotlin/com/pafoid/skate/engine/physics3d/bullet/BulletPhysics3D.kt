@@ -330,22 +330,23 @@ class BulletPhysics3D(
         val rb = go.getComponent<RigidBody3D>() ?: return
         val desc = BodyDescription.of(go) ?: return
 
-        val rawBody = (rb.rawBody as? BulletRigidBodyHandle)?.body
-        if (rawBody != null) {
-            if (rawBody.mass != desc.mass) {
+        val existing = rb.rawBody as? BulletRigidBodyHandle
+        if (existing != null) {
+            val rawBody = existing.body
+            if (rawBody.mass != desc.mass || existing.centerOfMass != desc.centerOfMass) {
                 physicsSpace.remove(rawBody)
                 contactBodies.remove(rawBody)
                 rb.rawBody = null
             } else {
-                syncBodyProperties(rawBody, rb, go)
+                syncBodyProperties(existing, rb, go)
                 return
             }
         }
 
-        val shape = bodyShape(desc.parts)
+        val shape = if (desc.centerOfMass.lengthSquared() == 0f) bodyShape(desc.parts) else shiftedShape(desc)
         applyScale(shape, desc.scale)
         val body = PhysicsRigidBody(shape, desc.mass)
-        val handle = BulletRigidBodyHandle(body, this)
+        val handle = BulletRigidBodyHandle(body, this, desc.centerOfMass)
         rb.rawBody = handle
         if (desc.motionType == BodyType.Kinematic) body.isKinematic = true
 
@@ -355,7 +356,7 @@ class BulletPhysics3D(
         handle.isTrigger = desc.isTrigger
         desc.ccdRadius?.let { handle.setContinuousCollision(it, it) }
         body.userObject = go
-        syncBodyProperties(body, rb, go)
+        syncBodyProperties(handle, rb, go)
         ownedBodies.put(go, body)?.let {
             physicsSpace.remove(it)
             contactBodies.remove(it)
@@ -377,13 +378,24 @@ class BulletPhysics3D(
         return compound
     }
 
-    private fun syncBodyProperties(body: PhysicsRigidBody, rb: RigidBody3D, go: GameObject) {
+    /** The body's shapes around its centre of mass instead of its origin, before the Transform scale. */
+    private fun shiftedShape(desc: BodyDescription): CollisionShape {
+        val applied = bodyShape(desc.parts).also { applyScale(it, desc.scale) }.getScale(null)
+        fun unscaled(value: Float, scale: Float) = if (scale == 0f) 0f else value / scale
+        val shift = JomlVector3f(desc.centerOfMass)
+        shift.set(unscaled(shift.x, applied.x), unscaled(shift.y, applied.y), unscaled(shift.z, applied.z))
+        val parts = desc.parts.ifEmpty { listOf(ShapePart(ColliderShape.Box(JomlVector3f(1f), 0.04f), JomlVector3f())) }
+        return bodyShape(parts.map { ShapePart(it.shape, JomlVector3f(it.offset).sub(shift)) })
+    }
+
+    private fun syncBodyProperties(handle: BulletRigidBodyHandle, rb: RigidBody3D, go: GameObject) {
         if (go.getComponent<Transform>() == null) return
+        val body = handle.body
         val pose = WorldPose.of(go)
-        val trans = pose.position
+        val center = JomlVector3f(handle.centerOfMass).rotate(pose.rotation).add(pose.position)
         val scale = pose.scale
 
-        body.setPhysicsLocation(JmeVector3f(trans.x, trans.y, trans.z))
+        body.setPhysicsLocation(center.toJme())
         body.friction = rb.friction
         body.restitution = rb.restitution
         body.setDamping(rb.linearDamping, rb.angularDamping)
@@ -403,8 +415,9 @@ class BulletPhysics3D(
 
     override fun teleport(go: GameObject) {
         val rb = go.getComponent<RigidBody3D>() ?: return
-        val body = (rb.rawBody as? BulletRigidBodyHandle)?.body ?: return add(go)
-        syncBodyProperties(body, rb, go)
+        val handle = rb.rawBody as? BulletRigidBodyHandle ?: return add(go)
+        val body = handle.body
+        syncBodyProperties(handle, rb, go)
         body.setLinearVelocity(JmeVector3f.ZERO)
         body.setAngularVelocity(JmeVector3f.ZERO)
         body.clearForces()
@@ -531,6 +544,10 @@ class BulletPhysics3D(
         (handle as? BulletRigidBodyHandle)?.body
             ?: throw IllegalArgumentException("Rigid body was not created by the Bullet backend")
 
+    /** Joint pivots are given from the body's origin, Bullet measures them from its centre of mass. */
+    private fun pivotOf(handle: IRigidBodyHandle, pivot: JomlVector3f): JmeVector3f =
+        JomlVector3f(pivot).sub(handle.centerOfMass).toJme()
+
     private fun xAxisFrame(axis: org.joml.Vector3f): Matrix3f {
         val dir = org.joml.Vector3f(axis).normalize()
         return org.joml.Quaternionf().rotationTo(org.joml.Vector3f(1f, 0f, 0f), dir)
@@ -541,7 +558,7 @@ class BulletPhysics3D(
         val joint: PhysicsJoint = when (constraint) {
             is HingeConstraint3D -> HingeJoint(
                 bodyOf(constraint.bodyA), bodyOf(constraint.bodyB),
-                constraint.pivotA.toJme(), constraint.pivotB.toJme(),
+                pivotOf(constraint.bodyA, constraint.pivotA), pivotOf(constraint.bodyB, constraint.pivotB),
                 constraint.axisA.toJme(), constraint.axisB.toJme()
             ).also { it.setLimit(constraint.limitMin, constraint.limitMax) }
 
@@ -549,7 +566,7 @@ class BulletPhysics3D(
 
             is FixedConstraint3D -> SixDofJoint(
                 bodyOf(constraint.bodyA), bodyOf(constraint.bodyB),
-                constraint.pivotA.toJme(), constraint.pivotB.toJme(),
+                pivotOf(constraint.bodyA, constraint.pivotA), pivotOf(constraint.bodyB, constraint.pivotB),
                 Matrix3f.IDENTITY.clone(), Matrix3f.IDENTITY.clone(), true
             ).also {
                 it.setLinearLowerLimit(JmeVector3f.ZERO.clone())
@@ -560,7 +577,7 @@ class BulletPhysics3D(
 
             is SixDofConstraint3D -> SixDofJoint(
                 bodyOf(constraint.bodyA), bodyOf(constraint.bodyB),
-                constraint.pivotA.toJme(), constraint.pivotB.toJme(),
+                pivotOf(constraint.bodyA, constraint.pivotA), pivotOf(constraint.bodyB, constraint.pivotB),
                 Matrix3f.IDENTITY.clone(), Matrix3f.IDENTITY.clone(), true
             ).also {
                 it.setLinearLowerLimit(constraint.linearLower.toJme())
@@ -571,7 +588,7 @@ class BulletPhysics3D(
 
             is SliderConstraint3D -> SliderJoint(
                 bodyOf(constraint.bodyA), bodyOf(constraint.bodyB),
-                constraint.pivotA.toJme(), constraint.pivotB.toJme(),
+                pivotOf(constraint.bodyA, constraint.pivotA), pivotOf(constraint.bodyB, constraint.pivotB),
                 xAxisFrame(constraint.axisA), xAxisFrame(constraint.axisB), true
             ).also {
                 it.setLowerLinLimit(-constraint.upperLimit)
@@ -590,7 +607,9 @@ class BulletPhysics3D(
     private fun coneTwistJoint(c: ConeTwistConstraint3D): New6Dof {
         val a = bodyOf(c.bodyA)
         val b = bodyOf(c.bodyB)
-        val joint = New6Dof(a, b, c.pivotA.toJme(), c.pivotB.toJme(), c.rotA.toJme(), c.rotB.toJme(), RotationOrder.XYZ)
+        val pivotA = pivotOf(c.bodyA, c.pivotA)
+        val pivotB = pivotOf(c.bodyB, c.pivotB)
+        val joint = New6Dof(a, b, pivotA, pivotB, c.rotA.toJme(), c.rotB.toJme(), RotationOrder.XYZ)
         joint.getTranslationMotor().set(MotorParam.LowerLimit, JmeVector3f.ZERO.clone())
         joint.getTranslationMotor().set(MotorParam.UpperLimit, JmeVector3f.ZERO.clone())
         val spans = floatArrayOf(
