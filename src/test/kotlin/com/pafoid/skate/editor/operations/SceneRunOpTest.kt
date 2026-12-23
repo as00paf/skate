@@ -350,7 +350,7 @@ class SceneRunOpTest {
             val before = session.engine.logger.logs.size
             val result = run(buildJsonObject { put("frames", 20); put("input", input) })
             assertTrue(result is OpResult.Ok, "$result")
-            assertEquals(0, (result as OpResult.Ok).data.jsonObject["unknownActions"]!!.jsonArray.size)
+            assertEquals("[]", (result as OpResult.Ok).data.jsonObject["unknownActions"].toString())
             val logs = session.engine.logger.logs.drop(before).map { it.message }
             assertTrue(logs.any { it.endsWith("SUBMITTED 127.0.0.1:27015é") }, "$logs")
         } finally {
