@@ -6,6 +6,21 @@ import com.pafoid.skate.editor.operations.OperationDocs
 object CliDocs {
     const val PATH = "docs/cli.md"
 
+    internal const val LABEL_SCENE = "MainScene"
+
+    private const val LABEL = """"scene": "$LABEL_SCENE", "entity": "Sign""""
+
+    internal val labelBatch = listOf(
+        """{"op": "entity.create", """ +
+            """"args": {"scene": "$LABEL_SCENE", "name": "Sign", "position": "0,2,-5"}}""",
+        """{"op": "component.add", "args": {$LABEL, "type": "WorldTextComponent"}}""",
+        """{"op": "component.set", "args": {$LABEL, "component": "WorldTextComponent", """ +
+            """"fields": {"text": "Start", "size": 0.8, "facing": "CAMERA"}}}""",
+    )
+
+    internal const val LABEL_EDIT =
+        """{"text": "Finish", "color": {"x": 1, "y": 0.8, "z": 0, "w": 1}, "outline": 0.6}"""
+
     fun markdown(): String = buildString {
         appendLine("# Skate CLI")
         appendLine()
@@ -43,6 +58,7 @@ object CliDocs {
         appendLine("otherwise; every other operation runs with no display. It prints the paths of the PNGs it wrote and exits")
         appendLine("non-zero when errors were logged during the run.")
         appendLine()
+        appendLine(labelExample())
         appendLine("## Operations")
         EditorOperations.all.groupBy { it.area }.toSortedMap().forEach { (area, ops) ->
             appendLine()
@@ -53,4 +69,33 @@ object CliDocs {
             }
         }
     }
+
+    private fun labelExample(): String = """
+        |## Example: a label in the 3D world
+        |
+        |A label is an object with a `WorldTextComponent`; the `component.*` operations add and edit it like any other
+        |component. `label.jsonl` (`scene.list` prints your scene's name):
+        |
+        |```
+        |${labelBatch.joinToString("\n|")}
+        |```
+        |
+        |Add the label, change it, then read it back from the saved scene (quotes as in bash; in `cmd` or PowerShell,
+        |put the edit in a batch file too):
+        |
+        |```
+        |skate batch . label.jsonl
+        |skate op component.set . --scene $LABEL_SCENE --entity Sign --component WorldTextComponent \
+        |  --fields '$LABEL_EDIT'
+        |skate op entity.get . --scene $LABEL_SCENE --path Sign
+        |```
+        |
+        |`text` is shown as is. For text that follows the game's language, set `key` to a string-table key, with `args`
+        |for its placeholders: a `key` wins over `text`. `size` is the height of a line in metres. `facing` is
+        |`TRANSFORM` (stands in the object's plane), `FLOOR` (lies flat) or `CAMERA` (turns toward the camera).
+        |
+        |Over MCP the same steps are the tools `entity_create`, `component_add`, `component_set` and `entity_get`, with
+        |the same arguments; there the edits stay in memory until `save`.
+        |
+    """.trimMargin()
 }

@@ -451,6 +451,8 @@ Checked by:
 
 ## Big Island (`BigIsland`)
 
+**Goal: the engine's large-world test.** It checks terrain streaming, scatter and the ocean on one 4 km island. It is not a game: there is nothing to win. The park and the crates are landmarks and props for the tests. (Human decision, 2026-12-23, SMP-42: keep the template for this purpose.)
+
 A large-world sample (TLG-20, REN-28 task 22) built by `BigIslandTemplate`: **Big Island** in the New Project wizard, or `skate sample big-island --dir <folder>`. Open `BigIsland.skateproject`, scene `BigIsland`, and press Play.
 
 | Part | Contents |
@@ -464,11 +466,28 @@ A large-world sample (TLG-20, REN-28 task 22) built by `BigIslandTemplate`: **Bi
 | `Hud` | Crosshair, aim line (`StatusText`) and confirmation line (`MessageText`); the controls are in the how-to-play panel (TLG-64). String keys `bigisland.*` in `Assets/strings.properties`. |
 | Scene | Sky HDRI, `Sun`, `ScenePhysicsComponent`; `EnvironmentComponent.streamingStatsOverlay` on (REN-67), so the **Terrain streaming** panel shows in the editor, in Play and in the exported game. |
 
-What to look for: the island streams around the camera. The sea surrounds it and stops at the beaches, with no water over the land. Close ground is detailed, distant ground is the coarser far field, and there are no holes or cracks while flying at full speed (Shift). Broken crates stay gone and thrown crates stay where they landed when you fly 2 km away and back, and across a save (F6) and a load (F9), also after quitting an exported game.
+### Test list
+
+Create a new project from the template, open the `BigIsland` scene and press **Play**. Everything below is already in the scene. Fly with W A S D, E / Q up and down, Shift for 60 m/s; hold the right mouse button and drag to look.
+
+| # | Tests | Do | Expected |
+|---|-------|----|----------|
+| 1 | Streaming | Look at the **Terrain streaming** panel, top left, without moving. | *resident* rises and *queued* falls to 0 within a few seconds. The ground under the park is detailed. |
+| 2 | Streaming | Rise about 100 m, level the view and fly 2 km toward the mountains with Shift held. | Distant ground is coarse and gains detail as you approach. No holes, no cracks between chunks, no visible stutter; *worst frame* shows any hitch. |
+| 3 | Streaming | Stop, then fly back to the park. | *queued* returns to 0 after you stop. The same hills are in the same places, and the park pieces stand on the plateau. |
+| 4 | Scatter | Look at the plateau, then fly low over the slopes below the mountains, at least 600 m from the park. | Wooden crates lie on the plateau (about 10; 4 to 16 depending on the project seed). Rocks lie on the slopes, on the ground, and appear gradually from about 150 m away. There are no rocks within 600 m of the park: they avoid the levelled ground. |
+| 5 | Scatter state | Aim at a crate and break it (B), throw another (T), fly 2 km away and come back. | The broken crate stays gone and the thrown one lies where it landed. The other crates are back in their places. |
+| 6 | Scatter state | After test 5, save (F6), break a third crate, then load (F9). | The third crate is back; the crates of test 5 are as you left them. |
+| 7 | Ocean | Rise to about 1000 m and look around. | Sea surrounds the whole island up to the horizon. The coast follows the beaches, and there is no water over the plateau or the lowland. |
+| 8 | Ocean | Fly down to a beach, then under the surface away from the shore. | Waves flatten and foam near the shore, and the ground behind the beach is dry. Under water the view turns blue. |
+
+Tests 1 to 4, 7 and 8 also apply to an exported game. For tests 5 and 6 there, quit after saving, start the game again and load.
 
 Measured headless (`BigIslandStreamingTest`, 2 km at 60 m/s, chunks built on the worker pool): worst main-thread streaming time 5 to 7 ms; peak 3 MB of the 256 MB CPU budget; at most 71 of the 114 chunks the detail ring allows; after the first second the ground under the camera was always detailed; the queue drains within about 30 frames of stopping. GPU upload and drawing time are not included: the human reads them on the overlay.
 
 `BigIslandOceanTest` builds the island and the sea's shore mask as in Play: the walk from the plateau reaches a coast in each direction, the sea is past it and the land behind it is dry, and the sea covers only ground below level 0.
+
+`BigIslandTestListTest` checks that the how-to-play goal names the three subjects in English and French, and over eight seeds that crates lie on the plateau and rocks on the way to the mountains, none within 600 m of the park.
 
 `BigIslandSampleTest` (`tools:cli`) plays the stateful props round trip on the generated project: break (B), throw (gamepad Y), take (engine call), 2 km away and back, save (F6), a second run from disk, load (F9).
 
@@ -477,7 +496,6 @@ Limits (see `docs/design/TLG-20.md`):
 - Scattered crates are children of the terrain, and the physics world only simulates top-level objects, so the crates have no body: the throw is a scripted arc, not a physics throw.
 - Scripts cannot take (pick up) a crate: there is no script facade for `ScatterItem.detach()`.
 - A throw is recorded when the crate's chunk unloads; a save made before that puts the crate back where it started.
-- Save and load in Play and in the exported game need EDT-148 (the editor opens the game's save folder).
 
 ## Tetris (`Tetris`)
 

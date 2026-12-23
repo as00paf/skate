@@ -70,7 +70,8 @@ object PhysicsOps {
     val applyVehiclePreset = object : Operation<PresetArgs>(
         "physics.applyVehiclePreset",
         "Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, " +
-            "gears, differentials and anti-roll bars, and the body's mass, as one undo step",
+            "gears, differentials, anti-roll bars and air drag, and the body's mass and centre of mass, " +
+            "as one undo step",
         OpKind.EDIT,
         listOf(
             SCENE, ENTITY,
@@ -191,11 +192,10 @@ object PhysicsOps {
         ComponentValues.fields(type).filter { it.declaringClass == type }
     }
     private val wheelsField: Field by lazy { vehicleFields.first { it.name == "wheels" } }
-    private val massField: Field by lazy { ComponentValues.fields(RigidBody3D::class.java).first { it.name == "mass" } }
 
     /**
-     * One undo step setting [vehicle] to [preset] on [bounds] and, unless [mass] is null, [body]'s mass. Null when
-     * nothing would change. The editor's preset row runs the same command.
+     * One undo step setting [vehicle] to [preset] on [bounds], [body]'s centre of mass and, unless [mass] is null, its
+     * mass. Null when nothing would change. The editor's preset row runs the same command.
      */
     fun presetCommand(
         vehicle: VehicleComponent,
@@ -210,9 +210,8 @@ object PhysicsOps {
             .filterValues { it.before != it.after }
         val steps = buildList<Command> {
             if (changes.isNotEmpty()) add(EditComponentFieldsCommand(vehicle, changes))
-            if (body != null && mass != null && body.mass != mass) {
-                add(EditComponentFieldsCommand(body, mapOf(massField to Change(body.mass, mass))))
-            }
+            val center = VehiclePresets.centerOfMass(preset, bounds.min, bounds.max)
+            body?.let { VehicleBodyEdit.command(it, mass, center) }?.let(::add)
         }
         return when (steps.size) {
             0 -> null
