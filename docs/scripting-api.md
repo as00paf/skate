@@ -24,7 +24,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.game` (`masterVolume`, `frameRate`, `frameRates`, `fullscreen`, `language`, `setLanguage(code)`, `paused`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored), `frameRate` (one of `frameRates`) and `fullscreen` are the pause menu's own saved settings, see [Player settings](#player-settings-volume-frame-rate-display-scr-69); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40); `paused = true` freezes the game as the pause menu does (physics, animation and script updates stop) and `false` resumes it; while paused, scripts still get their events (`game.pause_requested` with `source` `key`, `back` or `background`, `ui.clicked`) but not `onUpdate`, so a script's own pause screen can resume; outside Play and in an online game (it must not stop for the others) it stays false (SCR-49, NET-40) |
 | `ctx.controls` (`actions`, `action(id)`, `listen(device, timeout, onDone)`, `listening`, `cancel()`, `conflicts(action, binding)`, `rebind(action, binding, onConflict, slot)`, `reset(action)`, `resetAll()`) | Lets players rebind the game's actions at run time, on the keyboard, the mouse and the gamepad. See [Rebinding controls](#rebinding-controls-inp-40) (INP-40) |
 | `ctx.leaderboards` (`submit(board, score, details, onDone)`, `top(board, count, onResult)`, `aroundMe(board, range, onResult)`, `setName(name, onDone)`, `isOnline`, `name`) | The game's online leaderboards on the Skate online service, declared in the project's Online settings; a local board on the player's computer answers (`online = false`) when the service is unreachable or not configured, and offline scores are sent when it answers again. Calls return at once; the callback runs later on the game's thread, and is dropped if the script was destroyed or reloaded meanwhile. Undeclared boards and out-of-bounds scores answer `ok = false` with a console line (SCR-46) |
-| `ctx.net` (`host(options)`, `join(code)`, `joinAddress(address)`, `leave()`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
+| `ctx.net` (`host(options)`, `join(code, options)`, `joinAddress(address, options)`, `leave()`, `failureCause`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
 ## Snippets (also offered by completion: type `onUpdate`, `if`, `for`)
@@ -630,10 +630,12 @@ Steam invite joins its lobby by itself.
 - **Causes**: `cause` is a stable code to compare, `reason` its text for the player: `hostUnreachable`, `codeNotFound`,
   `versionMismatch`, `serverFull`, `notAccepting`, `serviceUnavailable`, `serviceRefused`, `rateLimited`,
   `lobbyFailed`, `hostLeft`, `connectionLost`, `sceneTimeout` and `refused` (`NetCause`). `net.code` carries both when
-  a hosted game got no code (`code` null).
-- **Player name**: `host`'s `name` option, else the player's leaderboard name (`ctx.leaderboards.setName(name)`, applied
-  at the next host or join), which starts as a neutral `Player-7KQ2`. Steam runs use the Steam name. The engine never
-  sends the computer's user name.
+  a hosted game got no code (`code` null). `ctx.net.failureCause` keeps the last cause and `ctx.net.failure` its reason,
+  for a script that polls; both are null after a clean `leave()`.
+- **Player name**: the `name` option of `host`, `join`, `joinAddress`, `joinGame` and `joinLobby`
+  (`ctx.net.join(code, mapOf("name" to "Ada"))`), else the player's leaderboard name
+  (`ctx.leaderboards.setName(name)`, applied at the next host or join), which starts as a neutral `Player-7KQ2`. Steam
+  runs use the Steam name. The engine never sends the computer's user name.
 - **Shared match state** `ctx.net.shared`: the host writes and every player reads (phase, countdown, standings). A
   client's writes are refused. Assign a new list or map to change one.
 - **Messages** `send(name, payload, to)` and `on(name) { from, payload -> }`: reliable and ordered. A client sends to
@@ -672,7 +674,7 @@ function onCreate(ctx)
   ctx.events.on("net.shared", function(p)
     if p.key == "phase" then ctx.log.info("phase " .. ctx.net.shared.phase) end
   end)
-  ctx.net.joinAddress("192.168.1.20")
+  ctx.net.joinAddress("192.168.1.20", { name = "Ada" })
 end
 ```
 
@@ -680,7 +682,7 @@ end
 export function onCreate(ctx: any) {
   ctx.net.on("hit", (from: number, p: any) => ctx.log.info(`hit by ${p.by}`));
   ctx.events.on("net.failed", (e: any) => ctx.log.warn(`could not join (${e.cause}): ${e.reason}`));
-  ctx.net.join("K7Q2XD");
+  ctx.net.join("K7Q2XD", { name: "Ada" });
 }
 ```
 
@@ -1069,6 +1071,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `code` | `val code: String?` | The hosted game's join code, null when there is none. |
 | `despawn` | `fun despawn(entity: ScriptEntity): Boolean` | Host or offline: removes the entity for everyone. |
 | `failure` | `val failure: String?` | Why the last join failed or the game ended; null after a clean leave. |
+| `failureCause` | `val failureCause: String?` | The failure as a stable code to compare (hostUnreachable, codeNotFound, serverFull, hostLeft...), the cause of net.failed and net.disconnected; null when failure is. |
 | `findGames` | `fun findGames(tags: Map<String, String>, onResult: (List<ScriptNetGame>) -> Unit): Unit` | Lists public Steam games whose tags include the given ones, to the callback; empty without Steam. |
 | `host` | `fun host(options: Map<String, Any?>): Boolean` | Starts hosting; options maxPlayers, visibility (public, friends, code), name, tags. Then net.hosted or net.failed. |
 | `input` | `fun input(playerId: Int): ScriptInput?` | A player's actions on the host (any player); elsewhere only the local player's. Null otherwise. |
@@ -1076,10 +1079,10 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `isHost` | `val isHost: Boolean` | True on the host, and offline (the local game is its own host). |
 | `isMine` | `fun isMine(entity: ScriptEntity): Boolean` | True when the local player owns the entity; offline always true. |
 | `isOnline` | `val isOnline: Boolean` | True while hosting or connected; false offline and while joining. |
-| `join` | `fun join(code: String): Boolean` | Joins by join code (Steam or the online service). Then net.connected or net.failed. |
-| `joinAddress` | `fun joinAddress(address: String): Boolean` | Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016. |
-| `joinGame` | `fun joinGame(game: ScriptNetGame): Boolean` | Joins a game from findGames. |
-| `joinLobby` | `fun joinLobby(lobbyId: String): Boolean` | Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first). |
+| `join` | `fun join(code: String, options: Map<String, Any?>): Boolean` | Joins by join code (Steam or the online service); option name, the player's name. Then net.connected or net.failed. |
+| `joinAddress` | `fun joinAddress(address: String, options: Map<String, Any?>): Boolean` | Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016; option name, as join. |
+| `joinGame` | `fun joinGame(game: ScriptNetGame, options: Map<String, Any?>): Boolean` | Joins a game from findGames; option name, as join. |
+| `joinLobby` | `fun joinLobby(lobbyId: String, options: Map<String, Any?>): Boolean` | Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first); option name, as join. |
 | `leave` | `fun leave(): Unit` | Ends the session (the host's leaving ends it for everyone) and goes back offline. |
 | `loadScene` | `fun loadScene(name: String): Boolean` | Host: every player loads the scene; net.sceneReady once all did. Offline: a plain load. |
 | `localPlayer` | `val localPlayer: ScriptNetPlayer` | This game's player. |

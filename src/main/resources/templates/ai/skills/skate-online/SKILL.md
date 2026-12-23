@@ -54,17 +54,17 @@ ctx.net.leave()                                                  // the host lea
   | `refused` | both | The host refused the player for another reason |
 
   net.code with `code` null is a hosted game that got no join code: it still runs, players join by address.
-- `ctx.net.status` is `offline`, `hosting`, `joining`, `connected` or `failed` (`ctx.net.failure` says why). Show it.
+- `ctx.net.status` is `offline`, `hosting`, `joining`, `connected` or `failed`. Show it. Until the next
+  join or `leave()`, `ctx.net.failureCause` is the last failure's `cause` and `ctx.net.failure` its `reason`.
 - The host shows `ctx.net.code` (a 6-character code when the service or Steam made one) or `ctx.net.addresses`.
 - Codes without Steam need the online service (`serviceUrl`, `gameId`); without it players join by address.
 
 ### The player's name
 
 - Ask the player for a name. Without one it is neutral (`Player-7KQ2`, kept between runs), on Steam the Steam name;
-  the engine never sends the computer's user name. When hosting: `ctx.net.host(mapOf("name" to "Ada"))`.
-- When joining, `ctx.leaderboards.setName` sets it for the boards and for every later host or join (not on Steam).
-  Join in its callback, once it was checked (3 to 16 letters, digits, spaces and `_ - .`):
-  `ctx.leaderboards.setName("Ada") { ok -> if (ok) ctx.net.join(code) }`
+  the engine never sends the computer's user name. The `name` option sets it for one game: `ctx.net.join(code,
+  mapOf("name" to "Ada"))`, and the same for `host`, `joinAddress`, `joinGame` and `joinLobby`.
+- `ctx.leaderboards.setName("Ada") { ok -> }` (3 to 16 characters, not on Steam) sets it for the boards and later games.
 
 ## The host's network: port forwarding
 

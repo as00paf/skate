@@ -529,6 +529,7 @@ globalThis.__skateHandler = function (name) {
         return {
             get status() { return n.getStatus(); },
             get failure() { return n.getFailure(); },
+            get failureCause() { return n.getFailureCause(); },
             get isOnline() { return n.isOnline(); },
             get isHost() { return n.isHost(); },
             get code() { return n.getCode(); },
@@ -548,15 +549,15 @@ globalThis.__skateHandler = function (name) {
                 });
             },
             host: (options) => n.host(options || {}),
-            join: (code) => n.join(String(code)),
-            joinAddress: (address) => n.joinAddress(String(address)),
+            join: (code, options) => n.join(String(code), options || {}),
+            joinAddress: (address, options) => n.joinAddress(String(address), options || {}),
             // findGames(tags?, onResult)
             findGames: (tags, onResult) => {
                 if (typeof tags === 'function') { onResult = tags; tags = {}; }
                 n.findGames(tags || {}, (games) => { onResult(Array.from(games).map(game)); });
             },
-            joinGame: (g) => n.joinLobby(String(g.id)),
-            joinLobby: (id) => n.joinLobby(String(id)),
+            joinGame: (g, options) => n.joinLobby(String(g.id), options || {}),
+            joinLobby: (id, options) => n.joinLobby(String(id), options || {}),
             invite: () => n.invite(),
             leave: () => n.leave(),
             loadScene: (name) => n.loadScene(String(name)),

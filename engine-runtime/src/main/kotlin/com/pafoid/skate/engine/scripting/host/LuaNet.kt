@@ -29,9 +29,9 @@ internal class LuaNet(
 ) {
     fun table(net: ScriptNet): LuaTable = object : LuaTable() {
         init {
-            fn("host") { a -> bool(net.host(if (a.arg(1).istable()) map(a.checktable(1)) else emptyMap())) }
-            fn("join") { a -> bool(net.join(a.checkjstring(1))) }
-            fn("joinAddress") { a -> bool(net.joinAddress(a.checkjstring(1))) }
+            fn("host") { a -> bool(net.host(options(a.arg(1)))) }
+            fn("join") { a -> bool(net.join(a.checkjstring(1), options(a.arg(2)))) }
+            fn("joinAddress") { a -> bool(net.joinAddress(a.checkjstring(1), options(a.arg(2)))) }
             fn("findGames") { a ->
                 val (tags, onResult) = if (a.arg(1).isfunction()) {
                     emptyMap<String, String>() to a.arg(1)
@@ -41,8 +41,8 @@ internal class LuaNet(
                 net.findGames(tags) { games -> onResult.call(list(games.map(::game))) }
                 LuaValue.NIL
             }
-            fn("joinGame") { a -> bool(net.joinLobby(a.checktable(1).get("id").checkjstring())) }
-            fn("joinLobby") { a -> bool(net.joinLobby(a.checkjstring(1))) }
+            fn("joinGame") { a -> bool(net.joinLobby(a.checktable(1).get("id").checkjstring(), options(a.arg(2)))) }
+            fn("joinLobby") { a -> bool(net.joinLobby(a.checkjstring(1), options(a.arg(2)))) }
             fn("invite") { bool(net.invite()) }
             fn("leave") { net.leave(); LuaValue.NIL }
             fn("loadScene") { a -> bool(net.loadScene(a.checkjstring(1))) }
@@ -72,6 +72,7 @@ internal class LuaNet(
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "status" -> LuaValue.valueOf(net.status)
             "failure" -> net.failure?.let { LuaValue.valueOf(it) } ?: LuaValue.NIL
+            "failureCause" -> net.failureCause?.let { LuaValue.valueOf(it) } ?: LuaValue.NIL
             "isOnline" -> bool(net.isOnline)
             "isHost" -> bool(net.isHost)
             "code" -> net.code?.let { LuaValue.valueOf(it) } ?: LuaValue.NIL
@@ -118,6 +119,8 @@ internal class LuaNet(
         set("maxPlayers", LuaValue.valueOf(g.maxPlayers))
         set("tags", value(g.tags))
     }
+
+    private fun options(v: LuaValue): Map<String, Any?> = if (v.istable()) map(v.checktable()) else emptyMap()
 
     private fun map(t: LuaTable): Map<String, Any?> {
         val out = LinkedHashMap<String, Any?>()
