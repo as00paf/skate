@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.gameplay.combat
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.getComponent
@@ -38,16 +40,21 @@ object Combat {
         return damage * (1f - distance / radius).coerceIn(0f, 1f)
     }
 
-    /** The hit object or its nearest ancestor with a [HealthComponent]; never [attacker]. */
+    /**
+     * The hit object or its nearest ancestor with a [HealthComponent] or an unbroken [DestructibleComponent]; never
+     * [attacker] nor anything it carries.
+     */
     fun damageable(hit: GameObject?, attacker: GameObject?): GameObject? {
-        var go = hit
-        while (go != null) {
-            if (go === attacker) return null
-            if (go.getComponent<HealthComponent>() != null) return go
-            go = go.parent
-        }
-        return null
+        val chain = generateSequence(hit) { it.parent }
+        return if (attacker != null && chain.any { it === attacker }) null else chain.firstOrNull(::takesDamage)
     }
+
+    private fun takesDamage(go: GameObject): Boolean = go.getComponent<HealthComponent>() != null ||
+        go.getComponent<DestructibleComponent>()?.let { it.enabled && !it.broken } == true
+
+    /** Whether [go] is a character or a part of one. */
+    fun isCharacter(go: GameObject?): Boolean =
+        generateSequence(go) { it.parent }.any { it.getComponent<CharacterBody3D>() != null }
 
     fun bindDefaults(map: ActionMap) {
         listOf(MELEE to 'G', RANGED to 'H', AREA to 'V').forEach { (id, key) ->

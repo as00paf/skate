@@ -24,11 +24,13 @@ import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.gameplay.weapons.Ammo
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
+import com.pafoid.skate.engine.gameplay.weapons.ImpactSurface
 import com.pafoid.skate.engine.gameplay.weapons.Trigger
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDryFire
 import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
 import com.pafoid.skate.engine.gameplay.weapons.WeaponHit
+import com.pafoid.skate.engine.gameplay.weapons.WeaponImpact
 import com.pafoid.skate.engine.gameplay.weapons.WeaponKind
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadFinished
@@ -50,11 +52,11 @@ import kotlin.math.sqrt
 import kotlin.reflect.KClass
 
 /**
- * Fires what a [WeaponHolderComponent] carries. A hitscan pellet is a ray from the eye along the aim, damaging the
- * first damageable thing it meets (a wall stops it) with the weapon's falloff; a projectile pellet spawns a
- * [ProjectileComponent] that [ProjectileSystem] flies. Every shot spends one loaded round; reloads move rounds from
- * the holder's inventory into the magazine. The holder's input fires it (local input only, as attacks do), or code
- * through [WeaponHolderComponent.requestFire]. A paused Play keeps everything as it is.
+ * Fires what a [WeaponHolderComponent] carries. A hitscan pellet is a ray from the eye along the aim: it publishes a
+ * [WeaponImpact] at the first thing it meets and damages that, when it can be damaged, with the weapon's falloff. A
+ * projectile pellet spawns a [ProjectileComponent] that [ProjectileSystem] flies. Every shot spends one loaded round;
+ * reloads move rounds from the holder's inventory into the magazine. The holder's input fires it (local input only, as
+ * attacks do), or code through [WeaponHolderComponent.requestFire]. A paused Play keeps everything as it is.
  *
  * It saves each holder's weapons, the one in hand and the loaded rounds by object GUID; the reserve is saved with the
  * inventory.
@@ -65,6 +67,7 @@ class WeaponSystem(
     private val queries: () -> ScenePhysicsQueries?,
     private val weapons: WeaponLibrary,
     private val combat: CombatSystem,
+    private val surfaces: ImpactSurface = ImpactSurface(),
     private val spawn: (String) -> GameObject? = { null },
 ) : System(), SaveParticipant {
 
@@ -202,6 +205,10 @@ class WeaponSystem(
         val q = queries() ?: return
         val end = Vector3f(direction).mul(def.range).add(origin)
         val hit = q.raycast(origin, end, ALL_LAYERS, bodyOf(character)) ?: return
+        val impact = Vector3f(hit.point)
+        events.publish(
+            WeaponImpact(character, def.id, hit.gameObject, impact, Vector3f(hit.normal), surfaces.of(hit)),
+        )
         val target = Combat.damageable(hit.gameObject, character) ?: return
         if (character.getComponent<AiComponent>() != null && Factions.allied(character, target)) return
         val amount = def.damageAt(hit.fraction * def.range)
@@ -221,6 +228,7 @@ class WeaponSystem(
         projectile.lifetime = spec.lifetime
         projectile.splashRadius = spec.splashRadius
         projectile.splashDamage = if (spec.splashDamage > 0f) spec.splashDamage else def.damage
+        projectile.splashImpulse = spec.splashImpulse
         projectile.owner = character
         projectile.weaponId = def.id
         projectile.age = 0f
