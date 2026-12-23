@@ -17,7 +17,6 @@ import com.pafoid.skate.engine.ui.FontImportSettings
 import org.lwjgl.BufferUtils
 import java.io.File
 import kotlin.math.ceil
-import kotlin.math.sqrt
 
 /**
  * [x],[y],[w],[h] is the atlas cell in texels, including the distance-field spread; [advance] is in base pixels; the
@@ -44,30 +43,15 @@ class SdfFontData(
 
 /** Pure, no GL. Glyphs come from a platform [FontFace] (`PlatformDecoders.fonts`). */
 object SdfGenerator {
-    /** 128 lies on the outline, 255 is [spread] texels or more inside, 0 is [spread] texels or more outside. */
-    fun distanceField(coverage: ByteArray, w: Int, h: Int, spread: Int): ByteArray {
-        val out = ByteArray(w * h)
-        val maxSq = (spread * spread).toFloat()
-        for (y in 0 until h) for (x in 0 until w) {
-            val inside = (coverage[y * w + x].toInt() and 0xFF) >= 128
-            var best = maxSq
-            for (dy in -spread..spread) {
-                val yy = y + dy
-                if (yy !in 0 until h) continue
-                for (dx in -spread..spread) {
-                    val d = (dx * dx + dy * dy).toFloat()
-                    if (d >= best) continue
-                    val xx = x + dx
-                    if (xx !in 0 until w) continue
-                    if (((coverage[yy * w + xx].toInt() and 0xFF) >= 128) != inside) best = d
-                }
-            }
-            val dist = sqrt(best)
-            val signed = if (inside) dist else -dist
-            out[y * w + x] = (128f + signed / spread * 128f).toInt().coerceIn(0, 255).toByte()
-        }
-        return out
-    }
+    /** Raised when the same glyphs give other distances, so atlases baked on disk are made again. */
+    const val VERSION = 2
+
+    /**
+     * 128 lies on the outline, 255 is [spread] texels or more inside, 0 is [spread] texels or more outside. The outline
+     * is placed between texels from the antialiased [coverage], so enlarged text keeps smooth edges.
+     */
+    fun distanceField(coverage: ByteArray, w: Int, h: Int, spread: Int): ByteArray =
+        SdfOutlineField(coverage, w, h, spread).build()
 
     /** The cheap half of [generate] (no rasterizing), for estimates. */
     class Layout(val glyphs: Map<Int, SdfGlyph>, val atlasWidth: Int, val atlasHeight: Int, val lineHeight: Int, val ascent: Int)

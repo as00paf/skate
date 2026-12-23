@@ -15,14 +15,14 @@ interface PauseMenuReplay {
 
 /**
  * Whether the pause menu or its Replay screen shows, for a host's back button and app switches. Setting it to true
- * opens the pause menu when neither shows; false goes one step back.
+ * opens the pause menu when neither shows and the scene's menu opens on a pause request; false goes one step back.
  */
 var PauseMenuSystem.isShowing: Boolean
     get() = isOpen || replay?.isOpen == true
     set(show) {
         val screen = replay?.takeIf { it.isOpen }
         when {
-            show -> open()
+            show -> openOnPause()
             screen != null -> screen.back()
             else -> close()
         }

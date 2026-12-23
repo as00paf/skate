@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.OutdatedSchemaException
 import com.pafoid.skate.engine.assets.serialization.writeAtomically
 import com.pafoid.skate.engine.core.JobSystem
+import com.pafoid.skate.engine.render.ui.SdfGenerator
 import kotlinx.coroutines.Job
 import java.io.File
 import java.security.MessageDigest
@@ -49,7 +50,11 @@ class ImportCache(
                 TextureCooker.Format.entries.map { it.suffix },
                 "cooker=${TextureCooker.VERSION};ktx2",
             )
-            val FONT = Kind("font", listOf(".${CookedFontFormat.EXTENSION}"), "format=${CookedFontFormat.VERSION}")
+            val FONT = Kind(
+                "font",
+                listOf(".${CookedFontFormat.EXTENSION}"),
+                "format=${CookedFontFormat.VERSION};field=${SdfGenerator.VERSION}",
+            )
         }
     }
 

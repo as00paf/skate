@@ -49,6 +49,8 @@ It draws on top of the game camera's view, in the exported game and in editor Pl
 - `project.setLanguages --languages en,fr --startup en` sets the languages the game offers and the one it starts
   in. Offer a language only once its `strings_<lang>.properties` exists. `project.setGameLanguage --locale fr`
   switches the game's current language in `game.settings.json`, to preview a translation.
+- `{action:<id>}` in a text is the action's current key or button, by the device in use and after a rebind:
+  `hint.jump=Press {action:jump}` reads "Press Space" or "Press A". An unknown id stays as written.
 - `fontPath` takes a font asset (`Assets/Fonts/...` or `engine:Fonts/...`); `asset.setFontImport` (skate-project)
   sets its import settings.
 
@@ -63,10 +65,10 @@ hidden: set `visible` to false in the scene and to true from the script, so it d
 ```kotlin
 fun text(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiText::class)
 fun ui(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiElement::class)
-fun showOptions(ctx: ScriptContext) {
+fun showLevels(ctx: ScriptContext) {
     ui(ctx, "MainPanel")?.visible = false
-    ui(ctx, "OptionsPanel")?.visible = true
-    ui(ctx, "VolumeUpButton")?.focus()
+    ui(ctx, "LevelsPanel")?.visible = true
+    ui(ctx, "Level1Button")?.focus()
 }
 onUpdate { ctx, dt -> text(ctx, "ScoreText")?.args = listOf(ctx.state["score"]?.toString() ?: "0") }
 ```
@@ -86,17 +88,12 @@ the choice is kept for the next run; false for a bad code) and `quit()` (the exp
 
 ```kotlin
 // MainMenu scene: one script on the canvas.
-fun showVolume(ctx: ScriptContext) =
-    text(ctx, "VolumeText")?.let { it.args = listOf(Math.round(ctx.game.masterVolume * 100).toString()) }
 onCreate { ctx ->
-    showVolume(ctx)
     ctx.events.on("ui.clicked") { click ->
         when ((click as ScriptUiClick).entity.name) {
             "NewGameButton" -> { ctx.saves.data["at"] = null; ctx.scene.load("Level1") }
             "ContinueButton" -> if (ctx.saves.load("slot1")) ctx.scene.load(ctx.saves.data["level"] as? String ?: "Level1")
-            "VolumeDownButton" -> { ctx.game.masterVolume -= 0.1f; showVolume(ctx) }
-            "VolumeUpButton" -> { ctx.game.masterVolume += 0.1f; showVolume(ctx) }
-            "LanguageButton" -> ctx.game.setLanguage(if (ctx.game.language == "fr") "en" else "fr")
+            "OptionsButton" -> ui(ctx, "PauseMenu")?.visible = true  // the engine's options page, see Pause menu
             "QuitButton" -> ctx.game.quit()
         }
     }
@@ -127,8 +124,7 @@ onUpdate { ctx, dt ->
 ```
 
 (`import org.joml.Vector3f` at the top.) Lua and TypeScript use `saves.get(key)`, `saves.set(key, value)` and
-`saves.remove(key)` for the data. Put the button labels and `VolumeText` (`options.volume=Volume  %s`) in
-`strings.properties` and `strings_fr.properties` like any other text.
+`saves.remove(key)` for the data. The button labels are string keys like any other text.
 
 ## Pause menu, inventory and container screens
 
@@ -140,6 +136,11 @@ only) saves the `"engine.fullscreen"` choice of F11 and Alt+Enter. Its text ship
 SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`, `Display`, `Volume`) and the Frame rate option with
 `project.setPauseMenuOptionShown --option engine.frameRate --shown false`. Restyle it freely; a button added to its
 `Panel` gets `ui.clicked` on close (scripts pause with it).
+
+The same menu is a title screen's **options page**: a script opens it with `ui(ctx, "PauseMenu")?.visible = true`. It
+leaves out Restart, Save/Load, Replay and Quit, has Back in place of Resume, shows current values each time and does not
+freeze the game. Back, Escape and gamepad B close it (`visible` is then false). Leave its entity active, and set its
+`PauseMenuComponent` `opensOnPause` to false so Escape on the title does not open it.
 
 `INVENTORY_SCREEN` (the `inventory` action, B or gamepad d-pad down, opens the controlled character's
 `InventoryComponent`) and `CONTAINER_SCREEN` (opens when the player uses an `open` interactable with an inventory) work
@@ -184,8 +185,7 @@ Then add the French strings, offer both languages and build the UI in one batch 
 
 ## Common mistakes
 
-- Literal text in `key`: it shows as is and cannot be translated. Always add a string key.
-- A `%d` placeholder: `args` are strings, so use `%s`.
+- Literal text in `key` cannot be translated: add a string key. A `%d` in it: `args` are strings, so use `%s`.
 - Forgetting the canvas: an element outside any canvas is not drawn. `entity.createUi` handles it; `entity.reparent`
   out of the canvas breaks it.
 - Continue that loads the slot and stays in the menu: a slot holds the data, not the scene. Load the level named

@@ -25,9 +25,11 @@ internal class PauseMenuLook(root: GameObject) {
     private val authoredWidth = canvas?.referenceWidth ?: 0f
     private val authoredHeight = canvas?.referenceHeight ?: 0f
 
-    fun showMain(height: Float) {
+    /** [asOptions] gives the stock title its options text; a title the game wrote stays. */
+    fun showMain(height: Float, asOptions: Boolean = false) {
         panel?.let { authoredPanel?.applyTo(it) }
-        authoredTitle?.let { title?.key = it }
+        val stockOptions = asOptions && authoredTitle == PauseMenu.TITLE_KEY
+        authoredTitle?.let { title?.key = if (stockOptions) PauseMenu.OPTIONS_TITLE_KEY else it }
         authoredDim?.let { dim?.tint?.w = it }
         fit(height)
     }
@@ -37,6 +39,15 @@ internal class PauseMenuLook(root: GameObject) {
         title?.key = PauseMenu.GROUP_LABEL_PREFIX + group
         authoredDim?.let { dim?.tint?.w = minOf(it, PAGE_DIM) }
         fit(height)
+    }
+
+    /** Everything as the game authored it, [height] included. */
+    fun restore(height: Float) {
+        showMain(height)
+        val target = canvas ?: return
+        target.referenceWidth = authoredWidth
+        target.referenceHeight = authoredHeight
+        authoredMatch?.let { target.screenMatch = it }
     }
 
     /** Scales the canvas down when the panel is taller than its reference screen, so no row ends off screen. */

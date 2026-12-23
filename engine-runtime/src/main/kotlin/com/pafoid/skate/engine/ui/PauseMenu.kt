@@ -59,6 +59,9 @@ object PauseMenu {
     /** The built-in rows a project may hide ([GameSettings.hiddenEntries]); Resume and Quit always show. */
     val HIDEABLE_ENTRIES = listOf(REPLAY, RESTART, SAVE_ROW, LANGUAGE, DISPLAY, VOLUME)
 
+    /** The rows about the running level, left out of the options page ([PauseMenuSystem.openOptions]). */
+    val LEVEL_ENTRIES = setOf(REPLAY, RESTART, SAVE_ROW, QUIT)
+
     /** Built-in entries that are engine [GameOption]s rather than authored rows: hiding the entry hides the option. */
     val ENTRY_OPTIONS: Map<String, String> = mapOf(DISPLAY to FullscreenOption.OPTION_ID)
 
@@ -81,6 +84,10 @@ object PauseMenu {
     /** The row of a group's page that puts its options back to their defaults. */
     const val RESET = "Reset"
     const val TITLE = "Title"
+    internal const val TITLE_KEY = "pause.title"
+    internal const val OPTIONS_TITLE_KEY = "pause.options"
+    internal const val RESUME_KEY = "pause.resume"
+    internal const val BACK_KEY = "pause.back"
     const val DIM = "Dim"
     const val PANEL = "Panel"
     /** Panel height without game options, and what each option row adds (button height + spacing). */
@@ -99,8 +106,8 @@ object PauseMenu {
     fun entryOf(row: String): String = if (row == VOLUME_LABEL) VOLUME else row
 
     fun create(): GameObject = UiModal.panel(NAME, 100, PANEL, UiModalStyle(640f, PANEL_HEIGHT, 32f, 32f, SPACING)) {
-        addChild(text(TITLE, "pause.title", 64f).also { it.getComponent<UIElementComponent>()!!.height = 90f })
-        addChild(button(RESUME, "pause.resume"))
+        addChild(text(TITLE, TITLE_KEY, 64f).also { it.getComponent<UIElementComponent>()!!.height = 90f })
+        addChild(button(RESUME, RESUME_KEY))
         addChild(button(RESTART, "pause.restart"))
         addChild(GameObject(SAVE_ROW).apply {
             addComponent(UIElementComponent(height = 80f, layout = UiLayoutGroup(UiLayoutKind.HORIZONTAL, spacing = 16f, fillCross = true)))
@@ -134,7 +141,7 @@ object PauseMenu {
     fun groupButton(group: String): GameObject = button(GROUP_PREFIX + group, GROUP_LABEL_PREFIX + group)
 
     /** A row that ends a group's page: [RESET] or [BACK]. */
-    fun pageButton(name: String): GameObject = button(name, if (name == RESET) "pause.reset" else "pause.back")
+    fun pageButton(name: String): GameObject = button(name, if (name == RESET) "pause.reset" else BACK_KEY)
 
     internal fun button(name: String, labelKey: String) = GameObject(name).apply {
         addComponent(UIElementComponent(height = 80f))
@@ -148,6 +155,9 @@ object PauseMenu {
  * because they may switch scenes or stop Play, which must happen outside the system update. While open, the menu
  * holds `ui` with [ContextBlocking.ALL], so gameplay, character and script contexts read nothing and keys held when
  * it closes are not new presses.
+ *
+ * A script shows the same menu as an options page by making its canvas visible ([openOptions]); hiding the canvas
+ * closes either.
  */
 class PauseMenuSystem(
     private val setFrozen: (Boolean) -> Unit,
@@ -167,16 +177,29 @@ class PauseMenuSystem(
     override val runsBefore get() = listOf(UiLayoutSystem::class)
     override val runsWhilePaused get() = true
 
-    private val binding = UiScreenBinding(query(PauseMenuComponent::class), PauseMenu::create)
+    private val markers = query(PauseMenuComponent::class)
+    private val binding = UiScreenBinding(markers, PauseMenu::create)
 
     /** The rows as the game authored them; the hidden ones are out of the tree while bound. */
-    private class Rows(root: GameObject) {
+    private class Rows(private val root: GameObject) {
         val panel = PauseMenu.find(root, PauseMenu.PANEL)
         val base = panel?.children?.toList().orEmpty()
         val height = panel?.getComponent<UIElementComponent>()?.height ?: PauseMenu.PANEL_HEIGHT
-        val saveKey = PauseMenu.find(root, PauseMenu.SAVE)?.getComponent<UIButtonComponent>()?.labelKey
-        val loadKey = PauseMenu.find(root, PauseMenu.LOAD)?.getComponent<UIButtonComponent>()?.labelKey
+        val labels: Map<String, String> = listOf(PauseMenu.RESUME, PauseMenu.SAVE, PauseMenu.LOAD)
+            .mapNotNull { name -> button(name)?.let { name to it.labelKey } }.toMap()
         val look = PauseMenuLook(root)
+
+        private fun button(name: String) = PauseMenu.find(root, name)?.getComponent<UIButtonComponent>()
+
+        /** The tree as authored, so binding it again does not take option rows for the game's own. */
+        fun restore() {
+            panel?.let { target ->
+                target.children.toList().forEach(target::removeChild)
+                base.forEach(target::addChild)
+            }
+            labels.forEach { (name, key) -> button(name)?.labelKey = key }
+            look.restore(height)
+        }
     }
 
     private var rows: Rows? = null
@@ -190,13 +213,31 @@ class PauseMenuSystem(
 
     val isOpen: Boolean get() = binding.canvas?.visible == true
 
+    private enum class Mode { PAUSE, OPTIONS }
+
+    /** What the menu was opened as; null while closed. */
+    private var mode: Mode? = null
+
+    /** Whether the rows are those of the options page; kept when it closes, so nothing is rebuilt until it reopens. */
+    private var asOptions = false
+
+    /** True while the menu keeps the game frozen; the options page does not. */
+    val freezesGame: Boolean get() = mode == Mode.PAUSE
+
+    private fun bind(next: GameObject?) {
+        close()
+        rows?.restore()
+        rows = null
+        built = null
+        asOptions = false
+        binding.bind(next)
+    }
+
     private fun follow() {
         val next = binding.next(scene.isRunning)
         if (next === binding.root) return
-        close()
-        binding.bind(next)
+        bind(next)
         rows = next?.let(::Rows)
-        built = null
         next?.let(::wire)
     }
 
@@ -253,8 +294,8 @@ class PauseMenuSystem(
     }
 
     private fun syncSaveRow() {
-        button(PauseMenu.SAVE)?.labelKey = rows?.saveKey ?: "pause.save"
-        button(PauseMenu.LOAD)?.labelKey = rows?.loadKey ?: "pause.load"
+        button(PauseMenu.SAVE)?.labelKey = rows?.labels?.get(PauseMenu.SAVE) ?: "pause.save"
+        button(PauseMenu.LOAD)?.labelKey = rows?.labels?.get(PauseMenu.LOAD) ?: "pause.load"
         val available = actions.savesAvailable()
         row(PauseMenu.SAVE)?.getComponent<UIElementComponent>()?.interactable = available && actions.save != null
         row(PauseMenu.LOAD)?.getComponent<UIElementComponent>()?.interactable = available && actions.load != null
@@ -270,6 +311,7 @@ class PauseMenuSystem(
         val shown: List<String>,
         val page: String?,
         val replay: Boolean,
+        val asOptions: Boolean,
     )
 
     private var built: BuiltRows? = null
@@ -285,7 +327,8 @@ class PauseMenuSystem(
     private fun hidden(): Set<String> =
         PauseMenu.hiddenOptionIds(settings()?.settings?.hiddenOptions.orEmpty(), hiddenEntries())
 
-    private fun hiddenEntries(): Set<String> = settings()?.settings?.hiddenEntries.orEmpty()
+    private fun hiddenEntries(): Set<String> =
+        settings()?.settings?.hiddenEntries.orEmpty() + if (asOptions) PauseMenu.LEVEL_ENTRIES else emptySet()
 
     /** The current value of [option]: saved in the settings, else chosen this session, else its default. */
     fun valueOf(option: GameOption): String =
@@ -350,7 +393,8 @@ class PauseMenuSystem(
         }
         val shown = options.shown(hidden).filter { it.id in shownInScene }
         if (page != null && shown.none { it.group == page }) page = null
-        val next = BuiltRows(options.revision, hidden, hiddenEntries, shown.map { it.id }, page, replayAvailable)
+        val ids = shown.map { it.id }
+        val next = BuiltRows(options.revision, hidden, hiddenEntries, ids, page, replayAvailable, asOptions)
         val authored = rows?.takeIf { it.panel != null && next != built }
         authored?.let {
             built = next
@@ -426,8 +470,15 @@ class PauseMenuSystem(
             if (row.name == PauseMenu.RESUME) height += addReplayRow(panel, hiddenEntries)
         }
         if (authored.base.none { it.name == PauseMenu.LANGUAGE }) optionRows()
-        authored.look.showMain(maxOf(height, PauseMenu.contentHeight(panel)))
+        authored.look.showMain(maxOf(height, PauseMenu.contentHeight(panel)), asOptions)
+        labelResume()
         applyOptions()
+    }
+
+    /** The options page goes back rather than resumes; a label the game wrote stays. */
+    private fun labelResume() {
+        if (rows?.labels?.get(PauseMenu.RESUME) != PauseMenu.RESUME_KEY) return
+        button(PauseMenu.RESUME)?.labelKey = if (asOptions) PauseMenu.BACK_KEY else PauseMenu.RESUME_KEY
     }
 
     private fun addReplayRow(panel: GameObject, hiddenEntries: Set<String>): Float {
@@ -443,26 +494,40 @@ class PauseMenuSystem(
     }
 
     override fun init(scene: Scene) {
-        close()
-        binding.bind(null)
-        rows = null
-        built = null
+        bind(null)
         super.init(scene)
         follow()
         if (!syncOptions(scan = true)) applyOptions()
         applySavedVolume()
     }
 
-    fun open() {
-        if (isOpen || replay?.isOpen == true || !scene.isRunning) return
+    fun open() = show(Mode.PAUSE)
+
+    /** [open] for a request to pause: a scene whose menu is only an options page keeps it closed. */
+    fun openOnPause() {
+        val marker = markers.entities.firstOrNull()?.getComponent<PauseMenuComponent>()
+        if (marker?.opensOnPause == true) open()
+    }
+
+    /**
+     * Shows the menu as an options page, for a title screen or a game's own pause screen: without the rows about the
+     * running level ([PauseMenu.LEVEL_ENTRIES]), with Back in place of Resume, and without freezing the game. Every
+     * row shows its current value each time. A script does the same by making the menu's canvas visible.
+     */
+    fun openOptions() = show(Mode.OPTIONS)
+
+    private fun show(next: Mode) {
+        if (mode != null || replay?.isOpen == true || !scene.isRunning) return
         follow()
         val canvas = binding.canvas ?: return
+        asOptions = next == Mode.OPTIONS
         syncOptions(scan = true)
         relabelOptions()
         syncSaveRow()
         slider()?.let { it.value = volume().coerceIn(it.min, it.max) }
         canvas.visible = true
-        setFrozen(true)
+        mode = next
+        if (freezesGame) setFrozen(true)
         if (modalInput == null) {
             modalInput = inputContexts()?.push(InputContext.UI, MODAL_PRIORITY, ContextBlocking.ALL, owner = "pause-menu")
         }
@@ -471,9 +536,17 @@ class PauseMenuSystem(
     fun close() {
         releaseInput()
         page = null
-        if (!isOpen) return
+        val wasFreezing = freezesGame
+        mode = null
         binding.canvas?.visible = false
-        setFrozen(false)
+        if (wasFreezing) setFrozen(false)
+    }
+
+    /** Takes up a canvas a script showed or hid since the last frame. */
+    private fun followVisibility() {
+        if (isOpen == (mode != null)) return
+        if (isOpen) openOptions()
+        if (mode == null || !isOpen) close()
     }
 
     private fun releaseInput() {
@@ -484,13 +557,13 @@ class PauseMenuSystem(
     override fun update(dt: Float) {
         if (!scene.isRunning) close()
         follow()
+        followVisibility()
         syncOptions()
         if (isOpen) relabelOptions()
     }
 
     override fun destroy() {
-        close()
-        binding.bind(null)
+        bind(null)
         super.destroy()
     }
 }

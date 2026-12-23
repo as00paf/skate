@@ -232,7 +232,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     fun requestPause(source: PauseSource) {
         if (!runtimePlaying) return
         eventSystem.publish(PauseRequested(source))
-        systemManager.getSystem<PauseMenuSystem>()?.open()
+        systemManager.getSystem<PauseMenuSystem>()?.openOnPause()
     }
 
     /** Exports replays to videos; a host that has a videos folder sets its [ReplayVideoExport.store]. */
@@ -687,7 +687,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             ),
             SpawnLoadingSystem(
                 playing = { runtimePlaying },
-                setFrozen = { frozen -> if (frozen || !pauseMenu.isOpen) setPaused(frozen) },
+                setFrozen = { frozen -> if (frozen || !pauseMenu.freezesGame) setPaused(frozen) },
                 prefetch = { systemManager.getSystem<TerrainStreamingSystem>()?.prefetchFocuses() },
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ),
