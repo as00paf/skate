@@ -34,8 +34,6 @@ engine-desktop/src/test/kotlin/com/pafoid/skate/engine/utils/TextureCookCacheExp
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/EngineDefaults.kt 5
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/defaults/clips/MixamoParkourClips.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/components/ScriptDataComponent.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/prefab/PrefabService.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/environment/OceanRuntime.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/ground/GroundDetection.kt 3
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/navigation/NavDebugDraw.kt 1

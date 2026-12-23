@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.prefab
 
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.assets.serialization.array
 import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
@@ -186,18 +187,8 @@ class PrefabService(private val serializer: Serializer) {
     private fun decode(json: JsonObject): GameObject =
         serializer.json.decodeFromJsonElement(GameObject.serializer(), serializer.assetPaths.absoluteJson(json))
 
-    /**
-     * [node] with its asset paths as saved references (`engine:…`, project-relative), as in a `.prefab` file. A loaded
-     * scene holds absolute paths and a template the references it was saved with; comparing both forms would list
-     * every model and texture as an override.
-     */
     private fun referenced(node: JsonObject): JsonObject = serializer.assetPaths.relativizeJson(node) as JsonObject
 
-    /**
-     * The root gets a new identity unless [rootGuid] (a rebuild keeps the instance's own). Each child's guid is derived
-     * from the root's and the template node's, so a rebuild gives the same child the same guid and undo entries find it
-     * again.
-     */
     private fun initTree(go: GameObject, rootGuid: String? = null) {
         go.generateUid()
         if (rootGuid != null) go.guid = rootGuid
@@ -218,16 +209,17 @@ class PrefabService(private val serializer: Serializer) {
         component[TYPE_KEY]?.jsonPrimitive?.content?.substringAfterLast('.') ?: "Component"
 
     private fun components(node: JsonObject): List<JsonObject> =
-        (node["components"] as? JsonArray)?.map { it.jsonObject } ?: emptyList()
+        node.array("components").orEmpty().map { it.jsonObject }
 
     private fun children(node: JsonObject): List<JsonObject> =
-        (node["children"] as? JsonArray)?.map { it.jsonObject } ?: emptyList()
+        node.array("children").orEmpty().map { it.jsonObject }
 
     private fun keyed(items: List<JsonObject>, keyOf: (JsonObject) -> String): List<Pair<String, JsonObject>> {
         val counts = HashMap<String, Int>()
         return items.map {
             val k = keyOf(it)
-            val n = counts.merge(k, 1, Int::plus)!! - 1
+            val n = counts.getOrDefault(k, 0)
+            counts[k] = n + 1
             "$k#$n" to it
         }
     }

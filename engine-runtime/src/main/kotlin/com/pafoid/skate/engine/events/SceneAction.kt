@@ -19,6 +19,12 @@ sealed class SceneAction(eventName: String) : Event(eventName) {
     data class CloseOthersRequested(val keepScene: Scene) : SceneAction("scene.action.close_others_requested")
     object CloseAllRequested : SceneAction("scene.action.close_all_requested")
 
+    /**
+     * [scene]'s file (its `.prefab` for a prefab stage) is written and complete. Published on the main thread, so a
+     * scene saved while its project closes may already be closed. A failed save publishes [SaveFailed] or nothing.
+     * Every save through `SceneManager.saveScene` and Save As publishes it; Play-mode snapshots are kept in memory and
+     * do not. A new scene's first file publishes [Created] only.
+     */
     data class Saved(val scene: Scene) : SceneAction("scene.action.scene_saved")
     /** [reason] names the file. Published on the main thread. */
     data class SaveFailed(val scene: Scene, val file: File, val reason: String) : SceneAction("scene.action.save_failed")
