@@ -150,7 +150,7 @@ class PlayHistoryRebinder(private val lookup: (Any) -> Any) {
             value is Pair<*, *> -> rewritePair(value, ::rewriteNullable)
             // A collection or object shared by several steps is rewritten once.
             !visited.add(value) -> value
-            walksInto(value) -> value.also(::walkFields)
+            holdsCommandTargets(value) -> value.also(::walkFields)
             else -> rewriteContainer(value, ::rewriteNullable)
         }
     }
@@ -164,7 +164,7 @@ private val WALKED_PACKAGES = listOf(
     "com.pafoid.skate.editor.systems.playchanges.",
 )
 
-private fun walksInto(value: Any): Boolean {
+internal fun holdsCommandTargets(value: Any): Boolean {
     val type = value.javaClass
     val name = type.name
     return value is Command || value is GameObjectRef || value is ComponentRef<*> ||

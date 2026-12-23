@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.objects.RenameGameObjectCommand
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.project.Project
@@ -244,6 +245,26 @@ class SceneAutosaveTest {
         assertEquals(1, rig.undo.getUndoCount())
         assertEquals(1, rig.undo.getRedoCount())
         assertEquals(listOf(scene.children[0]), scene.selectedGameObjects.toList())
+    }
+
+    @Test
+    fun AnUndoAfterAnAutosave_MarksTheSceneUnsaved_AndItIsSavedAgain() {
+        val scene = open("Main", dirty = false)
+        val box = scene.children[0]
+        frame()
+        rig.undo.executeCommand(RenameGameObjectCommand(box, "Renamed", box.name))
+        frame()
+        frame(5)
+        assertFalse(scene.isDirty)
+        rig.undo.undo()
+        assertTrue(scene.isDirty)
+        rig.undo.redo()
+        assertFalse(scene.isDirty)
+        rig.undo.undo()
+        frame()
+        frame(5)
+        assertFalse(scene.isDirty)
+        assertTrue(text("Main").contains("\"Box\""))
     }
 
     private class Change(private val apply: () -> Unit, private val revert: () -> Unit) : Command {

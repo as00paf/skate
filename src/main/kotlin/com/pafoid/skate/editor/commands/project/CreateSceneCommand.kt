@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.KeepsSceneData
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
@@ -15,7 +16,7 @@ class CreateSceneCommand(
     private val eventSystem: EventSystem,
     private val sceneManager: SceneManager,
     private val project: Project? = null,
-) : Command {
+) : Command, KeepsSceneData {
 
     private var createdScene: Scene? = null
     private var previousScene: Scene? = null

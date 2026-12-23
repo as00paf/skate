@@ -14,6 +14,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 class UndoRedoManager(
     private val eventSystem: EventSystem,
     private val logger: LoggerService,
+    val sceneEdits: SceneEdits? = null,
 ) {
     private val undoStack = mutableListOf<Command>()
     private val redoStack = mutableListOf<Command>()
@@ -32,6 +33,7 @@ class UndoRedoManager(
 
     fun executeCommand(command: Command) {
         CommandClock.tick()
+        sceneEdits?.sync()
         when (command.getCategory()) {
             CommandCategory.UNDOABLE -> {
                 command.execute()
@@ -41,11 +43,13 @@ class UndoRedoManager(
                 synchronized(historyLock) {
                     pushCommandInternal(command)
                 }
+                sceneEdits?.executed(command)
                 applied(command)
             }
 
             CommandCategory.EXECUTE_ONLY -> {
                 command.execute()
+                sceneEdits?.sync()
                 if (!didCommandSucceed(command)) {
                     return
                 }
@@ -61,9 +65,11 @@ class UndoRedoManager(
 
     fun pushCommand(command: Command) {
         CommandClock.tick()
+        sceneEdits?.sync()
         synchronized(historyLock) {
             pushCommandInternal(command)
         }
+        sceneEdits?.executed(command)
     }
 
     private fun pushCommandInternal(command: Command) {
@@ -79,6 +85,7 @@ class UndoRedoManager(
             if (undoStack.isNotEmpty()) {
                 val command = undoStack.removeAt(undoStack.size - 1)
                 CommandClock.tick()
+                sceneEdits?.sync()
                 command.undo()
                 // An undo that failed changed nothing, so it stays undoable and the user sees why.
                 val undoFailure = (command as? ReportsFailure)?.undoFailure()
@@ -88,6 +95,7 @@ class UndoRedoManager(
                     return false
                 }
                 redoStack.add(command)
+                sceneEdits?.undone(command)
                 applied(command)
                 return true
             }
@@ -117,12 +125,14 @@ class UndoRedoManager(
         synchronized(historyLock) {
             if (redoStack.isNotEmpty()) {
                 val redoCommand = redoStack.last()
+                sceneEdits?.sync()
                 redoCommand.execute()
                 if (!didCommandSucceed(redoCommand)) {
                     return
                 }
                 redoStack.removeAt(redoStack.size - 1)
                 pushRedoCommandToUndoInternal(redoCommand)
+                sceneEdits?.redone(redoCommand)
                 applied(redoCommand)
             }
         }

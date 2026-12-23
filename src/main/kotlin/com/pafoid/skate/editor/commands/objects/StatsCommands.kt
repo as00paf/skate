@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.KeepsSceneData
 import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.gameplay.stats.StatEntry
 import com.pafoid.skate.engine.gameplay.stats.StatModifier
@@ -33,7 +34,10 @@ class SetStatCommand(private val component: StatsComponent, private val entry: S
 }
 
 /** Adds [modifier] to the component's live stats; undo removes it. Live state, not saved with the scene. */
-class AddStatModifierCommand(private val component: StatsComponent, private val modifier: StatModifier) : Command {
+class AddStatModifierCommand(
+    private val component: StatsComponent,
+    private val modifier: StatModifier,
+) : Command, KeepsSceneData {
     private var handle: StatModifierHandle? = null
 
     override fun execute() {
@@ -51,7 +55,10 @@ class AddStatModifierCommand(private val component: StatsComponent, private val 
 }
 
 /** Removes the live modifiers whose source is [source]; undo puts them back. */
-class RemoveStatModifiersCommand(private val component: StatsComponent, private val source: String) : Command {
+class RemoveStatModifiersCommand(
+    private val component: StatsComponent,
+    private val source: String,
+) : Command, KeepsSceneData {
     private val removed = component.set.modifiers.filter { it.source == source }
 
     val isNoOp: Boolean get() = removed.isEmpty()

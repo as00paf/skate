@@ -39,6 +39,7 @@ class SaveSceneAsCommand(
             logger.logEditor("Failed to save scene to $failure", LogLevel.ERROR)
             return
         }
+        scene.isDirty = false
         eventSystem.publish(SceneAction.Saved(scene))
     }
 
