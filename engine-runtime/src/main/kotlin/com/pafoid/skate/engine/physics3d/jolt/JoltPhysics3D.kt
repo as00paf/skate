@@ -562,7 +562,8 @@ class JoltPhysics3D internal constructor(
             val point = Vector3f(to).sub(from).mul(hit.fraction).add(from)
             tempR.set(point.x.toDouble(), point.y.toDouble(), point.z.toDouble())
             val normal = handle.body.getWorldSpaceSurfaceNormal(hit.subShapeId2, tempR)
-            result += PhysicsHit(handle.gameObject, point, Vector3f(normal.x, normal.y, normal.z), hit.fraction)
+            val facing = Vector3f(normal.x, normal.y, normal.z)
+            result += PhysicsHit(handle.reportedObject, point, facing, hit.fraction, handle.asPart)
         }
         return result
     }
@@ -625,7 +626,8 @@ class JoltPhysics3D internal constructor(
         }
         val hitHandle = best ?: return null
         if (normal.lengthSquared() > 0f) normal.normalize()
-        return PhysicsHit(hitHandle.gameObject, Vector3f(to).sub(from).mul(bestFraction).add(from), normal, bestFraction)
+        val point = Vector3f(to).sub(from).mul(bestFraction).add(from)
+        return PhysicsHit(hitHandle.reportedObject, point, normal, bestFraction, hitHandle.asPart)
     }
 
     override fun overlap(
@@ -647,8 +649,8 @@ class JoltPhysics3D internal constructor(
         for (i in 0 until overlapCollector.countHits()) {
             val handle = handles[overlapCollector.get(i).bodyId2] ?: continue
             if (!isQueryable(handle, layerMask, excluded)) continue
-            val go = handle.gameObject ?: continue
-            if (go !in found) found[go] = handle.getLocation(Vector3f())
+            val go = handle.reportedObject ?: continue
+            ScenePhysicsQueries.addNearest(found, go, handle.getLocation(Vector3f()), position)
         }
         return ScenePhysicsQueries.nearestFirst(position, found)
     }
