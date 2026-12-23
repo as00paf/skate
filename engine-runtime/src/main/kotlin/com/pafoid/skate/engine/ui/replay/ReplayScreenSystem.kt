@@ -140,6 +140,11 @@ internal class ReplayScreenSession(
     var hud = false
         private set
 
+    /** The seconds the scene asked for, when the recording had no memory for them all. */
+    private val askedSeconds: Double? = sources.recording()?.recorder
+        ?.takeIf { it.buffer === transport.playback.buffer && it.limitedBy != null }
+        ?.settings?.seconds?.toDouble()
+
     init {
         wireControls()
         wireExport()
@@ -208,7 +213,7 @@ internal class ReplayScreenSession(
     fun update() {
         when (page) {
             ReplayPage.WATCH -> view.watch(
-                transport, ReplayWatchView(camera, hud, video.isAvailable, sources.scheme()),
+                transport, ReplayWatchView(camera, hud, video.isAvailable, sources.scheme(), askedSeconds),
             )
             ReplayPage.PRESETS -> view.presets(transport.clipSeconds, camera, hud)
             ReplayPage.PROGRESS -> followExport()

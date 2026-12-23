@@ -1,10 +1,14 @@
 package com.pafoid.skate.engine.ui.replay
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.data.models.animations.Bone
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.assets.video.DesktopVideoStore
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.replay.ReplayPlayer
 import com.pafoid.skate.engine.ecs.systems.System
@@ -32,6 +36,7 @@ import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.ui.UiTree
 import com.pafoid.skate.engine.ui.isShowing
+import org.joml.Matrix4f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -167,6 +172,27 @@ class ReplayScreenSystemTest {
         tick()
         assertTrue(walked.translation.x > live)
         assertTrue(contexts.isActive(InputContext.GAMEPLAY))
+    }
+
+    @Test
+    fun ARecordingCutShortByItsMemory_ShowsTheKeptAndTheAskedTime() {
+        openScreen()
+        assertEquals("replay.time", text(ReplayScreen.TIME).key)
+        screen.close()
+        pause.close()
+
+        val root = Bone(0, "root", Matrix4f())
+        for (i in 1 until CROWD_BONES) root.addChild(Bone(i, "bone$i", Matrix4f()))
+        skater.addComponent(SkeletonComponent(SkeletonPose(Skeleton(root, CROWD_BONES))))
+        scene.getComponent<ReplayComponent>()?.poseMemoryMb = 1
+        manager.loadScene(scene)
+        repeat(300) { tick() }
+        openScreen()
+
+        assertEquals("replay.time.limited", text(ReplayScreen.TIME).key)
+        val (_, kept, asked) = text(ReplayScreen.TIME).args
+        assertEquals("20.0", asked)
+        assertTrue(kept < "0:03", "kept $kept")
     }
 
     @Test
@@ -374,5 +400,6 @@ class ReplayScreenSystemTest {
     private companion object {
         const val STEP = 1f / 60f
         const val MAX_MOVES = 24
+        const val CROWD_BONES = 800
     }
 }

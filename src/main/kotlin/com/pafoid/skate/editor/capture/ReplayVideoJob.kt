@@ -46,18 +46,13 @@ internal class ReplayVideoJob(
         engine.resizeFrameBuffer(request.video.width, request.video.height)
         engine.renderer.capture = CaptureView(CaptureCamera.Game, request.ui)
         try {
-            var seconds = ReplayBufferSize.first(request.range)
-            while (true) play(seconds, frameWatch) { larger -> seconds = larger }?.let { return it }
+            return play((request.range.seconds + MARGIN_SECONDS).toFloat(), frameWatch)
         } finally {
             engine.systemManager.getSystem<SceneReplaySystem>()?.destroy()
         }
     }
 
-    private fun play(
-        seconds: Float,
-        frameWatch: (Scene) -> (Int) -> Unit,
-        playAgain: (Float) -> Unit,
-    ): ReplayVideoOutcome? {
+    private fun play(seconds: Float, frameWatch: (Scene) -> (Int) -> Unit): ReplayVideoOutcome {
         val scene = EnginePlayWorld.load(engine, request.sceneName, request.snapshot) { recordInto(it, seconds) }
         val afterFrame = frameWatch(scene)
         val world = EnginePlayWorld(engine, scene)
@@ -70,28 +65,18 @@ internal class ReplayVideoJob(
                 if (frame > 0) progress.report(ReplayPhase.PLAY, frame, request.frames)
                 if (frame == request.frames) {
                     world.input?.stopTimeline()
-                    val larger = droppedTo()?.let { ReplayBufferSize.next(seconds, it, request.range) }
-                    if (larger == null) exported = export() else playAgain(larger)
+                    exported = export()
                 }
             }
-        return exported?.let { video ->
-            ReplayVideoOutcome(
-                run,
-                video.result.file,
-                video.range,
-                video.result.frames,
-                errors = emptyList(),
-                warnings = warnings + video.result.warnings,
-            )
-        }
-    }
-
-    private fun droppedTo(): Double? {
-        val recorder = engine.systemManager.getSystem<SceneReplaySystem>()?.recorder ?: return null
-        val playedOn = recorder.recordedTime >= request.range.end - slack
-        val buffer = recorder.buffer
-        val dropped = playedOn && !buffer.isEmpty && buffer.startTime > request.range.start + slack
-        return if (dropped) buffer.endTime - buffer.startTime else null
+        val video = checkNotNull(exported) { "the play ended before its last frame" }
+        return ReplayVideoOutcome(
+            run,
+            video.result.file,
+            video.range,
+            video.result.frames,
+            errors = emptyList(),
+            warnings = warnings + video.result.warnings,
+        )
     }
 
     private fun export(): Exported {
@@ -165,27 +150,14 @@ internal class ReplayVideoJob(
         val replay = copy.getComponent<ReplayComponent>() ?: ReplayComponent().also { copy.addComponent(it) }
         replay.enabled = true
         replay.seconds = seconds
+        replay.poseMemoryMb = maxOf(replay.poseMemoryMb, POSE_MEMORY_MB)
         replay.recordRate = maxOf(replay.recordRate, request.video.fps.toFloat())
     }
 
     private companion object {
+        const val MARGIN_SECONDS = 1.0
+        const val POSE_MEMORY_MB = 4096
         const val GAP_CAUSE = "time while the game is paused is not recorded, a restart or a scene load " +
             "starts a new recording, and a very busy scene keeps less"
     }
-}
-
-internal object ReplayBufferSize {
-    private const val MARGIN_SECONDS = 1.0
-    private const val HEADROOM = 1.25
-    const val MAX_SECONDS = 600f
-
-    fun first(range: ReplayRange): Float = (range.seconds + MARGIN_SECONDS).toFloat()
-
-    fun next(seconds: Float, held: Double, range: ReplayRange): Float? {
-        val shortfall = (range.seconds + MARGIN_SECONDS) / held.coerceAtLeast(MIN_HELD_SECONDS)
-        val wanted = (seconds * maxOf(shortfall, 1.0) * HEADROOM).toFloat().coerceAtMost(MAX_SECONDS)
-        return wanted.takeIf { it > seconds }
-    }
-
-    private const val MIN_HELD_SECONDS = 0.05
 }

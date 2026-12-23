@@ -8,8 +8,7 @@ a desktop session. There is nothing to see in the editor for this task.
    (`bin/skate`, see docs/cli.md).
 2. Make a project: `skate sample --dir <folder>`. It prints the project folder, here `<project>`.
 3. `skate op replay.export <project> --seconds 6 --from 1 --to 5 --out Videos/take.avi`. Expected: progress lines
-   (`Replay export, play: 10 % ...`, then `sound`, then `video`; the play runs twice, because the showcase has more
-   characters than a recording is first sized for), then one JSON line with `"video":"Videos/take.avi"`,
+   (`Replay export, play: 10 % ...`, then `sound`, then `video`), then one JSON line with `"video":"Videos/take.avi"`,
    `"width":1920`, `"height":1080`, `"fps":30`, `"frames":120`, `"seconds":4.0`.
 4. Open `<project>/Videos/take.avi` in VLC. Expected: 4 seconds of the showcase from the game camera, with no HUD.
 5. The same command with `--preset small --ui true --out Videos/hud`. Expected: `Videos/hud.avi`, 1280 x 720, with

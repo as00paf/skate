@@ -28,7 +28,8 @@ class ReplayScreenStringsTest {
     private val failures = listOf("no_space", "disk_full", "other")
         .flatMap { listOf("replay.failed.$it", "replay.failed.$it.detail") }
     private val controls = listOf(
-        "replay.time", "replay.clip", "replay.play", "replay.pause", "replay.speed", "replay.hud.on", "replay.hud.off",
+        "replay.time", "replay.time.limited", "replay.clip", "replay.play", "replay.pause", "replay.speed",
+        "replay.hud.on", "replay.hud.off",
         "replay.export", "replay.export.unavailable", "replay.export.summary", "replay.hint.camera",
         "replay.saved.title", "replay.saved.name", "replay.saved.folder", "replay.failed.title", "pause.replay",
     )

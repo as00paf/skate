@@ -75,23 +75,30 @@ internal class PoseSampler {
 }
 
 /**
- * Writes into [out] the bone between [a] and [b] (offsets in [values]) at [t]: linear translation and scale,
- * normalized-lerp rotation along the shorter arc.
+ * Blends recorded bones: linear translation and scale, normalized-lerp rotation along the shorter arc. [from] and [to]
+ * hold the values of the two poses.
  */
-internal fun blendBone(values: FloatArray, a: Int, b: Int, t: Float, out: FloatArray) {
-    for (k in 0 until 3) out[k] = lerp(values[a + k], values[b + k], t)
-    for (k in 7 until POSE_BONE_STRIDE) out[k] = lerp(values[a + k], values[b + k], t)
-    var dot = 0f
-    for (k in 3 until 7) dot += values[a + k] * values[b + k]
-    val sign = if (dot < 0f) -1f else 1f
-    var length = 0f
-    for (k in 3 until 7) {
-        val v = lerp(values[a + k], values[b + k] * sign, t)
-        out[k] = v
-        length += v * v
+internal class BoneBlender {
+    var from = EMPTY
+    var to = EMPTY
+    val out = FloatArray(POSE_BONE_STRIDE)
+
+    /** Writes into [out] the bone between offset [a] in [from] and offset [b] in [to] at [t]. */
+    fun blend(a: Int, b: Int, t: Float) {
+        for (k in 0 until 3) out[k] = lerp(from[a + k], to[b + k], t)
+        for (k in 7 until POSE_BONE_STRIDE) out[k] = lerp(from[a + k], to[b + k], t)
+        var dot = 0f
+        for (k in 3 until 7) dot += from[a + k] * to[b + k]
+        val sign = if (dot < 0f) -1f else 1f
+        var length = 0f
+        for (k in 3 until 7) {
+            val v = lerp(from[a + k], to[b + k] * sign, t)
+            out[k] = v
+            length += v * v
+        }
+        val inv = if (length > 0f) 1f / sqrt(length) else 1f
+        for (k in 3 until 7) out[k] *= inv
     }
-    val inv = if (length > 0f) 1f / sqrt(length) else 1f
-    for (k in 3 until 7) out[k] *= inv
 }
 
 private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t

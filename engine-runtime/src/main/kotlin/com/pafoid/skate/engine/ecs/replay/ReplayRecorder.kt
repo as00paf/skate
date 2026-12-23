@@ -30,6 +30,19 @@ class ReplayRecorder(
     /** Recorded seconds since the scene started playing. */
     val recordedTime: Double get() = time
 
+    /** Seconds the buffer holds now. */
+    val keptSeconds: Double get() = buffer.endTime - buffer.startTime
+
+    /**
+     * The track whose full storage makes the buffer hold less than [ReplaySettings.seconds]; null while the recording
+     * is whole or as long as asked.
+     */
+    val limitedBy: ReplayTrack?
+        get() {
+            val whole = buffer.firstFrame == 0L || keptSeconds >= settings.seconds - LENGTH_TOLERANCE_FRAMES * interval
+            return if (whole) null else buffer.tracks.maxByOrNull { it.oldestFrame(buffer.lastFrame) }
+        }
+
     override fun init(scene: Scene) {
         super.init(scene)
         buffer.clear()
@@ -55,6 +68,8 @@ class ReplayRecorder(
         EngineStats.replayBytes.set(0)
     }
 }
+
+private const val LENGTH_TOLERANCE_FRAMES = 2
 
 /** Advances and applies the scene's [Scene.replay] each frame; runs only in replay mode, before transforms. */
 class ReplayPlayer : System() {

@@ -9,6 +9,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.replay.ReplayBuffer
+import com.pafoid.skate.engine.ecs.replay.ReplayIgnored
+import com.pafoid.skate.engine.ecs.replay.ReplayRecorder
 import com.pafoid.skate.engine.ecs.replay.ReplaySettings
 import com.pafoid.skate.engine.ecs.replay.addReplay
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
@@ -23,6 +25,7 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
@@ -134,24 +137,62 @@ class PoseTrackTest {
 
     @Test
     fun PoseTrack_RingWrapDropsOldestFramesAndKeepsTheNewest() {
-        val small =
-            ReplaySettings(seconds = 0.5f, recordRate = 10f, entities = 8, movingEntities = 4, keyframeInterval = 2)
-        val hero = character()
-        val scene = scene(hero)
-        val track = PoseTrack(characters = 1, bonesPerCharacter = 3)
-        val buffer = ReplayBuffer(small, listOf(track))
-        repeat(40) { f ->
+        val long = ReplaySettings(seconds = 30f, recordRate = 30f, entities = 32, movingEntities = 4)
+        val crowd = List(12) { character("Hero$it", bones = 65) }
+        val hero = crowd.first()
+        val scene = scene(*crowd.toTypedArray())
+        val track = PoseTrack(limitBytes = 1024L * 1024L)
+        val buffer = ReplayBuffer(long, listOf(track))
+        repeat(200) { f ->
             pose(hero, x = f.toFloat(), spineYaw = 0f)
-            buffer.record(scene, f * 0.1)
+            buffer.record(scene, f / 30.0)
         }
 
-        assertTrue(buffer.firstFrame > 0, "the oldest frames were overwritten")
-        assertEquals(39L, buffer.lastFrame)
+        assertTrue(track.memoryBytes < 1200L * 1024L, "${track.memoryBytes} B")
+        assertTrue(buffer.frameCount in 24..33, "1 MB holds about 32 frames, kept ${buffer.frameCount}")
+        assertEquals(199L, buffer.lastFrame)
         track.enterReplay(scene)
         track.apply(scene, buffer.firstFrame, buffer.firstFrame + 1, 0.5f)
         assertEquals(buffer.firstFrame + 0.5f, hero.skin.pose.localTransforms[0].getTranslation(Vector3f()).x, 1e-4f)
-        track.apply(scene, 39, 39, 0f)
-        assertEquals(39f, hero.skin.pose.localTransforms[0].getTranslation(Vector3f()).x, 1e-4f)
+        track.apply(scene, 199, 199, 0f)
+        assertEquals(199f, hero.skin.pose.localTransforms[0].getTranslation(Vector3f()).x, 1e-4f)
+    }
+
+    @Test
+    fun PoseTrack_TwelveCharactersKeepTheAskedTime_AlsoWhenTheySpawnWhileRecording() {
+        for (atStart in listOf(12, 2)) {
+            val asked = ReplaySettings(seconds = 10f, recordRate = 30f, entities = 32, movingEntities = 4)
+            val crowd = List(12) { character("Hero$it", bones = 65) }
+            val scene = scene(*crowd.take(atStart).toTypedArray())
+            val recorder = ReplayRecorder(asked, listOf(PoseTrack())).also { it.init(scene) }
+            repeat(900) { f ->
+                if (f == 100) crowd.drop(atStart).forEach(scene::addChild)
+                pose(crowd.last(), x = f.toFloat(), spineYaw = 0f)
+                recorder.update(1f / 30f)
+            }
+
+            assertTrue(recorder.keptSeconds >= 10.0, "$atStart at the start: kept ${recorder.keptSeconds} s")
+            assertNull(recorder.limitedBy)
+            val track = recorder.buffer.tracks.single()
+            assertTrue(track.memoryBytes < 16L * 1024 * 1024, "${track.memoryBytes} B")
+        }
+    }
+
+    @Test
+    fun PoseTrack_LeavesReplayIgnoredCharactersOut() {
+        val hero = character().also { it.addComponent(ReplayIgnored()) }
+        val scene = scene(hero)
+        val track = PoseTrack()
+        val buffer = ReplayBuffer(settings, listOf(track))
+        pose(hero, x = 1f, spineYaw = 0f)
+        buffer.record(scene, 0.0)
+        pose(hero, x = 5f, spineYaw = 0f)
+
+        track.enterReplay(scene)
+        track.apply(scene, 0, 0, 0f)
+
+        assertEquals(5f, hero.skin.pose.localTransforms[0].getTranslation(Vector3f()).x, 1e-5f)
+        assertEquals(-1, buffer.entities.find(hero.guid))
     }
 
     @Test
@@ -205,7 +246,7 @@ class PoseTrackTest {
 }
 
 /** root(0) -> spine(1) -> an armature node without a bone slot -> head(2). */
-private fun character(name: String = "Hero"): GameObject {
+private fun character(name: String = "Hero", bones: Int = 3): GameObject {
     val root = Bone(0, "root", Matrix4f())
     val spine = Bone(1, "spine", Matrix4f().translation(0f, 1f, 0f))
     val node = Bone(-1, "armature", Matrix4f().translation(0f, 0.5f, 0f))
@@ -213,9 +254,10 @@ private fun character(name: String = "Hero"): GameObject {
     root.addChild(spine)
     spine.addChild(node)
     node.addChild(head)
+    for (i in 3 until bones) head.addChild(Bone(i, "bone$i", Matrix4f()))
     val go = GameObject(name)
     go.addComponent(Transform())
-    go.addComponent(SkeletonComponent(SkeletonPose(Skeleton(root, 3))))
+    go.addComponent(SkeletonComponent(SkeletonPose(Skeleton(root, bones))))
     return go
 }
 
@@ -235,7 +277,7 @@ private fun pose(go: GameObject, x: Float, spineYaw: Float, headScale: Float = 1
 object PoseTrackAllocationProbe {
     @JvmStatic
     fun main(args: Array<String>) {
-        val heroes = Array(4) { character("Hero$it") }
+        val heroes = Array(12) { character("Hero$it", bones = 65) }
         val scene = Scene("Replay").apply { heroes.forEach { addChild(it) } }
         val settings = ReplaySettings(seconds = 1f, recordRate = 10f, entities = 8, movingEntities = 4)
         val buffer = ReplayBuffer(settings, listOf(PoseTrack()))
