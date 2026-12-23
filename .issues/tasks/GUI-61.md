@@ -1,6 +1,6 @@
 id: GUI-61
 title: Open the pause menu's options page from a script; large text drawn blocky
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 
