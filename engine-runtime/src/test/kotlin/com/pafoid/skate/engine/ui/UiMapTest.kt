@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.engine.requireComponent
 import kotlinx.serialization.encodeToString
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -182,6 +183,37 @@ class UiMapTest {
 
         assertFalse(UiEditing.isLayoutManaged(near))
         assertEquals(UiRectF(0f, 0f, 10f, 10f), near.rect())
+    }
+
+    @Test
+    fun FollowingMarker_MovesWithItsObject_AndHidesWhenItIsDisabledOrRemoved() {
+        val enemy = GameObject("Enemy").apply { addComponent(Transform(Vector3f(2f, 0f, 0f))) }
+        scene.addChild(enemy)
+        val dot = marker("Dot", 7f, 7f).apply {
+            requireNotNull(getComponent<UIMapMarkerComponent>()).follows = "Enemy"
+        }
+        run(mapCanvas(UIMapComponent(-10f, -10f, 10f, 10f, target = "Hero"), dot))
+        assertTrue(dot.shown())
+        assertEquals(120f, dot.rect().centerX, 0.01f)
+
+        enemy.requireComponent<Transform>().translation.set(-5f, 0f, 5f)
+        manager.update(1f / 60f)
+        assertEquals(50f, dot.rect().centerX, 0.01f)
+        assertEquals(150f, dot.rect().centerY, 0.01f)
+
+        enemy.isEnabled = false
+        manager.update(1f / 60f)
+        assertFalse(dot.shown(), "disabled")
+        enemy.isEnabled = true
+        manager.update(1f / 60f)
+        assertTrue(dot.shown())
+
+        enemy.destroy()
+        manager.update(1f / 60f)
+        assertFalse(dot.shown(), "destroyed")
+        scene.removeChild(enemy)
+        manager.update(1f / 60f)
+        assertFalse(dot.shown(), "removed")
     }
 
     @Test
