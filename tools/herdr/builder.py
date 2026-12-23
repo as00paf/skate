@@ -62,8 +62,9 @@ DeviceScenarioTest on it and lifts its [device-scenario] logcat lines into the r
   SKATE_BUILDER_EMULATOR_PS      command that prints the command lines of the running headless emulators
 
 Run lane (TLG-89): `build.sh run editor|game` starts the editor (Gradle :run) or an exported game (:runGame on a
-game.bin) from the worktree's build in a real window, through `builder.py run-session`. It waits for the app's GLFW
-window, then closes it after --seconds (WM_CLOSE, killed after 15 s). The app captures itself (REN-103): run-session
+game.bin) from the worktree's build in a real window, through `builder.py run-session`. It waits for a GLFW
+window of the app it started (run.init.gradle.kts marks that process with the job's ID: other sessions' windows are
+never followed or closed), then closes it after --seconds (WM_CLOSE, killed after 15 s). The app captures itself (REN-103): run-session
 sets SKATE_RUN_CAPTURE_DIR (the job directory), _SHOTS (--shot) and _FPS (--video), and packs its JPEG frames into an
 MJPEG video.avi. `run editor --project P [--scene S] [--play]` (TLG-100) also sets SKATE_EDITOR_PROJECT (the
 .skateproject file, a Windows path), SKATE_EDITOR_SCENE and SKATE_EDITOR_PLAY=1: the editor opens that project instead
@@ -195,6 +196,7 @@ DEVICE_PREPARE_TASKS = (":android:assembleDebug", ":android:assembleDebugAndroid
 RUN_TARGETS = {"editor": ":run", "game": ":runGame"}
 RUN_SECONDS, RUN_MAX_SECONDS, RUN_MAX_SHOTS, RUN_VIDEO_FPS = 15, 120, 10, 8
 RUN_TAG = "[run]"
+RUN_SCRIPT_MARK = "run.init.gradle.kts"
 # build.sh dist (TLG-109): installDist's folder (distributionBaseName "skate"), the game jars an installed CLI exports
 # with, and where the AI kit sits in the engine's jars (AiKit.RESOURCES).
 DIST_TASKS = (":installDist", ":gameJar")
@@ -218,13 +220,16 @@ TEST_TASKS = ("test", "testGpu")  # the Gradle test tasks a job can run in each 
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
            "tools:mcp": ":tools:mcp", "guards": ":guards", "services:online": ":online"}
 # TLG-140: the online service (NET-22 §5) is an included build (settings.gradle includeBuild), not a project: its
-# tasks are :online:<task>. It runs only with --module services:online, and an unqualified lint adds its detekt.
+# tasks are :online:<task>. An unqualified lint adds its detekt.
 ONLINE_BUILD = "services/online/build.gradle.kts"
 # TLG-112 (TLG-106 phase A): the projects whose tests `build.sh test` and `gpu` run, with their test sources. The root
 # project always runs; another runs when its test sources exist, and a --tests pattern goes to the projects whose test
-# sources hold a class it matches. tools:cli, tools:mcp and services:online run only with --module.
+# sources hold a class it matches.
 TEST_PROJECTS = (("", "src/test"), (":engine-runtime", "engine-runtime/src/test"),
                  (":engine-desktop", "engine-desktop/src/test"), (":guards", "guards/src/test"))
+PATTERN_PROJECTS = ((":tools:cli", "tools/cli/src/test"), (":tools:mcp", "tools/mcp/src/test"),
+                    (":online", "services/online/src/test"))
+TOP_CLASS_RE = re.compile(r"^(?:@\S+ )*(?:(?:public|internal|private|open|abstract|final|sealed) )*class (\w+)", re.M)
 # A file whose top-level class carries the gpu tag (@GpuTest at column 0) holds only testGpu's tests
 GPU_CLASS_RE = re.compile(r'^@(?:GpuTest\b|Tag\("gpu"\))', re.M)
 GPU_ANY_RE = re.compile(r'@(?:GpuTest\b|Tag\("gpu"\))')
@@ -414,8 +419,9 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
             raise ValueError(f"{module} has no GPU tests (testGpu: root, engine-runtime, engine-desktop)")
         if module or root_only:
             tasks = [f"{prefix}:{task}"]
+            route_tests(worktree, tests, gpu=verb == "gpu", only=prefix, strict=True)
         else:
-            routes = route_tests(worktree, tests, gpu=verb == "gpu")
+            routes = route_tests(worktree, tests, gpu=verb == "gpu", strict=True)
             tasks = [f"{p}:{task}" for p in routes]
             if list(routes) != [""]:
                 task_tests = {f"{p}:{task}": pats for p, pats in routes.items()}
@@ -562,7 +568,7 @@ def guards_decision(base: str, mb: str, files: list[str]) -> tuple[bool, str]:
 def test_classes(worktree: Path, project: str) -> list[tuple[str, Path]]:
     """[project]'s test classes as (fully qualified name, file), named after their files (one class per file, as the
     repo writes them). Empty when the project has no test sources."""
-    src = dict(TEST_PROJECTS)[project]
+    src = dict(TEST_PROJECTS + PATTERN_PROJECTS)[project]
     found: list[tuple[str, Path]] = []
     for lang, ext in (("kotlin", ".kt"), ("java", ".java")):
         base = Path(worktree) / src / lang
@@ -603,39 +609,71 @@ def lane_holds(path: Path, gpu: bool) -> bool:
     return bool(GPU_ANY_RE.search(text)) if gpu else not GPU_CLASS_RE.search(text)
 
 
-def route_tests(worktree: Path, patterns: list[str], gpu: bool = False, listed=None) -> dict[str, list[str]]:
-    """TLG-112: the projects (TEST_PROJECTS prefixes, "" for root) a test or gpu job runs, each with the --tests
-    patterns it gets. Unfiltered: root plus every project with test sources. Filtered: each pattern goes to the
-    projects whose test classes it matches; when it matches in several, a project where every match belongs to the
-    other lane (gpu-only files for test, untagged ones for gpu) is left out, so Gradle does not fail it with "no
-    matching tests". A pattern that matches nothing goes to root, where Gradle reports it as today. [listed]: a
-    stand-in for test_classes(worktree, project) that already knows the files."""
+def declared_classes(found: list[tuple[str, Path]]) -> list[tuple[str, Path]]:
+    """The top-level classes the files of [found] declare, for a class that is not named after its file."""
+    def read(entry: tuple[str, Path]) -> list[tuple[str, Path]]:
+        name, path = entry
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return []
+        package = name.rpartition(".")[0]
+        return [(f"{package}.{c}" if package else c, path) for c in TOP_CLASS_RE.findall(text)]
+    with ThreadPoolExecutor(16) as pool:
+        return [c for classes in pool.map(read, found) for c in classes]
+
+
+def unmatched_note(pattern: str, ran: list[str], elsewhere: list[str]) -> str:
+    """Why a --tests pattern is refused: [ran] and [elsewhere] are project prefixes."""
+    names = {p: m or "root" for m, p in MODULES.items()}
+    text = f"--tests '{pattern}' matches no test class in {', '.join(names[p] for p in ran)}"
+    if elsewhere:
+        text += "; it matches classes in " + ", ".join(names[p] for p in elsewhere)
+    return text + ": nothing was queued"
+
+
+def route_tests(worktree: Path, patterns: list[str], gpu: bool = False, listed=None, only: str | None = None,
+                strict: bool = False) -> dict[str, list[str]]:
+    """The projects (prefixes, "" for root) a test or gpu job runs, each with the --tests patterns it gets.
+    Unfiltered: root plus every TEST_PROJECTS project with test sources. Filtered: each pattern goes to the projects
+    whose test classes it matches, PATTERN_PROJECTS included for test; when it matches in several, a project where
+    every match belongs to the other lane (gpu-only files for test, untagged ones for gpu) is left out, so Gradle does
+    not fail it with "no matching tests". A pattern that matches nothing goes to root, or raises ValueError when
+    [strict]: beside a pattern that matches, Gradle would pass without a word about it. [only]: the one project of
+    --module. [listed]: a stand-in for test_classes(worktree, project) that already knows the files."""
     listed = listed or (lambda p: test_classes(worktree, p))
-    others = {p: listed(p) for p, _ in TEST_PROJECTS if p}
-    if not any(others.values()):
-        return {"": list(patterns)}  # only root holds tests: no need to list its 1,400 files (WSL reads /mnt/c slowly)
-    classes = {"": listed(""), **others}
     if not patterns:
-        return {p: [] for p, found in classes.items() if not p or found}
+        return {p: [] for p, _ in TEST_PROJECTS if not p or listed(p)} if only is None else {only: []}
+    order = [p for p, _ in TEST_PROJECTS + PATTERN_PROJECTS]
+    runs = [only] if only is not None else [p for p, _ in TEST_PROJECTS + (() if gpu else PATTERN_PROJECTS)]
+    classes = {p: listed(p) for p in order}
+    if not any(classes.values()):
+        return {only or "": list(patterns)}
+    declared: dict[str, list[tuple[str, Path]]] = {}
     routes: dict[str, list[str]] = {}
     for pattern in patterns:
-        hits = {p: [path for name, path in found if pattern_matches(pattern, name)] for p, found in classes.items()}
-        hits = {p: paths for p, paths in hits.items() if paths}
+        def matches(index: dict[str, list[tuple[str, Path]]]) -> dict[str, list[Path]]:
+            hits = {p: [path for name, path in found if pattern_matches(pattern, name)] for p, found in index.items()}
+            return {p: paths for p, paths in hits.items() if paths}
+        found = matches(classes)
+        if not any(p in runs for p in found):
+            declared = declared or {p: declared_classes(c) for p, c in classes.items()}
+            found = {**matches(declared), **found}
+        hits = {p: paths for p, paths in found.items() if p in runs}
+        if strict and not hits:
+            raise ValueError(unmatched_note(pattern, [p for p in runs if classes[p]] or runs,
+                                            [p for p in order if p in found]))
         if len(hits) > 1:
-            for_lane = {p: paths for p, paths in hits.items() if any(lane_holds(f, gpu) for f in paths)}
-            hits = for_lane or hits
-        for p in [p for p, _ in TEST_PROJECTS if p in hits] or [""]:
+            hits = {p: paths for p, paths in hits.items() if any(lane_holds(f, gpu) for f in paths)} or hits
+        for p in hits or [only or ""]:
             routes.setdefault(p, []).append(pattern)
-    return {p: routes[p] for p, _ in TEST_PROJECTS if p in routes}
+    return {p: routes[p] for p in order if p in routes}
 
 
 # ------------------------------------------------------------------------------- one check before the commit (TLG-164)
 # The parts of a check: "tests" (the given patterns), "guards", and "lint <module>" for each module the branch changed.
 CHECK_VERSION = 1  # part of every stored hash: raise it when a part starts to run or read something else
 CHECK_KEEP = 8     # passed trees remembered per part
-# The projects only --module reaches in build.sh test: a check sends them the patterns their test classes match
-CHECK_PROJECTS = ((":tools:cli", "tools/cli/src/test"), (":tools:mcp", "tools/mcp/src/test"),
-                  (":online", "services/online/src/test"))
 CHECK_LINT_CONFIG = "config/detekt/"
 CHECK_BUILD_FILES = {"build.gradle.kts", "build.gradle", "settings.gradle", "settings.gradle.kts", "gradle.properties",
                      ".editorconfig"}
@@ -771,24 +809,11 @@ def check_parts(root: Path, worktree: Path, snap: dict, tests: list[str], rerun:
 def check_classes(files: dict[str, str]):
     """test_classes for the tree [files]: {project: its classes}, without listing the folders on the disk again."""
     def listed(worktree: Path, project: str) -> list[tuple[str, Path]]:
-        src = dict(TEST_PROJECTS + CHECK_PROJECTS)[project]
+        src = dict(TEST_PROJECTS + PATTERN_PROJECTS)[project]
         found = [(re.fullmatch(re.escape(src) + r"/(?:kotlin|java)/(.+)\.(?:kt|java)", p), p) for p in files
                  if p.startswith(src + "/")]
         return [(m.group(1).replace("/", "."), worktree / p) for m, p in found if m]
     return listed
-
-
-def check_routes(worktree: Path, files: dict[str, str], patterns: list[str]) -> dict[str, list[str]]:
-    """route_tests, and the CHECK_PROJECTS whose test classes a pattern matches."""
-    classes = check_classes(files)
-    more = {p: [t for t in patterns if any(pattern_matches(t, name) for name, _ in classes(worktree, p))]
-            for p, _ in CHECK_PROJECTS}
-    more = {p: pats for p, pats in more.items() if pats}
-    elsewhere = {t for pats in more.values() for t in pats}
-    usual = {name for p, _ in TEST_PROJECTS for name, _ in classes(worktree, p)} if elsewhere else set()
-    # A pattern only a tools module matches must not also go to root, which would fail with no matching tests
-    rest = [t for t in patterns if t not in elsewhere or any(pattern_matches(t, name) for name in usual)]
-    return {**(route_tests(worktree, rest, listed=lambda p: classes(worktree, p)) if rest else {}), **more}
 
 
 def check_start(root: Path, job: dict) -> tuple[dict, dict]:
@@ -799,10 +824,11 @@ def check_start(root: Path, job: dict) -> tuple[dict, dict]:
     snap = check_snapshot(worktree)
     parts, why = check_parts(root, worktree, snap, job["tests"], job["rerun"])
     todo = [p["name"] for p in parts if not p.get("reused")]
+    classes = check_classes(snap["files"])
     of: dict[str, dict[str, list[str]]] = {}
     for name, patterns in (("tests", job["tests"]), ("guards", [GUARDS_PATTERN])):
         if name in todo:
-            for project, pats in check_routes(worktree, snap["files"], patterns).items():
+            for project, pats in route_tests(worktree, patterns, listed=lambda p: classes(worktree, p)).items():
                 of.setdefault(f"{project}:test", {})[name] = pats
     for name in todo:
         if name.startswith("lint "):
@@ -3425,20 +3451,48 @@ def run_host(*args: str, timeout: float = 60) -> str:
     return r.stdout.decode("utf-8", "replace")
 
 
-def app_windows() -> list[dict]:
-    """Visible GLFW windows on the host: [{hwnd, pid, title}]."""
-    out = json.loads(run_host("list").strip() or "[]")
-    return out if isinstance(out, list) else [out]
+def run_job_args(job_id: str) -> list[str]:
+    """Gradle arguments that put the job's mark on the command line of the app it starts (RUN_SCRIPT_MARK)."""
+    script = str(Path(__file__).resolve().with_name(RUN_SCRIPT_MARK))
+    return ["-I", script if os.environ.get("SKATE_BUILDER_GRADLE") else windows_path(script),
+            f"-Pskate.run.job={job_id}"]
+
+
+def job_processes(processes: list[dict], job_id: str) -> set[int]:
+    """The pids of the app that carries the mark of job [job_id], and of everything it started. [processes]: what
+    run-host.ps1 lists. Windows keeps a dead parent's pid on its children and gives that pid out again, so a parent
+    younger than its child is another process."""
+    known = {p["pid"]: p for p in processes}
+
+    def owned(proc: dict) -> bool:
+        seen = set()
+        while proc["pid"] not in seen:
+            if proc.get("job") == job_id:
+                return True
+            seen.add(proc["pid"])
+            parent = known.get(proc["parent"])
+            if not parent or parent["started"] > proc["started"]:
+                return False
+            proc = parent
+        return False
+    return {p["pid"] for p in processes if owned(p)}
+
+
+def app_windows(job_id: str) -> list[dict]:
+    """The visible GLFW windows of the job's own app: [{hwnd, pid, title}]. Another session's are never in it."""
+    host = json.loads(run_host("list"))
+    own = job_processes(host["processes"], job_id)
+    return [w for w in host["windows"] if w["pid"] in own]
 
 
 def stop_run_app(job_dir: Path) -> None:
-    """Stops the app a run session opened (a cancelled, timed-out or recovered job); nothing if none was found."""
-    app = read_json(job_dir / "app.json")
-    if app and app.get("pid"):
-        try:
-            run_host("kill", str(app["pid"]))
-        except RuntimeError:
-            pass
+    """Stops the app a run session started (a cancelled, timed-out or recovered job), its window open or not."""
+    try:
+        own = job_processes(json.loads(run_host("list"))["processes"], job_dir.name)
+        if own:
+            run_host("kill", ",".join(str(pid) for pid in sorted(own)))
+    except (RuntimeError, ValueError, KeyError):
+        pass
 
 
 def write_mjpeg_avi(path: Path, frames: list[tuple[bytes, int, int]], fps: float) -> None:
@@ -3580,15 +3634,13 @@ def run_outputs(job_dir: Path) -> dict:
 
 
 def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None, gate: str = "") -> int:
-    """Run lane step (TLG-89): starts the app through Gradle, waits for its new GLFW window, captures it for
-    spec["seconds"], closes it and waits for Gradle. 0 when the window stayed up for the whole session. With a [gate]
-    (TLG-165) Gradle builds everything, then waits; once the builder grants the screen, the windows already open are
-    noted (another job's is closed by then) and the app starts."""
+    """Run lane step (TLG-89): starts the app through Gradle, waits for the GLFW window of its own process, captures it
+    for spec["seconds"], closes it and waits for Gradle. 0 when the window stayed up for the whole session. With a
+    [gate] (TLG-165) Gradle builds everything, then waits; the app starts once the builder grants the screen."""
     say = say or (lambda m: print(f"{RUN_TAG} {m}", flush=True))
-    before: set = set()
+    job_id = job_dir.name
     try:
-        if not gate:
-            before = {w["hwnd"] for w in app_windows()}
+        app_windows(job_id)
     except (RuntimeError, ValueError, KeyError) as e:
         say(f"window helper failed: {e}")
         return EXIT_FAILED
@@ -3599,16 +3651,10 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None, gate: st
         say(f"cannot prepare the script or input: {e}")
         write_json(job_dir / "run.json", {"error": f"cannot prepare the script or input: {e}"})
         return EXIT_FAILED
-    proc = subprocess.Popen(gradle, stdin=subprocess.DEVNULL, env=run_capture_env(job_dir, spec))
+    proc = subprocess.Popen(gradle + run_job_args(job_id), stdin=subprocess.DEVNULL, env=run_capture_env(job_dir, spec))
     deadline = time.time() + env_float("SKATE_BUILDER_RUN_STARTUP_S", 900)
     poll = env_float("SKATE_BUILDER_RUN_POLL", 2.0)
     if gate and await_grant(gate, proc, ready_by=deadline):
-        try:
-            before = {w["hwnd"] for w in app_windows()}
-        except (RuntimeError, ValueError, KeyError) as e:
-            say(f"window helper failed: {e}")
-            gate_file(gate, "cancelled").touch()
-            return finish_gradle(proc, EXIT_FAILED)
         deadline = time.time() + env_float("SKATE_BUILDER_RUN_STARTUP_S", 900)
         gate_file(gate, "go").touch()
     elif gate and proc.poll() is None:
@@ -3626,11 +3672,13 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None, gate: st
         if time.time() > deadline:
             say("no window within the startup limit")
             write_json(job_dir / "run.json", {"error": "no window within SKATE_BUILDER_RUN_STARTUP_S"})
+            stop_run_app(job_dir)
             return finish_gradle(proc, EXIT_FAILED)
         try:
-            new = [w for w in app_windows() if w["hwnd"] not in before]
+            new = app_windows(job_id)
         except (RuntimeError, ValueError, KeyError) as e:
             say(f"window helper failed: {e}")
+            stop_run_app(job_dir)
             return finish_gradle(proc, EXIT_FAILED)
         if new:
             win = new[0]
@@ -3639,7 +3687,8 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None, gate: st
     write_json(job_dir / "app.json", win)
     say(f"window '{win.get('title', '')}' (pid {win.get('pid')}) is up: running for {spec['seconds']} s")
     try:
-        report = json.loads(run_host("session", str(win["hwnd"]), f"{spec['seconds']:g}", timeout=spec["seconds"] + 120))
+        report = json.loads(run_host("session", str(win["hwnd"]), f"{spec['seconds']:g}", str(win["pid"]),
+                                     timeout=spec["seconds"] + 120))
     except (RuntimeError, ValueError) as e:
         say(f"window helper failed: {e}")
         stop_run_app(job_dir)
