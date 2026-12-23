@@ -1,6 +1,6 @@
 id: ANI-81
 title: Size the replay pose track from the scene's characters
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: GPL-113
