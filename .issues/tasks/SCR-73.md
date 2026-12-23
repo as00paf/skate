@@ -1,8 +1,8 @@
 id: SCR-73
 title: Skills 97g: ctx.skills in every script language
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: GPL-119
 note: 
 created: 2026-12-23

@@ -1,6 +1,6 @@
 id: AUD-42
 title: FPS 105f: weapon, impact and explosion sounds (generated)
-status: doing
+status: done
 priority: P2
 assignee: skate-audio
 deps: GPL-126

@@ -40,6 +40,7 @@ class EngineSystemOrderTest {
             "PRE_UPDATE ui.QuestUiSystem",
             "PRE_UPDATE ui.CurrencyUiSystem",
             "PRE_UPDATE ui.WeaponUiSystem",
+            "PRE_UPDATE ui.ScreenOverlaySystem",
             "FIXED_UPDATE ecs.systems.EnvironmentClockSystem",
             "FIXED_UPDATE ecs.systems.PhysicsSystem",
             "FIXED_UPDATE ecs.systems.DestructionSystem",

@@ -62,6 +62,7 @@ import com.pafoid.skate.engine.physics3d.VehicleAerodynamics
 import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
+import com.pafoid.skate.engine.physics3d.isPartOf
 import com.pafoid.skate.engine.physics3d.queryBody
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
@@ -302,6 +303,21 @@ class JoltPhysics3D internal constructor(
         (handle as? JoltRigidBodyHandle)?.let { destroyBody(it) }
     }
 
+    /** Bodies with an owner, for the characters' filters: a `CharacterVirtual` does not ask the contact listener. */
+    private val parts = LinkedHashSet<JoltRigidBodyHandle>()
+
+    override fun attachPart(handle: IRigidBodyHandle, owner: GameObject?) {
+        val part = (handle as? JoltRigidBodyHandle)?.takeIf { handles[it.id] === it } ?: return
+        val previous = part.partOf
+        part.partOf = owner
+        if (owner != null) parts += part else parts -= part
+        bodies.invalidateContactCache(part.id)
+        characters.filter { it.owner === owner || it.owner === previous }.forEach(::ignoreParts)
+    }
+
+    private fun ignoreParts(character: JoltCharacter) =
+        character.ignoreOnly(parts.filter { it.partOf === character.owner }.map { it.id })
+
     /** The inner body is registered as a handle owned by [owner], so queries and contacts report the character. */
     override fun createCharacter(desc: CharacterDescription, owner: GameObject): ICharacterHandle? {
         if (destroyed) return null
@@ -318,6 +334,7 @@ class JoltPhysics3D internal constructor(
         handles[inner.id] = inner
         character.inner = inner
         characters += character
+        ignoreParts(character)
         return character
     }
 
@@ -372,6 +389,7 @@ class JoltPhysics3D internal constructor(
         }
         contacts.forget(handle, if (report) contactListener else null)
         handles.remove(handle.id)
+        if (parts.remove(handle)) characters.filter { it.owner === handle.partOf }.forEach(::ignoreParts)
         bodies.removeBody(handle.id)
         bodies.destroyBody(handle.id)
     }
@@ -658,7 +676,8 @@ class JoltPhysics3D internal constructor(
 
     /** Same rule as the Bullet backend: not excluded, not a trigger, and on a layer in [layerMask]. */
     private fun isQueryable(handle: JoltRigidBodyHandle, layerMask: Int, excluded: JoltRigidBodyHandle?): Boolean =
-        handle !== excluded && !handle.isTrigger && (handle.collisionLayer and layerMask) != 0
+        handle !== excluded && !handle.isTrigger && (handle.collisionLayer and layerMask) != 0 &&
+            !isPartOf(excluded?.gameObject, handle.partOf)
 
     override fun destroy() {
         if (destroyed) return

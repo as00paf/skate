@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.audio.OverlaySurfaces
 import com.pafoid.skate.engine.audio.SurfaceAudioConfig
 import com.pafoid.skate.engine.audio.SurfaceSoundKind
 import com.pafoid.skate.engine.audio.SwimAudioConfig
+import com.pafoid.skate.engine.audio.VehicleEngineAudioConfig
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -33,13 +34,15 @@ class EngineSoundReferencesTest {
         val destruction = DestructionAudioConfig()
         val swim = SwimAudioConfig()
         val water = WaterAudioConfig()
+        val engine = VehicleEngineAudioConfig()
         val surfaceClips = (SurfaceTypes.ALL + OverlaySurfaces.ALL)
             .flatMap { s -> SurfaceSoundKind.entries.flatMap { surfaces.clips(s, it) } }
         val destructionClips = DestructionSounds.BUILT_IN
             .flatMap { s -> DestructionSoundKind.entries.flatMap { destruction.clips(s, it) } }
         val played = surfaceClips + destructionClips +
             swim.strokeClips + swim.gaspClips + swim.underwaterAmbienceClip + swim.heartbeatClip +
-            water.ambienceClip + water.splashClips
+            water.ambienceClip + water.splashClips + engine.loadLow.clip + engine.loadHigh.clip + engine.coast.clip +
+            engine.limiter.clip + engine.shiftClip
         assertEquals(emptySet<String>(), played.toSet() - EngineDefaults.Sounds.ALL.toSet())
     }
 
