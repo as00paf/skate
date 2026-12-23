@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -108,9 +109,9 @@ class WeaponUiTest {
         holder.requestReload()
         step()
         val bar = scene.findByTag(AmmoWidget.NAME).single().children.first { it.name == AmmoWidget.RELOAD_BAR }
-        assertTrue(bar.getComponent<UIElementComponent>()!!.visible)
+        assertTrue(bar.getComponent<UIElementComponent>()!!.shown)
         repeat(12) { step() }
-        assertFalse(bar.getComponent<UIElementComponent>()!!.visible)
+        assertFalse(bar.getComponent<UIElementComponent>()!!.shown)
         assertEquals(listOf("3", "6"), text(AmmoWidget.AMMO_TEXT).args)
     }
 
@@ -124,8 +125,8 @@ class WeaponUiTest {
 
         holder.weapons.clear()
         step()
-        assertFalse(scene.findByTag(AmmoWidget.NAME).single().getComponent<UICanvasComponent>()!!.visible)
-        assertFalse(scene.findByTag(CrosshairWidget.NAME).single().getComponent<UICanvasComponent>()!!.visible)
+        assertFalse(scene.findByTag(AmmoWidget.NAME).single().getComponent<UICanvasComponent>()!!.shown)
+        assertFalse(scene.findByTag(CrosshairWidget.NAME).single().getComponent<UICanvasComponent>()!!.shown)
     }
 
     @Test
@@ -142,6 +143,39 @@ class WeaponUiTest {
         assertTrue(right.x > CrosshairLayout.tickOffset(CrosshairLayout.gap(2f, 0f)))
         step(1f)
         assertEquals(CrosshairLayout.tickOffset(CrosshairLayout.gap(2f, 0f)), right.x, 0.001f)
+    }
+
+    @Test
+    fun GeneratedWidgets_AreNeverSaved() {
+        player("pistol")
+        start()
+        step()
+        assertTrue(scene.findByTag(AmmoWidget.NAME).single().isRuntimeOnly)
+        assertTrue(scene.findByTag(CrosshairWidget.NAME).single().isRuntimeOnly)
+    }
+
+    @Test
+    fun AuthoredWidget_KeepsItsSavedVisibility_WhileTheSystemHidesAndShowsIt() {
+        val widget = AmmoWidget.create()
+        val canvas = widget.requireComponent<UICanvasComponent>().apply { visible = true }
+        scene.addChild(widget)
+        val holder = player("pistol")
+        listOf(weapons, ui).forEach { it.init(scene) }
+        ui.update(0.1f)
+        assertTrue(canvas.shown, "outside Play the widget shows as authored")
+
+        scene.isRunning = true
+        holder.weapons.clear()
+        step()
+        assertFalse(canvas.shown)
+        assertTrue(UiTree.elements(widget).isEmpty())
+        assertTrue(canvas.visible)
+
+        canvas.visible = false
+        holder.weapons.add("pistol")
+        step()
+        assertTrue(canvas.shown, "a scene saved with the widget hidden still shows it in Play")
+        assertFalse(canvas.visible)
     }
 
     @Test

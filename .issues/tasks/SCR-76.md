@@ -1,6 +1,6 @@
 id: SCR-76
 title: TypeScript scripts get plain objects from every raw gameplay event
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: SCR-74

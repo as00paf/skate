@@ -63,6 +63,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptWeaponAmmo
+import com.pafoid.skate.engine.scripting.api.ScriptWeapons
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
@@ -277,6 +279,7 @@ private fun buildHostAccess(): HostAccess {
         ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class,
         ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class,
         ScriptShop::class, ScriptStats::class, ScriptStatModifier::class, ScriptStatChange::class,
+        ScriptWeapons::class, ScriptWeaponAmmo::class,
         ScriptControls::class, ScriptControl::class, ScriptBinding::class,
         ScriptReplay::class, ScriptReplayVideo::class,
     ).forEach { type ->

@@ -4,11 +4,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptQuests
 import com.pafoid.skate.engine.scripting.api.ScriptStatModifier
 import com.pafoid.skate.engine.scripting.api.ScriptStats
-import org.luaj.vm2.LuaDouble
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
-import org.luaj.vm2.Varargs
-import org.luaj.vm2.lib.VarArgFunction
 
 /**
  * `ctx.stats` and `ctx.quests` in Lua, with the Kotlin names and defaults. A stacking modifier is a table with the
@@ -57,19 +54,4 @@ internal class LuaProgressionFacades(private val unwrap: (LuaValue) -> ScriptEnt
         stackKey = t.get("stackKey").optjstring(""),
         maxStacks = t.get("maxStacks").optint(1),
     )
-
-    private fun Varargs.float(index: Int): Float = checkdouble(index).toFloat()
-
-    private fun num(value: Float): LuaValue = LuaDouble.valueOf(value.toDouble())
-
-    private fun LuaTable.action(name: String, body: (Varargs) -> Unit) = fn(name) { a ->
-        body(a)
-        LuaValue.NIL
-    }
-
-    private fun LuaTable.fn(name: String, body: (Varargs) -> LuaValue) {
-        rawset(name, object : VarArgFunction() {
-            override fun invoke(args: Varargs): Varargs = body(args)
-        })
-    }
 }

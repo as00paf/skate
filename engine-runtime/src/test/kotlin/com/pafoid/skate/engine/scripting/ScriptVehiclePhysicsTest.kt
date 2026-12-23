@@ -3,12 +3,19 @@ package com.pafoid.skate.engine.scripting
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WheelState
+import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
+import com.pafoid.skate.engine.ecs.systems.SystemManager
+import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
@@ -21,6 +28,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.testing.orFail
+import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.test.Test
@@ -159,6 +167,65 @@ class ScriptVehiclePhysicsTest {
         assertNull(facade.wheels[2].contactPoint, "null while airborne")
         assertNull(facade.wheels[2].contactSurface)
         assertNull(ScriptEntityImpl(GameObject("NoVehicle").addComponent(Transform())).getComponent<ScriptVehicle>())
+    }
+
+    /** Steps [configure]d car on flat ground, through the simple backend, and gives its script facade and a stepper. */
+    private fun driven(configure: VehicleComponent.() -> Unit = {}): Pair<ScriptVehicle, (Int) -> Unit> {
+        val car = GameObject("Car").apply {
+            addComponent(Transform().apply { translation.set(0f, 1.2f, 0f) })
+            addComponent(RigidBody3D(1000f))
+            addComponent(BoxCollider3D(Vector3f(0.2f, 0.1f, 0.2f)))
+            addComponent(VehicleComponent().apply(configure))
+        }
+        val scene = Scene()
+        scene.addChild(
+            GameObject("Ground").apply {
+                addComponent(Transform().apply { translation.set(0f, -0.5f, 0f) })
+                addComponent(RigidBody3D(0f, BodyType.Static))
+                addComponent(BoxCollider3D(Vector3f(200f, 0.5f, 200f)))
+            },
+        )
+        scene.addChild(car)
+        val system = PhysicsSystem(mockk(relaxed = true), null, PhysicsBackends.create(PhysicsBackend.SIMPLE))
+        SystemManager().apply { addSystem(system) }.also { it.loadScene(scene) }.start()
+        scene.start()
+        val facade = ScriptEntityImpl(car).getComponent<ScriptVehicle>().orFail()
+        return facade to { steps -> repeat(steps) { system.fixedUpdate(1f / 60f) } }
+    }
+
+    @Test
+    fun VehicleFacade_RpmAndGear_FollowTheDrivetrain() {
+        val (car, step) = driven()
+        assertEquals(0f to 0, car.rpm to car.gear, "before the first step")
+        step(60)
+        assertEquals(1000f to 0, car.rpm to car.gear, "idle in neutral")
+        car.throttle = 1f
+        step(30)
+        assertEquals(1, car.gear)
+        assertTrue(car.rpm > 1000f, "rpm ${car.rpm}")
+        car.throttle = 0f
+        car.brake = 1f
+        step(240)
+        assertEquals(0, car.gear, "neutral again at rest")
+        car.brake = 0f
+        car.throttle = -1f
+        step(30)
+        assertEquals(-1, car.gear)
+        assertTrue(car.rpm >= 1000f && car.speed < 0f, "rpm ${car.rpm}, speed ${car.speed}")
+    }
+
+    @Test
+    fun VehicleFacade_RpmWithoutDrivenWheelsOrTorque() {
+        val (sled, stepSled) = driven { wheels.forEach { it.driven = false } }
+        sled.throttle = 1f
+        stepSled(120)
+        assertTrue(sled.rpm > 1000f && sled.gear > 0, "still revs: ${sled.rpm}, ${sled.gear}")
+        assertEquals(0f, sled.speed, 0.05f)
+
+        val (weak, stepWeak) = driven { engine.maxTorque = 0f }
+        weak.throttle = 1f
+        stepWeak(120)
+        assertEquals(1000f, weak.rpm, 1f, "no torque: idle")
     }
 
     @Test

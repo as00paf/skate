@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.render.data.LightType
+import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiKind
 import org.joml.Vector3f
@@ -168,6 +169,7 @@ internal object EditActions {
     private fun ActionContext.sceneRef() = EntityOps.SceneRef.of(scene)
 
     private val primitiveWords = listOf("create", "primitive", "cube", "box", "3d", "object")
+    private val textWords = listOf("create", "3d", "text", "label", "sign", "world", "object")
     private val lightWords = listOf("create", "light", "directional", "point", "spot", "lamp")
     private val prefabWords = listOf("spawn", "prefab", "ledge", "rail", "kicker", "ramp", "obstacle")
 
@@ -194,6 +196,12 @@ internal object EditActions {
                 },
             )
         }
+        add(
+            EditorAction(
+                EditorActions.CREATE_3D_TEXT, "context.viewport.create_3d_object.text", Icons.FILE_FONT,
+                keywords = textWords, descriptionKey = "search.action.create_3d_text.desc", enabled = hasScene,
+            ) { it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(worldText(it)))) },
+        )
         lights.forEach { (name, type, objectName) ->
             val palette = type == LightType.DIRECTIONAL
             add(
@@ -241,6 +249,13 @@ internal object EditActions {
         )
     }
 
+    private fun worldText(ctx: ActionContext): GameObject {
+        val sample = ctx.session.engine.stringManager.getString("context.viewport.create_3d_object.text.sample")
+        return GameObject("3D Text")
+            .addComponent(Transform(Vector3f(0f, 1f, 0f)))
+            .addComponent(WorldTextComponent(text = sample))
+    }
+
     private fun prefab(category: PrefabCategory, type: PrefabType): EditorAction {
         val palette = type == PrefabType.LEDGE
         return EditorAction(
@@ -256,6 +271,7 @@ internal object EditActions {
         create.associate { action ->
             action.id to when {
                 action.id == EditorActions.CREATE_CAMERA -> ComponentOps.add.id
+                action.id == EditorActions.CREATE_3D_TEXT -> EntityOps.create.id
                 action.id.startsWith("${EditorActions.GROUP_3D}.") -> EntityOps.createPrimitive.id
                 action.id.startsWith("${EditorActions.GROUP_LIGHT}.") -> EntityOps.createLight.id
                 action.id.startsWith("${EditorActions.GROUP_UI}.") -> EntityOps.createUi.id

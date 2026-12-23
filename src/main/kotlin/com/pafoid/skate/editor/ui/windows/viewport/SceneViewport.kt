@@ -1,11 +1,13 @@
 package com.pafoid.skate.editor.ui.windows.viewport
 
 import com.pafoid.skate.editor.gizmos.EditorCamera
+import com.pafoid.skate.editor.gizmos.WorldTextBounds
 import com.pafoid.skate.editor.operations.EditorService
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.ViewportControls
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -48,10 +50,20 @@ class SceneViewport(
 
     override fun focusSelected() {
         val selected = sceneManager.currentScene?.selectedGameObject ?: return
-        val pos = selected.getComponent<Transform>()?.translation ?: return
-        editorCamera.transform.translation.set(Vector3f(pos).add(FOCUS_OFFSET, FOCUS_OFFSET, FOCUS_OFFSET))
-        editorCamera.transform.lookAt(pos)
+        if (!frameText(selected)) {
+            val pos = selected.getComponent<Transform>()?.translation ?: return
+            editorCamera.transform.translation.set(Vector3f(pos).add(FOCUS_OFFSET, FOCUS_OFFSET, FOCUS_OFFSET))
+            editorCamera.transform.lookAt(pos)
+        }
         logger.logEditor("Focused on: ${selected.name}")
+    }
+
+    private fun frameText(selected: GameObject): Boolean {
+        val label = WorldTextBounds.labelOf(selected) ?: return false
+        val bounds = WorldTextBounds.sphere(label)
+        val direction = WorldTextBounds.readingDirection(label)
+        if (direction == null) editorCamera.frame(bounds) else editorCamera.frame(bounds, direction)
+        return true
     }
 
     override fun resetCamera() {

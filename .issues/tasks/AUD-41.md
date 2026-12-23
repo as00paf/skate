@@ -1,8 +1,8 @@
 id: AUD-41
 title: Racing 102f: VehicleEngineAudio with generated loops
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-audio
 deps: PHY-92
 note: 
 created: 2026-12-23

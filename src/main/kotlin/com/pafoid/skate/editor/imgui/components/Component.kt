@@ -59,6 +59,7 @@ import com.pafoid.skate.engine.ecs.components.getCachedFields
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.physics3d.LayerMask
 import com.pafoid.skate.engine.render.post.PostProcessComponent
+import com.pafoid.skate.engine.render.text.WorldTextComponent
 import imgui.ImGui
 import imgui.flag.ImGuiDataType
 import imgui.type.ImDouble
@@ -124,15 +125,18 @@ private fun Component.dispatchInspector(engine: Engine) {
         is HealthComponent -> this.imgui(engine)
         is InventoryComponent -> this.imgui(engine)
         is EquipmentComponent -> this.imgui(engine)
+        is WorldTextComponent -> this.imgui(engine)
 
         is MissingComponent -> this.imgui(engine)
 
-        else -> when {
-            this.isUiComponent() -> this.uiImgui(engine)
-            ModuleComponents.isModule(javaClass) -> moduleImgui(engine)
-            else -> reflectedImgui(engine)
-        }
+        else -> genericInspector(engine)
     }
+}
+
+private fun Component.genericInspector(engine: Engine) = when {
+    isUiComponent() -> uiImgui(engine)
+    ModuleComponents.isModule(javaClass) -> moduleImgui(engine)
+    else -> reflectedImgui(engine)
 }
 
 /** Components with their own inspector in [dispatchInspector]; every other non-UI component is drawn by [reflectedImgui] alone. */
@@ -147,7 +151,8 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     InputStateComponent::class.java, IkSetup::class.java, CameraFocusComponent::class.java, CameraCycleComponent::class.java, CutsceneComponent::class.java, StatsComponent::class.java, WalletComponent::class.java, WeaponHolderComponent::class.java, FollowCameraComponent::class.java, TraversalComponent::class.java, SwimComponent::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,
     RagdollComponent::class.java, DestructibleComponent::class.java, FoliageComponent::class.java,
     HealthComponent::class.java, InventoryComponent::class.java, EquipmentComponent::class.java,
-    NavigationComponent::class.java, AiComponent::class.java, MissingComponent::class.java,
+    NavigationComponent::class.java, AiComponent::class.java,
+    WorldTextComponent::class.java, MissingComponent::class.java,
 )
 
 /** True when [type]'s whole inspector is [reflectedImgui] (guarded by a test: it must draw every saved field). */
