@@ -1583,7 +1583,7 @@ class BuilderTest(unittest.TestCase):
         for name, _, _ in lint_local.JARS.values():
             (jars / name).write_bytes(b"jar")
         java = Path(self.tmp.name) / "java-fake.py"
-        java.write_text("import sys\na = sys.argv\nif '--auto-correct' in a:\n"
+        java.write_text("import sys\na = open(sys.argv[-1][1:]).read().splitlines()\nif '--auto-correct' in a:\n"
                         "    open(a[a.index('--input') + 1], 'w').write('package a // tidy\\n')\n")
         with unittest.mock.patch.dict(os.environ, {"SKATE_BUILDER_LINT_JAVA": f"{sys.executable} {java}",
                                                    "SKATE_BUILDER_DETEKT_DIR": str(jars)}):
@@ -1603,7 +1603,7 @@ class BuilderTest(unittest.TestCase):
         for name, _, _ in lint_local.JARS.values():
             (jars / name).write_bytes(b"jar")
         java = Path(self.tmp.name) / "java-fake.py"
-        java.write_text("import os, sys\na = sys.argv\nif '--auto-correct' not in a:\n"
+        java.write_text("import os, sys\na = open(sys.argv[-1][1:]).read().splitlines()\nif '--auto-correct' not in a:\n"
                         "    path = 'src/main/kotlin/a/Main.kt'\n    text = open(path).read()\n"
                         "    if 'BAD' in text:\n"
                         "        print(os.path.abspath(path) + ':1:1: Line too long [MaxLineLength]')\n"

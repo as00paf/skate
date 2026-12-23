@@ -24,6 +24,8 @@ import lint_local  # noqa: E402
 FAKE_JAVA = textwrap.dedent(r'''
     import json, os, sys
     args = sys.argv[1:]
+    if args[-1].startswith("@"):  # detekt's argument file, one argument per line
+        args[-1:] = open(args[-1][1:]).read().splitlines()
     with open(os.environ["FAKE_JAVA_LOG"], "a") as f:
         f.write(json.dumps(args) + "\n")
     fix = "--auto-correct" in args
@@ -310,6 +312,22 @@ class LintLocalTest(unittest.TestCase):
         self.assertEqual(b"x", cache.get("used"))
         cache.put({"new": b""})
         self.assertEqual({"used", "new"}, {p.name for p in cache.folder.iterdir()})
+
+    def test_a_file_list_above_the_systems_argument_limit_is_linted_in_one_run(self):
+        folder = "src/main/kotlin/" + "/".join(["long" * 40] * 3)
+        files = [f"{folder}/File{i}.kt" for i in range(300)]
+        for f in files:
+            self.write(f, "package a\n")
+        self.write(files[-1], "package a\nval x = BAD_STYLE\n")
+        joined = ",".join(str(self.wt / f) for f in files)
+        with self.assertRaises(OSError):  # what the list was before: one argument above the limit
+            subprocess.run(["true", joined])
+        code, out = self.client("lint", "--local", "--all", "--module", "root")
+        self.assertEqual(builder.EXIT_FAILED, code, out)
+        self.assertIn(f"{files[-1]}:2:1: planted BAD_STYLE [UnusedPrivateProperty]", out)
+        self.assertIn("1 finding(s) in 1 file(s)", out)
+        (given,) = self.inputs()
+        self.assertEqual(301, len(given))
 
     def test_the_first_run_writes_the_class_archive_and_later_ones_use_it(self):
         java = Path(self.tmp.name) / "jdk/bin/java"
