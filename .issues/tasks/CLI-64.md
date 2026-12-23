@@ -1,6 +1,6 @@
 id: CLI-64
 title: Headless runs start with no local leaderboard, currency, quest or achievement progress
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: 
