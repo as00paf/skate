@@ -75,7 +75,7 @@ abstract class DatagramTransport(
             if (pendingSinceMs < 0) pendingSinceMs = nowMs
             if (nowMs - pendingSinceMs > connectTimeoutMs) {
                 pendingRemote = null
-                listener.onConnectFailed("timeout")
+                listener.onConnectFailed(TransportReason.TIMEOUT)
             } else if (lastConnectSendMs == Long.MIN_VALUE || nowMs - lastConnectSendMs >= connectRetryMs) {
                 lastConnectSendMs = nowMs
                 val w = NetWriter(8)
@@ -91,7 +91,7 @@ abstract class DatagramTransport(
                 c.close("overflow")
                 drop(c, "overflow", listener, notifyPeer = false)
             } else if (nowMs - c.lastReceiveMs > timeoutMs) {
-                drop(c, "timeout", listener, notifyPeer = true)
+                drop(c, TransportReason.TIMEOUT, listener, notifyPeer = true)
             } else {
                 for (p in c.layer.flush(nowMs)) sendRaw(c.remote, byteArrayOf(DATA.toByte()) + p)
             }
@@ -127,7 +127,7 @@ abstract class DatagramTransport(
                         if (!conn.closed) listener.onMessage(conn, ch, payload)
                     }
                 }
-                DISCONNECT -> if (conn != null) drop(conn, "remote closed", listener, notifyPeer = false)
+                DISCONNECT -> if (conn != null) drop(conn, TransportReason.REMOTE_CLOSED, listener, notifyPeer = false)
             }
         } catch (_: IllegalArgumentException) {
         } catch (_: BufferUnderflowException) {
@@ -142,7 +142,10 @@ abstract class DatagramTransport(
             return
         }
         if (connections.size >= maxConnections) {
-            sendRaw(d.remote, NetWriter(16).also { it.writeByte(REJECT); it.writeString("server full") }.toByteArray())
+            val refusal = NetWriter(16)
+            refusal.writeByte(REJECT)
+            refusal.writeString(TransportReason.SERVER_FULL)
+            sendRaw(d.remote, refusal.toByteArray())
             return
         }
         val c = newConn(d.remote, nowMs)

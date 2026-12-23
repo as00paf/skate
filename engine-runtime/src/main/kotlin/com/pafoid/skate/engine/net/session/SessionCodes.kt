@@ -3,9 +3,12 @@ package com.pafoid.skate.engine.net.session
 import com.pafoid.skate.engine.net.JoinCodeRequest
 import com.pafoid.skate.engine.net.JoinCodeResult
 import com.pafoid.skate.engine.net.JoinMessages
+import com.pafoid.skate.engine.net.NetCause
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.NetFailure
 import com.pafoid.skate.engine.net.PublishedJoinCode
 import com.pafoid.skate.engine.net.ResolvedJoinCode
+import com.pafoid.skate.engine.net.cause
 import com.pafoid.skate.engine.net.online.HostedJoinCode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -67,7 +70,7 @@ internal class SessionCodes(private val session: SessionCore) {
         is JoinCodeResult.Ok -> published(r.value.code, r.value.publicAddress)
         is JoinCodeResult.Failed -> {
             session.log("online: no join code: ${r.reason}")
-            session.link.emit(CODE, mapOf("code" to null, "reason" to r.reason))
+            session.link.emit(CODE, mapOf("code" to null) + eventData(r.failure))
         }
     }
 
@@ -81,11 +84,17 @@ internal class SessionCodes(private val session: SessionCore) {
         val resolved = (r as? JoinCodeResult.Ok)?.value
         val protocol = session.config().protocolVersion
         when {
-            r is JoinCodeResult.Failed -> session.fail(r.reason)
+            r is JoinCodeResult.Failed -> session.fail(r.failure)
             resolved == null -> Unit
-            resolved.protocol != protocol -> session.fail(JoinMessages.protocolMismatch(resolved.protocol, protocol))
-            resolved.candidates.isEmpty() -> session.fail(JoinMessages.unreachableHost(resolved.port))
+            resolved.protocol != protocol -> session.fail(
+                NetFailure(NetCause.VERSION_MISMATCH, JoinMessages.protocolMismatch(resolved.protocol, protocol)),
+            )
+            resolved.candidates.isEmpty() -> session.fail(
+                NetFailure(NetCause.HOST_UNREACHABLE, JoinMessages.unreachableHost(resolved.port)),
+            )
             else -> session.connect(resolved.candidates)
         }
     }
 }
+
+private val JoinCodeResult.Failed.failure: NetFailure get() = NetFailure(kind.cause, reason)

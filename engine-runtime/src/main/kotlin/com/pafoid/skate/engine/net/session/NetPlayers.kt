@@ -52,11 +52,6 @@ class NetPlayers internal constructor(private val link: SessionLink) {
         roster[localId] = NetPlayer(localId, name, true, localId == HOST_ID, 0, false, emptyMap())
     }
 
-    internal fun renameLocal(name: String) {
-        offlineName = name
-        roster[localId] = local.copy(name = name)
-    }
-
     /** A client before the host's player list arrived: its own entry carries over what it set while joining. */
     internal fun startJoin(localId: Int) {
         val me = local

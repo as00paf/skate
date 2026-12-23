@@ -92,6 +92,7 @@ class LobbySessionTest {
         clientSession.join(lobbyId); clientPlatform.update()
         val failed = assertIs<LobbySession.State.Failed>(clientSession.state)
         assertTrue("protocol mismatch" in failed.reason, failed.reason)
+        assertEquals(NetCause.VERSION_MISMATCH, failed.cause)
         assertNull(clientPlatform.lobbies.current)
         assertEquals<Set<Long>?>(setOf(1L), hub.lobbyMembers[lobbyId])
     }

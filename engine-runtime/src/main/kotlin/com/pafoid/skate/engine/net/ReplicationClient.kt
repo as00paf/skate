@@ -87,8 +87,9 @@ class ReplicationClient(
 
     var state = State.DISCONNECTED
         private set
-    var failureReason: String? = null
+    var failure: NetFailure? = null
         private set
+    val failureReason: String? get() = failure?.reason
     var clientId = -1
         private set
     var serverTickRate = config.tickRate
@@ -136,7 +137,7 @@ class ReplicationClient(
     fun connect(host: String, port: Int, name: String = "player") {
         playerName = name
         state = State.CONNECTING
-        failureReason = null
+        failure = null
         transport.connect(host, port)
     }
 
@@ -233,12 +234,12 @@ class ReplicationClient(
 
     override fun onConnectFailed(reason: String) {
         state = State.REJECTED
-        failureReason = reason
+        failure = NetFailure(connectFailureCause(reason), reason)
     }
 
     override fun onDisconnected(connection: Connection, reason: String) {
         if (state != State.REJECTED) state = State.DISCONNECTED
-        if (failureReason == null) failureReason = reason
+        if (failure == null) failure = NetFailure(disconnectCause(reason), reason)
         this.connection = null
         predictor?.detach(); predictedNetId = 0
         clearOwnership()
@@ -259,7 +260,9 @@ class ReplicationClient(
                 }
                 MessageType.REJECT -> {
                     state = State.REJECTED
-                    failureReason = r.readString()
+                    val reason = r.readString()
+                    val cause = if (r.remaining > 0) NetCause.of(r.readString()) else null
+                    failure = NetFailure(cause ?: NetCause.REFUSED, reason)
                     connection.close("rejected")
                 }
                 MessageType.SPAWN -> onSpawn(r)
@@ -426,3 +429,12 @@ class ReplicationClient(
 }
 
 private const val HISTORY = 32
+
+private fun connectFailureCause(reason: String) = when (reason) {
+    TransportReason.TIMEOUT -> NetCause.HOST_UNREACHABLE
+    TransportReason.SERVER_FULL -> NetCause.SERVER_FULL
+    else -> NetCause.REFUSED
+}
+
+private fun disconnectCause(reason: String) =
+    if (reason == TransportReason.REMOTE_CLOSED) NetCause.HOST_LEFT else NetCause.CONNECTION_LOST

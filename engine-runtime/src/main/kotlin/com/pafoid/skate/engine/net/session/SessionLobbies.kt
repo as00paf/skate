@@ -3,6 +3,8 @@ package com.pafoid.skate.engine.net.session
 import com.pafoid.skate.engine.net.JoinCode
 import com.pafoid.skate.engine.net.JoinMessages
 import com.pafoid.skate.engine.net.LOBBY_KEY_PROTOCOL
+import com.pafoid.skate.engine.net.NetCause
+import com.pafoid.skate.engine.net.NetFailure
 import com.pafoid.skate.engine.net.usesPlatformLobbies
 import com.pafoid.skate.engine.platform.LobbyInfo
 import kotlin.random.Random
@@ -64,10 +66,14 @@ internal class SessionLobbies(private val core: SessionCore, private val random:
     }
 
     private fun onResolved(code: String, found: List<LobbyInfo>, join: (Long) -> Unit) {
-        val lobby = found.firstOrNull() ?: return core.fail(JoinMessages.codeNotFound(code))
+        val lobby = found.firstOrNull()
+            ?: return core.fail(NetFailure(NetCause.CODE_NOT_FOUND, JoinMessages.codeNotFound(code)))
         val local = core.config().protocolVersion
         val protocol = lobby.data[LOBBY_KEY_PROTOCOL]?.toIntOrNull()
-        if (protocol != null && protocol != local) return core.fail(JoinMessages.protocolMismatch(protocol, local))
+        if (protocol != null && protocol != local) {
+            val reason = JoinMessages.protocolMismatch(protocol, local)
+            return core.fail(NetFailure(NetCause.VERSION_MISMATCH, reason))
+        }
         join(lobby.id)
     }
 

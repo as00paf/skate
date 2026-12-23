@@ -537,12 +537,16 @@ line, or checks the UI text the callback wrote (`Leaderboard: loading...` replac
 
 `ctx.net` is the game's online session (docs/design/NET-22.md §3). The host hosts, players join by code or by address
 (`joinAddress("203.0.113.5")`, UDP 27015 by default), and every game gets the same events on `ctx.events`:
-`net.hosted`, `net.connected`, `net.failed {reason}`, `net.disconnected {reason}`, `net.code {code}`,
+`net.hosted`, `net.connected`, `net.failed {cause, reason}`, `net.disconnected {cause, reason}`, `net.code {code}`,
 `net.playerJoined {id}`, `net.playerLeft {id, reason}`, `net.playerChanged {id}`, `net.shared {key}`,
 `net.sceneReady` and `net.inviteAccepted {id, joined}`. An accepted Steam invite joins at once when the game is offline
 (`joined` true). In a game it only reports, and the script may `leave()` then `joinLobby(id)`. A game started from a
 Steam invite joins its lobby by itself.
 
+- **Causes**: `cause` is a stable code to compare, `reason` its text for the player: `hostUnreachable`, `codeNotFound`,
+  `versionMismatch`, `serverFull`, `notAccepting`, `serviceUnavailable`, `serviceRefused`, `rateLimited`,
+  `lobbyFailed`, `hostLeft`, `connectionLost`, `sceneTimeout` and `refused` (`NetCause`). `net.code` carries both when
+  a hosted game got no code (`code` null).
 - **Player name**: `host`'s `name` option, else the player's leaderboard name (`ctx.leaderboards.setName(name)`, applied
   at the next host or join), which starts as a neutral `Player-7KQ2`. Steam runs use the Steam name. The engine never
   sends the computer's user name.
@@ -591,7 +595,7 @@ end
 ```typescript
 export function onCreate(ctx: any) {
   ctx.net.on("hit", (from: number, p: any) => ctx.log.info(`hit by ${p.by}`));
-  ctx.events.on("net.failed", (e: any) => ctx.log.warn(`could not join: ${e.reason}`));
+  ctx.events.on("net.failed", (e: any) => ctx.log.warn(`could not join (${e.cause}): ${e.reason}`));
   ctx.net.join("K7Q2XD");
 }
 ```

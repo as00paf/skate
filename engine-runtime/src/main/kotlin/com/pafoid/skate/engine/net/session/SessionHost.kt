@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.net.session
 
+import com.pafoid.skate.engine.net.NetCause
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.NetFailure
 import com.pafoid.skate.engine.net.NetValueCodec
 import com.pafoid.skate.engine.net.ReplicationServer
 import com.pafoid.skate.engine.net.Transport
@@ -22,8 +24,8 @@ internal class SessionHost(
     init {
         server.admission = { _ ->
             when {
-                !accepting() -> NOT_ACCEPTING
-                players.all.size >= maxPlayers -> SERVER_FULL
+                !accepting() -> NetFailure(NetCause.NOT_ACCEPTING, NOT_ACCEPTING)
+                players.all.size >= maxPlayers -> NetFailure(NetCause.SERVER_FULL, SERVER_FULL)
                 else -> null
             }
         }
@@ -43,16 +45,16 @@ internal class SessionHost(
             parts.messages.receive(id, r.readString(), NetValueCodec.read(r))
         }
         server.onEvent(SessionEvent.SCENE_LOADED) { id, r -> parts.scenes.onLoaded(id, r.readVarInt()) }
-        parts.scenes.drop = ::kick
+        parts.scenes.drop = { id, reason -> kick(id, NetFailure(NetCause.SCENE_TIMEOUT, reason)) }
         parts.link.server = server
         parts.sync.attach(server)
     }
 
     fun start(port: Int) = server.start(port)
 
-    fun kick(id: Int, reason: String) {
-        leaveReasons[id] = reason
-        server.kick(id, reason)
+    private fun kick(id: Int, failure: NetFailure) {
+        leaveReasons[id] = failure.reason
+        server.kick(id, failure)
     }
 
     fun step(nowMs: Long) {

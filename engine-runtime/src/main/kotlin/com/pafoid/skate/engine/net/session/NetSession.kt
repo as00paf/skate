@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.net.JoinCode
 import com.pafoid.skate.engine.net.JoinCodeResolver
 import com.pafoid.skate.engine.net.JoinMessages
 import com.pafoid.skate.engine.net.LanAddresses
+import com.pafoid.skate.engine.net.NetCause
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.net.PeerNetwork
@@ -68,7 +69,10 @@ class NetSession(
     val status: NetStatus get() = core.status
 
     /** Why the last join failed or the session ended; null after a clean [leave]. */
-    val failure: String? get() = core.failure
+    val failure: String? get() = core.failure?.reason
+
+    /** [failure] as a stable code to compare ([NetCause.wireName]), as `cause` in the failure events. */
+    val failureCause: String? get() = core.failure?.cause?.wireName
 
     /** The hosted game's join code, null when there is none. */
     val code: String? get() = core.code

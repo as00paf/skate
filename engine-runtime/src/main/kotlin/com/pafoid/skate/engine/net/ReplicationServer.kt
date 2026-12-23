@@ -52,8 +52,8 @@ class ReplicationServer(
     /** Called when an owner's upload is refused; the owner gets a correction. */
     var onOwnerRefused: (clientId: Int, netId: Int, reason: String) -> Unit = { _, _, _ -> }
 
-    /** Asked when a client says hello: a reason refuses it, null admits it. */
-    var admission: (name: String) -> String? = { null }
+    /** Asked when a client says hello: a failure refuses it, null admits it. */
+    var admission: (name: String) -> NetFailure? = { null }
 
     /** Per-tick states kept for lag compensation ([NetConfig.lagCompensationMs]). */
     val stateHistory = StateHistory(schema, maxOf(1, config.lagCompensationMs * config.tickRate / 1000 + 1))
@@ -183,14 +183,14 @@ class ReplicationServer(
     fun rttMs(clientId: Int): Float = slotOf(clientId)?.connection?.rttMs ?: 0f
 
     /**
-     * Refuses a joined client: it gets [reason] as a rejection and closes its connection, and this server stops
+     * Refuses a joined client: it gets [failure] as a rejection and closes its connection, and this server stops
      * replicating to it now ([onClientLeft] runs).
      */
-    fun kick(clientId: Int, reason: String) {
+    fun kick(clientId: Int, failure: NetFailure) {
         val slot = slotOf(clientId)?.takeIf { it.ready } ?: return
         returnOwned(clientId)
         slot.ready = false
-        reject(slot, reason)
+        reject(slot, failure)
         onClientLeft(clientId)
     }
 
@@ -313,8 +313,13 @@ class ReplicationServer(
         if (slot.ready) return
         val version = r.readVarInt()
         val name = r.readString()
-        if (version != config.protocolVersion) return reject(slot, "protocol mismatch (server ${config.protocolVersion}, client $version)")
-        if (clientCount >= config.maxPlayers) return reject(slot, "server full")
+        if (version != config.protocolVersion) {
+            val reason = JoinMessages.protocolMismatch(config.protocolVersion, version)
+            return reject(slot, NetFailure(NetCause.VERSION_MISMATCH, reason))
+        }
+        if (clientCount >= config.maxPlayers) {
+            return reject(slot, NetFailure(NetCause.SERVER_FULL, TransportReason.SERVER_FULL))
+        }
         admission(name)?.let { return reject(slot, it) }
         slot.name = name
         slot.ready = true
@@ -361,8 +366,12 @@ class ReplicationServer(
         schema.apply(go, s.state)
     }
 
-    private fun reject(slot: Slot, reason: String) {
-        slot.connection.send(Channel.RELIABLE_ORDERED, NetWriter(32).also { it.writeByte(MessageType.REJECT); it.writeString(reason) }.toByteArray())
+    private fun reject(slot: Slot, failure: NetFailure) {
+        val w = NetWriter(64)
+        w.writeByte(MessageType.REJECT)
+        w.writeString(failure.reason)
+        w.writeString(failure.cause.wireName)
+        slot.connection.send(Channel.RELIABLE_ORDERED, w.toByteArray())
     }
 }
 

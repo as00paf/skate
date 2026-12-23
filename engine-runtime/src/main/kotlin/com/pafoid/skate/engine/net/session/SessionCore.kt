@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.net.HostEndpoint
 import com.pafoid.skate.engine.net.JoinMessages
 import com.pafoid.skate.engine.net.LobbySession
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.NetFailure
 import com.pafoid.skate.engine.platform.LobbyVisibility
 import com.pafoid.skate.engine.platform.NEUTRAL_PLAYER_NAME
 import com.pafoid.skate.engine.platform.PlatformServices
@@ -36,12 +37,12 @@ internal class SessionCore(
             field = value
             if (busy() == null) {
                 localName = playerNameOf(value())
-                parts.players.renameLocal(localName)
+                parts.players.store(parts.players.local.copy(name = localName))
             }
         }
     var localName: String = playerNameOf(platform.localUserName)
     var status = NetStatus.OFFLINE
-    var failure: String? = null
+    var failure: NetFailure? = null
     var code: String? = null
     var publicAddress: String? = null
     var acceptingPlayers = true
@@ -86,18 +87,18 @@ internal class SessionCore(
                 status = NetStatus.CONNECTED
                 link.emit(CONNECTED, emptyMap())
             }
-            is SessionClient.Outcome.Failed -> fail(outcome.reason)
+            is SessionClient.Outcome.Failed -> fail(outcome.failure)
             is SessionClient.Outcome.Disconnected -> {
-                end(NetStatus.OFFLINE, outcome.reason)
-                link.emit(DISCONNECTED, mapOf("reason" to outcome.reason))
+                end(NetStatus.OFFLINE, outcome.failure)
+                link.emit(DISCONNECTED, eventData(outcome.failure))
             }
         }
     }
 
-    fun fail(reason: String) {
-        end(NetStatus.FAILED, reason)
-        log("online: $reason")
-        link.emit(FAILED, mapOf("reason" to reason))
+    fun fail(failure: NetFailure) {
+        end(NetStatus.FAILED, failure)
+        log("online: ${failure.reason}")
+        link.emit(FAILED, eventData(failure))
     }
 
     /** Why a new host or join is refused now, or null. */
@@ -113,7 +114,7 @@ internal class SessionCore(
     }
 
     /** Closes whatever runs and goes back to one local player, then reports [status] and [failure]. */
-    fun end(status: NetStatus, failure: String?) {
+    fun end(status: NetStatus, failure: NetFailure?) {
         codes.end()
         lobbies.newAttempt()
         host?.stop()
@@ -130,6 +131,10 @@ internal class SessionCore(
         this.failure = failure
     }
 }
+
+/** What a failure event carries: the stable `cause` to compare and the `reason` to show. */
+internal fun eventData(failure: NetFailure): Map<String, Any?> =
+    mapOf("cause" to failure.cause.wireName, "reason" to failure.reason)
 
 /** [raw] without control characters and at most [MAX_PLAYER_NAME] long; [NEUTRAL_PLAYER_NAME] when nothing is left. */
 internal fun playerNameOf(raw: String): String =
@@ -184,7 +189,7 @@ internal class SessionStarter(private val core: SessionCore) {
                 core.client = c
                 core.onClientStep(c.start())
             }
-            is LobbySession.State.Failed -> core.fail(s.reason)
+            is LobbySession.State.Failed -> core.fail(NetFailure(s.cause, s.reason))
             else -> core.post { awaitJoin(lobby) }
         }
     }
@@ -211,7 +216,7 @@ internal class SessionStarter(private val core: SessionCore) {
         if (core.lobby !== lobby) return
         when (val s = lobby.state) {
             is LobbySession.State.Ready -> startHost(s, maxPlayers, publishCode)
-            is LobbySession.State.Failed -> core.fail(s.reason)
+            is LobbySession.State.Failed -> core.fail(NetFailure(s.cause, s.reason))
             else -> core.post { awaitLobby(lobby, maxPlayers, publishCode) }
         }
     }

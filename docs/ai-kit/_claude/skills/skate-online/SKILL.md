@@ -34,7 +34,26 @@ ctx.net.leave()                                                  // the host lea
 ```
 
 - Calls return false on misuse (already in a game, bad address) and log why; the result comes later as events on
-  `ctx.events`: `net.hosted`, `net.connected`, `net.failed` and `net.disconnected` (with `reason`), `net.code`.
+  `ctx.events`: `net.hosted`, `net.connected`, `net.failed` and `net.disconnected` (with `cause` and `reason`),
+  `net.code`.
+- When a join, a hosted game or a connection fails, compare `cause`, a stable code, and show `reason`, its text for the
+  player (it may change): `ctx.events.on("net.failed") { e -> val cause = (e as Map<*, *>)["cause"] }`
+
+  | `cause` | Event | What happened |
+  |---|---|---|
+  | `hostUnreachable` | net.failed | Nobody answered: a wrong address, or a UDP port the host did not forward |
+  | `codeNotFound` | net.failed | No game has the code, or it ended |
+  | `versionMismatch` | net.failed | The host runs another version of the game |
+  | `serverFull`, `notAccepting` | net.failed | The game is full, or `acceptingPlayers` is false |
+  | `serviceUnavailable`, `serviceRefused` | net.failed, net.code | The online service did not answer (try later), or refused this game |
+  | `rateLimited` | net.failed, net.code | Too many requests: try again in a minute |
+  | `lobbyFailed` | net.failed | Steam could not create or join the lobby |
+  | `hostLeft` | net.disconnected | The host ended the game |
+  | `connectionLost` | net.disconnected | The host stopped answering |
+  | `sceneTimeout` | both | The player's scene did not load in time, so the host dropped them |
+  | `refused` | both | The host refused the player for another reason |
+
+  net.code with `code` null is a hosted game that got no join code: it still runs, players join by address.
 - `ctx.net.status` is `offline`, `hosting`, `joining`, `connected` or `failed` (`ctx.net.failure` says why). Show it.
 - The host shows `ctx.net.code` (a 6-character code when the service or Steam made one) or `ctx.net.addresses`.
 - Codes without Steam come from the online service: they need `serviceUrl` and `gameId`. Without them `host` still
@@ -42,15 +61,11 @@ ctx.net.leave()                                                  // the host lea
 
 ### The player's name
 
-- Ask the player for a name. Without one a game gets a neutral name (`Player-7KQ2`, kept between runs); the engine
-  never sends the computer's user name. On Steam it is the Steam name.
-- When hosting: `ctx.net.host(mapOf("name" to "Ada"))`.
+- Ask the player for a name. Without one it is neutral (`Player-7KQ2`, kept between runs), on Steam the Steam name;
+  the engine never sends the computer's user name. When hosting: `ctx.net.host(mapOf("name" to "Ada"))`.
 - When joining, `ctx.leaderboards.setName` sets it for the boards and for every later host or join (not on Steam).
-  Join in its callback, because the name applies once it was checked (3 to 16 letters, digits, spaces and `_ - .`):
-
-```kotlin
-ctx.leaderboards.setName("Ada") { ok -> if (ok) ctx.net.join(code) else showBadName() }
-```
+  Join in its callback, once it was checked (3 to 16 letters, digits, spaces and `_ - .`):
+  `ctx.leaderboards.setName("Ada") { ok -> if (ok) ctx.net.join(code) }`
 
 ## The host's network: port forwarding
 
