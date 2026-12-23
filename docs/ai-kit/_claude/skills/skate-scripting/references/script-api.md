@@ -692,8 +692,10 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `brake` | `var brake: Float` | 0 (off) to 1 (full brake). |
 | `forward` | `val forward: Vector3f` | Chassis forward direction in world space. |
+| `gear` | `val gear: Int` | Gear after the last physics step: 1 is first, 0 neutral, -1 the first reverse gear. |
 | `groundedWheels` | `val groundedWheels: Int` | Wheels touching the ground at the last physics step. |
 | `handBrake` | `var handBrake: Float` | 0 (off) to 1 (full hand brake), usually on the rear wheels. |
+| `rpm` | `val rpm: Float` | Engine RPM after the last physics step, never negative; 0 before the first. |
 | `speed` | `val speed: Float` | Speed along forward in m/s; negative while reversing. |
 | `steering` | `var steering: Float` | -1 (left) to 1 (right). |
 | `throttle` | `var throttle: Float` | -1 (reverse) to 1 (forward); set every frame. |

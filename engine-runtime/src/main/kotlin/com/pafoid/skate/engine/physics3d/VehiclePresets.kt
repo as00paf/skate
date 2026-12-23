@@ -59,6 +59,10 @@ data class VehiclePresetSpec(
     val differentialRatio: Float,
     /** Stiffness of one anti-roll bar per axle; 0 adds none. */
     val antiRollStiffness: Float,
+    /** Height of the centre of mass over the chassis bottom, in metres; below 0 it hangs under the chassis. */
+    val centerOfMassHeight: Float,
+    val airDrag: Float,
+    val downforce: Float,
 )
 
 /**
@@ -94,6 +98,9 @@ object VehiclePresets {
         transmission = VehicleTransmission(),
         differentialRatio = 3.42f,
         antiRollStiffness = 1000f,
+        centerOfMassHeight = -0.25f,
+        airDrag = 0.45f,
+        downforce = 0.6f,
     )
 
     /** A 150 kg kart: small stiff wheels on short springs, one gear, rear drive, grippy tyres. */
@@ -128,6 +135,9 @@ object VehiclePresets {
         ),
         differentialRatio = 6f,
         antiRollStiffness = 0f,
+        centerOfMassHeight = 0f,
+        airDrag = 0.3f,
+        downforce = 0f,
     )
 
     /**
@@ -160,6 +170,9 @@ object VehiclePresets {
         transmission = VehicleTransmission(),
         differentialRatio = 3.42f,
         antiRollStiffness = 0f,
+        centerOfMassHeight = 0f,
+        airDrag = 0.3f,
+        downforce = 0f,
     )
 
     private val specs = listOf(CAR, KART, SLED).associateBy { it.preset }
@@ -227,10 +240,22 @@ object VehiclePresets {
                 mutableListOf()
             },
             maxSteerAngle = s.maxSteerAngle,
+            airDrag = s.airDrag,
+            downforce = s.downforce,
         )
         fitWheels(vehicle, boundsMin, boundsMax, s.wheelbaseFraction)
         return vehicle
     }
+
+    /**
+     * The `RigidBody3D.centerOfMass` for [preset] on a chassis spanning [boundsMin]..[boundsMax] in chassis space: low
+     * enough that the tyres slide before the vehicle tips.
+     */
+    fun centerOfMass(preset: VehiclePreset, boundsMin: Vector3f, boundsMax: Vector3f): Vector3f = Vector3f(
+        (boundsMin.x + boundsMax.x) * 0.5f,
+        boundsMin.y + specs.getValue(preset).centerOfMassHeight,
+        (boundsMin.z + boundsMax.z) * 0.5f,
+    )
 
     /**
      * Lays out the wheels [vehicle] has (the editor's "Fit wheels to chassis") on a chassis spanning

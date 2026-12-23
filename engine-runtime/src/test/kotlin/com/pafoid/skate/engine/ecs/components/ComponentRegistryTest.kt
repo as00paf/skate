@@ -46,13 +46,14 @@ class ComponentRegistryTest {
     fun Addable_HasAFactory_CodeOnlyComponentsAreNotAddable() {
         assertTrue(ComponentRegistry.builtIn.filter { it.addable }.all { it.create != null })
         val codeOnlyTypes = listOf(
-            InputStateComponent::class, NativeScriptComponent::class, StatsComponent::class,
+            InputStateComponent::class, NativeScriptComponent::class,
             ProjectileComponent::class, SkeletonComponent::class,
         )
         for (codeOnly in codeOnlyTypes) {
             assertEquals(false, ComponentRegistry.entry(codeOnly)?.addable, "${codeOnly.simpleName}")
         }
         assertEquals(true, ComponentRegistry.entry(Transform::class)?.addable)
+        assertEquals(true, ComponentRegistry.entry(StatsComponent::class)?.addable)
         assertEquals(ComponentCategory.PHYSICS, ComponentRegistry.entry(RigidBody3D::class)?.category)
     }
 

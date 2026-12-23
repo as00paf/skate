@@ -308,7 +308,7 @@ default shown.
 |-------|------|---------|-------------|
 | `key` | String | `""` | String-table key of the text, shown in the game's current language. |
 | `args` | List<String> | `[]` | Values for the text's placeholders, in order. A value written @some.key shows that key's text in the current language. |
-| `text` | String | `""` | Text shown as is when Text Key is empty, such as a name or a number. It is not translated. |
+| `text` | String | `""` | Text shown as is when Text Key is empty, such as a name or a number. It is not translated. Enter starts a new line. |
 | `size` | Float | `0.5` | Height of one line of text in metres, multiplied by the object's scale. |
 | `facing` | WorldTextFacing | `TRANSFORM` | Transform: stands up in the object's plane. Floor: lies flat, read from above. Camera: stands up and turns toward the camera. |
 | `color` | Vector4f | `(1, 1, 1, 1)` | Text color and opacity. The text is not affected by lights or shadows. |
@@ -757,6 +757,14 @@ default shown.
 | `controlsPath` | String | `"engine:Data/skater.character.json"` | Character config whose controls section sets each control scheme's trick and flick thresholds. By default the skater config: edit the project's copy (Assets/Data/skater.character.json) in the Properties window. Read when the game starts. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"SkateTrickInputComponent"` |  |
+
+### `StatsComponent` (Stats)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `stats` | List<String> | `[]` | One stat per line: name=base (health=100), name=base:min:max (health=100:0:100) or, derived from another stat, name=other*factor (damage=strength*2). |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"StatsComponent"` |  |
 
 ### `SwimComponent` (Swim)
 

@@ -63,7 +63,8 @@ With a gamepad, choose **Hide controls** first to zoom or to fly with the left s
 
 - The recording holds no UI, so an exported HUD does not change during the video.
 - The game runs at about 10 frames a second while it exports. The progress and Cancel stay usable.
-- Videos are Motion JPEG `.avi` files where no other encoder is installed: about 9 MB per second at 1080p, 30 fps.
+- Videos are `.mp4` files with the engine's FFmpeg build (REN-134), and Motion JPEG `.avi` files
+  without it: about 9 MB per second at 1080p, 30 fps.
 - On Android the video goes to `Movies/<project name>` as an MP4, and there is no **Show in folder** button.
 
 ## Run by the agent

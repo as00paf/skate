@@ -1,0 +1,6 @@
+// ECS-86: show the Console of a project whose game.skills is broken. Run: --project <a project with a bad Assets/Data/game.skills> --seconds 45 --shot 22
+{"op":"wait","seconds":8}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.console"}
+{"op":"wait","seconds":5}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.console"}
+{"op":"wait","seconds":5}

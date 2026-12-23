@@ -1,0 +1,38 @@
+// EDT-283: create, frame, edit, pick and undo a 3D text. Run: --project <a copy of any project> --seconds 60 --shot 20 --shot 26 --shot 32
+{"op":"wait","seconds":2}
+{"op":"key","keys":"ctrl+n"}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object.text"}
+{"op":"expect","path":"window.hierarchy/3D Text","text":"selected"}
+{"op":"hover","path":"window.game_viewport/viewport.image"}
+{"op":"key","keys":"f"}
+{"op":"click","path":"window.properties/WorldTextComponent"}
+{"op":"log","text":"framed"}
+{"op":"wait","seconds":6}
+{"op":"type","path":"window.properties/WorldTextComponent/text","text":"World text sample","enter":false}
+{"op":"click","path":"window.hierarchy/3D Text"}
+{"op":"expect","path":"window.properties/WorldTextComponent/text","text":"World text sample"}
+{"op":"hover","path":"window.game_viewport/viewport.image"}
+{"op":"key","keys":"f"}
+{"op":"log","text":"edited"}
+{"op":"wait","seconds":6}
+{"op":"key","keys":"escape"}
+{"op":"expect","path":"window.properties/WorldTextComponent","visible":false}
+{"op":"click","path":"window.game_viewport/tooltip.viewport_toolbar.select_tool"}
+{"op":"click","path":"window.game_viewport/viewport.image"}
+{"op":"expect","path":"window.hierarchy/3D Text","text":"selected"}
+{"op":"log","text":"picked"}
+{"op":"type","path":"window.properties/WorldTextComponent/key","text":"no.such.key"}
+{"op":"click","path":"window.hierarchy/3D Text"}
+{"op":"log","text":"missing key"}
+{"op":"wait","seconds":8}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.hierarchy/3D Text","visible":false}
+{"op":"log","text":"undone"}
