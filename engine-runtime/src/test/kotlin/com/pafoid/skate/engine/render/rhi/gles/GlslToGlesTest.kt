@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
+import com.pafoid.skate.engine.render.rhi.ShaderStage
 import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -175,21 +176,36 @@ class GlslToGlesTest {
     }
 
     @Test
-    fun Translate_DepthClampFallback_WrapsMainAndClampsWhenTheUniformIsSet() {
-        val out = GlslToGles.translate(vertex, depthClampFallback = true)
+    fun Translate_DepthClamp_TakesThePlanesOutOfTheClipping_AndWritesTheDepthPerFragment() {
+        val out = GlslToGles.translate(vertex, ShaderStage.VERTEX)
         assertTrue(out.contains("uniform int ${GlslToGles.DEPTH_CLAMP_UNIFORM};"))
         assertTrue(out.contains("void skate_main() {"))
         assertEquals(1, Regex("""\bvoid\s+main\s*\(""").findAll(out).count())
-        assertTrue(out.trimEnd().endsWith("gl_Position.z = clamp(gl_Position.z, -gl_Position.w, gl_Position.w);\n}"))
+        assertTrue(out.trimEnd().endsWith("if (${GlslToGles.DEPTH_CLAMP_UNIFORM} != 0) gl_Position.z = 0.0;\n}"))
+        val varying = "highp vec2 skate_ClipDepth;"
+        assertTrue(out.contains("out $varying"))
+
+        val fragment = GlslToGles.translate("#version 330 core\nvoid main() {}\n", ShaderStage.FRAGMENT)
+        assertTrue(fragment.contains("in $varying"))
+        assertTrue(fragment.contains("uniform vec2 ${GlslToGles.DEPTH_OFFSET_UNIFORM};"))
+        assertTrue(fragment.contains("gl_FragDepth = clamp(depth + offset, 0.0, 1.0);"))
         assertFalse(GlslToGles.translate(vertex).contains(GlslToGles.DEPTH_CLAMP_UNIFORM))
     }
 
     @Test
-    fun Translate_RejectsSourcesWithoutVersionOrWithSeveralMains() {
+    fun Translate_RejectsSourcesWithoutVersion_AndDepthClampWithoutMain() {
         assertThrows<IllegalArgumentException> { GlslToGles.translate("void main() {}") }
         assertThrows<IllegalArgumentException> {
-            GlslToGles.translate("#version 330 core\n#ifdef A\nvoid main() {}\n#else\nvoid main() {}\n#endif\n", depthClampFallback = true)
+            GlslToGles.translate("#version 330 core\nvoid f() {}\n", ShaderStage.FRAGMENT)
         }
+    }
+
+    @Test
+    fun Translate_DepthClamp_WrapsWhicheverMainTheVariantCompiles() {
+        val source = "#version 330 core\n#ifdef A\nvoid main() {}\n#else\nvoid main() {}\n#endif\n"
+        val out = GlslToGles.translate(source, ShaderStage.FRAGMENT)
+        assertEquals(2, Regex("""void skate_main\(\) \{}""").findAll(out).count())
+        assertEquals(1, Regex("""void main\(\)""").findAll(out).count())
     }
 
     @Test

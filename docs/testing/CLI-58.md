@@ -11,17 +11,17 @@ a desktop session. There is nothing to see in the editor for this task.
    (`Replay export, play: 10 % ...`, then `sound`, then `video`), then one JSON line with `"video":"Videos/take.avi"`,
    `"width":1920`, `"height":1080`, `"fps":30`, `"frames":120`, `"seconds":4.0`.
 4. Open `<project>/Videos/take.avi` in VLC. Expected: 4 seconds of the showcase from the game camera, with no HUD.
-5. The same command with `--preset small --ui true --out Videos/hud`. Expected: `Videos/hud.avi`, 1280 x 720, with
+5. The same command with `--preset small --ui true --out Videos/hud.avi`. Expected: `Videos/hud.avi`, 1280 x 720, with
    the game's HUD.
 6. `skate op replay.export <project> --scenario Scenarios/areas/vehicle-drive.scenario.json --preset small --out
    Videos/drive.avi`. Expected: 8 seconds, 240 frames; the car (right of the centre) drives as the scenario's input says.
 7. Without `--out` the command prints `'replay.export' requires --out <value>` and the usage. These exit with code 1
-   and one clear line: `--out x.mp4` ("must be an .avi file"); `--from 5
+   and one clear line: `--out x.mkv` ("This machine writes ... videos"); `--from 5
    --to 2`; `--seconds 200` ("At most 180 s in one video").
 
 ## Limits
 
-- The output file must be named: the default `Videos/<Game>/` folder comes with AST-107. MP4 comes with REN-134.
+- The output file must be named: the default `Videos/<Game>/` folder comes with AST-107. For MP4 see REN-134.
 - Sounds in a format the engine does not play (AUD-39 lists them) are silent in the video, with a warning in the result.
 - The HUD is not recorded: `--ui true` draws it live, as it stands at the end of the play.
 - Time while the game is paused is not recorded, and a restart starts a new recording: the result warns when the

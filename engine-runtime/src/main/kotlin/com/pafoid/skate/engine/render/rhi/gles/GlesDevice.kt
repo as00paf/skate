@@ -61,7 +61,7 @@ class GlesDevice private constructor(
     var isClosed = false
         private set
 
-    /** Without EXT_depth_clamp the clamp lives in the vertex shader ([GlslToGles]). */
+    /** Without EXT_depth_clamp the clamp lives in the shaders of the pipelines that ask for it ([GlslToGles]). */
     internal val state = GlStateCache(GlApiStateOps(api) { features.depthClamp })
     internal val bindings = GlPassOps.bindings(api)
     internal val programs = GlProgramTracker(api)
@@ -102,7 +102,11 @@ class GlesDevice private constructor(
 
     override fun createTimer(): RhiTimer = if (caps.timerQueries) register { GlesTimer(this) } else NoTimer
 
-    override fun createPipeline(desc: PipelineDesc): RhiPipeline = GlesPipeline(desc)
+    override fun createPipeline(desc: PipelineDesc): RhiPipeline {
+        val pipeline = GlesPipeline(desc)
+        if (desc.state.depth.clamp && !features.depthClamp) pipeline.shader.clampInShader()
+        return pipeline
+    }
 
     override fun createRenderTarget(desc: RenderTargetDesc): RhiRenderTarget = register { GlesRenderTarget(this, desc) }
 

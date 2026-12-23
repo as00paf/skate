@@ -758,6 +758,14 @@ default shown.
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"SkateTrickInputComponent"` |  |
 
+### `StatsComponent` (Stats)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `stats` | List<String> | `[]` | One stat per line: name=base (health=100), name=base:min:max (health=100:0:100) or, derived from another stat, name=other*factor (damage=strength*2). |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"StatsComponent"` |  |
+
 ### `SwimComponent` (Swim)
 
 | Field | Type | Default | Description |
