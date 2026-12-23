@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -67,7 +68,7 @@ class StoreTypedFoldersTest {
         assertEquals(File(project, "Assets/Models/woodentable_01").canonicalFile, outcome.targetDir.canonicalFile)
         assertTrue(File(project, "Assets/Models/woodentable_01/textures/WoodenTable_01_diff_1k.png").isFile)
         assertEquals(listOf("Assets/Models/woodentable_01"), ledger("polyhaven", "WoodenTable_01").folders)
-        assertEquals("polyhaven", AssetMeta.read(model)!!.settings[StoreImporter.SETTING_PROVIDER])
+        assertEquals("polyhaven", AssetMeta.read(model).orFail().settings[StoreImporter.SETTING_PROVIDER])
         assertLoadsTextured(model, File(model.parentFile, "textures/WoodenTable_01_diff_1k.png"))
     }
 
@@ -82,14 +83,14 @@ class StoreTypedFoldersTest {
         val skmat = File(project, "Assets/Materials/rock_wall_08.skmat")
         assertMaterialFindsItsMaps(skmat, "Assets/Textures/rock_wall_08/")
         assertEquals(listOf("Assets/Textures/rock_wall_08", "Assets/Materials/rock_wall_08.skmat"), ledger("polyhaven", "rock_wall_08").folders)
-        val skmatId = AssetMeta.read(skmat)!!.guid
+        val skmatId = AssetMeta.read(skmat).orFail().guid
         val diff = File(project, "Assets/Textures/rock_wall_08/rock_wall_08_diff_1k.jpg")
-        val diffId = AssetMeta.read(diff)!!.guid
+        val diffId = AssetMeta.read(diff).orFail().guid
 
         val fewer = maps.take(2)
         val second = importer.import(StoreImportRequest(details, variant.copy(id = "jpg-2k"), stage("polyhaven", "rock_wall_08", "jpg-2k", fewer.associateWith { png() }), provider.importPlan(details, variant, fewer)))
-        assertEquals(skmatId, AssetMeta.read(skmat)!!.guid)
-        assertEquals(diffId, AssetMeta.read(diff)!!.guid)
+        assertEquals(skmatId, AssetMeta.read(skmat).orFail().guid)
+        assertEquals(diffId, AssetMeta.read(diff).orFail().guid)
         assertFalse(File(project, "Assets/Textures/rock_wall_08/rock_wall_08_arm_1k.jpg").exists())
         assertFalse(File(project, "Assets/Materials/rock_wall_08_2.skmat").exists())
 
@@ -113,11 +114,11 @@ class StoreTypedFoldersTest {
         val first = importer.import(request("hdr-1k", "v1"))
         assertTrue(sky.isFile)
         assertEquals(listOf("Assets/Textures/kloppenheim_06.hdr"), ledger("polyhaven", "kloppenheim_06").folders)
-        val id = AssetMeta.read(sky)!!.guid
+        val id = AssetMeta.read(sky).orFail().guid
 
         val second = importer.import(request("hdr-2k", "v2"))
         assertEquals("v2", sky.readText())
-        assertEquals(id, AssetMeta.read(sky)!!.guid)
+        assertEquals(id, AssetMeta.read(sky).orFail().guid)
         assertFalse(File(project, "Assets/Textures/kloppenheim_06_2.hdr").exists())
 
         importer.revert(second, details.summary.ref)
@@ -218,7 +219,7 @@ class StoreTypedFoldersTest {
         val entry = ledger(SimReadyProvider.ID, SimReadyFixtures.SOURCE_ID)
         assertEquals(listOf("Assets/Models/cleaning_barsoap_d01"), entry.folders)
         assertEquals(listOf("converted USD -> glTF via Blender"), entry.modifications)
-        assertEquals("simready", AssetMeta.read(model)!!.settings[StoreImporter.SETTING_PROVIDER])
+        assertEquals("simready", AssetMeta.read(model).orFail().settings[StoreImporter.SETTING_PROVIDER])
         assertLoadsTextured(model, File(folder, "textures/t_barSoap_teal_d01_alb.png"))
 
         importer.revert(outcome, details.summary.ref)
@@ -226,7 +227,8 @@ class StoreTypedFoldersTest {
         assertTrue(File(project, "Assets/Models").isDirectory)
     }
 
-    private fun ledger(provider: String, sourceId: String) = AttributionLedger.load(project).find(provider, sourceId)!!
+    private fun ledger(provider: String, sourceId: String) =
+        AttributionLedger.load(project).find(provider, sourceId).orFail()
 
     private fun stage(provider: String, sourceId: String, variant: String, files: Map<String, ByteArray>): File {
         val dir = StorePaths.stagingDir(project, provider, sourceId, variant)

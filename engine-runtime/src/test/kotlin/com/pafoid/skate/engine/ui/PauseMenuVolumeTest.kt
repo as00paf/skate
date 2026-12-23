@@ -6,7 +6,8 @@ import com.pafoid.skate.engine.audio.FakeAudioBackend
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -39,7 +40,8 @@ class PauseMenuVolumeTest {
             settings = { store },
         )
         val scene = playingLevel()
-        val slider get() = PauseMenu.find(menu.menu!!, PauseMenu.VOLUME)!!.getComponent<UISliderComponent>()!!
+        val slider get() =
+            PauseMenu.find(menu.menu.orFail(), PauseMenu.VOLUME).orFail().requireComponent<UISliderComponent>()
 
         init {
             menu.init(scene)
@@ -61,7 +63,7 @@ class PauseMenuVolumeTest {
 
         val second = Run()
 
-        assertEquals(0.3f, second.store!!.settings.masterVolume!!, 1e-6f)
+        assertEquals(0.3f, second.store.orFail().settings.masterVolume.orFail(), 1e-6f)
         assertEquals(0.3f, second.audio.masterVolume, 1e-6f)
         second.menu.open()
         assertEquals(0.3f, second.slider.value, 1e-6f)

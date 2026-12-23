@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.ui.UiDrawList
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -36,7 +38,7 @@ class UiManualAuthoringTest {
     }
 
     private fun constantPixel(go: GameObject) {
-        go.getComponent<UICanvasComponent>()!!.scaleMode = UiScaleMode.CONSTANT_PIXEL
+        go.requireComponent<UICanvasComponent>().scaleMode = UiScaleMode.CONSTANT_PIXEL
     }
 
     @Test
@@ -48,8 +50,8 @@ class UiManualAuthoringTest {
 
         assertEquals(listOf(UIElementComponent::class), added.map { it::class })
         assertEquals(1, drawnQuads(go))
-        assertEquals(UiRectF(350f, 210f, 300f, 80f), go.getComponent<UIElementComponent>()!!.rect)
-        assertEquals(UiFactory.DEFAULT_BUTTON_KEY, go.getComponent<UIButtonComponent>()!!.labelKey)
+        assertEquals(UiRectF(350f, 210f, 300f, 80f), go.requireComponent<UIElementComponent>().rect)
+        assertEquals(UiFactory.DEFAULT_BUTTON_KEY, go.requireComponent<UIButtonComponent>().labelKey)
     }
 
     @Test
@@ -76,7 +78,7 @@ class UiManualAuthoringTest {
         assertEquals(listOf(UIElementComponent::class), added.map { it::class })
         assertNull(canvas.getComponent<UIElementComponent>())
         assertEquals(1, drawnQuads(canvas))
-        assertEquals(UiRectF(350f, 210f, 300f, 80f), child.getComponent<UIElementComponent>()!!.rect)
+        assertEquals(UiRectF(350f, 210f, 300f, 80f), child.requireComponent<UIElementComponent>().rect)
     }
 
     @Test
@@ -97,15 +99,15 @@ class UiManualAuthoringTest {
         canvas.add(UICanvasComponent())
         canvas.add(UIButtonComponent())
         constantPixel(canvas)
-        canvas.getComponent<UIElementComponent>()!!.x = 40f
+        canvas.requireComponent<UIElementComponent>().x = 40f
 
         val serializer = Serializer()
         val reloaded = serializer.decode<GameObject>(serializer.encode(root)).children.single()
 
         assertEquals(1, drawnQuads(reloaded))
-        val e = reloaded.getComponent<UIElementComponent>()!!
+        val e = reloaded.requireComponent<UIElementComponent>()
         assertEquals(UiRectF(390f, 210f, 300f, 80f), e.rect)
-        assertEquals(UiFactory.DEFAULT_BUTTON_KEY, reloaded.getComponent<UIButtonComponent>()!!.labelKey)
+        assertEquals(UiFactory.DEFAULT_BUTTON_KEY, reloaded.requireComponent<UIButtonComponent>().labelKey)
     }
 
     @Test
@@ -123,10 +125,10 @@ class UiManualAuthoringTest {
         go.add(UIButtonComponent())
         constantPixel(go)
         layout.layoutCanvas(go, screen)
-        val e = go.getComponent<UIElementComponent>()!!
+        val e = go.requireComponent<UIElementComponent>()
 
         val before = e.rect
-        val start = UiEditing.beginDrag(go, e, before.right, before.y)!!
+        val start = UiEditing.beginDrag(go, e, before.right, before.y).orFail()
         UiEditing.drag(e, start, UiHandle.E, before.right + 20f, before.y)
         layout.layoutCanvas(go, screen)
 

@@ -31,6 +31,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIMapComponent
 import com.pafoid.skate.engine.ui.UIMapMarkerComponent
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
@@ -130,7 +131,11 @@ class AddComponentMenuTest {
                     val groups = AddableComponents.grouped(targetFor(entry), name, strings::getString)
                     val group = groups.firstOrNull { (_, rows) -> rows.any { it.first.type == entry.type } }
                     assertNotNull(group, "$locale: searching \"$name\" finds ${entry.type.java.simpleName}")
-                    assertEquals(strings.getString(entry.category.nameKey), group!!.first, "$locale: ${entry.type.java.simpleName} under its group")
+                    assertEquals(
+                        strings.getString(entry.category.nameKey),
+                        group.orFail().first,
+                        "$locale: ${entry.type.java.simpleName} under its group",
+                    )
                 }
             }
         } finally {
@@ -232,15 +237,16 @@ class AddComponentMenuTest {
             repeat(2) { frame() }
             val add = window.lastAddButton
             assertNotNull(add, "the Add Component button is drawn")
-            click(add!!)
+            click(add.orFail())
             frame()
             val gameplay = window.lastAddGroups["Gameplay"]
             assertNotNull(gameplay, "the open menu lists its groups: ${window.lastAddGroups.keys}")
-            io.addMousePosEvent((gameplay!!.rect[0] + gameplay.rect[2]) / 2f, (gameplay.rect[1] + gameplay.rect[3]) / 2f)
+            val group = gameplay.orFail().rect
+            io.addMousePosEvent((group[0] + group[2]) / 2f, (group[1] + group[3]) / 2f)
             repeat(30) { frame() }
             val row = window.lastAddMenu["SkateStateComponent"]
             assertNotNull(row, "the open menu lists the skater's state: ${window.lastAddMenu.keys}")
-            assertEquals("Skate State", row!!.name, "by its translated name")
+            assertEquals("Skate State", row.orFail().name, "by its translated name")
             click(row.rect)
             frame()
         } finally {

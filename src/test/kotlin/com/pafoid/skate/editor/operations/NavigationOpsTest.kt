@@ -14,11 +14,12 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.NavigationComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
@@ -80,20 +81,20 @@ class NavigationOpsTest {
     fun Bake_WritesTheSceneNav_SetsNavData_AndUndoes() {
         val scene = session.scenes.first()
         val owner = level(scene, "Navigation", 1000f)
-        val navigation = owner.getComponent<NavigationComponent>()!!
+        val navigation = owner.requireComponent<NavigationComponent>()
 
         val result = invoke("scene" to scene.name, "entity" to "Navigation")
         assertTrue(result is OpResult.Ok, "$result")
-        val baked = (result as OpResult.Ok).data.jsonObject["baked"]!!.jsonArray.single().jsonObject
+        val baked = (result as OpResult.Ok).data.jsonObject.getValue("baked").jsonArray.single().jsonObject
         val file = File(ProjectLayout.scenesDir(root), "${scene.name}.${NavFormat.EXTENSION}")
-        assertEquals("Scenes/${file.name}", baked["file"]!!.jsonPrimitive.content)
+        assertEquals("Scenes/${file.name}", baked.getValue("file").jsonPrimitive.content)
         assertTrue(file.isFile)
 
-        val guid = AssetMeta.read(file)!!.guid.value
+        val guid = AssetMeta.read(file).orFail().guid.value
         assertEquals(guid, navigation.navData)
-        assertEquals(guid, baked["navData"]!!.jsonPrimitive.content)
+        assertEquals(guid, baked.getValue("navData").jsonPrimitive.content)
         assertTrue(navigation.bakedCells > 0)
-        assertEquals(navigation.bakedCells, baked["cells"]!!.jsonPrimitive.int)
+        assertEquals(navigation.bakedCells, baked.getValue("cells").jsonPrimitive.int)
         assertEquals(navigation.bakedCells, NavFormat.decode(file.readBytes()).walkableCount, "the saved grid is the baked one")
         assertTrue(session.hasChanges, "navData is an edit the session saves")
 
@@ -112,9 +113,11 @@ class NavigationOpsTest {
 
         val result = invoke("scene" to scene.name)
         assertTrue(result is OpResult.Ok, "$result")
-        val entities = (result as OpResult.Ok).data.jsonObject["baked"]!!.jsonArray.map { it.jsonObject["entity"]!!.jsonPrimitive.content }
+        val entities =
+            (result as OpResult.Ok).data.jsonObject.getValue("baked").jsonArray
+                .map { it.jsonObject.getValue("entity").jsonPrimitive.content }
         assertTrue(entities.containsAll(listOf("Upper", "Lower")), "$entities")
-        val guids = listOf(a, b).map { it.getComponent<NavigationComponent>()!!.navData }
+        val guids = listOf(a, b).map { it.requireComponent<NavigationComponent>().navData }
         assertTrue(guids.all { it.isNotBlank() } && guids.toSet().size == 2, "each its own file: $guids")
         scene.removeChild(a)
         scene.removeChild(b)
