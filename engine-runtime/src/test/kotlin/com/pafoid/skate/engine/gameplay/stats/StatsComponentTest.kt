@@ -33,12 +33,25 @@ class StatsComponentTest {
         assertEquals(StatEntry("speed", 5f, Float.NEGATIVE_INFINITY, 9f), StatEntry.parse("speed=5::9"))
         assertEquals(null, StatEntry.parse("speed"))
         assertEquals(null, StatEntry.parse("speed=fast"))
+        assertEquals(null, StatEntry.parse("speed=5:9:1"))
     }
 
     @Test
     fun StatsComponent_BuildsDerivedStatsFromDefinitions() {
         val (_, stats) = hero()
         assertEquals(8f, stats.set.value("damage"))
+    }
+
+    @Test
+    fun StatsComponent_EditedLinesRebuildTheLiveStats() {
+        val stats = StatsComponent()
+        assertEquals(emptySet<String>(), stats.set.names)
+        stats.stats += "health=100:0:100"
+        assertEquals(100f, stats.set.value("health"))
+        stats.set.addModifier(StatModifier("health", StatOp.ADD, -30f))
+        assertEquals(70f, stats.set.value("health"))
+        stats.stats[0] = "health=100:5:0"
+        assertEquals(emptySet<String>(), stats.set.names)
     }
 
     @Test
