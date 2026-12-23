@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -59,25 +60,25 @@ class AnimatorBlendTreeTest {
     @Test
     fun Acceptance_Create1DTree_EditIt_SaveAndPlayIt() {
         val (w, file) = opened()
-        val key = w.blendTrees.create("move", BlendKind.ONE_D)!!
+        val key = w.blendTrees.create("move", BlendKind.ONE_D).orFail()
         assertEquals("move Blend", key)
-        val state = w.asset!!.states.first { it.name == "move" }
+        val state = w.asset.orFail().states.first { it.name == "move" }
         assertEquals(key, state.motion)
         val tree = w.blendTrees.of(state) as Blend1DDef
         assertEquals("speed", tree.parameter, "declares a float when there is none")
-        assertEquals(ParameterDef("speed", ParameterType.FLOAT), w.asset!!.parameters.single())
+        assertEquals(ParameterDef("speed", ParameterType.FLOAT), w.asset.orFail().parameters.single())
         assertEquals(listOf(ClipRef("walk")), tree.children.map { it.motion }, "the state's clip is the first motion")
 
         assertTrue(w.blendTrees.addMotion(key, w.option("run")))
         assertTrue(w.blendTrees.setThreshold(key, 1, 3f))
-        assertEquals(listOf(runFile.path), w.asset!!.clips, "a project clip is listed in the controller")
+        assertEquals(listOf(runFile.path), w.asset.orFail().clips, "a project clip is listed in the controller")
         assertTrue(w.blendTrees.addMotion(key, w.option("strafe")))
         assertTrue(w.blendTrees.setMotionClip(key, 2, w.option("walk")))
         assertTrue(w.blendTrees.removeMotion(key, 2))
         assertTrue(w.blendTrees.rename(key, "locomotion"))
-        assertEquals("locomotion", w.asset!!.states.first { it.name == "move" }.motion)
+        assertEquals("locomotion", w.asset.orFail().states.first { it.name == "move" }.motion)
 
-        val edited = w.asset!!.motions["locomotion"] as Blend1DDef
+        val edited = w.asset.orFail().motions["locomotion"] as Blend1DDef
         assertEquals(listOf(0f to "walk", 3f to "run"), edited.children.map { it.threshold to (it.motion as ClipRef).clip })
         assertTrue(w.save())
 
@@ -86,22 +87,22 @@ class AnimatorBlendTreeTest {
         val character = Animator(animations = mutableListOf(clip("walk")))
         character.controllerPath = file.absolutePath
         assertTrue(character.resolveController(LoggerService(), Skeleton(Bone(0, "root", Matrix4f()), 1), loadClip = { if (it == runFile.path) clip("run") else null }))
-        assertTrue(character.stateMachine!!.motionOf("move") is BlendTree1D)
+        assertTrue(character.stateMachine.orFail().motionOf("move") is BlendTree1D)
     }
 
     @Test
     fun Create2DTree_PicksFloatsAndFreeSpots() {
         val (w, _) = opened(asset.copy(parameters = listOf(ParameterDef("vx", ParameterType.FLOAT))))
-        val key = w.blendTrees.create("move", BlendKind.TWO_D)!!
-        var tree = w.asset!!.motions[key] as Blend2DDef
+        val key = w.blendTrees.create("move", BlendKind.TWO_D).orFail()
+        var tree = w.asset.orFail().motions[key] as Blend2DDef
         assertEquals("vx" to "moveY", tree.parameterX to tree.parameterY, "existing floats first, then a new one")
         assertTrue(w.blendTrees.addMotion(key, w.option("strafe")))
         assertTrue(w.blendTrees.addMotion(key, w.option("run")))
-        tree = w.asset!!.motions[key] as Blend2DDef
+        tree = w.asset.orFail().motions[key] as Blend2DDef
         assertEquals(listOf(0f to 0f, 0f to 1f, 1f to 0f), tree.children.map { it.x to it.y })
         assertTrue(w.blendTrees.setPosition(key, 2, -1f, 0.5f))
         assertTrue(w.blendTrees.setParameter(key, 1, "vx"))
-        tree = w.asset!!.motions[key] as Blend2DDef
+        tree = w.asset.orFail().motions[key] as Blend2DDef
         assertEquals(-1f to 0.5f, tree.children[2].x to tree.children[2].y)
         assertEquals("vx", tree.parameterY)
     }
@@ -109,31 +110,31 @@ class AnimatorBlendTreeTest {
     @Test
     fun Edits_AreUndoableAndRefusalsAddNoHistory() {
         val (w, _) = opened()
-        val key = w.blendTrees.create("move", BlendKind.ONE_D)!!
+        val key = w.blendTrees.create("move", BlendKind.ONE_D).orFail()
         assertEquals(1, commands, "creating is one step (parameter, tree and state together)")
         assertFalse(w.blendTrees.removeMotion(key, 0), "a tree keeps one motion")
         assertEquals(ControllerProblem.BLEND_TREE_EMPTY.messageKey, w.message)
         assertEquals(1, commands)
         w.blendTrees.addMotion(key, w.option("strafe"))
         undo.undo()
-        assertEquals(1, (w.asset!!.motions[key] as Blend1DDef).children.size)
+        assertEquals(1, (w.asset.orFail().motions[key] as Blend1DDef).children.size)
         undo.undo()
         assertEquals(asset, w.asset, "undo restores the controller")
         assertEquals(0, undo.getUndoCount())
         undo.redo()
-        assertEquals(key, w.asset!!.states.first { it.name == "move" }.motion, "redo brings the tree back")
+        assertEquals(key, w.asset.orFail().states.first { it.name == "move" }.motion, "redo brings the tree back")
     }
 
     @Test
     fun BackToOneClip_DeletesAnUnusedTree() {
         val (w, _) = opened()
-        val key = w.blendTrees.create("move", BlendKind.ONE_D)!!
+        val key = w.blendTrees.create("move", BlendKind.ONE_D).orFail()
         w.updateState("idle") { it.copy(motion = key) }
         assertTrue(w.blendTrees.remove("move"))
-        assertEquals("walk", w.asset!!.states.first { it.name == "move" }.motion)
-        assertTrue(key in w.asset!!.motions, "kept while idle still plays it")
+        assertEquals("walk", w.asset.orFail().states.first { it.name == "move" }.motion)
+        assertTrue(key in w.asset.orFail().motions, "kept while idle still plays it")
         assertTrue(w.blendTrees.remove("idle"))
-        assertTrue(w.asset!!.motions.isEmpty())
+        assertTrue(w.asset.orFail().motions.isEmpty())
     }
 
     @Test
@@ -153,7 +154,7 @@ class AnimatorBlendTreeTest {
     @Test
     fun Preview_ShowsTheRuntimeWeightsAndDrivesLiveParameters() {
         val (w, _) = opened(asset.copy(parameters = listOf(ParameterDef("speed", ParameterType.FLOAT, default = 1.5f))))
-        val key = w.blendTrees.create("move", BlendKind.ONE_D)!!
+        val key = w.blendTrees.create("move", BlendKind.ONE_D).orFail()
         w.blendTrees.addMotion(key, w.option("run"))
         w.blendTrees.setThreshold(key, 1, 3f)
         assertEquals(1.5f to 0f, w.blendTrees.previewPoint(key), "starts at the parameter's default")
@@ -164,13 +165,13 @@ class AnimatorBlendTreeTest {
         assertEquals(3f to 0f, w.blendTrees.previewPoint("loco"), "the marker follows a rename")
         assertTrue(w.save())
 
-        val character = w.preview!!
-        character.controllerPath = w.document!!.file!!.absolutePath
+        val character = w.preview.orFail()
+        character.controllerPath = w.document.orFail().file.orFail().absolutePath
         assertTrue(character.resolveController(LoggerService(), Skeleton(Bone(0, "root", Matrix4f()), 1), loadClip = { clip("run") }))
-        character.stateMachine!!.parameters.setFloat("speed", 0f)
+        character.stateMachine.orFail().parameters.setFloat("speed", 0f)
         assertEquals(0f to 0f, w.blendTrees.previewPoint("loco"))
         w.blendTrees.setPreviewPoint("loco", 2f)
-        assertEquals(2f, character.stateMachine!!.parameters.getFloat("speed"))
+        assertEquals(2f, character.stateMachine.orFail().parameters.getFloat("speed"))
         assertEquals(commands, undo.getUndoCount(), "previewing never edits")
     }
 }

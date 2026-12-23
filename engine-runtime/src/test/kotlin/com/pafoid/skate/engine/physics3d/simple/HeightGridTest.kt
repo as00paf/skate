@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.physics3d.simple
 
 import com.pafoid.skate.engine.physics3d.ColliderShape
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -30,7 +31,7 @@ class HeightGridTest {
     fun sphereContact_PushesASphereBelowTheSurfaceBackUp() {
         val contact = flat().sphereContact(Vector3f(12f, 0.5f, 12f), 0.25f)
         assertNotNull(contact)
-        assertEquals(0f, contact!!.normal.distance(0f, 1f, 0f), 1e-5f)
+        assertEquals(0f, contact.orFail().normal.distance(0f, 1f, 0f), 1e-5f)
         assertEquals(0.75f, contact.depth, 1e-5f)
         assertEquals(1f, contact.point.y, 1e-5f)
     }
@@ -38,12 +39,12 @@ class HeightGridTest {
     @Test
     fun sphereContact_TouchesTheTopFace_AndTheEdgeFromOutside() {
         val grid = flat()
-        assertEquals(0.1f, grid.sphereContact(Vector3f(12f, 1.4f, 12f), 0.5f)!!.depth, 1e-5f)
+        assertEquals(0.1f, grid.sphereContact(Vector3f(12f, 1.4f, 12f), 0.5f).orFail().depth, 1e-5f)
         assertNull(grid.sphereContact(Vector3f(12f, 1.6f, 12f), 0.5f))
 
         val edge = grid.sphereContact(Vector3f(9.8f, 1f, 12f), 0.5f)
         assertNotNull(edge)
-        assertEquals(0f, edge!!.normal.distance(-1f, 0f, 0f), 1e-5f)
+        assertEquals(0f, edge.orFail().normal.distance(-1f, 0f, 0f), 1e-5f)
         assertEquals(0.3f, edge.depth, 1e-5f)
     }
 
@@ -51,7 +52,7 @@ class HeightGridTest {
     fun raycast_HitsUpperFacesOnly() {
         val grid = flat()
         val down = grid.raycast(Vector3f(11.3f, 5f, 12.7f), Vector3f(0f, -1f, 0f), 10f, 0f)
-        assertEquals(4f, down!!.distance, 1e-5f)
+        assertEquals(4f, down.orFail().distance, 1e-5f)
         assertNull(grid.raycast(Vector3f(11.3f, -5f, 12.7f), Vector3f(0f, 1f, 0f), 10f, 0f), "from below")
         assertNull(grid.raycast(Vector3f(11.3f, 5f, 12.7f), Vector3f(0f, -1f, 0f), 3f, 0f), "too short")
     }
@@ -61,7 +62,7 @@ class HeightGridTest {
         val grid = flat()
         val hit = grid.raycast(Vector3f(12f, 5f, 12f), Vector3f(0f, -1f, 0f), 10f, 0.5f)
         assertNotNull(hit)
-        assertEquals(3.5f, hit!!.distance, 1e-3f)
+        assertEquals(3.5f, hit.orFail().distance, 1e-3f)
         assertTrue(hit.normal.y > 0.99f)
         assertNull(grid.raycast(Vector3f(12f, 1.2f, 12f), Vector3f(0f, -1f, 0f), 10f, 0.5f))
     }

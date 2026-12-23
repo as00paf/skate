@@ -12,8 +12,9 @@ import com.pafoid.skate.engine.gameplay.navigation.FakeNavWorld
 import com.pafoid.skate.engine.gameplay.navigation.NavPathStatus
 import com.pafoid.skate.engine.gameplay.navigation.NavSources
 import com.pafoid.skate.engine.gameplay.navigation.settings
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -33,7 +34,7 @@ class NavigationSystemTest {
     private val scene = Scene("nav")
     private val navObject = GameObject("Navigation").addComponent(Transform())
         .addComponent(NavigationComponent(size = Vector3f(12f, 6f, 12f), maxExpansionsPerFrame = 40))
-    private val nav get() = navObject.getComponent<NavigationComponent>()!!
+    private val nav get() = navObject.requireComponent<NavigationComponent>()
     private val system = NavigationSystem { world }
 
     init {
@@ -56,7 +57,7 @@ class NavigationSystemTest {
         system.update(dt)
         assertEquals(null, nav.grid, "no bake in edit mode")
         play()
-        val grid = nav.grid!!
+        val grid = nav.grid.orFail()
         assertTrue(nav.bakedCells > 0)
         assertEquals(grid.walkableCount, nav.bakedCells)
         repeat(3) { system.update(dt) }
@@ -74,7 +75,7 @@ class NavigationSystemTest {
         nav.agentRadius = 0.6f
         play()
         assertNotSame(first, nav.grid, "the settings changed")
-        assertTrue(nav.grid!!.walkableCount < first!!.walkableCount)
+        assertTrue(nav.grid.orFail().walkableCount < first.orFail().walkableCount)
     }
 
     @Test
@@ -85,7 +86,7 @@ class NavigationSystemTest {
             system.requestPath(Vector3f(-3f, 0f, -4f), Vector3f(3f, 0f, -4f)),
             system.requestPath(Vector3f(-4f, 0f, 2f), Vector3f(4f, 0f, 2f)),
         )
-        fun spent() = requests.sumOf { it.query!!.expansions }
+        fun spent() = requests.sumOf { it.query.orFail().expansions }
         var frames = 0
         while (requests.any { !it.done } && frames < 500) {
             val before = spent()
@@ -123,9 +124,9 @@ class NavigationSystemTest {
         listOf(wall, crate).forEach { scene.addChild(it) }
         val s = settings(6f)
         val before = NavSources.hash(scene, s)
-        crate.getComponent<Transform>()!!.worldMatrix.translation(3f, 0f, 0f)
+        crate.requireComponent<Transform>().worldMatrix.translation(3f, 0f, 0f)
         assertEquals(before, NavSources.hash(scene, s), "a moving crate does not make the bake stale")
-        wall.getComponent<Transform>()!!.worldMatrix.translation(3f, 0f, 0f)
+        wall.requireComponent<Transform>().worldMatrix.translation(3f, 0f, 0f)
         assertNotEquals(before, NavSources.hash(scene, s))
     }
 }

@@ -8,7 +8,8 @@ import com.pafoid.skate.engine.ecs.SceneChecks
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.OceanComponent
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -79,11 +80,11 @@ class SceneCheckSystemTest {
     fun DisabledOceans_AreNoConflict_AndTheFirstIsInHierarchyOrder() {
         val island = GameObject("Island group").also { scene.addChild(it) }
         sea("Lagoon", parent = island)
-        sea("Off").getComponent<OceanComponent>()!!.enabled = false
+        sea("Off").requireComponent<OceanComponent>().enabled = false
         assertNull(SceneChecks.secondOcean(scene), "a disabled ocean is never used, so it is no conflict")
 
         sea("Sea")
-        val warning = SceneChecks.secondOcean(scene)!!
+        val warning = SceneChecks.secondOcean(scene).orFail()
         assertTrue("on 'Lagoon'" in warning && "on 'Sea'" in warning.substringAfter("Remove"), warning)
     }
 }

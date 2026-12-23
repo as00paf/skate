@@ -24,9 +24,11 @@ import com.pafoid.skate.engine.ecs.components.AudioListener
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.templates.showcase.descendants
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -78,7 +80,7 @@ class AudioSystemShowcaseTest {
         return serializer.decodeFile<Scene>(FileKind.SCENE, file.readText())
     }
 
-    private fun Scene.named(name: String): GameObject = findFirstByName(name)!!
+    private fun Scene.named(name: String): GameObject = findFirstByName(name).orFail()
 
     private fun localPath(engineMissing: Boolean = false): (String) -> String =
         AssetPaths().apply { if (engineMissing) engineDefaults = EngineDefaultResolver(File(dir, "no-engine")) }::localPath
@@ -105,7 +107,7 @@ class AudioSystemShowcaseTest {
     fun Showcase_Audio_TheOnlySourceIsThePositionalBundledMp3() {
         val sources = loadShowcaseFromDisk().descendants().filter { it.getComponent<AudioComponent>() != null }
         assertEquals(listOf("[Audio] Emitter3D"), sources.map { it.name })
-        val emitter = sources.single().getComponent<AudioComponent>()!!
+        val emitter = sources.single().requireComponent<AudioComponent>()
         assertEquals(EngineDefaults.Sounds.MUSIC, emitter.soundFilePath)
         assertTrue(emitter.is3D && emitter.loops && emitter.playOnAwake)
         assertEquals(BusId.MUSIC, emitter.bus)
@@ -117,7 +119,7 @@ class AudioSystemShowcaseTest {
         copyBundledMusic()
         val scene = loadShowcaseFromDisk()
         val emitterGo = scene.named("[Audio] Emitter3D")
-        val emitter = emitterGo.getComponent<AudioComponent>()!!
+        val emitter = emitterGo.requireComponent<AudioComponent>()
         val system = system(scene)
         camera.translation.set(FeatureShowcase.overviewTarget().position)
 
@@ -130,7 +132,7 @@ class AudioSystemShowcaseTest {
         assertFalse(source.relative)
         assertEquals(0, source.buffer)
         assertTrue(al.uploads.isNotEmpty() && al.uploads.none { it.stereo } && al.uploads.all { it.sampleRate == 44100 })
-        val emitterPos = emitterGo.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+        val emitterPos = emitterGo.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
         assertEquals(emitterPos, source.position)
         val far = source.gain
         val expectedFar = 0.6f * SpatialAudio.attenuation(
@@ -164,7 +166,7 @@ class AudioSystemShowcaseTest {
     fun Showcase_Audio_PauseHoldsTheSongAndResumeContinuesIt() {
         copyBundledMusic()
         val scene = loadShowcaseFromDisk()
-        val emitter = scene.named("[Audio] Emitter3D").getComponent<AudioComponent>()!!
+        val emitter = scene.named("[Audio] Emitter3D").requireComponent<AudioComponent>()
         val system = system(scene)
         scene.isRunning = true
         frame(system, scene)
@@ -223,7 +225,7 @@ class AudioSystemShowcaseTest {
     fun Showcase_Audio_FastCameraGlideKeepsTheSongAtPitchOne() {
         copyBundledMusic()
         val scene = loadShowcaseFromDisk()
-        val emitterPos = scene.named("[Audio] Emitter3D").getComponent<Transform>()!!.translation
+        val emitterPos = scene.named("[Audio] Emitter3D").requireComponent<Transform>().translation
         val system = system(scene)
         camera.translation.set(FeatureShowcase.overviewTarget().position)
         scene.isRunning = true
@@ -246,7 +248,7 @@ class AudioSystemShowcaseTest {
     fun Showcase_Audio_MusicBusVolumeAndMuteApplyLiveToThePlayingSong() {
         copyBundledMusic()
         val scene = loadShowcaseFromDisk()
-        val emitterPos = scene.named("[Audio] Emitter3D").getComponent<Transform>()!!.translation
+        val emitterPos = scene.named("[Audio] Emitter3D").requireComponent<Transform>().translation
         val engine = AudioEngine(logger, al.backend)
         val system = AudioSystem(engine, logger, assetsManager, cameraManager, localPath()).also {
             it.waterAudio = NO_WATER_AUDIO

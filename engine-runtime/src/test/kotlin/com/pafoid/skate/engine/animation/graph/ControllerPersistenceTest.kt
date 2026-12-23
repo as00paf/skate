@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -37,7 +38,7 @@ class ControllerPersistenceTest {
         assertTrue(animator.resolveController(logger, skeleton))
         assertNotNull(animator.stateMachine)
         assertNotNull(animator.parameters)
-        assertEquals("idle", animator.stateMachine!!.currentState)
+        assertEquals("idle", animator.stateMachine.orFail().currentState)
     }
 
     @Test

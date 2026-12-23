@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.input
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -21,7 +22,7 @@ class ProjectActionsTest {
         files[path] = ProjectActionSet(actions = listOf(fire)).toJson()
         actions.load(path)
 
-        val def = map.definition("fire")!!
+        val def = map.definition("fire").orFail()
         assertEquals(ActionOrigin.PROJECT, def.origin)
         assertEquals(listOf(ActionBinding.Key(70)), map.bindings("fire"))
         assertTrue(warnings.isEmpty())
@@ -50,7 +51,7 @@ class ProjectActionsTest {
         actions.apply(ProjectActionSet(actions = listOf(fire.copy(name = "Shoot"))))
 
         assertNull(map.definition("open_map"))
-        assertEquals("Shoot", map.definition("fire")!!.displayName)
+        assertEquals("Shoot", map.definition("fire").orFail().displayName)
         actions.apply(ProjectActionSet())
         assertNull(map.definition("fire"))
     }
@@ -58,7 +59,7 @@ class ProjectActionsTest {
     @Test
     fun ProjectActions_CodeIdWinsAndIsNeverRemoved() {
         actions.apply(ProjectActionSet(actions = listOf(ProjectAction("jump", defaults = listOf(ActionBinding.Key(70))))))
-        assertEquals(ActionOrigin.CODE, map.definition("jump")!!.origin)
+        assertEquals(ActionOrigin.CODE, map.definition("jump").orFail().origin)
         assertEquals(listOf(ActionBinding.Key(Keys.SPACE)), map.bindings("jump"))
         assertEquals(listOf(ProjectActionIssue("jump", ProjectActionProblem.CODE_ID)), actions.issues)
 
@@ -86,7 +87,7 @@ class ProjectActionsTest {
         assertEquals(10, pushed.single().priority)
         assertEquals(ContextBlocking.ALL, pushed.single().blocking)
         assertTrue(actions.holdsStartContexts)
-        assertEquals(10, actions.context("vehicle")!!.priority)
+        assertEquals(10, actions.context("vehicle").orFail().priority)
 
         actions.popStartContexts(stack)
         assertFalse(stack.isActive(InputContext("vehicle")))

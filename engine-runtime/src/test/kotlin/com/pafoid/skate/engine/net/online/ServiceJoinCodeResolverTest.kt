@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.net.JoinCodeResult
 import com.pafoid.skate.engine.net.JoinOutcome
 import com.pafoid.skate.engine.net.ResolvedJoinCode
 import com.pafoid.skate.engine.net.joinByCode
+import com.pafoid.skate.testing.orFail
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -173,7 +174,7 @@ class ServiceJoinCodeResolverTest {
     @Test
     fun `the register body omits the code when none is asked for`() = runTest {
         publish()
-        val body = service.requests.single().body!!
+        val body = service.requests.single().body.orFail()
         assertTrue("\"code\"" !in body, body)
     }
 

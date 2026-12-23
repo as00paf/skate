@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getAllChildren
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.net.InMemoryNetwork
@@ -20,6 +19,7 @@ import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.net.session.NetTransports
 import com.pafoid.skate.engine.net.session.NetWorld
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
@@ -36,6 +36,7 @@ import com.pafoid.skate.engine.scripting.runtime.SceneScripts
 import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.scripting.runtime.ScriptSpawner
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -112,7 +113,7 @@ class ScriptNetTest {
             return GameObject(reference)
                 .addComponent(Transform())
                 .addComponent(NetworkIdentity(prefabId = reference, authority = authority))
-                .addComponent(ScriptDataComponent.create(RACER)!!)
+                .addComponent(ScriptDataComponent.create(RACER).orFail())
         }
     }
 
@@ -166,13 +167,15 @@ class ScriptNetTest {
     fun AFieldUpload_FromAPlayerWhoDoesNotOwnTheEntity_IsRefused() {
         val (hosting, client) = play(FakeHost(), "host.fake" to "", "client.fake" to "")
         val gate = client.scene.getAllChildren().single { it.name == "gate" }
-        val netId = gate.getComponent<NetworkIdentity>()!!.netId
+        val netId = gate.requireComponent<NetworkIdentity>().netId
         val forged = mapOf("n" to netId, "t" to ScriptDataTypes.typeIdOf(RACER), "v" to mapOf("lap" to 50.0))
         assertTrue(client.session.messages.send("skate.fields", forged))
         step(10)
         val hostGate = hosting.scene.getAllChildren().single { it.name == "gate" }
-        assertEquals(3.0, hostGate.getComponent<ScriptDataComponent>()!!.values["lap"], "the host keeps its own value")
-        assertEquals(3.0, gate.getComponent<ScriptDataComponent>()!!.values["lap"])
+        assertEquals(
+            3.0, hostGate.requireComponent<ScriptDataComponent>().values["lap"], "the host keeps its own value",
+        )
+        assertEquals(3.0, gate.requireComponent<ScriptDataComponent>().values["lap"])
         assertTrue(hosting.logger.logs.any { "not its owner" in it.message }, hosting.said().toString())
     }
 
@@ -232,10 +235,10 @@ class ScriptNetTest {
                 ctx.log.info("joined $id")
                 n.shared["phase"] = "countdown"
                 n.shared["grid"] = listOf(3, 1)
-                val gate = n.spawn("gate", 0, Vector3f(0f, 0f, 5f))!!
-                gate.data(RACER)!!["lap"] = 3
+                val gate = n.spawn("gate", 0, Vector3f(0f, 0f, 5f)).orFail()
+                gate.data(RACER).orFail()["lap"] = 3
                 car = n.spawn("car", id)
-                ctx.log.info("owners ${n.owner(gate)} ${n.owner(car!!)} ${n.isMine(car!!)}")
+                ctx.log.info("owners ${n.owner(gate)} ${n.owner(car.orFail())} ${n.isMine(car.orFail())}")
             }
             ctx.events.on("net.playerChanged") { p ->
                 val id = ((p as Map<*, *>)["id"] as Number).toInt()
@@ -290,7 +293,7 @@ class ScriptNetTest {
         }
 
         override fun onUpdate(ctx: ScriptContext, dt: Float) {
-            ctx.scene.findAll("car").filter { ctx.net.isMine(it) }.forEach { it.data(RACER)!!["lap"] = 7 }
+            ctx.scene.findAll("car").filter { ctx.net.isMine(it) }.forEach { it.data(RACER).orFail()["lap"] = 7 }
             if (!gateSeen && ctx.scene.findAll("gate").any { it.data(RACER)?.get("lap") == 3.0 }) {
                 gateSeen = true
                 ctx.log.info("gate lap 3")

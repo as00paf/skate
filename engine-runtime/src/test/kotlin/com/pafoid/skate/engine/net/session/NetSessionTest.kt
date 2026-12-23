@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.net.session
 
 import com.pafoid.skate.engine.net.JoinMessages
+import com.pafoid.skate.testing.orFail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,7 +37,7 @@ class NetSessionTest {
         assertFalse(a.session.isHost)
         assertEquals(1, a.session.players.local.id)
         assertTrue(a.session.players.local.isLocal)
-        assertFalse(a.session.players[HOST_ID]!!.isLocal)
+        assertFalse(a.session.players[HOST_ID].orFail().isLocal)
         assertEquals(listOf(1, 2), host.named(PLAYER_JOINED).map { it["id"] })
         assertEquals(listOf(2), a.named(PLAYER_JOINED).map { it["id"] })
     }
@@ -62,10 +63,10 @@ class NetSessionTest {
         host.session.players.setData("mountain", "bluebird")
         world.step(10)
         for (p in listOf(host, a, b)) {
-            val alice = p.session.players[1]!!
+            val alice = p.session.players[1].orFail()
             assertTrue(alice.ready)
             assertEquals(mapOf("team" to "red"), alice.data)
-            assertEquals(mapOf("mountain" to "bluebird"), p.session.players[HOST_ID]!!.data)
+            assertEquals(mapOf("mountain" to "bluebird"), p.session.players[HOST_ID].orFail().data)
         }
         assertTrue(b.named(PLAYER_CHANGED).any { it["id"] == 1 })
     }
@@ -78,7 +79,7 @@ class NetSessionTest {
         a.session.players.setData("car", "gt")
         a.session.players.setReady(true)
         world.stepUntil { host.session.players[1]?.ready == true }
-        assertEquals(mapOf("car" to "gt"), host.session.players[1]!!.data)
+        assertEquals(mapOf("car" to "gt"), host.session.players[1].orFail().data)
     }
 
     @Test

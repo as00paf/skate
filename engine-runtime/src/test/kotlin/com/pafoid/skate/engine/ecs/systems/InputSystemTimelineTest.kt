@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.input.NoInputBackend
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectContext
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -67,7 +68,7 @@ class InputSystemTimelineTest {
         assertEquals(List(6) { -0.5f } + List(4) { 0f }, steer)
         assertEquals(listOf(3), jumpPresses)
         assertEquals(listOf(3 to ActionPhase.STARTED, 5 to ActionPhase.CANCELED), published)
-        assertTrue(system.timeline!!.isFinished)
+        assertTrue(system.timeline.orFail().isFinished)
     }
 
     @Test
@@ -103,7 +104,7 @@ class InputSystemTimelineTest {
         system.playTimeline(source)
         system.recording.start()
         val recorded = run()
-        val take = system.recording.stop()!!.toTimeline()
+        val take = system.recording.stop().orFail().toTimeline()
         assertNull(system.recording.recorder)
 
         system.playTimeline(InputTimeline.parse(take.toJsonl()))
@@ -132,7 +133,7 @@ class InputSystemTimelineTest {
         assertEquals(1, presses.size, "one press")
         assertEquals(presses.first() until presses.first() + 12, down.first()..down.last(), "held 0.2 s (12 frames)")
         assertEquals(12, down.size)
-        assertTrue(system.timeline!!.isFinished)
+        assertTrue(system.timeline.orFail().isFinished)
     }
 
     @Test

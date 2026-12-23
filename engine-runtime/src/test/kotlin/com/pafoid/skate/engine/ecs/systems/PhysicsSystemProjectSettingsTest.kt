@@ -20,6 +20,8 @@ import com.pafoid.skate.engine.physics3d.bullet.BulletRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.physics3d.simple.SimplePhysics3D
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -126,7 +128,7 @@ class PhysicsSystemProjectSettingsTest {
         scene.isRunning = true
         repeat(30) { manager.update(1f / 30f) }
 
-        val crate = scene.children.first { it.name == "Crate" }.getComponent<RigidBody3D>()!!.rawBody!!
+        val crate = scene.children.first { it.name == "Crate" }.requireComponent<RigidBody3D>().rawBody.orFail()
         val y = crate.getLocation(Vector3f()).y
         assertTrue(y < 2f, "the crate falls in the Simple world (y=$y)")
     }
@@ -137,7 +139,7 @@ class PhysicsSystemProjectSettingsTest {
             val anchor = children.first { it.name == "Floor" }
             children.first { it.name == "Crate" }.addComponent(JointComponent(connectedBodyGuid = anchor.guid))
         }
-        val joint = scene.children.first { it.name == "Crate" }.getComponent<JointComponent>()!!
+        val joint = scene.children.first { it.name == "Crate" }.requireComponent<JointComponent>()
         manager.loadScene(scene)
         scene.isRunning = true
         manager.update(1f / 30f)
@@ -198,15 +200,15 @@ class PhysicsSystemProjectSettingsTest {
     @Test
     fun collisionLayers_ANewTableReachesEveryBodyOnTheNextFrame() {
         val scene = scene()
-        scene.children.first { it.name == "Crate" }.getComponent<RigidBody3D>()!!.collisionLayer = 0b10
+        scene.children.first { it.name == "Crate" }.requireComponent<RigidBody3D>().collisionLayer = 0b10
         manager.loadScene(scene)
-        assertEquals(ALL_LAYERS, scene.rawBody("Crate")!!.collisionMask)
+        assertEquals(ALL_LAYERS, scene.rawBody("Crate").orFail().collisionMask)
 
         Physics3DFactory.collisionLayers = CollisionLayerTable().withPair(0, 1, false)
         physics.onFrame(0f, 0f)
 
-        assertEquals(ALL_LAYERS and 0b1.inv(), scene.rawBody("Crate")!!.collisionMask)
-        assertEquals(ALL_LAYERS and 0b10.inv(), scene.rawBody("Floor")!!.collisionMask)
+        assertEquals(ALL_LAYERS and 0b1.inv(), scene.rawBody("Crate").orFail().collisionMask)
+        assertEquals(ALL_LAYERS and 0b10.inv(), scene.rawBody("Floor").orFail().collisionMask)
     }
 
     @Test
@@ -215,6 +217,6 @@ class PhysicsSystemProjectSettingsTest {
         val scene = scene()
         manager.loadScene(scene)
 
-        assertEquals(ALL_LAYERS and 0b10.inv(), scene.rawBody("Floor")!!.collisionMask)
+        assertEquals(ALL_LAYERS and 0b10.inv(), scene.rawBody("Floor").orFail().collisionMask)
     }
 }

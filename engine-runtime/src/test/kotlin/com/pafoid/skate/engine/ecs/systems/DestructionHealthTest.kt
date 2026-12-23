@@ -13,9 +13,9 @@ import com.pafoid.skate.engine.events.DestructibleDamaged
 import com.pafoid.skate.engine.events.DiedEvent
 import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.events.HitEvent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.destruction.DAMAGE_TYPE_EXPLOSION
 import com.pafoid.skate.engine.physics3d.destruction.DAMAGE_TYPE_IMPACT
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -65,8 +65,8 @@ class DestructionHealthTest {
         assertSame(wall, hit.attacker)
         assertEquals(DAMAGE_TYPE_IMPACT, hit.type)
         assertEquals(40f, hit.amount, 1e-4f)
-        assertEquals(60f, door.getComponent<HealthComponent>()!!.current, 1e-4f)
-        assertEquals(30f, door.getComponent<DestructibleComponent>()!!.integrity, "integrity is not used")
+        assertEquals(60f, door.requireComponent<HealthComponent>().current, 1e-4f)
+        assertEquals(30f, door.requireComponent<DestructibleComponent>().integrity, "integrity is not used")
         val crack = damaged.single()
         assertEquals(40f, crack.amount, 1e-4f)
         assertEquals(60f, crack.remaining, 1e-4f)
@@ -99,7 +99,7 @@ class DestructionHealthTest {
         events.publish(Collision(door, wall, Vector3f(), Vector3f(), 90f))
         system.fixedUpdate(dt)
 
-        assertEquals(60f, door.getComponent<HealthComponent>()!!.current, 1e-3f, "80 damage halved")
+        assertEquals(60f, door.requireComponent<HealthComponent>().current, 1e-3f, "80 damage halved")
     }
 
     @Test
@@ -138,7 +138,7 @@ class DestructionHealthTest {
         }.also { scene.addChild(it) }
 
         events.publish(HitEvent(wall, crate, 25f, "physical", Vector3f(0f, 1f, 0f)))
-        assertEquals(15f, crate.getComponent<DestructibleComponent>()!!.integrity, 1e-4f)
+        assertEquals(15f, crate.requireComponent<DestructibleComponent>().integrity, 1e-4f)
         events.publish(HitEvent(wall, crate, 25f, "physical", Vector3f(0f, 1f, 0f)))
         system.fixedUpdate(dt)
 
@@ -154,7 +154,7 @@ class DestructionHealthTest {
         assertTrue(system.breakNow(door, Vector3f(4f, 1f, 0f)))
         system.fixedUpdate(dt)
 
-        assertTrue(door.getComponent<HealthComponent>()!!.dead)
+        assertTrue(door.requireComponent<HealthComponent>().dead)
         assertEquals(1, deaths.size)
         assertEquals(1, fractured.size)
     }

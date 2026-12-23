@@ -26,7 +26,7 @@ import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.ai.AiState
 import com.pafoid.skate.engine.gameplay.ai.SightWorld
 import com.pafoid.skate.engine.gameplay.navigation.FakeNavWorld
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -127,7 +127,7 @@ class ScriptNavigationAiTest {
         val noise = arena.noises.single { it.source === arena.director }
         assertEquals(10f, noise.loudness)
         assertEquals(Vector3f(0f, 0f, -12f), noise.position)
-        assertSame(arena.player, arena.sleeper.getComponent<AiComponent>()!!.target)
+        assertSame(arena.player, arena.sleeper.requireComponent<AiComponent>().target)
         assertTrue(arena.changes.any { it.ai === arena.watcher && it.to == AiState.FLEE })
     }
 

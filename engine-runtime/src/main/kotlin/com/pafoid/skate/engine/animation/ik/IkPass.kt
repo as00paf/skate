@@ -53,7 +53,6 @@ object IkPass {
         val parents = parentsOf(skeleton)
         var solved = 0
 
-        // Relative targets follow the animated end bone: read it before any bone moves.
         for (c in rig.twoBone) {
             if (!c.relative || c.weight <= 0f) continue
             val end = skeleton.getBoneByName(c.endBone)?.index ?: continue
@@ -69,7 +68,6 @@ object IkPass {
                 if (way.length() > c.maxDistance) way.normalize(c.maxDistance.coerceAtLeast(0f)) else way
             }
             offset.mul(c.weight)
-            // A local translation is in the parent's space.
             val parent = parents[bone]
             if (parent >= 0) IkSolvers.globalOf(parents, locals, parent).invert().transformDirection(offset)
             val local = locals[bone]
@@ -77,7 +75,6 @@ object IkPass {
             solved++
         }
 
-        // The body before the limbs, so hands and feet reach from where the spine leans.
         for (c in rig.chains) {
             if (c.weight <= 0f) continue
             val bones = c.bones.map { skeleton.getBoneByName(it)?.index ?: return@map -1 }

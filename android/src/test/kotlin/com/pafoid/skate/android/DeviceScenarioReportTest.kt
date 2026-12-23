@@ -103,8 +103,8 @@ class DeviceScenarioReportTest {
         assertEquals("Jump", scenario.name)
         assertEquals("Park", scenario.scene)
         assertEquals(4.0, scenario.seconds, 0.0)
-        assertEquals(TimelineAt.Seconds(0.5f), scenario.input!!.events.single().at)
-        assertEquals(25.0, scenario.fpsLow1!!, 0.0)
+        assertEquals(listOf(TimelineAt.Seconds(0.5f)), scenario.input?.events?.map { it.at })
+        assertEquals(25.0, scenario.fpsLow1)
         assertFalse(scenario.noErrors)
         assertEquals(listOf("TEST Jump"), scenario.pass)
         assertEquals(listOf("dt", "track", "expect.positions", "expect.images"), scenario.skipped)
@@ -122,14 +122,14 @@ class DeviceScenarioReportTest {
         assertNull(scenario.scene)
         assertTrue(scenario.noErrors)
         assertNull(scenario.fpsLow1)
-        assertEquals(1, scenario.input!!.events.size)
+        assertEquals(1, scenario.input?.events?.size)
     }
 
     @Test
     fun scenariosADeviceCannotPlay_nameTheKey() {
         fun error(text: String) = assertThrows(DeviceScenarioException::class.java) {
             DeviceScenario.parse(text, FILE) { null }
-        }.message!!
+        }.message.orEmpty()
         assertTrue(error("""{"frames": 60}""").contains("'frames' is a headless scenario"))
         assertTrue(error("""{"frames": 60, "seconds": 1}""").contains("exclude each other"))
         assertTrue(error("""{"seconds": 0}""").contains("'seconds' must be above 0"))
@@ -148,7 +148,7 @@ class DeviceScenarioReportTest {
     fun frameRates_areTheAverageAndTheSlowestPercent() {
         val times = LongArray(101)
         for (i in 1..100) times[i] = times[i - 1] + if (i == 50) 50_000_000L else 10_000_000L
-        val rates = FrameRates.of(times, 101)!!
+        val rates = checkNotNull(FrameRates.of(times, 101)) { "no rates" }
         assertEquals(100, rates.frames)
         assertEquals(1.04, rates.seconds, 1e-9)
         assertEquals(100 / 1.04, rates.avg, 1e-9)

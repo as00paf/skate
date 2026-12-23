@@ -79,7 +79,6 @@ object Astc {
                 if (e < error) { r0.copyInto(e0); r1.copyInto(e1); weights = w; error = e }
             }
         }
-        // Mode 12 swaps the endpoints and blue-contracts them when the second one's RGB sum is the smaller.
         var lo = e0
         var hi = e1
         if (hi[0] + hi[1] + hi[2] < lo[0] + lo[1] + lo[2]) {
@@ -93,7 +92,6 @@ object Astc {
             writeBits(out, at, ENDPOINTS_AT + c * 16, 8, lo[c])
             writeBits(out, at, ENDPOINTS_AT + c * 16 + 8, 8, hi[c])
         }
-        // Weights fill the block from its top bit down, each value's low bit first.
         val bits = layout.weightBits
         for (i in 0 until 16) for (b in 0 until bits) writeBits(out, at, 127 - bits * i - b, 1, (weights[i] shr b) and 1)
     }
@@ -152,7 +150,6 @@ object Astc {
 
     private fun decodeBlock(data: ByteArray, at: Int, texels: Array<IntArray>) {
         if (readBits(data, at, 0, 9) == 0x1FC) {
-            // Void extent: one RGBA colour as four 16-bit UNORM values in the top half.
             val rgba = IntArray(4) { readBits(data, at, 64 + 16 * it, 16) shr 8 }
             for (t in texels) rgba.copyInto(t)
             return

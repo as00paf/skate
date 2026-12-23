@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ProjectScripts
 import com.pafoid.skate.engine.scripting.runtime.ReplicatedFields
 import com.pafoid.skate.engine.ui.GameOptions
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -112,7 +113,7 @@ class ProjectScriptsTest {
     """.trimIndent()
 
     private fun coinScene(prefix: String): Pair<Scene, ScriptDataComponent> {
-        val coin = ScriptDataComponent.create("${prefix}Coin")!!
+        val coin = ScriptDataComponent.create("${prefix}Coin").orFail()
         val scene = Scene("S").apply {
             addChild(GameObject("coin").apply { addComponent(Transform()); addComponent(coin) })
             addChild(GameObject("plain").apply { addComponent(Transform()) })
@@ -210,7 +211,7 @@ class ProjectScriptsTest {
         sources["Code/b.lua"] = """function register(hooks) ok = hooks.component("Dup", { n = 2 }) end"""
         scripts.load(listOf("Code/b.lua", "Code/a.lua"))
 
-        assertEquals(1.0, ScriptDataTypes["Dup"]!!.defaults["n"], "path order: a.lua registers first")
+        assertEquals(1.0, ScriptDataTypes["Dup"].orFail().defaults["n"], "path order: a.lua registers first")
         assertTrue(logs.any { "Code/b.lua" in it && "Code/a.lua" in it }, logs.joinToString("\n"))
         scripts.unload("Code/a.lua")
         assertFalse(ScriptDataTypes.isRegistered("Dup"))
@@ -234,7 +235,10 @@ class ProjectScriptsTest {
         sources[path] = text
         scripts.load(listOf(path))
         scripts.install(targets)
-        val gem = GameObject("gem").apply { addComponent(Transform()); addComponent(ScriptDataComponent.create(type)!!) }
+        val gem = GameObject("gem").apply {
+            addComponent(Transform())
+            addComponent(ScriptDataComponent.create(type).orFail())
+        }
         gem.addChild(GameObject("sparkle").apply { addComponent(Transform()) })
         val scene = Scene("S").apply {
             addChild(gem)
@@ -288,7 +292,7 @@ class ProjectScriptsTest {
         sources["Code/s.lua"] = "function register(hooks)\n  hooks.component(\"Boom\", { n = 1 })\n  hooks.system(\"boom\", { \"Boom\" }, function(ctx, dt)\n    error(\"bad\")\n  end)\nend"
         scripts.load(listOf("Code/s.lua"))
         scripts.install(targets)
-        val (scene, _) = ScriptDataComponent.create("Boom")!!.let { c ->
+        val (scene, _) = ScriptDataComponent.create("Boom").orFail().let { c ->
             Scene("S").apply { addChild(GameObject("b").apply { addComponent(c) }) } to c
         }
         scene.isRunning = true
@@ -328,7 +332,7 @@ class ProjectScriptsTest {
     fun ScriptData_KeepsFieldTypes() {
         ScriptDataTypes.register("Typed", mapOf("n" to 1, "on" to false))
         try {
-            val c = ScriptDataComponent.create("Typed")!!
+            val c = ScriptDataComponent.create("Typed").orFail()
             c.values["n"] = 4
             assertEquals(4.0, c.values["n"])
             assertFailsWith<IllegalArgumentException> { c.values["n"] = "four" }

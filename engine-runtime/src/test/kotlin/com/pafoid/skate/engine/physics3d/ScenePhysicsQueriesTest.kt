@@ -6,9 +6,10 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -99,7 +100,7 @@ class ScenePhysicsQueriesTest {
         physics.createRigidBody(ColliderShape.Box(Vector3f(0.25f)), 0f).setLocation(Vector3f(0f, 0f, -0.9f))
         settle()
 
-        val selfBody = self.getComponent<RigidBody3D>()!!
+        val selfBody = self.requireComponent<RigidBody3D>()
         assertEquals(listOf("Target"), names(queries.overlap(sphere(1.2f), Vector3f(), layerMask = 1, excludeBody = selfBody)), backend.name)
         assertEquals(listOf("Self", "Layer 2", "Target"), names(queries.overlap(sphere(1.2f), Vector3f())), backend.name)
     }
@@ -121,11 +122,11 @@ class ScenePhysicsQueriesTest {
         val behind = box("Behind", Vector3f(8f, 0f, 0f))
         settle()
 
-        val ray = queries.raycast(Vector3f(), Vector3f(10f, 0f, 0f))!!
+        val ray = queries.raycast(Vector3f(), Vector3f(10f, 0f, 0f)).orFail()
         assertSame(wall, ray.gameObject)
         assertEquals(4.5f, ray.point.x, 0.05f, backend.name)
         assertEquals(listOf(wall, behind), queries.raycastAll(Vector3f(), Vector3f(10f, 0f, 0f)).map { it.gameObject })
-        val sweep = queries.shapeCast(sphere(0.5f), Vector3f(), Vector3f(10f, 0f, 0f))!!
+        val sweep = queries.shapeCast(sphere(0.5f), Vector3f(), Vector3f(10f, 0f, 0f)).orFail()
         assertSame(wall, sweep.gameObject)
         assertEquals(4f, sweep.point.x, 0.1f, "$backend: sphere centre at impact")
     }

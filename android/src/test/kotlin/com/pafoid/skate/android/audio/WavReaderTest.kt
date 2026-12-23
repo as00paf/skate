@@ -59,9 +59,9 @@ class WavReaderTest {
     @Test
     fun decode_refusesFloatAndMoreThanTwoChannels() {
         val float = assertThrows(IOException::class.java) { WavReader.decode(wav(3, 1, 8000, 32, ByteArray(8)), "f.wav") }
-        assertTrue(float.message, float.message!!.contains("not integer PCM"))
+        assertTrue(float.message, float.message.orEmpty().contains("not integer PCM"))
         val surround = assertThrows(IOException::class.java) { WavReader.decode(wav(1, 6, 8000, 16, ByteArray(12)), "s.wav") }
-        assertTrue(surround.message, surround.message!!.contains("6 channels"))
+        assertTrue(surround.message, surround.message.orEmpty().contains("6 channels"))
     }
 
     @Test

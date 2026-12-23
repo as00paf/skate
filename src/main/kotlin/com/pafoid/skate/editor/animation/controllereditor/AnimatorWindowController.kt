@@ -184,7 +184,7 @@ class AnimatorWindowController(
     fun usePreviewOnDocument() {
         val doc = document ?: return
         val p = preview ?: return
-        if (!doc.readOnly) assignController(p, doc.file!!.absolutePath)
+        doc.file?.let { assignController(p, it.absolutePath) }
     }
 
     fun save(): Boolean = document?.let(::save) ?: false

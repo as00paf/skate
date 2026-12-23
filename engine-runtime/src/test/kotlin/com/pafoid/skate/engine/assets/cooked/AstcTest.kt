@@ -23,10 +23,8 @@ class AstcTest {
     fun BlockHeaders_AreTheTwoPlainBitLayouts() {
         val opaque = Astc.encode(image(4, 4) { x, _ -> intArrayOf(x * 60, 10, 200, 255) }, 4, 4)
         assertEquals(Astc.BLOCK_BYTES, opaque.size)
-        // Block mode 0x053 (4x4 grid of 3-bit weights), one partition, endpoint mode 8 (bits 13..16).
         assertEquals(listOf(0x53, 0x00, 1), listOf(opaque[0].toInt() and 0xFF, opaque[1].toInt() and 0xFF, opaque[2].toInt() and 1))
         val translucent = Astc.encode(image(4, 4) { x, _ -> intArrayOf(x * 60, 10, 200, 100) }, 4, 4)
-        // Block mode 0x042 (2-bit weights), endpoint mode 12.
         assertEquals(listOf(0x42, 0x80, 1), listOf(translucent[0].toInt() and 0xFF, translucent[1].toInt() and 0xFF, translucent[2].toInt() and 1))
     }
 
@@ -69,7 +67,6 @@ class AstcTest {
     @Test
     fun Decode_AppliesBlueContraction_WhenTheSecondEndpointIsDarker() {
         val block = Astc.encode(image(4, 4) { _, _ -> intArrayOf(0, 0, 0, 255) }, 4, 4)
-        // Endpoint values from bit 17 are R0 R1 G0 G1 B0 B1 A0 A1; zero weights decode endpoint 0, blue_contract(v1, v3, v5, v7).
         val values = intArrayOf(200, 100, 200, 100, 50, 0, 255, 255)
         values.forEachIndexed { i, v -> for (b in 0 until 8) setBit(block, 17 + i * 8 + b, (v shr b) and 1) }
         for (bit in 96 until 128) setBit(block, bit, 0)

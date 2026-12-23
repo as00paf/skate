@@ -8,18 +8,10 @@ import com.pafoid.skate.engine.animation.graph.LayerBlend
 import com.pafoid.skate.engine.animation.graph.LayerDef
 import com.pafoid.skate.engine.animation.graph.StateDef
 
-/**
- * Layer edits of the Animator window (`LayerDef`): add, remove, rename and reorder layers and set their mask, blend
- * mode and weight.
- */
 class ControllerLayerEdits(private val controller: AnimatorWindowController) {
 
     fun layers(): List<LayerDef> = controller.fullAsset?.layers ?: emptyList()
 
-    /**
-     * Adds "New Layer" (or a free variant) at the top of the stack, with one motionless state, [OFF_STATE]: the layer
-     * stays off until it gets states with clips and transitions into them.
-     */
     fun add(base: String = "New Layer"): String? {
         val taken = layers().map { it.name }.toSet()
         var name = base

@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNotSame
@@ -11,7 +12,7 @@ class LocomotionComponentTest {
     private fun range(field: String): Range {
         val range: Range? = LocomotionComponent::class.java.getDeclaredField(field).getAnnotation(Range::class.java)
         assertNotNull(range, "$field has no @Range")
-        return range!!
+        return range.orFail()
     }
 
     @Test

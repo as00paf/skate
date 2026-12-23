@@ -14,7 +14,7 @@ import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.FeatureShowcase
@@ -132,7 +132,7 @@ class SceneSaveDeterminismTest {
         scene.addChild(a)
         scene.addChild(b)
         val loaded = loadInNewSession(save(scene), unrelatedObjects = 9)
-        val joint = loaded.children.single { it.name == "A" }.getComponent<JointComponent>()!!
+        val joint = loaded.children.single { it.name == "A" }.requireComponent<JointComponent>()
         assertEquals(loaded.children.single { it.name == "B" }.guid, joint.connectedBodyGuid)
     }
 }

@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Matrix4f
@@ -61,7 +62,7 @@ class RagdollBindPoseTest {
         val skeleton = arm()
         val ragdoll = RagdollComponent()
         RagdollBuilder.buildInto(world(), skeleton, ragdoll)
-        val (root, arm, hand) = listOf("root", "arm", "hand").map { skeleton.getBoneByName(it)!! }
+        val (root, arm, hand) = listOf("root", "arm", "hand").map { skeleton.getBoneByName(it).orFail() }
 
         for ((bone, end) in listOf(root to arm, arm to hand)) {
             val body = ragdoll.boneBodies.getValue(bone.name)
@@ -101,7 +102,8 @@ class RagdollBindPoseTest {
 
     @Test
     fun capsuleRadii_FollowTheRigsSize_AndTheCharactersScale() {
-        val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+        val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+            .loadModel("assets/Models/james.glb").skeleton.orFail()
         val auto = RagdollBuilder.autoProfile(james)
         auto.bodies.zip(RagdollProfile.MIXAMO.bodies).forEach { (a, m) -> assertEquals(m.radius, a.radius, 0.005f, "${a.bone}: james is the reference size") }
 

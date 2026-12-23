@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.animation.edit.SkWeightKey
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -27,7 +28,7 @@ class AnimationEditorIkCurvesTest {
         rigFor = { null },
     ).also { assertTrue(it.open(File(dir, "reach.skanim").apply { writeText(SkAnimFormat.encode(c)) }), it.error) }
 
-    private fun AnimationEditorController.weights(chain: String = "Left foot") = clip!!.ikCurve(chain)!!.keys.map { it.time to it.weight }
+    private fun AnimationEditorController.weights(chain: String = "Left foot") = clip.orFail().ikCurve(chain).orFail().keys.map { it.time to it.weight }
 
     @Test
     fun AddCurve_KeysFullWeightAtThePlayhead_ShowsIt_AndUndoes() {
@@ -37,13 +38,13 @@ class AnimationEditorIkCurvesTest {
         c.seek(0.5f)
         c.addIkCurve("Left foot")
         assertEquals(listOf(0.5f to 1f), c.weights())
-        assertEquals("Left foot", c.shownIkCurve()!!.chain)
+        assertEquals("Left foot", c.shownIkCurve().orFail().chain)
         assertEquals(0, c.selectedIkKey)
         assertFalse("Left foot" in c.ikChainSuggestions(), "a chain with a curve is not offered again")
         c.addIkCurve("Left foot")
         assertEquals(listOf("add_ik_curve"), actions, "a taken name adds nothing")
         undo.undo()
-        assertNull(c.clip!!.ikCurve("Left foot"))
+        assertNull(c.clip.orFail().ikCurve("Left foot"))
         c.refresh()
         assertNull(c.shownIkCurve())
     }
@@ -93,12 +94,12 @@ class AnimationEditorIkCurvesTest {
         val c = opened()
         c.addIkCurve("Left foot")
         c.addIkCurve("Look")
-        assertEquals("Look", c.shownIkCurve()!!.chain)
+        assertEquals("Look", c.shownIkCurve().orFail().chain)
         c.renameIkCurve("Look", "Left foot")
-        assertEquals("Look", c.shownIkCurve()!!.chain, "name taken: no rename")
+        assertEquals("Look", c.shownIkCurve().orFail().chain, "name taken: no rename")
         c.renameIkCurve("Look", "Head look")
         c.setIkCurveSmooth("Head look", true)
-        assertTrue(c.shownIkCurve()!!.smooth)
+        assertTrue(c.shownIkCurve().orFail().smooth)
         c.removeIkCurve("Left foot")
         c.save()
         val saved = SkAnimFormat.decode(File(dir, "reach.skanim").readText())

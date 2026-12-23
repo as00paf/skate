@@ -61,7 +61,6 @@ class Ktx2Test {
             assertEquals(4 + 24 + 16 * samples, b.getInt(52), "descriptor size")
             assertEquals(161, bytes[dfd + 12].toInt() and 0xFF, "KHR_DF_MODEL_ETC2")
             assertEquals(Ktx2.blockBytes(format), bytes[dfd + 20].toInt() and 0xFF, "bytesPlane0")
-            // The last sample is the colour block (channel 2), after the alpha block (channel 15) for RGBA8.
             assertEquals(2, bytes[dfd + 28 + 16 * (samples - 1) + 3].toInt() and 0x0F)
             if (samples == 2) assertEquals(15, bytes[dfd + 28 + 3].toInt() and 0x0F)
         }
@@ -84,7 +83,6 @@ class Ktx2Test {
         assertThrows<IOException> { Ktx2.decode(bytes.copyOf(bytes.size - 4)) }
         ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putInt(12, 37)
         assertThrows<IOException> { Ktx2.decode(bytes) }
-        // An ETC2 RGB8 level size read as RGBA8 is out of bounds.
         val rgb = Ktx2.encode(Ktx2.Image(Ktx2.ETC2_RGB8_UNORM, 8, 8, listOf(ByteArray(4 * Etc2.RGB_BLOCK_BYTES))))
         ByteBuffer.wrap(rgb).order(ByteOrder.LITTLE_ENDIAN).putInt(12, Ktx2.ETC2_RGBA8_UNORM)
         assertThrows<IOException> { Ktx2.decode(rgb) }

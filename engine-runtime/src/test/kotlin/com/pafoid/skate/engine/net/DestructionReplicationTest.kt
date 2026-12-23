@@ -13,12 +13,12 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.DestructionSystem
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.Fractured
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.destruction.DebrisSpawner
 import com.pafoid.skate.engine.physics3d.destruction.DestructionService
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.physics3d.destruction.FracturePiece
 import com.pafoid.skate.engine.physics3d.destruction.ShatterRequest
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -104,7 +104,7 @@ class DestructionReplicationTest {
     fun TwoPeers_ServerBreak_BreaksThePropOnBoth_EachSpawningItsOwnDebris() {
         server.start(40000)
         val crate = host.crate()
-        crate.getComponent<DestructibleComponent>()!!.fractureSeed = 42L
+        crate.requireComponent<DestructibleComponent>().fractureSeed = 42L
         val netId = server.spawn(crate, "crate")
         val remote = Remote("a")
         run(10, remote)
@@ -126,7 +126,7 @@ class DestructionReplicationTest {
         assertEquals(DestructionMode.SHATTER, event.mode)
         assertEquals(2, event.pieces)
         assertEquals(420f, event.impulse, "the client's break reports the server's impulse")
-        assertTrue(remote.sceneCrate.getComponent<DestructibleComponent>()!!.broken)
+        assertTrue(remote.sceneCrate.requireComponent<DestructibleComponent>().broken)
         assertNull(remote.client.gameObject(netId), "a broken prop is no longer replicated")
         assertTrue(remote.sceneCrate.isDead || remote.sceneCrate.parent === remote.peer.scene, "the despawn after the break did not take the marker away")
     }
@@ -146,7 +146,7 @@ class DestructionReplicationTest {
 
         assertTrue(host.destruction.damage(crate, 30f, Vector3f(2f, 1f, -3f)))
         run(10, remote)
-        assertEquals(70f, remote.sceneCrate.getComponent<DestructibleComponent>()!!.integrity, 1f / 16f)
+        assertEquals(70f, remote.sceneCrate.requireComponent<DestructibleComponent>().integrity, 1f / 16f)
         assertFalse(remote.sceneCrate.isDead)
     }
 
@@ -177,7 +177,7 @@ class DestructionReplicationTest {
         val remains = late.peer.shattered.single()
         assertTrue(remains.anchoredOnly, "only the anchored pieces: the remains, no debris")
         assertTrue(remains.prop === late.sceneCrate)
-        assertTrue(late.sceneCrate.getComponent<DestructibleComponent>()!!.broken)
+        assertTrue(late.sceneCrate.requireComponent<DestructibleComponent>().broken)
         assertFalse(late.sceneCrate.isVisible, "the intact crate is hidden behind its remains")
         assertFalse(early.peer.shattered.single().anchoredOnly, "the early client saw the full break")
         assertEquals(1, early.peer.shattered.size, "the replay went to the late joiner only")

@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -67,7 +67,7 @@ class CollisionEndedParityTest {
         assertEquals(listOf(setOf("Crate", "Floor")), started, "$backend: landed")
         assertEquals(emptyList<Set<String>>(), ended, "$backend: still touching")
 
-        crate.getComponent<RigidBody3D>()!!.linearVelocity = Vector3f(0f, 8f, 0f)
+        crate.requireComponent<RigidBody3D>().linearVelocity = Vector3f(0f, 8f, 0f)
         repeat(20) { physics.step(dt) }
 
         assertEquals(listOf(setOf("Crate", "Floor")), ended, "$backend: left the floor")

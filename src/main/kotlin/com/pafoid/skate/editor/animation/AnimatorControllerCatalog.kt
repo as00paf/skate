@@ -5,10 +5,6 @@ import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import java.io.File
 
-/**
- * Controller assets offered by the Animator inspector: the engine's bundled controllers plus every `*.controller.json`
- * under the open project.
- */
 class AnimatorControllerCatalog(private val bundled: List<String> = BUNDLED) {
     var projectRoot: File? = null
         set(value) {
@@ -18,7 +14,6 @@ class AnimatorControllerCatalog(private val bundled: List<String> = BUNDLED) {
 
     private var scanned: List<String>? = null
 
-    /** Picker entries: bundled, then project files (sorted), then [current] if it is none of those. */
     fun options(current: String?): List<String> {
         val project = scanned ?: scan().also { scanned = it }
         return (bundled + project + listOfNotNull(current)).distinct()
@@ -49,7 +44,6 @@ class AnimatorControllerCatalog(private val bundled: List<String> = BUNDLED) {
         fun displayName(path: String): String =
             path.substringAfterLast('/').substringAfterLast('\\').removeSuffix(".controller.json").removeSuffix(".json")
 
-        /** "current", or "current -> next" while a crossfade runs. */
         fun stateReadout(machine: AnimationStateMachine): String {
             val next = machine.nextState ?: return machine.currentState
             return "${machine.currentState} -> $next"

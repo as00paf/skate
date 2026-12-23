@@ -58,10 +58,8 @@ object Ktx2 {
         require(image.levels.isNotEmpty())
         val n = image.levels.size
         val dfdAt = HEADER + LEVEL_ENTRY * n
-        // One sample per channel group: ASTC has one, ETC2 RGB8 one (colour), ETC2 RGBA8 two (alpha block, colour block).
         val samples = if (hasEtc2Alpha(image.vkFormat)) 2 else 1
         val dfdSize = 4 + 24 + 16 * samples
-        // Level data from the smallest, 16-byte aligned (a multiple of every block size).
         val offsets = LongArray(n)
         var at = align(dfdAt + dfdSize)
         for (level in n - 1 downTo 0) {

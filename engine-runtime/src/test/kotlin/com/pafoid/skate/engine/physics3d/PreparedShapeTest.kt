@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d
 
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -39,7 +40,7 @@ class PreparedShapeTest {
 
         val hit = physics.raycast(Vector3f(12.5f, 20f, 2f), Vector3f(12.5f, -20f, 2f))
         assertNotNull(hit, "$backend: no hit on the prepared heightfield")
-        assertEquals(2.5f, hit!!.point.y, 0.02f, "$backend: height")
+        assertEquals(2.5f, hit.orFail().point.y, 0.02f, "$backend: height")
         assertTrue(prepared.isUsed)
         assertThrows(IllegalStateException::class.java) { physics.createRigidBody(prepared, 0f) }
         physics.removeRigidBody(body)

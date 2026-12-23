@@ -10,8 +10,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.DestructibleDamaged
 import com.pafoid.skate.engine.events.Fractured
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ContactImpulse
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -60,7 +60,7 @@ class DestructionSystemTest {
         system.fixedUpdate(dt)
 
         assertTrue(damaged.isEmpty())
-        assertEquals(100f, crate.getComponent<DestructibleComponent>()!!.integrity)
+        assertEquals(100f, crate.requireComponent<DestructibleComponent>().integrity)
     }
 
     @Test
@@ -104,7 +104,7 @@ class DestructionSystemTest {
         system.fixedUpdate(dt)
 
         assertEquals(listOf(hitBySkater), fractured.map { it.target })
-        assertEquals(100f, hitByCrate.getComponent<DestructibleComponent>()!!.integrity)
+        assertEquals(100f, hitByCrate.requireComponent<DestructibleComponent>().integrity)
     }
 
     @Test
@@ -134,7 +134,7 @@ class DestructionSystemTest {
         assertEquals("glass", event.surface)
         assertEquals(DestructionMode.REMOVE, event.mode)
         assertEquals(0, event.pieces)
-        assertTrue(crate.getComponent<DestructibleComponent>()!!.broken)
+        assertTrue(crate.requireComponent<DestructibleComponent>().broken)
         assertTrue(crate.isDead)
         assertFalse(crate in scene.children)
     }
@@ -203,7 +203,7 @@ class DestructionSystemTest {
         assertFalse(system.damage(detached, 10f, Vector3f()))
         assertFalse(system.damage(crate, 0f, Vector3f()))
         assertFalse(system.damage(crate, Float.NaN, Vector3f()))
-        crate.getComponent<DestructibleComponent>()!!.enabled = false
+        crate.requireComponent<DestructibleComponent>().enabled = false
         assertFalse(system.damage(crate, 10f, Vector3f()))
         assertTrue(damaged.isEmpty())
     }
@@ -224,7 +224,7 @@ class DestructionSystemTest {
     fun swap_PutsTheBrokenPrefabInPlaceWithTheSameTransform() {
         val before = GameObject("Before").also { scene.addChild(it) }
         val crate = prop("Crate", DestructionMode.SWAP) { brokenPrefab = "crate_broken.prefab" }
-        crate.getComponent<Transform>()!!.apply { rotation.set(0f, 45f, 0f); scale.set(2f) }
+        crate.requireComponent<Transform>().apply { rotation.set(0f, 45f, 0f); scale.set(2f) }
         GameObject("After").also { scene.addChild(it) }
         prefabs["crate_broken.prefab"] = { GameObject("Broken").apply { addComponent(Transform()) } }
 
@@ -234,7 +234,7 @@ class DestructionSystemTest {
         val index = scene.children.indexOf(before) + 1
         val broken = scene.children[index]
         assertEquals("Broken", broken.name)
-        val transform = broken.getComponent<Transform>()!!
+        val transform = broken.requireComponent<Transform>()
         assertEquals(Vector3f(1f, 2f, 3f), transform.translation)
         assertEquals(Vector3f(0f, 45f, 0f), transform.rotation)
         assertEquals(Vector3f(2f), transform.scale)
@@ -291,6 +291,6 @@ class DestructionSystemTest {
         system.fixedUpdate(dt)
 
         assertTrue(fractured.isEmpty())
-        assertEquals(0f, crate.getComponent<DestructibleComponent>()!!.integrity)
+        assertEquals(0f, crate.requireComponent<DestructibleComponent>().integrity)
     }
 }

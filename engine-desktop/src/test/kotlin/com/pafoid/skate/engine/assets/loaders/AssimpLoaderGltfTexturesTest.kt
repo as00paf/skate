@@ -55,7 +55,6 @@ class AssimpLoaderGltfTexturesTest {
         val texturePath = File(gltf.parentFile, "textures/crate_diff.png").path
         assertEquals(setOf(texturePath), decoded.textureKeys)
 
-        // The file no longer decodes: building can only use the pixels decoded on the worker.
         File(texturePath).writeText("not an image")
         val texture = loader.buildModel(decoded).mesh.single().material.baseColorTexture!!
 

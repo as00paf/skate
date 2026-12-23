@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -45,7 +46,7 @@ class PrefabLibraryTest {
 
         save(project, "a.prefab", "crate", scale = 3f)
         file.setLastModified(file.lastModified() + 2_000)
-        val after = library.find(project, "crate")!!
+        val after = library.find(project, "crate").orFail()
 
         assertEquals(false, before.template == after.template)
         assertEquals(3f, service.instantiate(after).components.filterIsInstance<Transform>().single().scale.x)

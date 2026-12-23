@@ -2,8 +2,9 @@ package com.pafoid.skate.engine.net.session
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetworkIdentity
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,7 +43,7 @@ class NetSessionOwnerTest {
         val (a, b) = hostAndJoin("alice", "bob")
         val (hostCar, copies) = spawnCar(owner = 1, a, b)
         val (aCar, bCar) = copies
-        assertEquals(1f, aCar.getComponent<Transform>()!!.translation.y)
+        assertEquals(1f, aCar.requireComponent<Transform>().translation.y)
 
         assertTrue(a.session.objects.isMine(aCar))
         assertFalse(b.session.objects.isMine(bCar))
@@ -78,7 +79,7 @@ class NetSessionOwnerTest {
         world.step(10)
         assertEquals(accepted, hostCar.x(), 1e-3f, "the host keeps the last accepted pose")
         assertEquals(accepted, aCar.x(), 1e-3f, "the owner snapped back")
-        assertEquals(6f, a.world.linear[aCar]!!.x, 1e-3f, "with the last accepted velocity")
+        assertEquals(6f, a.world.linear[aCar].orFail().x, 1e-3f, "with the last accepted velocity")
         assertEquals(1, refusals(host), "uploads sent before the correction arrived are ignored, not refused again")
 
         repeat(30) { a.world.drive(aCar, 0.1f); world.step() }
@@ -114,7 +115,7 @@ class NetSessionOwnerTest {
         assertEquals(true, b.world.simulated[bCar])
         assertEquals(false, a.world.simulated[aCar])
         assertEquals(hostCar.x(), bCar.x(), 1e-3f, "bob starts from the last accepted pose")
-        assertEquals(6f, b.world.linear[bCar]!!.x, 1e-3f, "and alice's last velocity")
+        assertEquals(6f, b.world.linear[bCar].orFail().x, 1e-3f, "and alice's last velocity")
 
         val start = bCar.x()
         repeat(60) {
@@ -138,7 +139,7 @@ class NetSessionOwnerTest {
 
         assertTrue(host.session.objects.setOwner(hostCar, HOST_ID))
         assertEquals(true, host.world.simulated[hostCar])
-        assertEquals(3f, host.world.linear[hostCar]!!.x, 1e-3f)
+        assertEquals(3f, host.world.linear[hostCar].orFail().x, 1e-3f)
         world.step(5)
         assertEquals(false, a.world.simulated[aCar])
 
@@ -147,7 +148,7 @@ class NetSessionOwnerTest {
         world.step(5)
         assertEquals(false, host.world.simulated[hostCar])
         assertEquals(true, a.world.simulated[aCar])
-        assertEquals(-4f, a.world.linear[aCar]!!.x, 1e-3f, "the host's simulated velocity goes to the new owner")
+        assertEquals(-4f, a.world.linear[aCar].orFail().x, 1e-3f, "the host's simulated velocity goes to the new owner")
     }
 
     @Test
@@ -160,7 +161,7 @@ class NetSessionOwnerTest {
         world.stepUntil { host.session.players.all.size == 1 }
         assertEquals(HOST_ID, host.session.objects.owner(hostCar))
         assertEquals(true, host.world.simulated[hostCar])
-        assertEquals(3f, host.world.linear[hostCar]!!.x, 1e-3f)
+        assertEquals(3f, host.world.linear[hostCar].orFail().x, 1e-3f)
     }
 
     @Test
@@ -190,16 +191,16 @@ class NetSessionOwnerTest {
         world.step(5)
 
         for (guid in listOf(FakeWorld.GATE_GUID, FakeWorld.PARKED_GUID)) {
-            val hostId = host.world.inScene(guid).getComponent<NetworkIdentity>()!!.netId
+            val hostId = host.world.inScene(guid).requireComponent<NetworkIdentity>().netId
             assertTrue(hostId > 0)
             for (p in listOf(a, b)) {
-                assertEquals(hostId, p.world.inScene(guid).getComponent<NetworkIdentity>()!!.netId, guid)
+                assertEquals(hostId, p.world.inScene(guid).requireComponent<NetworkIdentity>().netId, guid)
             }
         }
         assertTrue(a.world.spawned.isEmpty() && b.world.spawned.isEmpty(), "nothing was spawned twice")
 
         val gate = host.world.inScene(FakeWorld.GATE_GUID)
-        gate.getComponent<Transform>()!!.translation.x = 2f
+        gate.requireComponent<Transform>().translation.x = 2f
         world.step(20)
         assertEquals(2f, a.world.inScene(FakeWorld.GATE_GUID).x(), 1e-3f)
 

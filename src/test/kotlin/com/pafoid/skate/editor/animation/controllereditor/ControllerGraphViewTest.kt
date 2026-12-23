@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.animation.graph.TransitionDef
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -31,7 +32,7 @@ class ControllerGraphViewTest {
 
     @Test
     fun AutoLayout_ColumnsByDistanceFromTheDefault_NoOverlaps() {
-        val skater = animationControllerFromJson(CharacterConfigs.readText(Assets.Configs.SKATER_CONTROLLER)!!)
+        val skater = animationControllerFromJson(CharacterConfigs.readText(Assets.Configs.SKATER_CONTROLLER).orFail())
         for (a in listOf(asset, skater)) {
             val pos = ControllerGraphView.positions(a)
             assertEquals(a.states.size + (if (a.transitions.any { it.from == null }) 1 else 0), pos.size)

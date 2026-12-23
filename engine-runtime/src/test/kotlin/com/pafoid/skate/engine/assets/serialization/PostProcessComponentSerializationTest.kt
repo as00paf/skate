@@ -32,7 +32,6 @@ class PostProcessComponentSerializationTest {
 
         assertNotNull(loaded)
         assertEquals(setOf(PostProcessParam.SSAO_ENABLED, PostProcessParam.BLOOM_INTENSITY), loaded!!.overrides)
-        // Unticked fields keep their stored value too (ticking them again brings it back).
         assertEquals(values, loaded.values)
         assertTrue(loaded.overrides(PostProcessParam.BLOOM_INTENSITY))
         assertFalse(loaded.overrides(PostProcessParam.FXAA_STRENGTH))

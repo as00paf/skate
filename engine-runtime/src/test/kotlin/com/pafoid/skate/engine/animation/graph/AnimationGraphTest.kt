@@ -42,7 +42,6 @@ class AnimationGraphTest {
     @Test
     fun `PoseBlend_Rotation_TakesShortestPath`() {
         val a = Pose(1); val b = Pose(1)
-        // b is -identity (same rotation, opposite sign): shortest path must stay at identity
         b.rotations[3] = -1f
         val out = Pose(1)
         blendPoses(a, b, 0.5f, out)

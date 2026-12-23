@@ -285,7 +285,6 @@ class ProjectExporterTest {
         val p = project().apply { graphicsBackend = vulkan }
         File(p.projectPath).writeText(Serializer().encodeFile(com.pafoid.skate.engine.assets.serialization.FileKind.PROJECT, p))
         val builds = File(dir, "Builds").also { it.mkdirs() }
-        // A player's earlier choice in this build folder is kept.
         File(builds, "game.settings.json").writeText("""{"locale":"fr"}""")
 
         val result = ProjectExporter(mockk<LoggerService>(relaxed = true)).export(p, ExportOptions(target = ExportTarget.PACK_ONLY))
@@ -299,7 +298,6 @@ class ProjectExporterTest {
         assertEquals(vulkan, manifest.graphicsBackend)
         assertEquals(PackManifest.SCHEMA, manifest.schema)
 
-        // The game reads the project from the pack before creating its window.
         val bin = File(builds, "game.bin").readBytes()
         val header = ByteBuffer.wrap(bin, 0, 4).int + 4
         val atlas = Serializer().decode<Atlas>(bin.copyOfRange(4, header).toString(Charsets.UTF_8))

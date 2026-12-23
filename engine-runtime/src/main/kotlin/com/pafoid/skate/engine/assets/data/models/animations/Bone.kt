@@ -18,11 +18,10 @@ class Bone(
     val bindLocalTransform = Matrix4f(localTransform)
 
     init {
-        // On load [localTransform] is not read from the file: start it at the saved bind pose.
         localTransform.set(bindLocalTransform)
     }
 
-    // Model space to bone local space, in bind pose.
+    /** Model space to bone local space, in bind pose. */
     @Contextual
     val inverseBindMatrix = Matrix4f()
 

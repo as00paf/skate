@@ -5,8 +5,9 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.simple.SimplePhysics3D
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -40,7 +41,7 @@ class SimpleContactRemovalTest {
     }.also { physics.add(it) }
 
     private fun moveAway(go: GameObject, x: Float) {
-        go.getComponent<RigidBody3D>()!!.rawBody!!.setLocation(Vector3f(x, 0f, 0f))
+        go.requireComponent<RigidBody3D>().rawBody.orFail().setLocation(Vector3f(x, 0f, 0f))
     }
 
     @Test
@@ -69,6 +70,6 @@ class SimpleContactRemovalTest {
         repeat(3) { physics.step(dt) }
 
         assertEquals(emptyList<String>(), exits)
-        assertEquals(null, coin.getComponent<RigidBody3D>()!!.rawBody)
+        assertEquals(null, coin.requireComponent<RigidBody3D>().rawBody)
     }
 }

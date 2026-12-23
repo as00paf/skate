@@ -87,7 +87,6 @@ class AnimationIkCurveEditor(
         }
         if (ImGui.beginPopup("##ik_rename_popup")) {
             ImGui.setNextItemWidth(160f)
-            // Enter applies, like Create; a blank, unchanged or taken name greys Rename instead of doing nothing.
             val entered = ImGui.inputText("##ik_rename_field", renameField, RENAME_FLAGS)
             ImGui.sameLine()
             val valid = controller.canRenameIkCurve(curve.chain, renameField.get())
@@ -160,7 +159,6 @@ class AnimationIkCurveEditor(
         val endX = timeline.timeToX(clip.duration, keysX)
         draw.addLine(endX, top, endX, top + plotH, ImGui.getColorU32(0.5f, 0.5f, 0.5f, 1f))
 
-        // The curve, sampled every 3 pixels over the visible part of the clip.
         val color = ImGui.getColorU32(0.95f, 0.6f, 0.2f, 1f)
         val t0 = timeline.xToTime(keysX, keysX).coerceAtLeast(0f)
         val t1 = timeline.xToTime(keysX + keysW, keysX).coerceAtMost(clip.duration)

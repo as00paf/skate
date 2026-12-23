@@ -27,11 +27,12 @@ import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.ai.AiState
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -119,14 +120,14 @@ class AiFightBulletTest {
         val gun = AttackComponent(kind = AttackKind.RANGED, range = 40f, damage = 10f, cooldown = 0.25f, height = 1.4f)
         val shooter = enemy("Shooter", Vector3f(0f, 0.05f, -6f), AiProfile(reactionTime = 0.3f, preferredRange = 12f, aimError = 1f, burstShots = 3, burstPause = 0.5f), gun)
         val (manager, _) = arena(player, shooter)
-        val ai = shooter.getComponent<AiComponent>()!!
+        val ai = shooter.requireComponent<AiComponent>()
         val states = LinkedHashSet<AiState>()
         var steps = 0
         while (died.isEmpty() && steps++ < (15f / dt).toInt()) {
             manager.update(dt)
             states += ai.state
         }
-        val health = player.getComponent<HealthComponent>()!!
+        val health = player.requireComponent<HealthComponent>()
         assertTrue(health.dead, "killed within 15 s: health ${health.current}, states $states")
         assertSame(shooter, died.single().killer)
         assertTrue(states.containsAll(listOf(AiState.ALERT, AiState.ATTACK)), "$states")
@@ -146,10 +147,10 @@ class AiFightBulletTest {
         val gun = AttackComponent(kind = AttackKind.RANGED, range = 40f, damage = 10f, cooldown = 0.25f, height = 1.4f)
         val shooter = enemy("Shooter", Vector3f(0f, 0.05f, -6f), AiProfile(reactionTime = 0.3f, aimError = 0.5f), gun)
         val (manager, _) = arena(player, shooter)
-        val health = player.getComponent<HealthComponent>()!!
+        val health = player.requireComponent<HealthComponent>()
         var steps = 0
         while (health.current >= health.max && steps++ < (8f / dt).toInt()) manager.update(dt)
-        val ai = shooter.getComponent<AiComponent>()!!
+        val ai = shooter.requireComponent<AiComponent>()
         assertTrue(health.current < health.max, "a character capsule is seen and shot: state ${ai.state}, sees ${ai.seesTarget}")
     }
 
@@ -160,12 +161,12 @@ class AiFightBulletTest {
         val fists = AttackComponent(kind = AttackKind.MELEE, range = 1.5f, radius = 0.4f, damage = 5f, cooldown = 0.5f, height = 1.2f)
         val rusher = enemy("Rusher", Vector3f(0f, 0.05f, -4f), AiProfile(reactionTime = 0.2f), fists)
         val (manager, scene) = arena(cover, player, rusher)
-        val ai = rusher.getComponent<AiComponent>()!!
-        val body = CharacterBodies.of(rusher)!!
+        val ai = rusher.requireComponent<AiComponent>()
+        val body = CharacterBodies.of(rusher).orFail()
         var throughCover = false
         var closest = Float.MAX_VALUE
         var steps = 0
-        val hurt = player.getComponent<HealthComponent>()!!
+        val hurt = player.requireComponent<HealthComponent>()
         while (hurt.current >= hurt.max && steps++ < (12f / dt).toInt()) {
             manager.update(dt)
             val p = body.getWorldPosition()

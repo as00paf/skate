@@ -161,7 +161,6 @@ class AssetPathsTest {
         inAfter(board.requireComponent<ParticleEmitter>().texturePath)
         inAfter(loaded.requireComponent<EnvironmentComponent>().skyTexture?.filePath)
 
-        // The linked .skmat and the controller load from the moved folder, textures included.
         assertNull(render.resolveMaterialAsset(paths::readText) { Texture(filePath = paths.absolute(it)) })
         inAfter(render.material?.baseColorTexture?.filePath)
         assertEquals(0.4f, render.material!!.baseColor.y, 1e-6f)

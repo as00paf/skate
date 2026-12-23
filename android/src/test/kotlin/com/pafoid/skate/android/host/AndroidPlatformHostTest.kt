@@ -103,7 +103,7 @@ class AndroidPlatformHostTest {
         host.paused()
         waitUntil("going to the background opens it") { target.pauseMenuOpen }
         host.requestClose()
-        frameThread!!.join(5_000)
+        frameThread?.join(5_000)
         assertTrue("closing reached the game", target.shutDown)
     }
 
@@ -198,7 +198,7 @@ class AndroidPlatformHostTest {
         host.surfaceCreated(WINDOW, 64, 64)
         framesAfter()
         host.requestClose()
-        frameThread!!.join(5_000)
+        frameThread?.join(5_000)
         assertEquals("closing", app.calls.last())
         assertTrue("closing ran with the context current", app.closedWithContext)
         assertFalse(egl.hasContext)
@@ -213,7 +213,7 @@ class AndroidPlatformHostTest {
         host.surfaceCreated(WINDOW, 64, 64)
         framesAfter()
         host.requestClose()
-        frameThread!!.join(5_000)
+        frameThread?.join(5_000)
         assertEquals(null, host.graphics)
         host.release()
         assertEquals("release after run destroys nothing more", 1, egl.contexts)

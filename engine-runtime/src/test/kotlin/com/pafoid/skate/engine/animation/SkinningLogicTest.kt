@@ -20,7 +20,6 @@ class SkinningLogicTest {
         
         assertEquals(1.0f, scaledVertex.y, 0.001f, "Vertex should be scaled to 1.0m")
 
-        // Bone at 100 cm, so the offset is Translate(-100).
         val originalOffsetMatrix = Matrix4f().translate(0f, -100f, 0f)
         
         val ibm = Matrix4f(originalOffsetMatrix)
@@ -33,7 +32,6 @@ class SkinningLogicTest {
         
         val jointWorld = Matrix4f(skeletonRoot).mul(jointLocal)
         
-        // The shader's joint matrix: joint world times inverse bind.
         val jointMatrix = Matrix4f(jointWorld).mul(ibm)
         
         val finalPos = Vector4f(scaledVertex.x, scaledVertex.y, scaledVertex.z, 1.0f)
@@ -44,8 +42,6 @@ class SkinningLogicTest {
         println("Anim Translation (CM): $animTranslation")
         println("Final Position (M): $finalPos")
 
-        // The IBM takes 1 m to 100 cm and to the bone's origin; the animation puts the bone at 120 cm; the root takes it to 1.2 m.
-        
         assertEquals(1.2f, finalPos.y, 0.001f, "Final position should be 1.2m (Animation height)")
     }
 }

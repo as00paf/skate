@@ -52,7 +52,6 @@ class PrefabStoreTest {
         scene.addChild(inst)
         val sceneJson = serializer.encodeFile(FileKind.SCENE, scene)
 
-        // "project reload": fresh serializer, prefab library and scene
         val ser2 = Serializer()
         val library = PrefabStore(ser2).loadAll(dir)
         val svc2 = PrefabService(ser2)
@@ -62,7 +61,6 @@ class PrefabStoreTest {
         val key = PrefabOverrideKey.of("", "Transform#0", "translation")
         assertTrue(key in marker.overrides)
 
-        // edit the prefab on disk, then update the instance from the reloaded library
         PrefabStore(ser2).save(svc2.createAsset("rail", source(3f)), File(dir, "rail.prefab"))
         svc2.update(reloaded, PrefabStore(ser2).loadAll(dir).getValue(marker.prefabId))
         val t = reloaded.getComponent<Transform>()!!

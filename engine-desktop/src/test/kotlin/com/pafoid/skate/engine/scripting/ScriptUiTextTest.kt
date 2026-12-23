@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHost
@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector4f
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -53,7 +54,7 @@ class ScriptUiTextTest {
         assertEquals("hud.lives", text.key)
         assertEquals(listOf("3", "9"), text.args)
         assertEquals(Vector4f(1f, 0.5f, 0f, 1f), text.color)
-        assertFalse(text.gameObject!!.getComponent<UIElementComponent>()!!.visible)
+        assertFalse(text.gameObject.orFail().requireComponent<UIElementComponent>().visible)
         assertEquals(listOf("before hud.score 0 1"), logs.map { it.substringAfter("] ") })
     }
 

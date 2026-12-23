@@ -30,10 +30,6 @@ class ControllerParameterEdits(
 
     fun remove(name: String) = controller.editWhole(ControllerAction.REMOVE_PARAMETER) { it.removeParameter(name) }
 
-    /**
-     * Parameters the preview character writes every frame (speed, air time...) that the controller does not declare
-     * yet, with the type and default the character publishes.
-     */
     fun characterParameters(): List<ParameterDef> {
         val a = controller.fullAsset ?: return emptyList()
         val declared = a.parameters.map { it.name }.toSet()

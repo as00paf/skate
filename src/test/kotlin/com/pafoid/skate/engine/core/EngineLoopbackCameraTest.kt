@@ -7,7 +7,9 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,9 +28,10 @@ class EngineLoopbackCameraTest {
         Scene(FeatureShowcase.SCENE_NAME),
         engine.prefabsGenerator.apply { projectAssetsDir = "P" + File.separator + "Assets" + File.separator },
     )
-    private val session = scene.findFirstByName("[Netcode] Session")!!
-    private val demo = session.getComponent<LoopbackPredictionComponent>()!!
-    private val camera: GameObject = scene.getAllComponents<CameraComponent>().first { it.isDefault }.gameObject!!
+    private val session = scene.findFirstByName("[Netcode] Session").orFail()
+    private val demo = session.requireComponent<LoopbackPredictionComponent>()
+    private val camera: GameObject =
+        scene.getAllComponents<CameraComponent>().first { it.isDefault }.gameObject.orFail()
     private val netcode = FeatureShowcase.AREAS.single { it.key == "netcode" }.center
     private val lights = FeatureShowcase.AREAS.single { it.key == "lights" }.center
 
@@ -36,7 +39,7 @@ class EngineLoopbackCameraTest {
     fun cleanup() = engine.destroy()
 
     private fun play(cameraAt: Vector3f, frames: Int = PLAY_FRAMES): Float {
-        camera.getComponent<Transform>()!!.translation.set(cameraAt).add(0f, CAMERA_HEIGHT, 0f)
+        camera.requireComponent<Transform>().translation.set(cameraAt).add(0f, CAMERA_HEIGHT, 0f)
         var largestError = 0f
         repeat(frames) {
             engine.update(DT)

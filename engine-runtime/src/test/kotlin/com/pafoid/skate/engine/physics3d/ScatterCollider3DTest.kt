@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.ScatterInstance
 import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -77,7 +78,9 @@ class ScatterCollider3DTest {
 
     /** Hand-placed items in the chunk holding (-8, -8): a rock at (-8, -8), a tree at (-8, -12) and grass at (-12, -8). */
     private fun TerrainComponent.placeItems(): TerrainComponent {
-        runtime.chunk(0, 0)!!.scatter = listOf(item(0, -8f, -8f, yaw = 0.3f, scale = 1.2f), item(1, -8f, -12f), item(2, -12f, -8f))
+        runtime.chunk(0, 0).orFail().scatter = listOf(
+            item(0, -8f, -8f, yaw = 0.3f, scale = 1.2f), item(1, -8f, -12f), item(2, -12f, -8f),
+        )
         return this
     }
 
@@ -87,11 +90,11 @@ class ScatterCollider3DTest {
 
     @Test
     fun fit_UsesTheBoundingBoxForRocks_AndTheTrunkForTrees() {
-        val rock = fitScatterBox(ROCK)!!
+        val rock = fitScatterBox(ROCK).orFail()
         assertEquals(Vector3f(0f, 0.5f, 0f), rock.center)
         assertEquals(Vector3f(0.5f), rock.halfExtents)
 
-        val tree = fitScatterBox(TREE)!!
+        val tree = fitScatterBox(TREE).orFail()
         assertEquals(Vector3f(0f, 2.5f, 0f), tree.center)
         assertEquals(Vector3f(0.2f, 2.5f, 0.2f), tree.halfExtents)
     }
@@ -120,8 +123,8 @@ class ScatterCollider3DTest {
         physics.step(dt)
 
         assertEquals(2, collider.bodyCount, "$backend: rock and tree, not grass")
-        assertEquals(2f + 1.2f, hitY(-8f, -8f)!!, 0.05f, "$backend: top of the scaled rock")
-        assertEquals(2f + 5f, hitY(-8f, -12f)!!, 0.05f, "$backend: top of the trunk box (full height)")
+        assertEquals(2f + 1.2f, hitY(-8f, -8f).orFail(), 0.05f, "$backend: top of the scaled rock")
+        assertEquals(2f + 5f, hitY(-8f, -12f).orFail(), 0.05f, "$backend: top of the trunk box (full height)")
         assertNull(hitY(-9.5f, -12f), "$backend: under the canopy is free (no ground collider here)")
         assertNull(hitY(-12f, -8f), "$backend: grass does not collide")
     }
@@ -177,7 +180,7 @@ class ScatterCollider3DTest {
         collider.sync(terrain, Vector3f())
         assertEquals(0, collider.lastRebuilt)
 
-        val chunk = terrain.runtime.chunk(0, 0)!!
+        val chunk = terrain.runtime.chunk(0, 0).orFail()
         chunk.scatter = chunk.scatter.take(1)
         collider.sync(terrain, Vector3f())
         assertEquals(1, collider.lastRebuilt)
@@ -198,7 +201,7 @@ class ScatterCollider3DTest {
     fun streamedTerrain_OnlyPhysicsRingChunksGetScatterBodies_WithinTheBudget() {
         use(PhysicsBackend.SIMPLE)
         val terrain = terrain().placeItems()
-        terrain.runtime.chunk(1, 1)!!.scatter = listOf(item(0, 8f, 8f))
+        terrain.runtime.chunk(1, 1).orFail().scatter = listOf(item(0, 8f, 8f))
         terrain.runtime.physicsRing = booleanArrayOf(false, false, false, true)
         val collider = scatter()
         collider.sync(terrain, Vector3f(), maxChanges = 2)
@@ -248,7 +251,7 @@ class ScatterCollider3DTest {
             ),
         )
         runtime.ensureBuilt(key(projectSeed = 11L), parallel = false)
-        runtime.chunk(0, 0)!!.scatter = listOf(
+        runtime.chunk(0, 0).orFail().scatter = listOf(
             item(0, -14f, -14f, scale = 1.5f), item(1, -10f, -14f), item(2, -6f, -14f), item(3, -2f, -14f), item(4, -14f, -4f), item(5, -10f, -4f),
         )
     }
@@ -262,9 +265,9 @@ class ScatterCollider3DTest {
         physics.step(dt)
 
         assertEquals(2, collider.bodyCount, "$backend: the capsule tree and the model tree only")
-        assertEquals(6f, hitY(-14f, -14f)!!, 0.05f, backend.name)
+        assertEquals(6f, hitY(-14f, -14f).orFail(), 0.05f, backend.name)
         if (backend != PhysicsBackend.SIMPLE) assertNull(hitY(-14f + 0.6f, -14f), "$backend: outside the capsule's radius")
-        assertEquals(5f, hitY(-10f, -14f)!!, 0.05f, backend.name)
+        assertEquals(5f, hitY(-10f, -14f).orFail(), 0.05f, backend.name)
         assertNull(hitY(-6f, -14f), "$backend: a NONE type ignores the rule's model")
         assertNull(hitY(-2f, -14f), "$backend: grass never collides")
         assertNull(hitY(-14f, -4f), "$backend: a grass type's capsule is ignored")

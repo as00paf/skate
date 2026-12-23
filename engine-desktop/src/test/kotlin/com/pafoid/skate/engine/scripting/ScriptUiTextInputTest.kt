@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHost
@@ -65,7 +65,7 @@ class ScriptUiTextInputTest {
         }
 
         scripting.update(1f / 60f) // onCreate sets the default "Ann"
-        assertEquals("Ann", input.getComponent<UITextInputComponent>()!!.text)
+        assertEquals("Ann", input.requireComponent<UITextInputComponent>().text)
 
         ui(UiInputFrame(next = true))
         ui(UiInputFrame().withText(erase = true))

@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.ShapePart
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Quaternionf
@@ -132,7 +133,8 @@ class JoltDebugDrawTest {
     fun JoltDebugDraw_FollowsTheBodyRotation() {
         val w = world()
         val go = w.body(Vector3f(), BoxCollider3D(Vector3f(0.5f), offset = Vector3f(1f, 0f, 0f)), BoxCollider3D())
-        go.components.filterIsInstance<RigidBody3D>().first().rawBody!!.setRotation(Quaternionf().rotationY(Math.PI.toFloat()))
+        go.components.filterIsInstance<RigidBody3D>().first().rawBody.orFail()
+            .setRotation(Quaternionf().rotationY(Math.PI.toFloat()))
         w.debugDraw(0f)
         assertTrue(boxes.any { it.first.distance(-1f, 0f, 0f) < 1e-4f }, "boxes $boxes")
     }

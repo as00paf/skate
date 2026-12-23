@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.physics3d.destruction
 
 import com.pafoid.skate.engine.physics3d.fracture.FractureMesh
 import com.pafoid.skate.engine.physics3d.fracture.RuntimeFractureReference
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -46,7 +47,7 @@ class RuntimeBreakMathTest {
     fun Anchor_OnTheSupportSide_FarFromTheHit_RaisedIntoTheProp() {
         val cube = centred(RuntimeFractureReference.voxels(setOf(Triple(0, 0, 0)), size = 2f))
 
-        val anchor = RuntimeBreakMath.anchor(cube.positions, Vector3f(1f, 0f, 0f), Vector3f(0f, -1f, 0f))!!
+        val anchor = RuntimeBreakMath.anchor(cube.positions, Vector3f(1f, 0f, 0f), Vector3f(0f, -1f, 0f)).orFail()
 
         assertEquals(-1f, anchor.x, 1e-5f, "the bottom corner away from the hit")
         assertEquals(-1f + 0.4f, anchor.y, 1e-5f, "raised by 20 % of the 2 m extent")

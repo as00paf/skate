@@ -3,10 +3,6 @@ package com.pafoid.skate.editor.animation.controllereditor
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.NodePos
 
-/**
- * A controller layer's states and transitions shown and edited as a controller of their own, so the Animator window's
- * graph, inspectors and edits work on a layer the way they work on the base states.
- */
 object LayerGraphs {
     fun prefix(layer: String) = "@$layer/"
 
@@ -20,14 +16,9 @@ object LayerGraphs {
         )
     }
 
-    /**
-     * Writes [edited], a [view] of [layer] after an edit, back into [full]: the layer's states, transitions, default
-     * state and box positions, and the shared parts the edit may have changed (parameters it declared, motions, clips,
-     * poses, name).
-     */
     fun merge(full: AnimationControllerAsset, layer: String?, edited: AnimationControllerAsset): AnimationControllerAsset {
-        if (full.layers.none { it.name == layer }) return edited
-        val p = prefix(layer!!)
+        if (layer == null || full.layers.none { it.name == layer }) return edited
+        val p = prefix(layer)
         return full.copy(
             name = edited.name, parameters = edited.parameters, motions = edited.motions, clips = edited.clips, poses = edited.poses, clipFits = edited.clipFits,
             layers = full.layers.map {

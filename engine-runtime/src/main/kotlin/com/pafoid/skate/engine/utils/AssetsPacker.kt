@@ -139,21 +139,15 @@ class AssetsPacker(
         val all = projectFiles(project, outputDir).filter { it.canonicalFile !in excluded }
 
         val roots = (if (onlyReferenced) all.filter { FileTypes.resolve(it) in alwaysPacked || isScriptSource(it) } else all).toMutableList()
-        // The icon and splash ship even with "only referenced".
         val art = art(project)
         val artPaths = listOf(art.iconPath, art.splashPath).filter { it.isNotBlank() }
         artPaths.filterNot(EngineDefaults::isReference).forEach { roots += File(projectDir, it) }
-        // Input actions are named by the project file, not by a scene.
         project.gameplaySettings.inputMappings.actionsPath?.takeIf { it.isNotBlank() }
             ?.let { File(projectDir, it) }?.takeIf { it.isFile }?.let { roots += it }
-        // Item files are found by folder at run time, never named by a scene.
         val itemsDir = ProjectLayout.typeDir(projectDir, AssetFolder.ITEMS).canonicalPath + File.separator
         all.filter { it.name.endsWith(ItemDatabase.EXTENSION) && it.canonicalPath.startsWith(itemsDir) }.forEach { roots += it }
-        // Surfaces are named by id, never by path.
         all.filter { it.extension.equals(SurfaceAsset.EXTENSION, ignoreCase = true) }.forEach { roots += it }
-        // AI profiles are often named only by scripts.
         all.filter { it.extension.equals(AiProfile.EXTENSION, ignoreCase = true) }.forEach { roots += it }
-        // The achievements, quests, currencies and shops are read by file name at start up, never named by a scene.
         all.filter { it.extension.lowercase() in LOADED_BY_NAME }.forEach { roots += it }
         val registry = AssetRegistry(projectDir).also { it.scan() }
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
@@ -304,7 +298,6 @@ class AssetsPacker(
     private fun projectFiles(project: Project, outputDir: File): List<File> {
         val projectDir = File(project.projectPath).parentFile
         val skipped = outputDir.canonicalFile
-        // The project folder itself is never hidden, even when its path ends in `..`.
         return projectDir.walkTopDown()
             .onEnter {
                 (it == projectDir || (!it.name.startsWith(".") && !AssetRegistry.isRootNonAssetDir(it, projectDir))) &&
@@ -347,11 +340,8 @@ class AssetsPacker(
         onProgress: (ExportStep, Float, String) -> Unit = { _, _, _ -> },
     ): Boolean {
         atlas = Atlas()
-        // Both sides canonical: otherwise a project path in another form (an 8.3 short name, a `..`, a junction) turns every
-        // pack entry into a `../../..` path.
         val projectDir = File(project.projectPath).parentFile.canonicalFile
         onProgress(ExportStep.COLLECTING, 0f, "")
-        // First: scenes depend on the module's component types, so a module that does not compile stops the export.
         val module = gameModuleInputs(projectDir)
         val selection = select(project, onlyReferenced, outputDir, excludedScenes)
         val files = selection.files.sortedBy { FileTypes.resolve(it) }
@@ -368,15 +358,12 @@ class AssetsPacker(
         val engineInputs = selection.engineReferences.mapIndexedNotNull { index, reference ->
             val file = resolver.resolve(reference) ?: return@mapIndexedNotNull null
             onProgress(ExportStep.PACKING, (files.size + index).toFloat() / total, reference)
-            // Stored under the reference itself, so the game finds `engine:` paths as saved.
             PackInput(file.absolutePath, reference, FileTypes.resolve(file).name, file.readBytes())
         }
-        // Saved GUIDs resolve in the game through this table.
         val guids = files.mapNotNull { file ->
             AssetMeta.read(file)?.guid?.let { it.value to file.canonicalFile.relativeTo(projectDir).invariantSeparatorsPath }
         }.toMap() + folderAssetGuids(files, projectDir)
         lastPackedIds = guids.keys
-        // Import settings ship through a packed sidecar.
         val importSidecars = (projectInputs + engineInputs).mapNotNull { PackedImportSettings.input(File(it.path), it.relativePath) }
         val disk = importCache(projectDir)
         val cooked = cookedInputs(projectInputs + engineInputs, cookTextures, disk)
@@ -385,7 +372,6 @@ class AssetsPacker(
         val result = PackBuilder.build(project.name, inputs, compress, project.graphicsBackend)
         inputs.zip(result.manifest.entries).forEach { (input, entry) ->
             val type = FileType.valueOf(input.type)
-            // Addressed by project-relative path, like the references in saved scenes.
             val extension = File(input.relativePath).extension
             val info = AssetInfo(type, input.relativePath, entry.position, entry.storedSize, entry.rawSize, entry.compressed, entry.sha256)
             atlas[extension] = atlas[extension].orEmpty() + info

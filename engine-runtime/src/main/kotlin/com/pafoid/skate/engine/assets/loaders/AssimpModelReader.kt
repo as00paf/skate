@@ -71,7 +71,6 @@ object AssimpModelReader {
         processNode(rootNode, scene, rootTransform, parts, filePath, boneInfoMap, embedded)
 
         val rootBone = buildHierarchy(rootNode, boneInfoMap, rootTransform)
-        // Inverse bind matrices from the modified hierarchy (scale/rotation), so BoneWorld * IBM is identity at bind pose.
         if (rootBone != null) {
             rootBone.calculateWorldTransforms(Matrix4f())
             boneInfoMap.forEach { (name, info) ->
@@ -206,7 +205,6 @@ object AssimpModelReader {
             val face = mesh.mFaces().get(f)
             for (ind in 0 until face.mNumIndices()) indices[indexPtr++] = face.mIndices().get(ind)
         }
-        // All-zero normals in the file survive GenSmoothNormals, which only fills meshes without any.
         val meshNormals = if (MeshNormals.needsRegeneration(normals)) MeshNormals.smooth(vertices, indices) else normals
         return PartData(mesh.mName().dataString(), vertices, texCoords, texCoords1, meshNormals, tangents, colors, joints, weights, indices, material)
     }
@@ -214,8 +212,6 @@ object AssimpModelReader {
     private fun readMaterial(material: AIMaterial, filePath: String): MaterialData {
         var name = ""
         AIString.calloc().use { s -> if (aiGetMaterialString(material, AI_MATKEY_NAME, 0, 0, s) == aiReturn_SUCCESS) name = s.dataString() }
-        // glTF's baseColorFactor multiplies the texture; OBJ and FBX diffuse colours stay ignored. glTF factors are
-        // linear and Material colours sRGB, so the colour channels are converted; alpha stays as is.
         val baseColor = Vector4f(1f)
         val emissive = Vector3f(0f)
         if (AssimpLoader.isGltf(filePath)) {

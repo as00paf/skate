@@ -25,12 +25,12 @@ import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.swim.SwimState
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -67,7 +67,7 @@ class MountRecallTest {
         mounts.init(scene)
     }
 
-    private val hand get() = Vector3f(MountCarry.FALLBACK_HAND).add(player.getComponent<Transform>()!!.translation)
+    private val hand get() = Vector3f(MountCarry.FALLBACK_HAND).add(player.requireComponent<Transform>().translation)
 
     private fun recall() {
         input.recallPressed = true
@@ -90,7 +90,7 @@ class MountRecallTest {
         recall()
         assertEquals(1, recalled.size, "already carried: nothing more")
 
-        player.getComponent<Transform>()!!.translation.set(3f, 0f, -2f)
+        player.requireComponent<Transform>().translation.set(3f, 0f, -2f)
         mounts.update(dt)
         assertEquals(0f, boardHandle.location.distance(hand), 1e-5f)
     }
@@ -118,12 +118,14 @@ class MountRecallTest {
     @Test
     fun MountFromTheHand_DropsTheBoardUnderTheFeet_AndRides() {
         recall()
-        assertEquals(0f, mountDistance(scene, player, rider, player.getComponent<RigidBody3D>()!!), "carried: always in range")
+        assertEquals(
+            0f, mountDistance(scene, player, rider, player.requireComponent<RigidBody3D>()), "carried: always in range",
+        )
         assertEquals(MountRequest.MOUNT, MountMath.toggle(false, true, 0f, rider.range))
 
         riderHandle.location.set(2f, 0f, 1f)
         rider.mounted = true // the game applies the toggle (the skater's SkateCharacter)
-        player.getComponent<MotionIntent>()!!.mount = MountRequest.MOUNT
+        player.requireComponent<MotionIntent>().mount = MountRequest.MOUNT
         mounts.update(dt)
         assertFalse(rider.carried)
         assertEquals(0f, boardHandle.location.distance(2f, 0.05f, 1f), 1e-5f, "under the feet, at the mount offset")
@@ -176,7 +178,7 @@ class MountRecallTest {
         assertFalse(rider.mounted, "dropped off")
         assertEquals(SwimState.TREAD, swimmer.state, "treads at once")
         mounts.update(dt)
-        val board = this.board.getComponent<RigidBody3D>()!!
+        val board = this.board.requireComponent<RigidBody3D>()
         assertFalse(boardHandle.isKinematic, "a free body")
         assertEquals(BuoyancyMode.AUTO, board.buoyancy, "the water's buoyancy makes it float")
         val left = Vector3f(boardHandle.location)

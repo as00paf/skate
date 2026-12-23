@@ -21,6 +21,8 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.physics3d.destruction.FracturePiece
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -96,17 +98,18 @@ class DestructionShatterTest {
         repeat(3) { manager.update(1f / 60f) }
 
         assertTrue(crate.isDead && crate.parent == null)
-        assertTrue(crate.getComponent<DestructibleComponent>()!!.broken)
+        assertTrue(crate.requireComponent<DestructibleComponent>().broken)
         assertEquals(DestructionMode.SHATTER, fractured.single().mode)
         assertEquals(2, fractured.single().pieces)
         val pieces = scene.children.filter { it.name.startsWith("Crate piece") }
         assertEquals(2, pieces.size)
         assertEquals(2, debris.activeCount)
-        val (left, right) = pieces.sortedBy { it.getComponent<RigidBody3D>()!!.rawBody!!.getLocation(Vector3f()).x }
-        assertEquals(1f, left.getComponent<RigidBody3D>()!!.rawBody!!.getLocation(Vector3f()).y, 0.05f)
-        assertEquals(-2f, left.getComponent<RigidBody3D>()!!.linearVelocity.x, 0.1f)
-        assertEquals(2f, right.getComponent<RigidBody3D>()!!.linearVelocity.x, 0.1f)
-        assertEquals(4f, left.getComponent<RigidBody3D>()!!.mass, 1e-4f)
+        val (left, right) =
+            pieces.sortedBy { it.requireComponent<RigidBody3D>().rawBody.orFail().getLocation(Vector3f()).x }
+        assertEquals(1f, left.requireComponent<RigidBody3D>().rawBody.orFail().getLocation(Vector3f()).y, 0.05f)
+        assertEquals(-2f, left.requireComponent<RigidBody3D>().linearVelocity.x, 0.1f)
+        assertEquals(2f, right.requireComponent<RigidBody3D>().linearVelocity.x, 0.1f)
+        assertEquals(4f, left.requireComponent<RigidBody3D>().mass, 1e-4f)
         assertTrue(warnings.isEmpty(), "$warnings")
     }
 

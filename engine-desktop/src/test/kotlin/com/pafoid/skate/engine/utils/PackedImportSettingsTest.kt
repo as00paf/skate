@@ -117,7 +117,6 @@ class PackedImportSettingsTest {
         AssetMeta.write(png, pixelArt.applyTo(AssetMeta(guid = AssetId.generate(), importer = "texture")))
 
         val game = export()
-        // What AssetsManager.getTexture does in the game: localPath, then decode and upload the extracted file.
         val device = FakeRhiDevice()
         val loader = TextureLoader { device }
         loader.upload(loader.decodeFromFile(game.localPath("Assets/Textures/pixel.png")))

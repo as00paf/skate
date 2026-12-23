@@ -12,7 +12,6 @@ import java.io.File
 class AwtFontSource : FontSource {
     override fun open(file: File?, px: Int): FontFace {
         System.setProperty("java.awt.headless", "true")
-        // From a stream: Java2D keeps a font created from a File open, and Windows then refuses to delete or rename it.
         val font = if (file != null) file.inputStream().use { Font.createFont(Font.TRUETYPE_FONT, it) } else Font(Font.SANS_SERIF, Font.BOLD, 1)
         return AwtFontFace(font.deriveFont(px.toFloat()))
     }

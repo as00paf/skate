@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.input
 
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -39,8 +40,8 @@ class LocalPlayerRawInputTest {
     fun PlayerInput_KeyboardAndMouseBelongToNoPlayer() {
         backend.plug(0, first)
         frame()
-        backend.keys!!.keyCallback(0L, Keys.W, 0, KeyAction.PRESS, 0)
-        backend.mouse!!.mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.PRESS, 0)
+        backend.keys.orFail().keyCallback(0L, Keys.W, 0, KeyAction.PRESS, 0)
+        backend.mouse.orFail().mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.PRESS, 0)
         assertTrue(input.isKeyPressed(Keys.W))
         assertFalse(p0.isKeyDown(Keys.W) || p0.wasKeyPressed(Keys.W))
         assertFalse(p0.isMouseButtonDown(MouseButtons.LEFT) || p0.wasMouseButtonPressed(MouseButtons.LEFT))

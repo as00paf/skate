@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.StampFootprint
 import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
@@ -68,7 +68,7 @@ class TerrainComponentRegistrationTest {
 
         val reloaded = serializer.decodeFile<Scene>(FileKind.SCENE, serializer.encodeFile(FileKind.SCENE, scene))
 
-        val terrain = reloaded.children.single { it.name == "Ground" }.getComponent<TerrainComponent>()!!
+        val terrain = reloaded.children.single { it.name == "Ground" }.requireComponent<TerrainComponent>()
         assertEquals(customTerrain(), terrain)
         // Same key -> TerrainSystem rebuilds the same heights after reload.
         assertEquals(customTerrain().key(42L), terrain.key(42L))

@@ -84,20 +84,15 @@ class ProjectRuntime(
         NetSettings.config = project.network
         PlatformSettings.steam = project.steam
         OnlineConfig.settings = project.online
-        // The player's online files sit beside the save slots, in the game's own folder.
         OnlineConfig.dataDirectory = defaultSaveDirectory(project.name).parentFile
-        // Scripts' ctx.saves and the pause menu share the project's save slots.
         engine.openGameSaves(project.name)
-        // -Dskate.seed overrides it.
         engine.random.reseed(resolveSeed(project.randomSeed))
         assetPaths.projectRoot = if (packed) null else project.getProjectDirectory().absoluteFile
-        // The project's own HUD and menu text; an exported game reads it from the pack with the engine tables.
         if (!packed) ProjectStrings.load(engine.gameStrings, project.getProjectDirectory())
         loadAchievements()
         loadQuests()
         loadCurrencies()
         loadWeapons()
-        // Set directly so the actions work before any scene is loaded.
         engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
     }
 
@@ -159,7 +154,6 @@ class ProjectRuntime(
             engine.logger.logEngine("Failed to load scene", LogLevel.ERROR)
             return false
         }
-        // The game opens only its start scene; scripts' ctx.scene.load opens the others from the pack.
         val scripting = engine.systemManager.getSystem<ScriptingSystem>()
         scripting?.sceneSource = PackedScenes(packedScenePaths(assetAtlas), ::loadPackedScene)
         engine.sceneManager.openScene(scene)
@@ -201,7 +195,6 @@ class ProjectRuntime(
         TerrainAssets.source = TerrainAssetSource.NONE
         FractureAssets.source = FractureAssetSource.NONE
         ModelCpuMeshes.source = CpuMeshSource.NONE
-        // Its source would keep the closed pack's resolver, and with it the engine, reachable.
         ProjectSurfaces.reset()
     }
 }

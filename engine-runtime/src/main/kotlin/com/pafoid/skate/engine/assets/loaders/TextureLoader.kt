@@ -95,7 +95,6 @@ class TextureLoader(
     private fun blocksData(image: Ktx2.Image, filePath: String?, settings: TextureImportSettings?, formats: Set<BlockFormat> = blockFormats()): TextureData? {
         val block = blockFormat(image.vkFormat)
         if (block !in formats) return null
-        // The cooked file says whether it is sRGB and how many levels it has; the sidecar keeps filter and wrap.
         val used = (settings ?: TextureImportSettings()).copy(srgb = image.srgb, mipmaps = image.levels.size > 1)
         return TextureData(image.width, image.height, EMPTY, false, filePath, used, image)
     }
@@ -103,7 +102,6 @@ class TextureLoader(
     /** Desktop GPUs lack ASTC and ETC2: level 0 is decoded to RGBA8 and mips are generated on upload. */
     private fun decodeCooked(bytes: ByteArray, flip: Boolean, filePath: String?, settings: TextureImportSettings?): TextureData {
         val (decoded, pixels) = TextureCooker.decodeToNative(bytes, flip)
-        // In memory there is no sidecar: the cooked file says whether it is sRGB and has mips.
         val used = settings ?: TextureImportSettings(srgb = decoded.srgb, mipmaps = decoded.levels > 1)
         return TextureData(decoded.width, decoded.height, pixels, flip, filePath, used)
     }

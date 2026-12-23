@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -41,7 +42,7 @@ class SkeletonMathTest {
         SkeletonMath.computeGlobalTransforms(skeleton.rootBone, local, global)
 
         assertEquals(Vector3f(10f, 0f, 5f), position(global[1]))
-        assertEquals(Vector3f(10f, 0f, 5f), position(skeleton.bones[1]!!.worldTransform))
+        assertEquals(Vector3f(10f, 0f, 5f), position(skeleton.bones[1].orFail().worldTransform))
     }
 
     @Test
@@ -58,8 +59,8 @@ class SkeletonMathTest {
     @Test
     fun SkeletonMath_BuildSkinMatrices_BindPoseWithInverseBindIsIdentity() {
         val skeleton = twoBoneSkeleton()
-        skeleton.bones[0]!!.inverseBindMatrix.set(translation(-1f, 0f, 0f))
-        skeleton.bones[1]!!.inverseBindMatrix.set(translation(-1f, -2f, 0f))
+        skeleton.bones[0].orFail().inverseBindMatrix.set(translation(-1f, 0f, 0f))
+        skeleton.bones[1].orFail().inverseBindMatrix.set(translation(-1f, -2f, 0f))
         val pose = SkeletonPose(skeleton)
         val palette = Array(2) { Matrix4f().translation(9f, 9f, 9f) }
 

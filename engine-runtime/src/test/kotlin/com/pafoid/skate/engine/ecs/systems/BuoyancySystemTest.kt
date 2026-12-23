@@ -14,11 +14,12 @@ import com.pafoid.skate.engine.environment.GerstnerWave
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.events.WaterExited
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -88,7 +89,7 @@ class BuoyancySystemTest {
         }
     }
 
-    private fun GameObject.handle() = getComponent<RigidBody3D>()!!.rawBody!!
+    private fun GameObject.handle() = requireComponent<RigidBody3D>().rawBody.orFail()
     private fun GameObject.y() = handle().getLocation(Vector3f()).y
 
     @ParameterizedTest
@@ -166,7 +167,7 @@ class BuoyancySystemTest {
     fun riverFlow_CarriesFloatingBodiesDownstream(backend: PhysicsBackend) {
         use(backend)
         pool(at = Vector3f()) { flowVelocity.set(1f, 0f); sizeX = 40f; sizeZ = 40f }.also {
-            it.getComponent<Transform>()!!.worldMatrix.rotationY(Math.toRadians(90.0).toFloat())
+            it.requireComponent<Transform>().worldMatrix.rotationY(Math.toRadians(90.0).toFloat())
         }
         val crate = box(Vector3f(0.5f), 500f, Vector3f(0f, 0f, 0f))
 
@@ -224,7 +225,7 @@ class BuoyancySystemTest {
             addComponent(CapsuleCollider3D(0.3f, 1.2f))
         }.also { physics.add(it); bodies += it }
         val ignored = box(Vector3f(0.5f), 100f, Vector3f(2f, 1f, 0f)).also {
-            it.getComponent<RigidBody3D>()!!.buoyancy = BuoyancyMode.OFF
+            it.requireComponent<RigidBody3D>().buoyancy = BuoyancyMode.OFF
         }
 
         run(2f)

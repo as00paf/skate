@@ -32,6 +32,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.render.particles.ParticleSimulator
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
@@ -40,6 +41,7 @@ import com.pafoid.skate.engine.scripting.api.getComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Matrix4f
@@ -87,7 +89,7 @@ class ScriptGameplayFacadesTest {
     @Test
     fun Ragdoll_PowerAndBlendingReadAsTheStatesTheyRunAs() {
         val ragdoll = RagdollComponent()
-        val facade = entity { addComponent(ragdoll) }.getComponent<ScriptRagdoll>()!!
+        val facade = entity { addComponent(ragdoll) }.getComponent<ScriptRagdoll>().orFail()
         assertFalse(facade.limp)
         assertFalse(facade.bonesBuilt)
         assertFalse(facade.recover(), "already animated")
@@ -104,7 +106,7 @@ class ScriptGameplayFacadesTest {
     @Test
     fun Particles_BurstAddsUpToMaxParticles_AndRefusesNonPositiveCounts() {
         val emitter = ParticleEmitter(playOnStart = false, emissionRate = 0f, maxParticles = 10, seed = 7)
-        val facade = entity { addComponent(emitter) }.getComponent<ScriptParticleEmitter>()!!
+        val facade = entity { addComponent(emitter) }.getComponent<ScriptParticleEmitter>().orFail()
         assertFalse(facade.burst(0))
         assertFalse(facade.burst(-3))
         assertTrue(facade.burst(6))
@@ -119,7 +121,7 @@ class ScriptGameplayFacadesTest {
     @Test
     fun Particles_PlayStopClearAndRate() {
         val emitter = ParticleEmitter(playOnStart = false, emissionRate = 5f, burstCount = 4, maxParticles = 32)
-        val facade = entity { addComponent(emitter) }.getComponent<ScriptParticleEmitter>()!!
+        val facade = entity { addComponent(emitter) }.getComponent<ScriptParticleEmitter>().orFail()
         facade.emissionRate = -1f
         facade.emissionRate = Float.NaN
         assertEquals(5f, facade.emissionRate, "invalid rates are ignored")
@@ -172,12 +174,12 @@ class ScriptGameplayFacadesTest {
             val go = GameObject("Puff").addComponent(Transform()).addComponent(emitter)
             scene.addChild(go)
             system.init(scene)
-            facade = ScriptEntityImpl(go).getComponent<ScriptParticleEmitter>()!!
+            facade = ScriptEntityImpl(go).getComponent<ScriptParticleEmitter>().orFail()
         }
 
         /** One Play run (the random service rewinds as Play does) that bursts 8 particles; their velocities. */
         fun playRunBurst(): List<Float> {
-            system.randomService!!.restart()
+            system.randomService.orFail().restart()
             scene.isRunning = true
             assertTrue(facade.burst(8))
             system.update(1f / 60f)
@@ -200,7 +202,7 @@ class ScriptGameplayFacadesTest {
         val sled = GameObject("Sled").addComponent(Transform())
         scene.addChild(cameraObject)
         scene.addChild(sled)
-        val facade = ScriptEntityImpl(cameraObject).getComponent<ScriptFollowCamera>()!!
+        val facade = ScriptEntityImpl(cameraObject).getComponent<ScriptFollowCamera>().orFail()
         assertNull(facade.target, "nothing is called Ghost")
         facade.target = ScriptEntityImpl(sled)
         assertEquals("Sled", facade.target?.name)
@@ -237,7 +239,7 @@ class ScriptGameplayFacadesTest {
             system.init(scene)
         }
 
-        val facade get() = ScriptEntityImpl(hero).getComponent<ScriptMountRider>()!!
+        val facade get() = ScriptEntityImpl(hero).getComponent<ScriptMountRider>().orFail()
     }
 
     @Test
@@ -277,9 +279,9 @@ class ScriptGameplayFacadesTest {
             .addComponent(RigidBody3D(80f).apply { rawBody = riderHandle })
             .addComponent(InputStateComponent()).addComponent(GroundStateComponent()).addComponent(PlayerController())
             .withSkateComponents()
-        val rider = hero.getComponent<MountRiderComponent>()!!.apply { mountTargetName = "Board" }
-        val skate = hero.getComponent<SkateStateComponent>()!!
-        val controller = hero.getComponent<PlayerController>()!!
+        val rider = hero.requireComponent<MountRiderComponent>().apply { mountTargetName = "Board" }
+        val skate = hero.requireComponent<SkateStateComponent>()
+        val controller = hero.requireComponent<PlayerController>()
         val systems: CharacterSystemsChain
 
         init {
@@ -291,7 +293,7 @@ class ScriptGameplayFacadesTest {
             systems = CharacterSystemsChain(cameras).init(scene)
         }
 
-        val facade get() = ScriptEntityImpl(hero).getComponent<ScriptMountRider>()!!
+        val facade get() = ScriptEntityImpl(hero).getComponent<ScriptMountRider>().orFail()
 
         fun mountThroughTheSystems() {
             assertTrue(facade.mount())
@@ -319,7 +321,7 @@ class ScriptGameplayFacadesTest {
 
     @Test
     fun MountRider_ASkaterWithoutGroundStateMountsThroughTheMountSystem() = SkaterRig().apply {
-        hero.removeComponent(hero.getComponent<GroundStateComponent>()!!)
+        hero.removeComponent(hero.requireComponent<GroundStateComponent>())
     }.mountThroughTheSystems()
 
     @Test

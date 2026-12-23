@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.assets.loaders.clipName
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -32,14 +33,14 @@ class SkaterControllerTest {
         }
 
     /** Read like the game reads it. */
-    private fun resource(path: String) = com.pafoid.skate.engine.gameplay.CharacterConfigs.readText(path)!!
+    private fun resource(path: String) = com.pafoid.skate.engine.gameplay.CharacterConfigs.readText(path).orFail()
 
     @Test
     fun `SkaterController_LoadsFromBundledResourceWithProceduralRidingPoses`() {
         val animator = animator()
 
         assertTrue(animator.resolveController(logger, skeleton))
-        val machine = animator.stateMachine!!
+        val machine = animator.stateMachine.orFail()
         assertEquals("idle", machine.currentState)
 
         animator.play("ride_idle")
@@ -57,7 +58,6 @@ class SkaterControllerTest {
 
         assertEquals(emptyList<String>(), requested.filter { it !in states })
         listOf("push", "ollie", "land", "grind", "manual").forEach { assertTrue(it in asset.poses, "missing pose slot $it") }
-        // The controller's own clips are named after their files.
         assertEquals(emptyList<String>(), asset.issues(onFootClips.toSet() + asset.clips.map { java.io.File(it).nameWithoutExtension }))
     }
 
@@ -65,7 +65,7 @@ class SkaterControllerTest {
     fun `SkaterController_OllieLandsThenRides`() {
         val animator = animator()
         animator.resolveController(logger, skeleton)
-        val machine = animator.stateMachine!!
+        val machine = animator.stateMachine.orFail()
 
         animator.play("ride")
         repeat(2) { machine.update(0.3f) }
@@ -77,7 +77,6 @@ class SkaterControllerTest {
         animator.play("ride")
         repeat(2) { machine.update(0.1f) }
         assertEquals("land", machine.currentState)
-        // Land is not cut short by the any-state "ride" request; it hands over once it has played.
         machine.update(0.1f)
         assertEquals("land", machine.currentState)
         repeat(5) { machine.update(0.1f) }
@@ -96,7 +95,7 @@ class SkaterControllerTest {
 
         val withClip = Animator(animations = mutableListOf(Animation("p", emptyList(), 1f, "p.fbx")))
         withClip.useController(asset, rig)
-        assertEquals("p", withClip.stateMachine!!.currentState)
+        assertEquals("p", withClip.stateMachine.orFail().currentState)
     }
 
     @Test
@@ -116,7 +115,7 @@ class SkaterControllerTest {
     fun `PlayWithController_RequestsOneStateAtATime`() {
         val animator = animator()
         animator.resolveController(logger, skeleton)
-        val params = animator.parameters!!
+        val params = animator.parameters.orFail()
 
         animator.play("push")
         animator.play("ride")

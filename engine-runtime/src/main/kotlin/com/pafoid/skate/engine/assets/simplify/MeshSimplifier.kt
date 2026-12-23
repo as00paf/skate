@@ -101,7 +101,6 @@ object MeshSimplifier {
                 for (p in intArrayOf(a, b, c)) quadrics[p].addPlane(nx, ny, nz, d, area)
                 for ((u, v) in arrayOf(a to b, b to c, c to a)) {
                     if (edgeTriangles(u, v) != 1) continue
-                    // A plane through the border edge, perpendicular to the triangle, keeps the outline in place.
                     val ex = px[v] - px[u]; val ey = py[v] - py[u]; val ez = pz[v] - pz[u]
                     var bx = ey * nz - ez * ny; var by = ez * nx - ex * nz; var bz = ex * ny - ey * nx
                     val bl = sqrt(bx * bx + by * by + bz * bz)
@@ -177,7 +176,6 @@ object MeshSimplifier {
             val fromBorder = isBorder(from)
             if (fromBorder && shared != 1) return null
             if (!fromBorder && shared != 2) return null
-            // Link condition: the two positions share exactly the neighbours of their shared triangles.
             if ((neighbours(from) intersect neighbours(to)).size != shared) return null
 
             val partners = HashMap<Int, MutableSet<Int>>()
@@ -189,7 +187,6 @@ object MeshSimplifier {
             }
             val remap = HashMap<Int, Int>()
             for ((a, set) in partners) {
-                // A vertex whose triangles never reach [to], or reach two vertices there, would lose its attributes.
                 if (set.size != 1) return null
                 remap[a] = set.first()
             }

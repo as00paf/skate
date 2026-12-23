@@ -3,7 +3,8 @@ package com.pafoid.skate.engine.net
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -14,7 +15,7 @@ class LoopbackPredictionSessionTest {
     /** Walks +x at 2 m/s while the input is 1, quantized like a real deterministic step. */
     private val walker = object : PredictionModel {
         override val step = PredictionStep { go, input, step ->
-            val t = go.getComponent<Transform>()!!.translation
+            val t = go.requireComponent<Transform>().translation
             t.x = Quantize.toFloat(Quantize.toInt(t.x + input[0] * 2f * step, TransformReplicator.POS_SCALE), TransformReplicator.POS_SCALE)
         }
         override fun demoInput(view: GameObject, tick: Int) = byteArrayOf(if (tick % 240 < 120) 1 else 0)
@@ -49,7 +50,7 @@ class LoopbackPredictionSessionTest {
     fun LoopbackSession_PredictionMatchesServerBitForBitOnceInputsAreAcknowledged() {
         val session = LoopbackPredictionSession(walker, latencyMs = 150, lossPercent = 10, seed = 7)
         repeat(600) { session.step() }
-        val predictor = session.predicting.predictor!!
+        val predictor = session.predicting.predictor.orFail()
         assertEquals(0, predictor.correctionCount)
         session.close()
     }

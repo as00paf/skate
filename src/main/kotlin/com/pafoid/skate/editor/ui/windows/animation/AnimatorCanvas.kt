@@ -237,8 +237,14 @@ class AnimatorCanvas(
             dl.addText((x0 + x1) / 2f - tw / 2f, (y0 + y1) / 2f - ImGui.getTextLineHeight() / 2f, ImGui.getColorU32(0.95f, 0.95f, 0.95f, 1f), label)
             dl.popClipRect()
             if (states[name]?.motion?.isEmpty() == true) dl.addCircleFilled(x1 - 7f, y0 + 7f, 4f, ImGui.getColorU32(1f, 0.6f, 0.1f, 1f))
-            if (isActive) {
-                dl.addRectFilled(x0 + 4f, y1 - 5f, x0 + 4f + (x1 - x0 - 8f) * live!!.normalizedTime, y1 - 2f, ImGui.getColorU32(0.4f, 1f, 0.5f, 1f))
+            if (live != null && isActive) {
+                dl.addRectFilled(
+                    x0 + 4f,
+                    y1 - 5f,
+                    x0 + 4f + (x1 - x0 - 8f) * live.normalizedTime,
+                    y1 - 2f,
+                    ImGui.getColorU32(0.4f, 1f, 0.5f, 1f),
+                )
             }
             flashes[name]?.let { f -> dl.addRect(x0 - 3f, y0 - 3f, x1 + 3f, y1 + 3f, ImGui.getColorU32(0.4f, 0.8f, 1f, f / FLASH_SECONDS), 8f * zoom, 0, 3f) }
         }

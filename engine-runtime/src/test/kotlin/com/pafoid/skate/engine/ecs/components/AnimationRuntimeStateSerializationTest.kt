@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -28,7 +29,7 @@ class AnimationRuntimeStateSerializationTest {
     @Test
     fun SkeletonSave_DropsAnimatedPoseAndKeepsBindPose() {
         val component = SkeletonComponent(SkeletonPose(skeleton()))
-        val hips = component.pose.skeleton.bones[0]!!
+        val hips = component.pose.skeleton.bones[0].orFail()
         hips.localTransform.translation(7f, 0f, 0f)
         hips.worldTransform.translation(7f, 0f, 0f)
         component.pose.localTransforms[0].translation(5f, 0f, 0f)
@@ -40,13 +41,13 @@ class AnimationRuntimeStateSerializationTest {
         }
 
         val loaded = json.decodeFromString(SkeletonComponent.serializer(), text)
-        val loadedHips = loaded.pose.skeleton.bones[0]!!
+        val loadedHips = loaded.pose.skeleton.bones[0].orFail()
         assertEquals(Vector3f(0f, 1f, 0f), translation(loadedHips.bindLocalTransform))
         assertEquals(Vector3f(0f, 1f, 0f), translation(loadedHips.localTransform), "a loaded bone starts at its bind pose")
         assertEquals(Vector3f(0f, -1f, 0f), translation(loadedHips.inverseBindMatrix))
         assertEquals(Vector3f(0f, 1f, 0f), translation(loaded.pose.localTransforms[0]), "a loaded pose starts at the bind pose")
         assertEquals(2, loaded.pose.skeleton.getAllBones().size)
-        assertEquals("spine", loaded.pose.skeleton.bones[1]!!.name)
+        assertEquals("spine", loaded.pose.skeleton.bones[1].orFail().name)
         assertTrue(loadedHips.children.single() === loaded.pose.skeleton.bones[1], "the index lookup is rebuilt from the bone tree")
     }
 

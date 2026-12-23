@@ -30,7 +30,6 @@ data class SkeletonComponent(
     @Transient
     private var packedVersion = -1
 
-    // Skins above MAX_BONES are truncated (the shader array is fixed-size).
     @Transient
     private val packed: FloatBuffer = BufferUtils.createFloatBuffer(minOf(pose.skeleton.boneCount, MAX_BONES) * 16)
 
@@ -61,7 +60,6 @@ data class SkeletonComponent(
             val count = packed.capacity() / 16
             val scratch = packScratch
             for (i in 0 until count) matrixPalette[i].get(scratch, i * 16)
-            // One bulk copy: per-float writes into the direct buffer cost a few percent of a mobile frame
             packed.clear()
             packed.put(scratch, 0, count * 16)
             packed.position(0).limit(count * 16)
@@ -77,7 +75,6 @@ data class SkeletonComponent(
         positions.forEach { c.add(it) }
         c.div(positions.size.toFloat())
         boundsCenter.set(c)
-        // Bones are joints, not surface points: pad so the skinned volume around them stays inside.
         boundsRadius = (positions.maxOf { it.distance(c) } + 0.5f) * 1.25f
     }
 

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.platform
 
+import com.pafoid.skate.testing.orFail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -39,13 +40,13 @@ class PlatformServicesTest {
         svc.leaderboards.fetchTop("b", 3) { top = it }
         svc.update()
         assertEquals(true, done)
-        assertEquals(listOf(50, 30, 20), top!!.map { it.score })
-        assertEquals(listOf(1, 2, 3), top!!.map { it.rank })
+        assertEquals(listOf(50, 30, 20), top.orFail().map { it.score })
+        assertEquals(listOf(1, 2, 3), top.orFail().map { it.rank })
 
         var asc: List<LeaderboardEntry>? = null
         svc.leaderboards.fetchTop("b", 1, LeaderboardOrder.ASCENDING) { asc = it }
         svc.update()
-        assertEquals(10, asc!!.single().score)
+        assertEquals(10, asc.orFail().single().score)
     }
 
     @Test
@@ -61,9 +62,9 @@ class PlatformServicesTest {
         svc.update()
         assertEquals(listOf(LeaderboardUpload(true, true, 1), LeaderboardUpload(true, false, 2),
             LeaderboardUpload(true, true, 1)), uploads)
-        assertEquals(listOf(50, 30), around!!.map { it.score })
-        assertEquals(listOf(1), around!![1].details)
-        assertTrue(around!!.all { it.isMe })
+        assertEquals(listOf(50, 30), around.orFail().map { it.score })
+        assertEquals(listOf(1), around.orFail()[1].details)
+        assertTrue(around.orFail().all { it.isMe })
         assertEquals(emptyList(), none)
     }
 

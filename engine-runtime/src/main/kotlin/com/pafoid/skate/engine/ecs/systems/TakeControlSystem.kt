@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputReader
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import org.joml.Vector3f
 import kotlin.reflect.KClass
@@ -65,13 +66,13 @@ class TakeControlSystem(
 
     private fun press(action: String) {
         val sharing = characters.entities.filter { go -> go.getComponent<TakeControlComponent>()?.let { it.enabled && it.actionId == action } == true }
-        sharing.firstOrNull { it.getComponent<TakeControlComponent>()!!.controlled }?.let {
-            apply(it, it.getComponent<TakeControlComponent>()!!, false)
+        sharing.firstOrNull { it.requireComponent<TakeControlComponent>().controlled }?.let {
+            apply(it, it.requireComponent<TakeControlComponent>(), false)
             return
         }
         val view = activeCamera()?.gameObject?.getComponent<Transform>()?.translation ?: Vector3f()
         val index = TakeControl.nearest(sharing.map { it.getComponent<Transform>()?.translation ?: Vector3f() }, view)
-        if (index >= 0) apply(sharing[index], sharing[index].getComponent<TakeControlComponent>()!!, true)
+        if (index >= 0) apply(sharing[index], sharing[index].requireComponent<TakeControlComponent>(), true)
     }
 
     private fun apply(go: GameObject, c: TakeControlComponent, want: Boolean) {

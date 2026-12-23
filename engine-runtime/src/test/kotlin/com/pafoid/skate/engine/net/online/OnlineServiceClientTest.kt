@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.net.online
 
+import com.pafoid.skate.testing.orFail
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import java.io.IOException
@@ -21,9 +22,9 @@ class OnlineServiceClientTest {
         c.createInstall("Player-7KQ2")
         c.rename("tok", "Ada")
         c.submit("tok", "laps", 61_234, listOf(3, 1))
-        assertEquals(json("installs-request.json"), Json.parseToJsonElement(sent[0].body!!))
-        assertEquals(json("name-request.json"), Json.parseToJsonElement(sent[1].body!!))
-        assertEquals(json("scores-submit-request.json"), Json.parseToJsonElement(sent[2].body!!))
+        assertEquals(json("installs-request.json"), Json.parseToJsonElement(sent[0].body.orFail()))
+        assertEquals(json("name-request.json"), Json.parseToJsonElement(sent[1].body.orFail()))
+        assertEquals(json("scores-submit-request.json"), Json.parseToJsonElement(sent[2].body.orFail()))
     }
 
     @Test
@@ -95,7 +96,7 @@ class OnlineServiceClientTest {
         assertEquals(OnlineRequest("PUT", "/admin/games/crashbang", bearer = "admin"), sent[0])
         assertEquals("/admin/games/crashbang/boards/laps", sent[1].path)
         val upsert = """{"order":"ascending","minScore":1000,"maxScore":600000,"display":"timeMs"}"""
-        assertEquals(Json.parseToJsonElement(upsert), Json.parseToJsonElement(sent[1].body!!))
+        assertEquals(Json.parseToJsonElement(upsert), Json.parseToJsonElement(sent[1].body.orFail()))
     }
 
     @Test

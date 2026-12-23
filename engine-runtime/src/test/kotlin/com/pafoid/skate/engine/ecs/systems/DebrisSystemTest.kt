@@ -10,7 +10,6 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
@@ -20,6 +19,8 @@ import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_LIFETIME
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.physics3d.destruction.FracturePiece
 import com.pafoid.skate.engine.physics3d.destruction.ShatterRequest
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -103,18 +104,18 @@ class DebrisSystemTest {
         assertEquals(1, count)
         val root = pieces().single()
         assertTrue(root.isRuntimeOnly)
-        val body = root.getComponent<RigidBody3D>()!!
-        val position = body.rawBody!!.getLocation(Vector3f())
+        val body = root.requireComponent<RigidBody3D>()
+        val position = body.rawBody.orFail().getLocation(Vector3f())
         assertEquals(10f, position.x, 0.1f)
         assertEquals(-2f, position.z, 0.1f)
-        assertEquals(2f, root.getComponent<Transform>()!!.scale.x, 1e-5f)
+        assertEquals(2f, root.requireComponent<Transform>().scale.x, 1e-5f)
         val velocity = body.linearVelocity
         assertEquals(1f, velocity.x, 0.05f)
         assertEquals(-3f, velocity.z, 0.05f)
-        val render = root.children.single().getComponent<RenderComponent>()!!
-        assertEquals(listOf("part0"), render.model!!.mesh.map { it.name })
+        val render = root.children.single().requireComponent<RenderComponent>()
+        assertEquals(listOf("part0"), render.model.orFail().mesh.map { it.name })
         assertEquals(false, render.castShadow)
-        assertEquals(-1f, root.children.single().getComponent<Transform>()!!.translation.x, 1e-5f)
+        assertEquals(-1f, root.children.single().requireComponent<Transform>().translation.x, 1e-5f)
     }
 
     @Test
@@ -128,7 +129,7 @@ class DebrisSystemTest {
 
         val remains = parent.children.single()
         assertEquals("Crate (remains)", remains.name)
-        assertEquals(BodyType.Static, remains.getComponent<RigidBody3D>()!!.bodyType)
+        assertEquals(BodyType.Static, remains.requireComponent<RigidBody3D>().bodyType)
         assertEquals(1, debris.activeCount)
         steps(DEBRIS_LIFETIME + 1f)
         assertSame(parent, remains.parent, "remains never expire")
@@ -144,7 +145,7 @@ class DebrisSystemTest {
         repeat(2) { manager.update(dt) }
 
         val door = pieces().single()
-        val body = door.getComponent<RigidBody3D>()!!
+        val body = door.requireComponent<RigidBody3D>()
         assertEquals(1f, body.linearVelocity.x, 0.05f)
         assertEquals(DebrisSystem.REMAINS_LAYER, body.collisionLayer)
         assertEquals(0, debris.activeCount)
@@ -193,7 +194,7 @@ class DebrisSystemTest {
         start(backend)
         debris.shatter(request(fracture(1)))
         steps(0.5f)
-        val handle = pieces().single().getComponent<RigidBody3D>()!!.rawBody!!
+        val handle = pieces().single().requireComponent<RigidBody3D>().rawBody.orFail()
         assertEquals(false, handle.isKinematic)
 
         steps(0.7f)
@@ -206,7 +207,7 @@ class DebrisSystemTest {
         start()
         debris.shatter(request(fracture(1)))
         val root = pieces().single()
-        val visual = root.children.single().getComponent<Transform>()!!
+        val visual = root.children.single().requireComponent<Transform>()
 
         steps(DEBRIS_LIFETIME + 0.2f)
         assertTrue(visual.scale.x in 0.2f..0.8f, "shrinking: ${visual.scale.x}")
@@ -221,7 +222,7 @@ class DebrisSystemTest {
         assertSame(root, pieces().single(), "pooled object reused")
         assertEquals(1f, visual.scale.x, 1e-6f)
         repeat(2) { manager.update(dt) }
-        assertEquals(2f, root.getComponent<RigidBody3D>()!!.rawBody!!.getLocation(Vector3f()).y, 0.05f)
+        assertEquals(2f, root.requireComponent<RigidBody3D>().rawBody.orFail().getLocation(Vector3f()).y, 0.05f)
     }
 
     @Test
@@ -243,7 +244,7 @@ class DebrisSystemTest {
         debris.shatter(request(fracture(1), ref = "a"))
         debris.shatter(request(fracture(1), ref = "b", position = Vector3f(0f, 2f, 0f), characters = true))
 
-        val (loose, solid) = pieces().map { it.getComponent<RigidBody3D>()!! }
+        val (loose, solid) = pieces().map { it.requireComponent<RigidBody3D>() }
         assertEquals(DEBRIS_LAYER, loose.collisionLayer)
         assertEquals(0, loose.collisionMask and DEBRIS_LAYER)
         assertEquals(DebrisSystem.REMAINS_LAYER, solid.collisionLayer)

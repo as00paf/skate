@@ -4,9 +4,9 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.simple.SimpleBody
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.PI
@@ -48,7 +48,7 @@ class RigidBodyNetBodiesTest {
     @Test
     fun Place_MovesTheBodyToTheTransform() {
         val (go, handle) = withBody()
-        val t = go.getComponent<Transform>()!!
+        val t = go.requireComponent<Transform>()
         t.translation.set(1f, 2f, 3f)
         t.rotation.set(0f, 90f, 0f)
         RigidBodyNetBodies.place(go)

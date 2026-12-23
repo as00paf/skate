@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.net.online.FakeLeaderboardService.Companion.POINT
 import com.pafoid.skate.engine.platform.LeaderboardDisplay
 import com.pafoid.skate.engine.platform.LeaderboardOrder
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.io.TempDir
@@ -42,21 +43,21 @@ class SteamLeaderboardsTest {
         var r: LeaderboardSubmit? = null
         boards.submit(board, score, details) { r = it }
         frame()
-        return r!!
+        return r.orFail()
     }
 
     private fun top(board: String, count: Int = 10): LeaderboardPage {
         var r: LeaderboardPage? = null
         boards.top(board, count) { r = it }
         frame()
-        return r!!
+        return r.orFail()
     }
 
     private fun around(board: String, range: Int): LeaderboardPage {
         var r: LeaderboardPage? = null
         boards.aroundMe(board, range) { r = it }
         frame()
-        return r!!
+        return r.orFail()
     }
 
     @Test

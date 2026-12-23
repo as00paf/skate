@@ -100,7 +100,9 @@ class TypeScriptHost : ScriptHost {
     private val transpilerDelegate = lazy { TypeScriptTranspiler(engine, hostAccess) }
     private val transpiler by transpilerDelegate
     private val preludeSource: Source by lazy {
-        val text = javaClass.getResourceAsStream("/scripting/ts-prelude.js")!!.use { it.readBytes().decodeToString() }
+        val prelude =
+            checkNotNull(javaClass.getResourceAsStream("/scripting/ts-prelude.js")) { "ts-prelude.js is missing" }
+        val text = prelude.use { it.readBytes().decodeToString() }
         Source.newBuilder("js", text, "skate-prelude.js").buildLiteral()
     }
     private class Compiled(val source: Source, val lines: SourceMapLines?)

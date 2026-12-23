@@ -39,7 +39,6 @@ class AnimationLoader {
             val bytes = ByteArray(data.remaining()).also { data.duplicate().get(it) }
             return listOf(SkAnimFormat.toAnimation(SkAnimFormat.decode(bytes.toString(Charsets.UTF_8)), path))
         }
-        // An empty format hint fails on files Assimp can't sniff.
         val scene = AssimpLoader.importFromMemory(data, path, ANIMATION_IMPORT_FLAGS)
             ?: throw RuntimeException("Error loading animations $path: " + aiGetErrorString())
 

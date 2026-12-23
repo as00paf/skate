@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d.native
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -58,7 +59,7 @@ class NativeExtractorTest {
         val file = NativeExtractor.install(root, "lib", "lib.dll", v1)
 
         assertTrue(legacy.isFile)
-        assertEquals(listOf("lib.dll"), file.parentFile.list()!!.toList())
+        assertEquals(listOf("lib.dll"), file.parentFile.list().orFail().toList())
     }
 
     @Test
@@ -76,7 +77,7 @@ class NativeExtractorTest {
 
             assertEquals(1, results.toSet().size)
             assertArrayEquals(v1, results.first().readBytes())
-            assertEquals(listOf("lib.dll"), results.first().parentFile.list()!!.toList())
+            assertEquals(listOf("lib.dll"), results.first().parentFile.list().orFail().toList())
         } finally {
             pool.shutdownNow()
         }

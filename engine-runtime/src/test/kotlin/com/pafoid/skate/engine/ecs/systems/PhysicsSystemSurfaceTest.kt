@@ -19,11 +19,13 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainWeights
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -80,8 +82,8 @@ class PhysicsSystemSurfaceTest {
         repeat(60) { w.manager.update(1f / 60f) }
 
         assertEquals(2, w.physics.surfaceQueries.terrainCount)
-        val a = onIce.getComponent<RigidBody3D>()!!.getWorldPosition()
-        val b = onSnow.getComponent<RigidBody3D>()!!.getWorldPosition()
+        val a = onIce.requireComponent<RigidBody3D>().getWorldPosition()
+        val b = onSnow.requireComponent<RigidBody3D>().getWorldPosition()
         assertSame(SurfaceTypes.ICE, w.physics.surfaceQueries.surfaceAt(a.x, a.z), "crate at $a")
         assertSame(SurfaceTypes.SNOW, w.physics.surfaceQueries.surfaceAt(b.x, b.z), "crate at $b")
         assertSame(SurfaceTypes.DEFAULT, w.physics.surfaceQueries.surfaceAt(20f, 0f), "between the terrains")
@@ -102,7 +104,7 @@ class PhysicsSystemSurfaceTest {
         assertSame(SurfaceTypes.WATER, w.physics.surfaceQueries.surfaceAt(4f, 4f), "water above the ground wins")
         assertSame(SurfaceTypes.ICE, w.physics.surfaceQueries.surfaceAt(-4f, -4f))
 
-        ground.getComponent<TerrainComponent>()!!.enabled = false
+        ground.requireComponent<TerrainComponent>().enabled = false
         w.manager.update(1f / 60f)
         assertEquals(0, w.physics.surfaceQueries.terrainCount)
         assertSame(SurfaceTypes.DEFAULT, w.physics.surfaceQueries.surfaceAt(-4f, -4f))
@@ -121,7 +123,7 @@ class PhysicsSystemSurfaceTest {
                 layers[2] = layers[2].copy(surface = "rock")
                 runtime.ensureBuilt(key(1L), parallel = false)
                 for (cz in 0 until 4) for (cx in 0 until 2) {
-                    val splat = runtime.chunk(cx, cz)!!.splat!!
+                    val splat = runtime.chunk(cx, cz).orFail().splat.orFail()
                     for (o in splat.indices step TerrainWeights.LAYERS) {
                         for (l in 0 until TerrainWeights.LAYERS) splat[o + l] = 0
                         splat[o + 2] = 255.toByte()
@@ -139,7 +141,7 @@ class PhysicsSystemSurfaceTest {
 
         assertSame(SurfaceTypes.ROCK, w.physics.surfaceQueries.surfaceAt(-6f, -24f))
         assertSame(SurfaceTypes.ICE, w.physics.surfaceQueries.surfaceAt(6f, -24f))
-        val bodies = listOf(onRock, onIce).map { it.getComponent<RigidBody3D>()!! }
+        val bodies = listOf(onRock, onIce).map { it.requireComponent<RigidBody3D>() }
         val start = bodies.map { it.getWorldPosition().z }
         bodies.forEach { it.linearVelocity = Vector3f(0f, 0f, 5f) }
         repeat(180) { w.manager.update(1f / 60f) }

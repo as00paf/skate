@@ -37,12 +37,6 @@ import org.lwjgl.util.tinyfd.TinyFileDialogs
 import java.io.File
 import kotlin.math.abs
 
-/**
- * Animation editor: opens a `.skanim` clip; timeline with scrubbing and playback, dope sheet (select, box-select, drag,
- * copy/paste, delete, key selected bones), curve editor with tangent modes, events track, key and clip inspector
- * (value, time, retime, trim, fps, loop), cleanup tools for mocap (resample, reduce, smooth, foot lock, mirror, trim to
- * range, loop seam) and a skeleton preview on the skater or the selected rig.
- */
 class AnimationEditorWindow(
     private val engine: Engine,
     editor: Editor,
@@ -89,7 +83,6 @@ class AnimationEditorWindow(
         if (beginWindow(strings, ImGuiWindowFlags.NoScrollbar)) {
             controller.refresh()
             controller.tick(ImGui.getIO().deltaTime)
-            // The toolbar is the header's tools row, with Maximize and `?` at its right end.
             header(strings) { toolbar() }
             controller.error?.let { MImGui.errorText(strings.getString("lbl.animation_editor.error", it)) }
             val clip = controller.clip
@@ -177,7 +170,6 @@ class AnimationEditorWindow(
         Tooltips.text(strings.getString("lbl.animation_editor.rig.tooltip"))
     }
 
-    /** Widest frame label seen for [frameLabelFor]: the indicator never shrinks, so the widgets after it stay put. */
     private var frameLabelWidth = 0f
     private var frameLabelFor: Any? = null
 
@@ -255,7 +247,6 @@ class AnimationEditorWindow(
 
         warpRow(clip, x0, evY + ROW_H, width, keysX, keysW, mouseX)
 
-        // Track rows in a scrolling child.
         val tracksY = evY + 2 * ROW_H
         ImGui.setCursorScreenPos(x0, tracksY)
         val rows = rows(clip)
@@ -289,7 +280,6 @@ class AnimationEditorWindow(
                     if (hovered && abs(mouseX - x) <= 6f && abs(mouseY - cy) <= ROW_H / 2f) hitKey = ref
                 }
             }
-            // Clip end and playhead over the rows.
             val bottom = top + rows.size * ROW_H
             dl.addLine(endX, top, endX, bottom, ImGui.getColorU32(0.5f, 0.5f, 0.5f, 1f), 1f)
             interactRows(clip, rows, hovered, hitKey, hitRow, top, keysX, mouseX, mouseY, ctrl, shift)
@@ -302,7 +292,6 @@ class AnimationEditorWindow(
             clipTimeline.timeline.clampScroll(clip.duration, keysW)
         }
         ImGui.endChild()
-        // Playhead over ruler, events and rows.
         val px = clipTimeline.timeline.timeToX(controller.time, keysX)
         if (px >= keysX && px <= keysX + keysW) {
             draw.addLine(px, y0, px, y0 + ImGui.getWindowHeight(), ImGui.getColorU32(1f, 0.3f, 0.3f, 1f), 1.5f)
@@ -355,7 +344,6 @@ class AnimationEditorWindow(
                 val created = controller.selectedWarp
                 controller.endDrag()
                 warpDragging = false
-                // A click on empty space moves the playhead there, like the dope sheet.
                 if (click && created == null) controller.seek(timeline.xToTime(mouseX, keysX))
             }
         }
@@ -389,7 +377,6 @@ class AnimationEditorWindow(
         if (box != null && !ImGui.isMouseDown(ImGuiMouseButton.Left)) {
             boxStart = null
             if (abs(mouseX - box[0]) < 3f && abs(mouseY - box[1]) < 3f) {
-                // A click on empty sheet: clear the selection and move the playhead there.
                 if (!ctrl) controller.clearSelection()
                 controller.seek(clipTimeline.timeline.xToTime(mouseX, keysX))
             } else {
@@ -402,15 +389,21 @@ class AnimationEditorWindow(
         if (hovered && hitKey != null) Tooltips.always(strings.getString("lbl.animation_editor.key_tooltip", hitKey.bone, PATH_LETTER.getValue(hitKey.path), Math.round(hitKey.time * clip.fps)))
     }
 
+    private fun deleteSelection() {
+        val warp = controller.selectedWarp
+        val event = controller.selectedEvent
+        when {
+            warp != null -> controller.removeWarpWindow(warp)
+            event != null -> controller.deleteEvent(event)
+            else -> controller.deleteSelectedKeys()
+        }
+    }
+
     private fun shortcuts() {
         if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || ImGui.getIO().wantTextInput) return
         val ctrl = ImGui.getIO().keyCtrl
         when {
-            ImGui.isKeyPressed(ImGuiKey.Delete) -> when {
-                controller.selectedWarp != null -> controller.removeWarpWindow(controller.selectedWarp!!)
-                controller.selectedEvent != null -> controller.deleteEvent(controller.selectedEvent!!)
-                else -> controller.deleteSelectedKeys()
-            }
+            ImGui.isKeyPressed(ImGuiKey.Delete) -> deleteSelection()
             ctrl && ImGui.isKeyPressed(ImGuiKey.C) -> controller.copySelection()
             ctrl && ImGui.isKeyPressed(ImGuiKey.X) -> controller.cutSelection()
             ctrl && ImGui.isKeyPressed(ImGuiKey.V) -> controller.paste()
@@ -496,8 +489,8 @@ class AnimationEditorWindow(
         if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.add_event")), "btn.animation_editor.add_event")) {
             controller.addEvent(eventName.get())
         }
-        if (selected != null) {
-            val index = controller.selectedEvent!!
+        val index = controller.selectedEvent
+        if (selected != null && index != null) {
             ImGui.text(strings.getString("lbl.animation_editor.event_at", selected.name, Math.round(selected.time * clip.fps)))
             if (strings.tipped(ImGui.button(strings.getString("btn.animation_editor.rename_event")), "btn.animation_editor.rename_event")) controller.renameEvent(index, eventName.get())
             ImGui.sameLine()
@@ -589,7 +582,6 @@ class AnimationEditorWindow(
     private companion object {
         const val ROW_H = 20f
 
-        /** Grab distance of a warp window's edge, in pixels. */
         const val EDGE = 5f
     }
 }

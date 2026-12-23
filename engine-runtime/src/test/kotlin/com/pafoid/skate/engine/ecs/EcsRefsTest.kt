@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -68,13 +69,13 @@ class EcsRefsTest {
     @Test
     fun ComponentRef_FollowsTheRebuiltComponent() {
         val (_, instance) = placed()
-        val second = instance.lid().getComponent<Transform>()!!
+        val second = instance.lid().requireComponent<Transform>()
         val ref = ComponentRef(second)
-        val rootRef = ComponentRef(instance.getComponent<Transform>()!!)
+        val rootRef = ComponentRef(instance.requireComponent<Transform>())
 
         service.update(instance, asset)
 
-        val rebuilt = instance.lid().getComponent<Transform>()!!
+        val rebuilt = instance.lid().requireComponent<Transform>()
         assertNotSame(second, rebuilt)
         assertSame(rebuilt, ref.get())
         assertEquals(Vector3f(3f), ref.get().scale)

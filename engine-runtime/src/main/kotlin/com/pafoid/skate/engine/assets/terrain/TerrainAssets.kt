@@ -139,7 +139,6 @@ object TerrainAssets {
         regions.keys.removeIf { it.startsWith("$ref|") }
         headers.keys.removeIf { it.startsWith("$ref|") }
         watched[ref]?.let { it.stamp = stamp(folder); it.pending = null }
-        // The runtime already holds what was saved: mark it applied at the current version.
         synchronized(applied) { applied[terrain.runtime] = ref to version(ref) }
         return result
     }
@@ -172,7 +171,6 @@ object TerrainAssets {
                     loaded++
                     true
                 }
-                // A record removed since the last load: back to the generated heights, nothing painted.
                 !rebuilt && last != null && generator != null -> {
                     TerrainChunkBuilder.build(generator, chunk.cx, chunk.cz).heights.copyInto(chunk.heights)
                     chunk.paintedBiomeIds = null

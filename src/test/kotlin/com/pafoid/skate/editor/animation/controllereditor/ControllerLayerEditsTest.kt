@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.animation.graph.MaskPreset
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -35,7 +36,8 @@ class ControllerLayerEditsTest {
             resolve = { p ->
                 when {
                     File(p).isFile -> ResolvedController(p, File(p), File(p).readText())
-                    p == Assets.Configs.SKATER_CONTROLLER -> ResolvedController(p, null, CharacterConfigs.readText(p)!!)
+                    p == Assets.Configs.SKATER_CONTROLLER ->
+                        ResolvedController(p, null, CharacterConfigs.readText(p).orFail())
                     else -> null
                 }
             },
@@ -50,35 +52,35 @@ class ControllerLayerEditsTest {
         val w = opened()
         val name = w.layers.add()
         assertEquals("New Layer", name)
-        val added = w.asset!!.layers.single()
+        val added = w.asset.orFail().layers.single()
         assertEquals(ControllerLayerEdits.OFF_STATE, added.defaultState)
         assertEquals(setOf(ControllerLayerEdits.OFF_STATE), added.offStates, "a new layer starts switched off")
 
         val arms = AnimatorMaskDef(MaskPreset.SUBTREE, "LeftArm")
-        assertTrue(w.layers.setMask(name!!, arms))
+        assertTrue(w.layers.setMask(name.orFail(), arms))
         assertTrue(w.layers.setWeight(name, 0.4f))
-        assertEquals(arms, w.asset!!.layers.single().mask)
-        assertEquals(0.4f, w.asset!!.layers.single().weight)
+        assertEquals(arms, w.asset.orFail().layers.single().mask)
+        assertEquals(0.4f, w.asset.orFail().layers.single().weight)
         assertEquals(3, undo.getUndoCount(), "one undo step per change")
         assertEquals(listOf(ControllerAction.ADD_LAYER, ControllerAction.SET_LAYER, ControllerAction.SET_LAYER), commands.map { it.action })
 
         undo.undo()
-        assertEquals(1f, w.asset!!.layers.single().weight)
-        assertEquals(arms, w.asset!!.layers.single().mask)
+        assertEquals(1f, w.asset.orFail().layers.single().weight)
+        assertEquals(arms, w.asset.orFail().layers.single().mask)
         undo.undo()
-        assertEquals(AnimatorMaskDef(), w.asset!!.layers.single().mask)
+        assertEquals(AnimatorMaskDef(), w.asset.orFail().layers.single().mask)
         undo.undo()
-        assertTrue(w.asset!!.layers.isEmpty())
-        assertFalse(w.document!!.dirty, "back to the saved controller")
+        assertTrue(w.asset.orFail().layers.isEmpty())
+        assertFalse(w.document.orFail().dirty, "back to the saved controller")
         undo.redo(); undo.redo(); undo.redo()
-        assertEquals(added.copy(mask = arms, weight = 0.4f), w.asset!!.layers.single())
+        assertEquals(added.copy(mask = arms, weight = 0.4f), w.asset.orFail().layers.single())
     }
 
     @Test
     fun BlendRenameMoveAndRemove_AreUndoable() {
         val w = opened()
-        val a = w.layers.add()!!
-        val b = w.layers.add()!!
+        val a = w.layers.add().orFail()
+        val b = w.layers.add().orFail()
         assertEquals("New Layer 2", b, "a free name")
         assertTrue(w.layers.setBlend(a, LayerBlend.ADDITIVE))
         assertTrue(w.layers.rename(a, "  Aim "))
@@ -101,8 +103,8 @@ class ControllerLayerEditsTest {
     @Test
     fun RefusedEdits_AddNoHistory_AndSayWhy() {
         val w = opened()
-        val a = w.layers.add()!!
-        val b = w.layers.add()!!
+        val a = w.layers.add().orFail()
+        val b = w.layers.add().orFail()
         val before = undo.getUndoCount()
         assertFalse(w.layers.rename(b, a), "duplicate name")
         assertEquals(ControllerProblem.LAYER_NAME_TAKEN.messageKey, w.message)
@@ -121,11 +123,11 @@ class ControllerLayerEditsTest {
     @Test
     fun WeightIsClampedToZeroToOne() {
         val w = opened()
-        val a = w.layers.add()!!
+        val a = w.layers.add().orFail()
         assertTrue(w.layers.setWeight(a, -2f))
         assertEquals(0f, w.layers.layers().single().weight)
         assertFalse(w.layers.setWeight(a, Float.NaN))
-        assertTrue(w.asset!!.issues(emptySet()).none { "weight" in it })
+        assertTrue(w.asset.orFail().issues(emptySet()).none { "weight" in it })
     }
 
     @Test

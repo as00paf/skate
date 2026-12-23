@@ -19,7 +19,9 @@ import com.pafoid.skate.engine.input.FakeInputBackend
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.KeyAction
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.ParkourTemplate
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -55,13 +57,13 @@ class PlayerSceneCursorCaptureTest {
     }
 
     private fun frame(esc: Boolean = false) {
-        if (esc) backend.keys!!.keyCallback(0L, Keys.ESCAPE, 0, KeyAction.PRESS, 0)
+        if (esc) backend.keys.orFail().keyCallback(0L, Keys.ESCAPE, 0, KeyAction.PRESS, 0)
         system.update(1f / 60f)
         provider.endFrame()
-        if (esc) backend.keys!!.keyCallback(0L, Keys.ESCAPE, 0, KeyAction.RELEASE, 0)
+        if (esc) backend.keys.orFail().keyCallback(0L, Keys.ESCAPE, 0, KeyAction.RELEASE, 0)
     }
 
-    private fun Scene.camera(name: String) = children.single { it.name == name }.getComponent<CameraComponent>()!!
+    private fun Scene.camera(name: String) = children.single { it.name == name }.requireComponent<CameraComponent>()
 
     @Test
     fun ParkourTemplate_PlayCapturesTheCursor_EscReleasesIt() {

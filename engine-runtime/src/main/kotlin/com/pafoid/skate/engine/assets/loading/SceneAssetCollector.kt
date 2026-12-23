@@ -39,7 +39,6 @@ object SceneAssetCollector {
             obj.getComponent<RenderComponent>()?.let { render ->
                 render.model?.path?.takeIf { it.isNotBlank() }?.let(models::add)
                 render.materialPath?.let { path ->
-                    // The .skmat replaces the inline material when the scene opens; a broken one keeps the inline copy.
                     runCatching {
                         readText(path)?.ifEmpty { null }?.let { text ->
                             MaterialAsset.fromJson(text).toMaterial { ref -> textures.add(ref); null }

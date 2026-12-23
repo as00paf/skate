@@ -73,7 +73,6 @@ class JarAppenderTest {
 
     @Test
     fun JarAppender_WritesZip64WhenTheEntriesPassTheClassicLimit() {
-        // With the manifest and the main class: 65,534 entries, the most a classic end record holds without ZIP64.
         val source = sourceJar(extraEntries = 65_532)
         val before = ZipFile(source).use { it.size() }
         assertEquals(65_534, before)

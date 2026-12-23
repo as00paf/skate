@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.net
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import java.nio.BufferUnderflowException
 
@@ -239,7 +240,7 @@ class ReplicationServer(
     }
 
     private fun spawnMessage(netId: Int, go: GameObject): ByteArray {
-        val ident = go.getComponent<NetworkIdentity>()!!
+        val ident = go.requireComponent<NetworkIdentity>()
         val sceneKey = sceneKeys[netId]
         val w = NetWriter(64)
         w.writeByte(MessageType.SPAWN)

@@ -108,12 +108,11 @@ object FootPlacement {
         leg.probeFrom.set(foot.x, floorY + probeUp, foot.z)
         leg.probeTo.set(foot.x, floorY - probeDown, foot.z)
         val hit = raycast(Vector3f(leg.probeFrom), Vector3f(leg.probeTo))
-        val offset = hit?.let { it.point.y - floorY }
-        leg.valid = offset != null && abs(offset) <= maxReach
-        if (leg.valid) {
-            leg.hit.set(hit!!.point)
+        leg.valid = hit != null && abs(hit.point.y - floorY) <= maxReach
+        if (hit != null && leg.valid) {
+            leg.hit.set(hit.point)
             leg.targetNormal.set(hit.normal).also { if (it.lengthSquared() < 1e-6f) it.set(0f, 1f, 0f) else it.normalize() }
-            leg.targetOffset = offset!!
+            leg.targetOffset = hit.point.y - floorY
         }
         return leg.valid
     }
@@ -240,7 +239,6 @@ class FootIkBinder {
     fun bind(rig: IkRig, skeleton: Skeleton, legConfig: List<LegIk>, pelvisBone: String, state: MutableList<FootIkLeg>): Boolean {
         if (boundLegs == legConfig && boundPelvis == pelvisBone && boundSkeleton === skeleton) return false
         detach(rig)
-        // A copy: the inspector edits the component's legs in place, and an edit must rebind.
         boundLegs = legConfig.map { it.copy() }
         boundPelvis = pelvisBone
         boundSkeleton = skeleton
@@ -255,8 +253,6 @@ class FootIkBinder {
                 rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD, relative = true, softness = LEG_SOFTNESS))
             }
         }
-        // After the ground constraints, so those keep their indices. Model space: the goal is set after this frame's
-        // animation and solved on the next, when the rider has moved on with its board.
         state.forEach { leg ->
             deck += leg.resolved?.let {
                 rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.MODEL, relative = false, softness = LEG_SOFTNESS))

@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.destruction.DAMAGE_TYPE_EXPLOSION
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -64,7 +65,7 @@ class DestructionExplosionTest {
         repeat(2) { manager.update(1f / 60f) }
     }
 
-    private fun velocityOf(go: GameObject) = go.getComponent<RigidBody3D>()!!.linearVelocity
+    private fun velocityOf(go: GameObject) = go.requireComponent<RigidBody3D>().linearVelocity
 
     /** An explosive barrel: breaks into nothing and sets off an explosion. */
     private fun barrel(name: String, at: Vector3f, integrity: Float = 100f, radius: Float = 4f, damage: Float = 200f, impulse: Float = 8f) =
@@ -114,14 +115,14 @@ class DestructionExplosionTest {
         crate.addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 100f))
         start(PhysicsBackend.BULLET)
 
-        assertFalse(dud.getComponent<DestructibleComponent>()!!.explodes)
+        assertFalse(dud.requireComponent<DestructibleComponent>().explodes)
         destruction.showBroken(shown)
         destruction.breakNow(dud, Vector3f(0f, 0f, 3f))
         repeat(2) { manager.update(1f / 60f) }
 
         assertEquals(listOf(dud), fractured.map { it.target })
         assertTrue(damaged.none { it.target === crate })
-        assertEquals(100f, crate.getComponent<DestructibleComponent>()!!.integrity)
+        assertEquals(100f, crate.requireComponent<DestructibleComponent>().integrity)
     }
 
     @ParameterizedTest
@@ -140,7 +141,7 @@ class DestructionExplosionTest {
         assertEquals(150f, damaged.first { it.target === near }.amount, 1f)
         assertEquals(DAMAGE_TYPE_EXPLOSION, damaged.first().type)
         assertEquals(listOf(near), fractured.map { it.target })
-        assertEquals(50f, far.getComponent<DestructibleComponent>()!!.integrity, 1f)
+        assertEquals(50f, far.requireComponent<DestructibleComponent>().integrity, 1f)
     }
 
     @ParameterizedTest
@@ -176,8 +177,8 @@ class DestructionExplosionTest {
         val hit = destruction.explode(Vector3f(0f, 0.5f, 0f), radius = 3f, damage = 500f, impulse = 70f * 3f)
 
         assertEquals(listOf(walker), hit)
-        assertEquals(100f, zone.getComponent<DestructibleComponent>()!!.integrity)
-        val v = walker.getComponent<CharacterBody3D>()!!.linearVelocity
+        assertEquals(100f, zone.requireComponent<DestructibleComponent>().integrity)
+        val v = walker.requireComponent<CharacterBody3D>().linearVelocity
         assertTrue(v.z > 0.5f, "pushed away from the blast: $v")
     }
 

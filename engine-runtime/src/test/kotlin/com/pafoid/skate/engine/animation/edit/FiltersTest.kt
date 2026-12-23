@@ -30,7 +30,6 @@ class FiltersTest {
 
     @Test
     fun `Filters_OneEuroRemovesJitter`() {
-        // A held pose with sensor jitter (mocap): the filter should settle near the true value.
         val jittery = scalarTrack(times, { 0.5f + (random.nextFloat() - 0.5f) * 0.1f })
         fun jitter(t: SkTrack) = t.keys.drop(10).map { abs(it.value[0] - 0.5f) }.average()
         val smooth = Filters.oneEuro(jittery, minCutoffHz = 1f, beta = 0.5f)

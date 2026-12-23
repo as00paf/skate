@@ -13,13 +13,14 @@ import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -40,7 +41,8 @@ class RagdollJamesSettleTest {
     }
 
     private val skeleton: Skeleton by lazy {
-        AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+        AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+            .loadModel("assets/Models/james.glb").skeleton.orFail()
     }
 
     private fun bindPosition(bone: Bone) = Matrix4f(bone.inverseBindMatrix).invert().getTranslation(Vector3f())
@@ -51,8 +53,8 @@ class RagdollJamesSettleTest {
     }
 
     private class Rig(val scene: Scene, val physics: PhysicsSystem, val ragdolls: RagdollSystem, val character: GameObject) {
-        val ragdoll get() = character.getComponent<RagdollComponent>()!!
-        val pose get() = character.getComponent<SkeletonComponent>()!!.pose
+        val ragdoll get() = character.requireComponent<RagdollComponent>()
+        val pose get() = character.requireComponent<SkeletonComponent>().pose
     }
 
     private fun play(type: PhysicsBackend): Rig {

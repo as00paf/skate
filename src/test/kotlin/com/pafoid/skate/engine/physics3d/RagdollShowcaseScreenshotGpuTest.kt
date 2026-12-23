@@ -6,12 +6,12 @@ import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.find
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
@@ -46,7 +46,7 @@ class RagdollShowcaseScreenshotGpuTest {
                 physics.fixedUpdate(1f / 60f)
                 ragdolls.update(1f / 60f)
             }
-            val ragdoll = engine.find(FeatureShowcase.RAGDOLL).getComponent<RagdollComponent>()!!
+            val ragdoll = engine.find(FeatureShowcase.RAGDOLL).requireComponent<RagdollComponent>()
             state = ragdoll.state
             val hips = ragdoll.boneBodies.values.first().getLocation(Vector3f())
             spread = ragdoll.boneBodies.values.maxOf { it.getLocation(Vector3f()).distance(hips) }

@@ -58,10 +58,8 @@ class AnimationPosePreview(
 
         val draw = ImGui.getWindowDrawList()
         draw.addRectFilled(ox, oy, ox + w, oy + h, ImGui.getColorU32(0.1f, 0.1f, 0.12f, 1f))
-        // The character in the pose; the grid and joints are drawn on top of it
         val character = skinned.draw(rig, locals, preview, w.toInt(), h.toInt())
         if (character != 0) draw.addImage(character.toLong(), ox, oy, ox + w, oy + h, 0f, 1f, 1f, 0f)
-        // Ground grid (1 m cells around the origin).
         val gridColor = ImGui.getColorU32(0.3f, 0.3f, 0.35f, 1f)
         val lines = (-5..5).flatMap { i -> listOf(Vector3f(i.toFloat(), 0f, -5f) to Vector3f(i.toFloat(), 0f, 5f), Vector3f(-5f, 0f, i.toFloat()) to Vector3f(5f, 0f, i.toFloat())) }
         val gridScreen = preview.project(lines.flatMap { listOf(it.first, it.second) }.toTypedArray(), w, h)
@@ -92,7 +90,6 @@ class AnimationPosePreview(
         }
         if (pressed) pressAt = floatArrayOf(mx, my)
         if (hit >= 0) Tooltips.always(rig.names[hit])
-        // A click (not an orbit drag) on a joint selects that bone and its keys.
         val press = pressAt
         if (released && press != null) {
             pressAt = null
@@ -103,10 +100,6 @@ class AnimationPosePreview(
         if (strings.tippedWith(ImGui.button(Icons.EXPAND), "btn.animation_editor.frame_view")) framedFor = null
     }
 
-    /**
-     * The selected warp window's root path: the authored path in grey, the path warped to the preview target in blue
-     * (thicker inside the window), and the target as a ghost ring with its facing.
-     */
     private fun drawWarpPath(path: RootPathPreview, ox: Float, oy: Float, w: Float, h: Float) {
         val draw = ImGui.getWindowDrawList()
         val window = controller.selectedWarpWindow()

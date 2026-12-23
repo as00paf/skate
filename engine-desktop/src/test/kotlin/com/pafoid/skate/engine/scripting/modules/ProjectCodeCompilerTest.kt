@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.scripting.api.Script
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -109,7 +110,9 @@ class ProjectCodeCompilerTest {
 
         assertFalse(changed.cached)
         assertTrue(changed.key != first.key)
-        assertEquals(listOf(changed.jar.name), File(project, CODE_CACHE_DIR).list()!!.filter { it.endsWith(".jar") })
+        assertEquals(
+            listOf(changed.jar.name), File(project, CODE_CACHE_DIR).list().orFail().filter { it.endsWith(".jar") },
+        )
     }
 
     @Test

@@ -25,7 +25,6 @@ class StairsFootIkTest {
 
     @Test
     fun `a swinging foot going up targets the next tread before it gets there`() {
-        // 0.1 m short of the second tread, swinging forward at 2 m/s.
         val leg = place(Vector3f(0f, 0.05f, 0.2f), Vector3f(0f, 0f, 2f))
         assertTrue(leg.swinging && leg.valid)
         assertEquals(0.5f, leg.landing.z, 1e-4f, "0.15 s ahead at 2 m/s, capped at 0.3 m")
@@ -78,7 +77,6 @@ class StairsFootIkTest {
             var lowest = 0f
             var highest = -1f
             val dt = 1f / 60f
-            // Each foot lands a riser lower than the other in turn (0.25 s a step).
             repeat(240) { frame ->
                 val t = frame * dt
                 val lower = if ((t / 0.25f).toInt() % 2 == 0) 0 else 1

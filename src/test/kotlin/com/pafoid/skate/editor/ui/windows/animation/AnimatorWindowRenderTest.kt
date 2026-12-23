@@ -31,6 +31,7 @@ import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
@@ -83,7 +84,8 @@ class AnimatorWindowRenderTest {
             resolve = { p ->
                 when {
                     File(p).isFile -> ResolvedController(p, File(p), File(p).readText())
-                    p == Assets.Configs.SKATER_CONTROLLER -> ResolvedController(p, null, CharacterConfigs.readText(p)!!)
+                    p == Assets.Configs.SKATER_CONTROLLER ->
+                        ResolvedController(p, null, CharacterConfigs.readText(p).orFail())
                     else -> null
                 }
             },
@@ -107,10 +109,10 @@ class AnimatorWindowRenderTest {
         assertTrue(character.resolveController(LoggerService(), Skeleton(Bone(0, "root", Matrix4f()), 1)))
         controller.preview = character
         controller.clearSelection()
-        character.stateMachine!!.parameters.setFloat("speed", 2f)
-        character.stateMachine!!.update(0.1f)
+        character.stateMachine.orFail().parameters.setFloat("speed", 2f)
+        character.stateMachine.orFail().update(0.1f)
         frames(window, 3)
-        assertEquals("run", controller.liveMachine!!.nextState ?: controller.liveMachine!!.currentState)
+        assertEquals("run", controller.liveMachine.orFail().nextState ?: controller.liveMachine.orFail().currentState)
 
         assertTrue(controller.open(Assets.Configs.SKATER_CONTROLLER))
         controller.select("idle")
@@ -153,19 +155,19 @@ class AnimatorWindowBlendTreeRenderTest {
         assertTrue(controller.open(file.absolutePath))
 
         controller.select("walk"); frames(window) // a clip: the Make blend tree buttons
-        val oneD = controller.blendTrees.create("walk", BlendKind.ONE_D)!!
+        val oneD = controller.blendTrees.create("walk", BlendKind.ONE_D).orFail()
         controller.blendTrees.addMotion(oneD, controller.clipOptions().first { it.name == "run" })
         frames(window)
-        val twoD = controller.blendTrees.create("strafe", BlendKind.TWO_D)!!
+        val twoD = controller.blendTrees.create("strafe", BlendKind.TWO_D).orFail()
         controller.blendTrees.addMotion(twoD, controller.clipOptions().first { it.name == "run" })
         controller.select("strafe"); frames(window)
         val before = undo.getUndoCount()
 
         assertTrue(controller.save())
-        val character = controller.preview!!
+        val character = controller.preview.orFail()
         character.controllerPath = file.absolutePath
         assertTrue(character.resolveController(LoggerService(), Skeleton(Bone(0, "root", Matrix4f()), 1)))
-        character.stateMachine!!.parameters.setFloat("moveX", 0.5f)
+        character.stateMachine.orFail().parameters.setFloat("moveX", 0.5f)
         frames(window)
         controller.select("walk"); frames(window)
         assertEquals(before, undo.getUndoCount(), "drawing alone never edits")
@@ -256,7 +258,7 @@ class AnimatorWindowIconButtonsTest {
     @Test
     fun NoIconInASmallButton() {
         val sources = File("src/main/kotlin/com/pafoid/skate/editor/ui/windows/animation")
-            .listFiles { f -> f.name.startsWith("Animator") && f.extension == "kt" }!!
+            .listFiles { f -> f.name.startsWith("Animator") && f.extension == "kt" }.orFail()
             .associate { it.name to it.readText() }
         assertTrue(sources.size > 1)
         sources.forEach { (name, src) ->

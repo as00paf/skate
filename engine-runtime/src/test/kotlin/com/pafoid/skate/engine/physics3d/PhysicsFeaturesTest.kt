@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -86,7 +87,7 @@ class PhysicsFeaturesTest {
         val hit = physics.raycast(Vector3f(0f, 10f, 0f), Vector3f(0f, -10f, 0f))
 
         assertNotNull(hit)
-        assertEquals(ground, hit!!.gameObject)
+        assertEquals(ground, hit.orFail().gameObject)
         assertEquals(0f, hit.point.y, 1e-3f)
         assertEquals(0.5f, hit.fraction, 1e-3f)
         assertEquals(1f, hit.normal.y, 1e-3f)
@@ -110,8 +111,11 @@ class PhysicsFeaturesTest {
         val from = Vector3f(0f, 10f, 0f)
         val to = Vector3f(0f, -10f, 0f)
 
-        assertEquals(box, physics.raycast(from, to)!!.gameObject)
-        assertEquals(ground, physics.raycast(from, to, excludeBody = box.getComponent(RigidBody3D::class.java))!!.gameObject)
+        assertEquals(box, physics.raycast(from, to).orFail().gameObject)
+        assertEquals(
+            ground,
+            physics.raycast(from, to, excludeBody = box.getComponent(RigidBody3D::class.java)).orFail().gameObject,
+        )
     }
 
     @ParameterizedTest
@@ -137,7 +141,7 @@ class PhysicsFeaturesTest {
             Vector3f(0f, 0f, 0f), Vector3f(20f, 0f, 0f),
         )
 
-        assertEquals(wall, hit!!.gameObject)
+        assertEquals(wall, hit.orFail().gameObject)
         assertTrue(hit.fraction in 0.4f..0.5f, "fraction was ${hit.fraction}")
     }
 

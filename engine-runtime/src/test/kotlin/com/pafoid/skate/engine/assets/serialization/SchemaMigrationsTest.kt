@@ -10,7 +10,6 @@ class SchemaMigrationsTest {
 
     @Test
     fun Migration_OldScene_FailsWithARecreateMessage_NoUpgradeOnLoad() {
-        // Rule 8: scene layout changes have no migration; old files give a clear error
         for (old in listOf(serializer.encode(Scene("Unversioned")), """{"schema": 1, "name": "Old", "components": [], "children": []}""",
             """{"schema": 2, "name": "BeforeGpl40h", "components": [], "children": []}""",
             """{"schema": 3, "name": "BeforeAst99", "components": [], "children": []}""")) {

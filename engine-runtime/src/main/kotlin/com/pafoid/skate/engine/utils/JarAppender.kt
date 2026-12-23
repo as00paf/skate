@@ -97,7 +97,7 @@ object JarAppender {
             size = raw.size.toLong()
             data = if (addition.stored) raw else deflate(raw)
         } else {
-            val file = addition.file!!
+            val file = addition.sourceFile()
             file.inputStream().buffered().use { stream ->
                 val buffer = ByteArray(1 shl 16)
                 while (true) {
@@ -130,9 +130,12 @@ object JarAppender {
         }.toByteArray()
         out.write(header)
         val dataOffset = out.position
-        if (data != null) out.write(data) else addition.file!!.inputStream().use { it.copyTo(out, 1 shl 16) }
+        if (data != null) out.write(data) else addition.sourceFile().inputStream().use { it.copyTo(out, 1 shl 16) }
         return Written(name, if (addition.stored) STORED else DEFLATED, crc.value, compressedSize, size, dataOffset)
     }
+
+    private fun JarAddition.sourceFile(): File =
+        checkNotNull(file) { "jar entry $name has neither content nor a file" }
 
     private fun ByteArrayOutputStreamLE.centralRecord(entry: Written, headerAt: Long, time: Int, date: Int) {
         val bigSize = entry.size >= MAX_U32 || entry.compressedSize >= MAX_U32
