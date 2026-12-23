@@ -49,7 +49,8 @@ internal class VkRhiShader(
 ) : RhiShader {
 
     inner class Compiled {
-        val converted = GlslToVulkan.convert(desc.vertexSource, desc.fragmentSource)
+        val converted =
+            GlslToVulkan.convert(desc.vertexSource, desc.fragmentSource, remapDepth = !core.depthClipControl)
         private val vertexWords = ShadercCompiler.compile(converted.vertex, vertex = true, desc.name)
         private val fragmentWords = ShadercCompiler.compile(converted.fragment, vertex = false, desc.name)
         val vertexReflection = SpirvReflection.of(vertexWords)

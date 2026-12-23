@@ -34,6 +34,7 @@ import org.lwjgl.vulkan.VkPipelineMultisampleStateCreateInfo
 import org.lwjgl.vulkan.VkPipelineRasterizationStateCreateInfo
 import org.lwjgl.vulkan.VkPipelineShaderStageCreateInfo
 import org.lwjgl.vulkan.VkPipelineVertexInputStateCreateInfo
+import org.lwjgl.vulkan.VkPipelineViewportDepthClipControlCreateInfoEXT
 import org.lwjgl.vulkan.VkPipelineViewportStateCreateInfo
 import org.lwjgl.vulkan.VkRect2D
 import org.lwjgl.vulkan.VkRenderPassBeginInfo
@@ -428,6 +429,10 @@ internal object VkPipelineBuilder {
             .pVertexBindingDescriptions(bindings).pVertexAttributeDescriptions(attributes)
         val assembly = VkPipelineInputAssemblyStateCreateInfo.calloc(s).`sType$Default`().topology(VkTranslate.topology(state.topology))
         val viewport = VkPipelineViewportStateCreateInfo.calloc(s).`sType$Default`().viewportCount(1).scissorCount(1)
+        if (core.depthClipControl) {
+            val clipControl = VkPipelineViewportDepthClipControlCreateInfoEXT.calloc(s).`sType$Default`()
+            viewport.pNext(clipControl.negativeOneToOne(true))
+        }
         val offset = state.polygonOffset
         val raster = VkPipelineRasterizationStateCreateInfo.calloc(s).`sType$Default`()
             .depthClampEnable(state.depth.clamp && core.depthClamp)
