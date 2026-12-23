@@ -240,6 +240,11 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `detekt-formatting-<v>.jar`) are downloaded once from Maven Central into `~/.skate-builder/detekt/<v>/` and checked
   against pinned SHA-256 sums (`lint_local.py`; `SKATE_BUILDER_DETEKT_DIR`, `SKATE_BUILDER_LINT_JAVA` override).
   `build.sh check` stays the DONE gate (it runs `--fix` first): run the local one while you work.
+  - **CPU (TLG-169):** a file detekt already read is not read again, in any worktree: its findings and corrections are
+    kept 14 days in `~/.skate-builder/lint-cache` under a hash of the detekt version, the config, the module's baseline,
+    its path and its bytes, and are reported again as before. A run detekt failed is not kept. The first run also
+    writes `classes-<id>.jsa` (40 MB) beside the jars, the JVM's archive of detekt's classes, and a new one after a JDK
+    update. Deleting either is safe. `SKATE_BUILDER_LINT_JAVA` runs as given, without the archive or the JVM flags.
   Design: `docs/design/TLG-129.md`; tests: `tools/herdr/lint-local.test.sh`.
 - Revived findings (TLG-159): a baseline entry is keyed on the code's text (a signature, a line, the import block), so
   an edit there brings the old finding back. `lint`, `lint --local` and `lint --fix` end such a finding with

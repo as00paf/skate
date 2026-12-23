@@ -188,6 +188,36 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // Vehicle: throttle, steering, brake and handBrake write; the rest reads the last physics step (gear 0 neutral, -1 reverse).
+    function vehicle(v) {
+        return {
+            get throttle() { return v.getThrottle(); },
+            set throttle(n) { v.setThrottle(Number(n)); },
+            get steering() { return v.getSteering(); },
+            set steering(n) { v.setSteering(Number(n)); },
+            get brake() { return v.getBrake(); },
+            set brake(n) { v.setBrake(Number(n)); },
+            get handBrake() { return v.getHandBrake(); },
+            set handBrake(n) { v.setHandBrake(Number(n)); },
+            get speed() { return v.getSpeed(); },
+            get forward() { return v.getForward(); },
+            get groundedWheels() { return v.getGroundedWheels(); },
+            get rpm() { return v.getRpm(); },
+            get gear() { return v.getGear(); },
+            get wheels() { return Array.from(v.getWheels(), wheel); },
+        };
+    }
+
+    // An element of vehicle.wheels: a copy; contactPoint and contactSurface are null while airborne.
+    function wheel(w) {
+        return {
+            grounded: w.getGrounded(), compression: w.getCompression(), steerAngle: w.getSteerAngle(),
+            angularVelocity: w.getAngularVelocity(), rotationAngle: w.getRotationAngle(), load: w.getLoad(),
+            longitudinalSlip: w.getLongitudinalSlip(), lateralSlip: w.getLateralSlip(),
+            contactPoint: w.getContactPoint(), contactSurface: w.getContactSurface(),
+        };
+    }
+
     // Mount rider: mount() / dismount() apply at the next gameplay update.
     function mountRider(m) {
         return {
@@ -234,6 +264,8 @@ globalThis.__skateHandler = function (name) {
             case 'physics.trigger_entered':
             case 'physics.trigger_exited':
                 return has('getSelf', 'getOther') ? { self: entity(p.getSelf()), other: entity(p.getOther()) } : p;
+            case 'stats.changed':
+                return has('getOwner', 'getStat', 'getOld', 'getNew') ? { owner: p.getOwner(), stat: p.getStat(), old: p.getOld(), new: p.getNew() } : p;
             default:
                 // ctx.net's events (SCR-47): {id}, {key}, {reason} maps as plain objects.
                 return name.startsWith('net.') ? fromHost(p) : p;
@@ -296,6 +328,7 @@ globalThis.__skateHandler = function (name) {
                     case 'ParticleEmitter': return particleEmitter(comp);
                     case 'FollowCamera': return followCamera(comp);
                     case 'MountRider': return mountRider(comp);
+                    case 'Vehicle': return vehicle(comp);
                     default: return comp;
                 }
             },
@@ -449,6 +482,12 @@ globalThis.__skateHandler = function (name) {
             controls: controlsOf(c.getControls()),
             replay: replayOf(c.getReplay()),
             net: netOf(net),
+            stats: statsOf(c.getStats()),
+            quests: questsOf(c.getQuests()),
+            currency: currencyOf(c.getCurrency()),
+            shop: shopOf(c.getShop()),
+            achievements: achievementsOf(c.getAchievements()),
+            weapons: weaponsOf(c.getWeapons()),
         };
     };
 
@@ -529,6 +568,7 @@ globalThis.__skateHandler = function (name) {
         return {
             get status() { return n.getStatus(); },
             get failure() { return n.getFailure(); },
+            get failureCause() { return n.getFailureCause(); },
             get isOnline() { return n.isOnline(); },
             get isHost() { return n.isHost(); },
             get code() { return n.getCode(); },
@@ -548,15 +588,15 @@ globalThis.__skateHandler = function (name) {
                 });
             },
             host: (options) => n.host(options || {}),
-            join: (code) => n.join(String(code)),
-            joinAddress: (address) => n.joinAddress(String(address)),
+            join: (code, options) => n.join(String(code), options || {}),
+            joinAddress: (address, options) => n.joinAddress(String(address), options || {}),
             // findGames(tags?, onResult)
             findGames: (tags, onResult) => {
                 if (typeof tags === 'function') { onResult = tags; tags = {}; }
                 n.findGames(tags || {}, (games) => { onResult(Array.from(games).map(game)); });
             },
-            joinGame: (g) => n.joinLobby(String(g.id)),
-            joinLobby: (id) => n.joinLobby(String(id)),
+            joinGame: (g, options) => n.joinLobby(String(g.id), options || {}),
+            joinLobby: (id, options) => n.joinLobby(String(id), options || {}),
             invite: () => n.invite(),
             leave: () => n.leave(),
             loadScene: (name) => n.loadScene(String(name)),
@@ -600,6 +640,87 @@ globalThis.__skateHandler = function (name) {
             },
             top: paged((b, n, cb) => lb.top(b, n, cb), 10),
             aroundMe: paged((b, n, cb) => lb.aroundMe(b, n, cb), 4),
+        };
+    }
+
+    function statsOf(s) {
+        return {
+            get: (stat) => s.get(String(stat)),
+            base: (stat) => s.base(String(stat)),
+            setBase: (stat, value) => { s.setBase(String(stat), value); },
+            addModifier: (stat, op, amount, source = '', duration = 0) => {
+                if (typeof stat === 'object') s.addModifier(stat);
+                else s.addModifier(String(stat), String(op), amount, String(source), duration);
+            },
+            removeBySource: (source) => s.removeBySource(String(source)),
+            of: (target) => {
+                if (!target || !target[host]) throw new TypeError('ctx.stats.of: entity expected');
+                return statsOf(s.of(target[host]));
+            },
+            onChanged: (handler) => { s.onChanged((stat, old, now) => { handler(stat, old, now); }); },
+        };
+    }
+
+    function questsOf(q) {
+        return {
+            start: (id) => { q.start(String(id)); },
+            report: (quest, objective, amount = 1) => { q.report(String(quest), String(objective), amount); },
+            complete: (quest, objective) => { q.complete(String(quest), String(objective)); },
+            fail: (id) => { q.fail(String(id)); },
+            state: (id) => q.state(String(id)),
+            progress: (quest, objective) => q.progress(String(quest), String(objective)),
+            onCompleted: (handler) => { q.onCompleted((id) => { handler(id); }); },
+        };
+    }
+
+    // JS has no integer type: amounts drop their fraction, as in Lua (+ 0 turns -0 into 0).
+    const whole = (n) => Math.trunc(n) + 0;
+
+    function currencyOf(c) {
+        return {
+            balance: (id) => Number(c.balance(String(id))),
+            add: (id, amount) => Number(c.add(String(id), whole(amount))),
+            spend: (id, amount) => c.spend(String(id), whole(amount)),
+            canAfford: (cost) => c.canAfford(cost),
+            onChanged: (handler) => { c.onChanged((id, old, now) => { handler(id, Number(old), Number(now)); }); },
+        };
+    }
+
+    function shopOf(s) {
+        return {
+            buy: (shop, item, quantity = 1) => s.buy(String(shop), String(item), whole(quantity)),
+            sell: (shop, item, quantity = 1) => s.sell(String(shop), String(item), whole(quantity)),
+            stock: (shop, item) => s.stock(String(shop), String(item)),
+            onPurchased: (handler) => { s.onPurchased((shop, item, quantity) => { handler(shop, item, quantity); }); },
+        };
+    }
+
+    function achievementsOf(a) {
+        return {
+            report: (id, amount = 1) => { a.report(String(id), whole(amount)); },
+            unlock: (id) => { a.unlock(String(id)); },
+            progress: (id) => a.progress(String(id)),
+            isUnlocked: (id) => a.isUnlocked(String(id)),
+            onUnlocked: (handler) => { a.onUnlocked((id) => { handler(id); }); },
+        };
+    }
+
+    function weaponsOf(w) {
+        return {
+            get active() { return w.getActive(); },
+            get owned() { return Array.from(w.getOwned()); },
+            has: (weapon) => w.has(String(weapon)),
+            give: (weapon, ammo = 0) => w.give(String(weapon), whole(ammo)),
+            fire: (hold = false) => { w.fire(!!hold); },
+            releaseFire: () => { w.releaseFire(); },
+            reload: () => { w.reload(); },
+            switchTo: (weapon) => w.switchTo(String(weapon)),
+            ammo: (weapon = '') => {
+                const a = w.ammo(String(weapon));
+                return { magazine: a.getMagazine(), reserve: a.getReserve() };
+            },
+            onFired: (handler) => { w.onFired((weapon) => { handler(weapon); }); },
+            onHit: (handler) => { w.onHit((weapon, target, damage) => { handler(weapon, entity(target), damage); }); },
         };
     }
 

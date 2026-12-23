@@ -1,5 +1,7 @@
 package com.pafoid.skate.templates.showcase
 
+import com.pafoid.skate.editor.operations.HeadlessPlayEngine
+import com.pafoid.skate.editor.operations.findProjectFile
 import com.pafoid.skate.editor.operations.headlessEditorSession
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -12,6 +14,10 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.ui.CurrencyRows
+import com.pafoid.skate.engine.ui.QuestRows
+import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UIListComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
@@ -117,6 +123,47 @@ class FeatureShowcaseSaveTest {
         assertEquals(overrides, overrideKeys(reopened))
     }
 
+    @Test
+    fun EditorFrames_ThenSave_ChangeNoUiElement() {
+        file.writeText(original)
+        HeadlessPlayEngine(findProjectFile(root)).use { player ->
+            val engine = player.engine
+            engine.uiAuthoring = true
+            val scene = engine.sceneManager.openScenes.single { it.name == FeatureShowcase.SCENE_NAME }
+            engine.sceneManager.switchScene(scene)
+            repeat(EDITOR_FRAMES) { engine.update(1f / 60f) }
+            val placed = all(scene).mapNotNull { it.getComponent<UIElementComponent>()?.placement }
+            assertTrue(placed.size > 60, "the maps placed ${placed.size} markers")
+            assertTrue(placed.any { it.visible }, "a marker shows on the map")
+            val rows = all(scene).mapNotNull { it.getComponent<UIListComponent>()?.computedItems }.flatten()
+            val data = setOf(QuestRows.AVAILABLE_KEY, CurrencyRows.ROW_KEY, CurrencyRows.SHOP_ROW_LIMITED_KEY)
+            val keys = rows.map { it.key }.toSet()
+            assertTrue(keys.containsAll(data), "rows of the project's quests, currency and shop: $keys")
+
+            assertTrue(engine.sceneManager.saveScene(scene, file.parent))
+            engine.sceneManager.flushSaves()
+
+            val before = uiComponents(original)
+            val after = uiComponents(file.readText())
+            assertTrue(before.size > 70, "${before.size} UI objects")
+            assertEquals(before.keys, after.keys)
+            val changed = before.filter { (guid, ui) -> after[guid] != ui }.values.map { "$it" }
+            assertEquals(emptyList<String>(), changed)
+        }
+    }
+
+    private fun uiComponents(text: String): Map<String, List<JsonElement>> {
+        val found = linkedMapOf<String, List<JsonElement>>()
+        fun walk(node: JsonObject) {
+            val ui = node["components"]?.jsonArray.orEmpty()
+                .filter { it.jsonObject.getValue("type").jsonPrimitive.content.startsWith(UI_PACKAGE) }
+            if (ui.isNotEmpty()) found[node.getValue("guid").jsonPrimitive.content] = ui
+            node["children"]?.jsonArray?.forEach { walk(it.jsonObject) }
+        }
+        walk(Json.parseToJsonElement(text).jsonObject)
+        return found
+    }
+
     private fun overrideKeys(scene: Scene) =
         all(scene).mapNotNull { go -> go.getComponent<PrefabInstance>()?.let { go.name to it.overrides.keys.toSet() } }
 
@@ -169,5 +216,7 @@ class FeatureShowcaseSaveTest {
 
     private companion object {
         const val SMALL_CHANGE = 200
+        const val EDITOR_FRAMES = 5
+        const val UI_PACKAGE = "com.pafoid.skate.engine.ui."
     }
 }

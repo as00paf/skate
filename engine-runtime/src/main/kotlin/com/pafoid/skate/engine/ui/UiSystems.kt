@@ -128,7 +128,9 @@ class UiInputSystem(private val source: UiInputSource) : System() {
      */
     override fun update(dt: Float) {
         val all = canvases.entities
-        val modalOpen = !authoring() && all.any { it.getComponent<UICanvasComponent>()?.let { c -> c.visible && c.modal } == true }
+        val modalOpen = !authoring() && all.any { go ->
+            go.getComponent<UICanvasComponent>()?.let { it.shown && it.modal } == true
+        }
         if (!scene.isRunning && !modalOpen) {
             reset(all)
             return
@@ -253,7 +255,7 @@ class UiInputSystem(private val source: UiInputSource) : System() {
     }
 
     private fun activeCanvases(all: List<GameObject>): List<GameObject> {
-        val visible = all.filter { it.getComponent<UICanvasComponent>()?.visible == true }
+        val visible = all.filter { it.getComponent<UICanvasComponent>()?.shown == true }
             .sortedBy { it.getComponent<UICanvasComponent>()!!.sortOrder }
         val topModal = visible.lastOrNull { it.getComponent<UICanvasComponent>()!!.modal }
         return if (topModal != null) listOf(topModal) else visible
@@ -278,7 +280,7 @@ class UiInputSystem(private val source: UiInputSource) : System() {
             hit.go.getComponent<UISliderComponent>()?.let { it.dragging = true; sliderId = hit.go.uId }
             hit.go.getComponent<UIListComponent>()?.let { list ->
                 val row = (((f.pointerY - pxRect(hit).y) / hit.canvas.scale + list.scroll) / list.itemHeight).toInt()
-                if (row in list.items.indices) {
+                if (row in list.shownItems.indices) {
                     if (row == list.selectedIndex) list.onActivated?.invoke(row) else list.select(row)
                 }
             }
@@ -301,10 +303,12 @@ class UiInputSystem(private val source: UiInputSource) : System() {
             sliderId = null
             clicked?.let { clickAt(it, f.pointerX) }
         }
-        if (f.scrollY != 0f) hit?.go?.getComponent<UIListComponent>()?.let { list ->
-            val viewport = hit.element.rect.h
-            val max = (list.items.size * list.itemHeight - viewport).coerceAtLeast(0f)
-            list.scroll = (list.scroll - f.scrollY * list.itemHeight).coerceIn(0f, max)
+        if (f.scrollY != 0f) {
+            hit?.go?.getComponent<UIListComponent>()?.let { list ->
+                val viewport = hit.element.rect.h
+                val max = (list.shownItems.size * list.itemHeight - viewport).coerceAtLeast(0f)
+                list.scroll = (list.scroll - f.scrollY * list.itemHeight).coerceIn(0f, max)
+            }
         }
     }
 
@@ -423,9 +427,9 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         node.go.getComponent<UIListComponent>()?.let { l ->
             if (d != UiDirection.UP && d != UiDirection.DOWN) return false
             val target = l.selectedIndex + if (d == UiDirection.DOWN) 1 else -1
-            if (target !in l.items.indices) return false
+            if (target !in l.shownItems.indices) return false
             l.select(target)
-            l.scroll = UiWidgetMath.scrollToItem(target, l.items.size, l.itemHeight, node.element.rect.h, l.scroll)
+            l.scroll = UiWidgetMath.scrollToItem(target, l.shownItems.size, l.itemHeight, node.element.rect.h, l.scroll)
             return true
         }
         return false

@@ -119,7 +119,7 @@ class EditorCamera(
         return true
     }
 
-    fun frame(bounds: FrameBounds, direction: Vector3f) {
+    fun frame(bounds: FrameBounds, direction: Vector3f = EditorVisuals.viewBasis(transform.rotation).forward) {
         reset = false
         val pose =
             ViewportFraming.pose(bounds, direction, camera.fov * camera.zoom, camera.aspectRatio, camera.farPlane)

@@ -49,6 +49,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptShop
+import com.pafoid.skate.engine.scripting.api.ScriptStatChange
 import com.pafoid.skate.engine.scripting.api.ScriptStatModifier
 import com.pafoid.skate.engine.scripting.api.ScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
@@ -62,6 +63,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptWeaponAmmo
+import com.pafoid.skate.engine.scripting.api.ScriptWeapons
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
@@ -241,8 +244,8 @@ class TypeScriptHost : ScriptHost {
             block()
         } catch (e: PolyglotException) {
             if (e.isInternalError) throw e
-            val jsLine = e.sourceLocation?.startLine
-                ?: e.polyglotStackTrace.firstOrNull { it.isGuestFrame && it.sourceLocation != null }?.sourceLocation?.startLine
+            val frames = e.polyglotStackTrace.asSequence().filter { it.isGuestFrame }.map { it.sourceLocation }
+            val jsLine = (sequenceOf(e.sourceLocation) + frames).firstOrNull { it?.source == source }?.startLine
             throw ScriptExecutionException(e.message ?: "Script error", path, jsLine?.let { lines?.originalLine(it) ?: it })
         }
     }
@@ -275,7 +278,8 @@ private fun buildHostAccess(): HostAccess {
         ScriptFollowCamera::class, ScriptMountRider::class, ScriptLeaderboards::class, ScriptLeaderboardResult::class,
         ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class,
         ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class,
-        ScriptShop::class, ScriptStats::class, ScriptStatModifier::class,
+        ScriptShop::class, ScriptStats::class, ScriptStatModifier::class, ScriptStatChange::class,
+        ScriptWeapons::class, ScriptWeaponAmmo::class,
         ScriptControls::class, ScriptControl::class, ScriptBinding::class,
         ScriptReplay::class, ScriptReplayVideo::class,
     ).forEach { type ->
@@ -284,6 +288,7 @@ private fun buildHostAccess(): HostAccess {
     Vector3f::class.java.fields.forEach { builder.allowAccess(it) }
     Vector4f::class.java.fields.forEach { builder.allowAccess(it) }
     allowQuaternions(builder)
+    allowStatModifiers(builder)
     builder.targetTypeMapping(
         Value::class.java, Vector3f::class.java,
         { v -> !v.isHostObject && v.hasMember("x") && v.hasMember("y") && v.hasMember("z") },
@@ -321,6 +326,25 @@ private fun allowQuaternions(builder: HostAccess.Builder) {
         Value::class.java, Quaternionfc::class.java,
         { v -> !v.isHostObject && listOf("x", "y", "z", "w").all { v.hasMember(it) } },
         { v -> Quaternionf(v.float("x"), v.float("y"), v.float("z"), v.float("w")) },
+    )
+}
+
+/** `ctx.stats.addModifier({ stat, op, amount, duration?, stackKey?, maxStacks? })`. */
+private fun allowStatModifiers(builder: HostAccess.Builder) {
+    fun Value.optional(name: String) = getMember(name)?.takeUnless { it.isNull }
+    builder.targetTypeMapping(
+        Value::class.java, ScriptStatModifier::class.java,
+        { v -> !v.isHostObject && listOf("stat", "op", "amount").all { v.hasMember(it) } },
+        { v ->
+            ScriptStatModifier(
+                stat = v.getMember("stat").asString(),
+                op = v.getMember("op").asString(),
+                amount = v.getMember("amount").asDouble().toFloat(),
+                duration = v.optional("duration")?.asDouble()?.toFloat() ?: 0f,
+                stackKey = v.optional("stackKey")?.asString().orEmpty(),
+                maxStacks = v.optional("maxStacks")?.asInt() ?: 1,
+            )
+        },
     )
 }
 

@@ -11,14 +11,21 @@ import com.pafoid.skate.engine.core.StringManager
  */
 object UiTextArgs {
     const val KEY_PREFIX = "@"
+    private const val ESCAPED_PREFIX = KEY_PREFIX + KEY_PREFIX
 
     /** The arg as shown: a plain value as is, an `@key` arg looked up in [strings]. */
-    fun arg(strings: StringManager, arg: String): String = when {
-        !arg.startsWith(KEY_PREFIX) -> arg
-        arg.startsWith(KEY_PREFIX + KEY_PREFIX) -> arg.substring(KEY_PREFIX.length)
-        arg.length == KEY_PREFIX.length -> arg
-        else -> strings.getString(arg.substring(KEY_PREFIX.length))
+    fun arg(strings: StringManager, arg: String): String {
+        val key = keyOf(arg)
+        return when {
+            key != null -> strings.getString(key)
+            arg.startsWith(ESCAPED_PREFIX) -> arg.substring(KEY_PREFIX.length)
+            else -> arg
+        }
     }
+
+    /** The string key an `@key` arg names; null for a plain value. */
+    fun keyOf(arg: String): String? = arg.removePrefix(KEY_PREFIX)
+        .takeIf { it.isNotEmpty() && arg.startsWith(KEY_PREFIX) && !arg.startsWith(ESCAPED_PREFIX) }
 
     /** The text of [key] with [args] filled in, or of the plural form for [quantity]. */
     fun text(strings: StringManager, key: String, args: List<String>, quantity: Int? = null): String {
