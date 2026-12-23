@@ -37,6 +37,8 @@ data class ProjectileDefinition(
     val splashRadius: Float = 0f,
     /** Damage at the blast centre, falling off linearly to the radius; 0 = the weapon's damage. */
     val splashDamage: Float = 0f,
+    /** Push (N·s) at the blast centre, falling off linearly to the radius. */
+    val splashImpulse: Float = 0f,
 )
 
 @Serializable

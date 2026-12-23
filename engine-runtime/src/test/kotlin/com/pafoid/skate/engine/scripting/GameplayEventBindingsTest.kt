@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.events.AttackRequest
 import com.pafoid.skate.engine.events.AttackResolved
+import com.pafoid.skate.engine.events.Exploded
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.events.InventoryRefused
@@ -19,6 +20,7 @@ import com.pafoid.skate.engine.events.ItemEquipped
 import com.pafoid.skate.engine.events.TrickCompleted
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.weapons.WeaponImpact
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
@@ -101,6 +103,21 @@ class GameplayEventBindingsTest {
         val resolved = GameplayEventBindings.scriptEventOf(hitOwner, NoFacadeEnv).orFail().second as Map<*, *>
         assertEquals("MELEE", (resolved["request"] as Map<*, *>)["kind"])
         assertEquals(listOf("Hero"), (resolved["targets"] as List<*>).map { (it as ScriptEntity).name })
+
+        val shot = WeaponImpact(owner, "pistol", null, point, Vector3f(0f, 1f, 0f), "metal")
+        val impact = GameplayEventBindings.scriptEventOf(shot, NoFacadeEnv).orFail()
+        assertEquals("weapon.impact", impact.first)
+        val impactPayload = impact.second as Map<*, *>
+        val impactFields = listOf("weaponId", "target", "point", "surface")
+        assertEquals(listOf("pistol", null, point, "metal"), impactFields.map(impactPayload::get))
+
+        val blast = Exploded(owner, null, point, Vector3f(0f, 1f, 0f), "wood", 4f)
+        val exploded = GameplayEventBindings.scriptEventOf(blast, NoFacadeEnv).orFail()
+        assertEquals("gameplay.exploded", exploded.first)
+        val blastPayload = exploded.second as Map<*, *>
+        assertEquals("Hero", (blastPayload["source"] as ScriptEntity).name)
+        val blastFields = listOf("attacker", "point", "surface", "radius")
+        assertEquals(listOf(null, point, "wood", 4f), blastFields.map(blastPayload::get))
 
         assertEquals(null, GameplayEventBindings.scriptEventOf(object : GameplayEvent("game.custom") {}, NoFacadeEnv))
     }
