@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.InputTimelineException
 import com.pafoid.skate.engine.launcher.GameSceneRestart
 import com.pafoid.skate.engine.net.online.Online
+import com.pafoid.skate.engine.net.online.OnlineIdentityStore
 import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
 import com.pafoid.skate.engine.scripting.host.ScriptError
@@ -89,7 +90,6 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
     var copy: Scene = loaded
         private set
 
-    /** While the copy runs: Restart restores the current scene as the exported game does. */
     private var restart: GameSceneRestart? = null
     private var previousRestart: (() -> Unit)? = null
 
@@ -113,7 +113,6 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
      * them on every run, not frame 2 or 3 depending on when the compile came back.
      */
     override fun start() {
-        RunSaves.clearSlots(engine)
         engine.random.restart()
         installRestart()
         engine.runtimePlaying = true
@@ -217,8 +216,8 @@ data class HeadlessOnline(val serviceUrl: String = System.getenv(ENV).orEmpty().
  * run logs is copied to [logTo] (the session's log, so `logs.list` shows it); the engine itself prints nothing.
  *
  * With [online], the scripts' `ctx.leaderboards` answer the frame after each call ([ScriptingSystem.waitForOnline]).
- * [Online] is one per process: when [ownsOnline], this engine starts it from the project's settings and [online]'s
- * URL, its files in the run's folder, and shuts it down on [close]; the clients of a net run share the host's.
+ * [Online] is one per process: when [ownsOnline], this engine starts it for each run and shuts it down on [close];
+ * the clients of a net run share the host's.
  */
 class HeadlessPlayEngine(
     val projectFile: File,
@@ -228,11 +227,14 @@ class HeadlessPlayEngine(
 ) : AutoCloseable {
     val engine = Engine(referenceOnlyAssets = true)
 
-    /** Script errors of the run in progress; null between runs. */
     private var scriptErrors: MutableList<ScriptError>? = null
 
     var savesDir: File? = null
         private set
+
+    private var projectOnline = OnlineSettings()
+    private var onlineDir: File? = null
+    private var onlineStarts = 0
 
     init {
         try {
@@ -241,7 +243,8 @@ class HeadlessPlayEngine(
             val projects = ProjectManager(engine)
             if (!projects.openProjectFile(projectFile)) throw OpFailure(projects.lastError ?: "Could not open ${projectFile.path} to run it")
             savesDir = RunSaves.redirect(engine, projects.currentProject?.name)
-            online?.let { startOnline(it, projects.currentProject?.online ?: OnlineSettings()) }
+            projectOnline = projects.currentProject?.online ?: OnlineSettings()
+            if (online != null) engine.systemManager.getSystem<ScriptingSystem>()?.waitForOnline = true
             engine.eventSystem.subscribe<ScriptErrorEvent> { event -> scriptErrors?.add(event.error) }
         } catch (e: Exception) {
             runCatching { stopOnline() }
@@ -251,16 +254,23 @@ class HeadlessPlayEngine(
         }
     }
 
-    private fun startOnline(online: HeadlessOnline, project: OnlineSettings) {
-        if (ownsOnline) {
-            Online.start(
-                project.copy(serviceUrl = online.serviceUrl),
-                directory = savesDir?.let { File(it, "Online") },
-                platform = NoOpPlatformServices(),
-                log = { engine.logger.log(it, LogLevel.WARN, source = "engine") },
-            )
+    /** Late writes stay in the old folder; the install moves on, as a service accepts few new ones per hour. */
+    fun restartOnline() {
+        val service = online?.takeIf { ownsOnline }?.serviceUrl ?: return
+        Online.shutdown()
+        val previous = onlineDir
+        val directory = savesDir?.let { File(it, "Online-${++onlineStarts}") }
+        if (service.isNotEmpty() && previous != null && directory != null) {
+            File(previous, OnlineIdentityStore.FILE_NAME).takeIf { it.isFile }
+                ?.copyTo(File(directory, OnlineIdentityStore.FILE_NAME))
         }
-        engine.systemManager.getSystem<ScriptingSystem>()?.waitForOnline = true
+        onlineDir = directory
+        Online.start(
+            projectOnline.copy(serviceUrl = service),
+            directory = directory,
+            platform = NoOpPlatformServices(),
+            log = { engine.logger.log(it, LogLevel.WARN, source = "engine") },
+        )
     }
 
     private fun stopOnline() {
@@ -333,6 +343,8 @@ class HeadlessPlayEngine(
         val errors = ArrayList<ScriptError>().also { scriptErrors = it }
         val logged = engine.logger.logs.lastOrNull()
         try {
+            RunSaves.startEmpty(engine)
+            restartOnline()
             val world = EnginePlayWorld(engine, EnginePlayWorld.load(engine, sceneName, snapshot))
             world.settle()
             world.waitForScripts()
