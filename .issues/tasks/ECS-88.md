@@ -1,6 +1,6 @@
 id: ECS-88
 title: StatsComponent can be added from Add Component and component.add
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 

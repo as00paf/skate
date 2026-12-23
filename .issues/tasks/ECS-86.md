@@ -1,8 +1,8 @@
 id: ECS-86
 title: Skills 97b: Engine.skills and loading game.skills
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-ecs
 deps: GPL-118
 note: 
 created: 2026-12-23
