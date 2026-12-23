@@ -97,7 +97,11 @@ class EditorStatusBar(
                 ImGui.sameLine()
                 ImGui.textDisabled(" | ")
                 ImGui.sameLine()
-                ImGui.textColored(0.55f, 0.85f, 0.55f, 1f, notice)
+                if (EditorToast.isError) {
+                    ImGui.textColored(1f, 0.4f, 0.4f, 1f, notice)
+                } else {
+                    ImGui.textColored(0.55f, 0.85f, 0.55f, 1f, notice)
+                }
             }
 
             val sceneName = currentScene?.name ?: stringManager.getString("lbl.status_bar.no_scene")

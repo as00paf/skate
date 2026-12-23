@@ -15,8 +15,11 @@ import com.pafoid.skate.editor.vcs.auth.CredentialStore
 import com.pafoid.skate.editor.vcs.auth.GitCredential
 import com.pafoid.skate.editor.vcs.auth.GitCredentials
 import com.pafoid.skate.editor.vcs.auth.SessionCredentialStore
+import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.SceneManager
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -117,6 +120,16 @@ class VcsControllerTest {
         now += VcsSession.REFRESH_INTERVAL_MS
         s.followProject()
         assertEquals(v + 1, s.state.version)
+    }
+
+    @Test
+    fun ASceneSave_RequestsOneRefresh() {
+        val vcs = mockk<VcsSession>(relaxed = true)
+        VcsController(events, undo, vcs, { false }, { false }, { null }, LoggerService()).also { it.start() }
+        val scenes = SceneManager(mockk(relaxed = true), events, Serializer(), mockk(relaxed = true), LoggerService())
+        scenes.saveScene(Scene("Main"), dir.path)
+        scenes.flushSaves()
+        verify(exactly = 1) { vcs.requestRefresh() }
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.data.ViewportFocusReport
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.imgui.DeleteObjectsConfirmation
+import com.pafoid.skate.editor.imgui.EditorInteraction
 import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.imgui.ImGuiLayer
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
@@ -33,6 +34,7 @@ import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.OpenProjectWiring
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.SceneAutosave
 import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.SettingsViewportAspectStore
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -159,11 +161,19 @@ class Editor(
 
     private val loading = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem))
 
+    private val autosave = SceneAutosave(
+        engine, projectManager, undoRedoManager,
+        settings = { settingsManager.editorSettings },
+        interacting = { EditorInteraction.active },
+    )
+
     val sceneTabs = SceneTabs(engine, projectManager, editorCamera, editorSession, loading)
+        .apply { reportedElsewhere = autosave.isSaving }
 
     val documentServices = EditorServices(listOf(
         codeModule,
         sceneTabs,
+        autosave,
         ProjectLifecycle(
             engine, projectManager, settingsManager, engine.stringManager, loading, closeGuard, editorSession,
         ),
@@ -260,6 +270,7 @@ class Editor(
             SelectionOutline.configure(it.widthPx, it.color[0], it.color[1], it.color[2], it.hoverWidthPx, it.hoverOpacity)
         }
         imGuiLayer.update(dt)
+        autosave.update()
     }
 
     /** The Navigation inspector's bakes, run off the UI thread; [update] answers their physics queries. */

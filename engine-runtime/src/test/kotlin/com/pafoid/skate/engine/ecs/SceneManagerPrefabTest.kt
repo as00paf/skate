@@ -109,6 +109,28 @@ class SceneManagerPrefabTest {
     }
 
     @Test
+    fun SaveScene_WithASnapshotReadInSteps_WritesTheSameFileAsWithoutOne(@TempDir scenes: File) {
+        val (scene, instance) = sceneWithInstance(saved())
+        scene.addChild(GameObject("Spawned").also { it.isRuntimeOnly = true })
+        scene.addChild(GameObject("Swept").also { it.isDead = true })
+        instance.lid().transform().scale.set(3f)
+        val snapshot = manager.snapshotForSave(scene)
+        var steps = 1
+        while (!snapshot.advance(0)) steps++
+
+        assertTrue(manager.saveScene(scene, scenes.path, snapshot))
+        manager.flushSaves()
+        val stepped = File(scenes, "Level.scene").readText()
+        assertTrue(manager.saveScene(scene, scenes.path))
+        manager.flushSaves()
+
+        assertTrue(steps > 4, "$steps steps")
+        assertEquals(File(scenes, "Level.scene").readText(), stepped)
+        assertTrue(stepped.contains("overrides"))
+        assertFalse(stepped.contains("Spawned") || stepped.contains("Swept"))
+    }
+
+    @Test
     fun OpenPrefab_OpensOneStagePerFile() {
         saved()
 

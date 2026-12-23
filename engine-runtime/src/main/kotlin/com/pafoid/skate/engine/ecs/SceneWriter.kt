@@ -17,8 +17,9 @@ class SceneWriter(private val write: (File, String) -> Unit = ::writeAtomically)
         Thread(task, THREAD_NAME).apply { isDaemon = true }
     }
 
-    fun submit(file: File, text: String): CompletableFuture<Unit> =
-        CompletableFuture.supplyAsync({ write(file, text) }, executor)
+    /** [text] is built on the writer thread. */
+    fun submit(file: File, text: () -> String): CompletableFuture<Unit> =
+        CompletableFuture.supplyAsync({ write(file, text()) }, executor)
 
     fun flush() {
         CompletableFuture.runAsync({}, executor).join()

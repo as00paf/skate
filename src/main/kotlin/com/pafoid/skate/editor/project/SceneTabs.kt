@@ -59,11 +59,13 @@ class SceneTabs(
         warn = { logger.logEditor(it, LogLevel.WARN) },
     )
 
+    var reportedElsewhere: (Scene) -> Boolean = { false }
+
     override fun start() {
         listeners.listen<SceneAction.Created> { onCreated(it.scene) }
         listeners.listen<SceneAction.Opened> { onOpened(it.scene) }
         listeners.listen<SceneAction.SaveFailed> {
-            eventSystem.publish(EditorError("error.save_scene.title", it.reason))
+            if (!reportedElsewhere(it.scene)) eventSystem.publish(EditorError("error.save_scene.title", it.reason))
         }
         listeners.listen<SceneAction.OpenFailed> { onOpenFailed(it.reason) }
         listeners.listen<SceneAction.Changed> { event ->
