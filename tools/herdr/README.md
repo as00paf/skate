@@ -27,6 +27,7 @@
 | `tools/herdr/comment-guard.py`, `.claude/settings.json` | Claude Code `PreToolUse` Edit and Write hook (TLG-158): applies the change in memory and refuses it when a `.kt`/`.kts` file that `CommentRulesGuardTest` scans gains comment lines rule 13 refuses, or a nested `/*` that leaves a comment open. It compares with the file on disk, not with `config/comment-baseline.txt`; moving or deleting comments passes, and so does what it cannot parse. Loaded at session start, so running sessions pick it up on restart. Test: `tools/herdr/comment-guard.test.sh` |
 | `tools/herdr/comment_rules.py`, `comment_rules_cases.txt` | Rule 13 for the write hook, pre-commit and `comment-scan.sh`: the files it covers and the lines it counts, equal to `CommentRulesGuardTest`. Both sides run the cases file; change a rule in both and add a case |
 | `tools/herdr/hooks/pre-commit`, `install-hooks.sh` | Rule 13 pre-commit hook: rejects a commit that raises a `.kt`/`.kts` file's count of refused comment lines against `HEAD` (a renamed file against its old path; a merge keeps what any parent has). Outside the files the guard scans, only task IDs, design sections, banners and commented-out code count; `herd.sh` sets `core.hooksPath` for the main checkout and every worktree. Test: `tools/herdr/pre-commit.test.sh` |
+| `tools/herdr/shims/git` | `git` for the agents, first on their `PATH` (`herd.sh`) and used by the builder, `lint_local.py`, `integrate.sh` and `verify-stack.sh`: runs `status`, `diff`, `ls-files`, `grep`, `add` and `merge` in Windows git, the rest in Linux git (see "Load on the PC"). Test: `tools/herdr/shims-git.test.sh` |
 | `tools/herdr/skate-move.py` | Source moves. `tests --to engine-runtime\|engine-desktop\|engine-runtime:fixtures [--dry-run] PATH...` (TLG-106): `git mv` root test files or folders (paths relative to `com/pafoid/skate/`) into that module's `src/test` (or `src/testFixtures`), packages unchanged; deletes their lines from `src/test/resources/architecture/root-engine-tests.txt` and moves their detekt baseline IDs to the module's baseline (copied, with a warning, when a root file keeps the same file name). `plan`/`mv`/`rewrite`: the TLG-90 skate package move. Test: `tools/herdr/skate-move.test.sh` |
 | `tools/herdr/hooks/pre-push` | Refuses a push that rewrites `master`, `main` or `integration/*` (non-fast-forward, including `--force`) or deletes `master`/`main`; new branches, fast-forwards and deleting a merged `integration/*` branch pass. Installed with the pre-commit hook by `install-hooks.sh`. Test: `tools/herdr/pre-push.test.sh` |
 
@@ -231,7 +232,10 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `clean` use the normal slots; `assemble` runs one at a time and names the APK; `template` (TLG-84) builds the
   unsigned release APK and copies it to `build/libs/skate-player.apk`, the Android export's template, one at a time;
   `device` runs one at a time and never beside a GPU job. Its target is an emulator (it boots the AVD `Medium_Phone_API_37.0` headless when none is
-  online), or a phone named with `--serial S`. It leaves an emulator it booted running for the next job. adb comes from the
+  online), or a phone named with `--serial S`. The emulator stays up for the next job; once no device job has run or
+  waited for 15 minutes the builder stops it (`SKATE_BUILDER_EMULATOR_IDLE_S`, seconds, `0` = never), because an idle one
+  takes about 2 of the 16 cores. An emulator whose package service is down is restarted before the job. Both touch only
+  the headless emulator of the builder's AVD, never one with a window or a phone. adb comes from the
   SDK, never from `PATH`. It reports the device's GL ES version (`android device: ...`), runs the connected tests
   (`--tests a.Class` or `a.Class#method`) and keeps `logcat.txt` and `screenshot.png` in the job directory. An
   emulator that never boots is a host failure (`emulator_down`, retried once). Overrides: `SKATE_BUILDER_ADB`,
@@ -382,8 +386,8 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `testGpu` still runs and reports when `:test` fails. A foreign `--stop` prints an `ALERT` line in the
   `builder` tab.
 - A result warns when the working tree changed during the run (HEAD, or a changed file's size or mtime). Edits
-  under `docs/` and to `*.md` files are ignored (TLG-77): they cannot change a build. The two snapshots (`git status`
-  on /mnt/c, 3-12 s each) are taken by worker threads (TLG-105): Gradle starts once the start snapshot is taken, and
+  under `docs/` and to `*.md` files are ignored (TLG-77): they cannot change a build. The two snapshots (`git status`,
+  0.4 s in Windows git, 3-30 s in Linux git) are taken by worker threads (TLG-105): Gradle starts once the start snapshot is taken, and
   the slot is free while the end snapshot and the result are written, so one job's snapshots never stall another's
   start or result. The job's next run in the same worktree waits for that result.
 - Spool: `~/.skate-builder` (`SKATE_BUILDER_HOME`): `queue/`, `running/`, `jobs/<id>/log.txt` and `result.json`
@@ -423,6 +427,34 @@ tools/herdr/graph.sh status   # age of the graph and which worktrees are linked
 - Every agent definition has a `## Code navigation: graphify` section (`sync-agents.sh` refuses one without it), so the rule reaches Copilot, Claude Code, OpenCode, Kiro and agy alike: `graphify explain "Symbol"`, `graphify affected "Symbol"`, `graphify path "A" "B"`, `graphify query "..." --seed Symbol`, then read only the lines named. Only the lead rebuilds the graph.
 - Claude Code also gets graphify's PreToolUse nudge hooks in `.claude/settings.json` (`graphify hook-guard`; they never block a tool call).
 - Do not run `graphify <platform> install`: its generated rules tell every agent to run `graphify update .` after each edit, which would make 15 agents rebuild one shared graph at the same time.
+
+## Load on the PC
+
+Measured 2026-12-22 on the 16-core host; figures, method and proposals: `docs/audit/2026-12-22-host-load.md`.
+
+**How many agents at once: about 10 at work, and at most 3 of them with GPU, window or device jobs.** Idle agents cost
+almost nothing. Over one day the builder gained no clear throughput from more than 9 to 13 agents, while jobs waited longer:
+
+| Agents building in the 2 h window | Jobs finished | Minutes jobs waited | Median unit job |
+|---|---|---|---|
+| 9 | 166 | 56 | 70 s |
+| 10 | 129 | 4 | 50 s |
+| 13 | 111 and 215 | 339 and 318 | 101 and 106 s |
+| 14 | 177 and 120 | 194 and 348 | 131 and 168 s |
+| 15 | 150 | 817 | 134 s |
+
+The windows held different work, so this is a guide, not a curve; compare again with `build.sh summary` once the
+changes below have run for a day. A full `android device` run (no `--tests`) holds back every other job for half an hour or
+more: start one when few agents build.
+
+- Every file call from WSL to `/mnt/c` crosses to Windows, so a Linux `git status` takes 5 to 30 s and a merge a minute
+  or more. `tools/herdr/shims/git` runs those in Windows git: 0.4 s and 1 to 2 s, same output.
+- `install-hooks.sh` sets `core.checkStat=minimal` and `core.trustctime=false` in the shared repository config. Without
+  them each git distrusts the index the other wrote and hashes all 12,000 files (150 to 360 s here); the shim stays with
+  Linux git in a repository that lacks them.
+- `git commit`, `pull`, `rebase`, `reset` and `checkout` stay in Linux git and stay slow. Prefer `git fetch` and
+  `git merge` to `git pull`.
+- An agent gets the shim when `herd.sh` starts it. `SKATE_GIT_EXE=` (empty) turns it off.
 
 ## Disk pruning
 

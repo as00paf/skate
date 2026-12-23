@@ -45,7 +45,8 @@ Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|
 `:android` module, which Gradle includes only with -Pskate.android=true (the builder passes it). Android jobs get
 ANDROID_HOME. `device` runs through `builder.py device-run`, which picks the target: --serial (ANDROID_SERIAL, e.g. a phone), else
 an emulator, booting the AVD headless when none is up (the builder owns that process; it stays up
-for the next device job). It reports the device's GL ES version, runs the connected tests and keeps logcat and a
+for the next device job and is stopped once no device job has needed it for a while, or restarted when its package
+service is down). It reports the device's GL ES version, runs the connected tests and keeps logcat and a
 screenshot in the job directory. A full device run (no --tests) runs alone like full (TLG-144); a device job that hits its
 limit names the test running then. --scenario <file> pushes the file (and the .jsonl it names) to the device, runs
 DeviceScenarioTest on it and lifts its [device-scenario] logcat lines into the result (AND-30). adb always comes from the SDK (never from PATH). Environment:
@@ -56,6 +57,9 @@ DeviceScenarioTest on it and lifts its [device-scenario] logcat lines into the r
   SKATE_BUILDER_AVD              AVD to boot (default Medium_Phone_API_37.0)
   SKATE_BUILDER_EMULATOR_GPU     emulator -gpu mode (default host: the host GPU's GL ES, not SwiftShader's)
   SKATE_BUILDER_EMULATOR_BOOT_S  seconds to wait for boot (default 300)
+  SKATE_BUILDER_EMULATOR_IDLE_S  stop the headless emulator this long after the last device job (default 900; 0 = never)
+  SKATE_BUILDER_EMULATOR_CHECK_S seconds between two looks for an idle emulator (default 600)
+  SKATE_BUILDER_EMULATOR_PS      command that prints the command lines of the running headless emulators
 
 Run lane (TLG-89): `build.sh run editor|game` starts the editor (Gradle :run) or an exported game (:runGame on a
 game.bin) from the worktree's build in a real window, through `builder.py run-session`. It waits for the app's GLFW
@@ -194,6 +198,11 @@ SCENARIO_SLOTS = 2  # scenario jobs at once (TLG-131): beside the Gradle slots, 
 SCENARIO_DIR = "Scenarios"  # ScenarioFiles.DIR
 SCENARIO_EXT = ".scenario.json"  # ScenarioFiles.EXTENSION
 DEFAULT_AVD = "Medium_Phone_API_37.0"
+EMULATOR_IDLE_S = 900
+EMULATOR_CHECK_S = 600
+EMULATOR_STOP_S = 60
+# For the git commands that look at the whole working tree: Windows git where the checkout is on a Windows drive.
+GIT = str(Path(__file__).resolve().parent / "shims" / "git")
 DEVICE_TAG = "[android-device]"
 TEST_TASKS = ("test", "testGpu")  # the Gradle test tasks a job can run in each project
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
@@ -508,8 +517,8 @@ def changed_files(worktree: Path, base: str) -> tuple[str, list[str]]:
     if mb.returncode != 0 or not mb.stdout.strip():
         raise ValueError(f"no merge base between '{base}' and HEAD (is '{base}' a branch or commit?)")
     sha = mb.stdout.strip()
-    calls = [["git", "diff", "--name-only", "--no-renames", "-z", sha],
-             ["git", "ls-files", "--others", "--exclude-standard", "-z"]]
+    calls = [[GIT, "diff", "--name-only", "--no-renames", "-z", sha],
+             [GIT, "ls-files", "--others", "--exclude-standard", "-z"]]
     procs = [subprocess.Popen(c, cwd=worktree, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                               encoding="utf-8", errors="replace") for c in calls]
     files: list[str] = []
@@ -640,7 +649,7 @@ TRIVIAL_LINE = re.compile(r"\s*(?:import\s|package\s|//|/\*|\*|$)")
 
 
 def git_out(worktree: Path, *args: str) -> str:
-    r = subprocess.run(["git", "-C", str(worktree), *args], capture_output=True, text=True, encoding="utf-8",
+    r = subprocess.run([GIT, "-C", str(worktree), *args], capture_output=True, text=True, encoding="utf-8",
                        errors="replace")
     if r.returncode != 0:
         raise ValueError(f"git {' '.join(args)}: {r.stderr.strip() or r.returncode}")
@@ -651,7 +660,7 @@ def gpu_classes(worktree: Path) -> dict[str, str]:
     """The test classes testGpu can run, {fully qualified name: repo-relative path}, in every TEST_PROJECTS source,
     untracked files included (git grep: reading 1,400 test files one by one takes half a minute on /mnt/c)."""
     srcs = [src for _, src in TEST_PROJECTS]
-    r = subprocess.run(["git", "-C", str(worktree), "grep", "--untracked", "-l", "-E", r'@(GpuTest|Tag\("gpu"\))', "--",
+    r = subprocess.run([GIT, "-C", str(worktree), "grep", "--untracked", "-l", "-E", r'@(GpuTest|Tag\("gpu"\))', "--",
                         *srcs], capture_output=True, text=True, encoding="utf-8", errors="replace")
     found: dict[str, str] = {}
     for path in r.stdout.splitlines():
@@ -1303,7 +1312,10 @@ def changed_paths(status: bytes) -> list[str]:
 
 def tree_state(worktree: str, own_outputs: tuple[str, ...] = ()) -> str:
     def git(*a: str) -> bytes:
-        return subprocess.run(["git", "-C", worktree, *a], capture_output=True).stdout
+        done = subprocess.run([GIT, "--no-optional-locks", "-C", worktree, *a], capture_output=True)
+        if done.returncode != 0:
+            done = subprocess.run(["git", "--no-optional-locks", "-C", worktree, *a], capture_output=True)
+        return done.stdout
     # HEAD, the changed paths, and each changed file's size and mtime: a full `git diff` stalls the loop on a big repo.
     # Docs and Markdown are left out (TLG-77): an agent writing its notes during a run does not invalidate the result.
     # Neither are the files the job itself writes ([own_outputs], path suffixes), such as detektBaseline's baselines.
@@ -1465,6 +1477,9 @@ class Server:
         # jobs end and re-execs on the builder.py now on disk, keeping the queue.
         self.restart_due = False
         self.restarted = take_restart_record()
+        self.emulator_used = time.time()
+        self.emulator_checked = 0.0
+        self.emulator_stop: Future | None = None
         ensure_dirs(root)
 
     # ---- lifecycle
@@ -1567,6 +1582,7 @@ class Server:
         for r in list(self.running.values()):
             self.step_running(r, now)
         self.step_gates(now)
+        self.step_emulator(now)
         if self.restart_due:
             pass  # drained, the exec is next: nothing new starts in between (TLG-134)
         elif not self.draining():
@@ -1578,6 +1594,27 @@ class Server:
         if now - self.last_gc > 600:
             self.gc(now)
             self.last_gc = now
+
+    def step_emulator(self, now: float) -> None:
+        """Stops the builder's emulator once no device job has run or waited for a while. A worker does it; can_start()
+        holds device jobs back until it is done."""
+        if self.emulator_stop is not None:
+            if not self.emulator_stop.done():
+                return
+            done, self.emulator_stop = self.emulator_stop, None
+            message = f"ALERT  idle emulator: {done.exception()!r}" if done.exception() else done.result()
+            if message:
+                self.log(message)
+        lanes = [r.job["lane"] for r in self.running.values()] + [j["lane"] for j in self.state.get("queue", [])]
+        if "device" in lanes:
+            self.emulator_used = now
+            return
+        idle = env_float("SKATE_BUILDER_EMULATOR_IDLE_S", EMULATOR_IDLE_S)
+        if idle <= 0 or now - self.emulator_used < idle \
+                or now - self.emulator_checked < env_float("SKATE_BUILDER_EMULATOR_CHECK_S", EMULATOR_CHECK_S):
+            return
+        self.emulator_checked = now
+        self.emulator_stop = self.workers.submit(stop_idle_emulator, round(now - self.emulator_used))
 
     def queued(self) -> list[dict]:
         jobs = []
@@ -1604,6 +1641,8 @@ class Server:
             return False
         if any(wt == job["worktree"] for wt, _ in self.finishing.values()):
             return False  # the last job's end snapshot of this worktree is still being taken
+        if job["lane"] == "device" and self.emulator_stop is not None:
+            return False
         lanes = {r.job["lane"] for r in running}
         # The GPU tests, the emulator, a window session and a rendering scenario job share the host GPU and screen:
         # one of them at a time (AND-1, TLG-89, TLG-131). A gated job only compiles until step_gates() grants it the GPU.
@@ -2602,20 +2641,74 @@ class Adb:
     def booted(self, serial: str) -> bool:
         return self.text("shell", "getprop", "sys.boot_completed", serial=serial).strip() == "1"
 
+    def package_service_down(self, serial: str) -> bool:
+        """Android's package manager is gone: nothing installs or starts any more, though the device looks booted."""
+        return "not found" in self.text("shell", "service", "check", "package", serial=serial)
+
+    def serial_of(self, avd: str) -> str:
+        """The emulator running [avd], in whatever state adb sees it; "" when there is none."""
+        serials = [ln.split()[0] for ln in self.text("devices").splitlines()[1:] if ln.startswith("emulator-")]
+        return next((s for s in serials if self.text("emu", "avd", "name", serial=s).split("\n")[0].strip() == avd), "")
+
+
+def headless_emulator_running(avd: str) -> bool:
+    """Whether [avd] runs without a window, as start_emulator() starts it. One opened from Android Studio or by hand
+    has another process name and is the human's."""
+    raw = os.environ.get("SKATE_BUILDER_EMULATOR_PS")
+    cmd = shlex.split(raw) if raw else [
+        "powershell.exe", "-NoProfile", "-Command",
+        "Get-CimInstance Win32_Process -Filter \"Name='qemu-system-x86_64-headless.exe'\" | "
+        "ForEach-Object { $_.CommandLine }"]
+    out = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=60, stdin=subprocess.DEVNULL).stdout
+    return any(re.search(rf"-avd\s+{re.escape(avd)}(\s|$)", ln) and "-no-window" in ln for ln in out.splitlines())
+
+
+def stop_emulator(adb: Adb, avd: str) -> bool:
+    """Asks the builder's own emulator to shut down; True once it is gone, False when it is not ours or stays."""
+    if not headless_emulator_running(avd):
+        return False
+    serial = adb.serial_of(avd)
+    if not serial:
+        return False
+    adb.run("emu", "kill", serial=serial)
+    deadline = time.time() + EMULATOR_STOP_S
+    while time.time() < deadline:
+        if not headless_emulator_running(avd):
+            return True
+        time.sleep(env_float("SKATE_BUILDER_DEVICE_POLL", 2.0))
+    return False
+
+
+def stop_idle_emulator(idle_s: int) -> str:
+    """The log line for what was done, "" when no emulator of the builder's runs."""
+    avd = os.environ.get("SKATE_BUILDER_AVD", DEFAULT_AVD)
+    if not headless_emulator_running(avd):
+        return ""
+    if stop_emulator(Adb(adb_cmd(android_sdk())), avd):
+        return f"emulator {avd} stopped: no device job for {idle_s} s"
+    return f"ALERT  emulator {avd} has been idle for {idle_s} s and does not stop"
+
 
 def ensure_emulator(adb: Adb, sdk: str, avd: str, say) -> tuple[str, bool]:
     """Serial of a booted emulator, booting [avd] when none is up; ("", booted) after the boot timeout."""
     serials = [s for s in adb.emulators() if adb.booted(s)]
-    if serials:
-        return serials[0], False
-    if not adb.emulators():
+    healthy = [s for s in serials if not adb.package_service_down(s)]
+    if healthy:
+        return healthy[0], False
+    restart = bool(serials)
+    if restart:
+        say(f"the package service of {serials[0]} is down: restarting {avd}")
+        if not stop_emulator(adb, avd):
+            say(f"{serials[0]} is not the builder's headless {avd}, or it does not stop: left running")
+            return "", False
+    if restart or not adb.emulators():
         say(f"no emulator running: booting {avd} headless")
         start_emulator(sdk, avd)
     deadline = time.time() + env_float("SKATE_BUILDER_EMULATOR_BOOT_S", 300)
     poll = env_float("SKATE_BUILDER_DEVICE_POLL", 2.0)
     while time.time() < deadline:
         for serial in adb.emulators():
-            if adb.booted(serial):
+            if adb.booted(serial) and not adb.package_service_down(serial):
                 return serial, True
         time.sleep(poll)
     return "", True

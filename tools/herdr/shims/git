@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# git for the herd's agents, first on their PATH (herd.sh). Under WSL every file call on /mnt/c crosses to Windows, so
+# a command that looks at the whole working tree takes seconds with Linux git and a fraction of one with Windows git:
+# those commands run in git.exe, everything else in the git behind this one.
+#
+# It stays with Linux git unless all of this holds: the checkout is on /mnt/<drive>; the repository's config has
+# core.checkStat=minimal and core.trustctime=false (install-hooks.sh), without which each git distrusts the file times
+# the other wrote to the index and hashes every file; the output is not a terminal; no GIT_* variable redirects git;
+# and no argument is an absolute Linux path. `commit` stays too: its hooks need Linux python.
+#
+#   SKATE_GIT_EXE   git.exe to use (default /mnt/c/Program Files/Git/cmd/git.exe); empty turns this off
+self="$(cd "${BASH_SOURCE[0]%/*}" && pwd -P)/git"
+linux_git() {
+  local g
+  while IFS= read -r g; do
+    [[ "$g" -ef "$self" ]] || exec "$g" "$@"
+  done < <(type -ap git)
+  echo "git: no git on PATH behind $self" >&2
+  exit 127
+}
+
+exe="${SKATE_GIT_EXE-/mnt/c/Program Files/Git/cmd/git.exe}"
+[[ -n "$exe" && -x "$exe" && ! -t 1 ]] || linux_git "$@"
+for v in "${!GIT_@}"; do
+  case "$v" in
+    GIT_OPTIONAL_LOCKS | GIT_EDITOR | GIT_SEQUENCE_EDITOR | GIT_PAGER | GIT_TERMINAL_PROMPT | GIT_ASKPASS) ;;
+    *) linux_git "$@" ;;
+  esac
+done
+
+dir="$PWD"
+opts=(-c core.autocrlf=false -c core.eol=lf -c core.longpaths=true -c core.untrackedCache=false -c core.editor=true)
+[[ "${GIT_OPTIONAL_LOCKS:-1}" != 0 ]] || opts+=(--no-optional-locks)
+i=1
+while ((i <= $#)); do
+  case "${!i}" in
+    -C) i=$((i + 1)); [[ "${!i-}" == /* ]] && dir="${!i}" || dir="$dir/${!i-}" ;;
+    --no-optional-locks | --no-pager) opts+=("${!i}") ;;
+    *) break ;;
+  esac
+  i=$((i + 1))
+done
+args=("${@:i}")
+case "${args[0]-}" in
+  status | diff | ls-files | grep | add) ;;
+  merge) [[ " ${args[*]} " != *" --edit "* && " ${args[*]} " != *" -e "* ]] || linux_git "$@" ;;
+  *) linux_git "$@" ;;
+esac
+for a in "${args[@]}"; do
+  [[ "$a" != /* && "$a" != *=/* && "$a" != -F/* ]] || linux_git "$@"
+done
+
+top="$(cd "$dir" 2>/dev/null && pwd -P)" || linux_git "$@"
+dir="$top"
+while [[ ! -e "$top/.git" ]]; do
+  top="${top%/*}"
+  [[ "$top" == /mnt/?* ]] || linux_git "$@"
+done
+if [[ -d "$top/.git" ]]; then
+  gitdir="$top/.git"
+else
+  IFS= read -r gitdir < "$top/.git"
+  gitdir="${gitdir#gitdir: }"
+  gitdir="${gitdir%$'\r'}"
+fi
+config=""
+[[ ! -r "${gitdir%/worktrees/*}/config" ]] || config="$(< "${gitdir%/worktrees/*}/config")"
+config="${config,,}"
+[[ "$config" =~ checkstat\ *=\ *minimal && "$config" =~ trustctime\ *=\ *false ]] || linux_git "$@"
+
+drive='^/mnt/([a-z])/(.*)$'
+[[ "$gitdir" =~ $drive ]] || linux_git "$@"
+gitdir="${BASH_REMATCH[1]}:/${BASH_REMATCH[2]}"
+[[ "$top" =~ $drive ]] || linux_git "$@"
+top="${BASH_REMATCH[1]}:/${BASH_REMATCH[2]}"
+cd "$dir" || linux_git "$@"
+exec "$exe" --git-dir="$gitdir" --work-tree="$top" "${opts[@]}" "${args[@]}"

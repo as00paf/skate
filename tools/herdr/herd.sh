@@ -200,6 +200,7 @@ start_agent() { # name pane
   fi
   # Agents in worktrees must read the lead's live task tracker, not their branch's copy of .issues/.
   herdr pane run "$pane" "export ISSUES_DIR='$repo'" >/dev/null
+  herdr pane run "$pane" "export PATH='$main_repo/tools/herdr/shims':\"\$PATH\"" >/dev/null
   if [[ "$kind" == copilot || "$kind" == claude || "$kind" == kiro || "$kind" == agy ]]; then
     args+=(--agent "$name")
   else

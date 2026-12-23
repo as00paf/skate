@@ -19,6 +19,7 @@ set -euo pipefail
 (($# >= 1)) || { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 round="$1"; shift
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+git="$here/shims/git"; [[ -x "$git" ]] || git=git
 # TLG-36: the main checkout, also when this runs from a worktree (--show-toplevel would give the worktree, and
 # ../skate-worktrees/integration would land inside skate-worktrees/).
 common="$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)"
@@ -64,7 +65,7 @@ if [[ ! -d "$wt" ]]; then
 fi
 if [[ "$(git -C "$wt" rev-parse --abbrev-ref HEAD)" != "$branch" ]]; then
   # Reuse the worktree left on a previous round's branch, but never discard work in it.
-  [[ -z "$(git -C "$wt" status --porcelain)" ]] || { echo "worktree $wt has uncommitted changes" >&2; exit 1; }
+  [[ -z "$("$git" -C "$wt" status --porcelain)" ]] || { echo "worktree $wt has uncommitted changes" >&2; exit 1; }
   if git -C "$repo" show-ref --verify --quiet "refs/heads/$branch"; then
     git -C "$wt" switch "$branch"
   else
@@ -86,7 +87,7 @@ for i in "${!domains[@]}"; do
     echo "== merging agents/$d"
     merge=(merge --no-ff --no-edit "agents/$d")
   fi
-  if ! git -C "$wt" "${merge[@]}"; then
+  if ! "$git" -C "$wt" "${merge[@]}"; then
     echo "CONFLICT in agents/$d: abort with 'git -C $wt merge --abort' and ask skate-$d to rebase onto $branch" >&2
     exit 1
   fi
