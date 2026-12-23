@@ -273,6 +273,10 @@ FAKE_GRADLE = textwrap.dedent(r'''
         record(); sys.exit(0)
     if kind == "sleep":
         time.sleep(float(arg)); record(); sys.exit(0)
+    if kind == "hold":  # runs until the test calls release(), however slow the host is
+        while not (state.parent / "release").exists() and state.parent.exists():
+            time.sleep(0.02)
+        record(); sys.exit(0)
     if kind == "touch":
         f = wt / (arg or "tracked.txt")
         f.parent.mkdir(parents=True, exist_ok=True)
@@ -517,7 +521,11 @@ class BuilderTest(unittest.TestCase):
     def result(self, job_id):
         return builder.read_json(self.spool / "jobs" / job_id / "result.json")
 
-    def run_until(self, done, timeout=20.0):
+    def release(self):
+        """Lets every fake Gradle with the plan "hold" end."""
+        (self.fake_dir / "release").touch()
+
+    def run_until(self, done, timeout=120.0):  # only a failing test waits this long
         end = time.time() + timeout
         while time.time() < end:
             self.server.tick()
@@ -526,8 +534,11 @@ class BuilderTest(unittest.TestCase):
             time.sleep(0.02)
         self.fail("timed out waiting for the builder")
 
-    def run_all(self, *ids, timeout=20.0):
-        self.run_until(lambda: all(self.result(i) for i in ids), timeout)
+    def run_all(self, *ids, timeout=120.0):
+        def ended(job_id):  # the worker writes the history line after the result
+            res = self.result(job_id)
+            return res and not {job_id, res.get("joined_to")} & set(self.server.finishing)
+        self.run_until(lambda: all(ended(i) for i in ids), timeout)
         return [self.result(i) for i in ids]
 
     @staticmethod
@@ -3102,8 +3113,8 @@ class BuilderTest(unittest.TestCase):
         self.assertFalse(any(a.startswith("-Pskate.gate") for a in self.calls("a")[0]["args"]))
 
     def test_only_two_jobs_compile_ahead_and_a_waiting_one_takes_no_slot(self):
-        ids = [self.submit(n, "gpu", plan=["sleep 2"]) for n in ("a", "b", "c", "d")]
-        self.run_until(lambda: [self.gate_of(i) for i in ids[:3]] == ["hold", "ready", "ready"])
+        ids = [self.submit(n, "gpu", plan=["hold"]) for n in ("a", "b", "c", "d")]
+        self.run_until(lambda: sorted(str(self.gate_of(i)) for i in ids[:3]) == ["hold", "ready", "ready"])
         self.assertNotIn(ids[3], self.server.running, "one uses the GPU, two are ahead")
         units = [self.submit(n, plan=["sleep 0.1"]) for n in ("u1", "u2")]
         self.server.tick()
@@ -3113,35 +3124,39 @@ class BuilderTest(unittest.TestCase):
         builder.print_status(self.spool, None, lines.append)
         self.assertIn("(has the GPU)", "\n".join(lines))
         self.assertIn("(compiled, in line for the GPU)", "\n".join(lines))
+        self.release()
         self.run_all(*ids, *units)
         self.assertEqual(1, self.max_overlap([c for n in "abcd" for c in self.calls(n)]))
 
     def test_the_gpu_goes_to_the_compiled_job_first_in_queue_order(self):
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         b, lead = self.submit("b", "gpu", plan=["pass"]), self.submit("integration", "gpu", plan=["pass"])
         self.run_until(lambda: self.gate_of(b) == "ready" and self.gate_of(lead) == "ready")
+        self.release()
         self.run_all(a, b, lead)
         self.assertLess(self.calls("integration")[0]["start"], self.calls("b")[0]["start"])
 
     def test_a_rendering_scenario_that_came_first_gets_the_gpu_before_a_compiled_job(self):
         self.setenv(FAKE_SCENARIO_SLEEP="0.3")
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         scenario = self.scenario_job("s", "Scenarios/b.scenario.json")
         b = self.submit("b", "gpu", plan=["sleep 0.2"])
         self.run_until(lambda: self.gate_of(b) == "ready")
+        self.release()
         self.run_all(a, b, scenario)
         self.assertLess(self.skate_calls("s")[0]["start"], self.calls("b")[0]["start"])
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b") + self.skate_calls("s")))
 
     def test_a_full_suite_ahead_of_a_scenario_does_not_block_the_compiled_job(self):
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         b = self.submit("b", "gpu", plan=["sleep 0.2"])
         self.run_until(lambda: self.gate_of(b) == "ready")
         full = self.submit("integration", "full", plan=["sleep 0.2"])
         scenario = self.scenario_job("s", "Scenarios/b.scenario.json")
+        self.release()
         self.run_all(a, b, full, scenario)
         self.assertGreaterEqual(self.calls("integration")[0]["start"], self.calls("b")[0]["end"])
 
@@ -3153,7 +3168,7 @@ class BuilderTest(unittest.TestCase):
         self.assertLess(max(r["run_s"] for r in res), 3.5)
 
     def test_a_compile_error_never_takes_the_gpu(self):
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         res, = self.run_all(self.submit("b", "gpu", plan=["compile-error"]))
         self.assertEqual(("failed", 0), (res["status"], res["gpu_s"]))
@@ -3170,12 +3185,15 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b")))
 
     def test_cancelling_a_waiting_job_ends_its_gradle_and_leaves_the_gpu_user_alone(self):
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         b = self.submit("b", "gpu", plan=["pass"])
         self.run_until(lambda: self.gate_of(b) == "ready")
         (self.spool / "cancel" / b).touch()
-        rb, ra = self.run_all(b, a)
+        rb, = self.run_all(b)
+        self.assertEqual("hold", self.gate_of(a), "the GPU user still runs")
+        self.release()
+        ra, = self.run_all(a)
         self.assertEqual(("cancelled", "passed"), (rb["status"], ra["status"]))
         self.assertTrue((self.spool / "jobs" / b / "gate-1.cancelled").exists())
         self.assertEqual([], self.calls("b"))
@@ -3194,9 +3212,10 @@ class BuilderTest(unittest.TestCase):
         self.assertTrue((old / "gate-2.grant").exists())
 
     def test_a_draining_builder_still_grants_the_gpu_to_its_running_jobs(self):
-        ids = [self.submit(n, "gpu", plan=["sleep 2"]) for n in ("a", "b")]
+        ids = [self.submit(n, "gpu", plan=["hold"]) for n in ("a", "b")]
         self.run_until(lambda: sorted(str(self.gate_of(i)) for i in ids) == ["hold", "ready"])
         (self.spool / builder.RESTART_MARKER).write_text("")
+        self.release()
         self.assertEqual(["passed", "passed"], [r["status"] for r in self.run_all(*ids)])
 
     def test_two_window_sessions_build_beside_each_other_and_open_one_after_the_other(self):
@@ -3211,11 +3230,12 @@ class BuilderTest(unittest.TestCase):
     def test_a_device_job_builds_its_apks_before_it_touches_the_device(self):
         (self.fake_dir / "adb").mkdir(parents=True)
         (self.fake_dir / "adb" / "up").write_text("1")
-        gpu = self.submit("render", "gpu", plan=["sleep 2.5"])
+        gpu = self.submit("render", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(gpu) == "hold")
         device = self.android("android", "device", plan=["android-xml connected"], tests=["a.GlTest"])
         self.run_until(lambda: self.gate_of(device) == "ready")
         self.assertFalse((self.fake_dir / "adb" / "calls.txt").exists(), "no adb call before its turn")
+        self.release()
         res, _ = self.run_all(device, gpu)
         self.assertEqual("passed", res["status"], res)
         self.assertEqual([":android:assembleDebug", ":android:assembleDebugAndroidTest"],
