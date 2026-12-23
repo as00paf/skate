@@ -220,7 +220,7 @@ TEST_TASKS = ("test", "testGpu")  # the Gradle test tasks a job can run in each 
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
            "tools:mcp": ":tools:mcp", "guards": ":guards", "services:online": ":online"}
 # TLG-140: the online service (NET-22 §5) is an included build (settings.gradle includeBuild), not a project: its
-# tasks are :online:<task>. An unqualified lint adds its detekt.
+# tasks are :online:<task>. An unqualified lint adds its detekt, a plain clean its clean.
 ONLINE_BUILD = "services/online/build.gradle.kts"
 # TLG-112 (TLG-106 phase A): the projects whose tests `build.sh test` and `gpu` run, with their test sources. The root
 # project always runs; another runs when its test sources exist, and a --tests pattern goes to the projects whose test
@@ -437,7 +437,10 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
             # TLG-112: the other projects' test sources too, once they hold tests (their main code compiles with root's)
             tasks += [f"{p}:compileTestKotlin" for p, _ in TEST_PROJECTS if p and test_classes(worktree, p)]
     elif verb == "clean":
-        lane, tasks = "unit", [f"{prefix}:clean"]
+        # Unqualified, like lint: a stale Kotlin cache is as often in engine-runtime as in root (TLG-174)
+        lane, tasks = "unit", [f"{prefix}:clean" if module or root_only else "clean"]
+        if not module and not root_only and (worktree / ONLINE_BUILD).is_file():
+            tasks.append(f"{MODULES['services:online']}:clean")
     elif verb == "gamejar":
         # TLG-173: packs the three game jars and runs the tests tagged gamejar on them (:test leaves them out)
         if module or root_only:
@@ -4248,7 +4251,7 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       class with why it was picked; --list prints the selection and runs nothing. The integrator's per-round GPU
       check: build.sh gpu --affected master
   compile [--module M]                                                   compileKotlin compileTestKotlin
-  clean   [--module M]                                                   clean (after stale classes)
+  clean   [--module M]                                                   clean every JVM module, or only M (after stale classes)
   gamejar [--rerun]                                                      (TLG-173) packs the Windows, Linux and macOS
       game jars and runs the tests tagged gamejar on them (:testGameJar): every service provider is in, each runs a
       .ts script. For a change to the game jar's packing or the engine's runtime dependencies; CI's assemble job runs it
