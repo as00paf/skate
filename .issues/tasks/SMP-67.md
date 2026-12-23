@@ -1,8 +1,8 @@
 id: SMP-67
 title: Skate template: indoor skatepark inside a warehouse
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-samples
 deps: SMP-60
 note: 
 created: 2026-12-23
