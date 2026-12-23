@@ -9,6 +9,8 @@ class LocalPlayers(
     private val provider: InputProvider,
     private val actions: ActionMap,
     private val contexts: InputContextStack,
+    /** What a player's reader sees of its devices ([BindingListener.gate]). */
+    private val gate: (RawInput) -> RawInput = { it },
     private val deadZones: () -> DeadZoneSettings,
 ) {
     private val readers = arrayOfNulls<ActionInputReader>(MAX_LOCAL_PLAYERS)
@@ -27,7 +29,7 @@ class LocalPlayers(
 
     private fun readerAt(index: Int): ActionInputReader =
         readers[index] ?: ActionInputReader(
-            ProviderRawInput(provider, index), actions,
+            gate(ProviderRawInput(provider, index)), actions,
             deadZones = deadZones, contexts = contexts, scripted = ScriptedActions(),
         ).also { readers[index] = it }
 

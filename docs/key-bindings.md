@@ -13,4 +13,7 @@ The **Game Actions** tab edits the INP-03 `ActionMap` of the open project (gamep
   (clipboard import) are undoable. Copy JSON exports the current bindings.
 - Gamepad dead zones and sensitivity live only in the Input Testing dialog.
 
+These are the project's bindings, the defaults of the game. What a player changes in the game (`ctx.controls`, see
+`docs/scripting-api.md`) is kept apart, in the player's `game.settings.json`, and never shows here.
+
 The **Editor Shortcuts** tabs still edit `EditorInputMappings` (editor-only keys) directly.

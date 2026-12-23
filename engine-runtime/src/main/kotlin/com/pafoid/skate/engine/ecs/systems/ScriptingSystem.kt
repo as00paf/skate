@@ -153,6 +153,7 @@ class ScriptingSystem(
             shops = services.shops,
             items = services.items,
             weapons = services.weapons,
+            controls = services.controls,
             publish = services.publish,
         ),
         sceneRoot = { scene },

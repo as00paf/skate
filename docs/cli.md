@@ -798,7 +798,7 @@ Rebinds, removes, clears or resets an action's bindings in the project's binding
 | `--action` | string | yes | Action id, e.g. jump or ui.pause |
 | `--index` | int | no | Binding slot (rebind: omit to add; remove: required) |
 | `--binding` | json | no | rebind: the binding, e.g. {"type":"key","key":32} |
-| `--resolution` | string | no | rebind conflicts: REJECT\|UNBIND_OTHERS\|SWAP (default REJECT) |
+| `--resolution` | string | no | rebind conflicts: REJECT\|UNBIND_OTHERS\|SWAP\|SHARE (default REJECT) |
 
 #### `input.editProjectActions` (edit)
 

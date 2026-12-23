@@ -4,6 +4,8 @@ import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.random.resolveSeed
+import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.PlayerBindingStore
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -42,6 +44,8 @@ data class GameSettings(
     val localeChosen: Boolean = false,
     /** The player's master volume (pause menu slider, 0..1); null until they move it, so the game's own level stays. */
     val masterVolume: Float? = null,
+    /** The bindings the player changed, by action id; the project's bindings stay the defaults. */
+    val bindings: Map<String, List<ActionBinding>> = emptyMap(),
 ) {
     /** The player's own choice when they made one, else [startupLanguage], else the first of [supported]. */
     fun startLocale(supported: List<String>): String {
@@ -78,7 +82,8 @@ fun gameSettingsFileIn(dir: File): File = File(dir, GAME_SETTINGS_FILE_NAME)
  * Loads and saves [GameSettings] as JSON in [file]. A missing file gives [defaults] (the JSON an export packed inside
  * the game jar), else the built-in defaults; nothing is written until [update].
  */
-class GameSettingsStore(val file: File, private val logger: LoggerService, private val defaults: String? = null) {
+class GameSettingsStore(val file: File, private val logger: LoggerService, private val defaults: String? = null) :
+    PlayerBindingStore {
     private val json = engineJson
 
     var settings: GameSettings = load()
@@ -93,6 +98,10 @@ class GameSettingsStore(val file: File, private val logger: LoggerService, priva
         runCatching { json.decodeFromString(GameSettings.serializer(), text) }
             .onFailure { logger.logError("Could not read $what; using defaults", it, source = "game") }
             .getOrNull()
+
+    override fun read(): Map<String, List<ActionBinding>> = settings.bindings
+
+    override fun write(bindings: Map<String, List<ActionBinding>>) = update { it.copy(bindings = bindings) }
 
     fun update(change: (GameSettings) -> GameSettings) {
         settings = change(settings)

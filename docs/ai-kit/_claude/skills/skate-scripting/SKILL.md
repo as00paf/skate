@@ -110,6 +110,20 @@ a string key (`skate-game-ui`). Write the script file directly or with `script.s
 - **Engine events**: AI scripts receive `ai.state_changed` and `ai.target_spotted` through `ctx.events.on`.
 - **Repeatable runs**: use `ctx.random` (seeded), never `kotlin.random.Random` or `Math.random()`.
 
+## Letting players rebind controls
+
+`ctx.controls` lists the actions, waits for a press and rebinds; the choice is kept for the next run and
+`{action:<id>}` texts follow at once. The press triggers nothing else; Escape and gamepad Start cancel (null).
+
+```kotlin
+ctx.controls.listen(timeout = 5f) { pressed ->
+    if (pressed != null) ctx.controls.rebind("jump", pressed.code, onConflict = "swap")
+}
+```
+
+`rebind` replaces the action's binding on the same device (or its `slot`), `conflicts` names the actions using a
+binding, `reset`/`resetAll` give the project's bindings back.
+
 ## Lua and TypeScript
 
 Same lifecycle names (`onCreate(ctx)`, `onUpdate(ctx, dt)`...) and the same `ctx`; components are looked up by name,

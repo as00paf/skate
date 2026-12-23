@@ -3,10 +3,15 @@ package com.pafoid.skate.engine
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
+import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ConflictResolution
+import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.scripting.runtime.GameScriptGame
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptInput
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptPhysics
 import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.PauseRequested
+import com.pafoid.skate.engine.ui.PauseSource
 import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.io.TempDir
@@ -69,6 +74,30 @@ class EngineScriptGameTest {
         val nextRun = GameSettingsStore(file, engine.logger).settings
         assertEquals("fr", nextRun.locale)
         assertTrue(nextRun.localeChosen)
+    }
+
+    @Test
+    fun Controls_AreKeptInThePlayersSettings_AndBackOnlyCancelsAWait() {
+        val file = File(dir, "game.settings.json")
+        val input = engine.createInputSystem()
+        engine.systemManager.addSystem(input)
+        engine.gameLocale.attach(GameSettingsStore(file, engine.logger))
+        val wired = engine.scriptServices(NoOpScriptInput, NoOpScriptPhysics, inputSystem = input)
+        val controls = checkNotNull(wired.controls)
+
+        controls.player.rebind("ui.confirm", ActionBinding.Key(Keys.E), null, ConflictResolution.REJECT)
+        val nextRun = GameSettingsStore(file, engine.logger).settings
+        assertEquals(ActionBinding.Key(Keys.E), nextRun.bindings.getValue("ui.confirm").first())
+
+        var pauses = 0
+        engine.eventSystem.subscribe<PauseRequested> { pauses++ }
+        engine.runtimePlaying = true
+        controls.listener.listen {}
+        engine.requestPause(PauseSource.BACK)
+        assertFalse(controls.listener.isListening)
+        assertEquals(0, pauses)
+        engine.requestPause(PauseSource.BACK)
+        assertEquals(1, pauses)
     }
 
     @Test

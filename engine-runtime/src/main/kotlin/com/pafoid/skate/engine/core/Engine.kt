@@ -122,6 +122,7 @@ import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptNavigation
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptSpawner
+import com.pafoid.skate.engine.scripting.runtime.ScriptControlServices
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
 import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
@@ -234,9 +235,14 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         useSaves { gameSaves }
     }
 
-    /** Scripts hear [PauseRequested] even when the scene has no pause menu; then the scene's menu opens, if any. */
+    /**
+     * Scripts hear [PauseRequested] even when the scene has no pause menu; then the scene's menu opens, if any. While a
+     * script waits for a press to bind, the device's Back only cancels that.
+     */
     fun requestPause(source: PauseSource) {
         if (!runtimePlaying) return
+        val listener = systemManager.getSystem<InputSystem>()?.bindingListener
+        if (source == PauseSource.BACK && listener?.isListening == true) return listener.cancel()
         eventSystem.publish(PauseRequested(source))
         systemManager.getSystem<PauseMenuSystem>()?.open()
     }
@@ -315,7 +321,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         warn = { logger.log(it, LogLevel.WARN) },
         schemes = inputSchemes,
         activeCamera = { cameraManager.camera },
-    )
+    ).also { input ->
+        input.playerBindingStore = { gameLocale.store }
+        gameLocale.onStoreChanged { input.playerBindings.storeChanged() }
+    }
 
     internal fun createAudioSystem(physicsSystem: PhysicsSystem): AudioSystem =
         AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem)
@@ -426,6 +435,11 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             pause = ScriptPauseControl({ paused }, ::setPaused),
         ),
         saveData = scriptSaveData,
+        controls = inputSystem?.let { input ->
+            ScriptControlServices(input.actionMap, input.playerBindings, input.bindingListener) { key ->
+                if (gameStrings.hasString(key)) gameStrings.getString(key) else null
+            }
+        },
         achievements = achievements,
         quests = quests,
         currency = currency,
@@ -692,15 +706,18 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         ) + if (headless) emptyList() else uiRenderSystems(inputSystem)
     }
 
-    /** Typed text and Backspace reach game text inputs unless an editor overlay (ImGui) owns the keyboard. */
+    /**
+     * Typed text and Backspace reach game text inputs unless an editor overlay (ImGui) owns the keyboard or a rebind
+     * takes the press.
+     */
     private fun uiInputSource(inputSystem: InputSystem): ReaderUiInputSource {
         val provider = inputSystem.inputProvider
-        val keys = provider.keyListener
+        val typingElsewhere = { provider.keyListener.captureKeyboard() || inputSystem.bindingListener.isBlocking }
         return ReaderUiInputSource(
             inputSystem.reader,
-            typed = { provider.consumeTypedText().takeUnless { keys.captureKeyboard() }.orEmpty() },
+            typed = { provider.consumeTypedText().takeUnless { typingElsewhere() }.orEmpty() },
             erase = {
-                !keys.captureKeyboard() &&
+                !typingElsewhere() &&
                     (provider.keyBeginPress(UI_KEY_BACKSPACE) || provider.isKeyRepeated(UI_KEY_BACKSPACE))
             },
             gamepad = { inputSystem.schemes.active == InputScheme.GAMEPAD },

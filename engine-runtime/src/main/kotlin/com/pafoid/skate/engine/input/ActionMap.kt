@@ -160,7 +160,19 @@ enum class ConflictResolution {
     UNBIND_OTHERS,
 
     /** Give the other action(s) the binding that is being replaced (or nothing when adding a new slot). */
-    SWAP
+    SWAP,
+
+    /** Leave the other action(s) as they are: one input then drives several actions. */
+    SHARE,
+}
+
+/** Whose change a rebind is; a layer hides the one before it, action by action. */
+enum class BindingLayer {
+    /** The project's bindings, saved with the project. */
+    PROJECT,
+
+    /** The bindings the player of the running game chose; see [PlayerBindings]. */
+    PLAYER,
 }
 
 sealed class RebindResult {
@@ -176,6 +188,8 @@ sealed class RebindResult {
 class ActionMap {
     private val definitions = LinkedHashMap<String, ActionDefinition>()
     private val overrides = HashMap<String, List<ActionBinding>>()
+
+    private val playerOverrides = HashMap<String, List<ActionBinding>>()
 
     /** Profile overrides of actions not defined yet (e.g. game actions registered after the project loaded). */
     private val pending = HashMap<String, List<ActionBinding>>()
@@ -207,15 +221,30 @@ class ActionMap {
     fun definition(id: String): ActionDefinition? = definitions[id]
     val names: Set<String> get() = definitions.keys
 
-    fun bindings(id: String): List<ActionBinding> = overrides[id] ?: definitions[id]?.defaults ?: emptyList()
+    /** The bindings in effect: the player's when they changed them, else the project's. */
+    fun bindings(id: String): List<ActionBinding> = bindings(id, BindingLayer.PLAYER)
+
+    /** The bindings of [id] up to [layer]: [BindingLayer.PROJECT] leaves the player's changes out. */
+    fun bindings(id: String, layer: BindingLayer): List<ActionBinding> {
+        val defaults = definitions[id]?.defaults ?: return emptyList()
+        return playerOverrides[id]?.takeIf { layer == BindingLayer.PLAYER } ?: overrides[id] ?: defaults
+    }
+
     fun isCustomized(id: String): Boolean = id in overrides
 
-    fun findConflicts(id: String, binding: ActionBinding): List<ActionConflict> {
+    /** The other actions of [id]'s context that use the same input as [binding]. */
+    fun findConflicts(
+        id: String,
+        binding: ActionBinding,
+        layer: BindingLayer = BindingLayer.PROJECT,
+    ): List<ActionConflict> {
         val context = definitions[id]?.context ?: return emptyList()
         val source = binding.sourceId()
         return definitions.values
             .filter { it.id != id && it.context == context }
-            .flatMap { other -> bindings(other.id).filter { it.sourceId() == source }.map { ActionConflict(other.id, it) } }
+            .flatMap { other ->
+                bindings(other.id, layer).filter { it.sourceId() == source }.map { ActionConflict(other.id, it) }
+            }
     }
 
     /** Appends when [index] is null; with [ConflictResolution.REJECT] a conflict changes nothing. */
@@ -223,34 +252,36 @@ class ActionMap {
         id: String,
         index: Int?,
         binding: ActionBinding,
-        resolution: ConflictResolution = ConflictResolution.REJECT
+        resolution: ConflictResolution = ConflictResolution.REJECT,
+        layer: BindingLayer = BindingLayer.PROJECT,
     ): RebindResult {
-        if (id !in definitions) return RebindResult.Invalid("Unknown action '$id'")
-        val current = bindings(id)
-        if (index != null && index !in current.indices) return RebindResult.Invalid("No binding slot $index for '$id'")
-
-        val conflicts = findConflicts(id, binding)
-        if (conflicts.isNotEmpty() && resolution == ConflictResolution.REJECT) return RebindResult.Conflict(conflicts)
-
-        val replaced = index?.let { current[it] }
-        val sourceId = binding.sourceId()
-        for (other in conflicts.map { it.actionId }.distinct()) {
-            val remaining = bindings(other).filter { it.sourceId() != sourceId }.toMutableList()
-            if (resolution == ConflictResolution.SWAP && replaced != null) remaining.add(replaced)
-            setBindings(other, remaining)
+        val current = bindings(id, layer)
+        val conflicts = if (resolution == ConflictResolution.SHARE) emptyList() else findConflicts(id, binding, layer)
+        return when {
+            id !in definitions -> RebindResult.Invalid("Unknown action '$id'")
+            index != null && index !in current.indices -> RebindResult.Invalid("No binding slot $index for '$id'")
+            conflicts.isNotEmpty() && resolution == ConflictResolution.REJECT -> RebindResult.Conflict(conflicts)
+            else -> {
+                val replaced = index?.let { current[it] }
+                val sourceId = binding.sourceId()
+                for (other in conflicts.map { it.actionId }.distinct()) {
+                    val remaining = bindings(other, layer).filter { it.sourceId() != sourceId }.toMutableList()
+                    if (resolution == ConflictResolution.SWAP && replaced != null) remaining.add(replaced)
+                    setBindings(other, remaining, layer)
+                }
+                val updated = current.toMutableList()
+                if (index == null) updated.add(binding) else updated[index] = binding
+                setBindings(id, updated.distinctBy { it.sourceId() }, layer)
+                RebindResult.Success
+            }
         }
-
-        val updated = current.toMutableList()
-        if (index == null) updated.add(binding) else updated[index] = binding
-        setBindings(id, updated.distinctBy { it.sourceId() })
-        return RebindResult.Success
     }
 
     fun addBinding(id: String, binding: ActionBinding, resolution: ConflictResolution = ConflictResolution.REJECT) =
         rebind(id, null, binding, resolution)
 
     fun removeBinding(id: String, index: Int): Boolean {
-        val current = bindings(id)
+        val current = bindings(id, BindingLayer.PROJECT)
         if (id !in definitions || index !in current.indices) return false
         setBindings(id, current.filterIndexed { i, _ -> i != index })
         return true
@@ -291,9 +322,27 @@ class ActionMap {
         revision++
     }
 
-    private fun setBindings(id: String, list: List<ActionBinding>) {
-        val defaults = definitions[id]?.defaults
-        if (list == defaults) overrides.remove(id) else overrides[id] = list
+    /** The player's changes by action id, including those of actions that are not defined (yet). */
+    fun playerBindings(): Map<String, List<ActionBinding>> = playerOverrides.toMap()
+
+    /** Replaces the player's changes; the project's bindings are not touched. */
+    fun loadPlayerBindings(bindings: Map<String, List<ActionBinding>>) {
+        if (playerOverrides == bindings) return
+        playerOverrides.clear()
+        playerOverrides.putAll(bindings)
+        revision++
+    }
+
+    private fun setBindings(
+        id: String,
+        list: List<ActionBinding>,
+        layer: BindingLayer = BindingLayer.PROJECT,
+    ) {
+        val (target, below) = when (layer) {
+            BindingLayer.PROJECT -> overrides to definitions[id]?.defaults
+            BindingLayer.PLAYER -> playerOverrides to bindings(id, BindingLayer.PROJECT)
+        }
+        if (list == below) target.remove(id) else target[id] = list
         revision++
     }
 }
