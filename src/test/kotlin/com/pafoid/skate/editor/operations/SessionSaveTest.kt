@@ -2,10 +2,14 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
@@ -107,6 +111,26 @@ class SessionSaveTest {
         session.saveNow()
 
         assertTrue("Thing" in names(open(), "Fresh"))
+    }
+
+    @Test
+    fun Save_WithANewScript_SavesTheGuidOfItsSidecar() {
+        val session = open()
+        val scene = session.scenes.first()
+        val script = ScriptComponent()
+        scene.addChild(GameObject("Scripted").apply { addComponent(script) })
+        val sceneFile = File(scenesDir, "${scene.name}.scene")
+        val lost = (0 until 300).filter { i ->
+            val file = File(projectFile.parentFile, "Assets/Scripts/s$i.lua")
+            file.parentFile.mkdirs()
+            file.writeText("")
+            script.path = file.path
+            scene.isDirty = true
+            session.saveNow()
+            val sidecar = requireNotNull(AssetMeta.read(file)) { "no .meta for $file" }
+            sidecar.guid.value !in sceneFile.readText()
+        }
+        assertEquals(emptyList<Int>(), lost, "saves whose scene names a GUID no file has")
     }
 
     /** Recorded before a command, not after the open: an opened session that changes nothing writes nothing. */

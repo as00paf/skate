@@ -49,11 +49,10 @@ class AssetRegistry(val root: File) {
 
     fun register(file: File): AssetId {
         val path = relativePath(file)
-        var meta = AssetMeta.read(file)
-        val existing = meta?.guid?.let { pathById[it] }
-        if (meta == null || (existing != null && existing != path)) {
-            meta = (meta ?: AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(file)))
-                .copy(guid = AssetId.generate())
+        var meta = AssetMeta.readOrCreate(file)
+        val existing = pathById[meta.guid]
+        if (existing != null && existing != path) {
+            meta = meta.copy(guid = AssetId.generate())
             AssetMeta.write(file, meta)
         }
         pathById[meta.guid]?.let { idByPath.remove(it) }
