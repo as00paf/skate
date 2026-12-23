@@ -72,6 +72,7 @@ class ScriptingSystem(
 
     private val sourceScripts = query(ScriptComponent::class)
     private var wasRunning = false
+    private val replayHold = ReplayHold()
     private var pendingScene: Scene? = null
     private var pendingLoad: String? = null
     private val sceneAnswer = SceneAnswer()
@@ -157,6 +158,7 @@ class ScriptingSystem(
             items = services.items,
             weapons = services.weapons,
             controls = services.controls,
+            replay = services.replay,
             publish = services.publish,
         ),
         sceneRoot = { scene },
@@ -254,6 +256,7 @@ class ScriptingSystem(
     override fun init(scene: Scene) {
         runtime.stop()
         wasRunning = false
+        replayHold.reset()
         super.init(scene)
         precompile(scene)
     }
@@ -270,12 +273,13 @@ class ScriptingSystem(
 
     /**
      * While the game is paused (`ctx.game.paused`, the pause menu) scripts get their events but no updates, so a
-     * script's own pause screen can resume on `game.pause_requested` or a button click.
+     * script's own pause screen can resume on `game.pause_requested` or a button click. The same holds while the scene
+     * shows a replay ([Scene.replay]), which a script can open and export (`ctx.replay`).
      */
     override val runsWhilePaused: Boolean get() = true
 
     override fun update(dt: Float) {
-        if (scene.isPaused) {
+        if (scene.isPaused || (scene.isRunning && replayHold.holds(scene))) {
             if (scene.isRunning) {
                 runtime.sendEvents()
                 applyRequests()
@@ -379,4 +383,18 @@ fun scriptPaths(root: GameObject): List<String> {
     }
     walk(root)
     return out.distinct()
+}
+
+private class ReplayHold {
+    private var replaying = false
+
+    fun holds(scene: Scene): Boolean {
+        val endedLastFrame = replaying
+        replaying = scene.replay != null
+        return replaying || endedLastFrame
+    }
+
+    fun reset() {
+        replaying = false
+    }
 }

@@ -42,6 +42,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
+import com.pafoid.skate.engine.scripting.api.ScriptReplay
+import com.pafoid.skate.engine.scripting.api.ScriptReplayVideo
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
@@ -275,6 +277,7 @@ private fun buildHostAccess(): HostAccess {
         ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class,
         ScriptShop::class, ScriptStats::class, ScriptStatModifier::class,
         ScriptControls::class, ScriptControl::class, ScriptBinding::class,
+        ScriptReplay::class, ScriptReplayVideo::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }

@@ -468,6 +468,88 @@ export function onCreate(ctx: any) {
 }
 ```
 
+## Replays and videos (SCR-67)
+
+`ctx.replay` gives a game its own replay button: it opens the Replay screen of the pause menu, or exports a clip to a
+video without any screen. The scene records when its root has a **Replay** component, which keeps the last `seconds`
+of play (60 by default); its `camera` films what a script exports.
+
+- `isAvailable`: there is something to replay. `canExport`: this platform makes videos. Hide or grey out your button
+  with them. Headless runs open the screen but have `canExport` false.
+- `open()` opens the Replay screen after the frame. Closing it resumes the game, or shows the pause menu again when
+  that was open. False when there is nothing to replay or a video is being exported.
+- `export` takes a `preset` (`share`: 1080p at 30 fps, `smooth`: 1080p at 60 fps, `small`: 720p at 30 fps), and `start`
+  and `end` in seconds of the recording: `seconds` is the present, so the last ten seconds start at
+  `ctx.replay.seconds - 10`. Both are limited to what is recorded; at least half a second must lie between them.
+  `hud = true` draws the game's UI into the video as it looks during the export, a progress text included.
+- `cancel()` stops the export a script started and deletes its file. False when none runs.
+
+**The game stands still while a replay shows or is exported**, then resumes where it was. Scripts get no `onUpdate`,
+but their events (`ui.clicked`, `game.pause_requested`) and the callbacks of `export` still run, so a progress text and
+a Cancel button work. An object a script moves or hides meanwhile goes back when the game resumes: act on the result in
+`onDone`, which runs after that.
+
+`onProgress` gets 0 to 1 and the stage (`preparing`, `sound`, `picture`, `saving`) each frame. `onDone` always runs,
+once, with `ok`, `code`, and for a saved video its `name` (to show the player) and `uri`:
+
+| `code` | Meaning |
+|---|---|
+| `saved` | The video is in the player's videos folder (the only one with `ok` true) |
+| `no_replay` | The scene has no Replay component, or nothing is recorded yet |
+| `unsupported` | This platform, or this run, makes no videos |
+| `busy` | Another export runs, or the Replay screen is open |
+| `invalid_preset` | Not one of `presets` |
+| `invalid_clip` | Less than half a second between `start` and `end` |
+| `not_enough_space` | The disk cannot hold it: `neededMegabytes`, `freeMegabytes` |
+| `disk_full` | The disk filled up while writing |
+| `cancelled` | Cancelled, or the player left the scene |
+| `failed` | Anything else; the console says what |
+
+Kotlin, with the buttons `SaveHighlight` and `CancelVideo` and a UI text `Status`. The keys are the game's own strings,
+such as `video.progress=Saving: %s %%` and `video.saved=Saved as %s`:
+
+```kotlin
+onCreate { ctx ->
+    fun status(key: String, arg: String = "") {
+        val text = ctx.scene.find("Status")?.getComponent<ScriptUiText>() ?: return
+        text.key = key
+        text.args = listOf(arg)
+    }
+    ctx.events.on("ui.clicked") { click ->
+        when ((click as ScriptUiClick).entity.name) {
+            "CancelVideo" -> ctx.replay.cancel()
+            "SaveHighlight" -> ctx.replay.export(
+                start = ctx.replay.seconds - 10f,
+                onProgress = { progress, _ -> status("video.progress", "${(progress * 100).toInt()}") },
+            ) { video -> if (video.ok) status("video.saved", video.name) else status("video.${video.code}") }
+        }
+    }
+}
+```
+
+Lua and TypeScript pass the options as one table or object, which may be left out:
+
+```lua
+function onUpdate(ctx, dt)
+  if ctx.input.wasActionPressed("highlight") then
+    ctx.replay.export({start = ctx.replay.seconds - 10, preset = "small"}, function(video)
+      ctx.log.info(video.ok and video.name or video.code)
+    end)
+  end
+  if ctx.input.wasActionPressed("replay") then ctx.replay.open() end
+end
+```
+
+```typescript
+export function onUpdate(ctx: any, dt: number) {
+  if (!ctx.input.wasActionPressed("highlight")) return;
+  ctx.replay.export({ start: ctx.replay.seconds - 10, hud: true }, (video: any) =>
+    ctx.log.info(video.ok ? video.name : video.code));
+}
+```
+
+`end` is a keyword in Lua: write `["end"] = 12`.
+
 ## Leaderboards (SCR-46)
 
 Declare each board in Project Settings > Online (id, sort order, score bounds) and run `skate online sync-boards`.
@@ -625,6 +707,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `quests` | `val quests: ScriptQuests` | The game's quests: start, report, complete, fail, state, progress, onCompleted. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
 | `reloadCount` | `val reloadCount: Int` | How many times this script was hot reloaded; 0 on first creation. |
+| `replay` | `val replay: ScriptReplay` | The scene's replay: isAvailable, canExport, seconds, open its screen, export a clip to a video, cancel. |
 | `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
 | `shop` | `val shop: ScriptShop` | The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. |
@@ -1101,6 +1184,31 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `entity` | `val entity: ScriptEntity?` | The entity that was hit; null for colliders without one (terrain). |
 | `normal` | `val normal: Vector3f` | World-space surface normal at the hit. |
 | `point` | `val point: Vector3f` | World-space hit position. |
+
+## `ScriptReplay`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `canExport` | `val canExport: Boolean` | True when this platform makes videos; false in headless runs. |
+| `cancel` | `fun cancel(): Boolean` | Cancels the export: onDone gets the code cancelled and no file is left; false when none runs. |
+| `export` | `fun export(preset: String, start: Float, end: Float, hud: Boolean, onProgress: (progress: Float, stage: String) -> Unit, onDone: (ScriptReplayVideo) -> Unit): Unit` | Exports from start to end seconds of the recording to a video, the game standing still meanwhile. onProgress gets 0 to 1 and the stage (preparing, sound, picture, saving), onDone the result, once. In Lua and TypeScript: export({preset, start, end, hud, onProgress}, onDone). |
+| `isAvailable` | `val isAvailable: Boolean` | True when the scene records a replay and has played a moment. |
+| `isExporting` | `val isExporting: Boolean` | True while an export started by a script runs. |
+| `isOpen` | `val isOpen: Boolean` | True while the Replay screen is open. |
+| `open` | `fun open(): Boolean` | Opens the Replay screen after this frame; false when there is nothing to replay or a video is exported. |
+| `presets` | `val presets: List<String>` | The export presets: share (1080p, 30 fps), smooth (1080p, 60 fps), small (720p). |
+| `seconds` | `val seconds: Float` | Seconds recorded, up to what the Replay component keeps. |
+
+## `ScriptReplayVideo`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `code` | `val code: String` | saved, no_replay, unsupported, busy, invalid_preset, invalid_clip, not_enough_space, disk_full, cancelled or failed. |
+| `freeMegabytes` | `val freeMegabytes: Int` | Space left, for not_enough_space. |
+| `name` | `val name: String` | The file's name, to show the player. |
+| `neededMegabytes` | `val neededMegabytes: Int` | Space the video needs, for not_enough_space. |
+| `ok` | `val ok: Boolean` | True when the video is saved. |
+| `uri` | `val uri: String` | Where the video is. |
 
 ## `ScriptRigidBody`
 
