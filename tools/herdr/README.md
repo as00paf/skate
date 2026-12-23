@@ -119,6 +119,7 @@ tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuT
 tools/herdr/build.sh gpu [--allow-wide]                                # whole testGpu: integrator, or render with --allow-wide (TLG-127)
 tools/herdr/build.sh gpu --affected master [--list]                    # the GPU classes the changes since master reach, plus a smoke set (TLG-128)
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
+tools/herdr/build.sh gamejar                                          # packs the three game jars, then the tests tagged gamejar on them (:testGameJar; :test and check leave them out) (TLG-173)
 tools/herdr/build.sh check --tests "com.pafoid.skate.engine.ecs.SceneTest" # the one check before the commit: tests, lint, guards (TLG-164)
 tools/herdr/build.sh guards [--changed]                                # every architecture guard, rerun; --changed skips docs-only branches (TLG-133)
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android, and :online (TLG-95, TLG-111, TLG-140)

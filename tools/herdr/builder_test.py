@@ -1228,6 +1228,16 @@ class BuilderTest(unittest.TestCase):
             with self.assertRaises(ValueError, msg=kw):
                 builder.build_request("guards", wt, **kw)
 
+    def test_gamejar_packs_and_tests_the_game_jars_on_the_unit_lane(self):
+        wt = self.worktree("tooling")
+        req = builder.build_request("gamejar", wt, rerun=True)
+        self.assertEqual(("unit", [":testGameJar"], [], True), (req["lane"], req["tasks"], req["tests"], req["rerun"]))
+        self.assertEqual([":testGameJar", "--rerun"], builder.gradle_args(req, {})[-2:])
+        self.assertEqual([], builder.unknown_fields(req, builder.REQUEST_FIELDS))  # an older builder runs it
+        for kw in ({"module": "tools:cli"}, {"module": "root"}, {"tests": ["a.*"]}, {"rhi": "gl"}, {"ci": True}):
+            with self.assertRaises(ValueError, msg=kw):
+                builder.build_request("gamejar", wt, **kw)
+
     def test_guards_skippable_paths_are_markdown_under_docs_and_tracker_files(self):
         for p in ("docs/testing/TLG-133.md", "docs/design/QA-67.MD", ".issues/TLG.md", ".issues/x/state.json"):
             self.assertTrue(builder.guards_skippable(p), p)

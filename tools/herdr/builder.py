@@ -432,6 +432,11 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
             tasks += [f"{p}:compileTestKotlin" for p, _ in TEST_PROJECTS if p and test_classes(worktree, p)]
     elif verb == "clean":
         lane, tasks = "unit", [f"{prefix}:clean"]
+    elif verb == "gamejar":
+        # TLG-173: packs the three game jars and runs the tests tagged gamejar on them (:test leaves them out)
+        if module or root_only:
+            raise ValueError("gamejar tests the packed game jars (:testGameJar); it takes only --rerun")
+        lane, tasks = "unit", [":testGameJar"]
     elif verb == "lint":
         # Unqualified, Gradle runs the task in every project that has it; --module narrows it to one.
         task = "detektBaseline" if baseline else "detekt"
@@ -4209,6 +4214,9 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       check: build.sh gpu --affected master
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
+  gamejar [--rerun]                                                      (TLG-173) packs the Windows, Linux and macOS
+      game jars and runs the tests tagged gamejar on them (:testGameJar): every service provider is in, each runs a
+      .ts script. For a change to the game jar's packing or the engine's runtime dependencies; CI's assemble job runs it
   lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
       project but :android (services/online's included build too), or in one with --module (root: the root project
       alone; android: :android on the android lane); fails on a finding its detekt-baseline.xml does not hold.
