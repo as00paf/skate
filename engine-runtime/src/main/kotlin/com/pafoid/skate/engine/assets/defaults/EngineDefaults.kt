@@ -1,13 +1,19 @@
 package com.pafoid.skate.engine.assets.defaults
 
 import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.audio.DestructionSounds
+import com.pafoid.skate.engine.audio.SurfaceSoundSets
 import com.pafoid.skate.engine.audio.SurfaceSounds
 import com.pafoid.skate.engine.audio.SwimSounds
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.ecs.components.AppearanceComponent
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.render.vegetation.FoliageType
@@ -202,7 +208,10 @@ object EngineDefaults {
 
         val SWIM: List<String> = SwimSounds.ALL
 
-        val ALL = listOf(MUSIC) + WATER + SURFACES + SWIM
+        /** Placeholders. */
+        val DESTRUCTION: List<String> = DestructionSounds.ALL_PLACEHOLDERS
+
+        val ALL = listOf(MUSIC) + WATER + SURFACES + SWIM + DESTRUCTION
     }
 
     /** Resolved in code, with no file: nothing is packed for them and the exported game resolves them the same way. */
@@ -217,6 +226,10 @@ object EngineDefaults {
         EquipmentComponent::class.qualifiedName!! to Items.ALL,
         InventoryComponent::class.qualifiedName!! to Items.ALL,
         AppearanceComponent::class.qualifiedName!! to Tattoos.ALL,
+        GroundStateComponent::class.java.name to SurfaceSoundSets.CHARACTER,
+        SkateStateComponent::class.java.name to SurfaceSoundSets.BOARD,
+        VehicleComponent::class.java.name to SurfaceSoundSets.VEHICLE,
+        DestructibleComponent::class.java.name to Sounds.DESTRUCTION,
     )
 
     /**
