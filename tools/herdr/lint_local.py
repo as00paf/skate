@@ -8,6 +8,9 @@ TLG-159: [revived] tells an old finding the branch's edit brought back (the base
 from a new one, for these runs and for the queued lint's result; the mark never waives it. --fix keeps only the
 corrections that touch a line changed since the merge base ([keep_changed]).
 
+TLG-169 (CPU): detekt runs with a class archive and JVM flags for short runs ([jvm_flags]), and only on files whose
+result is not in the [Cache].
+
 Environment:
   SKATE_BUILDER_LINT_JAVA   java command, split on spaces (default: WSL's JDK 17); tests use a fake
   SKATE_BUILDER_DETEKT_DIR  folder of the detekt jars (default <spool>/detekt/<version>), downloaded once and checked
@@ -24,6 +27,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 import urllib.request
 from collections import Counter
@@ -62,6 +66,9 @@ MODULES = {
 }
 GIT = str(Path(__file__).resolve().parent / "shims" / "git")
 KOTLIN_EXTS = (".kt", ".kts")
+
+C1_MAX_FILES = 150  # above this the full compiler earns its CPU back (equal at 339 files, docs/design/TLG-129.md)
+CACHE_DAYS = 14
 
 DROPPED_MAX = 20  # line numbers listed per file whose corrections --fix dropped
 REVIVED_MARK = " (revived)"
@@ -441,6 +448,89 @@ def ensure_jars(folder: Path, out, fetch=None) -> dict[str, Path]:
     return paths
 
 
+def jvm_flags(java: list[str], folder: Path, files: int) -> list[str]:
+    """Flags that cut a short detekt run's CPU by about 70%: one GC thread, only the quick compiler (up to C1_MAX_FILES),
+    and the JVM's archive of detekt's loaded classes in [folder], which the first run writes. The archive's name holds
+    the JVM's and the jar's identity: a JVM ignores another one's archive. SKATE_BUILDER_LINT_JAVA is run as given."""
+    if os.environ.get("SKATE_BUILDER_LINT_JAVA"):
+        return []
+    flags = ["-XX:+UseSerialGC"] + (["-XX:TieredStopAtLevel=1"] if files <= C1_MAX_FILES else [])
+    try:
+        binary = Path(shutil.which(java[0]) or java[0]).resolve()
+        ids = [(str(p), p.stat().st_size, p.stat().st_mtime_ns)
+               for p in (binary.parent.parent / "lib/server/libjvm.so", folder / JARS["cli"][0])]
+    except OSError:
+        return flags
+    archive = folder / f"classes-{hashlib.sha256(repr(ids).encode()).hexdigest()[:16]}.jsa"
+    if archive.is_file():
+        return flags + [f"-XX:SharedArchiveFile={archive}", "-Xshare:auto", "-Xlog:disable", "-Xlog:all=error:stderr"]
+    return flags + [f"-XX:ArchiveClassesAtExit={archive}.{os.getpid()}.{threading.get_ident()}.tmp",
+                    "-Xlog:disable", "-Xlog:all=error:stderr"]
+
+
+def keep_archive(flags: list[str]) -> None:
+    """Moves the class archive a run with [flags] wrote into place, and deletes those of other JVMs and of killed runs.
+    Runs that write one at the same time leave one of them."""
+    for flag in flags:
+        if flag.startswith("-XX:ArchiveClassesAtExit="):
+            written = Path(flag.split("=", 1)[1])
+            archive = written.with_name(written.name.split(".jsa", 1)[0] + ".jsa")
+            try:
+                os.replace(written, archive)
+            except OSError:
+                continue  # detekt wrote none, or another run was first
+            for old in archive.parent.glob("classes-*.jsa*"):
+                if old != archive:
+                    old.unlink(missing_ok=True)
+
+
+class Cache:
+    """What detekt said about a file, kept in <spool>/lint-cache under a hash of all it depends on: the detekt version,
+    the config, the module's baseline, the file's path and its bytes. detekt runs without type resolution here, so a
+    file's findings do not depend on the other files. Shared by the worktrees."""
+
+    def __init__(self, folder: Path, worktree: Path):
+        self.folder = folder
+        self.worktree = worktree
+        self.config = (worktree / CONFIG).read_bytes() if (worktree / CONFIG).is_file() else b""
+        self.baselines: dict[str, bytes] = {}
+
+    def key(self, kind: str, module: str, file: str, data: bytes) -> str:
+        """[kind]: "report" (the value is the finding lines) or "fix" (the corrected bytes)."""
+        if module not in self.baselines:
+            baseline = self.worktree / MODULES[module][0] / "detekt-baseline.xml"
+            self.baselines[module] = baseline.read_bytes() if baseline.is_file() else b""
+        rules = [self.config, FIX_OVERLAY.encode()] if kind == "fix" else [self.config, self.baselines[module]]
+        digest = hashlib.sha256()
+        for part in [DETEKT_VERSION.encode(), kind.encode(), *rules, file.encode("utf-8", "surrogateescape"), data]:
+            digest.update(b"%d:" % len(part) + part)
+        return digest.hexdigest()
+
+    def get(self, key: str) -> bytes | None:
+        path = self.folder / key
+        try:
+            data = path.read_bytes()
+            os.utime(path)
+            return data
+        except OSError:
+            return None
+
+    def put(self, entries: dict[str, bytes]) -> None:
+        """A cache that cannot be written only costs the next run its time."""
+        try:
+            self.folder.mkdir(parents=True, exist_ok=True)
+            for key, data in entries.items():
+                tmp = self.folder / f".{key}.{os.getpid()}.{threading.get_ident()}.tmp"
+                tmp.write_bytes(data)
+                os.replace(tmp, self.folder / key)
+            oldest = time.time() - CACHE_DAYS * 86400
+            for entry in os.scandir(self.folder):
+                if entry.stat().st_mtime < oldest:
+                    os.unlink(entry.path)
+        except OSError:
+            pass
+
+
 def detekt_args(worktree: Path, module: str, files: list[str], jars: dict[str, Path], overlay: Path | None,
                 sources: Path | None = None) -> list[str]:
     """[sources]: the folder [files] are in, when it is not [worktree] (--fix corrects copies)."""
@@ -466,15 +556,39 @@ def run_detekt(java: list[str], worktree: Path, module: str, files: list[str], j
                sources: Path | None = None) -> tuple[int, list[str], list[str]]:
     """(detekt's exit code, its finding lines worktree-relative, its error output's first lines). [finding] matches a
     finding line: builder.LINT_FINDING, the pattern the queued result uses."""
-    proc = subprocess.run(java + detekt_args(worktree, module, files, jars, overlay, sources), cwd=worktree,
+    flags = jvm_flags(java, jars["cli"].parent, len(files))
+    proc = subprocess.run(java + flags + detekt_args(worktree, module, files, jars, overlay, sources), cwd=worktree,
                           capture_output=True, text=True, errors="replace")
+    keep_archive(flags)
     findings = [_relative(ln.rstrip(), worktree) for ln in proc.stdout.splitlines() if finding.match(ln.rstrip())]
     errors = [ln for ln in (proc.stderr or "").splitlines() if ln.strip()][:6]
     return proc.returncode, findings, errors
 
 
+def report(java: list[str], worktree: Path, module: str, files: list[str], jars: dict[str, Path],
+           finding: re.Pattern, cache: Cache) -> tuple[int, list[str], list[str], int]:
+    """[run_detekt] on the files of [files] the cache does not know, plus what it holds of the others: (exit code,
+    finding lines, error lines, the number of files detekt read)."""
+    keys = {f: cache.key("report", module, f, (worktree / f).read_bytes()) for f in files}
+    known = {f: cache.get(k) for f, k in keys.items()}
+    findings = [ln for data in known.values() if data for ln in _text(data).split("\n")]
+    todo = [f for f in files if known[f] is None]
+    if not todo:
+        return EXIT_OK, findings, [], 0
+    code, found, errors = run_detekt(java, worktree, module, todo, jars, finding)
+    per_file: dict[str, list[str]] = {f: [] for f in todo}
+    for ln in found:
+        parts = finding_parts(ln)
+        per_file.setdefault(parts[0] if parts else "", []).append(ln)
+    # Kept only when detekt read every file and each finding names one of them
+    if code == (2 if found else 0) and len(per_file) == len(todo):
+        cache.put({keys[f]: "\n".join(lines).encode("utf-8", "surrogateescape") for f, lines in per_file.items()
+                   if cache.key("report", module, f, (worktree / f).read_bytes()) == keys[f]})  # not edited meanwhile
+    return code, findings + found, errors, len(todo)
+
+
 def autocorrect(java: list[str], worktree: Path, groups: dict[str, list[str]], jars: dict[str, Path],
-                finding: re.Pattern, sha: str, out) -> tuple[list[str], dict[str, list[tuple[int, int]]]]:
+                finding: re.Pattern, sha: str, out, cache: Cache) -> tuple[list[str], dict[str, list[tuple[int, int]]]]:
     """--fix's first pass: detekt corrects copies of the files, then each file gets the corrections on the lines
     changed since [sha]. Returns (the files changed, {file: the lines of its dropped corrections})."""
     files = [f for fs in groups.values() for f in fs]
@@ -482,20 +596,25 @@ def autocorrect(java: list[str], worktree: Path, groups: dict[str, list[str]], j
         copies = Path(tmp) / "src"
         overlay = Path(tmp) / "fix.yml"
         overlay.write_text(FIX_OVERLAY)
-        before: dict[str, bytes] = {}
-        for f in files:
-            before[f] = (worktree / f).read_bytes()
+        before = {f: (worktree / f).read_bytes() for f in files}
+        keys = {f: cache.key("fix", m, f, before[f]) for m, fs in groups.items() for f in fs}
+        corrected = {f: data for f, k in keys.items() if (data := cache.get(k)) is not None}
+        todo = {m: rest for m, fs in groups.items() if (rest := [f for f in fs if f not in corrected])}
+        for f in (f for fs in todo.values() for f in fs):
             (copies / f).parent.mkdir(parents=True, exist_ok=True)
             (copies / f).write_bytes(before[f])
-        with ThreadPoolExecutor(max_workers=len(groups)) as pool:
-            passes = list(pool.map(lambda m: run_detekt(java, worktree, m, groups[m], jars, finding, overlay, copies),
-                                   groups))
-        for (code, _, errors), m in zip(passes, groups):
+        with ThreadPoolExecutor(max_workers=max(1, len(todo))) as pool:
+            passes = list(pool.map(lambda m: run_detekt(java, worktree, m, todo[m], jars, finding, overlay, copies),
+                                   todo))
+        for (code, _, errors), m in zip(passes, todo):
+            result = {f: (copies / f).read_bytes() for f in todo[m]}
+            corrected.update(result)
             if code not in (0, 2):
                 out(f"lint --fix: autocorrect failed in {m} (detekt exit {code}); some files may be uncorrected")
                 for ln in errors:
                     out(f"  {ln.replace(str(copies) + '/', '')}")
-        corrected = {f: (copies / f).read_bytes() for f in files}
+            else:
+                cache.put({keys[f]: data for f, data in result.items()})
     touched = [f for f in files if corrected[f] != before[f]]
     bases = base_texts(worktree, sha, touched)
     fixed: list[str] = []
@@ -567,15 +686,16 @@ def run(worktree: Path, spool: Path, groups: dict[str, list[str]], fix: bool, sc
     out(f"lint --{'fix' if fix else 'local'}: {total} Kotlin file(s) {scope}: "
         + ", ".join(f"{m} {len(fs)}" for m, fs in groups.items()))
     start = time.monotonic()
+    cache = Cache(spool / "lint-cache", worktree)
     fixed: list[str] = []
     dropped: dict[str, list[tuple[int, int]]] = {}
     if fix:
-        fixed, dropped = autocorrect(java, worktree, groups, jars, finding, sha, out)
+        fixed, dropped = autocorrect(java, worktree, groups, jars, finding, sha, out, cache)
     with ThreadPoolExecutor(max_workers=len(groups)) as pool:
-        results = list(pool.map(lambda m: run_detekt(java, worktree, m, groups[m], jars, finding), groups))
+        results = list(pool.map(lambda m: report(java, worktree, m, groups[m], jars, finding, cache), groups))
     status = EXIT_OK
     findings: list[str] = []
-    for (code, lines, errors), m in zip(results, groups):
+    for (code, lines, errors, _), m in zip(results, groups):
         findings += lines
         if code == 2 or lines:
             status = EXIT_FAILED
@@ -602,5 +722,8 @@ def run(worktree: Path, spool: Path, groups: dict[str, list[str]], fix: bool, sc
     if fix:
         lost = sum(len(spans) for spans in dropped.values())
         summary = f"fixed {len(fixed)} file(s); " + (f"dropped {lost} correction(s); " if lost else "") + f"{summary} left"
+    known = total - sum(read for _, _, _, read in results)
+    if known:
+        summary += f"; {known} file(s) unchanged since an earlier lint, not read again"
     out(f"lint --{'fix' if fix else 'local'}: {summary} ({took:.1f} s); {gate}")
     return status
