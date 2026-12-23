@@ -35,7 +35,12 @@ class SdfFontData(
     val lineHeight: Float,
     val ascent: Float,
     val spread: Int,
-)
+) {
+    private val fallback = glyphs['?'.code]
+
+    /** The glyph of [c], or of `?` when the font lacks it; null when it lacks both. */
+    fun glyphOf(c: Char): SdfGlyph? = glyphs[c.code] ?: fallback
+}
 
 /** Pure, no GL. Glyphs come from a platform [FontFace] (`PlatformDecoders.fonts`). */
 object SdfGenerator {
@@ -114,8 +119,6 @@ object SdfGenerator {
 
 /** Stays crisp at any size. */
 class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
-    private val fallback = data.glyphs['?'.code]
-
     fun destroy() {
         texture.rhi?.close()
         texture.rhi = null
@@ -125,9 +128,11 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
     companion object {
         /** The atlas baked at export when there is one ([load]). GL thread only. */
         fun create(file: File? = null, settings: FontImportSettings = FontImportSettings(), paths: AssetPaths? = null): SdfFont {
-            val data = load(file, settings, paths)
-            return SdfFont(upload(data), data)
+            return of(load(file, settings, paths))
         }
+
+        /** Uploads the atlas. GL thread only. */
+        fun of(data: SdfFontData): SdfFont = SdfFont(upload(data), data)
 
         /**
          * The atlas baked at export when there is one, so an exported game needs no font rasterizer; otherwise (the
@@ -169,12 +174,10 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
         }
     }
 
-    private fun glyph(c: Char): SdfGlyph? = data.glyphs[c.code] ?: fallback
-
     override fun measure(text: String, size: Float): Float {
         val scale = size / data.lineHeight
         var w = 0f
-        for (c in text) glyph(c)?.let { w += it.advance * scale }
+        for (c in text) data.glyphOf(c)?.let { w += it.advance * scale }
         return w
     }
 
@@ -183,7 +186,7 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
         val pad = data.spread * scale
         var pen = x
         for (c in text) {
-            val gl = glyph(c) ?: continue
+            val gl = data.glyphOf(c) ?: continue
             list.drawSdfGlyph(
                 texture, pen - pad, y - pad, gl.w * scale, gl.h * scale,
                 gl.x / data.width.toFloat(), gl.y / data.height.toFloat(),

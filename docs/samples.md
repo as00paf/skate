@@ -231,6 +231,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | `UIListComponent` | **Showcase** UI: the `List` at the top of the widget panel |
 | Pickups, interactables, spawn point, props | **Skate Game** template (TLG-27) |
 | `MotionIntent`, `NativeScriptComponent` | no demo, by design: runtime-only state and code-set lambdas |
+| `WorldTextComponent` | **missing**: it is drawn from REN-143 on; the showcase labels are SMP-60 |
 | `SpriteRenderer` | **missing**: the 2D sprite pipeline has no sample; the showcase is a 3D scene |
 
 ### Round 44 (TLG-24: gaps from the TLG-21 audit)

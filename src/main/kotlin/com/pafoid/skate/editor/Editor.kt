@@ -216,6 +216,7 @@ class Editor(
         }
         engine.eventSystem.subscribe<ProjectEvent.Opened> { RenderPassToggles.enableAll(engine.renderer.renderGraph) }
         OpenProjectWiring.subscribe(engine.eventSystem, engine.audioEngine)
+        OpenProjectWiring.subscribeReplayVideos(engine.eventSystem, engine.replayVideo)
     }
 
     fun init(window: Window) {

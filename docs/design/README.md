@@ -39,6 +39,7 @@ rewrite is in its "as built" sections at the end of the note.
 | [GPL-40.md](GPL-40.md) | GPL-40: ECS-standard player and skater control (design note) |
 | [GUI-01.md](GUI-01.md) | GUI-01 — Runtime UI design |
 | [GUI-15.md](GUI-15.md) | GUI-15: Exported game reads the project's window and runtime settings |
+| [GUI-60.md](GUI-60.md) | GUI-60: Text in the 3D world |
 | [INP-01.md](INP-01.md) | INP-01 — Input review |
 | [INP-03.md](INP-03.md) | INP-03 — Action maps and rebinding |
 | [INP-09.md](INP-09.md) | INP-09: Pointer contract |

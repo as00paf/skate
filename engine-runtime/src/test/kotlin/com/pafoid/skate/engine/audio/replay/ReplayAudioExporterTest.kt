@@ -114,6 +114,29 @@ class ReplayAudioExporterTest {
     }
 
     @Test
+    fun steppedExport_WritesTheSameWav_AndHoldsTheMuteUntilItIsFinished() {
+        val live = AudioEngine(logger, FakeAudioBackend().backend).apply { init() }
+        val whole = exporter.export(request(0.0, 30, 30)).file.readBytes()
+        val export = exporter.start(request(0.0, 30, 30), live)
+        var steps = 1
+        while (export.step(0)) steps++
+        assertEquals(30, steps)
+        assertTrue(live.isOutputMuted)
+        assertFalse(export.finish().cancelled)
+        assertFalse(live.isOutputMuted)
+        assertTrue(whole.contentEquals(wav().readBytes()))
+    }
+
+    @Test
+    fun steppedExport_ClosedEarly_DeletesTheWav() {
+        val export = exporter.start(request(0.0, 30, 30))
+        export.step(0)
+        export.close()
+        assertFalse(wav().exists())
+        assertTrue(al.sources.isEmpty())
+    }
+
+    @Test
     fun withoutLoopback_TheWavIsSilenceOfTheRightLength() {
         al.loopbackSupported = false
         val result = exporter.export(request(0.0, 30, 30))

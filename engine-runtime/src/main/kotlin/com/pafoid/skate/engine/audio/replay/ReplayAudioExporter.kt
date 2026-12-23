@@ -77,41 +77,94 @@ class ReplayAudioExporter(private val mixer: OfflineAudioMixer, private val play
         liveEngine: AudioEngine? = null,
         progress: (done: Int, total: Int) -> Boolean = { _, _ -> true },
     ): AudioExportResult {
-        val grid = AudioTimeGrid(request.fps, mixer.sampleRate)
-        val samples = FloatArray(grid.maxSamplesPerFrame * 2)
-        val mute = liveEngine?.muteOutput()
-        var done = 0
-        val writer = WavWriter(request.wav, mixer.sampleRate, 2, request.format)
-        try {
-            mixer.init()
-            while (done < request.frames) {
-                renderFrame(request, grid, done.toLong(), samples)
-                writer.write(samples, grid.samplesFor(done.toLong()))
-                done++
-                if (!progress(done, request.frames)) break
+        start(request, liveEngine).use { export ->
+            while (export.framesDone < request.frames) {
+                export.step(0)
+                if (!progress(export.framesDone, request.frames)) break
             }
-        } finally {
-            mixer.onContext { player.close() }
-            writer.close()
-            mute?.close()
+            return export.finish()
         }
-        val cancelled = done < request.frames
-        if (cancelled) request.wav.delete()
-        return AudioExportResult(request.wav, request.frames, writer.frames, mixer.sampleRate, cancelled)
     }
 
-    private fun renderFrame(request: AudioExportRequest, grid: AudioTimeGrid, frame: Long, out: FloatArray) {
-        val track = request.track
-        val heard = track.applyAt(request.buffer, grid.timeOf(frame, request.inTime))
-        mixer.onContext {
-            if (heard) player.sync(track.current, restart = frame == 0L) else player.stopAll()
-        }
-        mixer.render(out, grid.samplesFor(frame))
-    }
+    /**
+     * Begins [request] to render it in slices from a game loop: call [ReplayAudioExport.step] until it returns false,
+     * then [ReplayAudioExport.finish]. [liveEngine], when given, is muted until then.
+     */
+    fun start(request: AudioExportRequest, liveEngine: AudioEngine? = null): ReplayAudioExport =
+        ReplayAudioExport(mixer, player, request, liveEngine)
 
     companion object {
         /** An exporter whose voices play on [mixer]'s loopback engine. */
         fun on(mixer: OfflineAudioMixer): ReplayAudioExporter =
             ReplayAudioExporter(mixer, ReplayVoicePlayer(mixer.engine, mixer.logger))
+    }
+}
+
+/** Pass 1 under way ([ReplayAudioExporter.start]). Closing it before every frame is rendered deletes the WAV. */
+class ReplayAudioExport internal constructor(
+    private val mixer: OfflineAudioMixer,
+    private val player: ReplayVoicePlayer,
+    private val request: AudioExportRequest,
+    liveEngine: AudioEngine?,
+) : AutoCloseable {
+    private val grid = AudioTimeGrid(request.fps, mixer.sampleRate)
+    private val samples = FloatArray(grid.maxSamplesPerFrame * 2)
+    private val writer = WavWriter(request.wav, mixer.sampleRate, 2, request.format)
+    private val mute = liveEngine?.muteOutput()
+    private var opened = false
+    private var closed = false
+
+    /** Video frames whose sound is rendered. */
+    var framesDone = 0
+        private set
+
+    /** Renders for about [budgetMillis], at least one frame. Returns whether frames are left. */
+    fun step(budgetMillis: Long): Boolean {
+        check(!closed) { "the audio export is finished" }
+        if (!opened) {
+            opened = true
+            mixer.init()
+        }
+        val began = System.nanoTime()
+        do {
+            if (framesDone == request.frames) return false
+            renderFrame(framesDone.toLong())
+            framesDone++
+        } while (System.nanoTime() - began < budgetMillis * NANOS_PER_MILLI)
+        return framesDone < request.frames
+    }
+
+    /** Completes the WAV when every frame is rendered, else deletes it. */
+    fun finish(): AudioExportResult {
+        close()
+        val cancelled = framesDone < request.frames
+        return AudioExportResult(request.wav, request.frames, writer.frames, mixer.sampleRate, cancelled)
+    }
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        try {
+            mixer.onContext { player.close() }
+        } finally {
+            mute?.close()
+            writer.close()
+        }
+        if (framesDone < request.frames) request.wav.delete()
+    }
+
+    private fun renderFrame(frame: Long) {
+        val track = request.track
+        val heard = track.applyAt(request.buffer, grid.timeOf(frame, request.inTime))
+        mixer.onContext {
+            if (heard) player.sync(track.current, restart = frame == 0L) else player.stopAll()
+        }
+        val count = grid.samplesFor(frame)
+        mixer.render(samples, count)
+        writer.write(samples, count)
+    }
+
+    private companion object {
+        const val NANOS_PER_MILLI = 1_000_000L
     }
 }

@@ -90,6 +90,7 @@ class EngineSystemOrderTest {
             "LATE_UPDATE ecs.systems.FlickSystem",
             "LATE_UPDATE ecs.systems.CutsceneSystem",
             "LATE_UPDATE ui.PauseMenuSystem",
+            "LATE_UPDATE ui.replay.ReplayScreenSystem",
             "LATE_UPDATE ui.InventoryScreenSystem",
             "LATE_UPDATE ui.ContainerScreenSystem",
             "LATE_UPDATE ui.UiMapSystem",

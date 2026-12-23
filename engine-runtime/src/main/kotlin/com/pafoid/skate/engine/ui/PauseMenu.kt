@@ -53,8 +53,11 @@ object PauseMenu {
     /** The Fullscreen/Windowed row ([FullscreenOption]); present only where the host registers the option. */
     const val DISPLAY = "Display"
 
+    /** Opens the Replay screen; present only in a scene that records a replay ([PauseMenuReplay.isAvailable]). */
+    const val REPLAY = "Replay"
+
     /** The built-in rows a project may hide ([GameSettings.hiddenEntries]); Resume and Quit always show. */
-    val HIDEABLE_ENTRIES = listOf(RESTART, SAVE_ROW, LANGUAGE, DISPLAY, VOLUME)
+    val HIDEABLE_ENTRIES = listOf(REPLAY, RESTART, SAVE_ROW, LANGUAGE, DISPLAY, VOLUME)
 
     /** Built-in entries that are engine [GameOption]s rather than authored rows: hiding the entry hides the option. */
     val ENTRY_OPTIONS: Map<String, String> = mapOf(DISPLAY to FullscreenOption.OPTION_ID)
@@ -133,7 +136,7 @@ object PauseMenu {
     /** A row that ends a group's page: [RESET] or [BACK]. */
     fun pageButton(name: String): GameObject = button(name, if (name == RESET) "pause.reset" else "pause.back")
 
-    private fun button(name: String, labelKey: String) = GameObject(name).apply {
+    internal fun button(name: String, labelKey: String) = GameObject(name).apply {
         addComponent(UIElementComponent(height = 80f))
         addComponent(UIButtonComponent(labelKey = labelKey, fontSize = 44f))
     }
@@ -180,6 +183,10 @@ class PauseMenuSystem(
     }
 
     private var rows: Rows? = null
+
+    /** What the Replay row opens; null: no such row. */
+    var replay: PauseMenuReplay? = null
+    private var replayAvailable = false
 
     /** The scene's menu while bound; null when the scene has none. */
     val menu: GameObject? get() = binding.root
@@ -263,6 +270,7 @@ class PauseMenuSystem(
         val hiddenEntries: Set<String>,
         val shown: List<String>,
         val page: String?,
+        val replay: Boolean,
     )
 
     private var built: BuiltRows? = null
@@ -321,10 +329,11 @@ class PauseMenuSystem(
         if (scan || scannedOptions != options.revision) {
             shownInScene = options.shown(emptySet(), scene).mapTo(HashSet()) { it.id }
             scannedOptions = options.revision
+            replayAvailable = replay?.isAvailable == true
         }
         val shown = options.shown(hidden).filter { it.id in shownInScene }
         if (page != null && shown.none { it.group == page }) page = null
-        val next = BuiltRows(options.revision, hidden, hiddenEntries, shown.map { it.id }, page)
+        val next = BuiltRows(options.revision, hidden, hiddenEntries, shown.map { it.id }, page, replayAvailable)
         val authored = rows?.takeIf { it.panel != null && next != built }
         authored?.let {
             built = next
@@ -397,10 +406,17 @@ class PauseMenuSystem(
                 panel.addChild(row)
             }
             if (row.name == PauseMenu.LANGUAGE) optionRows()
+            if (row.name == PauseMenu.RESUME) height += addReplayRow(panel, hiddenEntries)
         }
         if (authored.base.none { it.name == PauseMenu.LANGUAGE }) optionRows()
         authored.look.showMain(maxOf(height, PauseMenu.contentHeight(panel)))
         applyOptions()
+    }
+
+    private fun addReplayRow(panel: GameObject, hiddenEntries: Set<String>): Float {
+        if (!replayAvailable || PauseMenu.REPLAY in hiddenEntries) return 0f
+        panel.addChild(PauseMenu.button(PauseMenu.REPLAY, "pause.replay").also { it.whenClicked { replay?.open() } })
+        return PauseMenu.OPTION_ROW_HEIGHT
     }
 
     private fun applyOptions() = options.all.forEach { it.apply(valueOf(it)) }
@@ -421,7 +437,7 @@ class PauseMenuSystem(
     }
 
     fun open() {
-        if (isOpen || !scene.isRunning) return
+        if (isOpen || replay?.isOpen == true || !scene.isRunning) return
         follow()
         val canvas = binding.canvas ?: return
         syncOptions(scan = true)

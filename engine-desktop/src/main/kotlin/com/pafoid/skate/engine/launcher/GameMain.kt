@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.serialization.FileKind
+import com.pafoid.skate.engine.assets.video.DesktopVideoStore
 import com.pafoid.skate.engine.core.DebrisSettings
 import com.pafoid.skate.engine.core.DesktopPlatformHost
 import com.pafoid.skate.engine.core.Engine
@@ -14,6 +15,7 @@ import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.fileExtension
 import com.pafoid.skate.engine.input.ViewRect
+import com.pafoid.skate.engine.platform.FileBrowser
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.host.PlatformHost
 import com.pafoid.skate.engine.project.DisplaySettings
@@ -37,8 +39,10 @@ import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.PauseSource
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import com.pafoid.skate.engine.ui.isShowing
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.utils.ProjectExporter
+import java.io.File
 import java.nio.ByteBuffer
 import kotlin.system.exitProcess
 
@@ -125,6 +129,7 @@ private fun runGame(automation: GameAutomation?) {
         // The save folder is the player's, outside the pack; project.play's own folder under automation.
         val savesDir = automation?.config?.savesDir
         if (savesDir != null) engine.openGameSaves(project.name, savesDir) else engine.openGameSaves(project.name)
+        openReplayVideos(project.name, savesDir?.absoluteFile?.parentFile)
         GameStartup.startPlatform(project, PlatformRuntime(
             addSystem = { engine.systemManager.addSystem(it) },
             removeSystem = { engine.systemManager.removeSystem(it) },
@@ -140,6 +145,15 @@ private fun runGame(automation: GameAutomation?) {
         val loop = GameLoop(host, target, project.display)
         GameStartup.runWithSplash(project, engine.renderer::showSplash) { host.run(loop) }
     }
+}
+
+private fun openReplayVideos(gameName: String, runFolder: File?) {
+    engine.replayVideo.store = if (runFolder == null) {
+        DesktopVideoStore(gameName)
+    } else {
+        DesktopVideoStore(gameName, videos = File(runFolder, "Videos"), cache = File(runFolder, "Cache"))
+    }
+    engine.replayVideo.showInFolder = FileBrowser::reveal
 }
 
 /** The packed scene the automation names; an unknown name stops the game with the pack's scenes in the message. */
@@ -194,10 +208,9 @@ private fun gameLoopTarget(
     override fun pauseRequested(source: PauseSource) = engine.requestPause(source)
 
     override var pauseMenuOpen: Boolean
-        get() = engine.systemManager.getSystem<PauseMenuSystem>()?.isOpen == true
+        get() = engine.systemManager.getSystem<PauseMenuSystem>()?.isShowing == true
         set(open) {
-            val menu = engine.systemManager.getSystem<PauseMenuSystem>() ?: return
-            if (open) menu.open() else menu.close()
+            engine.systemManager.getSystem<PauseMenuSystem>()?.isShowing = open
         }
 
     // Engine first: on Vulkan the device and its window are released right after.
