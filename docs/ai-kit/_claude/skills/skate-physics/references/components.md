@@ -100,8 +100,8 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `breakImpulse` | Float | `2` | Outward push given to the pieces from the break point, in N·s per kg. 0 lets them fall in place. |
 | `surface` | String | `"wood"` | Material key for break sounds and dust, for example wood, glass, stone or metal. |
 | `debrisCollidesWithCharacters` | Boolean | `false` | When on, small pieces collide with characters. Off by default so debris never trips the player. |
-| `explosionRadius` | Float | `0` | When above 0, the prop explodes as it breaks, like a barrel: everything within this many metres takes damage and is pushed away. 0 for no explosion. |
-| `explosionDamage` | Float | `0` | Damage at the centre of the explosion, falling off to nothing at the radius. Breaks nearby destructibles, so explosions can set each other off. |
+| `explosionRadius` | Float | `0` | When above 0, the prop explodes as it breaks, like a barrel: everything within this many metres that no wall shelters takes damage and is pushed away. 0 for no explosion. |
+| `explosionDamage` | Float | `0` | Damage at the centre of the explosion, falling off to nothing at the radius. Hurts characters and breaks nearby destructibles, so explosions can set each other off. |
 | `explosionImpulse` | Float | `0` | Push in N·s given to bodies and characters at the centre of the explosion, falling off to nothing at the radius. |
 | `broken` | Boolean | `false` | The prop is already broken. Saved with the scene, so a broken prop loads as its remains; tick it to place a prop broken. |
 | `fractureSeed` | Long | `0` | Random seed of the runtime fracture. Saved with Broken so a reload rebuilds the same remains; usually set by the game. |

@@ -547,7 +547,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         val projectilePrefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
             logger.logError("Projectile prefab '$ref' could not be loaded", e)
         }
-        val weaponSystem = WeaponSystem(eventSystem, { physicsSystem.queries }, weapons, combatSystem) {
+        val impactSurface = EngineWiring.impactSurface(physicsSystem)
+        val weaponSystem = WeaponSystem(
+            eventSystem, { physicsSystem.queries }, weapons, combatSystem, impactSurface,
+        ) {
             projectilePrefabs.instantiate(it)
         }
             .also(::addSaveParticipant)
@@ -593,7 +596,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             debrisSystem,
             combatSystem,
             weaponSystem,
-            ProjectileSystem(eventSystem) { physicsSystem.queries },
+            ProjectileSystem(eventSystem, impactSurface) { physicsSystem.queries },
             WeaponPickupSystem(eventSystem, weapons, items),
             navigationSystem,
             AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines),

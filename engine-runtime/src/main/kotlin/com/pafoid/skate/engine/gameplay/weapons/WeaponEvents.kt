@@ -33,5 +33,19 @@ data class WeaponHit(
     val damage: Float,
 ) : GameplayEvent("weapon.hit")
 
+/**
+ * A bullet, or a projectile with no blast, met something: one per pellet, whether [target] can be damaged or not (a
+ * shell that explodes publishes `Exploded` instead). [target] is the object hit, null for a body without one. [surface]
+ * is its surface id, blank on a character.
+ */
+data class WeaponImpact(
+    val source: GameObject?,
+    val weaponId: String,
+    val target: GameObject?,
+    val point: Vector3f,
+    val normal: Vector3f,
+    val surface: String,
+) : GameplayEvent("weapon.impact")
+
 data class WeaponPickedUp(val holder: GameObject, val weaponId: String, val ammoItem: String, val ammo: Int) :
     GameplayEvent("weapon.pickedUp")

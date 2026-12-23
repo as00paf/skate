@@ -90,7 +90,7 @@ object WeaponSamples {
                 reloadSeconds = 2.5f, drawSeconds = 0.5f, recoil = 3f, loudness = 60f,
                 projectile = ProjectileDefinition(
                     prefab = GRENADE_PREFAB, speed = 28f, gravityScale = 1f, lifetime = 4f, splashRadius = 4f,
-                    splashDamage = 80f,
+                    splashDamage = 80f, splashImpulse = 150f,
                 ),
             ),
         ),
