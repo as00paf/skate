@@ -9,19 +9,24 @@ import com.pafoid.skate.editor.assetstore.LicenseFilter
 import com.pafoid.skate.editor.assetstore.StoreAssetDetails
 import com.pafoid.skate.editor.assetstore.StoreAssetKind
 import com.pafoid.skate.editor.assetstore.StoreAssetSummary
+import com.pafoid.skate.editor.assetstore.StoreHttp
 import com.pafoid.skate.editor.assetstore.StoreJobs
+import com.pafoid.skate.editor.assetstore.StoreVariant
 import com.pafoid.skate.editor.assetstore.convert.BlenderUsdConverter
 import com.pafoid.skate.editor.assetstore.convert.StoreBlender
 import com.pafoid.skate.editor.assetstore.providers.ambientcg.AmbientCgProvider
 import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider
+import com.pafoid.skate.editor.assetstore.providers.fontsource.FontsourceProvider
 import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
 import com.pafoid.skate.editor.assetstore.providers.simready.SimReadyProvider
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.ImGuiIds
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
@@ -39,7 +44,7 @@ import kotlin.math.max
 
 /**
  * Window > Asset Store: search free asset libraries, preview, read the license, import into the project's type folders
- * (`Assets/Models/<item>/`, `Assets/Textures/<item>/`, `Assets/Materials/`).
+ * (`Assets/Models/<item>/`, `Assets/Textures/<item>/`, `Assets/Materials/`, `Assets/Fonts/`).
  */
 class AssetStoreWindow(
     private val engine: Engine,
@@ -61,13 +66,7 @@ class AssetStoreWindow(
             }
         }
         AssetStoreService(
-            AssetStoreRegistry(listOf(
-                PolyHavenProvider(http),
-                AmbientCgProvider(http),
-                CatalogPackProvider.load("/assetstore/kenney.catalog.json", "assetstore.provider.kenney", "assetstore.provider.kenney.powered_by"),
-                CatalogPackProvider.load("/assetstore/quaternius.catalog.json", "assetstore.provider.quaternius", "assetstore.provider.quaternius.powered_by"),
-                SimReadyProvider(http, usdConverter()),
-            )),
+            storeRegistry(http, usdConverter()),
             http, jobs, { request -> AssetStoreImports.active?.import(request) },
             projectDir = { projectManager.getProjectDirectory()?.absoluteFile },
         ).also {
@@ -140,11 +139,11 @@ class AssetStoreWindow(
         toolbar()
         status()
         if (ImGui.beginTabBar("##assetstore_tabs")) {
-            if (ImGui.beginTabItem(strings.label("assetstore.tab.browse"))) {
+            if (tab("assetstore.tab.browse")) {
                 browse()
                 ImGui.endTabItem()
             }
-            if (ImGui.beginTabItem(strings.label("assetstore.tab.attribution"))) {
+            if (tab("assetstore.tab.attribution")) {
                 // Reload on opening the tab: deletes and their undo change the ledger without an event.
                 if (!attributionShown) service.refreshLedger()
                 attributionShown = true
@@ -157,37 +156,32 @@ class AssetStoreWindow(
         }
     }
 
+    private fun tab(key: String): Boolean {
+        val open = ImGui.beginTabItem(strings.label(key))
+        UiProbe.item(key, strings.getString(key), value = if (open) "selected" else null)
+        return open
+    }
+
     private fun toolbar() {
         val provider = service.provider
-        ImGui.setNextItemWidth(160f)
-        if (ImGui.beginCombo(strings.label("assetstore.provider"), strings.getString(provider.displayNameKey))) {
-            service.registry.providers.forEach { p ->
-                if (ImGui.selectable(strings.getString(p.displayNameKey), p.id == provider.id)) service.selectProvider(p.id)
-            }
-            ImGui.endCombo()
-        }
-        ImGui.sameLine()
+        val kind = service.query.kind
         ImGui.setNextItemWidth(140f)
-        if (ImGui.beginCombo(strings.label("assetstore.kind"), strings.getString(kindKey(service.query.kind)))) {
-            provider.kinds.forEach { kind ->
-                if (ImGui.selectable(strings.getString(kindKey(kind)), kind == service.query.kind)) {
-                    service.search(service.query.copy(kind = kind))
-                }
-            }
-            ImGui.endCombo()
+        choice("assetstore.kind", service.kinds, kind, { strings.getString(kindKey(it)) }, service::selectKind)
+        ImGui.sameLine()
+        val sources = service.providersFor(kind)
+        ImGui.setNextItemWidth(160f)
+        choice("assetstore.provider", sources, provider, { strings.getString(it.displayNameKey) }) {
+            service.selectProvider(it.id)
         }
         ImGui.sameLine()
+        val filter = service.query.licenseFilter
         ImGui.setNextItemWidth(180f)
-        if (ImGui.beginCombo(strings.label("assetstore.license"), strings.getString(service.query.licenseFilter.key))) {
-            LicenseFilter.entries.forEach { filter ->
-                if (ImGui.selectable(strings.getString(filter.key), filter == service.query.licenseFilter)) {
-                    service.search(service.query.copy(licenseFilter = filter))
-                }
-            }
-            ImGui.endCombo()
+        choice("assetstore.license", LicenseFilter.entries, filter, { strings.getString(it.key) }) {
+            service.search(service.query.copy(licenseFilter = it))
         }
         ImGui.setNextItemWidth(max(120f, ImGui.getContentRegionAvailX() - 110f))
         val enter = ImGui.inputTextWithHint("##assetstore_search", strings.getString("assetstore.search.hint"), searchText, ImGuiInputTextFlags.EnterReturnsTrue)
+        UiProbe.item("assetstore.search.hint", strings.getString("assetstore.search.hint"), value = searchText.get())
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("assetstore.search", "${Icons.SEARCH} ")), "assetstore.search") || enter) {
             service.search(service.query.copy(text = searchText.get()))
@@ -200,6 +194,18 @@ class AssetStoreWindow(
                 picker.pick(strings.getString("assetstore.pack.dialog_title"))?.let { service.importPack(null, it) }
             }
             if (service.download != null) ImGui.endDisabled()
+        }
+    }
+
+    private fun <T> choice(
+        labelKey: String,
+        options: List<T>,
+        current: T,
+        name: (T) -> String,
+        onPick: (T) -> Unit,
+    ) {
+        MImGui.combo(labelKey, strings.label(labelKey), name(current)) {
+            options.forEach { option -> if (MImGui.comboItem(name(option), option == current)) onPick(option) }
         }
     }
 
@@ -261,8 +267,10 @@ class AssetStoreWindow(
         val clicked = if (thumb != null) {
             ImGui.imageButton("##thumb", textures.texId(thumb.path), size, size, 0f, 0f, 1f, 1f)
         } else {
-            ImGui.button("##thumb", size, size)
+            val placeholder = if (item.kind == StoreAssetKind.FONT) Icons.FILE_FONT else ""
+            ImGui.button("$placeholder##thumb", size, size)
         }
+        UiProbe.item(null, item.title)
         Tooltips.always(item.title)
         if (clicked) {
             variantIndex = 0
@@ -277,7 +285,7 @@ class AssetStoreWindow(
 
     private fun detailsPane() {
         val selected = service.selected ?: run {
-            ImGui.textDisabled(strings.getString("assetstore.details.none"))
+            ImGui.textWrapped(strings.getString("assetstore.details.none"))
             return
         }
         ImGui.text(selected.title)
@@ -328,11 +336,9 @@ class AssetStoreWindow(
         variantIndex = variantIndex.coerceIn(0, variants.lastIndex)
         val manual = service.registry.get(details.summary.ref.providerId)?.manualDownload == true
         if (!manual) {
-            val names = variants.map { v -> "${v.resolution ?: v.id} (${megabytes(v.sizeBytes)})" }
             ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() * 0.6f)
-            if (ImGui.beginCombo(strings.label("assetstore.variant"), names[variantIndex])) {
-                names.forEachIndexed { i, name -> if (ImGui.selectable(name, i == variantIndex)) variantIndex = i }
-                ImGui.endCombo()
+            choice("assetstore.variant", variants.indices.toList(), variantIndex, { variantLabel(variants[it]) }) {
+                variantIndex = it
             }
         }
         details.blocker?.let { ImGui.textColored(1f, 0.75f, 0.3f, 1f, strings.getString("assetstore.details.blocked", it)) }
@@ -389,10 +395,31 @@ class AssetStoreWindow(
     }
 
     private fun kindKey(kind: StoreAssetKind) = "assetstore.kind." + kind.name.lowercase()
+}
 
-    private fun megabytes(bytes: Long?): String = bytes?.let { "%.1f MB".format(it / 1_048_576.0) } ?: "?"
+internal fun storeRegistry(http: StoreHttp, usdConverter: BlenderUsdConverter) = AssetStoreRegistry(
+    listOf(
+        PolyHavenProvider(http),
+        AmbientCgProvider(http),
+        catalogPacks("kenney"),
+        catalogPacks("quaternius"),
+        SimReadyProvider(http, usdConverter),
+        FontsourceProvider(http),
+    ),
+)
+
+private fun catalogPacks(id: String) = CatalogPackProvider.load(
+    "/assetstore/$id.catalog.json",
+    "assetstore.provider.$id",
+    "assetstore.provider.$id.powered_by",
+)
+
+internal fun variantLabel(variant: StoreVariant): String {
+    val name = variant.resolution ?: variant.id
+    return variant.sizeBytes?.let { "$name (%.1f MB)".format(it / BYTES_PER_MB) } ?: name
 }
 
 private const val NAME = "window.asset_store"
 private const val TILE = 128f
+private const val BYTES_PER_MB = 1_048_576.0
 private const val THUMBNAIL_TEXTURES = 96

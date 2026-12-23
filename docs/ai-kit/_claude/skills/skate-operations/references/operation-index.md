@@ -64,6 +64,7 @@
 | `entity.reparent` | edit | skate-scenes | Moves an object under another one, or to the scene root |
 | `entity.setEnabled` | edit | skate-scenes | Enables or disables an object (and so its children) |
 | `entity.setLocked` | edit | skate-scenes | Locks an object against picking and moving in the viewport |
+| `entity.setTag` | edit | skate-scenes | Sets the tag the engine and scripts find an object by, such as AmmoWidget; an empty tag clears it |
 | `entity.setUiRect` | edit | skate-scenes, skate-game-ui | Sets a UI element's rect: position, size, pivot and anchors |
 | `entity.setVisible` | edit | skate-scenes | Shows or hides an object in the editor views |
 | `entity.transform` | edit | skate-scenes | Sets an object's local position, rotation (Euler degrees) and scale |

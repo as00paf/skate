@@ -91,6 +91,11 @@ class SceneObjects(
         run(EntityOps.rename, EntityOps.Rename(EntityOps.Targets.of(scene, listOf(gameObject)), name))
     }
 
+    override fun setTag(gameObject: GameObject, tag: String) {
+        val scene = currentScene ?: return
+        run(EntityOps.setTag, EntityOps.SetTag(EntityOps.Targets.of(scene, listOf(gameObject)), tag))
+    }
+
     override fun reparent(child: GameObject, parent: GameObject) {
         val scene = currentScene ?: return
         val targets = EntityOps.Targets.of(scene, SelectionLogic.targets(scene, child))
