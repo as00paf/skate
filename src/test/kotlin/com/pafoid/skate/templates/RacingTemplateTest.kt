@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
-import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
@@ -35,7 +34,6 @@ class RacingTemplateTest {
 
     private val scene: Scene = RacingTemplate.circuit()
 
-    /** Driving order, from the start straight's far end. */
     private val corners = listOf(
         Vector2f(RacingTemplate.CENTER_HALF_X, RacingTemplate.CENTER_HALF_Z),
         Vector2f(-RacingTemplate.CENTER_HALF_X, RacingTemplate.CENTER_HALF_Z),
@@ -99,23 +97,6 @@ class RacingTemplateTest {
     }
 
     @Test
-    fun `the surface patches lie flat across the back straight, each a solid box with its surface's material`() {
-        val strip = RacingTemplate.SURFACE_STRIP
-        assertEquals(listOf("concrete", "dirt", "gravel", "grass", "sand", "snow", "water"), strip.map { it.surface })
-        assertEquals("asphalt", RacingTemplate.TRACK.single { it.name == "Ground" }.surface)
-        strip.forEach { box ->
-            val obj = scene.children.single { it.name == box.name }
-            assertEquals(BodyType.Static, obj.getComponent<RigidBody3D>()?.bodyType, box.name)
-            assertTrue(obj.getComponent<BoxCollider3D>() != null, box.name)
-            assertEquals(box.surface, obj.getComponent<RenderComponent>()?.material?.surface, box.name)
-            val top = box.center.y + box.half.y
-            assertEquals(RacingTemplate.PATCH_TOP, top, 1e-6f, "${box.name}: just above the asphalt")
-            assertEquals(-RacingTemplate.CENTER_HALF_X, box.center.x, "${box.name}: across the -X straight")
-            assertTrue(abs(box.center.z) - box.half.z > 1f, "${box.name}: clear of Gate_2's line")
-        }
-    }
-
-    @Test
     fun `the project's actions drive, steer and restart from keys and the gamepad`() {
         val actions = RacingTemplate.inputActions.actions.associateBy { it.id }
         assertEquals(ActionKind.AXIS, actions.getValue(RacingTemplate.DRIVE_ACTION).kind)
@@ -140,7 +121,6 @@ class RacingTemplateTest {
     @Test
     fun `the car drives a whole lap through the gates in order on Jolt`() = lap(PhysicsBackend.JOLT)
 
-    /** Checks the gates with the script's rule: crossing a gate's line forward, within [GATE_HALF_WIDTH] of its centre. */
     private fun lap(backend: PhysicsBackend) {
         val car = carOf(scene)
         val body = car.getComponent<RigidBody3D>()!!
@@ -174,20 +154,18 @@ class RacingTemplateTest {
                 val toTarget = Vector3f(target.x - p.x, 0f, target.y - p.z)
                 val cross = forward.z * toTarget.x - forward.x * toTarget.z
                 val angle = atan2(cross, forward.x * toTarget.x + forward.z * toTarget.z)
-                // A target to the right (toward -X when facing +Z) needs positive steering.
                 vehicle.steering = (-angle * 2f).coerceIn(-1f, 1f)
                 val speed = body.linearVelocity.dot(forward)
                 vehicle.throttle = ((CRUISE - speed) * 0.3f).coerceIn(0f, 1f)
                 vehicle.brake = if (speed > CRUISE + 2f) 0.5f else 0f
                 system.fixedUpdate(dt)
-                system.onFrame(dt, 1f) // the frame pass places the wheel objects
+                system.onFrame(dt, 1f)
                 steps++
                 vehicle.wheelStates.filter { it.grounded }.mapNotNullTo(surfaces) { it.contactSurface }
 
                 wheels.forEachIndexed { i, t ->
                     val q = Quaternionf().rotationXYZ(Math.toRadians(t.rotation.x.toDouble()).toFloat(),
                         Math.toRadians(t.rotation.y.toDouble()).toFloat(), Math.toRadians(t.rotation.z.toDouble()).toFloat())
-                    // The cylinder's axis (its Y) is the axle; its X is a rim point, which goes round as the wheel spins.
                     val axle = Vector3f(0f, 1f, 0f).rotate(q)
                     turn[i] = maxOf(turn[i], abs(axle.z))
                     val rim = Vector3f(1f, 0f, 0f).rotate(q)
@@ -208,8 +186,7 @@ class RacingTemplateTest {
             }
             assertEquals(listOf(0, 1, 2, 3, 0), passed, "$backend: gates passed in ${steps * dt} s, car at ${body.getWorldPosition()}")
             assertTrue(vehicle.wheelStates.count { it.grounded } >= 3, "$backend: still on its wheels")
-            val strip = RacingTemplate.SURFACE_STRIP.map { it.surface }
-            assertEquals((strip + "asphalt").toSet(), surfaces, "$backend: tyres on the asphalt and every patch")
+            assertEquals(setOf("asphalt"), surfaces, "$backend: the racing line stays on the asphalt")
             vehicle.wheels.forEachIndexed { i, w ->
                 assertTrue(rimLow[i] < -0.9f && rimHigh[i] > 0.9f, "$backend: wheel $i spins (rim height ${rimLow[i]}..${rimHigh[i]})")
                 if (w.steerable) assertTrue(turn[i] > 0.15f, "$backend: front wheel $i steers into the corners (axle turn ${turn[i]})")
@@ -231,7 +208,6 @@ class RacingTemplateTest {
     }
 
     private fun ahead(p: Vector2f, distance: Float): Vector2f {
-        // The start straight runs from the last corner to the first.
         val loop = listOf(corners.last()) + corners
         var best = 0
         var bestT = 0f

@@ -29,10 +29,6 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
 
-/**
- * The weapons the FPS Arena and the Feature Showcase's weapon range share: a pistol, an automatic rifle, a shotgun
- * and a grenade launcher, their ammo items and projectile prefab, and the objects that carry and offer them.
- */
 object WeaponSamples {
     const val PISTOL = "pistol"
     const val RIFLE = "rifle"
@@ -109,7 +105,6 @@ object WeaponSamples {
             ),
         )
 
-    /** The weapon set, the grenade prefab and the ammo items, written under [projectDir]. */
     fun writeFiles(projectDir: File) {
         File(projectDir, WEAPONS_FILE).also { it.parentFile.mkdirs() }.writeText(weaponSet().encode())
         val serializer = Serializer(AssetPaths().apply { projectRoot = projectDir })
@@ -123,17 +118,14 @@ object WeaponSamples {
         }
     }
 
-    /** Gives [go] the [weapons] in hand order and [reserve] ammo items (item id to count) in its inventory. */
     fun arm(go: GameObject, weapons: List<String>, reserve: Map<String, Int>): GameObject {
         val inventory = InventoryComponent(capacity = INVENTORY_SLOTS)
         reserve.forEach { (item, count) -> inventory.inventory.put(ItemStack(item, count)) }
         return go.addComponent(inventory).addComponent(WeaponHolderComponent(weapons.toMutableList()))
     }
 
-    /** What a pickup gives: [weaponId] and/or [ammoCount] of [ammoItem]. */
     data class Offer(val weaponId: String = "", val ammoItem: String = "", val ammoCount: Int = 0)
 
-    /** A coloured box on the floor that gives [offer]. */
     fun pickup(
         name: String,
         at: Vector3f,

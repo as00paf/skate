@@ -9,8 +9,8 @@ docs/testing/TLG-58.md).
 ## In the editor
 
 1. Look at the viewport and the Hierarchy.
-   - Expected: a dark asphalt ground and a raised green infield. White walls enclose a rectangular track 12 m wide,
-     with red blocks cutting the four outer corners.
+   - Expected: a dark asphalt ground and a raised green infield. A rectangular asphalt track 12 m wide runs
+     round it, with dirt, grass and gravel run-off outside it, then white walls with a red block in each corner.
    - Expected: four gates (two white posts with a banner across the track). `Gate_0` has a white banner and a wide
      white line on the ground; the other three banners are yellow.
    - Expected: a red car sits on the right straight, just before `Gate_0`, facing it.
@@ -33,7 +33,7 @@ docs/testing/TLG-58.md).
    - Expected: the car pulls away and the speed rises. As it crosses the start line, the clock starts, *Lap 1 / 3*
      shows, and the hint becomes *Next: the yellow gate*. The `Gate_1` banner (far end) turns yellow and `Gate_0`
      turns white.
-6. Steer with **A / D** round the circuit (anticlockwise: the first corner is a left turn) and drive through each
+6. Steer with **A / D** round the circuit (every corner is a right turn) and drive through each
    yellow gate.
    - Expected: each gate turns white as you pass it, and the next one turns yellow.
 7. Drive through the start line again.

@@ -31,6 +31,7 @@ import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -41,11 +42,6 @@ import java.io.File
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Each gate is an empty object on the centre line turned so its local +Z is the driving direction, so moving or
- * turning a gate in the editor moves the checkpoint. The car's root is not scaled, so the wheel children are not
- * skewed.
- */
 object RacingTemplate : ProjectTemplate {
     const val ID = "racing"
     const val SCENE_NAME = "Racing"
@@ -64,32 +60,26 @@ object RacingTemplate : ProjectTemplate {
 
     const val LAPS = 3
 
-    /** Metres. */
     const val CENTER_HALF_X = 20f
     const val CENTER_HALF_Z = 50f
     const val TRACK_HALF_WIDTH = 6f
     const val WALL_HEIGHT = 1f
     const val WALL_THICKNESS = 0.5f
     const val INFIELD_HEIGHT = 1f
-    /** Half the side of the 45° block that cuts each outer corner. */
     const val CORNER_CUT_HALF = 3.5f
     const val GATE_HEIGHT = 5f
 
-    /** The default `VehicleComponent` drivetrain is tuned for these half extents (m) and mass (kg). */
     val CAR_HALF_EXTENTS: Vector3f get() = Vector3f(0.9f, 0.3f, 2f)
     const val CAR_MASS = 1500f
     const val START_BEHIND_LINE = 8f
     const val START_HEIGHT = 1.2f
-    /** The engine cylinder stands on Y: this puts its axle on the car's X axis. */
     val WHEEL_REST_ROTATION: Vector3f get() = Vector3f(0f, 0f, 90f)
     val START: Vector3f get() = Vector3f(CENTER_HALF_X, START_HEIGHT, -START_BEHIND_LINE)
 
-    /** Yaw in degrees: 0 drives toward +Z, 90 toward +X. */
     data class Gate(val name: String, val x: Float, val z: Float, val yaw: Float) {
         val direction: Pair<Float, Float> get() = Math.toRadians(yaw.toDouble()).let { sin(it).toFloat() to cos(it).toFloat() }
     }
 
-    /** Driving order is anticlockwise from above. */
     val GATES: List<Gate> = listOf(
         Gate("${GATE_PREFIX}0", CENTER_HALF_X, 0f, 0f),
         Gate("${GATE_PREFIX}1", 0f, CENTER_HALF_Z, -90f),
@@ -104,6 +94,8 @@ object RacingTemplate : ProjectTemplate {
 
     private val ASPHALT = Vector4f(0.22f, 0.23f, 0.25f, 1f)
     private val GRASS = Vector4f(0.3f, 0.55f, 0.25f, 1f)
+    private val DIRT = Vector4f(0.51f, 0.35f, 0.2f, 1f)
+    private val GRAVEL = Vector4f(0.62f, 0.53f, 0.38f, 1f)
     private val WALL = Vector4f(0.85f, 0.85f, 0.88f, 1f)
     private val RED = Vector4f(0.85f, 0.15f, 0.12f, 1f)
     private val YELLOW = Vector4f(1f, 0.85f, 0.1f, 1f)
@@ -111,12 +103,16 @@ object RacingTemplate : ProjectTemplate {
     private val CAR_PAINT = Vector4f(0.9f, 0.2f, 0.15f, 1f)
     private val TYRE = Vector4f(0.08f, 0.08f, 0.08f, 1f)
 
-    private val OUTER_X get() = CENTER_HALF_X + TRACK_HALF_WIDTH
-    private val OUTER_Z get() = CENTER_HALF_Z + TRACK_HALF_WIDTH
+    const val TRACK_EDGE_X = CENTER_HALF_X + TRACK_HALF_WIDTH
+    const val TRACK_EDGE_Z = CENTER_HALF_Z + TRACK_HALF_WIDTH
+    const val RUNOFF_X = 6f
+    const val RUNOFF_Z = 10f
+    const val WALL_X = TRACK_EDGE_X + RUNOFF_X
+    const val WALL_Z = TRACK_EDGE_Z + RUNOFF_Z
 
     val TRACK: List<TrackBox> = buildList {
-        val margin = 20f
-        add(TrackBox("Ground", Vector3f(0f, -0.5f, 0f), Vector3f(OUTER_X + margin, 0.5f, OUTER_Z + margin), ASPHALT,
+        val margin = 14f
+        add(TrackBox("Ground", Vector3f(0f, -0.5f, 0f), Vector3f(WALL_X + margin, 0.5f, WALL_Z + margin), ASPHALT,
             surface = SurfaceTypes.ASPHALT.id))
         add(TrackBox("Infield",
             Vector3f(0f, INFIELD_HEIGHT / 2f, 0f),
@@ -124,32 +120,58 @@ object RacingTemplate : ProjectTemplate {
             surface = SurfaceTypes.GRASS.id))
         val t = WALL_THICKNESS / 2f
         val h = WALL_HEIGHT / 2f
-        add(TrackBox("Wall_East", Vector3f(OUTER_X + t, h, 0f), Vector3f(t, h, OUTER_Z + 2 * t), WALL))
-        add(TrackBox("Wall_West", Vector3f(-OUTER_X - t, h, 0f), Vector3f(t, h, OUTER_Z + 2 * t), WALL))
-        add(TrackBox("Wall_North", Vector3f(0f, h, OUTER_Z + t), Vector3f(OUTER_X, h, t), WALL))
-        add(TrackBox("Wall_South", Vector3f(0f, h, -OUTER_Z - t), Vector3f(OUTER_X, h, t), WALL))
+        add(TrackBox("Wall_East", Vector3f(WALL_X + t, h, 0f), Vector3f(t, h, WALL_Z + 2 * t), WALL))
+        add(TrackBox("Wall_West", Vector3f(-WALL_X - t, h, 0f), Vector3f(t, h, WALL_Z + 2 * t), WALL))
+        add(TrackBox("Wall_North", Vector3f(0f, h, WALL_Z + t), Vector3f(WALL_X, h, t), WALL))
+        add(TrackBox("Wall_South", Vector3f(0f, h, -WALL_Z - t), Vector3f(WALL_X, h, t), WALL))
         listOf(1f to 1f, -1f to 1f, -1f to -1f, 1f to -1f).forEachIndexed { i, (sx, sz) ->
-            add(TrackBox("Corner_$i", Vector3f(sx * OUTER_X, h, sz * OUTER_Z), Vector3f(CORNER_CUT_HALF, h, CORNER_CUT_HALF), RED, yaw = 45f))
+            val half = Vector3f(CORNER_CUT_HALF, h, CORNER_CUT_HALF)
+            add(TrackBox("Corner_$i", Vector3f(sx * WALL_X, h, sz * WALL_Z), half, RED, yaw = 45f))
         }
     }
 
-    const val PATCH_TOP = 0.005f
-    const val PATCH_LENGTH = 8f
+    const val RUNOFF_TOP = 0.02f
+    const val TRAP_WIDTH = 28f
+
+    private fun runoff(name: String, x: ClosedRange<Float>, z: ClosedRange<Float>, color: Vector4f, surface: SurfaceType): TrackBox {
+        val halfHeight = 0.25f
+        return TrackBox(
+            name,
+            Vector3f((x.start + x.endInclusive) / 2f, RUNOFF_TOP - halfHeight, (z.start + z.endInclusive) / 2f),
+            Vector3f((x.endInclusive - x.start) / 2f, halfHeight, (z.endInclusive - z.start) / 2f),
+            color,
+            surface = surface.id,
+        )
+    }
+
+    private val west = -WALL_X..-TRACK_EDGE_X
+    private val north = TRACK_EDGE_Z..WALL_Z
+    private val south = -WALL_Z..-TRACK_EDGE_Z
+
+    val VERGES: List<TrackBox> = listOf(
+        runoff("Verge_East", TRACK_EDGE_X..WALL_X, -TRACK_EDGE_Z..TRACK_EDGE_Z, DIRT, SurfaceTypes.DIRT),
+        runoff("Verge_North", -WALL_X..WALL_X - TRAP_WIDTH, north, GRASS, SurfaceTypes.GRASS),
+        runoff("Verge_South", TRAP_WIDTH - WALL_X..WALL_X, south, GRASS, SurfaceTypes.GRASS),
+        runoff("Verge_West_0", west, 42f..TRACK_EDGE_Z, GRASS, SurfaceTypes.GRASS),
+        runoff("Verge_West_1", west, 24f..30f, GRASS, SurfaceTypes.GRASS),
+        runoff("Verge_West_2", west, -12f..12f, GRASS, SurfaceTypes.GRASS),
+        runoff("Verge_West_3", west, -30f..-24f, GRASS, SurfaceTypes.GRASS),
+        runoff("Verge_West_4", west, -TRACK_EDGE_Z..-42f, GRASS, SurfaceTypes.GRASS),
+    )
+
+    val GRAVEL_TRAPS: List<TrackBox> = listOf(
+        runoff("GravelTrap_North", WALL_X - TRAP_WIDTH..WALL_X, north, GRAVEL, SurfaceTypes.GRAVEL),
+        runoff("GravelTrap_South", -WALL_X..TRAP_WIDTH - WALL_X, south, GRAVEL, SurfaceTypes.GRAVEL),
+    )
 
     val SURFACE_STRIP: List<TrackBox> = listOf(
-        Triple(SurfaceTypes.CONCRETE, 34f, Vector4f(0.62f, 0.62f, 0.62f, 1f)),
-        Triple(SurfaceTypes.DIRT, 24f, Vector4f(0.51f, 0.35f, 0.2f, 1f)),
-        Triple(SurfaceTypes.GRAVEL, 14f, Vector4f(0.71f, 0.63f, 0.55f, 1f)),
-        Triple(SurfaceTypes.GRASS, -6f, Vector4f(0.24f, 0.6f, 0.24f, 1f)),
-        Triple(SurfaceTypes.SAND, -16f, Vector4f(0.94f, 0.82f, 0.51f, 1f)),
-        Triple(SurfaceTypes.SNOW, -26f, Vector4f(0.95f, 0.97f, 1f, 1f)),
-        Triple(SurfaceTypes.WATER, -36f, Vector4f(0.12f, 0.39f, 0.9f, 1f)),
-    ).map { (surface, z, color) ->
-        val half = 0.25f
-        val name = "Surface_${surface.id.replaceFirstChar { it.uppercase() }}"
-        TrackBox(name, Vector3f(-CENTER_HALF_X, PATCH_TOP - half, z), Vector3f(TRACK_HALF_WIDTH, half, PATCH_LENGTH / 2f),
-            color, surface = surface.id)
-    }
+        runoff("Surface_Concrete", west, 30f..42f, Vector4f(0.62f, 0.62f, 0.62f, 1f), SurfaceTypes.CONCRETE),
+        runoff("Surface_Sand", west, 12f..24f, Vector4f(0.94f, 0.82f, 0.51f, 1f), SurfaceTypes.SAND),
+        runoff("Surface_Snow", west, -24f..-12f, Vector4f(0.95f, 0.97f, 1f, 1f), SurfaceTypes.SNOW),
+        runoff("Surface_Water", west, -42f..-30f, Vector4f(0.12f, 0.39f, 0.9f, 1f), SurfaceTypes.WATER),
+    )
+
+    val RUNOFF: List<TrackBox> = VERGES + GRAVEL_TRAPS + SURFACE_STRIP
 
     private val strings = listOf(
         "racing.lap=Lap  %s / %s",
@@ -228,14 +250,12 @@ object RacingTemplate : ProjectTemplate {
         baseColor = Vector4f(color), roughnessFactor = 0.8f, emissiveFactor = Vector3f(color.x, color.y, color.z).mul(glow),
     )
 
-    /** The unit-cube mesh spans -1..1, so [half] is its scale. No collider. */
     private fun visual(name: String, center: Vector3f, half: Vector3f, color: Vector4f, yaw: Float = 0f, glow: Float = 0f) = GameObject(name)
         .addComponent(Transform(Vector3f(center), Vector3f(half)).also { it.rotation.y = yaw })
         .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), material(color, glow)))
 
     private fun surfaced(b: TrackBox) = material(b.color).also { it.surface = b.surface }
 
-    // Bullet scales the unit box collider with the transform.
     private fun solid(b: TrackBox) = GameObject(b.name)
         .addComponent(Transform(Vector3f(b.center), Vector3f(b.half)).also { it.rotation.y = b.yaw })
         .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), surfaced(b)))
@@ -257,7 +277,6 @@ object RacingTemplate : ProjectTemplate {
     private fun car(): GameObject {
         val half = CAR_HALF_EXTENTS
         val vehicle = VehicleComponent()
-        // Wheels at the chassis's lower edge rather than below it, so the car sits low.
         vehicle.wheels.forEach { it.offset.y = -0.2f }
         val car = GameObject(CAR)
             .addComponent(Transform(START))
@@ -270,7 +289,6 @@ object RacingTemplate : ProjectTemplate {
         return car
     }
 
-    /** In the editor it sits part way down the suspension; in Play the wheel component places it. */
     private fun wheel(index: Int, w: WheelConfig): GameObject {
         val rest = Vector3f(w.offset).add(0f, -w.suspensionMaxLength * 0.6f, 0f)
         return GameObject("Wheel_$index")
@@ -299,7 +317,7 @@ object RacingTemplate : ProjectTemplate {
             .addComponent(ScenePhysicsComponent())
         scene.children.add(SceneSun.create())
         TRACK.forEach { scene.children.add(solid(it)) }
-        SURFACE_STRIP.forEach { scene.children.add(solid(it)) }
+        RUNOFF.forEach { scene.children.add(solid(it)) }
         GATES.forEachIndexed { i, g -> scene.children.add(gate(g, start = i == 0)) }
         scene.children.add(car())
         scene.children.add(
