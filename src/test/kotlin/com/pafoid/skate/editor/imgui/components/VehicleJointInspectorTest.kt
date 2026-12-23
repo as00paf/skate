@@ -35,7 +35,8 @@ class VehicleJointInspectorTest {
 
     @Test
     fun vehicleFields_HaveRanges() {
-        for (f in listOf("differentialLimitedSlipRatio", "maxSteerAngle", "maxPitchRollAngle")) {
+        val limits = listOf("differentialLimitedSlipRatio", "maxSteerAngle", "maxPitchRollAngle")
+        for (f in limits + listOf("airDrag", "downforce")) {
             assertTrue(range(f).bounded, f)
             assertTrue(range(f).clamp(-1f) >= 0f, "$f is never negative")
         }
@@ -126,9 +127,10 @@ class VehicleJointInspectorTest {
         val en = strings("en")
         val fr = strings("fr")
         val keys = listOf("engine", "transmission", "differentials", "differentialLimitedSlipRatio", "antiRollBars",
-            "maxSteerAngle", "maxPitchRollAngle", "wheels", "wheel.offset", "wheel.radius", "wheel.steerable",
+            "maxSteerAngle", "maxPitchRollAngle", "airDrag", "downforce",
+            "wheels", "wheel.offset", "wheel.radius", "wheel.steerable",
             "wheel.driven", "wheel.add", "wheel.remove").map { "component.VehicleComponent.$it" } +
-            "component.JointComponent.connectedBodyGuid"
+            listOf("component.JointComponent.connectedBodyGuid", "component.RigidBody3D.centerOfMass")
         for (k in keys) for (suffix in listOf("", ".tooltip")) {
             val key = k + suffix
             val e = en.getString(key)
