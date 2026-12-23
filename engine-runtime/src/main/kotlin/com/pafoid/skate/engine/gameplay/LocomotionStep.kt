@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay
 
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.gameplay.stats.BuiltInStats
 import org.joml.Vector2f
 import org.joml.Vector3f
 import kotlin.math.sqrt
@@ -31,15 +32,17 @@ object LocomotionMath {
 
     /**
      * Playback rate of the clip of [state] that matches the [speed] the body really moves at (no foot sliding), never
-     * below [MIN_WALK_SHARE] of the clip so a slow walk still plays.
+     * below [MIN_WALK_SHARE] of the clip so a slow walk still plays. A [moveFactor] on the speed widens the limits, so
+     * the feet keep up with a large boost.
      */
-    fun animationRate(state: LocomotionState, speed: Float, c: LocomotionComponent): Float {
+    fun animationRate(state: LocomotionState, speed: Float, c: LocomotionComponent, moveFactor: Float = 1f): Float {
         val authored = when (state) {
             LocomotionState.WALK -> c.walkSpeed
             LocomotionState.RUN -> c.runSpeed
             else -> 0f
         } * c.speedScale.coerceAtLeast(0f)
-        return if (authored <= 0f) 1f else (speed / authored).coerceIn(MIN_WALK_SHARE, MAX_RATE)
+        if (authored <= 0f) return 1f
+        return (speed / authored).coerceIn(MIN_WALK_SHARE * minOf(moveFactor, 1f), MAX_RATE * maxOf(moveFactor, 1f))
     }
 
     const val MAX_RATE = 1.5f
@@ -94,6 +97,7 @@ class LocomotionStep {
         var input = CharacterInput()
         var magnitude = 0f
         var jumpRequested = false
+        var moveFactor = 1f
         var c = LocomotionComponent()
     }
 
@@ -106,6 +110,7 @@ class LocomotionStep {
         context.input = input
         context.c = c
         context.magnitude = LocomotionMath.moveMagnitude(input)
+        context.moveFactor = BuiltInStats.factor(c.gameObject, BuiltInStats.MOVE_SPEED)
         c.airborneTime = LocomotionMath.airborneTime(c.airborneTime, input.grounded, dt)
         c.jumpBuffer = LocomotionMath.jumpBuffer(c.jumpBuffer, input.jumpPressed, dt, c)
         context.jumpRequested = input.jumpPressed || c.jumpBuffer > 0f
@@ -129,7 +134,7 @@ class LocomotionStep {
         c: LocomotionComponent, input: CharacterInput, current: LocomotionState, verticalVelocity: Float, dt: Float,
     ): CharacterMotion {
         c.balancing = PostureMath.balances(input.grounded, c.posture, input.groundWidth, c.postureTuning)
-        val scale = PostureSteps.postureScale(c, input)
+        val scale = PostureSteps.postureScale(c, input) * context.moveFactor
         var target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove) * scale
         if (c.balancing) target = minOf(target, c.postureTuning.balanceSpeed)
         val accel = LocomotionMath.acceleration(input.grounded, c)
@@ -168,14 +173,19 @@ class LocomotionStep {
             animation = c.animations[state],
             verticalVelocity = verticalVelocity,
             crouch = c.posture != Posture.STAND,
-            animationRate = if (state == current.name) LocomotionMath.animationRate(current, c.speed, c) else 1f,
+            animationRate = if (state == current.name) {
+                LocomotionMath.animationRate(current, c.speed, c, context.moveFactor)
+            } else {
+                1f
+            },
         )
     }
 
     private fun verticalVelocity(c: LocomotionComponent, input: CharacterInput, changed: Boolean, current: LocomotionState): Float {
         if (LocomotionMath.launches(changed, machine.previous, current)) {
             c.jumpRising = true
-            return LocomotionMath.jumpSpeed(c.jumpHeight, input.gravity)
+            val height = c.jumpHeight * BuiltInStats.factor(c.gameObject, BuiltInStats.JUMP_HEIGHT)
+            return LocomotionMath.jumpSpeed(height, input.gravity)
         }
         if (current != LocomotionState.AIR || input.verticalSpeed <= 0f) {
             c.jumpRising = false

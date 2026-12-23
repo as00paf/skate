@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.physics3d.LayerMask
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
 import com.pafoid.skate.engine.utils.WORLD_UP
+import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Quaternionf
@@ -97,6 +98,15 @@ open class RigidBody3D(
             field = value
             rawBody?.gravityScale = value
         }
+
+    /**
+     * Where the body balances, in metres from its origin along its own axes, not stretched by the Transform's
+     * scale. Zero, the default, leaves it to the backend: the origin on Bullet, the middle of the colliders on
+     * Jolt. Dynamic bodies only. Read when the body is built: an edit counts from Play start, or from the next
+     * teleport. On Bullet a body with one loses its sweep for [useCCD].
+     */
+    @Contextual
+    val centerOfMass: Vector3f = Vector3f()
 
     /**
      * The backend body; a new one (added or rebuilt by the world) gets this component's [gravityScale] and any
@@ -191,6 +201,7 @@ open class RigidBody3D(
     override fun getVelocityInPoint(worldPos: Vector3f): Vector3f {
         val transform = gameObject?.getComponent<Transform>() ?: return Vector3f()
         val relPos = Vector3f(worldPos).sub(transform.translation)
+        rawBody?.let { relPos.sub(transform.orientation.transform(Vector3f(it.centerOfMass))) }
         return Vector3f(angularVelocity).cross(relPos).add(linearVelocity)
     }
 

@@ -153,6 +153,7 @@ class ScriptNetTest {
             listOf("join true", "connected 1 2", "phase countdown", "grid 3,1", "welcome 0 1 b", "gate lap 3")
         assertTrue(hostSaid.containsAll(hostWant), "host said $hostSaid")
         assertTrue(clientSaid.containsAll(clientWant), "client said $clientSaid")
+        assertEquals(listOf("Hostess", "Ada"), hosting.session.players.all.map { it.name }, "the join's name option")
         assertEquals("countdown", client.session.shared["phase"], "the client's own write was refused")
         assertTrue(client.session.shared.keys.any { it.startsWith("skate.fields/") }, "fields ride the shared state")
     }
@@ -289,7 +290,7 @@ class ScriptNetTest {
                 val m = p as Map<*, *>
                 ctx.log.info("welcome $from ${m["slot"]} ${(m["names"] as List<*>)[1]}")
             }
-            ctx.log.info("join ${n.joinAddress("192.168.1.20")}")
+            ctx.log.info("join ${n.joinAddress("192.168.1.20", mapOf("name" to "Ada"))}")
         }
 
         override fun onUpdate(ctx: ScriptContext, dt: Float) {
@@ -376,7 +377,7 @@ class ScriptNetTest {
                 if p.key == "grid" then ctx.log.info("grid " .. table.concat(ctx.net.shared.grid, ",")) end
               end)
               ctx.net.on("welcome", function(from, p) ctx.log.info("welcome " .. from .. " " .. p.slot .. " " .. p.names[2]) end)
-              ctx.log.info("join " .. tostring(ctx.net.joinAddress("192.168.1.20")))
+              ctx.log.info("join " .. tostring(ctx.net.joinAddress("192.168.1.20", { name = "Ada" })))
             end
             function onUpdate(ctx, dt)
               for _, e in ipairs(ctx.scene.findAll("car")) do
@@ -441,7 +442,7 @@ class ScriptNetTest {
                 if (key === "grid") ctx.log.info("grid " + n.shared.grid.join(","));
               });
               n.on("welcome", (from: number, p: any) => ctx.log.info("welcome " + from + " " + p.slot + " " + p.names[1]));
-              ctx.log.info("join " + n.joinAddress("192.168.1.20"));
+              ctx.log.info("join " + n.joinAddress("192.168.1.20", { name: "Ada" }));
             }
             export function onUpdate(ctx: any, dt: number) {
               for (const e of ctx.scene.findAll("car")) if (ctx.net.isMine(e)) e.data("$RACER").lap = 7;

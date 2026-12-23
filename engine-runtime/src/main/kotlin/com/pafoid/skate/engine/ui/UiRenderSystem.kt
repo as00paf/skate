@@ -208,10 +208,10 @@ class UiRenderSystem(
     private fun drawRows(list: UiDrawList, l: UIListComponent, x: Float, y: Float, w: Float, h: Float, scale: Float, o: Float) {
         list.pushScissor(x.toInt(), y.toInt(), w.toInt(), h.toInt())
         val rowH = l.itemHeight * scale
-        for (i in UiWidgetMath.visibleItems(l.items.size, l.itemHeight, h / scale, l.scroll)) {
+        for (i in UiWidgetMath.visibleItems(l.shownItems.size, l.itemHeight, h / scale, l.scroll)) {
             val ry = y + (i * l.itemHeight - l.scroll) * scale
             if (i == l.selectedIndex) quad(list, x, ry, w, rowH, l.selectionColor, o)
-            val item = l.items[i]
+            val item = l.shownItems[i]
             val text = resolve(item.key, item.args)
             val size = fittedSize(text, rowH * 0.7f, Float.MAX_VALUE, rowH)
             label(list, text, x + 8f * scale, ry, w - 16f * scale, rowH, size, 0f, 0.5f, l.textColor, o)

@@ -88,6 +88,10 @@ internal class VehicleFacade(
 
     override val groundedWheels: Int get() = vehicle.wheelStates.count { it.grounded }
 
+    override val rpm: Float get() = vehicle.engineRpm
+
+    override val gear: Int get() = vehicle.currentGear
+
     override val wheels: List<ScriptWheel>
         get() = vehicle.wheels.indices.map { i -> WheelSnapshot(vehicle.wheelStates.getOrNull(i)) }
 

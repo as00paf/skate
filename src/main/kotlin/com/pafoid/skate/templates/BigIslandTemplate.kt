@@ -137,8 +137,8 @@ object BigIslandTemplate : ProjectTemplate {
     override val pauseMenu = TemplatePauseMenu(setOf(PauseMenu.RESTART, PauseMenu.LANGUAGE), setOf(FrameRateOption.OPTION_ID))
 
     override val instructions = TemplateInstructions(
-        "Fly over the island; break or throw the plateau's crates",
-        "Survolez l'île ; cassez ou lancez les caisses du plateau",
+        "Test a large world: terrain streaming, scatter and ocean",
+        "Testez un grand monde : terrain chargé par blocs, dispersion, océan",
         Instructions.FREE_FLY + listOf(
             InstructionLine("break", listOf(BREAK_ACTION), "break the aimed crate", "casser la caisse visée"),
             InstructionLine("throw", listOf(THROW_ACTION), "throw the aimed crate", "lancer la caisse visée"),

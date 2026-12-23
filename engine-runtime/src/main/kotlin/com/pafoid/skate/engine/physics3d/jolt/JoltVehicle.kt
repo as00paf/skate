@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.ecs.components.TransmissionMode
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.physics3d.ContactSurface
 import com.pafoid.skate.engine.physics3d.ContactSurfaces
+import com.pafoid.skate.engine.physics3d.getCenterOfMassLocation
 import com.pafoid.skate.engine.physics3d.wheelSurface
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -76,7 +77,7 @@ internal class JoltVehicle private constructor(
         val states = vehicle.ensureWheelStates()
         val linear = chassis.linearVelocity
         val angular = chassis.angularVelocity
-        val center = chassis.getLocation(Vector3f())
+        val center = chassis.getCenterOfMassLocation(Vector3f())
         for (i in states.indices) {
             val w = wheels.getOrNull(i) ?: continue
             val out = states[i]

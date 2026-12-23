@@ -8,12 +8,14 @@ import com.github.stephengold.joltjni.enumerate.EActivation
 import com.github.stephengold.joltjni.enumerate.EMotionQuality
 import com.github.stephengold.joltjni.enumerate.EMotionType
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.physics3d.BodyDescription
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.ShapePart
 import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import org.joml.Vector3fc
 
 /**
  * Positions are the body **origin**, not its centre of mass, so Transform sync matches Bullet. Stepping thread only.
@@ -22,25 +24,26 @@ internal class JoltRigidBodyHandle(
     private val bodies: BodyInterface,
     private val layers: JoltLayers,
     val body: Body,
-    val motionType: BodyType,
-    override val mass: Float,
-    layer: Int,
-    mask: Int,
-    trigger: Boolean,
-    linearDamping: Float,
-    angularDamping: Float,
+    /** What the body was built from. */
+    description: BodyDescription,
     /** Owning GameObject, or null for standalone bodies (ragdoll bones, joint anchors). */
     val gameObject: GameObject?,
-    /** The collider shapes the body was built from, for debug drawing (empty means the default unit box). */
-    parts: List<ShapePart>,
-    /** Transform scale baked into the body's shape. */
-    val scale: Vector3f,
 ) : IRigidBodyHandle {
+    val motionType: BodyType = description.motionType
+    override val mass: Float = description.mass
+    override val centerOfMass: Vector3fc = description.centerOfMass
+
+    /** Transform scale baked into the body's shape. */
+    val scale: Vector3f = description.scale
+
     /** Debug wireframe edges per part index, built on first draw. */
     internal val debugEdges = HashMap<Int, FloatArray>()
 
-    /** The collider shapes for debug drawing; a character's inner body swaps them when it crouches. */
-    var parts: List<ShapePart> = parts
+    /**
+     * The collider shapes for debug drawing (empty means the default unit box); a character's inner body swaps them
+     * when it crouches.
+     */
+    var parts: List<ShapePart> = description.parts
         set(value) {
             field = value
             debugEdges.clear()
@@ -58,9 +61,9 @@ internal class JoltRigidBodyHandle(
     private val tempQ = Quat()
     private var allowedDofs = JoltConversions.ALL_DOFS
 
-    override var linearDamping: Float = linearDamping
+    override var linearDamping: Float = description.linearDamping
         private set
-    override var angularDamping: Float = angularDamping
+    override var angularDamping: Float = description.angularDamping
         private set
 
     override var friction: Float
@@ -84,13 +87,13 @@ internal class JoltRigidBodyHandle(
         get() = bodies.getRestitution(id)
         set(value) = bodies.setRestitution(id, value)
 
-    override var collisionLayer: Int = layer
+    override var collisionLayer: Int = description.collisionLayer
         set(value) {
             field = value
             updateObjectLayer()
         }
 
-    override var collisionMask: Int = mask
+    override var collisionMask: Int = description.collisionMask
         set(value) {
             field = value
             updateObjectLayer()
@@ -100,7 +103,7 @@ internal class JoltRigidBodyHandle(
     private var kinematicBeforeTrigger = motionType == BodyType.Kinematic
 
     /** Triggers are Jolt sensors: they report overlaps and never push other bodies. A moving trigger is held kinematic. */
-    override var isTrigger: Boolean = trigger
+    override var isTrigger: Boolean = description.isTrigger
         set(value) {
             if (value == field) return
             field = value

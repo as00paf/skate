@@ -130,22 +130,14 @@ class RigidBodyCharacter private constructor(
             feet: Vector3f,
             rotation: Quaternionf,
         ): IRigidBodyHandle? {
+            val pose = WorldPose()
+            pose.position.set(feet).add(0f, desc.centerHeight(crouch), 0f)
+            pose.rotation.set(rotation)
             val body = BodyDescription(
-                motionType = BodyType.Dynamic,
-                mass = desc.mass,
-                parts = listOf(ShapePart(desc.capsule(crouch), Vector3f())),
-                position = Vector3f(feet).add(0f, desc.centerHeight(crouch), 0f),
-                rotation = Quaternionf(rotation),
-                scale = Vector3f(1f),
-                friction = 0f,
-                restitution = 0f,
-                linearDamping = 0f,
-                angularDamping = 0f,
-                collisionLayer = desc.collisionLayer,
-                collisionMask = desc.collisionMask,
-                isTrigger = false,
-                ccdRadius = null,
-                boxMargin = null,
+                BodyMotion(BodyType.Dynamic, desc.mass),
+                listOf(ShapePart(desc.capsule(crouch), Vector3f())),
+                BodyCollision(desc.collisionLayer, desc.collisionMask),
+                pose,
             )
             val handle = world.addBody(body, owner) ?: return null
             handle.setAngularFactor(Vector3f())
