@@ -31,14 +31,17 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** A point light's six faces under a per-frame budget for layers whose casters moved but whose light did not. */
+/**
+ * A point light's six faces under a per-frame budget for layers whose casters moved but whose light did not. The caster
+ * surrounds the light.
+ */
 class ShadowPassLocalBudgetTest {
     private val device = FakeRhiDevice()
     private val loader = VAOLoader { device }
     private val transforms = TransformSystem()
     private val scene = Scene()
     private val lightTransform = Transform(Vector3f(0f, 3f, 0f))
-    private val casterTransform = Transform(Vector3f(0.5f, 1f, 0f))
+    private val casterTransform = Transform(Vector3f(-0.4f, 2.6f, -0.5f))
     private var budget = 2
     private val localMap = ShadowMap()
 

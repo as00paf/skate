@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.render.instancing.InstanceBatch
 import com.pafoid.skate.engine.render.instancing.InstancePacking
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
+import com.pafoid.skate.engine.render.shadow.LocalShadowVolume
 import com.pafoid.skate.engine.render.shadow.ShadowSignature
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.FrustumIntersection
@@ -450,6 +451,11 @@ class VegetationRenderer(
             h = ShadowSignature.mix(h, state.shadowHash)
         }
         return h
+    }
+
+    fun castsInto(volume: LocalShadowVolume): Boolean = draws.any { d ->
+        val patch = patches[d.key]
+        patch != null && patch.shadow.any { it != null } && volume.intersects(patch.centre, patch.radius)
     }
 
     fun hasShadowCasters(): Boolean = draws.any { d -> patches[d.key]?.shadow?.any { it != null } == true }

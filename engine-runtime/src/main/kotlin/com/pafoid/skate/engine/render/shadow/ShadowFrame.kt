@@ -58,9 +58,4 @@ object ShadowCulling {
         val rz = 2f * radius / fit.depthRange
         return abs(tmp.x) <= 1f + rxy && abs(tmp.y) <= 1f + rxy && tmp.z <= 1f + rz
     }
-
-    fun intersectsLight(lightPosition: Vector3f, range: Float, center: Vector3f, radius: Float): Boolean {
-        val r = range + radius
-        return lightPosition.distanceSquared(center) <= r * r
-    }
 }
