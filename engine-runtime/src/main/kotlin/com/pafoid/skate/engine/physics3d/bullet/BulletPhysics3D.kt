@@ -123,6 +123,7 @@ class BulletPhysics3D(
     }
 
     private val physicsSpace: PhysicsSpace = LayeredPhysicsSpace()
+    internal val partBounds = BulletPartBounds(physicsSpace)
 
     /** Stays false without a debug renderer (headless worlds draw nothing). */
     override var debugEnabled = false
@@ -180,6 +181,7 @@ class BulletPhysics3D(
         rayStart.set(from.x, from.y, from.z)
         rayEnd.set(to.x, to.y, to.z)
         rayResults.clear()
+        partBounds.refresh()
         physicsSpace.rayTest(rayStart, rayEnd, rayResults)
 
         var closest: Float? = null
@@ -201,6 +203,7 @@ class BulletPhysics3D(
         rayStart.set(from.x, from.y, from.z)
         rayEnd.set(to.x, to.y, to.z)
         rayResults.clear()
+        partBounds.refresh()
         physicsSpace.rayTestRaw(rayStart, rayEnd, rayResults)
         var closest: PhysicsRayTestResult? = null
         for (i in rayResults.indices) {
@@ -217,10 +220,11 @@ class BulletPhysics3D(
 
     private fun hit(obj: PhysicsCollisionObject, fraction: Float, normal: JmeVector3f, from: JomlVector3f, to: JomlVector3f) =
         PhysicsHit(
-            gameObject = obj.userObject as? GameObject,
+            gameObject = ownerOf(obj) ?: partOwner(obj),
             point = JomlVector3f(to).sub(from).mul(fraction).add(from),
             normal = JomlVector3f(normal.x, normal.y, normal.z),
             fraction = fraction,
+            part = (obj.userObject as? BulletBodyPart)?.handle,
         )
 
     override fun raycastAll(
@@ -237,6 +241,7 @@ class BulletPhysics3D(
         rayStart.set(from.x, from.y, from.z)
         rayEnd.set(to.x, to.y, to.z)
         rayResults.clear()
+        partBounds.refresh()
         physicsSpace.rayTestRaw(rayStart, rayEnd, rayResults)
         val hits = ArrayList<PhysicsHit>(rayResults.size)
         for (i in rayResults.indices) {
@@ -272,6 +277,7 @@ class BulletPhysics3D(
         sweepFrom.translation.set(from.x, from.y, from.z)
         sweepTo.translation.set(to.x, to.y, to.z)
         sweepResults.clear()
+        partBounds.refresh()
         physicsSpace.sweepTest(convex, sweepFrom, sweepTo, sweepResults, 0f)
         var closest: PhysicsSweepTestResult? = null
         for (i in sweepResults.indices) {
@@ -312,12 +318,13 @@ class BulletPhysics3D(
         ghost.setPhysicsLocation(position.toJme())
         ghost.setPhysicsRotation(Quaternion(rotation.x, rotation.y, rotation.z, rotation.w))
         val found = LinkedHashMap<GameObject, JomlVector3f>()
+        partBounds.refresh()
         physicsSpace.contactTest(ghost) { event ->
             if (event.distance1 > OVERLAP_TOLERANCE) return@contactTest
             val other = if (event.objectA === ghost) event.objectB else event.objectA
             if (!isQueryable(other, layerMask, excluded)) return@contactTest
-            val go = other.userObject as? GameObject ?: return@contactTest
-            if (go !in found) found[go] = other.getPhysicsLocation(null).toVector3f()
+            val go = ownerOf(other) ?: partOwner(other) ?: return@contactTest
+            ScenePhysicsQueries.addNearest(found, go, other.getPhysicsLocation(null).toVector3f(), position)
         }
         return ScenePhysicsQueries.nearestFirst(position, found)
     }
@@ -334,8 +341,9 @@ class BulletPhysics3D(
     private fun partOwner(obj: PhysicsCollisionObject): GameObject? = (obj.userObject as? BulletBodyPart)?.owner
 
     override fun attachPart(handle: IRigidBodyHandle, owner: GameObject?) {
-        val body = (handle as? BulletRigidBodyHandle)?.body ?: return
-        body.userObject = owner?.let(::BulletBodyPart)
+        val part = handle as? BulletRigidBodyHandle ?: return
+        val body = part.body
+        body.userObject = owner?.let { BulletBodyPart(it, part) }
         refilter(body)
     }
 
@@ -721,6 +729,7 @@ class BulletPhysics3D(
         recordPreStepVelocities(fixedDt)
         val startTime = System.nanoTime()
         physicsSpace.update(fixedDt, 0, false, contactSurfaces != null, false)
+        partBounds.onStep()
         applyRollingDrag(fixedDt)
         EngineStats.physicsStepTime.set(System.nanoTime() - startTime)
         dispatchContacts()

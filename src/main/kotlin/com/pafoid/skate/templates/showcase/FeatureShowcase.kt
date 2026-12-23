@@ -275,6 +275,7 @@ object FeatureShowcase {
         Area("terrain", "Terrain", Vector4f(0.4f, 0.45f, 0.3f, 1f)),
         Area("items", "Items", Vector4f(0.5f, 0.4f, 0.25f, 1f)),
         Area("postfx", "PostFX", Vector4f(0.2f, 0.2f, 0.25f, 1f)),
+        Area(ShowcaseSigns.AREA, "World text", Vector4f(0.32f, 0.3f, 0.42f, 1f)),
         Area("city", "City", Vector4f(0.35f, 0.32f, 0.3f, 1f)),
         Area("surfaces", "Surfaces", Vector4f(0.42f, 0.42f, 0.4f, 1f)),
         Area("destruction", "Destruction", Vector4f(0.45f, 0.38f, 0.33f, 1f)),
@@ -1500,7 +1501,9 @@ object FeatureShowcase {
         AREAS.map { "showcase.area.${it.key}" } +
         ShowcaseLegend.STRING_KEYS +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
-        AREAS.map { "showcase.map.${it.key}" }
+        AREAS.map { "showcase.map.${it.key}" } +
+        AREAS.map { ShowcaseSigns.key(it.key) } +
+        ShowcaseSigns.STRING_KEYS
 
     const val OVERVIEW = "overview"
 
@@ -1627,11 +1630,7 @@ object FeatureShowcase {
                 add(staticBox(zoneFloorName(zone), Vector3f(f.centerX, FLOOR_CENTER.y, f.centerZ),
                     Vector3f((f.maxX - f.minX) / 2f, FLOOR_HALF.y, (f.maxZ - f.minZ) / 2f), Vector4f(zone.color)))
             }
-            AREAS.forEach { area ->
-                val pad = mesh(padName(area), EngineDefaults.Models.CUBE, Vector3f(area.center).add(0f, 0.01f, 0f),
-                    Vector3f(area.size.x, 0.01f, area.size.z), Material(baseColor = area.color), castShadow = false)
-                add(GameObject(areaName(area)).addComponent(Transform())).addChild(pad)
-            }
+            AREAS.forEach(::areaGroup)
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
             prefabLibrary(); netcode(); animation(); fog()
@@ -1643,6 +1642,7 @@ object FeatureShowcase {
             questsArea(); questsUi()
             currencyArea(); currencyUi()
             weaponsArea()
+            ShowcaseSigns.demo(at(ShowcaseSigns.AREA, 0f, 0f, 0f)).forEach(::add)
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1681,6 +1681,16 @@ object FeatureShowcase {
                 val label = areaLabelOf(go.name) ?: return@forEach
                 groups[label]?.addChild(go)
             }
+        }
+
+        private fun areaGroup(area: Area) {
+            val pad = mesh(
+                padName(area), EngineDefaults.Models.CUBE, Vector3f(area.center).add(0f, 0.01f, 0f),
+                Vector3f(area.size.x, 0.01f, area.size.z), Material(baseColor = area.color), castShadow = false,
+            )
+            val group = add(GameObject(areaName(area)).addComponent(Transform()))
+            group.addChild(pad)
+            group.addChild(ShowcaseSigns.floorLabel(area))
         }
 
         private fun add(go: GameObject): GameObject = go.also { scene.addChild(it) }

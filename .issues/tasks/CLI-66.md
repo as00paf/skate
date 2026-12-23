@@ -10,3 +10,4 @@ updated: 2026-12-23
 ---
 - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97k.
 - Done when: a tree is defined, unlocked and listed through the CLI and MCP; the parity guard passes.
+- From SCR-73: refusal reasons are lowercase in scripts (locked_by_skill), like quest states; use the same spelling.

@@ -137,6 +137,7 @@ object ShowcaseLayout {
         RENDERING.place("materials", 2 * ZONE_COLUMN, 0f, STANDARD),
         RENDERING.place("particles", 0f, RENDERING_ROW, STANDARD),
         RENDERING.place("postfx", ZONE_COLUMN, RENDERING_ROW, SMALL),
+        RENDERING.place(ShowcaseSigns.AREA, 2 * ZONE_COLUMN, RENDERING_ROW, STANDARD),
         RENDERING.place("fog", FOG_X, FOG_Z, Vector3f(4f, 0f, 4f), FOG_FOOTPRINT),
         PHYSICS.place("physics", 0f, 0f, STANDARD, PHYSICS_FOOTPRINT),
         PHYSICS.place("joints", ZONE_COLUMN, 0f, STANDARD),

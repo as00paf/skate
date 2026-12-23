@@ -179,6 +179,20 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // World text: key, args (strings), text (shown while key is empty) and color, as in uiText.
+    function worldText(t) {
+        return {
+            get key() { return t.getKey(); },
+            set key(v) { t.setKey(String(v)); },
+            get args() { return Array.from(t.getArgs()); },
+            set args(v) { t.setArgs(Array.from(v, String)); },
+            get text() { return t.getText(); },
+            set text(v) { t.setText(String(v)); },
+            get color() { return storedColor(t.getColor(), (v) => t.setColor(v)); },
+            set color(v) { t.setColor(toColor(v)); },
+        };
+    }
+
     // Ragdoll: state 'ANIMATED' | 'RAGDOLL' | 'POWERED'; goLimp(), power(), recover() return false when already there.
     function ragdoll(r) {
         return {
@@ -350,6 +364,7 @@ globalThis.__skateHandler = function (name) {
                     case 'Animator': return animator(comp);
                     case 'AudioSource': return audioSource(comp);
                     case 'Material': return material(comp);
+                    case 'WorldText': return worldText(comp);
                     case 'UiText': return uiText(comp);
                     case 'UiElement': return uiElement(comp);
                     case 'UiTextInput': return uiTextInput(comp);

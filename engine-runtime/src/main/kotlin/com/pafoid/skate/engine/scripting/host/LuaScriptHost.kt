@@ -37,6 +37,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
+import com.pafoid.skate.engine.scripting.api.ScriptWorldText
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
 import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
@@ -522,6 +523,7 @@ internal object LuaContextWrapper {
         is ScriptHealth -> health(comp)
         is ScriptAnimator -> animator(comp)
         is ScriptMaterial -> material(comp)
+        is ScriptWorldText -> worldText(comp)
         else -> uiTable(comp) ?: gameplayFacades.wrap(comp) ?: LuaValue.NIL
     }
 
@@ -544,7 +546,7 @@ internal object LuaContextWrapper {
         override fun set(key: LuaValue, value: LuaValue) {
             when (key.tojstring()) {
                 "labelKey" -> b.labelKey = value.checkjstring()
-                "labelArgs" -> b.labelArgs = (1..value.checktable().length()).map { value.get(it).tojstring() }
+                "labelArgs" -> b.labelArgs = toArgs(value)
                 else -> super.set(key, value)
             }
         }
@@ -577,9 +579,30 @@ internal object LuaContextWrapper {
         override fun set(key: LuaValue, value: LuaValue) {
             when (key.tojstring()) {
                 "key" -> t.key = value.checkjstring()
-                "args" -> t.args = (1..value.checktable().length()).map { value.get(it).tojstring() }
+                "args" -> t.args = toArgs(value)
                 "color" -> t.color = toColor(value)
                 "visible" -> t.visible = value.checkboolean()
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    /** `key`, `args` (a 1-based list of strings), `text` and `color` ({x, y, z, w}) read and write the label. */
+    private fun worldText(t: ScriptWorldText): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "key" -> LuaValue.valueOf(t.key)
+            "args" -> list(t.args.map { LuaValue.valueOf(it) })
+            "text" -> LuaValue.valueOf(t.text)
+            "color" -> colorProxy(t.color) { t.color = it }
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "key" -> t.key = value.checkjstring()
+                "args" -> t.args = toArgs(value)
+                "text" -> t.text = value.checkjstring()
+                "color" -> t.color = toColor(value)
                 else -> super.set(key, value)
             }
         }
@@ -882,6 +905,9 @@ internal object LuaContextWrapper {
 
     private fun toVector(v: LuaValue): Vector3f =
         Vector3f(v.get("x").checkdouble().toFloat(), v.get("y").checkdouble().toFloat(), v.get("z").checkdouble().toFloat())
+
+    /** The strings of a 1-based list; a number in it becomes its text. */
+    private fun toArgs(v: LuaValue): List<String> = (1..v.checktable().length()).map { v.get(it).tojstring() }
 
     /** RGBA from {x, y, z, w}; without `w` it is opaque. */
     private fun toColor(v: LuaValue): Vector4f = Vector4f(toVector(v), v.get("w").optdouble(1.0).toFloat())
