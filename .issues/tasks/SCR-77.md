@@ -1,6 +1,6 @@
 id: SCR-77
 title: getComponent wrappers for AudioSource and Material in Lua and TypeScript
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 

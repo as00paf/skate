@@ -66,7 +66,7 @@ class SpawnLoadingSystem(
     override val runsAfter get() = listOf(TerrainStreamingSystem::class)
     override val runsWhilePaused get() = true
 
-    val overlay: GameObject = LoadingOverlay.create()
+    val overlay: GameObject = LoadingOverlay.create().also { it.isRuntimeOnly = true }
     private val canvas = overlay.getComponent<UICanvasComponent>()!!
 
     private var wasPlaying = false

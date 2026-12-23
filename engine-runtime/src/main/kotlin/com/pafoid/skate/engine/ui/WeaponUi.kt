@@ -65,7 +65,7 @@ object AmmoWidget {
     }
 
     fun apply(widget: GameObject, view: AmmoView?) {
-        widget.getComponent<UICanvasComponent>()?.visible = view != null
+        widget.getComponent<UICanvasComponent>()?.computedVisible = view != null
         if (view == null) return
         widget.child(NAME_TEXT)?.getComponent<UITextComponent>()?.let {
             it.key = view.nameKey
@@ -76,7 +76,7 @@ object AmmoWidget {
             it.args = listOfNotNull(view.magazine.toString(), view.reserve?.toString())
         }
         widget.child(RELOAD_BAR)?.let { bar ->
-            bar.getComponent<UIElementComponent>()?.visible = view.reloadProgress != null
+            bar.getComponent<UIElementComponent>()?.computedVisible = view.reloadProgress != null
             bar.getComponent<UIProgressBarComponent>()?.value = view.reloadProgress ?: 0f
         }
     }
@@ -114,7 +114,7 @@ object CrosshairWidget {
     }
 
     fun apply(widget: GameObject, spreadDeg: Float?, kick: Float) {
-        widget.getComponent<UICanvasComponent>()?.visible = spreadDeg != null
+        widget.getComponent<UICanvasComponent>()?.computedVisible = spreadDeg != null
         if (spreadDeg == null) return
         val offset = CrosshairLayout.tickOffset(CrosshairLayout.gap(spreadDeg, kick))
         widget.children.forEach { tick ->
@@ -139,7 +139,8 @@ data class AmmoView(
 
 /**
  * Binds the ammo block and the crosshair to the controlled character's [WeaponHolderComponent] and its inventory.
- * A scene without an [AmmoWidget] or [CrosshairWidget] gets one the first time the player holds a weapon.
+ * A scene without an [AmmoWidget] or [CrosshairWidget] gets one, never saved, the first time the player holds a weapon.
+ * Outside Play the scene's own widgets stay as authored.
  */
 class WeaponUiSystem(private val events: EventSystem) : System() {
     override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
@@ -163,7 +164,7 @@ class WeaponUiSystem(private val events: EventSystem) : System() {
     }
 
     override fun update(dt: Float) {
-        val scene = uiScene ?: return
+        val scene = uiScene?.takeIf { it.isRunning } ?: return
         kick = (kick - dt / CrosshairLayout.KICK_SECONDS).coerceAtLeast(0f)
         val holder = holders.entities.firstOrNull(::isControlledCharacter)
         val weapons = holder?.getComponent<WeaponHolderComponent>()
@@ -188,8 +189,13 @@ class WeaponUiSystem(private val events: EventSystem) : System() {
     }
 
     private fun ensureWidgets(scene: Scene) {
-        if (scene.findByTag(AmmoWidget.NAME).isEmpty()) scene.addChild(AmmoWidget.create())
-        if (scene.findByTag(CrosshairWidget.NAME).isEmpty()) scene.addChild(CrosshairWidget.create())
+        if (scene.findByTag(AmmoWidget.NAME).isEmpty()) addWidget(scene, AmmoWidget.create())
+        if (scene.findByTag(CrosshairWidget.NAME).isEmpty()) addWidget(scene, CrosshairWidget.create())
+    }
+
+    private fun addWidget(scene: Scene, widget: GameObject) {
+        widget.isRuntimeOnly = true
+        scene.addChild(widget)
     }
 
     override fun destroy() {
