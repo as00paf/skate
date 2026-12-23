@@ -187,7 +187,7 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
-| `input_editBindings` | edit | Rebinds, removes, clears or resets an action's bindings in the project's binding profile | `kind`* (string): rebind\|remove\|clear\|reset<br>`action`* (string): Action id, e.g. jump or ui.pause<br>`index` (integer): Binding slot (rebind: omit to add; remove: required)<br>`binding` (object): rebind: the binding, e.g. {"type":"key","key":32}<br>`resolution` (string): rebind conflicts: REJECT\|UNBIND_OTHERS\|SWAP (default REJECT) |
+| `input_editBindings` | edit | Rebinds, removes, clears or resets an action's bindings in the project's binding profile | `kind`* (string): rebind\|remove\|clear\|reset<br>`action`* (string): Action id, e.g. jump or ui.pause<br>`index` (integer): Binding slot (rebind: omit to add; remove: required)<br>`binding` (object): rebind: the binding, e.g. {"type":"key","key":32}<br>`resolution` (string): rebind conflicts: REJECT\|UNBIND_OTHERS\|SWAP\|SHARE (default REJECT) |
 | `input_editProjectActions` | edit | The project's own input actions and contexts (the whole set) | `actions`* (object): The whole action set, as in the project's actions asset |
 | `input_setDeadZones` | edit | Gamepad stick and trigger dead zones, response curve, sensitivity and press threshold | `deadZones`* (object): The whole deadZones block, as in the .skateproject file<br>`label` (string): The control edited, for the history label |
 | `input_setRumbleProfiles` | edit | The project's rumble profiles (the whole list) | `profiles`* (object): {"profiles": [...]}: the rumble profiles, as in the .skateproject file |

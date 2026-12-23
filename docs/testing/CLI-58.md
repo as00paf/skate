@@ -23,8 +23,7 @@ a desktop session. There is nothing to see in the editor for this task.
 ## Limits
 
 - The output file must be named: the default `Videos/<Game>/` folder comes with AST-107. MP4 comes with REN-134.
-- WAV clips are silent in the video: the replay voice player streams ogg and mp3 only. Each one gives a warning in the
-  result (`Cannot play '...wav'`). This is an engine audio limit that a replay in the game has too.
+- Sounds in a format the engine does not play (AUD-39 lists them) are silent in the video, with a warning in the result.
 - The HUD is not recorded: `--ui true` draws it live, as it stands at the end of the play.
 - Time while the game is paused is not recorded, and a restart starts a new recording: the result warns when the
   recording is shorter than asked.
