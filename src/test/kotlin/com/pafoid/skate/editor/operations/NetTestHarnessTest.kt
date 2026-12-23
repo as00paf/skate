@@ -14,7 +14,13 @@ class NetTestHarnessTest {
 
     private fun harness(clients: Int, config: NetConfig = NetConfig(), latencyMs: Long = 0L, loss: Float = 0f) =
         NetTestHarness(clients, config, latencyMs, loss) { index ->
-            NetWorld(loadScene = { name -> loaded.getOrPut(index) { ArrayList() }.add(name) })
+            NetWorld(
+                loadScene = { name, opened ->
+                    loaded.getOrPut(index) { ArrayList() } += name
+                    opened(true)
+                    true
+                },
+            )
         }
 
     private fun NetTestHarness.run(steps: Int) = repeat(steps) { stepSessions(DT) }

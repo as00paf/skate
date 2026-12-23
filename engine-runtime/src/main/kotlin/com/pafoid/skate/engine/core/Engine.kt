@@ -474,7 +474,9 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         return NetSession(
             platform,
             NetWorld(
-                loadScene = { name -> systemManager.getSystem<ScriptingSystem>()?.requestScene?.invoke(name) ?: false },
+                loadScene = { name, opened ->
+                    systemManager.getSystem<ScriptingSystem>()?.requestScene?.invoke(name, opened) ?: false
+                },
                 entities = ScriptNetEntities(scriptSpawner, { sceneManager.currentScene }, warn),
                 input = { systemManager.getSystem<InputSystem>()?.reader },
             ),

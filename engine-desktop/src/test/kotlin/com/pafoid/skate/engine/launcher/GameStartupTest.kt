@@ -163,7 +163,10 @@ class GameStartupTest {
         val systems = mutableListOf<System>()
         val runtime = PlatformRuntime(
             { systems += it }, { systems -= it },
-            net = { services -> NetSession(services, NetWorld(loadScene = { true }), log = { logs += it }) },
+            net = { services ->
+                val world = NetWorld(loadScene = { _, opened -> opened(true); true })
+                NetSession(services, world, log = { logs += it })
+            },
         ) { NoOpPlatformServices("fake") }
         try {
             GameStartup.startPlatform(project, runtime, listOf("+connect_lobby", "109775240950000001"))
