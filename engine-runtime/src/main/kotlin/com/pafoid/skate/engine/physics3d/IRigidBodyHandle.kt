@@ -3,7 +3,10 @@ package com.pafoid.skate.engine.physics3d
 import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import org.joml.Vector3fc
 import kotlin.math.abs
+
+private val BODY_ORIGIN: Vector3fc = Vector3f()
 
 /** Backend-agnostic handle to a rigid body living inside an [IPhysics3D] world. */
 interface IRigidBodyHandle {
@@ -29,6 +32,9 @@ interface IRigidBodyHandle {
     var gravityScale: Float
         get() = 1f
         set(@Suppress("UNUSED_PARAMETER") value) {}
+
+    /** The body-space centre of mass the body was built with (`RigidBody3D.centerOfMass`); zero when none was set. */
+    val centerOfMass: Vector3fc get() = BODY_ORIGIN
 
     /** Enables swept (continuous) collision detection so fast bodies do not tunnel through thin geometry. */
     fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float)
@@ -72,4 +78,12 @@ interface IRigidBodyHandle {
     fun setLocation(location: Vector3f)
     fun getRotation(out: Quaternionf): Quaternionf
     fun setRotation(rotation: Quaternionf)
+}
+
+/** World position of [IRigidBodyHandle.centerOfMass]: the point velocities and lever arms are measured from. */
+fun IRigidBodyHandle.getCenterOfMassLocation(out: Vector3f): Vector3f {
+    getLocation(out)
+    val center = centerOfMass
+    if (center.lengthSquared() == 0f) return out
+    return out.add(getRotation(Quaternionf()).transform(Vector3f(center)))
 }

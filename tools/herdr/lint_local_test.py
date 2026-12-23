@@ -238,6 +238,103 @@ class LintLocalTest(unittest.TestCase):
         self.assertNotIn("--auto-correct", report_pass)
         self.assertEqual(config, report_pass[report_pass.index("--config") + 1])
 
+    # ------------------------------------------------------------------------------------------- CPU of a run (TLG-169)
+
+    def inputs(self) -> list[list[str]]:
+        """The file names each detekt run was given."""
+        return [[Path(p).name for p in c[c.index("--input") + 1].split(",")] for c in self.calls()]
+
+    def test_a_file_is_linted_again_only_when_it_changed_and_its_findings_still_fail(self):
+        self.write("src/main/kotlin/a/Bad.kt", "package a\nval x = BAD_STYLE\n")
+        self.write("src/main/kotlin/a/Ok.kt", "package a\n")
+        first_code, first = self.client("lint", "--local")
+        code, out = self.client("lint", "--local")
+        self.assertEqual((builder.EXIT_FAILED, builder.EXIT_FAILED), (first_code, code))
+        found = [ln for ln in first.splitlines() if "planted" in ln]
+        self.assertEqual(1, len(found))
+        self.assertEqual(found, [ln for ln in out.splitlines() if "planted" in ln])
+        self.assertIn("2 file(s) unchanged since an earlier lint", out)
+        self.assertEqual([["Bad.kt", "Ok.kt"]], self.inputs())
+        self.write("src/main/kotlin/a/Ok.kt", "package a\nval y = BAD_STYLE\n")
+        code, out = self.client("lint", "--local")
+        self.assertIn("2 finding(s) in 2 file(s)", out)
+        self.assertEqual(["Ok.kt"], self.inputs()[-1])
+
+    def test_a_changed_config_or_baseline_lints_every_file_again(self):
+        self.write("src/main/kotlin/a/Bad.kt", "package a\nval x = BAD_STYLE\n")
+        self.client("lint", "--local")
+        self.write("detekt-baseline.xml", self.baseline("UnusedPrivateProperty:Bad.kt$val x = BAD_STYLE"))
+        self.assertEqual(builder.EXIT_OK, self.client("lint", "--local")[0])
+        self.write("config/detekt/detekt.yml", "build:\n  maxIssues: 1\n")
+        self.client("lint", "--local")
+        self.assertEqual(3, len(self.calls()))
+
+    def test_a_run_that_failed_on_a_file_is_not_kept(self):
+        self.write("src/main/kotlin/a/Broken.kt", "CRASH\n")
+        for _ in range(2):
+            code, out = self.client("lint", "--local")
+            self.assertEqual(builder.EXIT_FAILED, code, out)
+            self.assertIn("detekt failed in root", out)
+        self.assertEqual(2, len(self.calls()))
+
+    def test_a_file_edited_during_the_run_is_not_kept(self):
+        self.write("src/main/kotlin/a/Bad.kt", "package a\nval x = BAD_STYLE\n")
+        real = lint_local.run_detekt
+
+        def edit_after(*args, **kwargs):
+            result = real(*args, **kwargs)
+            self.write("src/main/kotlin/a/Bad.kt", "package a\n")
+            return result
+        with unittest.mock.patch.object(lint_local, "run_detekt", edit_after):
+            self.client("lint", "--local")
+        self.assertEqual([], list((self.spool / "lint-cache").glob("*")))
+        self.assertEqual(builder.EXIT_OK, self.client("lint", "--local")[0])
+
+    def test_fix_again_runs_nothing_and_still_lists_the_dropped_corrections(self):
+        self.on_master({"src/main/kotlin/a/Old.kt": "package a\nimport BAD_FORMAT\nval a = 1\nval b = 2\nval c = 3\n"})
+        self.write("src/main/kotlin/a/Old.kt", "package a\nimport BAD_FORMAT\nval a = 1\nval b = 2\nval c = 4\n")
+        first = self.client("lint", "--fix")
+        self.assertIn("dropped: src/main/kotlin/a/Old.kt: 1 correction(s)", first[1])
+        calls = len(self.calls())
+        again = self.client("lint", "--fix")
+        self.assertEqual(calls, len(self.calls()))
+        self.assertEqual(first[0], again[0])
+        self.assertEqual(first[1].splitlines()[1:-1], again[1].splitlines()[1:-1])
+
+    def test_old_cache_entries_are_deleted(self):
+        cache = lint_local.Cache(self.spool / "lint-cache", self.wt)
+        cache.put({"old": b"", "used": b"x"})
+        for name in ("old", "used"):
+            os.utime(cache.folder / name, (0, 0))
+        self.assertEqual(b"x", cache.get("used"))
+        cache.put({"new": b""})
+        self.assertEqual({"used", "new"}, {p.name for p in cache.folder.iterdir()})
+
+    def test_the_first_run_writes_the_class_archive_and_later_ones_use_it(self):
+        java = Path(self.tmp.name) / "jdk/bin/java"
+        lib = Path(self.tmp.name) / "jdk/lib/server/libjvm.so"
+        for p in (java, lib):
+            p.parent.mkdir(parents=True)
+            p.write_text("x")
+        java.chmod(0o755)
+        with unittest.mock.patch.dict(os.environ):
+            del os.environ["SKATE_BUILDER_LINT_JAVA"]
+            flags = lint_local.jvm_flags([str(java)], self.jars, 1)
+            self.assertIn("-XX:TieredStopAtLevel=1", flags)
+            (written,) = [f.split("=", 1)[1] for f in flags if f.startswith("-XX:ArchiveClassesAtExit=")]
+            (self.jars / "classes-other.jsa").write_text("another JVM's")
+            lint_local.keep_archive(flags)  # the run wrote none: nothing changes
+            self.assertTrue((self.jars / "classes-other.jsa").exists())
+            Path(written).write_text("archive")
+            lint_local.keep_archive(flags)
+            (archive,) = self.jars.glob("classes-*")
+            many = lint_local.jvm_flags([str(java)], self.jars, lint_local.C1_MAX_FILES + 1)
+            self.assertIn(f"-XX:SharedArchiveFile={archive}", many)
+            self.assertNotIn("-XX:TieredStopAtLevel=1", many)
+            lib.write_text("an updated JVM")
+            self.assertFalse(any("SharedArchiveFile" in f for f in lint_local.jvm_flags([str(java)], self.jars, 1)))
+        self.assertEqual([], lint_local.jvm_flags([str(java)], self.jars, 1), "a java of the caller's runs as given")
+
     # ----------------------------------------------------------------------------------------- revived findings (TLG-159)
 
     def on_master(self, files: dict[str, str]) -> None:

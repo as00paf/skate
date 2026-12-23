@@ -141,7 +141,7 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
             val displaced = displacedBy[i]
             if (displaced <= 0f) continue
             val volume = volumeBy[i] ?: continue
-            rotation.transform(relative.set(cached.samples[i].local))
+            rotation.transform(relative.set(cached.samples[i].local).sub(handle.centerOfMass))
             val density = volume.density
             force.set(gravity).mul(-density * displaced)
             pointVelocity.set(angular).cross(relative).add(linear).sub(volume.flow)

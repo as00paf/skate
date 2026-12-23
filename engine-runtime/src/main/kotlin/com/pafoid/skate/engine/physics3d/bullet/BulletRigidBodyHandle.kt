@@ -5,9 +5,20 @@ import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import org.joml.Vector3fc
 
-/** [world] tracks bodies with a [gravityScale] other than 1 so they follow later world gravity changes. */
-class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: BulletPhysics3D? = null) : IRigidBodyHandle {
+/**
+ * [world] tracks bodies with a [gravityScale] other than 1 so they follow later world gravity changes. Bullet's body
+ * position is its centre of mass: a body built with a [centerOfMass] has its shapes shifted the other way, and this
+ * handle converts, so its location stays the body's origin.
+ */
+class BulletRigidBodyHandle(
+    val body: PhysicsRigidBody,
+    private val world: BulletPhysics3D? = null,
+    centerOfMass: Vector3fc = Vector3f(),
+) : IRigidBodyHandle {
+    override val centerOfMass: Vector3fc = Vector3f(centerOfMass)
+    private val centered = centerOfMass.lengthSquared() == 0f
     private val tempVec = JmeVector3f()
     private val tempQuat = com.jme3.math.Quaternion()
 
@@ -112,13 +123,17 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: Bulle
 
     override fun getLocation(out: Vector3f): Vector3f {
         val l = body.getPhysicsLocation(tempVec)
-        return out.set(l.x, l.y, l.z)
+        out.set(l.x, l.y, l.z)
+        return if (centered) out else out.sub(leverArm(getRotation(Quaternionf())))
     }
 
     override fun setLocation(location: Vector3f) {
-        body.setPhysicsLocation(location.toJme())
+        val at = if (centered) location else leverArm(getRotation(Quaternionf())).add(location)
+        body.setPhysicsLocation(at.toJme())
         refreshBounds()
     }
+
+    private fun leverArm(rotation: Quaternionf): Vector3f = rotation.transform(Vector3f(centerOfMass))
 
     override fun getRotation(out: Quaternionf): Quaternionf {
         val r = body.getPhysicsRotation(tempQuat)
@@ -126,7 +141,9 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: Bulle
     }
 
     override fun setRotation(rotation: Quaternionf) {
+        val origin = if (centered) null else getLocation(Vector3f())
         body.setPhysicsRotation(rotation.toQuaternion())
+        origin?.let { body.setPhysicsLocation(it.add(leverArm(rotation)).toJme()) }
         refreshBounds()
     }
 

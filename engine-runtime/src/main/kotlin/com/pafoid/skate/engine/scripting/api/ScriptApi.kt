@@ -275,6 +275,16 @@ interface ScriptVehicle {
 
     val groundedWheels: Int
 
+    /**
+     * Engine speed in revolutions per minute after the last physics step, between the vehicle's `engine.minRpm` (idle)
+     * and `engine.maxRpm`; 0 before the first step. Never negative, in reverse either. It is the engine's setting, not
+     * the wheels': a vehicle that drives no wheel (a sled) still idles and revs with [throttle].
+     */
+    val rpm: Float
+
+    /** Gear after the last physics step: 1 is first gear, 0 neutral (and before the first step), -1 first reverse. */
+    val gear: Int
+
     /** Each wheel's state after the last physics step, in the vehicle's wheel order (a new snapshot on each read). */
     val wheels: List<ScriptWheel>
 }

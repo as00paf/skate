@@ -40,7 +40,9 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
+import com.pafoid.skate.engine.physics3d.BodyCollision
 import com.pafoid.skate.engine.physics3d.BodyDescription
+import com.pafoid.skate.engine.physics3d.BodyMotion
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.CharacterDescription
 import com.pafoid.skate.engine.physics3d.ColliderShape
@@ -56,6 +58,7 @@ import com.pafoid.skate.engine.physics3d.RollingDrag
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.ShapePart
 import com.pafoid.skate.engine.physics3d.SolverIterations
+import com.pafoid.skate.engine.physics3d.VehicleAerodynamics
 import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
@@ -159,7 +162,8 @@ class JoltPhysics3D internal constructor(
         val rb = go.getComponent<RigidBody3D>() ?: return
         val desc = BodyDescription.of(go) ?: return
         (rb.rawBody as? JoltRigidBodyHandle)?.let { existing ->
-            if (existing.mass == desc.mass && existing.motionType == desc.motionType) {
+            val sameMotion = existing.mass == desc.mass && existing.motionType == desc.motionType
+            if (sameMotion && existing.centerOfMass == desc.centerOfMass) {
                 existing.setPose(desc.position, desc.rotation, clearMotion = false)
                 syncMaterial(existing, rb)
                 return
@@ -174,7 +178,7 @@ class JoltPhysics3D internal constructor(
     }
 
     private fun createBody(desc: BodyDescription, go: GameObject): JoltRigidBodyHandle {
-        val shape = JoltShapes.body(desc.parts, desc.scale)
+        val shape = JoltShapes.balancedAt(JoltShapes.body(desc.parts, desc.scale), desc.centerOfMass)
         val moving = desc.motionType != BodyType.Static
         val nativeType = if (desc.isTrigger && desc.motionType == BodyType.Dynamic) BodyType.Kinematic else desc.motionType
         val settings = BodyCreationSettings(
@@ -191,8 +195,7 @@ class JoltPhysics3D internal constructor(
         settings.setIsSensor(desc.isTrigger)
         if (moving) dynamicCapable(settings, desc.mass)
         if (desc.ccdRadius != null) settings.setMotionQuality(EMotionQuality.LinearCast)
-        return addBody(settings, shape, desc.motionType, desc.mass, desc.collisionLayer, desc.collisionMask,
-            desc.isTrigger, desc.linearDamping, desc.angularDamping, go, desc.parts, desc.scale)
+        return addBody(settings, shape, desc, go)
     }
 
     /**
@@ -208,23 +211,13 @@ class JoltPhysics3D internal constructor(
     private fun addBody(
         settings: BodyCreationSettings,
         shape: ShapeRefC,
-        motionType: BodyType,
-        mass: Float,
-        layer: Int,
-        mask: Int,
-        trigger: Boolean,
-        linearDamping: Float,
-        angularDamping: Float,
+        desc: BodyDescription,
         go: GameObject?,
-        parts: List<ShapePart>,
-        scale: Vector3f = Vector3f(1f),
     ): JoltRigidBodyHandle {
         try {
             val body = bodies.createBody(settings)
             bodies.addBody(body.id, EActivation.Activate)
-            val handle = JoltRigidBodyHandle(
-                bodies, layers, body, motionType, mass, layer, mask, trigger, linearDamping, angularDamping, go, parts, scale,
-            )
+            val handle = JoltRigidBodyHandle(bodies, layers, body, desc, go)
             handles[handle.id] = handle
             return handle
         } finally {
@@ -278,10 +271,12 @@ class JoltPhysics3D internal constructor(
             layers.objectLayer(STANDALONE_LAYER, STANDALONE_LAYER, type != BodyType.Static),
         )
         if (type != BodyType.Static) dynamicCapable(settings, mass)
-        return addBody(
-            settings, joltShape, type, if (type == BodyType.Static) 0f else mass, STANDALONE_LAYER, STANDALONE_LAYER,
-            false, 0f, 0f, null, listOf(ShapePart(shape, Vector3f())),
+        val desc = BodyDescription(
+            BodyMotion(type, if (type == BodyType.Static) 0f else mass),
+            listOf(ShapePart(shape, Vector3f())),
+            BodyCollision(STANDALONE_LAYER, STANDALONE_LAYER),
         )
+        return addBody(settings, joltShape, desc, go = null)
     }
 
     /** A pivot, not an obstacle: a tiny static sensor, so it never pushes the body jointed to it. */
@@ -295,10 +290,12 @@ class JoltPhysics3D internal constructor(
             layers.objectLayer(STANDALONE_LAYER, STANDALONE_LAYER, false),
         )
         settings.setIsSensor(true)
-        return addBody(
-            settings, joltShape, BodyType.Static, 0f, STANDALONE_LAYER, STANDALONE_LAYER, true, 0f, 0f, null,
+        val desc = BodyDescription(
+            BodyMotion(BodyType.Static, 0f),
             listOf(ShapePart(anchorShape, Vector3f())),
+            BodyCollision(STANDALONE_LAYER, STANDALONE_LAYER, isTrigger = true),
         )
+        return addBody(settings, joltShape, desc, go = null)
     }
 
     override fun removeRigidBody(handle: IRigidBodyHandle) {
@@ -311,10 +308,12 @@ class JoltPhysics3D internal constructor(
         val objectLayer = layers.objectLayer(desc.collisionLayer, desc.collisionMask, true)
         val character = JoltCharacter.create(system, tempAllocator, desc, owner, objectLayer)
         val body = BodyLockWrite(system.bodyLockInterfaceNoLock, character.character.innerBodyId).use { it.body }
-        val inner = JoltRigidBodyHandle(
-            bodies, layers, body, BodyType.Kinematic, desc.mass, desc.collisionLayer, desc.collisionMask, false, 0f, 0f,
-            owner, listOf(ShapePart(desc.capsule(false), Vector3f(0f, desc.centerHeight(false), 0f))), Vector3f(1f),
+        val innerDesc = BodyDescription(
+            BodyMotion(BodyType.Kinematic, desc.mass),
+            listOf(ShapePart(desc.capsule(false), Vector3f(0f, desc.centerHeight(false), 0f))),
+            BodyCollision(desc.collisionLayer, desc.collisionMask),
         )
+        val inner = JoltRigidBodyHandle(bodies, layers, body, innerDesc, owner)
         inner.isCharacterInner = true
         handles[inner.id] = inner
         character.inner = inner
@@ -451,6 +450,10 @@ class JoltPhysics3D internal constructor(
             vehicles[go] = native
         }
         native.drive(vehicle)
+        val air = VehicleAerodynamics.force(
+            vehicle, chassis.linearVelocity, chassis.getRotation(tempQ), lastStepDt / chassis.mass, Vector3f(),
+        )
+        if (air.lengthSquared() > 0f) chassis.applyCentralForce(air)
         if (vehicle.throttle != 0f || vehicle.brake != 0f || vehicle.steering != 0f || vehicle.handBrake != 0f) bodies.activateBody(chassis.id)
         return true
     }

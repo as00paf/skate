@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.text
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.ecs.components.AssetRef
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.MultilineText
 import com.pafoid.skate.engine.ecs.components.Range
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
@@ -32,7 +33,7 @@ class WorldTextComponent(
     var key: String = "",
     var args: List<String> = emptyList(),
     /** Shown as is, and only while [key] is empty: a player's name, a number. */
-    var text: String = "",
+    @MultilineText var text: String = "",
     /** Line height in metres, multiplied by the Transform's scale. */
     @Range(min = 0.0, step = 0.01) var size: Float = 0.5f,
     var facing: WorldTextFacing = WorldTextFacing.TRANSFORM,

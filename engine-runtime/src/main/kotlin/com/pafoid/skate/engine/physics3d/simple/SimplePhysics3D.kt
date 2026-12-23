@@ -71,7 +71,11 @@ class SimplePhysics3D : IPhysics3D {
 
     override fun add(go: GameObject) {
         val rb = go.getComponent<RigidBody3D>() ?: return
-        if (rb.rawBody is SimpleBody) return
+        (rb.rawBody as? SimpleBody)?.let { existing ->
+            if (existing.isStatic || existing.isKinematic || existing.centerOfMass == rb.centerOfMass) return
+            existing.centerOfMass.set(rb.centerOfMass)
+            return
+        }
 
         val colliders = go.components.filterIsInstance<Collider3D>()
         val transform = go.getComponent<Transform>()
@@ -102,6 +106,7 @@ class SimplePhysics3D : IPhysics3D {
             body.setLocation(pose.position)
             body.setRotation(pose.rotation)
         }
+        if (rb.bodyType == BodyType.Dynamic && !isStatic) body.centerOfMass.set(rb.centerOfMass)
         rb.rawBody = body
         register(body)
     }
@@ -442,6 +447,7 @@ internal class SimpleBody(override val mass: Float, val radius: Float, private v
     var queryStamp = 0
     var onLayoutChange: (() -> Unit)? = null
     val position = Vector3f()
+    override val centerOfMass = Vector3f()
     private val rotation = Quaternionf()
     private val force = Vector3f()
     private val linear = Vector3f()
@@ -542,7 +548,10 @@ internal class SimpleBody(override val mass: Float, val radius: Float, private v
         angular.mul(max(0f, 1f - angularDamping * dt))
         position.fma(dt, linear)
         if (angular.lengthSquared() > 0f) {
+            val turnsOffCentre = centerOfMass.lengthSquared() > 0f
+            if (turnsOffCentre) position.add(rotation.transform(Vector3f(centerOfMass)))
             rotation.rotateXYZ(angular.x * dt, angular.y * dt, angular.z * dt).normalize()
+            if (turnsOffCentre) position.sub(rotation.transform(Vector3f(centerOfMass)))
         }
         force.zero()
     }

@@ -32,7 +32,7 @@ Cuts a closed model into pieces: writes <model>_fractured.obj and its .skfractur
 
 ### `physics.applyVehiclePreset` (edit)
 
-Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials and anti-roll bars, and the body's mass, as one undo step
+Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials, anti-roll bars and air drag, and the body's mass and centre of mass, as one undo step
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
