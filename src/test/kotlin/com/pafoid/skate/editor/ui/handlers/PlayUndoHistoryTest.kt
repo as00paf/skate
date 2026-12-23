@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
 import com.pafoid.skate.editor.commands.objects.RenameGameObjectCommand
 import com.pafoid.skate.editor.commands.objects.TransformCommand
+import com.pafoid.skate.editor.systems.SceneEdits
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.engine.addComponent
@@ -21,7 +22,9 @@ import com.pafoid.skate.engine.getComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** The edit-mode undo history survives Play, Reset and Stop. */
@@ -38,7 +41,7 @@ class PlayUndoHistoryTest {
         every { it.runtimePlaying } answers { playing }
         every { it.paused } returns false
     }
-    private val undo = UndoRedoManager(events, mockk(relaxed = true))
+    private val undo = UndoRedoManager(events, mockk(relaxed = true), SceneEdits(sceneManager, events))
     private val handler = PlayModeHandler(engine, undo).also { it.init() }
     private val intensity = ComponentValues.fields(PointLightComponent::class.java).single { it.name == "intensity" }
 
@@ -86,6 +89,28 @@ class PlayUndoHistoryTest {
         assertEquals(0f, x())
         undo.redo()
         assertEquals(3f, x(), "redo also reaches the restored copy")
+    }
+
+    @Test
+    fun PlayUndoHistory_TheSavedPoint_SurvivesPlayAndReset() {
+        val scene = { checkNotNull(sceneManager.currentScene) }
+        moveTo(3f)
+        scene().isDirty = false
+        moveTo(4f)
+        undo.undo()
+        assertFalse(scene().isDirty)
+
+        act(PlayRequest.Play)
+        moveTo(5f)
+        act(PlayRequest.Reset)
+        moveTo(6f)
+        act(PlayRequest.Stop)
+
+        assertFalse(scene().isDirty)
+        undo.undo()
+        assertTrue(scene().isDirty)
+        undo.redo()
+        assertFalse(scene().isDirty)
     }
 
     @Test

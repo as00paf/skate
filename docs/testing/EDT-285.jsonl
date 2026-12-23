@@ -1,0 +1,28 @@
+// EDT-285: the saved point in the undo history. Run: --project <a copy of the Feature Showcase> --seconds 75 --shot 38 --shot 42 --shot 45 --shot 48 --shot 51 --shot 54 --shot 57 --shot 60 --shot 64 --shot 70
+{"op":"click","path":"window.hierarchy/Sun"}
+{"op":"click","path":"window.properties/Transform"}
+{"op":"type","path":"window.properties/Transform/translation/Y","text":"12.5"}
+{"op":"log","text":"edited while the game module may still load"}
+{"op":"wait","seconds":20}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","seconds":3}
+{"op":"log","text":"undone, unless the module's load cleared the history after the edit"}
+{"op":"type","path":"window.properties/Transform/translation/Y","text":"15"}
+{"op":"wait","seconds":1}
+{"op":"type","path":"window.properties/Transform/translation/Y","text":"20"}
+{"op":"key","keys":"ctrl+s"}
+{"op":"wait","seconds":5}
+{"op":"log","text":"saved"}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","seconds":5}
+{"op":"expect","path":"window.properties/Transform/translation/Y","text":"15.000"}
+{"op":"log","text":"undone past the saved point"}
+{"op":"click","path":"menu/menu.edit/redo"}
+{"op":"wait","seconds":5}
+{"op":"expect","path":"window.properties/Transform/translation/Y","text":"20.000"}
+{"op":"log","text":"back at the saved point"}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"tooltip.window_controls.close"}
+{"op":"expect","path":"dialog.unsaved_assets.title/btn.unsaved_assets.discard"}
+{"op":"log","text":"the close dialog asks"}

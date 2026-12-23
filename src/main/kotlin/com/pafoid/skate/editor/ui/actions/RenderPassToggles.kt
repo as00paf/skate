@@ -36,6 +36,8 @@ object RenderPassToggles {
         val component = scene?.components?.firstOrNull { it is PostProcessComponent } as PostProcessComponent?
         val effect = PostEffect.entries.firstOrNull { it.name == stageId }
         val overridden = component != null && effect != null && component.overrides(PostProcessParam.toggleOf(effect))
-        if (overridden) scene?.isDirty = true
+        if (!overridden) return
+        scene.isDirty = true
+        EditorViews.session?.undoRedo?.sceneEdits?.changedOutsideHistory(scene)
     }
 }
