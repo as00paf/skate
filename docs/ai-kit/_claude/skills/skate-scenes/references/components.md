@@ -758,6 +758,16 @@ default shown.
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"SkateTrickInputComponent"` |  |
 
+### `SkillsComponent` (Skills)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `profile` | String | `"player"` | Whose skill progress this object uses. The player is "player"; give a second local player another name. Empty: progress of its own that is not saved, for non-player characters. |
+| `granted` | List<String> | `[]` | Skill ids this object starts with, one per line. Each gives the first rank for free. |
+| `slots` | List<String> | `[]` | One slot per line: input action=skill id (skill.slot1=dash). Pressing the action uses the active skill. A skill the player puts in a slot during the game replaces its line. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"SkillsComponent"` |  |
+
 ### `StatsComponent` (Stats)
 
 | Field | Type | Default | Description |

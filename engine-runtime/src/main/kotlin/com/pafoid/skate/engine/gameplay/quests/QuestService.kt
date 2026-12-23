@@ -21,7 +21,7 @@ data class QuestObjectiveProgressed(val quest: String, val objective: String, va
 data class QuestObjectiveCompleted(val quest: String, val objective: String) :
     GameplayEvent("quest.objective.completed")
 
-/** Published once per quest completion; game code applies [QuestDefinition.rewards] from it. */
+/** Published once per quest completion; [QuestDefinition.rewards] are applied from it. */
 data class QuestCompleted(val quest: QuestDefinition) : GameplayEvent("quest.completed")
 
 data class QuestFailed(val quest: QuestDefinition) : GameplayEvent("quest.failed")

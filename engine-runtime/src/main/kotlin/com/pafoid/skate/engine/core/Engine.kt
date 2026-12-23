@@ -423,14 +423,20 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     val quests = QuestService(
         publish = { eventSystem.publish(it) },
         warn = { logger.log(it, LogLevel.WARN) },
-    ).also { addSaveParticipant(it) }
+    )
 
-    /** The game's skills; a game host gives it a `SkillSet`. Every profile's progress is kept in every save slot. */
+    /**
+     * The game's skills; a game host gives it a `SkillSet`. Every profile's progress is kept in every save slot. It
+     * loads before [quests]: a quest that completes while loading pays into the progress already loaded.
+     */
     val skills = SkillService(
         publish = { eventSystem.publish(it) },
         warn = { logger.log(it, LogLevel.WARN) },
         questCompleted = { quests.state(it) == QuestState.COMPLETED },
-    ).also { addSaveParticipant(it) }
+    ).also {
+        addSaveParticipant(it)
+        addSaveParticipant(quests)
+    }
 
     /** The game's currencies; a game host gives it a `CurrencySet`. Balances are kept in every save slot. */
     val currency = CurrencyService(
