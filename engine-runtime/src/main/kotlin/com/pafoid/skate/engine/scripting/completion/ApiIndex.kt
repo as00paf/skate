@@ -321,6 +321,8 @@ internal object Docs {
         "ScriptVehicle.speed" to "Speed along forward in m/s; negative while reversing.",
         "ScriptVehicle.forward" to "Chassis forward direction in world space.",
         "ScriptVehicle.groundedWheels" to "Wheels touching the ground at the last physics step.",
+        "ScriptVehicle.rpm" to "Engine RPM after the last physics step, never negative; 0 before the first.",
+        "ScriptVehicle.gear" to "Gear after the last physics step: 1 is first, 0 neutral, -1 the first reverse gear.",
         "ScriptVehicle.wheels" to "Each wheel's state after the last physics step, in wheel order.",
         "ScriptWheel.grounded" to "True when the wheel touches the ground.",
         "ScriptWheel.compression" to "Suspension compression from full extension, in metres.",

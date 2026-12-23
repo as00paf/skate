@@ -188,6 +188,36 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // Vehicle: throttle, steering, brake and handBrake write; the rest reads the last physics step (gear 0 neutral, -1 reverse).
+    function vehicle(v) {
+        return {
+            get throttle() { return v.getThrottle(); },
+            set throttle(n) { v.setThrottle(Number(n)); },
+            get steering() { return v.getSteering(); },
+            set steering(n) { v.setSteering(Number(n)); },
+            get brake() { return v.getBrake(); },
+            set brake(n) { v.setBrake(Number(n)); },
+            get handBrake() { return v.getHandBrake(); },
+            set handBrake(n) { v.setHandBrake(Number(n)); },
+            get speed() { return v.getSpeed(); },
+            get forward() { return v.getForward(); },
+            get groundedWheels() { return v.getGroundedWheels(); },
+            get rpm() { return v.getRpm(); },
+            get gear() { return v.getGear(); },
+            get wheels() { return Array.from(v.getWheels(), wheel); },
+        };
+    }
+
+    // An element of vehicle.wheels: a copy; contactPoint and contactSurface are null while airborne.
+    function wheel(w) {
+        return {
+            grounded: w.getGrounded(), compression: w.getCompression(), steerAngle: w.getSteerAngle(),
+            angularVelocity: w.getAngularVelocity(), rotationAngle: w.getRotationAngle(), load: w.getLoad(),
+            longitudinalSlip: w.getLongitudinalSlip(), lateralSlip: w.getLateralSlip(),
+            contactPoint: w.getContactPoint(), contactSurface: w.getContactSurface(),
+        };
+    }
+
     // Mount rider: mount() / dismount() apply at the next gameplay update.
     function mountRider(m) {
         return {
@@ -298,6 +328,7 @@ globalThis.__skateHandler = function (name) {
                     case 'ParticleEmitter': return particleEmitter(comp);
                     case 'FollowCamera': return followCamera(comp);
                     case 'MountRider': return mountRider(comp);
+                    case 'Vehicle': return vehicle(comp);
                     default: return comp;
                 }
             },

@@ -126,7 +126,7 @@ position and **no collider**. Keep the chassis root unscaled: its children would
   `SLED` on runners) sets wheels fitted to the collider, engine, gears and the body mass (`--mass`, `--keepMass`).
   After resizing the collider, `physics.fitWheels` lays the wheels out again and keeps their settings.
 - A script drives it every frame through `getComponent(ScriptVehicle::class)`: `throttle` (-1 to 1), `steering`,
-  `brake`, `handBrake`; it reads `speed` and each wheel's state. `skate sample racing` is a finished car game.
+  `brake`, `handBrake`; it reads `speed`, `rpm`, `gear` (0 neutral, -1 reverse) and each wheel's state. `skate sample racing` is a finished car game.
 
 Wheels on a terrain take its surface's friction and rolling resistance (the splat layer under the wheel, snow
 cover, water; the `SurfaceTypes` values), so a car slips on ice and drags in mud. Bullet (the default backend)

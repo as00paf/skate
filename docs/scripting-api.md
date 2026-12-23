@@ -59,6 +59,19 @@ Scatter items (SCR-18): `getComponent<ScriptScatterItem>()` / `getComponent("Sca
 
 Vehicle (SCR-12): `getComponent<ScriptVehicle>()` / `getComponent("Vehicle")` on an entity with a `VehicleComponent`. Set `throttle` (-1..1), `steering` (-1 left..1 right), `brake` (0..1) and `handBrake` (0..1) every frame or fixed step; read `speed` (m/s, negative in reverse), `forward` and `groundedWheels`. `wheels` lists each wheel's state after the last physics step, in wheel order (PHY-61): `grounded`, `compression` (m), `steerAngle` (radians, positive right), `angularVelocity` (rad/s, positive rolling forward), `rotationAngle`, `load` (N), `longitudinalSlip`, `lateralSlip` (radians), `contactPoint` (world space) and `contactSurface` (the surface id under the wheel, e.g. `"grass"`, from the mesh material or the terrain splat; PHY-80); both are null (nil in Lua) while the wheel is airborne. It is a copy (read it again for new values); Lua tables start at 1 (`car.wheels[1]` is wheel 0). For wheel meshes, put a `VehicleWheelComponent` on each wheel's child object instead: physics places it every frame. Example: the Feature Showcase's `ShowcaseVehicle.kts`.
 
+Engine speed and gear (SCR-75): `car.rpm` and `car.gear` are read only and have the same names in Kotlin, Lua and TypeScript; both are the values after the last physics step.
+
+- `rpm` goes from the vehicle's `engine.minRpm` (idle, 1000 by default) to `engine.maxRpm` (6000). It is never negative, in reverse either.
+- `gear` is `1` for first gear and up, `0` for neutral and `-1` for the first reverse gear (`-2` for a second one). An automatic gearbox is in neutral until the first throttle, and goes back to neutral when the car comes to rest without throttle. A manual one starts in neutral.
+- Before the first physics step, and on a vehicle with no `RigidBody3D`, both are `0`.
+- Every vehicle has engine settings, so neither is ever null. A vehicle that drives no wheel (the `SLED` preset) idles, revs and shifts with the throttle although nothing moves it: ignore both there. With `engine.maxTorque` 0 the engine never revs by itself: `rpm` stays at idle, or follows the wheels when they roll in gear.
+
+```lua
+local car = ctx.entity.getComponent("Vehicle")
+local name = car.gear < 0 and "R" or car.gear == 0 and "N" or tostring(car.gear)
+ctx.log.info(name .. " " .. math.floor(car.rpm))
+```
+
 Losing (SCR-24): a game script reads the player's health and restarts the scene when it is dead.
 
 ```kotlin
@@ -1509,8 +1522,10 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `brake` | `var brake: Float` | 0 (off) to 1 (full brake). |
 | `forward` | `val forward: Vector3f` | Chassis forward direction in world space. |
+| `gear` | `val gear: Int` | Gear after the last physics step: 1 is first, 0 neutral, -1 the first reverse gear. |
 | `groundedWheels` | `val groundedWheels: Int` | Wheels touching the ground at the last physics step. |
 | `handBrake` | `var handBrake: Float` | 0 (off) to 1 (full hand brake), usually on the rear wheels. |
+| `rpm` | `val rpm: Float` | Engine RPM after the last physics step, never negative; 0 before the first. |
 | `speed` | `val speed: Float` | Speed along forward in m/s; negative while reversing. |
 | `steering` | `var steering: Float` | -1 (left) to 1 (right). |
 | `throttle` | `var throttle: Float` | -1 (reverse) to 1 (forward); set every frame. |

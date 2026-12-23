@@ -740,6 +740,8 @@ internal object LuaContextWrapper {
             "speed" -> num(v.speed.toDouble())
             "forward" -> vectorProxy(v.forward)
             "groundedWheels" -> LuaValue.valueOf(v.groundedWheels)
+            "rpm" -> num(v.rpm.toDouble())
+            "gear" -> LuaValue.valueOf(v.gear)
             "wheels" -> list(v.wheels.map { wheel(it) })
             else -> super.get(key)
         }
