@@ -170,6 +170,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `angularDamping` | Float | `0` | Slows rotation over time. 0 = no damping, higher values stop spinning faster. |
 | `buoyancy` | BuoyancyMode | `AUTO` | How water treats this body. Auto floats it with drag, Controller only reports water events (players), Off ignores water. |
 | `gravityScale` | Float | `1` | Multiplies the world's gravity on this body. 1 is normal, 0 floats with no gravity, below 0 pulls it upwards. |
+| `centerOfMass` | Vector3f | `(0, 0, 0)` | Where the body balances, in metres from its origin (Dynamic bodies). A negative Y keeps a car from tipping in corners. 0, 0, 0 leaves it to the physics engine. Takes effect at the next Play. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"RigidBody3D"` |  |
 
@@ -185,6 +186,8 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `antiRollBars` | List<VehicleAntiRollBar> |  | Bars between left and right wheels that make the body roll less in turns. |
 | `maxSteerAngle` | Float | `0.5` | Largest angle the steering wheels turn to at full steering, in radians (0.5 is about 29 degrees). |
 | `maxPitchRollAngle` | Float | `3.1415927` | Largest pitch or roll the vehicle may reach before it is held up, in radians. 3.14 (the default) turns the limit off. |
+| `airDrag` | Float | `0` | Air resistance, in newtons per (m/s)² of speed: it sets the top speed. 0 is none, a road car has about 0.4. |
+| `downforce` | Float | `0` | Presses the vehicle onto its wheels for more grip at speed, in newtons per (m/s)² of forward speed. 0 is none, a race car has 2 to 5. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"VehicleComponent"` |  |
 

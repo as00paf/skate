@@ -140,7 +140,7 @@ class ReplayVideoExportTest {
         runToEnd()
         val reason = failure() as ReplayVideoFailure.NotEnoughSpace
         assertEquals(5_000_000L, reason.freeBytes)
-        assertTrue(reason.neededBytes > reason.freeBytes)
+        assertEquals(passes.estimate * 3 / 2 + 2 * 192_000, reason.neededBytes, "the encoder's estimate and the sound")
         assertEquals(emptyList<String>(), files())
         assertEquals(1, logged.size)
     }
@@ -169,6 +169,15 @@ class ReplayVideoExportTest {
         export.start(clip, VideoPreset.SHARE)
         runToEnd()
         assertTrue(export.state is ReplayVideoState.Saved)
+    }
+
+    @Test
+    fun EncoderThatCannotBeMade_FailsTheExport() {
+        passes.encoderFailure = IOException("no encoder")
+        export.start(clip, VideoPreset.SHARE)
+        runToEnd()
+        assertEquals(ReplayVideoFailure.Other, failure())
+        assertEquals(emptyList<String>(), files())
     }
 
     @Test

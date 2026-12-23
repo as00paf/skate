@@ -115,7 +115,8 @@ object AchievementToast {
 
 /**
  * An [AchievementToast] overlay driven by an [AchievementToastQueue]: added to the scene while a toast shows, hidden
- * when the queue is empty. [fill] writes a new toast into the panel; [place] moves the panel for the current slide.
+ * when the queue is empty, and never saved with it. [fill] writes a new toast into the panel; [place] moves the panel
+ * for the current slide.
  */
 class ToastOverlay(
     settings: AchievementToastSettings,
@@ -124,7 +125,10 @@ class ToastOverlay(
     private val place: ToastOverlay.(UIElementComponent, Float) -> Unit,
 ) {
     val queue = AchievementToastQueue(settings)
-    val overlay: GameObject = AchievementToast.create().also { it.name = name }
+    val overlay: GameObject = AchievementToast.create().also {
+        it.name = name
+        it.isRuntimeOnly = true
+    }
     val anchorX = settings.anchorX
     val anchorY = settings.anchorY
 
@@ -257,7 +261,7 @@ object AchievementListWidget {
     }
 
     fun refresh(widget: GameObject, service: AchievementService) {
-        widget.getComponent<UIListComponent>()?.let { it.items = rows(service) }
+        widget.getComponent<UIListComponent>()?.let { it.computedItems = rows(service) }
     }
 
     fun refreshAll(scene: Scene, service: AchievementService) {

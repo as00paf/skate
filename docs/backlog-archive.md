@@ -538,6 +538,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included) slice 2.
   - Done when: the design's GPU tests are green on GL and GL ES; the phone cost is measured or a follow-up for AND is named.
   - Deps: GUI-60
+- [x] **REN-134** `P2` Replay H: FfmpegProcessEncoder (H.264/AAC through OS encoders)
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130h: FfmpegProcessEncoder (stdin frames, WAV input, encoder probe, hardware first, WebM fallback).
+  - Done when: Windows export produces a playable H.264/AAC MP4; probe and argument tests green
+  - Lead 2026-12-22, from AST-107 (b9c7eddf7): KDoc on ReplayExportResult.file says it is the .part file and VideoOutput.publish() gives the real one; move the AVI size estimate (0.04 bytes per pixel in engine/assets/video/VideoSize.kt) to a size estimate on VideoEncoder, and check that number against a real MJPEG export.
+  - Lead 2026-12-22, measured in GUI-59: a real MJPEG export of Skate is about 9 MB per second at 1080p30, about 0.145 bytes per pixel, so the 0.04 in VideoSize.kt reserves less than half of what is needed even with its factor of 1.5. Correct it when you move the estimate.
+  - Deps: REN-133, TLG-156
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -954,6 +960,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-111** `P2` ImportCacheToolsTest fails now and then: a file is in use
   - Do: From round 66g: it failed in 2 of 3 local runs on the round and once on plain master. Likely cause (from reading): cache.clear makes its own ImportCache, so it shares no lock with the background sweep on ImportCache.shared (AST-108).
   - Done when: ten runs in a row pass; clear and sweep share one lock, tested.
+- [x] **AST-112** `P2` Skills 97c: pack .skills assets
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97c.
+  - Done when: a pack test finds game.skills.
+  - Deps: GPL-118
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1257,6 +1267,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-85** `P1` Saving a scene writes loaded model and skeleton data into the .scene file
   - Do: From EDT-284 (agents/editor d0a0d570b): saving the Feature Showcase grows its scene from 3.3 MB to 23.7 MB, because loaded model and skeleton data is written into the file. CrashBang's scenes grew the same way in CB-6 (each by 30,000 lines or more). Autosave now does this by itself. Find which components hold the data (compare the file before and after), write only the reference and the values a user changed, and keep loading correct. Also review the stepped save in SceneManager and SceneSnapshot.
   - Done when: saving an unchanged showcase scene leaves a file of about its old size, twice in a row the same bytes, tested; it loads and renders the same.
+- [x] **ECS-86** `P2` Skills 97b: Engine.skills and loading game.skills
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97b.
+  - Done when: a project's game.skills is defined on open; a bad file warns.
+  - Deps: GPL-118
+- [x] **ECS-88** `P2` StatsComponent can be added from Add Component and component.add
+  - Do: from SCR-72: ComponentRegistry registers StatsComponent with addable = false although it has an inspector (StatsInspector) and commands (StatsCommands), so users can only get stats from the Showcase or a hand-edited scene. Make it addable; check the generated AI kit and docs, and that stats can then be added and edited in the inspector and through the CLI and MCP.
+  - Done when: a test adds the component, adds a stat, saves and reloads it; the registry, AI kit and docs tests are green.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1597,6 +1614,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-89** `P2` A disabled entity's rigid body keeps moving and colliding
   - Do: Reported by CB-6. Setting active = false on an entity with a rigid body on a slope leaves the body in the simulation. Remove it (and its children's bodies) from the simulation while inactive and restore it at its transform on activation. Check characters, joints and triggers too.
   - Done when: tests show that an inactive body neither moves, collides nor answers queries, and works again after activation, also when a parent is disabled.
+- [x] **PHY-91** `P2` TerrainStrokeRunTest fails now and then
+  - Do: from CLI-65: 1 failure in 60 runs on the old engine code (job 20261222-234203-cli-f3d1): the terrain raycast hits about 1 m above the played height field. Find the cause (collider rebuilt on another thread, or the ray cast against the old field) and fix it; do not retry or widen the tolerance.
+  - Done when: the cause is named and a test that failed before passes 60 runs in one job.
+- [x] **PHY-92** `P2` Racing 102a: centre of mass offset, air drag and downforce
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102a.
+  - Done when: full steering held 5 s at 40, 80 and 120 km/h keeps the up vector above 0.9 with no respawn on Bullet and Jolt for every wheeled VehiclePresets entry; scenes without the field simulate as before.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2621,6 +2644,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S4: EquipDef.cloth; AppearanceSystem builds the rig for skinned items with one; skate.jacket gets a profile; the MainScene skater wears it; docs/testing steps.
   - Done when: the jacket moves with speed and wind in MainScene, unit tests green.
   - Deps: ANI-75, PHY-85, PHY-88
+- [x] **GPL-118** `P2` Skills 97a: core (definitions, SkillService, events, save section, SkillTreeView)
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97a.
+  - Done when: tests cover each refusal reason, multi-level XP, refund and respec rules, save round trip and dropped ids.
+- [x] **GPL-120** `P2` Skills 97e: moveSpeed and jumpHeight stats drive locomotion
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97e.
+  - Done when: moveSpeed 1.2 gives 1.2 times the measured speed; results without the stat are unchanged.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2850,6 +2879,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-62** `P2` UI text draws a line break as a question mark
   - Do: Reported by CB-6 (CrashBang 7ee5f52): a line break in a UI text is drawn as ?. Draw it as a new line, with measure, alignment and wrapping to match. (Names above 3D objects: GUI-60 world text and REN-143, no work here.)
   - Done when: a layout test and a picture show a text of several lines, aligned left, centre and right.
+- [x] **GUI-63** `P2` Map and minimap layout writes computed values into the edited scene
+  - Do: from ECS-85: in edit mode the map and minimap layout writes computed positions, sizes and visibility into UIElementComponents and UIMapMarkerComponents, so an editor save changes about 70 UI elements nobody edited. Keep computed layout out of the saved fields.
+  - Done when: a test opens the Feature Showcase, runs editor frames, saves, and no UI element differs from the file.
+- [x] **GUI-65** `P3` WeaponUiSystem writes computed visibility into the edited scene
+  - Do: from GUI-63: WeaponUiSystem sets the visibility of the ammo and crosshair widgets in edit mode, so an editor save can write it. Keep the computed visibility out of the saved fields as GUI-63 did (an unsaved value read through UIElementComponent.shown), and check the other UI systems for the same pattern.
+  - Done when: a test with ammo and crosshair widgets runs editor frames, saves, and no UI element differs from the file.
+  - Deps: GUI-63
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -3114,6 +3150,24 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-70** `P3` scripting-api.md: what an inactive entity does in physics
   - Do: From PHY-89 (agents/physics 4b9cd9a4e): the entity.active paragraph should say that an inactive entity and its children leave the physics simulation and return at their Transform at rest, and that a velocity set while inactive applies on return.
   - Done when: docs and the AI kit page say so. Do it together with the next SCR task.
+- [x] **SCR-71** `P2` Scripts set the player name when joining and read the failure cause
+  - Do: ctx.net.join, joinAddress, joinGame and joinLobby take options (name) and pass them to the session calls, which accept them since NET-41 (agents/online f12bb0ca8); expose ctx.net.failureCause from NetSession.failureCause; add cause to the ScriptNet and ApiIndex docs; Kotlin, TypeScript and Lua alike.
+  - Done when: a test per call in each language, the script API docs and the skate-online skill name the option and the cause.
+  - Deps: NET-41
+- [x] **SCR-72** `P2` Skills 97h: ctx.stats and ctx.quests in Lua and TypeScript
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97h.
+  - Done when: the same test script passes in Kotlin, Lua and TypeScript; docs/scripting-api.md updated.
+- [x] **SCR-74** `P2` ctx.currency, ctx.shop, ctx.achievements and ctx.weapons in Lua and TypeScript
+  - Do: found by GPL-97: these four exist in Kotlin scripts only; add them to the Lua and TypeScript hosts with the same names and results.
+  - Done when: the same test script passes in all three languages; docs/scripting-api.md updated.
+  - Deps: SCR-72
+- [x] **SCR-75** `P2` Racing 102f: ScriptVehicle rpm and gear
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102f, script part: expose VehicleComponent's engine rpm and gear in every script language.
+  - Done when: a test per language reads both; docs/scripting-api.md updated.
+- [x] **SCR-76** `P2` TypeScript scripts get plain objects from every raw gameplay event
+  - Do: from SCR-74 (read in the code, not reproduced): ctx.events.on for raw gameplay events such as weapon.hit or currency.changed hands a TypeScript script the unconverted host map; only a few events are converted in ts-prelude.js. Reproduce, then convert every gameplay event the same way for all, as Lua does.
+  - Done when: one test sends every bound gameplay event to the same script in Kotlin, Lua and TypeScript and the payloads are equal; a new event without a conversion fails the test.
+  - Deps: SCR-74
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -4289,6 +4343,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-285** `P2` Undo after a save or autosave does not mark the scene as unsaved
   - Do: From EDT-284: closing after an autosave and an undo loses the undo without a warning. Track the saved position in the undo history. Also: the first scripted Edit > Undo click does nothing until another menu was opened (also without autosave).
   - Done when: undo and redo past the saved point set the unsaved mark and back at it clear it, tested; the close dialog asks.
+- [x] **EDT-283** `P2` World text 3: inspector, preview, Create > 3D Text, selection rectangle, Frame bounds
+  - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included) slice 3.
+  - Done when: a label can be created, edited, picked and framed in the editor, EN and FR; tests green.
+  - Deps: GUI-60, REN-143
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4937,6 +4995,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: From GPL-113: jobs 20261222-172402-gameplay-499a and 20261222-173825-gameplay-4e1a tracked the window of another session, so a good run was reported as a failure. Tie the tracked window to the job's own process (tree), also when the human has an editor or game open.
   - Done when: a test with two windows shows that the job follows only its own; the run after it passes.
   - Also (round 66h): build.sh test --tests '*CliDocsTest' passes without running the CLI and MCP docs tests; send patterns to tools:cli and tools:mcp as check does, or refuse a pattern no module it runs matches.
+- [x] **TLG-169** `P2` Local lint is the largest CPU user in WSL after git
+  - Do: From docs/audit/2026-12-22-host-load.md: detekt in Linux Java used 1,330 CPU seconds in an hour over 73 runs. Measure Windows Java or fewer runs (once per commit, only changed files) and take the cheaper one.
+  - Done when: before/after CPU for the same set of runs, same findings reported.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5509,6 +5570,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Lead 2026-12-22: code committed (206d2765b, 0aacc9202); open: a full export on a device, joining it with GUI-59's ReplayVideoExport.store and AUD-39's WavDecoder. Export frames go through a readback.
   - Lead 2026-12-22: accepted at agents/android 0764fa01d. Integrate squashed (git merge --squash) in 66h; never push the branch.
   - Deps: REN-133, AUD-38, AST-107
+- [x] **AND-42** `P2` World text cost on a phone, and very large objects in their own shadow on GL ES
+  - Do: from REN-143: (1) measure WorldTextPass on a phone with 30 labels of 15 characters, in the style of CloudCostDeviceTest, budget 0.2 ms CPU and 0.3 ms GPU; (2) without EXT_depth_clamp the GL ES shadow fallback distorts the depth of very large casters, which seems to put them in their own shadow (read from the code and seen in a test picture, not confirmed): reproduce, then fix or hand to skate-render. The phone only when it is idle, unplugged and playing no audio.
+  - Done when: the cost is in docs/testing with the device named, and a GL ES test shows a very large caster lit correctly or the finding is disproved.
+  - Deps: REN-143
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
@@ -5739,6 +5804,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-65** `P1` Two-client scenario test fails now and then on CI
   - Do: ScenarioCliTest.Test_TwoClients_PassesTheSample_AndNamesThePeersThatMissALine failed on CI at line 191 (skate test exit code not 0) in run 51232486718 on 7cbe29b31, a commit that changed only tracker files; the same code passed in run 51232298184. Find why the lobby scenario (2 clients, 40 ms latency, 2% loss, 240 frames) can miss its line on a slow machine: wall-clock time against frame count, an unseeded loss, or a peer joining late. Fix the cause in the scenario runner so a user's scenario gives the same result each run; do not only raise the frame count or retry.
   - Done when: the cause is named with evidence, a test reproduces it (for example with a slowed or loaded host) and fails before the fix, and the class passes 20 runs in a row.
+- [x] **CLI-64** `P3` Headless runs start with no local leaderboard, currency, quest or achievement progress
+  - Do: Follow-up of CLI-61 (593146295), which empties the save slots before each headless run. The local leaderboard, currency, quests and achievements still carry over between runs of one engine: reset them the same way, only in the runs' temporary folder.
+  - Done when: a test with two scenarios shows each starts empty; docs/scenarios.md says so.
+- [x] **CLI-60** `P3` World text 4: CLI and MCP tests for a label, docs example
+  - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included) slice 4.
+  - Done when: add, edit, save and reload a label through both front ends.
+  - Deps: GUI-60
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -5948,6 +6020,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S6: Feature Showcase flag and caped figure in wind, labelled, with a wind preset switch; docs/samples.md checklist.
   - Done when: FeatureShowcaseSmokeTest green, demo visible.
   - Deps: PHY-85, GPL-113
+- [x] **SMP-42** `P2` Big Island: define its purpose or remove it
+  - Do: no one knows what to test here. Either give it a clear testable goal in docs/samples.md or delete the template.
+  - Done when: decision recorded; template removed or documented with a test list.
+  - Human 2026-12-23: keep it as the large-world test (terrain streaming, scatter, ocean); state its goal and a short test list in docs/samples.md.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

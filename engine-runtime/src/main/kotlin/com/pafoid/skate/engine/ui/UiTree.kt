@@ -18,12 +18,12 @@ object UiTree {
     /** Visible elements of [canvasGo] in draw order (parents first; siblings by zOrder, then hierarchy order). */
     fun elements(canvasGo: GameObject): List<UiNodeRef> {
         val canvas = canvasGo.getComponent<UICanvasComponent>() ?: return emptyList()
-        if (!canvas.visible) return emptyList()
+        if (!canvas.shown) return emptyList()
         val out = ArrayList<UiNodeRef>()
         val root = canvasGo.getComponent<UIElementComponent>()
         if (root == null) {
             collect(canvasGo, canvas, 1f, true, out)
-        } else if (root.visible) {
+        } else if (root.shown) {
             out.add(UiNodeRef(canvasGo, root, canvas, root.opacity, root.interactable))
             collect(canvasGo, canvas, root.opacity, root.interactable, out)
         }
@@ -37,7 +37,7 @@ object UiTree {
         for (child in parent.children.sortedBy { it.getComponent<UIElementComponent>()?.zOrder ?: 0 }) {
             if (!child.isEnabled || child.isDead || child.isNestedCanvas()) continue
             val e = child.getComponent<UIElementComponent>() ?: continue
-            if (!e.visible) continue
+            if (!e.shown) continue
             val o = opacity * e.opacity
             val i = interactable && e.interactable
             out.add(UiNodeRef(child, e, canvas, o, i))
@@ -53,12 +53,21 @@ object UiTree {
     /** Whether the canvas object carries its own rect, which is then anchored inside the screen instead of filling it. */
     fun hasRootElement(canvasGo: GameObject) = canvasGo.getComponent<UIElementComponent>() != null
 
-    private fun nodeSpec(go: GameObject, e: UIElementComponent) = UiNodeSpec(
-        go.uId,
-        e.anchorMinX, e.anchorMinY, e.anchorMaxX, e.anchorMaxY,
-        e.pivotX, e.pivotY, e.x, e.y, e.width, e.height,
-        e.layout, childSpecs(go),
-    )
+    private fun nodeSpec(go: GameObject, e: UIElementComponent): UiNodeSpec {
+        val placed = e.placement?.rect
+        if (placed != null) {
+            return UiNodeSpec(
+                go.uId, x = placed.x, y = placed.y, width = placed.w, height = placed.h,
+                layout = e.layout, children = childSpecs(go),
+            )
+        }
+        return UiNodeSpec(
+            go.uId,
+            e.anchorMinX, e.anchorMinY, e.anchorMaxX, e.anchorMaxY,
+            e.pivotX, e.pivotY, e.x, e.y, e.width, e.height,
+            e.layout, childSpecs(go),
+        )
+    }
 
     private fun childSpecs(parent: GameObject): List<UiNodeSpec> =
         parent.children.filter { !it.isDead && !it.isNestedCanvas() }.mapNotNull { child ->
@@ -73,6 +82,7 @@ object UiTree {
             h = 31 * h + c.uId
             h = 31 * h + System.identityHashCode(e)
             h = 31 * h + e.layout.hashCode()
+            h = 31 * h + e.placement?.rect.hashCode()
             for (f in floatArrayOf(
                 e.anchorMinX, e.anchorMinY, e.anchorMaxX, e.anchorMaxY, e.pivotX, e.pivotY, e.x, e.y, e.width, e.height,
             )) h = 31 * h + f.toRawBits()

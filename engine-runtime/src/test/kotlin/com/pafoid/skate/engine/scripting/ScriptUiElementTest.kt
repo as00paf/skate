@@ -118,6 +118,18 @@ class ScriptUiElementTest {
     }
 
     @Test
+    fun AScriptReadsAndOverridesComputedVisibility() {
+        element(resume).computedVisible = false
+        canvas.requireComponent<UICanvasComponent>().computedVisible = false
+        for (go in listOf(resume, canvas)) {
+            val ui = ScriptEntityImpl(go).getComponent<ScriptUiElement>().orFail()
+            assertFalse(ui.visible)
+            ui.visible = true
+            assertTrue(ui.visible)
+        }
+    }
+
+    @Test
     fun KotlinFacade_FocusRequestsTheWidget() {
         ScriptEntityImpl(resume).getComponent<ScriptUiElement>().orFail().focus()
         assertTrue(element(resume).focusRequested)

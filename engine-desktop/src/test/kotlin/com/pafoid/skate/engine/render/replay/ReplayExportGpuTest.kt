@@ -20,8 +20,10 @@ import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.RhiBackend
 import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
 import com.pafoid.skate.engine.render.video.AviFile
+import com.pafoid.skate.engine.render.video.Mp4File
 import com.pafoid.skate.engine.render.video.VideoEncoder
 import com.pafoid.skate.engine.render.video.VideoEncoders
+import com.pafoid.skate.engine.render.video.VideoPreset
 import com.pafoid.skate.engine.render.video.VideoSpec
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
@@ -55,6 +57,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.math.tan
+import kotlin.time.measureTimedValue
 
 @GpuTest
 class ReplayExportGpuTest {
@@ -112,6 +115,34 @@ class ReplayExportGpuTest {
     }
 
     @Test
+    fun Export_ThroughFfmpeg_IsAnMp4WithPictureAndSound() = onStage { stage ->
+        val encoder = VideoEncoders.create("mp4")
+        assumeTrue(encoder != null, "no FFmpeg build with an H.264 encoder on this machine")
+        val wav = File(out, "tone-mp4.wav")
+        WavWriter(wav, 48_000).use { it.write(FloatArray(96_000) { i -> sin(i / 2 * 0.05f) * 0.5f }, 48_000) }
+        stage.playback.inMark = stage.playback.startTime + 0.25
+        stage.playback.outMark = stage.playback.inMark + 1.0
+        val part = File(out, "replay.mp4.part")
+        val request = ReplayExportRequest(stage.playback, VideoPreset.SHARE.spec(part, wav), camera)
+        val (result, time) = measureTimedValue {
+            ReplayExporter(stage.engine).export(request, requireNotNull(encoder))
+        }
+        println("30 frames at 1080p in $time, ${part.length()} bytes")
+        assertEquals(30, result.frames)
+
+        val mp4 = Mp4File(result.file)
+        assertTrue(mp4.order.indexOf("moov") < mp4.order.indexOf("mdat"), "${mp4.order}")
+        assertEquals(listOf("avc1", "mp4a"), mp4.tracks.map { it.codec })
+        val (picture, sound) = mp4.tracks
+        assertEquals(listOf(1920, 1080, 30), listOf(picture.width, picture.height, picture.samples))
+        assertEquals(1.0, picture.seconds, 0.01)
+        assertEquals(1.0, sound.seconds, 0.05)
+        assertEquals(listOf(1, 1, 1), mp4.colour, "BT.709")
+        result.file.copyTo(File(out, "replay.mp4"), overwrite = true)
+        part.delete()
+    }
+
+    @Test
     fun CancelledAndFailedExports_LeaveNoFile_AndTheGameAsItWas() = onStage { stage ->
         val request = request(stage, "cancelled")
         val inner = encoder()
@@ -149,7 +180,7 @@ class ReplayExportGpuTest {
         assertNull(stage.engine.sceneManager.currentScene?.replay)
     }
 
-    private fun encoder() = checkNotNull(VideoEncoders.create()) { "no encoder on desktop" }
+    private fun encoder() = checkNotNull(VideoEncoders.create("avi")) { "no encoder on desktop" }
 
     private fun request(stage: Stage, name: String, wav: File? = null) =
         ReplayExportRequest(stage.playback, VideoSpec(W, H, FPS, File(out, "$name.avi"), wav), camera)

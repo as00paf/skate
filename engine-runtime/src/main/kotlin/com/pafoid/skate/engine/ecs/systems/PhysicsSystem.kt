@@ -436,7 +436,7 @@ class PhysicsSystem(
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
             when {
                 body.rawBody == null -> world.add(go)
-                !state.scaleMatches() -> {
+                !state.scaleMatches() || !centerOfMassMatches(body) -> {
                     world.remove(go)
                     world.add(go)
                 }
@@ -541,11 +541,17 @@ class PhysicsSystem(
         val body = go.getComponent<RigidBody3D>() ?: return
         val state = trackedState(go)
         body.rawBody?.let(freezer::release)
-        if (body.rawBody != null && !state.scaleMatches()) world.remove(go)
+        if (body.rawBody != null && (!state.scaleMatches() || !centerOfMassMatches(body))) world.remove(go)
         world.teleport(go)
         state.transform = transform
         state.markSynced()
         body.rawBody?.let { state.restartAt(it) }
+    }
+
+    /** False when the component's centre of mass changed since its body was built. */
+    private fun centerOfMassMatches(body: RigidBody3D): Boolean {
+        val handle = body.rawBody ?: return true
+        return body.bodyType != BodyType.Dynamic || handle.mass <= 0f || handle.centerOfMass == body.centerOfMass
     }
 
     override fun fixedUpdate(fixedDt: Float) {
