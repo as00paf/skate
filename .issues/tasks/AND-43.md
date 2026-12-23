@@ -1,8 +1,8 @@
 id: AND-43
 title: Phone: check and measure the per-pixel shadow depth, and world text CPU on a release build
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-android
 deps: AND-42
 note: 
 created: 2026-12-23

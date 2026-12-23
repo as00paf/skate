@@ -1,8 +1,8 @@
 id: GUI-64
 title: Skills 97i: SkillTreeWidget and SkillBarWidget
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: GPL-119
 note: 
 created: 2026-12-23
