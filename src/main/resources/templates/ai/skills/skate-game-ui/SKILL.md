@@ -43,6 +43,7 @@ It draws on top of the game camera's view, in the exported game and in editor Pl
   (`hud.score=Score  %s`) and its translations `Assets/strings_<lang>.properties` (`strings_fr.properties`).
 - `args` fill the `%s` placeholders in order (an arg `@items.sword` is that key's text); so do a button's `labelArgs`.
   `quantity` picks a plural form: the key is a base of `.one`, `.other`, `.few`... variants; the count is the first arg.
+- `\n` in a string starts a new line, aligned on its own by `alignX`. Long text does not wrap: break it yourself.
 - New projects already have `Assets/strings.properties`. It is a plain text file the editor does not rewrite: add
   your keys to it with your file tools (`file.create` only makes new files, such as `strings_fr.properties`).
   A missing key draws the key itself, which is easy to spot in a check.
@@ -51,8 +52,7 @@ It draws on top of the game camera's view, in the exported game and in editor Pl
   switches the game's current language in `game.settings.json`, to preview a translation.
 - `{action:<id>}` in a text is the action's current key or button, by the device in use and after a rebind:
   `hint.jump=Press {action:jump}` reads "Press Space" or "Press A". An unknown id stays as written.
-- `fontPath` takes a font asset (`Assets/Fonts/...` or `engine:Fonts/...`); `asset.setFontImport` (skate-project)
-  sets its import settings.
+- `fontPath` takes a font asset (`Assets/Fonts/...`, `engine:Fonts/...`); `asset.setFontImport` sets how it imports.
 
 ## Making UI react
 

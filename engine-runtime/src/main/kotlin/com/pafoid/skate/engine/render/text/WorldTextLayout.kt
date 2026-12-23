@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.text
 
 import com.pafoid.skate.engine.render.ui.SdfFontData
+import com.pafoid.skate.engine.render.ui.forEachTextLine
 
 /**
  * Laid-out text in units of one line height: x to the right, y up, the object at the origin. The bounds enclose the
@@ -33,7 +34,7 @@ object WorldTextLayout {
      */
     fun layout(font: SdfFontData, text: String, alignX: Float, alignY: Float): WorldTextBlock {
         if (text.isBlank()) return WorldTextBlock.EMPTY
-        val lines = text.split('\n').map { it.removeSuffix("\r") }
+        val lines = buildList { forEachTextLine(text) { start, end -> add(text.substring(start, end)) } }
         val scale = 1f / font.lineHeight
         val pad = font.spread * scale
         val top = lines.size * alignY

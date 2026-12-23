@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ui.FontImportSettings
 import org.lwjgl.BufferUtils
 import java.io.File
 import kotlin.math.ceil
+import kotlin.math.max
 
 /**
  * [x],[y],[w],[h] is the atlas cell in texels, including the distance-field spread; [advance] is in base pixels; the
@@ -160,17 +161,35 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
 
     override fun measure(text: String, size: Float): Float {
         val scale = size / data.lineHeight
-        var w = 0f
-        for (c in text) data.glyphOf(c)?.let { w += it.advance * scale }
-        return w
+        var widest = 0f
+        forEachTextLine(text) { start, end ->
+            var w = 0f
+            for (i in start until end) data.glyphOf(text[i])?.let { w += it.advance * scale }
+            widest = max(widest, w)
+        }
+        return widest
     }
 
     override fun draw(list: UiDrawList, text: String, x: Float, y: Float, size: Float, r: Float, g: Float, b: Float, a: Float): Float {
+        var top = y
+        var widest = 0f
+        forEachTextLine(text) { start, end ->
+            widest = max(widest, drawLine(list, text, start, end, x, top, size, r, g, b, a))
+            top += lineHeight(size)
+        }
+        return widest
+    }
+
+    @Suppress("LongParameterList")
+    private fun drawLine(
+        list: UiDrawList, text: String, start: Int, end: Int, x: Float, y: Float, size: Float,
+        r: Float, g: Float, b: Float, a: Float,
+    ): Float {
         val scale = size / data.lineHeight
         val pad = data.spread * scale
         var pen = x
-        for (c in text) {
-            val gl = data.glyphOf(c) ?: continue
+        for (i in start until end) {
+            val gl = data.glyphOf(text[i]) ?: continue
             list.drawSdfGlyph(
                 texture, pen - pad, y - pad, gl.w * scale, gl.h * scale,
                 gl.x / data.width.toFloat(), gl.y / data.height.toFloat(),
