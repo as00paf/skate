@@ -44,6 +44,7 @@ files. Each later slice widens `AssetPaths.GUID_REFERENCED` once its owner has c
 | `RenderComponent.materialPath` (`.skmat`) | `materialPath` | REN | **2 (done)** |
 | `Texture.filePath` (material textures, `EnvironmentComponent.skyTexture`) | `filePath` | REN | **2 (done)** |
 | `ParticleEmitter.texturePath` | `texturePath` | REN | **2 (done)** |
+| `CloudLayerComponent.weatherMap` (`@AssetRef`) | `weatherMap` | REN | **done (REN-142)** |
 | Texture paths inside `.skmat` files (own format) | `textures` | REN | **2 (done)** |
 | `ScriptComponent.path` (`.kts`, `.kt`, `.lua`, `.ts`, `.js`) | `path` | SCR | **3 (done, SCR-66)** |
 | `AudioComponent.soundFilePath`, `clips`; `WaterComponent.ambienceClip`, `splashClips` | several | AUD | **4 (done, AUD-37)** |
@@ -64,7 +65,7 @@ the recent-projects lists read the file every frame). The exported pack's projec
 schema 1 → 2. `testScenes` is not a path key and still saves absolute paths: renaming a test scene loses its flag.
 
 Slice 2 (REN-131): `GUID_REFERENCED` adds `FileType.MATERIAL`. A `.skmat` is not a scene, so its `textures` values
-are written by `AssetPaths.reference` (`MaterialAsset.from` with a project root) and read back by
+are written by `AssetPaths.reference` (`MaterialAsset.from`; an engine texture as its `engine:` reference) and read back by
 `AssetPaths.localPath` / `readBytes`, which resolve a GUID first (and `AssetPaths.resolveReference` before
 `AssetsManager.resolveTexture` in the exported game's `RenderComponent.resolveModelFromByteArray`). Every material
 texture reader (`getTexture`, the scene preload, terrain layers, water, the exported game) goes through one of those,
@@ -107,7 +108,7 @@ inspector shows the path" without touching the inspector.
 ### Clips listed by a controller file (ANI-80)
 
 - As in a `.skmat`, the asset itself holds the GUID, in the file and in memory:
-  `AnimationControllerAsset.withClipReferences(projectRoot)` maps `clips` through `AssetPaths.reference`. `engine:`
+  `AnimationControllerAsset.withClipReferences(projectRoot)` maps `clips` through `AssetPaths.projectReference`. `engine:`
   references, GUIDs and paths to missing files stay as they are. A file that still holds paths loads.
 - Writers: `CreateControllerCommand` and `SaveControllerCommand` (the Animator window, `animation.createController`,
   `editController` and `saveController` in CLI/MCP). The window lists a new clip by GUID at once, so a rename while the

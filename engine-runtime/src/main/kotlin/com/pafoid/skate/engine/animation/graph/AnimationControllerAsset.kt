@@ -119,7 +119,7 @@ data class AnimationControllerAsset(
 
     /** As saved: each listed project clip by its GUID, so renaming or moving it keeps the controller working. */
     fun withClipReferences(projectRoot: File?): AnimationControllerAsset =
-        copy(clips = clips.map { AssetPaths.reference(it, projectRoot) }.distinct())
+        copy(clips = clips.map { AssetPaths.projectReference(it, projectRoot) }.distinct())
 
     fun issues(availableClips: Set<String>): List<String> {
         val problems = mutableListOf<String>()

@@ -238,6 +238,29 @@ class LookOpsTest {
     }
 
     @Test
+    fun MaterialSave_EngineTexture_IsSavedAsItsReference_AndLoadsAgain() {
+        val (scene, path, go) = first<RenderComponent>()
+        val rc = go.required<RenderComponent>()
+        val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
+        val root = projectFile.parentFile
+        val brick = File(root, "Assets/Textures/save_brick.png").apply { parentFile.mkdirs(); writeText("brick") }
+        val asphalt = EngineDefaults.Textures.ASPHALT
+        if (rc.material == null) ok(MaterialOps.assign, """{$target, "kind": "override"}""")
+        val textures = """{"baseColorTexture": "$asphalt", "normalMap": "Assets/Textures/save_brick.png"}"""
+        ok(MaterialOps.edit, """{$target, "values": $textures}""")
+
+        ok(MaterialOps.save, """{$target, "path": "Assets/Materials/Asphalt.skmat"}""")
+
+        val saved = MaterialAsset.load(File(root, "Assets/Materials/Asphalt.skmat")).textures
+        assertEquals(mapOf("baseColor" to asphalt, "normal" to AssetMeta.read(brick)?.guid?.value), saved)
+        ok(MaterialOps.assign, """{$target, "kind": "load", "path": "Assets/Materials/Asphalt.skmat"}""")
+        val engineFile = File(session.engine.assetsManager.paths.absolute(asphalt))
+        assertTrue(engineFile.isFile, engineFile.path)
+        assertEquals(engineFile, rc.requiredMaterial.baseColorTexture?.filePath?.let(::File))
+        assertEquals(brick.absoluteFile, rc.requiredMaterial.normalMap?.filePath?.let(::File))
+    }
+
+    @Test
     fun MaterialFile_SaveWritesTheFile_UndoRestoresIt() {
         val file = File(projectFile.parentFile, "Assets/Materials/Blue.skmat").apply { parentFile.mkdirs() }
         MaterialAsset(name = "Blue").save(file)
