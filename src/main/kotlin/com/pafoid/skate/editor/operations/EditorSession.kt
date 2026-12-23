@@ -217,10 +217,14 @@ class EditorSession(
 
     private var renderHost: RenderHost? = null
 
-    /** The session's render host, opened on first use and kept until [close]. */
-    fun renderHost(): RenderHost = renderHost ?: run {
-        val factory = renderHostFactory ?: throw OpFailure("Pixel operations are not available in this session: run them from the skate CLI or the MCP server")
-        factory().also { renderHost = it }
+    /** For one capture: its scripts share [playEngine]'s online client, so its local board is emptied first. */
+    fun renderHost(): RenderHost {
+        val host = renderHost ?: run {
+            val factory = renderHostFactory ?: throw OpFailure("Pixel operations are not available in this session: run them from the skate CLI or the MCP server")
+            factory().also { renderHost = it }
+        }
+        playEngine?.restartOnline()
+        return host
     }
 
     /** Encodes `scene.record`'s mp4: ffmpeg from the PATH; tests set a fake. */

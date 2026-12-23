@@ -8,6 +8,7 @@ import com.github.stephengold.joltjni.Float3
 import com.github.stephengold.joltjni.HeightFieldShapeSettings
 import com.github.stephengold.joltjni.IndexedTriangle
 import com.github.stephengold.joltjni.MeshShapeSettings
+import com.github.stephengold.joltjni.OffsetCenterOfMassShapeSettings
 import com.github.stephengold.joltjni.Quat
 import com.github.stephengold.joltjni.RotatedTranslatedShapeSettings
 import com.github.stephengold.joltjni.ScaledShapeSettings
@@ -39,6 +40,14 @@ internal object JoltShapes {
             })
         }
         return scaled(base, scale)
+    }
+
+    /** [shape] balancing at [center] (zero keeps its own centre); closes [shape] when wrapped. */
+    fun balancedAt(shape: ShapeRefC, center: Vector3f): ShapeRefC {
+        if (center.lengthSquared() == 0f) return shape
+        val own = shape.centerOfMass
+        val offset = Vec3(center.x - own.x, center.y - own.y, center.z - own.z)
+        return build(OffsetCenterOfMassShapeSettings(offset, shape)).also { shape.close() }
     }
 
     /** [shape] raised by [height] along Y, so the result's origin is below it (a character's feet). */

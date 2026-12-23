@@ -156,9 +156,13 @@ object UiEditing {
         return go.parent?.getComponent<UIElementComponent>()?.rect ?: full
     }
 
-    /** True when the parent's layout group places [go], so anchors and offsets are ignored and only the size counts. */
+    /**
+     * True when the parent's layout group or a [UiPlacement] places [go], so anchors and offsets are ignored and only
+     * the size counts.
+     */
     fun isLayoutManaged(go: GameObject): Boolean {
         if (canvasOf(go) === go) return false
+        if (go.getComponent<UIElementComponent>()?.placement != null) return true
         val kind = go.parent?.getComponent<UIElementComponent>()?.layout?.kind ?: return false
         return kind != UiLayoutKind.NONE
     }

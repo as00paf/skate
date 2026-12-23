@@ -119,7 +119,7 @@ tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuT
 tools/herdr/build.sh gpu [--allow-wide]                                # whole testGpu: integrator, or render with --allow-wide (TLG-127)
 tools/herdr/build.sh gpu --affected master [--list]                    # the GPU classes the changes since master reach, plus a smoke set (TLG-128)
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
-tools/herdr/build.sh check --tests "com.pafoid.skate.engine.ecs.*"      # the one check before the commit: tests, lint, guards (TLG-164)
+tools/herdr/build.sh check --tests "com.pafoid.skate.engine.ecs.SceneTest" # the one check before the commit: tests, lint, guards (TLG-164)
 tools/herdr/build.sh guards [--changed]                                # every architecture guard, rerun; --changed skips docs-only branches (TLG-133)
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android, and :online (TLG-95, TLG-111, TLG-140)
 tools/herdr/build.sh lint --local | --fix [--module M] [--base B]     # detekt CLI on your changed files, no queue (TLG-129, TLG-108)
@@ -240,6 +240,11 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `detekt-formatting-<v>.jar`) are downloaded once from Maven Central into `~/.skate-builder/detekt/<v>/` and checked
   against pinned SHA-256 sums (`lint_local.py`; `SKATE_BUILDER_DETEKT_DIR`, `SKATE_BUILDER_LINT_JAVA` override).
   `build.sh check` stays the DONE gate (it runs `--fix` first): run the local one while you work.
+  - **CPU (TLG-169):** a file detekt already read is not read again, in any worktree: its findings and corrections are
+    kept 14 days in `~/.skate-builder/lint-cache` under a hash of the detekt version, the config, the module's baseline,
+    its path and its bytes, and are reported again as before. A run detekt failed is not kept. The first run also
+    writes `classes-<id>.jsa` (40 MB) beside the jars, the JVM's archive of detekt's classes, and a new one after a JDK
+    update. Deleting either is safe. `SKATE_BUILDER_LINT_JAVA` runs as given, without the archive or the JVM flags.
   Design: `docs/design/TLG-129.md`; tests: `tools/herdr/lint-local.test.sh`.
 - Revived findings (TLG-159): a baseline entry is keyed on the code's text (a signature, a line, the import block), so
   an edit there brings the old finding back. `lint`, `lint --local` and `lint --fix` end such a finding with

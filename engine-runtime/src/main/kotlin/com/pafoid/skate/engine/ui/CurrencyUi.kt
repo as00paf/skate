@@ -104,7 +104,7 @@ object CurrencyWidget {
 
     fun refresh(widget: GameObject, currency: CurrencyService, deltas: Map<String, Long> = emptyMap()) {
         val list = widget.children.firstOrNull { it.name == "Panel" }?.getComponent<UIListComponent>() ?: return
-        list.items = CurrencyRows.balances(currency, deltas)
+        list.computedItems = CurrencyRows.balances(currency, deltas)
     }
 }
 
@@ -174,8 +174,8 @@ class CurrencyUiSystem(
         scene.findByTag(ShopWidget.NAME).forEach { widget ->
             val list = widget.getComponent<UIListComponent>() ?: return@forEach
             val shop = ShopWidget.shopOf(widget)
-            list.items = CurrencyRows.shop(shop, shops, currency, items, text)
-            list.select(list.selectedIndex)
+            list.computedItems = CurrencyRows.shop(shop, shops, currency, items, text)
+            if (scene.isRunning) list.select(list.selectedIndex)
             list.onActivated = { buy(shop, it) }
         }
     }

@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
+import com.pafoid.skate.engine.scripting.api.ScriptStatChange
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
@@ -237,6 +238,9 @@ internal object LuaContextWrapper {
         ctx.set("controls", LuaControls.table(c.controls))
         ctx.set("replay", LuaReplay.table(c.replay))
         ctx.set("net", luaNet.table(c.net))
+        ctx.set("stats", progression.stats(c.stats))
+        ctx.set("quests", progression.quests(c.quests))
+        economy.addTo(ctx, c)
         return ctx
     }
 
@@ -453,6 +457,10 @@ internal object LuaContextWrapper {
         vector = ::optVector,
         value = ::toLua,
     )
+
+    private val progression = LuaProgressionFacades { (it as? EntityTable)?.entity }
+
+    private val economy = LuaEconomyFacades { entity(it) }
 
     /** Ragdoll, particle emitter, follow camera and mount rider tables. */
     private val gameplayFacades = LuaGameplayFacades({ entity(it) }, { (it as? EntityTable)?.entity })
@@ -732,6 +740,8 @@ internal object LuaContextWrapper {
             "speed" -> num(v.speed.toDouble())
             "forward" -> vectorProxy(v.forward)
             "groundedWheels" -> LuaValue.valueOf(v.groundedWheels)
+            "rpm" -> num(v.rpm.toDouble())
+            "gear" -> LuaValue.valueOf(v.gear)
             "wheels" -> list(v.wheels.map { wheel(it) })
             else -> super.get(key)
         }
@@ -902,6 +912,12 @@ internal object LuaContextWrapper {
         is ScriptContact -> LuaTable().apply {
             set("self", entity(v.self))
             set("other", entity(v.other))
+        }
+        is ScriptStatChange -> LuaTable().apply {
+            set("owner", LuaValue.valueOf(v.owner))
+            set("stat", LuaValue.valueOf(v.stat))
+            set("old", num(v.old.toDouble()))
+            set("new", num(v.new.toDouble()))
         }
         is ScriptEntity -> entity(v)
         is Vector3f -> vectorProxy(Vector3f(v))
