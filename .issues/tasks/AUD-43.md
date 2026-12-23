@@ -1,6 +1,6 @@
 id: AUD-43
 title: FPS arena enemies make sound when they attack
-status: doing
+status: done
 priority: P2
 assignee: skate-audio
 deps: AUD-42
