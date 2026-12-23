@@ -62,14 +62,18 @@ object ReplayOps {
             )
         }
 
+        fun encoder(): ReplayEncoder {
+            val asked = File(out).extension.lowercase().ifEmpty { null }
+            VideoEncoders.create(asked)?.let { return it }
+            val written = listOf(null, "avi").mapNotNull { VideoEncoders.create(it)?.fileExtension }.distinct()
+            if (asked == null || written.isEmpty()) throw OpFailure("This platform has no video encoder")
+            throw OpFailure("This machine writes ${written.joinToString(" or ") { ".$it" }} videos: 'out' is .$asked")
+        }
+
         private fun file(projectDir: File, extension: String): File {
             val given = File(out).let { if (it.isAbsolute) it else File(projectDir, out) }.absoluteFile.normalize()
             if (given.isDirectory) throw OpFailure("'out' is a folder: name the .$extension file to write")
-            return when {
-                given.extension.isEmpty() -> File(given.parentFile, "${given.name}.$extension")
-                given.extension.equals(extension, ignoreCase = true) -> given
-                else -> throw OpFailure("'out' must be an .$extension file, not .${given.extension}")
-            }
+            return if (given.extension.isEmpty()) File(given.parentFile, "${given.name}.$extension") else given
         }
     }
 
@@ -78,7 +82,8 @@ object ReplayOps {
 
     private const val DESCRIPTION =
         "Plays a scene copy offscreen at a fixed step, records it as a replay and exports a range of it to a video " +
-            "file with sound, through the game's own replay exporter. The video is Motion JPEG in an .avi file. " +
+            "file with sound, through the game's own replay exporter. The video is H.264 with AAC sound " +
+            "in an .mp4 file, or large Motion JPEG in an .avi file where the engine's FFmpeg build is missing. " +
             "Logged errors fail the call. The scene is not changed"
 
     private val playParams = listOf(
@@ -137,8 +142,8 @@ object ReplayOps {
         OpParam("sound", OpParamType.BOOL, required = false, doc = "Include the game's sound (default true)"),
         OpParam(
             "out", OpParamType.PATH, required = true,
-            doc = "Video file to write, relative to the project; .avi is added when it has no extension; " +
-                "an existing file is replaced",
+            doc = "Video file to write, relative to the project: .mp4 or .avi; without an extension it gets the best " +
+                "format this machine writes; an existing file is replaced",
         ),
     )
 
@@ -176,7 +181,7 @@ object ReplayOps {
             val projectDir = session.projectFile.parentFile
             val take = ReplayTakes.of(session, args)
             val range = take.range(args)
-            val encoder = VideoEncoders.create() ?: throw OpFailure("This platform has no video encoder")
+            val encoder = args.encoder()
             val request = ReplayVideoRequest(
                 projectFile = session.projectFile,
                 sceneName = take.scene.name,
