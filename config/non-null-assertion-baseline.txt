@@ -269,7 +269,6 @@ src/main/kotlin/com/pafoid/skate/editor/operations/ScenarioImageShots.kt 3
 src/main/kotlin/com/pafoid/skate/editor/operations/ScenarioOps.kt 1
 src/main/kotlin/com/pafoid/skate/editor/scripting/ScriptEditorState.kt 1
 src/main/kotlin/com/pafoid/skate/editor/settings/AppearanceSettings.kt 1
-src/main/kotlin/com/pafoid/skate/editor/ui/handlers/VcsActionHandler.kt 2
 src/main/kotlin/com/pafoid/skate/editor/ui/windows/assetBrowser/AssetBrowserListing.kt 1
 src/main/kotlin/com/pafoid/skate/editor/ui/windows/assetBrowser/EngineCopyMenu.kt 1
 src/main/kotlin/com/pafoid/skate/editor/ui/windows/assets/ItemFileInspector.kt 3

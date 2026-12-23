@@ -53,7 +53,7 @@ files. Each later slice widens `AssetPaths.GUID_REFERENCED` once its owner has c
 | `DestructibleComponent.brokenPrefab` (now a path key; `.prefab` is in `GUID_REFERENCED`) | `brokenPrefab` | PHY | **7 (done)** |
 | `SkateTrickInputComponent.controlsPath` (`@AssetRef`, not a path key) | `controlsPath` | GPL | 8 |
 | Already GUIDs: `DestructibleComponent.fracture`, `NavigationComponent.navData`, `AiComponent.tuningAsset`, terrain, foliage | n/a | PHY / AI / REN | done before AST-99 |
-| Inspector: `@AssetRef` fields that hold a GUID in memory (`fracture`, `navData`, `tuningAsset`, `meshRef`) show the GUID, not the path | n/a | EDT | 9 |
+| Inspector: `@AssetRef` fields that hold a GUID in memory (`fracture`, `navData`, `tuningAsset`, `meshRef`) show the file's path (all four are `AssetPaths.GUID_KEYS`) | same names | EDT | **9 (done)** |
 | Project file: `defaultScene`, `scenesPath`, `iconPath`, `splashPath` (renaming a scene breaks the project) | several | AST | **10 (done)** |
 
 Slice 10 (AST-101): the project file is no scene, so it keys by field, not by file kind. `AssetPaths.PROJECT_GUID_KEYS`
@@ -122,3 +122,26 @@ inspector shows the path" without touching the inspector.
     the file names, which a GUID does not give.
 - Without a clip loader (`Animator.loadController` from code on an Animator that no scene resolved), a controller whose
   states play GUID clips is refused; pass `loadClip`.
+
+## Slice 9 (EDT-276)
+
+- `fracture`, `navData` and `tuningAsset` joined `GUID_KEYS`. `GUID_REFERENCED` did not change: it is for path keys, and
+  every reader of the four fields takes a GUID.
+
+| Field | Readers checked |
+|---|---|
+| `meshRef` | `CollisionMeshes` (editor registry, `PackedGuids` in a game), the Mesh Collider inspector |
+| `fracture` | `FractureAssets` (editor registry, `PackedGuids` in a game), `DestructionSystem`, the Destructible inspector |
+| `navData` | `NavAssets`, `NavigationSystem`, `NavBakes`, the navigation overlay |
+| `tuningAsset` | `AiProfiles`, `AiSystem`, the AI inspector (it kept the profile's old path after a rename; fixed), the overlay |
+| all | `ReferenceCollector` / `AssetsPacker` (follow GUIDs), `entity.get`, `component.set` and the other `fields` operations |
+
+- The inspector shows `AssetPaths.pathOf(guid)`; the picker, a drop and typed text store `AssetPaths.guidReference(path)`.
+  An `engine:` default stays an `engine:` reference. A GUID no file has stays visible, with a message.
+- `entity.get` shows these fields as paths, like the other asset fields; `component.set` and the operations that take
+  `fields` accept a path or a GUID and hold the GUID (`shownJson`, `editedJson`).
+- The picker did not list `.aiprofile` and `.nav` files, and refused them as drops: they now belong to the Data folder
+  type, and `Scenes/*.nav` is listed too.
+- No template or sample saves one of these references, so no default project changed.
+- Tests: `GuidFieldRenameTest` and `PhysicsAssetRenameTest` (one rename test per field), `GuidAssetFieldTest`,
+  `NavigationAiInspectorTest`, `EntityGetPathsTest`.

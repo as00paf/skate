@@ -36,7 +36,7 @@ enum class NewGameplayAsset(val folder: AssetFolder, val baseName: String, val e
         val file = newFile(projectRoot)
         EditorViews.project.createFile(file.absolutePath, false, content(file))
         if (!file.isFile) return null
-        events.publish(FileSystemEvent.RevealInProject(file.absolutePath))
+        EditorViews.projectFiles.reveal(file.absolutePath)
         events.publish(FileSystemEvent.FileSelected(file.absolutePath))
         return file
     }

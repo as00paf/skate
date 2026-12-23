@@ -1,0 +1,15 @@
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.hierarchy/Guard"}
+{"op":"click","path":"window.properties/Enemy AI"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"window.hierarchy/Missing"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"window.hierarchy/Nav"}
+{"op":"click","path":"window.properties/Navigation"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"window.hierarchy/Breakable"}
+{"op":"click","path":"window.properties/Destructible"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"window.hierarchy/Refs"}
+{"op":"click","path":"window.properties/Mesh Collider"}
+{"op":"wait","seconds":4}

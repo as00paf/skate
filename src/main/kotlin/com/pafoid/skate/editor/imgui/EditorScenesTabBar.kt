@@ -1,9 +1,8 @@
 package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.editor.events.EditorEvent
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.ui.actions.EditorViews
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.actions.SceneRenameControls
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
@@ -14,7 +13,6 @@ import imgui.flag.ImGuiTabItemFlags
 import imgui.type.ImBoolean
 
 class EditorScenesTabBar(
-    private val eventSystem: EventSystem,
     private val stringManager: StringManager
 ) {
     private val closeModal = CloseSceneModal()
@@ -23,7 +21,9 @@ class EditorScenesTabBar(
     internal val renameModal = RenameSceneModal(stringManager)
 
     init {
-        eventSystem.subscribe<EditorEvent.RenameScenePrompt> { renameModal.show(it.scene) }
+        EditorViews.sceneRename = object : SceneRenameControls {
+            override fun prompt(scene: Scene) = renameModal.show(scene)
+        }
     }
 
     private fun contextMenu(scene: Scene, test: Boolean, sceneManager: SceneManager) {
@@ -31,7 +31,7 @@ class EditorScenesTabBar(
             // A prefab stage is named after its.prefab: greyed there.
             val renamable = scene.prefabSource == null
             if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.scene_tab.rename")}", null, false, renamable), "context.scene_tab.rename")) {
-                eventSystem.publish(EditorEvent.RenameScenePrompt(scene))
+                renameModal.show(scene)
             }
             ImGui.separator()
             if (stringManager.tipped(ImGui.menuItem("${Icons.SAVE} ${stringManager.getString("context.scene_tab.save")}"), "context.scene_tab.save")) {

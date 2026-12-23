@@ -25,7 +25,8 @@ class AssetFoldersTest {
         assertEquals(AssetFolder.SHADERS, folder("water.glsl"))
         listOf("a.ttf", "a.otf").forEach { assertEquals(AssetFolder.FONTS, folder(it), it) }
         assertEquals(AssetFolder.PREFABS, folder("Crate.prefab"))
-        listOf("skater.character.json", "a.json", "a.config", "notes.txt").forEach { assertEquals(AssetFolder.DATA, folder(it), it) }
+        listOf("skater.character.json", "a.json", "a.config", "notes.txt", "a.aiprofile", "a.nav")
+            .forEach { assertEquals(AssetFolder.DATA, folder(it), it) }
         assertEquals(AssetFolder.ITEMS, folder("cap.item.json"))
         assertNull(folder(ProjectLayout.STRINGS_FILE), "strings.properties stays at the root of Assets/")
         assertNull(folder("readme.xyz"))

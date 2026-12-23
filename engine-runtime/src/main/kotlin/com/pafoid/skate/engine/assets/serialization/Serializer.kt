@@ -58,8 +58,14 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
 
     val migrations = SchemaMigrations()
 
-    inline fun <reified T> encodeFile(kind: FileKind, value: T): String {
-        val root = json.encodeToJsonElement(kotlinx.serialization.serializer<T>(), value) as JsonObject
+    inline fun <reified T> encodeFile(kind: FileKind, value: T): String = fileText(kind, snapshot(value))
+
+    /** [value] as it is now. Later changes to it do not reach the result, so [fileText] can run on another thread. */
+    inline fun <reified T> snapshot(value: T): JsonObject =
+        json.encodeToJsonElement(kotlinx.serialization.serializer<T>(), value) as JsonObject
+
+    /** The text of a file of [kind] holding the [snapshot] [root]. Safe off the main thread. */
+    fun fileText(kind: FileKind, root: JsonObject): String {
         val saved = when {
             kind == FileKind.PROJECT -> assetPaths.projectReferenceJson(root)
             kind.savesGuids -> assetPaths.referenceJson(root)

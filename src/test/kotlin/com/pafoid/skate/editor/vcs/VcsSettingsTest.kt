@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.VcsActionHandler
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
@@ -115,7 +114,7 @@ class VcsSettingsTest {
         File(project, "a.txt").writeText("a\n")
         val session = VcsSession({ project }, VcsRunner.Immediate, clock = { now }, settings = { settings })
         events.subscribe<EditorError> { errors += it }
-        VcsActionHandler(events, undo, session, { playing }, { false }, { null })
+        VcsController(events, undo, session, { playing }, { false }, { null }, LoggerService()).also { it.start() }
         session.followProject()
         session.run({ it.init(VcsAuthor("T", "t@example.com"), "first") })
         return session

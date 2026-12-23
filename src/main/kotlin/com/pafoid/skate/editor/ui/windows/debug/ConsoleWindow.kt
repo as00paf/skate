@@ -12,6 +12,7 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.scripting.code.CodeErrorRow
+import com.pafoid.skate.editor.ui.actions.ConsoleControls
 import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
@@ -53,9 +54,11 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
 
     init {
         eventSystem.subscribe<CodeEvent.StateChanged> { codeRows = CodeErrorRow.of(it.state.errors) }
-        eventSystem.subscribe<CodeEvent.ShowErrors> {
-            selectCodeTab = true
-            isOpen.set(true)
+        EditorViews.console = object : ConsoleControls {
+            override fun showCodeErrors() {
+                selectCodeTab = true
+                isOpen.set(true)
+            }
         }
     }
     private var activeSource: String? = ConsoleCounts.ENGINE

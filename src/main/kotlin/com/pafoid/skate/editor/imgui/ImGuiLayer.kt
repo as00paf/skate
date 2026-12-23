@@ -6,13 +6,14 @@ import com.pafoid.skate.editor.automation.ImGuiUiInput
 import com.pafoid.skate.editor.automation.ScriptableImGuiGlfw
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.automation.UiScriptRunner
-import com.pafoid.skate.editor.events.EditorEvent
 import com.pafoid.skate.editor.imgui.data.UiConstants
 import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.systems.EditorResources
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.AppWindowControls
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.WindowControls
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportImageLayout
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
@@ -147,16 +148,22 @@ class ImGuiLayer(
         MaximizeSession.model = maximize.model
         MaximizeSession.defaultMode = { settingsManager.editorSettings.maximizeMode }
         windowController.onToggleMaximize = { maximized -> windowRegistry.menuBar.setMaximized(maximized) }
-        // File > Quit, the title bar's close button and the OS close (Alt+F4) ask about unsaved assets first.
-        eventSystem.subscribe<EditorEvent.Exit> { closeGuard.request(CloseTarget.EDITOR) { windowController.close() } }
+        val app = object : AppWindowControls {
+            override fun quit() {
+                closeGuard.request(CloseTarget.EDITOR) { windowController.close() }
+            }
+
+            override fun minimize() = windowController.minimize()
+
+            override fun toggleMaximize() = windowController.toggleMaximize()
+        }
+        EditorViews.app = app
         GLFW.glfwSetWindowCloseCallback(windowController.glfwWindow) { handle ->
             if (closeGuard.unsaved().isNotEmpty()) {
                 GLFW.glfwSetWindowShouldClose(handle, false)
-                closeGuard.request(CloseTarget.EDITOR) { windowController.close() }
+                app.quit()
             }
         }
-        eventSystem.subscribe<EditorEvent.Minimize> { windowController.minimize() }
-        eventSystem.subscribe<EditorEvent.ToggleMaximize> { windowController.toggleMaximize() }
     }
 
     /** Reopens the saved windows after a project opens; false when the editor should show the default windows. */

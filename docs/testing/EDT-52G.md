@@ -1,7 +1,7 @@
 # EDT-52G — Hamburger menu, Settings submenu, About
 
 1. Open the ☰ menu: the submenus are, in order, File, Edit, View, Play, Settings, Tools, Help. Every item shows an icon, its shortcut where it has one, and a tooltip on hover.
-2. With no project open, File › Save Project, Save Project As…, Close Project and Export… are greyed out. Open a project: they become available. Recent ▸ lists other projects; hover one to see its path.
+2. With no project open, File › Save Project, Close Project and Export… are greyed out. Open a project: they become available. Recent ▸ lists other projects; hover one to see its path.
 3. Select a GameObject: Edit › Duplicate copies it and Edit › Delete removes it (Ctrl+Z restores it). With nothing selected, Cut, Copy, Duplicate and Delete are greyed out. Edit › Search Anywhere… opens search.
 4. Play › Play / Pause starts Play (the item shows a tick), again pauses it; Stop and Reset are greyed out in Edit mode and work during Play, like the viewport toolbar.
 5. Settings › Language ▸ shows English / Français with the current one ticked; pick Français and the menu text switches without the menu closing on a combo. Units ▸ does the same for Metric / Imperial. There is no overlay size slider any more (it is in Editor Settings).

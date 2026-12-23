@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.operations.AnimationOps
 import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.core.Engine
@@ -35,7 +36,7 @@ object VideoToAnimationWiring {
             saveClip = { clip, file -> AnimationOps.createClip(clip, file, editor.undoRedoManager::executeCommand) },
             onCreated = { file ->
                 engine.eventSystem.publish(FileSystemEvent.FileSystemChangedEvent(file.parentFile?.absolutePath))
-                engine.eventSystem.publish(FileSystemEvent.RevealInProject(file.absolutePath))
+                EditorViews.projectFiles.reveal(file.absolutePath)
                 engine.eventSystem.publish(AnimationClipCreated(file.absolutePath))
             },
             background = { work -> engine.jobSystem.runAsync { work() } },

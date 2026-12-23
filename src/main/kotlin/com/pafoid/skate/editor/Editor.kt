@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.data.ViewportFocusReport
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.imgui.DeleteObjectsConfirmation
+import com.pafoid.skate.editor.imgui.EditorInteraction
 import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.imgui.ImGuiLayer
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
@@ -20,6 +21,7 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.NavigationOps
 import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.project.SceneTabs
+import com.pafoid.skate.editor.scripting.code.CodeModuleController
 import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.editor.systems.CloseGuard
 import com.pafoid.skate.editor.systems.EditorPauseActions
@@ -32,6 +34,7 @@ import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.OpenProjectWiring
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.SceneAutosave
 import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.SettingsViewportAspectStore
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -40,11 +43,10 @@ import com.pafoid.skate.editor.systems.UnsavedProject
 import com.pafoid.skate.editor.systems.UnsavedScenes
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.RenderPassToggles
-import com.pafoid.skate.editor.ui.handlers.CodeActionHandler
 import com.pafoid.skate.editor.ui.handlers.EditorInputHandler
 import com.pafoid.skate.editor.ui.handlers.PlayModeHandler
-import com.pafoid.skate.editor.ui.handlers.VcsActionHandler
 import com.pafoid.skate.editor.vcs.JGitVcsService
+import com.pafoid.skate.editor.vcs.VcsController
 import com.pafoid.skate.editor.vcs.VcsRunner
 import com.pafoid.skate.editor.vcs.VcsSession
 import com.pafoid.skate.editor.vcs.auth.CredentialStores
@@ -148,8 +150,7 @@ class Editor(
         )
     }
 
-    /** The project's `Code/` module: loads at project open, reloads on save, installs its systems in Play. */
-    val codeActionHandler = CodeActionHandler(editorSession)
+    val codeModule = CodeModuleController(editorSession)
 
     val editorInputHandler =
         EditorInputHandler(
@@ -160,10 +161,19 @@ class Editor(
 
     private val loading = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem))
 
+    private val autosave = SceneAutosave(
+        engine, projectManager, undoRedoManager,
+        settings = { settingsManager.editorSettings },
+        interacting = { EditorInteraction.active },
+    )
+
     val sceneTabs = SceneTabs(engine, projectManager, editorCamera, editorSession, loading)
+        .apply { reportedElsewhere = autosave.isSaving }
 
     val documentServices = EditorServices(listOf(
+        codeModule,
         sceneTabs,
+        autosave,
         ProjectLifecycle(
             engine, projectManager, settingsManager, engine.stringManager, loading, closeGuard, editorSession,
         ),
@@ -171,12 +181,6 @@ class Editor(
 
     init {
         documentServices.start()
-    }
-
-    val areaServices = EditorServices(EditorAreaServices.create(engine, projectManager, editorSession))
-
-    init {
-        areaServices.start()
     }
 
     val vcsSession = VcsSession(
@@ -191,13 +195,20 @@ class Editor(
         projectManager.vcsSettings = { settingsManager.editorSettings.vcs }
     }
 
-    val vcsActionHandler = VcsActionHandler(
+    private val vcsController = VcsController(
         engine.eventSystem, undoRedoManager, vcsSession,
         playing = { engine.runtimePlaying },
         unsavedScenes = { engine.sceneManager.openScenes.any { it.isDirty } },
         projectPath = { projectManager.currentProject?.projectPath },
+        logger = engine.logger,
         notify = { key, args -> EditorToast.show(engine.stringManager.getString(key, *args.toTypedArray())) },
     )
+
+    val areaServices = EditorServices(EditorAreaServices.create(engine, projectManager, editorSession) + vcsController)
+
+    init {
+        areaServices.start()
+    }
 
     val gizmoSystem = GizmoSystem(engine, settingsManager, undoRedoManager, editorCamera, editorInputState)
 
@@ -210,7 +221,6 @@ class Editor(
         EditorViews.session = editorSession
         EditorViews.windows = imGuiLayer
         EditorViews.play = playModeHandler
-        EditorViews.vcs = vcsActionHandler
         EditorViews.objects = SceneObjects(editorSession, clipboardService, { editorCamera.camera }) { objects, scene ->
             objects.forEach { deleteConfirmation.request(it, scene) }
         }
@@ -247,7 +257,7 @@ class Editor(
         foliageScenes.sync()
         // Play/Stop/Reset run here, before any window draws.
         playModeHandler.update()
-        codeActionHandler.update()
+        codeModule.update()
         if (engine.sceneManager.currentScene?.isRunning == false) {
             editorInputHandler.update()
             editorCamera.update(dt)
@@ -261,6 +271,7 @@ class Editor(
             SelectionOutline.configure(it.widthPx, it.color[0], it.color[1], it.color[2], it.hoverWidthPx, it.hoverOpacity)
         }
         imGuiLayer.update(dt)
+        autosave.update()
     }
 
     /** The Navigation inspector's bakes, run off the UI thread; [update] answers their physics queries. */

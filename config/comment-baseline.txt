@@ -646,10 +646,8 @@ src/main/kotlin/com/pafoid/skate/editor/terrain/TerrainStampHandles.kt 7
 src/main/kotlin/com/pafoid/skate/editor/terrain/TrailOverlay.kt 10
 src/main/kotlin/com/pafoid/skate/editor/tools/external/Blender.kt 9
 src/main/kotlin/com/pafoid/skate/editor/tools/external/ProcessRunner.kt 2
-src/main/kotlin/com/pafoid/skate/editor/ui/handlers/CodeActionHandler.kt 7
 src/main/kotlin/com/pafoid/skate/editor/ui/handlers/EditorInputHandler.kt 10
 src/main/kotlin/com/pafoid/skate/editor/ui/handlers/PlayModeHandler.kt 39
-src/main/kotlin/com/pafoid/skate/editor/ui/handlers/VcsActionHandler.kt 7
 src/main/kotlin/com/pafoid/skate/editor/ui/handlers/ViewportDragDropHandler.kt 1
 src/main/kotlin/com/pafoid/skate/editor/ui/menus/FileMenuBuilder.kt 1
 src/main/kotlin/com/pafoid/skate/editor/ui/menus/HamburgerMenuModel.kt 2
