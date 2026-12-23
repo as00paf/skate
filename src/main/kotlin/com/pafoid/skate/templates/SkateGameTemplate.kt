@@ -93,7 +93,8 @@ object SkateGameTemplate : ProjectTemplate {
         warehouse.shelter(park + props)
         (park + props).forEach { scene.addChild(it) }
         scene.addChild(warehouse.hall())
-        scene.addChild(warehouse.yard().also { yard -> warehouse.benches(references).forEach(yard::addChild) })
+        val benches = if (park.isEmpty()) emptyList() else warehouse.benches(references)
+        scene.addChild(warehouse.yard().also { yard -> benches.forEach(yard::addChild) })
         warehouse.cameraSpots().forEach { scene.addChild(it) }
         return listOf(scene)
     }
