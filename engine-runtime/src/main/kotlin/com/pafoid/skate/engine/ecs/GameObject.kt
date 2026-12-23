@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -56,6 +57,7 @@ open class GameObject(
         }
 
     @SerialName("components")
+    @Serializable(with = SavedComponentsSerializer::class)
     private val componentList = mutableListOf<Component>()
 
     /** In order. Read-only: change it with `addComponent`, `attachComponent` and `removeComponent`. */
@@ -202,6 +204,15 @@ open class GameObject(
     override fun toString(): String {
         return super.toString() + "::$name"
     }
+}
+
+internal object SavedComponentsSerializer : KSerializer<MutableList<Component>> {
+    private val delegate = ListSerializer(PolymorphicSerializer(Component::class))
+    override val descriptor: SerialDescriptor get() = delegate.descriptor
+    override fun serialize(encoder: Encoder, value: MutableList<Component>) =
+        delegate.serialize(encoder, value.mapNotNull { it.savedForm() })
+
+    override fun deserialize(decoder: Decoder): MutableList<Component> = delegate.deserialize(decoder).toMutableList()
 }
 
 internal object PersistentChildrenSerializer : KSerializer<MutableList<GameObject>> {

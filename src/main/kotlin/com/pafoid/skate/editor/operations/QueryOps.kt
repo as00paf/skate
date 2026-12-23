@@ -3,17 +3,19 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.AssetsPacker
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -65,14 +67,20 @@ object QueryOps {
     data class EntityRef(val scene: String, val path: String)
 
     val entityGet = object : Operation<EntityRef>(
-        "entity.get", "One entity with all its components, as saved in the scene file", OpKind.QUERY,
+        "entity.get",
+        "One entity with all its components, as saved in the scene file, " +
+            "and the bone names of its model's rig ('bones')",
+        OpKind.QUERY,
         listOf(SCENE, OpParam("path", OpParamType.ENTITY, required = true, doc = "Entity path, Parent/Child")),
     ) {
         override fun parse(args: OpArgs) = EntityRef(args.string("scene"), args.string("path"))
         override fun run(session: EditorSession, args: EntityRef): OpResult {
             val entity = session.entity(session.scene(args.scene), args.path)
             val serializer = session.engine.serializer
-            return OpResult.Ok(serializer.assetPaths.shownJson(Json.parseToJsonElement(serializer.encode(entity))))
+            val saved = serializer.assetPaths.shownJson(serializer.snapshot(entity)).jsonObject
+            val bones = entity.getComponent<RenderComponent>()?.model?.skeleton?.getAllBones().orEmpty()
+            if (bones.isEmpty()) return OpResult.Ok(saved)
+            return OpResult.Ok(JsonObject(saved + ("bones" to JsonArray(bones.map { JsonPrimitive(it.name) }))))
         }
     }
 

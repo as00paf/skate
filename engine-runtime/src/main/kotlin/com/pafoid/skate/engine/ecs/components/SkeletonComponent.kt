@@ -12,6 +12,7 @@ import java.nio.FloatBuffer
 
 const val MAX_BONES = 100
 
+/** Built from the object's model when it loads, so it is never saved. */
 @Serializable
 data class SkeletonComponent(
     val pose: SkeletonPose
@@ -77,6 +78,8 @@ data class SkeletonComponent(
         boundsCenter.set(c)
         boundsRadius = (positions.maxOf { it.distance(c) } + 0.5f) * 1.25f
     }
+
+    override fun savedForm(): Component? = null
 
     override fun reset() {
         super.reset()

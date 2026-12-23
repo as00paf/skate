@@ -34,6 +34,12 @@ abstract class Component {
     }
 
     open fun destroy() {}
+
+    /**
+     * What scene files, prefabs and copies hold of this component: itself, a copy without the values that loading
+     * fills in, or null when loading or a system adds it again.
+     */
+    open fun savedForm(): Component? = this
 }
 
 @Serializable
