@@ -319,6 +319,9 @@ FAKE_GRADLE = textwrap.dedent(r'''
             print(f"{wt}/src/main/kotlin/a/Old.kt:{n}:9: Function has 4 return statements. [ReturnCount]")
         print(f"{wt}/src/main/kotlin/a/Old.kt:3:9: Too long. [LongMethod]")
         record(); sys.exit(1)
+    if kind == "recorded":  # a real job's log from testdata/, with the CRLF line ends cmd.exe gives
+        sys.stdout.write((Path(os.environ["FAKE_TESTDATA"]) / arg).read_text().replace("\n", "\r\n"))
+        record(); sys.exit(1)
     if kind in signatures:
         print(signatures[kind]); record(); sys.exit(1)
     record(); sys.exit(0)
@@ -443,7 +446,8 @@ class BuilderTest(unittest.TestCase):
         (t / "runhost-fake.py").write_text(FAKE_RUN_HOST)
         self.env = {
             "SKATE_BUILDER_HOME": str(self.spool), "SKATE_BUILDER_GRADLE": f"{sys.executable} {fake}",
-            "SKATE_BUILDER_KILL": str(kill), "FAKE_DIR": str(self.fake_dir), "SKATE_BUILDER_POLL": "0.05",
+            "SKATE_BUILDER_KILL": str(kill), "FAKE_DIR": str(self.fake_dir), "FAKE_TESTDATA": str(HERE / "testdata"),
+            "SKATE_BUILDER_POLL": "0.05",
             "SKATE_BUILDER_CLIENT_POLL": "0.05", "SKATE_BUILDER_RETRY_DELAY": "0.2", "SKATE_BUILDER_SLOTS": "3",
             # The host's Vulkan layers must not change the other tests: the TLG-49 tests set it themselves.
             "SKATE_BUILDER_VK_LAYER": "1",
@@ -1847,6 +1851,42 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("--rerun-tasks", self.calls("tooling")[1]["args"])
         res, = self.run_all(self.submit("tooling", plan=["stale", "stale"]))
         self.assertEqual(("failed", 1), (res["status"], res["exit"]))
+
+    def test_a_compiler_crash_cleans_the_module_that_failed_and_is_retried_once(self):
+        res, = self.run_all(self.submit("tooling", plan=["recorded kotlin-ir-crash.txt", "pass"]))
+        self.assertEqual(("passed", 2, ["compiler_crash"]), (res["status"], res["attempts"], res["infra"]))
+        first, second = [[a for a in c["args"] if a.startswith(":")] for c in self.calls("tooling")]
+        self.assertEqual([":engine-runtime:clean", *first], second)
+        self.assertNotIn("--rerun-tasks", self.calls("tooling")[1]["args"])
+        text = builder.format_result(res)
+        self.assertIn("the builder ran :engine-runtime:clean and retried once", text)
+        self.assertNotIn("BackendException", text, "the first attempt's errors are not the result's")
+
+    def test_a_compile_error_is_not_retried(self):
+        res, = self.run_all(self.submit("tooling", plan=["recorded kotlin-compile-error.txt", "pass"]))
+        self.assertEqual(("failed", 1, []), (res["status"], res["attempts"], res["infra"]))
+        self.assertEqual(1, len(self.calls("tooling")))
+        self.assertIn("None of the following candidates is applicable", builder.format_result(res))
+
+    def test_a_second_compiler_crash_fails_the_job(self):
+        res, = self.run_all(self.submit("tooling", plan=["recorded kotlin-ir-crash-continue.txt",
+                                                         "recorded kotlin-ir-crash.txt", "pass"]))
+        self.assertEqual(("failed", 1, 2), (res["status"], res["exit"], res["attempts"]))
+        self.assertEqual(2, len(self.calls("tooling")))
+        self.assertIn("crashed again after the clean", res["note"])
+        self.assertIn("BackendException", builder.format_result(res))
+
+    def test_crashed_modules_are_only_those_with_an_internal_compiler_error(self):
+        def failed(task: str, why: str) -> str:
+            return (f"Execution failed for task '{task}'.\r\n> A failure occurred while executing x.CompilerWork\r\n"
+                    f"   > {why}. See log for more details\r\n\r\n")
+        log = ("Exception during IR lowering\r\n" + failed(":compileKotlin", "Internal compiler error") +
+               failed(":guards:compileTestKotlin", "Compilation error") +
+               failed(":tools:cli:compileKotlin", "Internal compiler error"))
+        self.assertEqual(["", ":tools:cli"], builder.crashed_modules(log))
+        self.assertEqual("compiler_crash", builder.classify(log))
+        self.assertIsNone(builder.classify("Exception during IR lowering\n" + failed(":compileKotlin", "Compilation error")))
+        self.assertEqual("compile_oom", builder.classify(log + "java.lang.OutOfMemoryError: Java heap space"))
 
     def test_clean_before_a_retry_of_an_unqualified_task_cleans_every_project(self):
         wt = self.worktree("tooling")

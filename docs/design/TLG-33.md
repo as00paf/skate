@@ -177,6 +177,7 @@ The builder scans the last attempt's log. The first matching signature names the
 | `OutOfMemoryError: GC overhead limit exceeded`, `Not enough memory to run compilation`, `OutOfMemoryError: Java heap space` | `compile_oom` | With a 6 GB heap |
 | `Unable to delete … test-results`, results file locked | `locked_results` | After killing that worktree's Gradle processes |
 | `Could not connect to the Gradle daemon`, `Timeout waiting to lock`, `Could not receive a message from the daemon` | `daemon_unreachable` | After 30 s (`SKATE_BUILDER_RETRY_DELAY`) |
+| `Exception during IR lowering`, in a task that failed with `Internal compiler error` (TLG-171) | `compiler_crash` | With `:<module>:clean` of the module(s) that crashed first; a second crash is `failed`. The result's note says so |
 | `java.lang.NoSuchMethodError`, `java.lang.NoClassDefFoundError` (test output) | `stale_classes` | With `<module>:clean` first; if the clean run fails the same way it is the agent's failure (`failed`) |
 
 Anything else is the agent's result (`failed`, exit 1). `attempts` and `infra` in the result show what was retried.

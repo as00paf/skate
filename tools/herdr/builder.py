@@ -260,6 +260,9 @@ LINT_FINDING = re.compile(r"^(?![ew]: )\S.*\.kts?:\d+:\d+: .* \[\w+\]$|^\s*\w+ -
 LINT_FINDINGS_MAX = 40
 
 SMART_APP_CONTROL = re.compile(r"An Application Control policy has blocked this file")
+COMPILER_CRASH = "compiler_crash"
+# A task that failed on a compiler crash, as Gradle's summary gives it (code that does not compile: "Compilation error").
+INTERNAL_COMPILER_ERROR = re.compile(r"Execution failed for task '(:[^']+)'\.\s*\n> [^\n]*\n\s+> Internal compiler error")
 # Order matters: the first match names the failure. Smart App Control comes first because a blocked native library
 # makes every later class that needs it throw NoClassDefFoundError, which would otherwise read as stale classes.
 INFRA_SIGNATURES = [
@@ -271,6 +274,9 @@ INFRA_SIGNATURES = [
     ("compile_oom", re.compile(r"OutOfMemoryError: GC overhead limit exceeded|Not enough memory to run compilation|OutOfMemoryError: Java heap space")),
     ("locked_results", re.compile(r"Unable to delete (directory|file) .*test-results|test-results.*(being used by another process|locked)")),
     ("daemon_unreachable", re.compile(r"Could not connect to the Gradle daemon|Timeout waiting to lock|Could not receive a message from the daemon")),
+    # TLG-171: the incremental Kotlin compiler trips over its own stale output of another file; [crashed_modules] names
+    # what to clean. Before stale_classes: the crash's stack may name a missing method.
+    (COMPILER_CRASH, re.compile(r"Exception during IR lowering")),
     ("stale_classes", re.compile(r"java\.lang\.NoSuchMethodError|java\.lang\.NoClassDefFoundError")),
     ("emulator_down", re.compile(re.escape(DEVICE_TAG) + r" (emulator did not boot|adb failed)")),
     ("run_host_failed", re.compile(re.escape(RUN_TAG) + r" window helper failed")),
@@ -1544,6 +1550,7 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
     if attempt_flags.get("no_daemon") or req.get("profile"):
         args.append("--no-daemon")  # a profiled daemon would keep recording for every later build that reuses it
     tasks = list(req["tasks"])
+    tasks = attempt_flags.get("clean_tasks", []) + tasks
     if attempt_flags.get("clean_first"):
         # An unqualified task (lint's detekt, full's test) runs in every project, so its clean does too.
         prefixes = sorted({t.rsplit(":", 1)[0] + ":" if ":" in t else "" for t in tasks})
@@ -1675,9 +1682,21 @@ def android_env(req: dict, sdk=android_sdk) -> dict:
 
 def classify(log: str) -> str | None:
     for name, pattern in INFRA_SIGNATURES:
-        if pattern.search(log):
+        if pattern.search(log) and (name != COMPILER_CRASH or crashed_modules(log)):
             return name
     return None
+
+
+def crashed_modules(log: str) -> list[str]:
+    """The Gradle projects ("" is the root) with a task that failed on an internal compiler error."""
+    return sorted({task.rsplit(":", 1)[0] for task in INTERNAL_COMPILER_ERROR.findall(log)})
+
+
+def crash_note(flags: dict) -> str:
+    """What the result says about a clean after a compiler crash (TLG-171); empty without one."""
+    cleaned = flags.get("clean_tasks")
+    return (f"the incremental Kotlin compiler crashed (Exception during IR lowering): the builder ran "
+            f"{' '.join(cleaned)} and retried once") if cleaned else ""
 
 
 # Paths that cannot change a build: editing them during a run does not make the result stale.
@@ -2286,7 +2305,7 @@ class Server:
         gate = gated(job)
         flags = r.flags
         if gate and job["lane"] == "device":
-            flags = {k: v for k, v in flags.items() if k not in ("clean_first", "rerun_tasks")}  # its first build does
+            flags = {k: v for k, v in flags.items() if k not in ("clean_first", "clean_tasks", "rerun_tasks")}  # its first build does
         cmd = gradle_cmd() + gradle_args(joined_request([job, *r.joined]), flags) if job["lane"] != "scenario" else []
         gate_opt: list[str] = []
         if gate:
@@ -2355,6 +2374,10 @@ class Server:
         last = r.job["attempts"] >= MAX_ATTEMPTS
         if infra == "stale_classes" and (last or "stale_classes" in r.job["infra"]):
             infra = None  # a clean rebuild failed the same way: the code's own failure
+        if infra == COMPILER_CRASH and infra in r.job["infra"]:
+            self.complete(r, "failed", note="it crashed again after the clean: look at the file the log names under "
+                                            "'File being compiled'")
+            return
         if infra is None:
             self.complete(r, "failed")
             return
@@ -2377,13 +2400,15 @@ class Server:
         elif infra == "stale_classes":
             r.flags["clean_first"] = True
             r.flags["rerun_tasks"] = True
+        elif infra == COMPILER_CRASH:
+            r.flags["clean_tasks"] = [f"{module}:clean" for module in crashed_modules(log_text)]
         elif infra == "locked_results":
             kill_windows_gradle(r.job["worktree"])
         if infra in ("daemon_unreachable", "smart_app_control"):  # give the reputation check time to answer
             r.not_before = now + env_float("SKATE_BUILDER_RETRY_DELAY", 30)
         if infra == "stop_command_received":
             self.log(f"ALERT  {r.id}: a foreign 'gradlew --stop' killed the run; retrying (agents must never --stop)")
-        self.log(f"retry  {r.id}: {infra}")
+        self.log(f"retry  {r.id}: {infra} {' '.join(r.flags.get('clean_tasks', []))}".rstrip())
         if r.not_before <= now:
             self.launch(r, now)
 
@@ -2462,6 +2487,7 @@ class Server:
         after the result exists, so clients see the job running until then, and recover() re-queues it on a crash."""
         self.leave_gate(r, time.time())
         self.running.pop(r.id, None)
+        note = "; ".join(n for n in (crash_note(r.flags), note) if n)
         # a guards job's snapshot may still run (TLG-133); a check's future is its plan, not a snapshot
         pending = r.tree_future if not r.tree_start and not r.job.get("check") else None
 
@@ -2506,7 +2532,8 @@ class Server:
             "run_s": round(max(0.0, time.time() - started - job.get("gate_wait_s", 0)), 1),
             "head": head_of(wt) if exists else "", "tree_changed": bool(tree_start and tree_end != tree_start),
             "totals": totals, "failed": failed[:50],
-            "compile_errors": [ln for ln in log_text.splitlines() if ln.startswith("e: ")][:30],
+            "compile_errors": [ln for ln in self.read_log(job["id"], since_attempt=True).splitlines()
+                               if ln.startswith("e: ")][:30],
             "lint_findings": findings[:LINT_FINDINGS_MAX], "lint_count": len(findings),
             "note": note, "log": str(self.job_dir(job["id"]) / "log.txt"),
         }
