@@ -120,6 +120,16 @@ https://creativecommons.org/publicdomain/zero/1.0/
   in personal, commercial and non-profit projects (games included). The raw files may not be redistributed on their
   own (for example as an asset pack). This is why only the derived clips ship, never the downloads.
 
+## Service Pistol and Bolt Action Rifle 7.62 (Poly Haven), FPS arena guns
+
+- **Where:** `src/main/resources/templates/fps/models/Pistol.glb` and `Rifle.glb`, built from the 1k glTF downloads by
+  `tools/scripts/polyhaven_guns.py`: one assembled gun per file, merged into one mesh, 512 px textures.
+- **Author:** Mateusz Sadek.
+- **Upstream:** https://polyhaven.com/a/service_pistol and https://polyhaven.com/a/bolt_action_rifle_7_62.
+- **Used by:** the FPS arena template, which copies them into the project and credits them in its
+  `.skate/attribution.json`.
+- **Licence:** CC0 1.0 Universal (public domain); attribution is not required, given as a courtesy.
+
 ## OpenAL Soft 1.25.2 and Oboe 1.11.2 (Android player)
 
 - **Where:** not vendored. `android/src/main/cpp/CMakeLists.txt` downloads both source archives at build time and

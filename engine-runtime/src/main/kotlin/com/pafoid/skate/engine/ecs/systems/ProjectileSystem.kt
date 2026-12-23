@@ -7,29 +7,35 @@ import com.pafoid.skate.engine.ecs.components.ProjectileComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.gameplay.ai.Factions
+import com.pafoid.skate.engine.gameplay.combat.Blast
+import com.pafoid.skate.engine.gameplay.combat.Blasts
 import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.gameplay.weapons.ImpactSurface
 import com.pafoid.skate.engine.gameplay.weapons.WeaponHit
+import com.pafoid.skate.engine.gameplay.weapons.WeaponImpact
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
-import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import org.joml.Vector3f
 import kotlin.reflect.KClass
 
 /**
  * Flies [ProjectileComponent]s. Each step sweeps a ray from the last position to the next, so a fast projectile cannot
- * tunnel through a wall. The first thing it meets ends it: a damageable target takes its damage, and anything within
- * its splash radius takes the splash damage falling off linearly to the edge (the direct target and the shooter are
- * left out of the splash; an AI's shots spare its own faction). A projectile with no hit is removed after its lifetime.
+ * tunnel through a wall. The first thing it meets ends it: a damageable target takes its damage, then a projectile with
+ * a splash radius explodes there ([Blasts]) and any other publishes a [WeaponImpact]. The direct target takes no splash
+ * damage; the shooter takes half; an AI's shots spare its own faction. One with no hit is removed after its lifetime.
  */
 class ProjectileSystem(
     private val events: EventSystem,
+    private val surfaces: ImpactSurface = ImpactSurface(),
     private val queries: () -> ScenePhysicsQueries?,
 ) : System() {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(WeaponSystem::class)
 
+    private val blasts = Blasts(events, queries)
     private val projectiles = query(ProjectileComponent::class, Transform::class)
 
     override fun update(dt: Float) {
@@ -57,26 +63,29 @@ class ProjectileSystem(
             go.getComponent<Transform>()?.translation?.set(next)
             return
         }
+        val explodes = p.splashRadius > 0f
+        if (!explodes) {
+            val normal = Vector3f(hit.normal)
+            events.publish(
+                WeaponImpact(p.owner, p.weaponId, hit.gameObject, Vector3f(hit.point), normal, surfaces.of(hit)),
+            )
+        }
         val direct = Combat.damageable(hit.gameObject, p.owner)
         if (direct != null) damage(p, direct, p.damage, hit.point, hit.normal)
-        if (p.splashRadius > 0f) splash(q, p, hit.point, direct)
+        if (explodes) explode(p, hit, direct)
         go.destroy()
     }
 
-    private fun splash(q: ScenePhysicsQueries, p: ProjectileComponent, center: Vector3f, direct: GameObject?) {
-        val sphere = ColliderShape.Capsule(p.splashRadius.coerceAtLeast(MIN_RADIUS), 1e-3f, 1)
-        val targets = q.overlap(sphere, center, excludeBody = p.owner?.let(::bodyOf))
-            .mapNotNull { Combat.damageable(it, p.owner) }
-            .distinct()
-            .filter { it !== direct }
-        for (target in targets) {
-            val at = target.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f(center)
-            val amount = Combat.falloff(p.splashDamage, at.distance(center), p.splashRadius)
-            if (amount <= 0f) continue
-            val normal = Vector3f(at).sub(center).let {
-                if (it.lengthSquared() < EPSILON) it.set(0f, 1f, 0f) else it.normalize()
+    private fun explode(p: ProjectileComponent, hit: PhysicsHit, direct: GameObject?) {
+        val blast = Blast(
+            Vector3f(hit.point), p.splashRadius, p.splashDamage, p.splashImpulse, p.damageType, p.owner,
+            normal = Vector3f(hit.normal), surface = surfaces.of(hit), undamaged = direct,
+        )
+        val owner = p.owner
+        blasts.explode(blast).forEach {
+            if (owner != null && it.damage > 0f && it.target !== owner) {
+                events.publish(WeaponHit(owner, p.weaponId, it.target, Vector3f(it.point), it.damage))
             }
-            damage(p, target, amount, at, normal)
         }
     }
 
@@ -92,7 +101,5 @@ class ProjectileSystem(
 
     private companion object {
         const val GRAVITY = 9.81f
-        const val MIN_RADIUS = 0.01f
-        const val EPSILON = 1e-8f
     }
 }
