@@ -597,7 +597,8 @@ export function onCreate(ctx: any) {
 that make a run repeatable:
 
 - **Never the live service.** A headless run answers from a local board kept in the run's temporary folder: it starts
-  empty on every run and never touches the player's own identity or scores. Its answers have `online = false`.
+  empty on every run, each scenario of `skate test` included, and never touches the player's own identity or scores.
+  Its answers have `online = false`.
 - **A test service on request.** Set `SKATE_ONLINE_URL` to a service you run yourself, and the run talks to it with
   the project's game id and boards instead. A test double is a small HTTP server that speaks the `/v1` routes of
   `docs/online-service.md` that the leaderboards use (`POST /v1/installs`, `PUT /v1/installs/me/name`,
