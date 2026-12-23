@@ -1430,7 +1430,7 @@ Raises the scene camera's far plane to 4000 m (ocean, streamed terrain)
 
 #### `replay.export` (file, needs display)
 
-Plays a scene copy offscreen at a fixed step, records it as a replay and exports a range of it to a video file with sound, through the game's own replay exporter. The video is Motion JPEG in an .avi file. Logged errors fail the call. The scene is not changed
+Plays a scene copy offscreen at a fixed step, records it as a replay and exports a range of it to a video file with sound, through the game's own replay exporter. The video is H.264 with AAC sound in an .mp4 file, or large Motion JPEG in an .avi file where the engine's FFmpeg build is missing. Logged errors fail the call. The scene is not changed
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1448,7 +1448,7 @@ Plays a scene copy offscreen at a fixed step, records it as a replay and exports
 | `--camera` | string | no | recorded: what the player saw; game: the camera the scene's Replay component picks for watching replays (game, follow, orbit or free) (default recorded) |
 | `--ui` | bool | no | Draw the game UI, the HUD (default false) |
 | `--sound` | bool | no | Include the game's sound (default true) |
-| `--out` | path | yes | Video file to write, relative to the project; .avi is added when it has no extension; an existing file is replaced |
+| `--out` | path | yes | Video file to write, relative to the project: .mp4 or .avi; without an extension it gets the best format this machine writes; an existing file is replaced |
 
 ### scenario
 

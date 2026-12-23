@@ -154,7 +154,7 @@ class DesktopVideoStoreTest {
         assertEquals(File(videos, "Skate"), error.folder)
         assertEquals(1_500_000L, error.freeBytes)
         assertEquals(request.reservedVideoBytes() + request.audioTrackBytes(), error.neededBytes)
-        assertTrue(error.message.orEmpty().contains("needs about 5 MB and 1 MB is free"), error.message)
+        assertTrue(error.message.orEmpty().contains("needs about 3 MB and 1 MB is free"), error.message)
         assertEquals(emptyList<String>(), files())
     }
 
@@ -167,11 +167,11 @@ class DesktopVideoStoreTest {
     }
 
     @Test
-    fun Size_FollowsTheEncodersBitRate_OrMotionJpegsPixels() {
+    fun Size_IsTheEncodersEstimate_AndHalfAsMuchAgain() {
         val minute = VideoRequest("Park", "mp4", VideoPreset.SHARE, 60 * 30)
         assertEquals((12_192_000L / 8 * 60 * 1.5).toLong(), minute.reservedVideoBytes())
         assertEquals(60L * 192_000, minute.audioTrackBytes())
-        assertTrue(minute.copy(extension = "avi").reservedVideoBytes() > 1.5 * 150_000_000)
+        assertEquals(1_500L, minute.copy(estimatedBytes = 1_000).reservedVideoBytes())
     }
 
     @Test
