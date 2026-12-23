@@ -1,6 +1,6 @@
 id: NET-41
 title: Online: error codes, chosen player name instead of the computer's user name, renew a refused identity
-status: doing
+status: done
 priority: P1
 assignee: skate-online
 deps: 

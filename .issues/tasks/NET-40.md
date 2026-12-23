@@ -1,8 +1,8 @@
 id: NET-40
 title: Host view of OWNER objects flickers; loadScene of the current scene deletes objects; pause stops the match clock
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-online
 deps: 
 note: 
 created: 2026-12-22
