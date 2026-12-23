@@ -24,6 +24,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `quests` | `val quests: ScriptQuests` | The game's quests: start, report, complete, fail, state, progress, onCompleted. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
 | `reloadCount` | `val reloadCount: Int` | How many times this script was hot reloaded; 0 on first creation. |
+| `replay` | `val replay: ScriptReplay` | The scene's replay: isAvailable, canExport, seconds, open its screen, export a clip to a video, cancel. |
 | `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
 | `shop` | `val shop: ScriptShop` | The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. |
@@ -192,7 +193,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn. |
+| `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn and leave physics. Active again, bodies return at their Transform, at rest or with a velocity set meanwhile. |
 | `children` | `val children: List<ScriptEntity>` | The entities directly under this one, in hierarchy order; empty without children. |
 | `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody", "Ragdoll", "ParticleEmitter", "FollowCamera", "MountRider"); null when absent. |
 | `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
@@ -500,6 +501,31 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `entity` | `val entity: ScriptEntity?` | The entity that was hit; null for colliders without one (terrain). |
 | `normal` | `val normal: Vector3f` | World-space surface normal at the hit. |
 | `point` | `val point: Vector3f` | World-space hit position. |
+
+## `ScriptReplay`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `canExport` | `val canExport: Boolean` | True when this platform makes videos; false in headless runs. |
+| `cancel` | `fun cancel(): Boolean` | Cancels the export: onDone gets the code cancelled and no file is left; false when none runs. |
+| `export` | `fun export(preset: String, start: Float, end: Float, hud: Boolean, onProgress: (progress: Float, stage: String) -> Unit, onDone: (ScriptReplayVideo) -> Unit): Unit` | Exports from start to end seconds of the recording to a video, the game standing still meanwhile. onProgress gets 0 to 1 and the stage (preparing, sound, picture, saving), onDone the result, once. In Lua and TypeScript: export({preset, start, end, hud, onProgress}, onDone). |
+| `isAvailable` | `val isAvailable: Boolean` | True when the scene records a replay and has played a moment. |
+| `isExporting` | `val isExporting: Boolean` | True while an export started by a script runs. |
+| `isOpen` | `val isOpen: Boolean` | True while the Replay screen is open. |
+| `open` | `fun open(): Boolean` | Opens the Replay screen after this frame; false when there is nothing to replay or a video is exported. |
+| `presets` | `val presets: List<String>` | The export presets: share (1080p, 30 fps), smooth (1080p, 60 fps), small (720p). |
+| `seconds` | `val seconds: Float` | Seconds recorded, up to what the Replay component keeps. |
+
+## `ScriptReplayVideo`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `code` | `val code: String` | saved, no_replay, unsupported, busy, invalid_preset, invalid_clip, not_enough_space, disk_full, cancelled or failed. |
+| `freeMegabytes` | `val freeMegabytes: Int` | Space left, for not_enough_space. |
+| `name` | `val name: String` | The file's name, to show the player. |
+| `neededMegabytes` | `val neededMegabytes: Int` | Space the video needs, for not_enough_space. |
+| `ok` | `val ok: Boolean` | True when the video is saved. |
+| `uri` | `val uri: String` | Where the video is. |
 
 ## `ScriptRigidBody`
 

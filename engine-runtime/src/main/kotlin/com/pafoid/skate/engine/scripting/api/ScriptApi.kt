@@ -79,6 +79,9 @@ interface ScriptContext {
     /** The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, reset. */
     val controls: ScriptControls get() = NoScriptControls
 
+    /** The scene's replay: open its screen, export a clip to a video, cancel, progress and result. */
+    val replay: ScriptReplay get() = NoScriptReplay
+
     /** The game's online session: host, join, players, shared state, messages, per-player input, spawning. */
     val net: ScriptNet get() = NoScriptNet
 }

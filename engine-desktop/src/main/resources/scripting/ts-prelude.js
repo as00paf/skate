@@ -447,6 +447,7 @@ globalThis.__skateHandler = function (name) {
             },
             leaderboards: leaderboardsOf(leaderboards),
             controls: controlsOf(c.getControls()),
+            replay: replayOf(c.getReplay()),
             net: netOf(net),
         };
     };
@@ -473,6 +474,31 @@ globalThis.__skateHandler = function (name) {
                 controls.rebind(String(action), String(code), String(onConflict ?? 'reject'), slot ?? -1),
             reset: (action) => controls.reset(String(action)),
             resetAll: () => { controls.resetAll(); },
+        };
+    }
+
+    function replayOf(replay) {
+        const result = (v) => ({
+            ok: v.getOk(), code: v.getCode(), name: v.getName(), uri: v.getUri(),
+            neededMegabytes: v.getNeededMegabytes(), freeMegabytes: v.getFreeMegabytes(),
+        });
+        return {
+            get isAvailable() { return replay.isAvailable(); },
+            get canExport() { return replay.getCanExport(); },
+            get seconds() { return replay.getSeconds(); },
+            get isOpen() { return replay.isOpen(); },
+            get isExporting() { return replay.isExporting(); },
+            get presets() { return Array.from(replay.getPresets()); },
+            open: () => replay.open(),
+            export: (options, onDone) => {
+                if (typeof options === 'function') { onDone = options; options = {}; }
+                const o = options ?? {};
+                replay.export(
+                    String(o.preset ?? 'share'), Number(o.start ?? 0), Number(o.end ?? 1e9), Boolean(o.hud),
+                    (progress, stage) => { o.onProgress?.(progress, stage); },
+                    (video) => { onDone?.(result(video)); });
+            },
+            cancel: () => replay.cancel(),
         };
     }
 

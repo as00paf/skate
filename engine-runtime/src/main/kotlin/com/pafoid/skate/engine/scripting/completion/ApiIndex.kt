@@ -42,6 +42,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
+import com.pafoid.skate.engine.scripting.api.ScriptReplay
+import com.pafoid.skate.engine.scripting.api.ScriptReplayVideo
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
@@ -112,6 +114,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class, ScriptShop::class,
     ScriptStats::class, ScriptStatModifier::class, ScriptWeapons::class, ScriptWeaponAmmo::class,
     ScriptControls::class, ScriptControl::class, ScriptBinding::class,
+    ScriptReplay::class, ScriptReplayVideo::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -209,7 +212,8 @@ internal object Docs {
             "Fields of a script component (e.g. data(\"Coin\")[\"value\"]), live and typed; null when the entity " +
             "lacks it.",
         "ScriptEntity.active" to "False disables the entity: systems skip it (its scripts stop, and start again " +
-            "when active) and it and its children are not drawn.",
+            "when active) and it and its children are not drawn and leave physics. Active again, bodies return at " +
+            "their Transform, at rest or with a velocity set meanwhile.",
         "ScriptEntity.visible" to "False hides the entity and its children; it keeps running.",
         "ScriptEntity.parent" to "The entity this one hangs under; null at the top of the scene.",
         "ScriptEntity.children" to "The entities directly under this one, in hierarchy order; empty without children.",
@@ -457,6 +461,30 @@ internal object Docs {
         "ScriptBinding.device" to "keyboard (the mouse too) or gamepad.",
         "ScriptBinding.name" to "Its name for the player, in the current language.",
         "ScriptBinding.scale" to "What it gives the action: 1, or -1 for the opposite direction.",
+        "ScriptContext.replay" to
+            "The scene's replay: isAvailable, canExport, seconds, open its screen, export a clip to a video, cancel.",
+        "ScriptReplay.isAvailable" to "True when the scene records a replay and has played a moment.",
+        "ScriptReplay.canExport" to "True when this platform makes videos; false in headless runs.",
+        "ScriptReplay.seconds" to "Seconds recorded, up to what the Replay component keeps.",
+        "ScriptReplay.isOpen" to "True while the Replay screen is open.",
+        "ScriptReplay.isExporting" to "True while an export started by a script runs.",
+        "ScriptReplay.presets" to "The export presets: share (1080p, 30 fps), smooth (1080p, 60 fps), small (720p).",
+        "ScriptReplay.open" to
+            "Opens the Replay screen after this frame; false when there is nothing to replay or a video is exported.",
+        "ScriptReplay.export" to
+            "Exports from start to end seconds of the recording to a video, the game standing still meanwhile. " +
+            "onProgress gets 0 to 1 and the stage (preparing, sound, picture, saving), onDone the result, once. In " +
+            "Lua and TypeScript: export({preset, start, end, hud, onProgress}, onDone).",
+        "ScriptReplay.cancel" to
+            "Cancels the export: onDone gets the code cancelled and no file is left; false when none runs.",
+        "ScriptReplayVideo.ok" to "True when the video is saved.",
+        "ScriptReplayVideo.code" to
+            "saved, no_replay, unsupported, busy, invalid_preset, invalid_clip, not_enough_space, disk_full, " +
+            "cancelled or failed.",
+        "ScriptReplayVideo.name" to "The file's name, to show the player.",
+        "ScriptReplayVideo.uri" to "Where the video is.",
+        "ScriptReplayVideo.neededMegabytes" to "Space the video needs, for not_enough_space.",
+        "ScriptReplayVideo.freeMegabytes" to "Space left, for not_enough_space.",
         "ScriptContext.weapons" to
             "The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit.",
         "ScriptWeapons.active" to "The id of the weapon in hand; empty when none.",
