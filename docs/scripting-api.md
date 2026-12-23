@@ -21,7 +21,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.random` (`nextInt(until)`, `nextInt(from, until)`, `nextFloat`, `range(min, max)`, `chance(p)`, `seed`, `stream(name)`, `reseed(seed)`) | Seeded random (ECS-14). `ctx.random` itself is this script's own stream (named `script.<FileName>`); `stream(name)` is a named stream shared by every script and independent of all others. The same seed (Project Settings > Random, `-Dskate.seed`, or `randomSeed` in `game.settings.json`) replays the same values on every Play run |
 | `ctx.saves` (`save(slot)`, `load(slot)`, `exists(slot)`, `slots()`, `delete(slot)`) | Save slots of the running game (AST-60 `GameSaves`: terrain state, game clock, registered save sections). Slot names are 1 to 64 letters, digits, `-` or `_`. Slots live in the open project's save folder (`%APPDATA%\<project name>\Saves` on Windows, else `~/.<project name>/saves`), shared with the pause menu (SCR-17). `load` applies the slot at once. Failures (empty slot, another engine version's save, bad name) return false and log a warning; they never stop the script (SCR-15) |
 | `ctx.saves.data` (Lua and TypeScript: `ctx.saves.get(key)`, `set(key, value)`, `remove(key)`) | The game's own values (coins, unlocked levels, the player's position), shared by every script across scenes, kept in every slot `save` writes and put back by `load` and the pause menu's Load; event `saves.loaded` follows each load. Values: null, booleans, numbers, text, `Vector3f` (Lua: a table with `x`, `y`, `z`), lists and string-keyed maps of these; another type is left out of the save with a warning. Emptied when Play starts (SCR-40) |
-| `ctx.game` (`masterVolume`, `frameRate`, `frameRates`, `fullscreen`, `language`, `setLanguage(code)`, `paused`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored), `frameRate` (one of `frameRates`) and `fullscreen` are the pause menu's own saved settings, see [Player settings](#player-settings-volume-frame-rate-display-scr-69); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40); `paused = true` freezes the game as the pause menu does (physics, animation and script updates stop) and `false` resumes it; while paused, scripts still get their events (`game.pause_requested` with `source` `key`, `back` or `background`, `ui.clicked`) but not `onUpdate`, so a script's own pause screen can resume; outside Play it stays false (SCR-49) |
+| `ctx.game` (`masterVolume`, `frameRate`, `frameRates`, `fullscreen`, `language`, `setLanguage(code)`, `paused`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored), `frameRate` (one of `frameRates`) and `fullscreen` are the pause menu's own saved settings, see [Player settings](#player-settings-volume-frame-rate-display-scr-69); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40); `paused = true` freezes the game as the pause menu does (physics, animation and script updates stop) and `false` resumes it; while paused, scripts still get their events (`game.pause_requested` with `source` `key`, `back` or `background`, `ui.clicked`) but not `onUpdate`, so a script's own pause screen can resume; outside Play and in an online game (it must not stop for the others) it stays false (SCR-49, NET-40) |
 | `ctx.controls` (`actions`, `action(id)`, `listen(device, timeout, onDone)`, `listening`, `cancel()`, `conflicts(action, binding)`, `rebind(action, binding, onConflict, slot)`, `reset(action)`, `resetAll()`) | Lets players rebind the game's actions at run time, on the keyboard, the mouse and the gamepad. See [Rebinding controls](#rebinding-controls-inp-40) (INP-40) |
 | `ctx.leaderboards` (`submit(board, score, details, onDone)`, `top(board, count, onResult)`, `aroundMe(board, range, onResult)`, `setName(name, onDone)`, `isOnline`, `name`) | The game's online leaderboards on the Skate online service, declared in the project's Online settings; a local board on the player's computer answers (`online = false`) when the service is unreachable or not configured, and offline scores are sent when it answers again. Calls return at once; the callback runs later on the game's thread, and is dropped if the script was destroyed or reloaded meanwhile. Undeclared boards and out-of-bounds scores answer `ok = false` with a console line (SCR-46) |
 | `ctx.net` (`host(options)`, `join(code)`, `joinAddress(address)`, `leave()`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
@@ -537,12 +537,19 @@ line, or checks the UI text the callback wrote (`Leaderboard: loading...` replac
 
 `ctx.net` is the game's online session (docs/design/NET-22.md §3). The host hosts, players join by code or by address
 (`joinAddress("203.0.113.5")`, UDP 27015 by default), and every game gets the same events on `ctx.events`:
-`net.hosted`, `net.connected`, `net.failed {reason}`, `net.disconnected {reason}`, `net.code {code}`,
+`net.hosted`, `net.connected`, `net.failed {cause, reason}`, `net.disconnected {cause, reason}`, `net.code {code}`,
 `net.playerJoined {id}`, `net.playerLeft {id, reason}`, `net.playerChanged {id}`, `net.shared {key}`,
 `net.sceneReady` and `net.inviteAccepted {id, joined}`. An accepted Steam invite joins at once when the game is offline
 (`joined` true). In a game it only reports, and the script may `leave()` then `joinLobby(id)`. A game started from a
 Steam invite joins its lobby by itself.
 
+- **Causes**: `cause` is a stable code to compare, `reason` its text for the player: `hostUnreachable`, `codeNotFound`,
+  `versionMismatch`, `serverFull`, `notAccepting`, `serviceUnavailable`, `serviceRefused`, `rateLimited`,
+  `lobbyFailed`, `hostLeft`, `connectionLost`, `sceneTimeout` and `refused` (`NetCause`). `net.code` carries both when
+  a hosted game got no code (`code` null).
+- **Player name**: `host`'s `name` option, else the player's leaderboard name (`ctx.leaderboards.setName(name)`, applied
+  at the next host or join), which starts as a neutral `Player-7KQ2`. Steam runs use the Steam name. The engine never
+  sends the computer's user name.
 - **Shared match state** `ctx.net.shared`: the host writes and every player reads (phase, countdown, standings). A
   client's writes are refused. Assign a new list or map to change one.
 - **Messages** `send(name, payload, to)` and `on(name) { from, payload -> }`: reliable and ordered. A client sends to
@@ -588,7 +595,7 @@ end
 ```typescript
 export function onCreate(ctx: any) {
   ctx.net.on("hit", (from: number, p: any) => ctx.log.info(`hit by ${p.by}`));
-  ctx.events.on("net.failed", (e: any) => ctx.log.warn(`could not join: ${e.reason}`));
+  ctx.events.on("net.failed", (e: any) => ctx.log.warn(`could not join (${e.cause}): ${e.reason}`));
   ctx.net.join("K7Q2XD");
 }
 ```
@@ -832,7 +839,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `fullscreen` | `var fullscreen: Boolean` | Fullscreen (true) or window (false), saved; an exported game switches now, editor Play only keeps it. |
 | `language` | `val language: String` | Language of the game's UI text, e.g. en or fr. |
 | `masterVolume` | `var masterVolume: Float` | Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored, saved. |
-| `paused` | `var paused: Boolean` | Freezes (true) or resumes (false) the game like the pause menu; paused scripts get events, not onUpdate. |
+| `paused` | `var paused: Boolean` | Freezes (true) or resumes (false) the game; scripts then get events, not onUpdate. Never freezes online. |
 | `quit` | `fun quit(): Boolean` | Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable. |
 | `setLanguage` | `fun setLanguage(language: String): Boolean` | Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code. |
 

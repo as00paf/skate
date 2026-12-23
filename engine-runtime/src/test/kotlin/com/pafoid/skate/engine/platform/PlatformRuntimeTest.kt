@@ -99,6 +99,30 @@ class PlatformRuntimeTest {
     }
 
     @Test
+    fun Start_WithoutSteam_TheSessionUsesThePlayersLeaderboardName() {
+        assertEquals("fake", sessionName(steam = true))
+        assertTrue(Regex("Player-[0-9A-Z]{4}").matches(sessionName(steam = false)))
+    }
+
+    private fun sessionName(steam: Boolean): String {
+        val runtime = PlatformRuntime({ systems += it }, { systems -= it }, net = { services ->
+            NetSession(services, NetWorld(loadScene = { _, opened -> opened(true); true }))
+        }) { services(steam) }
+        runtime.start()
+        val session = checkNotNull(Platform.session) { "no session" }
+        val name = session.players.local.name
+        assertEquals(name, session.defaultName())
+        if (!steam) {
+            Online.leaderboards.setName("Ada")
+            val deadline = java.lang.System.currentTimeMillis() + 5_000
+            while (session.defaultName() != "Ada" && java.lang.System.currentTimeMillis() < deadline) Thread.sleep(5)
+            assertEquals("Ada", session.defaultName())
+        }
+        runtime.shutdown()
+        return name
+    }
+
+    @Test
     fun Start_CreatesFromTheSettings_RegistersThePumpAndPublishesTheServices() {
         val settings = SteamSettings(enabled = true, appId = 480)
         val runtime = runtime()

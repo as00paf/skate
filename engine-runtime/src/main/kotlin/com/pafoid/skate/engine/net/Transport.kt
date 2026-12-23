@@ -55,3 +55,10 @@ interface Transport {
 
 /** Maximum payload of one message; larger payloads must be split by the caller. */
 const val MAX_MESSAGE_PAYLOAD = 1000
+
+/** Reasons a transport reports; other texts come from the peer. */
+object TransportReason {
+    const val TIMEOUT = "timeout"
+    const val REMOTE_CLOSED = "remote closed"
+    const val SERVER_FULL = "server full"
+}

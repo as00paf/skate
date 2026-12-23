@@ -6,9 +6,10 @@ import java.io.File
 /**
  * Fallback used when no platform is present. Achievements, stats and the leaderboard live in memory for the
  * session so game logic behaves the same with and without Steam; lobbies and peer networking are unavailable.
- * Callbacks are deferred to [update] to match the real backends.
+ * Callbacks are deferred to [update] to match the real backends. [localUserName] is neutral: other players and the
+ * online service may see it, so it never comes from the operating system.
  */
-class NoOpPlatformServices(override val localUserName: String = System.getProperty("user.name") ?: "Player") : PlatformServices {
+class NoOpPlatformServices(override val localUserName: String = NEUTRAL_PLAYER_NAME) : PlatformServices {
     private val deferred = ArrayDeque<() -> Unit>()
 
     override val name = "None"

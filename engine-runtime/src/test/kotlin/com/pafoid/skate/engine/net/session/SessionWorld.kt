@@ -89,6 +89,10 @@ internal const val STEP_MS = 16L
 internal class FakeWorld {
     val spawned = ArrayList<GameObject>()
     var scene: List<GameObject> = emptyList()
+
+    /** False: a load of the scene that is open keeps its objects, as between the editor's open scenes. */
+    var rebuildsOpenScene = true
+    private var open: String? = null
     val simulated = HashMap<GameObject, Boolean>()
     val placed = HashMap<GameObject, Int>()
     val linear = HashMap<GameObject, Vector3f>()
@@ -96,8 +100,11 @@ internal class FakeWorld {
 
     val entities = object : NetEntities {
         override fun spawn(prefabId: String): GameObject = newObject(prefabId).also { spawned += it }
-        override fun despawn(go: GameObject) { spawned -= go }
-        override fun sceneObjects(): List<GameObject> = scene
+        override fun despawn(go: GameObject) {
+            spawned -= go
+            scene = scene - go
+        }
+        override fun sceneObjects(): List<GameObject> = scene + spawned
     }
 
     val bodies = object : NetBodies {
@@ -114,6 +121,8 @@ internal class FakeWorld {
     }
 
     fun load(name: String) {
+        if (open == name && !rebuildsOpenScene) return
+        open = name
         spawned.clear()
         scene = emptyList()
         if (name == LEVEL) {

@@ -235,8 +235,24 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     /** The scene stays in Play while simulation, animation and audio are frozen. Stopping Play clears it. */
     val paused: Boolean get() = systemManager.paused
 
+    private var pausedByPlayer = false
+
+    /** An online game never pauses, so a menu on one computer does not stop the others: true is then ignored. */
     fun setPaused(value: Boolean) {
-        systemManager.paused = value && runtimePlaying
+        pausedByPlayer = value
+        systemManager.paused = value && runtimePlaying && !playsOnline()
+    }
+
+    private fun playsOnline(): Boolean = netSession()?.isActive == true
+
+    /** A game that goes online while it is paused resumes. */
+    private fun resumeOnlineGame() {
+        if (pausedByPlayer && playsOnline()) setPaused(false)
+    }
+
+    /** The loading screen holds an online game too: there is no ground to play on yet. */
+    private fun holdWhileLoading(value: Boolean, isMenuOpen: Boolean) {
+        if (value || playsOnline() || !isMenuOpen) systemManager.paused = value && runtimePlaying
     }
 
     val pauseActions = PauseMenuActions().apply {
@@ -721,7 +737,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             ),
             SpawnLoadingSystem(
                 playing = { runtimePlaying },
-                setFrozen = { frozen -> if (frozen || !pauseMenu.freezesGame) setPaused(frozen) },
+                setFrozen = { frozen -> holdWhileLoading(frozen, pauseMenu.freezesGame) },
                 prefetch = { systemManager.getSystem<TerrainStreamingSystem>()?.prefetchFocuses() },
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ),
@@ -803,6 +819,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     /** One simulation frame of the current scene without drawing it, for an operation that plays inside the editor. */
     fun stepSimulation(dt: Float) {
         val scene = sceneManager.currentScene ?: return
+        resumeOnlineGame()
         systemManager.update(dt)
         scene.isRunning = runtimePlaying
         inputProvider.endFrame()
@@ -813,6 +830,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         if (dt < 0f) return
 
         sceneManager.currentScene?.let { scene ->
+            resumeOnlineGame()
             systemManager.update(dt)
             scene.isRunning = runtimePlaying
 

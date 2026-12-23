@@ -106,7 +106,7 @@ internal class SessionObjectSync(
 
     init {
         scenes.loaded = {
-            link.server?.let(::adoptScene)
+            link.server?.let(::replaceObjects)
             link.client?.flushPendingSpawns()
         }
     }
@@ -149,6 +149,15 @@ internal class SessionObjectSync(
         syncBodies()
     }
 
+    /** After a scene load. What was spawned in a scene that stayed open is still there: it goes, as on the clients. */
+    private fun replaceObjects(server: ReplicationServer) {
+        val spawned = server.netIds.filterNot(server::isAdopted).mapNotNull(server::gameObject)
+        server.netIds.forEach(server::despawn)
+        val present = world.entities.sceneObjects()
+        spawned.filter { go -> present.any { it === go } }.forEach(world.entities::despawn)
+        adoptScene(server)
+    }
+
     /** Scene objects with a NetworkIdentity, in guid order: every peer holds the same ones. */
     private fun adoptScene(server: ReplicationServer) {
         world.entities.sceneObjects()
@@ -161,6 +170,7 @@ internal class SessionObjectSync(
     private fun takeOver(server: ReplicationServer, netId: Int, go: GameObject) {
         if (go.getComponent<NetworkIdentity>()?.authority != NetAuthority.OWNER) return
         world.bodies.setSimulated(go, true)
+        world.bodies.place(go)
         if (server.ownerVelocity(netId, linear, angular)) world.bodies.setVelocity(go, linear, angular)
     }
 

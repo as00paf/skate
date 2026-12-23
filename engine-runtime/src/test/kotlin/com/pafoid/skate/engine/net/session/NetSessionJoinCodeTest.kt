@@ -96,5 +96,6 @@ class NetSessionJoinCodeTest {
         assertTrue(b.session.join(CODE_TEXT))
         world.step()
         assertEquals(JoinMessages.protocolMismatch(1, world.config.protocolVersion), b.session.failure)
+        assertEquals("versionMismatch", b.session.failureCause)
     }
 }

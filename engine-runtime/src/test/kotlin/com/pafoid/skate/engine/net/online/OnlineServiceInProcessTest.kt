@@ -35,6 +35,9 @@ class OnlineServiceInProcessTest {
 
             val top = assertIs<OnlineResult.Ok<List<BoardEntry>>>(client.top("laps", 10, install.token)).value
             assertEquals(listOf(BoardEntry(1, "Racer", 61_234, listOf(3, 1), isMe = true)), top)
+
+            val unknown = listOf(client.submit("nobody", "laps", 61_234, emptyList()), client.top("laps", 10, "nobody"))
+            assertEquals(List(2) { OnlineFailure.UNAUTHORIZED }, unknown.map { (it as OnlineResult.Failed).kind })
         } finally {
             server.stop(gracePeriodMillis = 0, timeoutMillis = 2_000)
         }

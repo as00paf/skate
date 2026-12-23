@@ -93,8 +93,56 @@ class ServiceJoinCodeResolverTest {
     @Test
     fun `hosting without an online identity fails before any request`() = runTest {
         val r = joiner(hostIp).publish(request) as JoinCodeResult.Failed
-        assertEquals(JoinCodeFailure.REFUSED, r.kind)
+        assertEquals(JoinCodeFailure.UNAVAILABLE, r.kind)
         assertTrue(service.requests.isEmpty())
+    }
+
+    private class Tokens(var current: String, private val next: String?) : InstallTokens {
+        val refused = mutableListOf<String>()
+
+        override suspend fun token() = current
+
+        override suspend fun renew(refused: String): String? {
+            this.refused += refused
+            next?.let { current = it }
+            return next
+        }
+    }
+
+    private fun hosting(tokens: InstallTokens) = ServiceJoinCodeResolver(service.client(hostIp), "crashbang", tokens)
+
+    @Test
+    fun `a token the service does not know is renewed and the code published`() = runTest {
+        service.unknownTokens += "old"
+        val tokens = Tokens("old", "new")
+        val resolver = hosting(tokens)
+        val code = (resolver.publish(request) as JoinCodeResult.Ok).value.code
+        assertEquals(listOf("old"), tokens.refused)
+        assertEquals(listOf<String?>("old", "new"), service.requests.map { it.bearer })
+        assertEquals(JoinCodeResult.Ok(Unit), resolver.heartbeat(code))
+        assertEquals(1, tokens.refused.size)
+    }
+
+    @Test
+    fun `a refused token without a replacement is refused`() = runTest {
+        service.unknownTokens += listOf("old", "new")
+        assertEquals(JoinCodeFailure.REFUSED,
+            (hosting(Tokens("old", null)).publish(request) as JoinCodeResult.Failed).kind)
+        val twice = Tokens("old", "new")
+        assertEquals(JoinCodeFailure.REFUSED, (hosting(twice).publish(request) as JoinCodeResult.Failed).kind)
+        assertEquals(listOf("old"), twice.refused, "renewed once per request")
+    }
+
+    @Test
+    fun `a temporary error or a refused code never renews the token`() = runTest {
+        val tokens = Tokens("host-token", "new")
+        val answers = listOf(OnlineResponse(500, "{}"), OnlineResponse(503), OnlineResponse(429, retryAfterS = 5),
+            OnlineResponse(403, """{"error":"Banned."}"""), OnlineResponse(401, "<html>Sign in</html>"))
+        for (answer in answers) ServiceJoinCodeResolver({ answer }, "g", tokens).publish(request)
+        ServiceJoinCodeResolver({ throw java.io.IOException("timed out") }, "g", tokens).publish(request)
+        assertTrue(tokens.refused.isEmpty(), tokens.refused.toString())
+        val signIn = ServiceJoinCodeResolver({ answers.last() }, "g", tokens).publish(request)
+        assertEquals(JoinCodeFailure.UNAVAILABLE, (signIn as JoinCodeResult.Failed).kind)
     }
 
     @Test

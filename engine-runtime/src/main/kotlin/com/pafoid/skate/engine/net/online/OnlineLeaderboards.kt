@@ -79,6 +79,9 @@ class OnlineLeaderboards(
     private var holdUntil = 0L
     private var wakeJob: Job? = null
     private var boardsChecked = false
+    private val service = settings.serviceKey
+    private var renewedAt: Long? = null
+    private val install: ServiceInstall? get() = identity.installs[service]
 
     @Volatile
     override var isOnline: Boolean = false
@@ -110,6 +113,15 @@ class OnlineLeaderboards(
         return withContext(context) { ensureToken(c) }
     }
 
+    /**
+     * A new install token in place of [refused], which the service said it does not know. The one kept meanwhile when
+     * another call already replaced it; null when the service gives none.
+     */
+    suspend fun renewToken(refused: String): String? {
+        val c = client ?: return null
+        return withContext(context) { if (forgetInstall(refused)) ensureToken(c) else null }
+    }
+
     /** Scores waiting for the service (tests and diagnostics). */
     suspend fun pendingScores(): List<PendingScore> = withContext(context) { identity.pending }
 
@@ -125,22 +137,21 @@ class OnlineLeaderboards(
     override fun setName(name: String, onDone: (Boolean) -> Unit) {
         val clean = PlayerNames.clean(name) ?: return deliver { onDone(false) }
         scope.launch {
-            val token = identity.token
-            val ok = if (token == null) {
+            val ok = if (install == null) {
                 rename(clean, pending = false)
                 true
             } else {
-                when (val r = online { it.rename(token, clean) }) {
+                when (val r = online { c -> signed(c) { c.rename(it, clean) } }) {
                     is OnlineResult.Ok -> rename(r.value, pending = false).let { true }
                     is OnlineResult.Failed -> when (r.kind) {
                         OnlineFailure.UNREACHABLE -> { failed(r); rename(clean, pending = true); true }
-                        OnlineFailure.UNAUTHORIZED -> { forgetInstall(); rename(clean, pending = false); true }
+                        OnlineFailure.UNAUTHORIZED -> { rename(clean, pending = true); true }
                         else -> { log("Online: name refused: ${r.reason}"); false }
                     }
                     null -> rename(clean, pending = true).let { true }
                 }
             }
-            if (identity.renamePending) ensureWake()
+            if (install?.renamePending == true) ensureWake()
             deliver { onDone(ok) }
         }
     }
@@ -158,7 +169,7 @@ class OnlineLeaderboards(
             val localRank = local.add(decl, LocalScore(name, score, details, at))
             val pending = PendingScore(board, score, details, at)
             update(identity.withPending(pending, decl))
-            val result = when (val sent = online { c -> sendNow(c, pending) }) {
+            val result = when (val sent = online { c -> send(c, pending) }) {
                 is Sent -> LeaderboardSubmit(true, true, sent.result.rank, sent.result.improved)
                 Dropped -> LeaderboardSubmit(false, true, 0, false)
                 Stalled, null -> {
@@ -174,14 +185,20 @@ class OnlineLeaderboards(
 
     override fun top(board: String, count: Int, onResult: (LeaderboardPage) -> Unit) {
         val n = count.coerceIn(1, MAX_TOP)
-        page(board, onResult, { local.top(it, n) }) { c -> c.top(board, n, identity.token) }
+        page(board, onResult, { local.top(it, n) }) { c -> signedTop(c, board, n) }
     }
 
     override fun aroundMe(board: String, range: Int, onResult: (LeaderboardPage) -> Unit) {
         val r = range.coerceIn(0, MAX_RANGE)
         page(board, onResult, { local.around(it, r) }) { c ->
-            ensureToken(c)?.let { c.around(it, board, r) }
+            signed(c) { c.around(it, board, r) }
         }
+    }
+
+    /** Marks the player's own entry when the install has a valid token; the board itself needs none. */
+    private suspend fun signedTop(c: OnlineServiceClient, board: String, n: Int): OnlineResult<List<BoardEntry>> {
+        val r = if (install == null) null else signed(c) { c.top(board, n, it) }
+        return if (r == null || r.refused) c.top(board, n) else r
     }
 
     private fun page(
@@ -213,16 +230,20 @@ class OnlineLeaderboards(
     private data object Dropped : SendOutcome
     private data object Stalled : SendOutcome
 
-    private suspend fun send(c: OnlineServiceClient, token: String, score: PendingScore): SendOutcome =
-        when (val r = c.submit(token, score.board, score.score, score.details)) {
+    /** Sends [score], registering the install first. */
+    private suspend fun send(c: OnlineServiceClient, score: PendingScore): SendOutcome =
+        when (val r = signed(c) { c.submit(it, score.board, score.score, score.details) }) {
+            null -> Stalled
             is OnlineResult.Ok -> {
                 answered()
                 update(identity.withoutPending(score))
                 Sent(r.value)
             }
             is OnlineResult.Failed -> when (r.kind) {
-                OnlineFailure.UNREACHABLE, OnlineFailure.RATE_LIMITED -> { failed(r); Stalled }
-                OnlineFailure.UNAUTHORIZED -> { forgetInstall(); Stalled }
+                OnlineFailure.UNREACHABLE, OnlineFailure.RATE_LIMITED, OnlineFailure.UNAUTHORIZED -> {
+                    failed(r)
+                    Stalled
+                }
                 OnlineFailure.FORBIDDEN, OnlineFailure.NOT_FOUND, OnlineFailure.INVALID -> {
                     answered()
                     log("Online: score ${score.score} on '${score.board}' dropped: ${r.reason}")
@@ -232,11 +253,17 @@ class OnlineLeaderboards(
             }
         }
 
-    /** Sends [score], registering the install first; once more after the service forgot the install. */
-    private suspend fun sendNow(c: OnlineServiceClient, score: PendingScore): SendOutcome? {
-        val first = ensureToken(c)?.let { send(c, it, score) }
-        val forgotten = first == Stalled && identity.token == null
-        return if (forgotten) ensureToken(c)?.let { send(c, it, score) } ?: first else first
+    /**
+     * [call] with the install token, registering the install if needed. A token the service does not know is replaced
+     * and [call] made once more. Null when the service gave no token.
+     */
+    private suspend fun <T> signed(
+        c: OnlineServiceClient,
+        call: suspend (token: String) -> OnlineResult<T>,
+    ): OnlineResult<T>? {
+        val token = ensureToken(c) ?: return null
+        val first = call(token)
+        return if (first.refused && forgetInstall(token)) ensureToken(c)?.let { call(it) } else first
     }
 
     /** Registers the install if needed, sends a pending rename, then every queued score; true when all went. */
@@ -246,24 +273,24 @@ class OnlineLeaderboards(
     }
 
     private suspend fun syncWith(c: OnlineServiceClient): Boolean {
-        val token = ensureToken(c) ?: return false
-        return pushRename(c, token) && identity.pending.toList().all { send(c, token, it) != Stalled }
+        ensureToken(c) ?: return false
+        return pushRename(c) && identity.pending.toList().all { send(c, it) != Stalled }
     }
 
-    /** False when the service could not be reached or forgot the install. */
-    private suspend fun pushRename(c: OnlineServiceClient, token: String): Boolean {
-        if (!identity.renamePending) return true
+    /** False when the service could not be reached or gives no valid token. */
+    private suspend fun pushRename(c: OnlineServiceClient): Boolean {
+        if (install?.renamePending != true) return true
         val wanted = identity.name ?: name
-        return when (val r = c.rename(token, wanted)) {
+        return when (val r = signed(c) { c.rename(it, wanted) }) {
+            null -> false
             is OnlineResult.Ok -> { answered(); rename(r.value, pending = false); true }
             is OnlineResult.Failed -> when (r.kind) {
-                OnlineFailure.UNREACHABLE -> { failed(r); false }
-                OnlineFailure.UNAUTHORIZED -> { forgetInstall(); false }
+                OnlineFailure.UNREACHABLE, OnlineFailure.UNAUTHORIZED -> { failed(r); false }
                 OnlineFailure.RATE_LIMITED -> { answered(); true }
                 else -> {
                     answered()
                     log("Online: name '$wanted' refused: ${r.reason}")
-                    update(identity.copy(renamePending = false))
+                    rename(wanted, pending = false)
                     true
                 }
             }
@@ -271,7 +298,7 @@ class OnlineLeaderboards(
     }
 
     private suspend fun ensureToken(c: OnlineServiceClient): String? = installLock.withLock {
-        identity.token?.let { return@withLock it }
+        install?.let { return@withLock it.token }
         if (clock() < holdUntil) return@withLock null
         var r = c.createInstall(name)
         if (r is OnlineResult.Failed && r.kind == OnlineFailure.INVALID) {
@@ -282,10 +309,10 @@ class OnlineLeaderboards(
             is OnlineResult.Ok -> {
                 answered()
                 val created = r.value
-                update(identity.copy(installId = created.installId, token = created.token, name = created.name,
-                    renamePending = false))
-                name = r.value.name
-                r.value.token
+                update(identity.renamed(created.name, service, waiting = false)
+                    .withInstall(service, ServiceInstall(created.installId, created.token)))
+                name = created.name
+                created.token
             }
             is OnlineResult.Failed -> {
                 failed(r)
@@ -330,14 +357,26 @@ class OnlineLeaderboards(
     }
 
     private fun rename(newName: String, pending: Boolean) {
-        update(identity.copy(name = newName, renamePending = pending && identity.token != null))
+        update(identity.renamed(newName, service, waiting = pending))
         name = newName
     }
 
-    /** The service no longer knows the token (its database was reset): the next call registers again. */
-    private fun forgetInstall() {
+    /**
+     * Drops the install whose token the service does not know (its database was reset), so the next call registers
+     * again. False, keeping it, when one was replaced less than [RENEW_INTERVAL_MS] ago: a service that refuses its own
+     * new tokens would otherwise get a new install with every call. A newer token than [refused] is kept.
+     */
+    private fun forgetInstall(refused: String): Boolean {
+        if (install?.token != refused) return true
+        val renewedLately = renewedAt?.let { clock() - it < RENEW_INTERVAL_MS } == true
+        if (!renewedLately) dropInstall()
+        return !renewedLately
+    }
+
+    private fun dropInstall() {
+        renewedAt = clock()
         log("Online: the service no longer knows this install; registering again")
-        update(identity.copy(installId = null, token = null, renamePending = false))
+        update(identity.withoutInstall(service))
     }
 
     private fun answered() {
@@ -368,6 +407,7 @@ class OnlineLeaderboards(
 
     companion object {
         const val MAX_RETRY_INTERVAL_MS = 300_000L
+        const val RENEW_INTERVAL_MS = 900_000L
         const val MAX_TOP = 100
         const val MAX_RANGE = 25
         const val MAX_DETAILS = 8
@@ -398,6 +438,9 @@ class OnlineLeaderboards(
         }
     }
 }
+
+private val OnlineResult<*>.refused: Boolean
+    get() = this is OnlineResult.Failed && kind == OnlineFailure.UNAUTHORIZED
 
 /** The player's online files: the identity with its queue, and the local boards. */
 class OnlineFiles(val identity: OnlineIdentityStore, val local: LocalLeaderboards) {

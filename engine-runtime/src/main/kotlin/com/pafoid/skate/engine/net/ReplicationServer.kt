@@ -14,7 +14,9 @@ import java.nio.BufferUnderflowException
  * and tell each client the last input sequence applied for it (client-side prediction).
  *
  * Owner-authority objects ([NetAuthority.OWNER]) are simulated by their owner, which uploads their pose; each upload
- * passes [OwnerChecks] or is refused with a correction to the last accepted pose. [setOwner] moves ownership.
+ * passes [OwnerChecks] or is refused with a correction to the last accepted pose. [setOwner] moves ownership. The host's
+ * copy follows the accepted uploads, written at every [poll] over whatever else moved it; snapshots carry the uploads
+ * themselves.
  */
 class ReplicationServer(
     private val transport: Transport,
@@ -52,8 +54,8 @@ class ReplicationServer(
     /** Called when an owner's upload is refused; the owner gets a correction. */
     var onOwnerRefused: (clientId: Int, netId: Int, reason: String) -> Unit = { _, _, _ -> }
 
-    /** Asked when a client says hello: a reason refuses it, null admits it. */
-    var admission: (name: String) -> String? = { null }
+    /** Asked when a client says hello: a failure refuses it, null admits it. */
+    var admission: (name: String) -> NetFailure? = { null }
 
     /** Per-tick states kept for lag compensation ([NetConfig.lagCompensationMs]). */
     val stateHistory = StateHistory(schema, maxOf(1, config.lagCompensationMs * config.tickRate / 1000 + 1))
@@ -65,7 +67,13 @@ class ReplicationServer(
 
     fun stop() = transport.close()
 
-    fun poll(nowMs: Long) = transport.poll(this, nowMs)
+    fun poll(nowMs: Long) {
+        transport.poll(this, nowMs)
+        for ((id, track) in owners) {
+            if (track.owner == SERVER_OWNER) continue
+            objects[id]?.let { schema.apply(it, track.shownAt(currentTick, config.snapshotIntervalTicks, schema)) }
+        }
+    }
 
     /** Starts replicating [go]; returns its network id. [prefabId] tells clients what to instantiate. */
     fun spawn(go: GameObject, prefabId: String, ownerClientId: Int = SERVER_OWNER): Int {
@@ -100,7 +108,7 @@ class ReplicationServer(
         if (ident.authority != NetAuthority.OWNER) return
         val track = OwnerTrack(ident.ownerClientId, schema.capture(go), Vector3f(), Vector3f())
         if (ident.ownerClientId == SERVER_OWNER) velocitySource(go, track.linear, track.angular)
-        track.acceptedTick = currentTick
+        track.restart(track.state, currentTick)
         owners[netId] = track
     }
 
@@ -114,11 +122,12 @@ class ReplicationServer(
         val ident = objects[netId]?.takeIf { present }?.getComponent<NetworkIdentity>() ?: return false
         val go = objects.getValue(netId)
         val track = owners[netId]
+        val pose = stateOf(netId, go)
         if (track != null) {
             if (track.owner == SERVER_OWNER) velocitySource(go, track.linear, track.angular)
             track.owner = ownerClientId
-            track.state = schema.capture(go)
-            track.acceptedTick = currentTick
+            track.restart(pose, currentTick)
+            schema.apply(go, pose)
         }
         ident.ownerClientId = ownerClientId
         val w = NetWriter(96)
@@ -126,12 +135,16 @@ class ReplicationServer(
         w.writeVarInt(netId)
         w.writeVarInt(ownerClientId)
         w.writeVarInt(track?.correction ?: 0)
-        OwnerCodec.writeBody(w, schema.capture(go), track?.linear ?: Vector3f(), track?.angular ?: Vector3f())
+        OwnerCodec.writeBody(w, pose, track?.linear ?: Vector3f(), track?.angular ?: Vector3f())
         val msg = w.toByteArray()
         slots.values.filter { it.ready }.forEach { it.connection.send(Channel.RELIABLE_ORDERED, msg) }
         onOwnerChanged(netId, go, ownerClientId)
         return true
     }
+
+    /** What everyone else gets of [go]: the last accepted upload of a player's own object, else its state here. */
+    private fun stateOf(netId: Int, go: GameObject): IntArray =
+        owners[netId]?.takeIf { it.owner != SERVER_OWNER }?.state ?: schema.capture(go)
 
     /** Last accepted velocities of an owner-authority object into [linear] and [angular]; false for other objects. */
     fun ownerVelocity(netId: Int, linear: Vector3f, angular: Vector3f): Boolean {
@@ -153,6 +166,9 @@ class ReplicationServer(
     }
 
     fun gameObject(netId: Int): GameObject? = objects[netId]
+
+    /** True for an object of the loaded scene ([adopt]), false for a spawned one. */
+    fun isAdopted(netId: Int): Boolean = netId in sceneKeys
 
     private val joinListeners = ArrayList<(clientId: Int) -> Unit>()
 
@@ -183,14 +199,14 @@ class ReplicationServer(
     fun rttMs(clientId: Int): Float = slotOf(clientId)?.connection?.rttMs ?: 0f
 
     /**
-     * Refuses a joined client: it gets [reason] as a rejection and closes its connection, and this server stops
+     * Refuses a joined client: it gets [failure] as a rejection and closes its connection, and this server stops
      * replicating to it now ([onClientLeft] runs).
      */
-    fun kick(clientId: Int, reason: String) {
+    fun kick(clientId: Int, failure: NetFailure) {
         val slot = slotOf(clientId)?.takeIf { it.ready } ?: return
         returnOwned(clientId)
         slot.ready = false
-        reject(slot, reason)
+        reject(slot, failure)
         onClientLeft(clientId)
     }
 
@@ -233,7 +249,7 @@ class ReplicationServer(
         val record = config.lagCompensationMs > 0
         val snapshot = currentTick % config.snapshotIntervalTicks == 0
         if (!record && !snapshot) return
-        val states = objects.keys.sorted().associateWith { schema.capture(objects.getValue(it)) }
+        val states = objects.keys.sorted().associateWith { stateOf(it, objects.getValue(it)) }
         if (record) stateHistory.record(currentTick, states)
         if (!snapshot) return
         for (slot in slots.values) if (slot.ready) sendSnapshot(slot, states)
@@ -248,7 +264,7 @@ class ReplicationServer(
         w.writeVarInt(ident.ownerClientId)
         w.writeByte(SpawnFlags.of(ident.authority, adopted = sceneKey != null))
         w.writeString(sceneKey ?: ident.prefabId)
-        schema.capture(go).forEach { w.writeZigZag(it) }
+        stateOf(netId, go).forEach { w.writeZigZag(it) }
         return w.toByteArray()
     }
 
@@ -313,8 +329,13 @@ class ReplicationServer(
         if (slot.ready) return
         val version = r.readVarInt()
         val name = r.readString()
-        if (version != config.protocolVersion) return reject(slot, "protocol mismatch (server ${config.protocolVersion}, client $version)")
-        if (clientCount >= config.maxPlayers) return reject(slot, "server full")
+        if (version != config.protocolVersion) {
+            val reason = JoinMessages.protocolMismatch(config.protocolVersion, version)
+            return reject(slot, NetFailure(NetCause.VERSION_MISMATCH, reason))
+        }
+        if (clientCount >= config.maxPlayers) {
+            return reject(slot, NetFailure(NetCause.SERVER_FULL, TransportReason.SERVER_FULL))
+        }
         admission(name)?.let { return reject(slot, it) }
         slot.name = name
         slot.ready = true
@@ -335,10 +356,9 @@ class ReplicationServer(
 
     private fun onOwnerState(slot: Slot, s: OwnerState) {
         val track = owners[s.netId]?.takeIf { it.owner == slot.clientId && s.correction >= it.correction } ?: return
-        val go = objects[s.netId] ?: return
         val elapsed = (currentTick - track.acceptedTick).toFloat() / config.tickRate
         val refusal = ownerChecks.refusal(track.state, s.state, s.linear, elapsed)
-        if (refusal != null) refuse(slot, s.netId, track, refusal) else accept(go, track, s)
+        if (refusal != null) refuse(slot, s.netId, track, refusal) else accept(track, s)
     }
 
     private fun refuse(slot: Slot, netId: Int, track: OwnerTrack, reason: String) {
@@ -353,16 +373,18 @@ class ReplicationServer(
         onOwnerRefused(slot.clientId, netId, reason)
     }
 
-    private fun accept(go: GameObject, track: OwnerTrack, s: OwnerState) {
-        track.state = s.state
+    private fun accept(track: OwnerTrack, s: OwnerState) {
+        track.accept(s.state, currentTick)
         track.linear.set(s.linear)
         track.angular.set(s.angular)
-        track.acceptedTick = currentTick
-        schema.apply(go, s.state)
     }
 
-    private fun reject(slot: Slot, reason: String) {
-        slot.connection.send(Channel.RELIABLE_ORDERED, NetWriter(32).also { it.writeByte(MessageType.REJECT); it.writeString(reason) }.toByteArray())
+    private fun reject(slot: Slot, failure: NetFailure) {
+        val w = NetWriter(64)
+        w.writeByte(MessageType.REJECT)
+        w.writeString(failure.reason)
+        w.writeString(failure.cause.wireName)
+        slot.connection.send(Channel.RELIABLE_ORDERED, w.toByteArray())
     }
 }
 

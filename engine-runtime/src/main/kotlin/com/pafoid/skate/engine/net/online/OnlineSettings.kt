@@ -81,6 +81,9 @@ data class OnlineSettings(
 ) {
     val usesService: Boolean get() = serviceUrl.isNotBlank() && gameId.isNotBlank() && issues().none { it in BLOCKING }
 
+    /** The service and game an install token belongs to; the service refuses it for any other game. */
+    val serviceKey: String get() = "${serviceUrl.trim().trimEnd('/')}/games/$gameId"
+
     fun board(id: String): OnlineBoard? = leaderboards.firstOrNull { it.id == id }
 
     /** Problems in a stable order; empty when the settings are usable. */

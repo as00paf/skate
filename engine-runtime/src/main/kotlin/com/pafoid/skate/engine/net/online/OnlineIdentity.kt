@@ -11,18 +11,34 @@ import kotlin.random.Random
 @Serializable
 data class PendingScore(val board: String, val score: Long, val details: List<Int> = emptyList(), val at: Long = 0)
 
+/** What one service gave this install: its id and token, and whether it still has to take the player's new name. */
+@Serializable
+data class ServiceInstall(val installId: String, val token: String, val renamePending: Boolean = false)
+
 /**
- * The player's anonymous online identity: the service's [installId] and [token] (null until the service answered
- * once), the display [name], a rename the service has not taken yet, and the scores waiting for it.
+ * The player's anonymous online identity: the display [name], one install per service ([OnlineSettings.serviceKey]:
+ * a token is only ever sent to the address that gave it), and the scores waiting for the service.
  */
 @Serializable
 data class OnlineIdentity(
-    val installId: String? = null,
-    val token: String? = null,
     val name: String? = null,
-    val renamePending: Boolean = false,
+    val installs: Map<String, ServiceInstall> = emptyMap(),
     val pending: List<PendingScore> = emptyList(),
 ) {
+    /** The new name; [service] still has to take it when [waiting], every other service has to in any case. */
+    fun renamed(newName: String, service: String, waiting: Boolean): OnlineIdentity {
+        val changed = newName != name
+        return copy(name = newName, installs = installs.mapValues { (key, install) ->
+            val pending = if (key == service) waiting else install.renamePending || changed
+            install.copy(renamePending = pending)
+        })
+    }
+
+    fun withInstall(service: String, install: ServiceInstall): OnlineIdentity =
+        copy(installs = installs + (service to install))
+
+    fun withoutInstall(service: String): OnlineIdentity = copy(installs = installs - service)
+
     /**
      * Adds [score] to the queue. The service keeps only an install's best score per board, so only the best pending
      * score of each board is kept; past [MAX_PENDING] boards the oldest is dropped.

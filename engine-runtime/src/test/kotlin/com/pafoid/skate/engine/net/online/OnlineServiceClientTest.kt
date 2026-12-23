@@ -76,6 +76,8 @@ class OnlineServiceClientTest {
         assertEquals(2, limited.retryAfterS)
         assertEquals("Too many requests. Try again in 2 s.", limited.reason)
         assertEquals(OnlineFailure.UNREACHABLE, kind(500).kind)
+        val signInPage = client(OnlineResponse(401, "<html>")).top("laps", 1) as OnlineResult.Failed
+        assertEquals(OnlineFailure.UNREACHABLE, signInPage.kind)
     }
 
     @Test

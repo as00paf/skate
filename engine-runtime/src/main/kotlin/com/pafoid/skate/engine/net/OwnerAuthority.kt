@@ -121,8 +121,32 @@ fun NetConfig.withMaxOwnerJump(meters: Float): NetConfig =
     copy(maxOwnerJump = meters.coerceIn(NET_MAX_OWNER_JUMP_RANGE))
 
 /** The host's record of an owner-authority object: the last accepted upload and the corrections it sent. */
-internal class OwnerTrack(var owner: Int, var state: IntArray, val linear: Vector3f, val angular: Vector3f) {
+internal class OwnerTrack(var owner: Int, state: IntArray, val linear: Vector3f, val angular: Vector3f) {
+    var state: IntArray = state
+        private set
+    private var from = state
+    private var shown = state
     var acceptedTick = 0
+        private set
     var correction = 0
     var refused = 0
+
+    fun accept(next: IntArray, tick: Int) {
+        from = shown
+        state = next
+        acceptedTick = tick
+    }
+
+    /** Starts over at [pose], with nothing to blend from. */
+    fun restart(pose: IntArray, tick: Int) {
+        shown = pose
+        accept(pose, tick)
+    }
+
+    /** The pose the host shows at [tick]: uploads come every [interval] ticks, so each one blends in over as many. */
+    fun shownAt(tick: Int, interval: Int, schema: ReplicationSchema): IntArray {
+        val t = (tick - acceptedTick + 1).toFloat() / interval
+        shown = if (t >= 1f) state else schema.blend(from, state, t)
+        return shown
+    }
 }

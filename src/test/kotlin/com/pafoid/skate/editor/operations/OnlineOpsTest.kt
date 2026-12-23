@@ -155,7 +155,8 @@ class OnlineOpsTest {
 
         var calls = 0
         val wrongToken = OnlineOps.syncBoardsOperation(env = { "bad" }) {
-            OnlineHttp { calls++; if (calls == 1) OnlineResponse(200, "{}") else OnlineResponse(401, "") }
+            val refused = OnlineResponse(401, """{"error":"Admin token required."}""")
+            OnlineHttp { calls++; if (calls == 1) OnlineResponse(200, "{}") else refused }
         }
         val unauthorized = failure(wrongToken.invoke(session, Json.parseToJsonElement("{}").jsonObject))
         assertTrue("UNAUTHORIZED" in unauthorized && OnlineOps.ADMIN_TOKEN_ENV in unauthorized, unauthorized)

@@ -6,6 +6,13 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ConflictResolution
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.net.InMemoryNetwork
+import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.session.NetSession
+import com.pafoid.skate.engine.net.session.NetSessionSystem
+import com.pafoid.skate.engine.net.session.NetTransports
+import com.pafoid.skate.engine.net.session.NetWorld
+import com.pafoid.skate.engine.platform.NoOpPlatformServices
 import com.pafoid.skate.engine.scripting.runtime.GameScriptGame
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptInput
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptPhysics
@@ -124,6 +131,44 @@ class EngineScriptGameTest {
         assertTrue(pause.paused())
         pause.setPaused(false)
         assertFalse(engine.systemManager.paused)
+    }
+
+    /** Opening a menu on one peer never stops the match for the others. */
+    @Test
+    fun Paused_NeverStopsAnOnlineGame_AndFreezesAgainOnceItEnded() {
+        val net = InMemoryNetwork()
+        val session = NetSession(
+            NoOpPlatformServices("host"),
+            NetWorld(loadScene = { _, _ -> false }),
+            config = { NetConfig() },
+            transports = NetTransports(direct = { net.createTransport() }),
+        )
+        engine.netSession = { session }
+        engine.systemManager.addSystem(NetSessionSystem(session) { net.nowMs })
+        engine.sceneManager.openScene(Scene("Arena"))
+        engine.runtimePlaying = true
+        fun clockAfter(frames: Int): Double {
+            repeat(frames) { engine.stepSimulation(engine.systemManager.fixedTimeStep) }
+            return session.time
+        }
+        val pause = services.game.pause.orFail()
+
+        pause.setPaused(true)
+        val offline = session.time
+        assertEquals(offline, clockAfter(10), "single player freezes")
+
+        assertTrue(session.host())
+        val hosted = clockAfter(1)
+        assertFalse(engine.paused, "hosting from a paused game resumes it")
+        pause.setPaused(true)
+        assertTrue(clockAfter(30) > hosted + 0.4, "the match clock runs while the host's menu is open")
+        assertFalse(pause.paused())
+
+        session.leave()
+        pause.setPaused(true)
+        val left = session.time
+        assertEquals(left, clockAfter(10))
+        assertTrue(pause.paused())
     }
 
     @Test

@@ -20,7 +20,7 @@ data class WakePolicy(
  * [OnlineHttp] over [HttpURLConnection], which exists on desktop and Android (`java.net.http` does not). A service
  * on a free plan sleeps when idle and takes up to a minute to wake: while it wakes, connections fail or the proxy
  * answers 502 to 504, so those are retried with growing pauses until the policy's wake budget has passed since the
- * first try.
+ * first try. Bodies are not streamed: a streaming [HttpURLConnection] throws on a 401 instead of giving its status.
  */
 class HttpOnlineHttp(
     baseUrl: String,
@@ -66,7 +66,6 @@ class HttpOnlineHttp(
                 val bytes = body.toByteArray(Charsets.UTF_8)
                 c.doOutput = true
                 c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                c.setFixedLengthStreamingMode(bytes.size)
                 c.outputStream.use { it.write(bytes) }
             }
             val status = c.responseCode

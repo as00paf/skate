@@ -22,18 +22,24 @@ object OnlineJoinCodes {
 
     /**
      * The join code service of [settings], or null when they configure no service (players then join by address,
-     * or through Steam lobbies). Hosting authenticates with [token], the install token of the run's online identity
+     * or through Steam lobbies). Hosting authenticates with [tokens], the install token of the run's online identity
      * ([Online.installToken]); looking a code up needs none.
      */
     fun create(
         settings: OnlineSettings = OnlineConfig.settings,
-        token: suspend () -> String? = { Online.installToken() },
+        tokens: InstallTokens = RunTokens,
         http: (String) -> OnlineHttp = { url -> HttpOnlineHttp(url) },
         scope: CoroutineScope = sharedScope,
         lanAddresses: () -> List<String> = LanAddresses::local,
     ): JoinCodeService? {
         if (!settings.usesService) return null
-        val resolver = ServiceJoinCodeResolver(http(settings.serviceUrl), settings.gameId, token)
+        val resolver = ServiceJoinCodeResolver(http(settings.serviceUrl), settings.gameId, tokens)
         return JoinCodeService(resolver, scope, lanAddresses)
     }
+}
+
+private object RunTokens : InstallTokens {
+    override suspend fun token(): String? = Online.installToken()
+
+    override suspend fun renew(refused: String): String? = Online.renewToken(refused)
 }

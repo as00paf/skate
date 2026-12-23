@@ -57,7 +57,8 @@ class OnlineSettingsTest {
     @Test
     fun `the identity survives a restart and a damaged file starts a new one`() {
         val store = OnlineIdentityStore(dir)
-        val identity = OnlineIdentity("id", "tok", "Ada", pending = listOf(PendingScore("laps", 1_500, listOf(2), 9)))
+        val identity = OnlineIdentity("Ada", mapOf("https://a.example/games/g" to ServiceInstall("id", "tok")),
+            listOf(PendingScore("laps", 1_500, listOf(2), 9)))
         store.save(identity)
         assertEquals(identity, OnlineIdentityStore(dir).load())
         File(dir, OnlineIdentityStore.FILE_NAME).writeText("[")
@@ -65,6 +66,24 @@ class OnlineSettingsTest {
         assertEquals(OnlineIdentity(), OnlineIdentityStore(dir) { errors += it }.load())
         assertEquals(1, errors.size)
         assertEquals(OnlineIdentity(), OnlineIdentityStore(null).load())
+    }
+
+    @Test
+    fun `an install belongs to one address and game`() {
+        val key = OnlineSettings("https://a.example/", "g").serviceKey
+        assertEquals(key, OnlineSettings(" https://a.example", "g").serviceKey)
+        val others = listOf("https://b.example" to "g", "http://a.example" to "g", "https://a.example" to "h")
+        assertEquals(3, others.map { (url, game) -> OnlineSettings(url, game).serviceKey }.filter { it != key }.size)
+    }
+
+    @Test
+    fun `a new name waits for every service that has not taken it`() {
+        val both = OnlineIdentity("Ada", mapOf("a" to ServiceInstall("1", "t1"), "b" to ServiceInstall("2", "t2")))
+        val renamed = both.renamed("Grace", "a", waiting = false)
+        assertEquals("Grace", renamed.name)
+        assertEquals(mapOf("a" to false, "b" to true), renamed.installs.mapValues { it.value.renamePending })
+        val again = renamed.renamed("Grace", "a", waiting = true).renamed("Grace", "b", waiting = false)
+        assertEquals(mapOf("a" to true, "b" to false), again.installs.mapValues { it.value.renamePending })
     }
 
     @Test

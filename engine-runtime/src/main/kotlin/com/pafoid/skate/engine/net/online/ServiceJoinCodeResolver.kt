@@ -33,37 +33,41 @@ internal data class CodeLookupBody(
     val yourAddress: String? = null,
 )
 
+/** The install token of the game's online identity on the service. */
+fun interface InstallTokens {
+    /** The current token, registering the install on first use; null when the service gave none. */
+    suspend fun token(): String?
+
+    /** A new token after the service said that it does not know [refused]; null when there is none. */
+    suspend fun renew(refused: String): String? = null
+}
+
 /**
- * [JoinCodeResolver] over the Skate online service. [token] gives the install token (`POST /installs`, the game's
- * online identity); null means no identity yet, so hosting by code fails with
- * [JoinCodeFailure.REFUSED]. Resolving needs no token.
+ * [JoinCodeResolver] over the Skate online service. [tokens] gives the install token; without one, hosting by code
+ * fails with [JoinCodeFailure.UNAVAILABLE]. A token the service does not know is replaced once and the request sent
+ * again. Resolving needs no token.
  */
 class ServiceJoinCodeResolver(
     private val http: OnlineHttp,
     private val gameId: String,
-    private val token: suspend () -> String? = { null },
+    private val tokens: InstallTokens = InstallTokens { null },
 ) : JoinCodeResolver {
     private val base get() = "/games/${pathSegment(gameId)}/codes"
 
     override suspend fun publish(request: JoinCodeRequest): JoinCodeResult<PublishedJoinCode> {
-        val bearer = token() ?: return noIdentity()
         val body = serviceJson.encodeToString(CodeRegisterBody.serializer(),
             CodeRegisterBody(request.port, request.protocol, request.lanAddresses, request.preferredCode))
-        return call(OnlineRequest("POST", base, body, bearer), code = null) { text ->
+        return signed(OnlineRequest("POST", base, body), code = null) { text ->
             val r = serviceJson.decodeFromString(CodeRegisteredBody.serializer(), text)
             PublishedJoinCode(r.code, r.publicAddress, r.ttlS)
         }
     }
 
-    override suspend fun heartbeat(code: String): JoinCodeResult<Unit> {
-        val bearer = token() ?: return noIdentity()
-        return call(OnlineRequest("PUT", "$base/${pathSegment(code)}", bearer = bearer), code) { }
-    }
+    override suspend fun heartbeat(code: String): JoinCodeResult<Unit> =
+        signed(OnlineRequest("PUT", "$base/${pathSegment(code)}"), code) { }
 
-    override suspend fun unpublish(code: String): JoinCodeResult<Unit> {
-        val bearer = token() ?: return noIdentity()
-        return call(OnlineRequest("DELETE", "$base/${pathSegment(code)}", bearer = bearer), code) { }
-    }
+    override suspend fun unpublish(code: String): JoinCodeResult<Unit> =
+        signed(OnlineRequest("DELETE", "$base/${pathSegment(code)}"), code) { }
 
     override suspend fun resolve(code: String): JoinCodeResult<ResolvedJoinCode> =
         call(OnlineRequest("GET", "$base/${pathSegment(code)}"), code) { text ->
@@ -72,12 +76,29 @@ class ServiceJoinCodeResolver(
             ResolvedJoinCode(code, r.protocol, r.port, candidates)
         }
 
-    private suspend fun <T> call(request: OnlineRequest, code: String?, parse: (String) -> T): JoinCodeResult<T> {
-        val response = try {
-            http.send(request)
-        } catch (e: IOException) {
-            return failed(JoinCodeFailure.UNAVAILABLE, "$UNREACHABLE (${e.message ?: e::class.simpleName})")
+    private suspend fun <T> signed(
+        request: OnlineRequest,
+        code: String?,
+        parse: (String) -> T,
+    ): JoinCodeResult<T> {
+        val token = tokens.token() ?: return noIdentity()
+        return attempt {
+            val first = http.send(request.copy(bearer = token))
+            val renewed = if (first.refusesToken) tokens.renew(token) else null
+            answer(if (renewed == null) first else http.send(request.copy(bearer = renewed)), code, parse)
         }
+    }
+
+    private suspend fun <T> call(request: OnlineRequest, code: String?, parse: (String) -> T): JoinCodeResult<T> =
+        attempt { answer(http.send(request), code, parse) }
+
+    private inline fun <T> attempt(send: () -> JoinCodeResult<T>): JoinCodeResult<T> = try {
+        send()
+    } catch (e: IOException) {
+        failed(JoinCodeFailure.UNAVAILABLE, "$UNREACHABLE (${e.message ?: e::class.simpleName})")
+    }
+
+    private fun <T> answer(response: OnlineResponse, code: String?, parse: (String) -> T): JoinCodeResult<T> {
         val status = response.status
         return when (status) {
             in 200..299 -> try {
@@ -86,7 +107,8 @@ class ServiceJoinCodeResolver(
                 failed(JoinCodeFailure.UNAVAILABLE, "The online service sent an unreadable answer (${e.message}).")
             }
             404 -> failed(JoinCodeFailure.NOT_FOUND, code?.let(JoinMessages::codeNotFound) ?: "Unknown game $gameId.")
-            401, 403 -> failed(JoinCodeFailure.REFUSED, "The online service refused this game install (HTTP $status).")
+            401 -> if (response.refusesToken) refused(status) else failed(JoinCodeFailure.UNAVAILABLE, "$UNREACHABLE.")
+            403 -> refused(status)
             429 -> {
                 val wait = response.retryAfterS ?: DEFAULT_RETRY_S
                 JoinCodeResult.Failed(JoinCodeFailure.RATE_LIMITED, "Too many attempts. Try again in $wait s.", wait)
@@ -95,13 +117,18 @@ class ServiceJoinCodeResolver(
         }
     }
 
-    private fun failed(kind: JoinCodeFailure, reason: String) = JoinCodeResult.Failed(kind, reason)
-
-    private fun noIdentity() =
-        failed(JoinCodeFailure.REFUSED, "This game has no online identity yet, so it cannot publish a join code.")
-
     private companion object {
         const val UNREACHABLE = "The online service is unreachable"
         const val DEFAULT_RETRY_S = 60
     }
 }
+
+private fun failed(kind: JoinCodeFailure, reason: String) = JoinCodeResult.Failed(kind, reason)
+
+private fun refused(status: Int) =
+    failed(JoinCodeFailure.REFUSED, "The online service refused this game install (HTTP $status).")
+
+private fun noIdentity() = failed(
+    JoinCodeFailure.UNAVAILABLE,
+    "The online service gave this game no identity yet, so it cannot publish a join code.",
+)

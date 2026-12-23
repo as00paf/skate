@@ -371,7 +371,7 @@ internal object Docs {
         "ScriptGame.quit" to
             "Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable.",
         "ScriptGame.paused" to
-            "Freezes (true) or resumes (false) the game like the pause menu; paused scripts get events, not onUpdate.",
+            "Freezes (true) or resumes (false) the game; scripts then get events, not onUpdate. Never freezes online.",
         "ScriptContext.achievements" to
             "The game's achievements: report, unlock, progress, isUnlocked, onUnlocked.",
         "ScriptAchievements.report" to
