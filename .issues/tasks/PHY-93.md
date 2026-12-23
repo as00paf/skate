@@ -1,8 +1,8 @@
 id: PHY-93
 title: Racing 102d: per-surface grip on meshes
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: PHY-92
 note: 
 created: 2026-12-23

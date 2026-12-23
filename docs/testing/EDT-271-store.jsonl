@@ -1,0 +1,76 @@
+// EDT-271: AST-96 steps 1 to 3: filter the store by type, find fonts, import one style, undo, redo, import a whole family. Needs internet. Run: --project <a new project> --seconds 110 --shot 13 --shot 16 --shot 20 --shot 24 --shot 28 --shot 32 --shot 42 --shot 46 --shot 50 --shot 54
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.asset_store"}
+{"op":"click","path":"window.asset_store/btn.window.maximize"}
+{"op":"expect","path":"window.asset_store/assetstore.kind","text":"Models"}
+{"op":"click","path":"window.asset_store/assetstore.kind"}
+{"op":"expect","path":"popup/Models"}
+{"op":"expect","path":"popup/Textures"}
+{"op":"expect","path":"popup/Fonts"}
+{"op":"click","path":"popup/Textures"}
+{"op":"expect","path":"window.asset_store/assetstore.provider","text":"Poly Haven"}
+{"op":"click","path":"window.asset_store/assetstore.provider"}
+{"op":"expect","path":"popup/Poly Haven"}
+{"op":"expect","path":"popup/ambientCG"}
+{"op":"expect","path":"popup/Kenney","visible":false}
+{"op":"expect","path":"popup/Fontsource","visible":false}
+{"op":"log","text":"texture sources"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"popup/ambientCG"}
+{"op":"expect","path":"window.asset_store/assetstore.provider","text":"ambientCG"}
+{"op":"click","path":"window.asset_store/assetstore.kind"}
+{"op":"click","path":"popup/Fonts"}
+{"op":"expect","path":"window.asset_store/assetstore.provider","text":"Fontsource"}
+{"op":"wait","path":"window.asset_store/assetstore.load_more","timeout":900}
+{"op":"log","text":"fonts"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"window.asset_store/assetstore.kind"}
+{"op":"click","path":"popup/Models"}
+{"op":"expect","path":"window.asset_store/assetstore.provider","text":"Poly Haven"}
+{"op":"click","path":"window.asset_store/assetstore.kind"}
+{"op":"click","path":"popup/Fonts"}
+{"op":"type","path":"window.asset_store/assetstore.search.hint","text":"handwriting"}
+{"op":"wait","path":"window.asset_store/Caveat","timeout":900}
+{"op":"type","path":"window.asset_store/assetstore.search.hint","text":"bebas"}
+{"op":"click","path":"window.asset_store/Bebas Neue","timeout":900}
+{"op":"wait","path":"window.asset_store/assetstore.variant","timeout":900}
+{"op":"expect","path":"window.asset_store/assetstore.variant","text":"400"}
+{"op":"log","text":"bebas details"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"window.asset_store/assetstore.import"}
+{"op":"wait","seconds":4}
+{"op":"log","text":"imported"}
+{"op":"click","path":"window.asset_store/btn.window.restore"}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"click","path":"window.asset_browser/tab.asset_browser.fonts"}
+{"op":"expect","path":"window.asset_browser/bebas-neue.ttf"}
+{"op":"log","text":"in the browser"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"expect","path":"window.asset_browser/bebas-neue.ttf","visible":false}
+{"op":"click","path":"menu/menu.edit/redo"}
+{"op":"expect","path":"window.asset_browser/bebas-neue.ttf"}
+{"op":"log","text":"undone and redone"}
+{"op":"tab","window":"window.asset_store"}
+{"op":"type","path":"window.asset_store/assetstore.search.hint","text":"roboto"}
+{"op":"click","path":"window.asset_store/Roboto","timeout":900}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.asset_store/assetstore.variant","timeout":900}
+{"op":"click","path":"popup/all (18)"}
+{"op":"click","path":"window.asset_store/assetstore.import"}
+{"op":"wait","seconds":10}
+{"op":"log","text":"family imported"}
+{"op":"click","path":"window.asset_store/btn.window.maximize"}
+{"op":"click","path":"window.asset_store/assetstore.tab.attribution"}
+{"op":"log","text":"attribution"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.asset_store/btn.window.restore"}
+{"op":"tab","window":"window.project"}
+{"op":"click","path":"window.project/Assets"}
+{"op":"click","path":"window.project/Fonts"}
+{"op":"click","path":"window.project/bebas-neue.ttf"}
+{"op":"log","text":"font inspector"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.project/roboto"}
+{"op":"expect","path":"window.project/roboto-700-italic.ttf"}
+{"op":"log","text":"end"}

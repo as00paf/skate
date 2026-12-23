@@ -41,6 +41,7 @@ or `UI`. Bus volumes are project settings; the pause menu's Volume row changes t
 ## Playing sounds from scripts
 
 A source is a `ScriptAudioSource` with `play()`, `stop()`, `pause()`, `isPlaying`, `volume` and `loops`.
+Lua and TypeScript get it with `getComponent("AudioSource")` and use the same names.
 
 ```kotlin
 fun play(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptAudioSource::class)?.play()

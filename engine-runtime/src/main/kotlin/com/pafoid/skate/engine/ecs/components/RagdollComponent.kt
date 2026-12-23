@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
@@ -57,6 +59,10 @@ data class RagdollComponent(
     @Transient
     internal var boundBodyCount = -1
 
+    /** The object the bones are parts of ([IPhysics3D.attachPart]). */
+    @Transient
+    internal var boneOwner: GameObject? = null
+
     /** True once the bones exist (built by the physics system, or supplied by code). */
     @Transient
     var bonesBuilt = false
@@ -99,6 +105,7 @@ data class RagdollComponent(
     internal fun forgetBones() {
         boneBodies.clear()
         joints.clear()
+        boneOwner = null
         bonesBuilt = false
         boundBodyCount = -1
         boundJointCount = -1

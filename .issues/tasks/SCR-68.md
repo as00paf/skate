@@ -1,6 +1,6 @@
 id: SCR-68
 title: World text: script facade (ScriptWorldText)
-status: doing
+status: done
 priority: P3
 assignee: skate-scripting
 deps: GUI-60
